@@ -17,6 +17,13 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { Search, Filter, Eye, Calendar, Tag, FileText, ArrowRight, Home, Bell, Trash2, ChevronDown } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
@@ -77,6 +84,7 @@ export default function WikiList() {
 
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [viewedPostIds, setViewedPostIds] = useState<string[]>([]); // Track viewed posts
+  const [showNotifications, setShowNotifications] = useState(false);
   
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -237,6 +245,83 @@ export default function WikiList() {
                 Chính sách, quy định và tài liệu quan trọng ✨
               </p>
             </div>
+
+            {/* Notification Bell */}
+            <DropdownMenu open={showNotifications} onOpenChange={setShowNotifications}>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="lg"
+                  className="relative text-white hover:bg-white/10 h-12 w-12 rounded-full p-0"
+                  aria-label="Xem tin mới"
+                >
+                  <Bell className="h-6 w-6" />
+                  {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-yellow-400 text-brand-red-600 text-xs font-bold rounded-full h-6 w-6 flex items-center justify-center shadow-lg animate-pulse">
+                      {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length}
+                    </span>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80 max-h-96 overflow-y-auto">
+                <div className="px-4 py-3 border-b">
+                  <h3 className="font-semibold text-base">🔔 Tin mới</h3>
+                  <p className="text-sm text-gray-500 mt-1">
+                    {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length} tài liệu chưa xem
+                  </p>
+                </div>
+                
+                {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length === 0 ? (
+                  <div className="px-4 py-6 text-center text-gray-500">
+                    <Bell className="h-12 w-12 mx-auto mb-2 text-gray-300" />
+                    <p className="text-sm">Không có tin mới</p>
+                  </div>
+                ) : (
+                  filteredPosts
+                    .filter(p => !viewedPostIds.includes(p.id))
+                    .slice(0, 5)
+                    .map((post) => (
+                      <DropdownMenuItem
+                        key={post.id}
+                        className="px-4 py-3 cursor-pointer hover:bg-gray-50 focus:bg-gray-50"
+                        onClick={() => {
+                          navigate(`/wiki/${post.slug}`);
+                          setShowNotifications(false);
+                        }}
+                      >
+                        <div className="flex items-start gap-3 w-full">
+                          <span className="text-2xl flex-shrink-0">{post.icon_emoji || '📄'}</span>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-sm truncate">{post.title}</p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {CATEGORY_LABELS[post.category]}
+                            </p>
+                          </div>
+                          {post.is_important && (
+                            <Badge variant="destructive" className="text-xs">⚠️</Badge>
+                          )}
+                        </div>
+                      </DropdownMenuItem>
+                    ))
+                )}
+                
+                {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length > 5 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <div className="px-4 py-2 text-center">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="text-brand-red-600 hover:text-brand-red-700"
+                        onClick={() => setShowNotifications(false)}
+                      >
+                        Xem tất cả {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length} tin
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           {/* Search */}
@@ -368,17 +453,19 @@ export default function WikiList() {
                     <Link key={post.id} to={`/wiki/${post.slug}`}>
                       <Card className={`h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 hover:scale-[1.02] ${
                         isNew 
-                          ? 'border-gradient-to-r from-brand-red-400 to-brand-red-600 shadow-lg shadow-brand-red-200/50 bg-gradient-to-br from-white to-brand-red-50/30' 
+                          ? 'border-l-4 border-l-blue-500 shadow-lg bg-gradient-to-br from-white to-blue-50/30' 
                           : 'border-gray-200 hover:border-brand-red-400 bg-white'
                       }`}>
                       <CardHeader className="relative">
-                        {/* New Badge - Floating */}
+                        {/* New Indicator - Subtle blue dot */}
                         {isNew && (
-                          <div className="absolute -top-2 -right-2 z-10">
-                            <Badge className="bg-gradient-to-r from-pink-500 to-red-500 text-white shadow-lg shadow-pink-500/50 gap-1 animate-pulse border-2 border-white px-2 py-1">
-                              <Bell className="h-3 w-3" />
-                              <span className="font-semibold">MỚI</span>
-                            </Badge>
+                          <div className="absolute top-4 right-4 z-10">
+                            <div className="relative">
+                              <span className="flex h-3 w-3">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+                              </span>
+                            </div>
                           </div>
                         )}
                         
@@ -389,6 +476,7 @@ export default function WikiList() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2 mb-2">
                               <CardTitle className="text-base md:text-lg leading-tight line-clamp-2 font-bold">
+                                {isNew && <span className="text-blue-600 mr-1">•</span>}
                                 {post.title}
                               </CardTitle>
                               <div className="flex gap-1 flex-shrink-0">
