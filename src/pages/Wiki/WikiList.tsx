@@ -11,12 +11,13 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
+import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Search, Filter, Eye, Calendar, Tag, FileText, ArrowRight, Home } from 'lucide-react';
+import { Search, Filter, Eye, Calendar, Tag, FileText, ArrowRight, Home, Bell, Trash2, ChevronDown } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
 
@@ -54,12 +55,20 @@ export default function WikiList() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<WikiCategory | 'all'>('all');
   const [showFeaturedOnly, setShowFeaturedOnly] = useState(false);
+  const [showFilters, setShowFilters] = useState(false); // Mobile filter toggle
 
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
+  const [viewedPostIds, setViewedPostIds] = useState<string[]>([]); // Track viewed posts
+  
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const postsPerPage = 10;
 
   useEffect(() => {
+    document.title = 'Wiki Kiên Thành Tín - Tài liệu nội bộ';
     loadPosts();
     loadCategoryCounts();
+    loadViewedPosts();
   }, []);
 
   useEffect(() => {
@@ -115,6 +124,34 @@ export default function WikiList() {
     }
   };
 
+  const loadViewedPosts = async () => {
+    const result = await wikiPostViewsService.getViewedPostIds();
+    if (result.success && result.data) {
+      setViewedPostIds(result.data);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    if (!confirm('Xóa toàn bộ lịch sử đã xem? Tất cả bài viết sẽ hiển thị badge "Mới".')) {
+      return;
+    }
+
+    const result = await wikiPostViewsService.clearViewHistory();
+    if (result.success) {
+      setViewedPostIds([]);
+      toast({
+        title: "Đã xóa lịch sử",
+        description: "Tất cả bài viết giờ hiển thị là mới"
+      });
+    } else {
+      toast({
+        title: "Lỗi",
+        description: result.error || "Không thể xóa lịch sử",
+        variant: "destructive"
+      });
+    }
+  };
+
   const filterPosts = () => {
     let filtered = [...posts];
 
@@ -137,6 +174,16 @@ export default function WikiList() {
         post.tags?.some(tag => tag.toLowerCase().includes(term))
       );
     }
+
+    setFilteredPosts(filtered);
+    setCurrentPage(1); // Reset to first page when filtering
+  };
+
+  // Pagination
+  const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
+  const startIndex = (currentPage - 1) * postsPerPage;
+  const endIndex = startIndex + postsPerPage;
+  const paginatedPosts = filteredPosts.slice(startIndex, endIndex);
 
     setFilteredPosts(filtered);
   };
@@ -167,25 +214,26 @@ export default function WikiList() {
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-                📚 Wiki Công ty
+            <div className="flex-1">
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 flex items-center gap-2 md:gap-3">
+                📚 Wiki Kiên Thành Tín
               </h1>
-              <p className="text-gray-600 mt-1">
+              <p className="text-sm md:text-base text-gray-600 mt-1">
                 Chính sách, quy định và tài liệu quan trọng
               </p>
             </div>
+          </div>
 
-            {/* Search */}
-            <div className="relative w-full md:w-96">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                type="text"
-                placeholder="Tìm kiếm tài liệu..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+          {/* Search */}
+          <div className="relative w-full mt-4">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Input
+              type="text"
+              placeholder="Tìm kiếm tài liệu..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
             </div>
           </div>
         </div>
@@ -199,9 +247,22 @@ export default function WikiList() {
           </Alert>
         )}
 
+        {/* Mobile Filter Toggle */}
+        <div className="lg:hidden mb-4">
+          <Button
+            variant="outline"
+            className="w-full gap-2"
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            <Filter className="h-4 w-4" />
+            {showFilters ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+            <ChevronDown className={`h-4 w-4 ml-auto transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+          </Button>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Sidebar - Categories */}
-          <aside className="lg:col-span-1">
+          <aside className={`lg:col-span-1 ${showFilters ? 'block' : 'hidden lg:block'}`}>
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -264,7 +325,7 @@ export default function WikiList() {
             </div>
 
             {/* Posts Grid */}
-            {filteredPosts.length === 0 ? (
+            {paginatedPosts.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center">
                   <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
@@ -273,7 +334,10 @@ export default function WikiList() {
               </Card>
             ) : (
               <div className="grid gap-6 md:grid-cols-2">
-                {filteredPosts.map(post => (
+                {paginatedPosts.map(post => {
+                  const isNew = !viewedPostIds.includes(post.id);
+                  
+                  return (
                   <Link key={post.id} to={`/wiki/${post.slug}`}>
                     <Card className="h-full hover:shadow-lg transition-shadow duration-200 cursor-pointer border-2 hover:border-primary">
                       <CardHeader>
@@ -283,14 +347,22 @@ export default function WikiList() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2 mb-2">
-                              <CardTitle className="text-lg leading-tight line-clamp-2">
+                              <CardTitle className="text-base md:text-lg leading-tight line-clamp-2">
                                 {post.title}
+                              </CardTitle>
+                              <div className="flex gap-1 flex-shrink-0">
+                                {isNew && (
+                                  <Badge variant="default" className="bg-red-500 hover:bg-red-600 gap-1 whitespace-nowrap">
+                                    <Bell className="h-3 w-3" />
+                                    <span className="hidden sm:inline">Mới</span>
+                                  </Badge>
+                                )}
                                 {post.is_important && (
-                                  <Badge variant="destructive" className="ml-2 align-top">
+                                  <Badge variant="destructive" className="whitespace-nowrap">
                                     Quan trọng
                                   </Badge>
                                 )}
-                              </CardTitle>
+                              </div>
                             </div>
                             
                             {/* Category Badge */}
@@ -349,7 +421,60 @@ export default function WikiList() {
                       </CardContent>
                     </Card>
                   </Link>
-                ))}
+                );
+                })}
+              </div>
+            )}
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="mt-8 flex justify-center items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  ← Trước
+                </Button>
+                
+                <div className="flex items-center gap-2">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => {
+                    // Show first, last, current, and adjacent pages
+                    if (
+                      page === 1 ||
+                      page === totalPages ||
+                      (page >= currentPage - 1 && page <= currentPage + 1)
+                    ) {
+                      return (
+                        <Button
+                          key={page}
+                          variant={currentPage === page ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => setCurrentPage(page)}
+                          className="min-w-[40px]"
+                        >
+                          {page}
+                        </Button>
+                      );
+                    } else if (
+                      page === currentPage - 2 ||
+                      page === currentPage + 2
+                    ) {
+                      return <span key={page}>...</span>;
+                    }
+                    return null;
+                  })}
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Sau →
+                </Button>
               </div>
             )}
           </div>

@@ -10,6 +10,7 @@
 
 import { useState, useEffect } from 'react';
 import { wikiPortalService, WikiPost, WikiCategory, CreateWikiPostInput } from '@/services/wikiPortalService';
+import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -346,6 +347,26 @@ export default function WikiAdmin() {
     setShowEmojiPicker(false);
   };
 
+  const handleClearViewHistory = async () => {
+    if (!confirm('Xóa toàn bộ lịch sử đã xem của tất cả người dùng?')) {
+      return;
+    }
+
+    const result = await wikiPostViewsService.clearViewHistory();
+    if (result.success) {
+      toast({
+        title: "Đã xóa lịch sử",
+        description: "Tất cả người dùng sẽ thấy bài viết là mới"
+      });
+    } else {
+      toast({
+        title: "Lỗi",
+        description: result.error || "Không thể xóa lịch sử",
+        variant: "destructive"
+      });
+    }
+  };
+
   if (loading) {
     return <PageLoading message="Đang tải..." />;
   }
@@ -358,10 +379,16 @@ export default function WikiAdmin() {
           <p className="text-gray-600 mt-1">Tạo và chỉnh sửa tài liệu, chính sách, quy định</p>
         </div>
         
-        <Button onClick={() => handleOpenDialog()}>
-          <Plus className="h-4 w-4 mr-2" />
-          Tạo tài liệu mới
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleClearViewHistory}>
+            <Trash2 className="h-4 w-4 mr-2" />
+            Xóa lịch sử đã xem
+          </Button>
+          <Button onClick={() => handleOpenDialog()}>
+            <Plus className="h-4 w-4 mr-2" />
+            Tạo tài liệu mới
+          </Button>
+        </div>
       </div>
 
       {error && (

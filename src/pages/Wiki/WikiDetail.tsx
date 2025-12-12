@@ -10,6 +10,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
+import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -138,6 +139,9 @@ export default function WikiDetail() {
 
     if (result.success && result.data) {
       setPost(result.data);
+      
+      // Mark post as viewed (async, don't wait)
+      wikiPostViewsService.markAsViewed(result.data.id);
       
       // Check if user has acknowledged
       if (isAuthenticated) {
