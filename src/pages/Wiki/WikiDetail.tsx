@@ -388,15 +388,41 @@ export default function WikiDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 select-none [user-select:none] [-webkit-user-select:none]">
-      {/* Header */}
-      <header className="bg-white border-b shadow-sm sticky top-0 z-10">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 select-none [user-select:none] [-webkit-user-select:none] pb-20 md:pb-8">
+      {/* Breadcrumb Navigation */}
+      <div className="bg-gray-50 border-b">
+        <div className="container mx-auto px-4 py-2">
+          <div className="flex items-center gap-2 text-sm">
+            <button 
+              onClick={() => navigate('/dashboard')}
+              className="text-gray-600 hover:text-brand-red-600 transition"
+            >
+              Dashboard
+            </button>
+            <span className="text-gray-400">›</span>
+            <button
+              onClick={() => navigate('/wiki')}
+              className="text-gray-600 hover:text-brand-red-600 transition"
+            >
+              Wiki
+            </button>
+            <span className="text-gray-400">›</span>
+            <span className="text-gray-900 font-medium truncate">{post.title}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Header with Back Button */}
+      <header className="bg-gradient-to-r from-brand-red-500 via-brand-red-600 to-brand-red-700 shadow-lg sticky top-0 z-10">
         <div className="container mx-auto px-4 py-4">
+          <button 
+            onClick={() => navigate('/wiki')}
+            className="flex items-center gap-2 text-white hover:bg-white/20 rounded-lg px-4 py-2 transition-all duration-200 mb-3"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            <span className="font-medium">Quay lại danh sách Wiki</span>
+          </button>
           <div className="flex items-center justify-between">
-            <Button variant="ghost" onClick={() => navigate('/wiki')} className="hidden md:flex">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Quay lại Wiki
-            </Button>
             
             {/* Mobile: Only show share button */}
             <div className="md:hidden w-full flex justify-end">

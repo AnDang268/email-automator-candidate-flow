@@ -328,6 +328,7 @@ export default function WikiList() {
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
             <Input
+              id="wiki-search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm kiếm tài liệu, thông báo..."
@@ -520,48 +521,47 @@ export default function WikiList() {
         )}
       </div>
 
-      {/* Bottom Navigation (Mobile) */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg md:hidden">
-        <div className="grid grid-cols-4 h-16">
+      {/* Bottom Navigation (Mobile) - Optimized 3 Tabs */}
+      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg md:hidden z-50">
+        <div className="grid grid-cols-3 h-16">
+          {/* Tab 1: Trang chủ */}
           <button 
-            onClick={() => navigate('/wiki')}
-            className="flex flex-col items-center justify-center gap-1 bg-brand-red-50 text-brand-red-600"
+            onClick={() => {
+              navigate('/wiki');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex flex-col items-center justify-center gap-1 bg-brand-red-50 text-brand-red-600 border-t-2 border-brand-red-600"
           >
             <Home className="h-5 w-5" />
             <span className="text-xs font-medium">Trang chủ</span>
           </button>
+
+          {/* Tab 2: Tìm kiếm */}
           <button 
             onClick={() => {
-              setSelectedCategory('all');
-              setSearchTerm('');
+              document.getElementById('wiki-search')?.focus();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50"
-            title="Xem tất cả tài liệu"
+            className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50 transition-colors"
+            title="Tìm kiếm tài liệu"
           >
-            <FileText className="h-5 w-5" />
-            <span className="text-xs">Tài liệu</span>
+            <Search className="h-5 w-5" />
+            <span className="text-xs">Tìm kiếm</span>
           </button>
+
+          {/* Tab 3: Thông báo */}
           <button 
             onClick={() => setShowNotifications(!showNotifications)}
-            className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50 relative"
+            className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50 relative transition-colors"
             title="Xem thông báo mới"
           >
             <Bell className="h-5 w-5" />
             <span className="text-xs">Thông báo</span>
             {unreadCount > 0 && (
-              <span className="absolute top-2 right-6 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
+              <span className="absolute top-1.5 right-8 bg-red-500 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center animate-pulse">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
-          </button>
-          <button 
-            onClick={() => navigate('/dashboard')}
-            className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50"
-            title="Về trang chính"
-          >
-            <User className="h-5 w-5" />
-            <span className="text-xs">Cá nhân</span>
           </button>
         </div>
       </nav>
