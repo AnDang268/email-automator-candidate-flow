@@ -63,7 +63,7 @@ export default function WikiDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { isAdmin } = useWikiPermissions();
+  const { isAdmin, isLoading: permissionsLoading } = useWikiPermissions();
 
   const [post, setPost] = useState<WikiPost | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,6 +73,11 @@ export default function WikiDetail() {
   const [acknowledging, setAcknowledging] = useState(false);
   const [deviceFingerprint, setDeviceFingerprint] = useState<string>('');
   const [clientIP, setClientIP] = useState<string | null>(null);
+
+  // Debug permissions
+  useEffect(() => {
+    console.log('🔐 Admin permissions:', { isAdmin, permissionsLoading });
+  }, [isAdmin, permissionsLoading]);
 
   useEffect(() => {
     checkAuth();
@@ -88,9 +93,10 @@ export default function WikiDetail() {
 
   // Content protection - disable copy, screenshot, right-click (ONLY for non-admin users)
   useEffect(() => {
-    // Admin có full access, không áp dụng bảo vệ
-    if (isAdmin) {
-      return; // Skip protection for admins
+    // CRITICAL: Don't apply protection if still loading permissions
+    // or if user is admin (full access)
+    if (permissionsLoading || isAdmin) {
+      return; // Skip protection while loading OR for admins
     }
 
     const preventCopy = (e: ClipboardEvent) => {
@@ -621,11 +627,11 @@ export default function WikiDetail() {
             </CardHeader>
             <CardContent>
               <div 
-                className={`aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative ${!isAdmin ? 'select-none' : ''}`}
-                onContextMenu={!isAdmin ? (e) => e.preventDefault() : undefined}
+                className={`aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative ${!isAdmin && !permissionsLoading ? 'select-none' : ''}`}
+                onContextMenu={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
               >
                 {/* Watermark overlay - ONLY for non-admin users */}
-                {!isAdmin && (
+                {!isAdmin && !permissionsLoading && (
                   <div className="absolute inset-0 pointer-events-none z-10 opacity-5">
                     <div className="absolute inset-0 grid grid-cols-3 gap-4 p-8">
                       {Array.from({ length: 12 }).map((_, i) => (
@@ -640,12 +646,12 @@ export default function WikiDetail() {
                 )}
                 <iframe
                   src={post.pdf_url}
-                  className={`w-full h-full ${!isAdmin ? 'pointer-events-none select-none' : ''}`}
+                  className={`w-full h-full ${!isAdmin && !permissionsLoading ? 'pointer-events-none select-none' : ''}`}
                   title={post.title}
-                  sandbox={isAdmin ? "allow-same-origin allow-scripts allow-downloads" : "allow-same-origin allow-scripts"}
+                  sandbox={isAdmin && !permissionsLoading ? "allow-same-origin allow-scripts allow-downloads" : "allow-same-origin allow-scripts"}
                 />
                 {/* Protective overlay - Block all interactions for public users */}
-                {!isAdmin && (
+                {!isAdmin && !permissionsLoading && (
                   <div 
                     className="absolute inset-0 z-20 cursor-not-allowed"
                     onClick={(e) => {
@@ -662,7 +668,7 @@ export default function WikiDetail() {
                   />
                 )}
               </div>
-              {isAdmin ? (
+              {isAdmin && !permissionsLoading ? (
                 <div className="flex gap-2 mt-3 justify-center">
                   <Button
                     variant="outline"
@@ -686,7 +692,7 @@ export default function WikiDetail() {
                     Tải xuống PDF
                   </Button>
                 </div>
-              ) : (
+              ) : !permissionsLoading ? (
                 <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
                   <p className="text-center text-sm text-yellow-800 font-medium">
                     🔒 Tài liệu được bảo vệ - Chỉ xem trực tuyến
@@ -695,7 +701,7 @@ export default function WikiDetail() {
                     Không thể sao chép, tải xuống hoặc in. Mọi hành vi vi phạm đều được ghi nhận.
                   </p>
                 </div>
-              )}
+              ) : null}
             </CardContent>
           </Card>
         )}
@@ -773,7 +779,7 @@ export default function WikiDetail() {
         <Card className="mb-6">
           <CardContent className="py-6 relative">
             {/* Watermark overlay - ONLY for non-admin users */}
-            {!isAdmin && (
+            {!isAdmin && !permissionsLoading && (
               <div className="absolute inset-0 pointer-events-none z-0 opacity-5 overflow-hidden">
                 <div className="absolute inset-0 grid grid-cols-2 gap-8 p-8">
                   {Array.from({ length: 8 }).map((_, i) => (
@@ -795,9 +801,9 @@ export default function WikiDetail() {
         {/* Cover Image */}
         {post.cover_image_url && (
           <Card className="mb-6">
-            <CardContent className={`p-0 relative ${!isAdmin ? 'select-none' : ''}`}>
+            <CardContent className={`p-0 relative ${!isAdmin && !permissionsLoading ? 'select-none' : ''}`}>
               {/* Watermark overlay - ONLY for non-admin users */}
-              {!isAdmin && (
+              {!isAdmin && !permissionsLoading && (
                 <div className="absolute inset-0 pointer-events-none z-10 opacity-10">
                   <div className="absolute inset-0 flex items-center justify-center">
                     <span className="text-6xl font-bold text-white rotate-[-45deg]">
@@ -809,9 +815,9 @@ export default function WikiDetail() {
               <img
                 src={post.cover_image_url}
                 alt={post.title}
-                className={`w-full h-auto rounded-lg ${!isAdmin ? 'pointer-events-none' : ''}`}
-                draggable={isAdmin}
-                onContextMenu={isAdmin ? undefined : (e) => e.preventDefault()}
+                className={`w-full h-auto rounded-lg ${!isAdmin && !permissionsLoading ? 'pointer-events-none' : ''}`}
+                draggable={isAdmin && !permissionsLoading}
+                onContextMenu={isAdmin && !permissionsLoading ? undefined : (e) => e.preventDefault()}
               />
             </CardContent>
           </Card>

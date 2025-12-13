@@ -159,9 +159,12 @@ export function useWikiPermissions() {
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });
 
+  // For unauthenticated users, force loading to false since query won't run
+  const actualIsLoading = user?.id ? isLoading : false;
+
   return {
     permissions: permissions ?? createEmptyPermissions(),
-    isLoading,
+    isLoading: actualIsLoading,
     error,
     hasAnyAccess: permissions?.canAccessWiki ?? false,
     isAdmin: permissions?.canAccessAdmin ?? false,
