@@ -45,6 +45,10 @@ CREATE POLICY "wiki_notif_reads_insert" ON public.wiki_notification_reads
     (auth.uid() IS NULL AND user_id IS NULL)
   );
 
+-- Drop existing functions if they exist (to avoid return type conflict)
+DROP FUNCTION IF EXISTS mark_notification_read(UUID, TEXT);
+DROP FUNCTION IF EXISTS get_unread_notification_ids(TEXT);
+
 -- Function to mark notification as read
 CREATE OR REPLACE FUNCTION mark_notification_read(
   p_post_id UUID,

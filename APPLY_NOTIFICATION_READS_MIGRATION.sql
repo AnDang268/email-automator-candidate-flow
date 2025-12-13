@@ -71,7 +71,11 @@ FOR DELETE
 TO anon
 USING (user_id IS NULL);
 
--- Step 6: Create RPC function to mark as read
+-- Step 6: Drop existing functions to avoid return type conflicts
+DROP FUNCTION IF EXISTS public.mark_notification_read(UUID, TEXT);
+DROP FUNCTION IF EXISTS public.get_unread_notification_ids(TEXT);
+
+-- Step 7: Create RPC function to mark as read
 CREATE OR REPLACE FUNCTION public.mark_notification_read(
   p_post_id UUID,
   p_device_fingerprint TEXT DEFAULT NULL
@@ -115,7 +119,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 
--- Step 7: Create RPC function to get unread IDs
+-- Step 8: Create RPC function to get unread IDs
 CREATE OR REPLACE FUNCTION public.get_unread_notification_ids(
   p_device_fingerprint TEXT DEFAULT NULL
 )
@@ -163,7 +167,7 @@ BEGIN
 END;
 $$;
 
--- Step 8: Grant permissions
+-- Step 9: Grant permissions
 GRANT SELECT, INSERT, DELETE ON public.wiki_notification_reads TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.wiki_notification_reads TO anon;
 GRANT EXECUTE ON FUNCTION public.mark_notification_read(UUID, TEXT) TO authenticated;
