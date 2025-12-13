@@ -10,7 +10,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { wikiNotificationReadService } from '@/services/wikiNotificationReadService';
@@ -38,7 +38,6 @@ import {
   Bell,
   Home,
   FileText,
-  User,
   Flame,
   Eye,
   Calendar,
@@ -77,6 +76,7 @@ type SortOption = 'latest' | 'mostViewed' | 'alphabetical';
 export default function WikiList() {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [posts, setPosts] = useState<WikiPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,6 +94,42 @@ export default function WikiList() {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Refresh unread notifications when:
+  // 1. Navigating back to this page (location.pathname changes)
+  // 2. Window regains focus (user returns from another tab/app)
+  // This ensures count is always up-to-date after marking notifications as read
+  useEffect(() => {
+    const refreshUnreadNotifications = async () => {
+      try {
+        const unreadResult = await wikiNotificationReadService.getUnreadPostIds(deviceFingerprint);
+        if (unreadResult.success && unreadResult.data) {
+          setUnreadNotificationIds(prev => {
+            const previousCount = prev.length;
+            const newCount = unreadResult.data.length;
+            
+            if (previousCount !== newCount) {
+              console.log(`🔔 Notification count updated: ${previousCount} → ${newCount}`);
+            }
+            
+            return unreadResult.data;
+          });
+        }
+      } catch (error) {
+        console.error('Failed to refresh unread notifications:', error);
+      }
+    };
+
+    // Refresh on navigation (when coming back from detail page)
+    refreshUnreadNotifications();
+
+    // Also refresh when window regains focus (user switches back to tab)
+    window.addEventListener('focus', refreshUnreadNotifications);
+    
+    return () => {
+      window.removeEventListener('focus', refreshUnreadNotifications);
+    };
+  }, [location.pathname, deviceFingerprint]); // Re-run when path or fingerprint changes
 
   // Content protection
   useEffect(() => {
