@@ -75,18 +75,29 @@ export class WikiPostViewsService extends BaseService {
   }
 
   /**
-   * Mark post as viewed
+   * Mark post as viewed (only for authenticated users)
    */
   async markAsViewed(postId: string): Promise<ServiceResult<void>> {
     return this.execute(
       async () => {
+        // Check if user is authenticated
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (!user) {
+          // Anonymous users - skip tracking silently
+          return;
+        }
+
         // Call the Supabase function to mark as viewed
         // This handles upsert logic on the backend
         const { error } = await supabase.rpc('mark_wiki_post_viewed', {
           p_post_id: postId
         });
 
-        if (error) throw error;
+        if (error) {
+          // Log error but don't throw - tracking failures shouldn't block page load
+          console.warn('Failed to mark post as viewed:', error);
+        }
       },
       'markAsViewed',
       { postId }
