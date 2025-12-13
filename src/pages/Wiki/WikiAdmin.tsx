@@ -270,25 +270,29 @@ export default function WikiAdm
   // Get all unique tags
   const allTags = Array.from(new Set(posts.flatMap(p => p.tags || [])));
 
-  // Bulk Selection Handlers - Memoized for performance (INP optimization)
+  // Bulk Selection Handlers - Optimized for performance (INP fix)
   const handleSelectAll = useCallback(() => {
     const currentPosts = paginatedPosts();
-    if (selectedIds.size === currentPosts.length) {
+    const allSelected = selectedIds.size === currentPosts.length && currentPosts.length > 0;
+    
+    if (allSelected) {
       setSelectedIds(new Set());
     } else {
       setSelectedIds(new Set(currentPosts.map(p => p.id)));
     }
-  }, [selectedIds.size, currentPage, pageSize, filterType, selectedCategory, selectedTag, searchQuery, sortField, sortDirection]);
+  }, [posts, currentPage, pageSize, filterType, selectedCategory, selectedTag, searchQuery, sortField, sortDirection]);
 
   const handleSelectToggle = useCallback((id: string) => {
-    const newSet = new Set(selectedIds);
-    if (newSet.has(id)) {
-      newSet.delete(id);
-    } else {
-      newSet.add(id);
-    }
-    setSelectedIds(newSet);
-  }, [selectedIds]);
+    setSelectedIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) {
+        newSet.delete(id);
+      } else {
+        newSet.add(id);
+      }
+      return newSet;
+    });
+  }, []);
 
   const isProtected = (post: WikiPost) => {
     // Cannot delete featured or important posts via bulk action

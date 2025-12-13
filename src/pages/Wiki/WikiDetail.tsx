@@ -359,8 +359,13 @@ export default function WikiDetail() {
 
     return (
       <div 
-        className="prose prose-slate max-w-none"
+        className="prose prose-slate max-w-none prose-img:rounded-lg prose-img:shadow-lg prose-img:max-w-full prose-img:h-auto"
         dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+        style={{
+          /* Fix image display issues */
+          '--tw-prose-img-margin-top': '1.5rem',
+          '--tw-prose-img-margin-bottom': '1.5rem'
+        } as any}
       />
     );
   };

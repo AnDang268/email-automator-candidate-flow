@@ -26,7 +26,7 @@ SELECT
   p.category,
   p.is_public,
   p.is_important,
-  p.requires_acknowledgment,
+  p.require_acknowledge,
   COUNT(DISTINCT v.id) AS total_views,
   COUNT(DISTINCT v.user_id) AS unique_users,
   COUNT(DISTINCT v.ip_address) AS unique_ips,
@@ -39,7 +39,7 @@ SELECT
   -- Acknowledgment stats
   COUNT(DISTINCT ack.user_id) AS acknowledgment_count,
   CASE 
-    WHEN p.requires_acknowledgment THEN 
+    WHEN p.require_acknowledge THEN 
       ROUND(
         (COUNT(DISTINCT ack.user_id)::DECIMAL / NULLIF(COUNT(DISTINCT v.user_id), 0)) * 100, 
         2
@@ -49,7 +49,7 @@ SELECT
 FROM public.company_wiki_posts p
 LEFT JOIN public.wiki_post_views v ON v.post_id = p.id
 LEFT JOIN public.wiki_post_acknowledgments ack ON ack.post_id = p.id
-GROUP BY p.id, p.title, p.category, p.is_public, p.is_important, p.requires_acknowledgment;
+GROUP BY p.id, p.title, p.category, p.is_public, p.is_important, p.require_acknowledge;
 
 -- Step 4: Create detailed view log for admin (with user info)
 CREATE OR REPLACE VIEW public.wiki_post_view_details AS

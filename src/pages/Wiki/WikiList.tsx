@@ -466,7 +466,7 @@ export default function WikiList() {
                             ⚠️ Quan trọng
                           </Badge>
                         )}
-                        {post.requires_acknowledgment && (
+                        {post.require_acknowledge && (
                           <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-800 border-purple-200">
                             📝 Cần xác nhận
                           </Badge>
