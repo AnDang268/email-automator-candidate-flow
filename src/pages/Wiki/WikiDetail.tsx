@@ -701,7 +701,7 @@ export default function WikiDetail() {
                     Không thể sao chép, tải xuống hoặc in. Mọi hành vi vi phạm đều được ghi nhận.
                   </p>
                 </div>
-              )}
+              ) : null}
             </CardContent>
           </Card>
         )}
