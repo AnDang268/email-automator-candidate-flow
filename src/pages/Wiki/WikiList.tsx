@@ -57,6 +57,7 @@ const CATEGORY_LABELS: Record<WikiCategory, string> = {
   benefit: 'Phúc lợi',
   handbook: 'Sổ tay',
   faq: 'FAQ',
+  decision: 'Quyết định',
   general: 'Chung'
 };
 
@@ -68,6 +69,7 @@ const CATEGORY_BORDER_COLORS: Record<WikiCategory, string> = {
   benefit: 'border-l-purple-500',
   handbook: 'border-l-indigo-500',
   faq: 'border-l-pink-500',
+  decision: 'border-l-orange-500',
   general: 'border-l-gray-400'
 };
 
