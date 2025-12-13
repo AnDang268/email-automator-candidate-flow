@@ -1,6 +1,4 @@
--- ========================================
 -- DEBUG WIKI CALENDAR TRIGGER
--- ========================================
 -- Kiểm tra trigger có fire không
 
 -- 1. Check trigger exists
@@ -61,7 +59,7 @@ WHERE p.is_public = true
   )
 ORDER BY p.created_at DESC;
 
--- ✅ Instructions:
+-- Instructions:
 -- 1. Run script này
 -- 2. Check trigger enabled = 't' (true)
 -- 3. Check recent posts có is_public + is_important
