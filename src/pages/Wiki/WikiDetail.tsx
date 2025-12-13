@@ -605,7 +605,10 @@ export default function WikiDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className={`aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative ${!isAdmin ? 'select-none' : ''}`}>
+              <div 
+                className={`aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative ${!isAdmin ? 'select-none' : ''}`}
+                onContextMenu={!isAdmin ? (e) => e.preventDefault() : undefined}
+              >
                 {/* Watermark overlay - ONLY for non-admin users */}
                 {!isAdmin && (
                   <div className="absolute inset-0 pointer-events-none z-10 opacity-5">
@@ -626,6 +629,23 @@ export default function WikiDetail() {
                   title={post.title}
                   sandbox={isAdmin ? "allow-same-origin allow-scripts allow-downloads" : "allow-same-origin"}
                 />
+                {/* Protective overlay - Block all interactions for public users */}
+                {!isAdmin && (
+                  <div 
+                    className="absolute inset-0 z-20 cursor-not-allowed"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      toast({
+                        title: "Không được phép",
+                        description: "PDF chỉ để xem, không thể tương tác hoặc tải xuống",
+                        variant: "destructive"
+                      });
+                    }}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onDoubleClick={(e) => e.preventDefault()}
+                    style={{ background: 'transparent' }}
+                  />
+                )}
               </div>
               {isAdmin ? (
                 <div className="flex gap-2 mt-3 justify-center">
@@ -652,9 +672,14 @@ export default function WikiDetail() {
                   </Button>
                 </div>
               ) : (
-                <p className="text-center text-sm text-gray-500 mt-3">
-                  ⚠️ Tài liệu chỉ để xem, không được sao chép hoặc tải xuống
-                </p>
+                <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+                  <p className="text-center text-sm text-yellow-800 font-medium">
+                    🔒 Tài liệu được bảo vệ - Chỉ xem trực tuyến
+                  </p>
+                  <p className="text-center text-xs text-yellow-700 mt-1">
+                    Không thể sao chép, tải xuống hoặc in. Mọi hành vi vi phạm đều được ghi nhận.
+                  </p>
+                </div>
               )}
             </CardContent>
           </Card>
