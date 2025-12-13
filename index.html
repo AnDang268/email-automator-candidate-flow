@@ -14,6 +14,36 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Suppress Chrome extension errors early (before React loads) -->
+    <script>
+      // Suppress runtime.lastError and message port errors from Chrome extensions
+      (function() {
+        const originalError = console.error;
+        console.error = function(...args) {
+          const message = args.join(' ');
+          if (message.includes('runtime.lastError') || 
+              message.includes('message port closed') ||
+              message.includes('Unchecked runtime') ||
+              message.includes('chrome-extension')) {
+            return; // Silently ignore extension errors
+          }
+          originalError.apply(console, args);
+        };
+
+        // Suppress unhandled errors from extensions
+        window.addEventListener('error', function(event) {
+          const message = event.message || '';
+          if (message.includes('runtime.lastError') || 
+              message.includes('message port closed') ||
+              message.includes('chrome-extension')) {
+            event.preventDefault();
+            event.stopPropagation();
+            return true;
+          }
+        }, true); // Use capture phase to catch early
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
