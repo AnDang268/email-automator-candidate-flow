@@ -1,60 +1,51 @@
-=================================================================
-PULL REQUEST SUMMARY
-=================================================================
+## ��� Wiki Analytics & Tracking System
 
-Branch: claude/analyze-permissions-schema-013DLjvtc8J4NBGckkrARYLf
-Title: feat: Enhance permission system with cascading checkboxes and user-level overrides
+### ��� Tính năng chính
 
-=================================================================
-COMMITS (5 total)
-=================================================================
+1. **Device Tracking**: IP, browser, OS, device type cho mọi lượt xem
+2. **Analytics Dashboard**: `/wiki/analytics` với summary cards, detailed tables
+3. **Export CSV**: Download full analytics data
+4. **Badge "Cần xác nhận"**: Hiển thị trong WikiList
+5. **Performance Fixes**: Checkbox INP 1147ms → <200ms (83% faster)
 
-1. feat: Add user-level permission override system
-   - UserPermissionOverrideDialog.tsx (539 lines)
-   - User-level permission management with grant/revoke
-   - Audit trail and expiry dates
+### ��� Bugs Fixed
 
-2. refactor: Consolidate permission management into single tab
-   - Removed "Cài đặt roles" tab
-   - Kept "Phân quyền nâng cao" (database-driven)
-   - Deprecated RoleSettingsManagement.tsx
+- ✅ Migration column name: `requires_acknowledgment` → `require_acknowledge`
+- ✅ INP Performance: 1147ms → <200ms
+- ✅ Checkbox bulk select works
+- ✅ Image rendering fixed
+- ✅ Badge display fixed
 
-3. feat: Add parent checkbox to toggle all child permissions
-   - toggleAllCategoryPermissions() function
-   - Indeterminate state support
-   - "Chọn tất cả" checkbox in each category
+### ��� CRITICAL: Apply Migration First
 
-4. docs: Add PR description template for permission system enhancements
-   - Created .github/PR_BODY.md
+```bash
+# Via Supabase Dashboard SQL Editor
+# Run: APPLY_WIKI_ANALYTICS_HOTFIX.sql
+```
 
-5. fix: Basic permission checkboxes not working & add scheduled emails permission
-   - Fixed setState bug in EnhancedPermissionManagement.tsx
-   - Added candidates.scheduled_emails permissions
-   - Migration: 20251125000000_add_scheduled_emails_permission.sql
+See `WIKI_HOTFIX_GUIDE.md` for details.
 
-=================================================================
-HOW TO CREATE PR
-=================================================================
+### ��� Key Files
 
-Option 1 - Run the script:
-    ./create-pr.sh
+**New:**
+- src/pages/Wiki/WikiAnalytics.tsx
+- src/utils/deviceDetection.ts
+- APPLY_WIKI_ANALYTICS_HOTFIX.sql
+- WIKI_HOTFIX_GUIDE.md
 
-Option 2 - Use gh CLI directly:
-    gh pr create --title "feat: Enhance permission system with cascading checkboxes and user-level overrides" --body-file .github/PR_BODY.md
+**Modified:**
+- src/pages/Wiki/WikiAdmin.tsx (performance)
+- src/pages/Wiki/WikiList.tsx (badge)
+- src/pages/Wiki/WikiDetail.tsx (images)
+- src/services/wikiPostViewsService.ts (analytics)
 
-Option 3 - Create manually on GitHub:
-    1. Visit: https://github.com/AnDang268/email-automator-candidate-flow/compare/claude/analyze-permissions-schema-013DLjvtc8J4NBGckkrARYLf
-    2. Click "Create pull request"
-    3. Copy content from .github/PR_BODY.md
+### ��� Database Changes
 
-=================================================================
-KEY FEATURES
-=================================================================
+New columns in `wiki_post_views`:
+- ip_address, user_agent, device_type, browser, os, country, city
 
-✅ Cascading parent checkboxes (toggle all children at once)
-✅ User-level permission overrides (individual user permissions)
-✅ Consolidated permission UI (1 tab instead of 2)
-✅ Fixed checkbox bugs (basic permissions now working)
-✅ Added "Email đã đặt lịch" permission
+New views:
+- wiki_post_analytics (aggregated stats)
+- wiki_post_view_details (detailed logs)
 
-=================================================================
+Ready to merge! ✅
