@@ -13,6 +13,8 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
+import { wikiNotificationReadService } from '@/services/wikiNotificationReadService';
+import { generateDeviceFingerprint } from '@/utils/deviceDetection';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -82,6 +84,8 @@ export default function WikiList() {
   const [selectedCategory, setSelectedCategory] = useState<WikiCategory | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortOption>('latest');
   const [viewedPostIds, setViewedPostIds] = useState<string[]>([]);
+  const [unreadNotificationIds, setUnreadNotificationIds] = useState<string[]>([]);
+  const [deviceFingerprint] = useState(generateDeviceFingerprint());
   const [currentPage, setCurrentPage] = useState(1);
   const [showNotifications, setShowNotifications] = useState(false);
   const postsPerPage = 10;
@@ -140,9 +144,16 @@ export default function WikiList() {
         });
       }
       
+      // Load viewed post IDs (for "Mới" badges)
       const viewsResult = await wikiPostViewsService.getViewedPostIds();
       if (viewsResult.success && viewsResult.data) {
         setViewedPostIds(viewsResult.data);
+      }
+
+      // Load unread notification IDs (for notification bell)
+      const unreadResult = await wikiNotificationReadService.getUnreadPostIds(deviceFingerprint);
+      if (unreadResult.success && unreadResult.data) {
+        setUnreadNotificationIds(unreadResult.data);
       }
     } catch (error) {
       console.error('Error loading data:', error);
@@ -156,16 +167,21 @@ export default function WikiList() {
   };
 
   const handleClearHistory = async () => {
-    if (!confirm('Xóa toàn bộ lịch sử đã xem? Tất cả bài viết sẽ hiển thị badge "Mới".')) {
+    if (!confirm('Xóa toàn bộ lịch sử thông báo đã đọc? Tất cả bài viết sẽ hiển thị lại trong chuông.')) {
       return;
     }
 
-    const result = await wikiPostViewsService.clearViewHistory();
+    const result = await wikiNotificationReadService.clearAllReads(deviceFingerprint);
     if (result.success) {
-      setViewedPostIds([]);
+      // Reload unread notification IDs
+      const unreadResult = await wikiNotificationReadService.getUnreadPostIds(deviceFingerprint);
+      if (unreadResult.success && unreadResult.data) {
+        setUnreadNotificationIds(unreadResult.data);
+      }
+      
       toast({
         title: "Đã xóa lịch sử",
-        description: "Tất cả bài viết giờ hiển thị là mới"
+        description: `Đã xóa ${result.data || 0} thông báo đã đọc`
       });
     } else {
       toast({
@@ -178,7 +194,7 @@ export default function WikiList() {
 
   // Stats
   const importantCount = posts.filter(p => p.is_important).length;
-  const unreadCount = posts.filter(p => !viewedPostIds.includes(p.id)).length;
+  const unreadCount = unreadNotificationIds.length;
 
   // Category counts
   const categoryCounts = posts.reduce((acc, post) => {
@@ -260,7 +276,7 @@ export default function WikiList() {
                 <div className="px-4 py-3 border-b bg-gray-50">
                   <div className="flex items-center justify-between">
                     <p className="font-semibold text-gray-900">Tin chưa đọc ({unreadCount})</p>
-                    {viewedPostIds.length > 0 && (
+                    {unreadNotificationIds.length > 0 && (
                       <button
                         onClick={handleClearHistory}
                         className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1"
@@ -279,13 +295,20 @@ export default function WikiList() {
                   </div>
                 ) : (
                   posts
-                    .filter(p => !viewedPostIds.includes(p.id))
+                    .filter(p => unreadNotificationIds.includes(p.id))
                     .slice(0, 5)
                     .map(post => (
                       <DropdownMenuItem
                         key={post.id}
                         className="cursor-pointer px-4 py-3 hover:bg-blue-50"
-                        onClick={() => {
+                        onClick={async () => {
+                          // Mark notification as read
+                          await wikiNotificationReadService.markAsRead(post.id, deviceFingerprint);
+                          
+                          // Remove from unread list
+                          setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
+                          
+                          // Navigate to post
                           const urlParam = post.slug || post.id;
                           navigate(`/wiki/${urlParam}`);
                           setShowNotifications(false);

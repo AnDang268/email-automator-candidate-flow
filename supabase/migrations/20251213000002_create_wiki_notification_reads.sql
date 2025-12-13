@@ -1,0 +1,116 @@
+-- Migration: Track Wiki Notification Reads
+-- Purpose: Separate tracking for notification bell reads (different from post views)
+-- Date: 2025-12-13
+
+-- Create notification_reads table
+CREATE TABLE IF NOT EXISTS public.wiki_notification_reads (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  post_id UUID NOT NULL REFERENCES public.company_wiki_posts(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  
+  -- Anonymous tracking
+  device_fingerprint TEXT,
+  ip_address INET,
+  
+  read_at TIMESTAMPTZ DEFAULT NOW(),
+  
+  -- Unique constraints
+  CONSTRAINT unique_notification_read_auth UNIQUE (post_id, user_id) WHERE user_id IS NOT NULL,
+  CONSTRAINT unique_notification_read_anon UNIQUE (post_id, device_fingerprint) WHERE user_id IS NULL AND device_fingerprint IS NOT NULL
+);
+
+-- Indexes
+CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_post ON public.wiki_notification_reads(post_id);
+CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_user ON public.wiki_notification_reads(user_id) WHERE user_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_fingerprint ON public.wiki_notification_reads(device_fingerprint) WHERE device_fingerprint IS NOT NULL;
+
+-- RLS
+ALTER TABLE public.wiki_notification_reads ENABLE ROW LEVEL SECURITY;
+
+-- Authenticated users can read their own
+CREATE POLICY "wiki_notif_reads_select_own" ON public.wiki_notification_reads
+  FOR SELECT
+  USING (auth.uid() = user_id OR user_id IS NULL);
+
+-- Anyone can insert (authenticated or anonymous)
+CREATE POLICY "wiki_notif_reads_insert" ON public.wiki_notification_reads
+  FOR INSERT
+  WITH CHECK (
+    (auth.uid() IS NOT NULL AND auth.uid() = user_id) OR
+    (auth.uid() IS NULL AND user_id IS NULL)
+  );
+
+-- Function to mark notification as read
+CREATE OR REPLACE FUNCTION mark_notification_read(
+  p_post_id UUID,
+  p_device_fingerprint TEXT DEFAULT NULL
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_user_id UUID;
+BEGIN
+  -- Get current user ID (NULL if anonymous)
+  v_user_id := auth.uid();
+  
+  -- Insert or ignore if already exists
+  INSERT INTO public.wiki_notification_reads (post_id, user_id, device_fingerprint, ip_address)
+  VALUES (
+    p_post_id,
+    v_user_id,
+    CASE WHEN v_user_id IS NULL THEN p_device_fingerprint ELSE NULL END,
+    inet_client_addr()
+  )
+  ON CONFLICT DO NOTHING;
+END;
+$$;
+
+-- Function to get unread post IDs
+CREATE OR REPLACE FUNCTION get_unread_notification_ids(
+  p_device_fingerprint TEXT DEFAULT NULL
+)
+RETURNS TABLE(post_id UUID)
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_user_id UUID;
+BEGIN
+  v_user_id := auth.uid();
+  
+  IF v_user_id IS NOT NULL THEN
+    -- Authenticated user: get posts not in notification_reads
+    RETURN QUERY
+    SELECT p.id
+    FROM public.company_wiki_posts p
+    WHERE p.is_public = true
+      AND p.id NOT IN (
+        SELECT nr.post_id 
+        FROM public.wiki_notification_reads nr 
+        WHERE nr.user_id = v_user_id
+      )
+    ORDER BY p.published_at DESC;
+  ELSE
+    -- Anonymous user: get posts not in notification_reads by fingerprint
+    RETURN QUERY
+    SELECT p.id
+    FROM public.company_wiki_posts p
+    WHERE p.is_public = true
+      AND (
+        p_device_fingerprint IS NULL OR
+        p.id NOT IN (
+          SELECT nr.post_id 
+          FROM public.wiki_notification_reads nr 
+          WHERE nr.device_fingerprint = p_device_fingerprint
+        )
+      )
+    ORDER BY p.published_at DESC;
+  END IF;
+END;
+$$;
+
+COMMENT ON TABLE public.wiki_notification_reads IS 'Track which notifications user has dismissed/read';
+COMMENT ON FUNCTION mark_notification_read IS 'Mark a notification as read (authenticated or anonymous)';
+COMMENT ON FUNCTION get_unread_notification_ids IS 'Get list of unread post IDs for notification bell';
