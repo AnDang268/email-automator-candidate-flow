@@ -114,8 +114,8 @@ type FilterType = 'all' | 'public' | 'draft' | 'featured' | 'important';
 type SortField = 'created_at' | 'title' | 'category' | 'updated_at';
 type SortDirection = 'asc' | 'desc';
 
-export default function WikiAdm
-  const navigate = useNavigate();in() {
+export default function WikiAdmin() {
+  const navigate = useNavigate();
   const { toast } = useToast();
 
   const [posts, setPosts] = useState<WikiPost[]>([]);
