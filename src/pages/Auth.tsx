@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,15 +26,19 @@ const Auth = () => {
   const [message, setMessage] = useState("");
   const [resetSent, setResetSent] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, loading: authLoading } = useAuth();
+  
+  // Get redirect URL from location state or default to wiki
+  const from = (location.state as any)?.from?.pathname || '/wiki';
 
   useEffect(() => {
     // Only redirect if user is definitely authenticated and auth is not loading
     if (!authLoading && user) {
-      console.log('Auth page: User authenticated, redirecting to home');
-      navigate("/", { replace: true });
+      console.log('Auth page: User authenticated, redirecting to', from);
+      navigate(from, { replace: true });
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, from]);
 
   // Show loading while checking authentication state
   if (authLoading) {
@@ -200,7 +204,7 @@ const Auth = () => {
         } else {
           // User is active - allow login
           toast.success("Đăng nhập thành công!");
-          navigate("/");
+          navigate(from);
         }
       }
     } catch (error) {

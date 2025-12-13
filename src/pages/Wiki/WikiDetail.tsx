@@ -342,81 +342,66 @@ export default function WikiDetail() {
   };
 
   const renderContent = (content: any) => {
-    // Parse content based on storage format
-    let htmlContent = '';
-    
-    if (typeof content === 'string') {
-      // Check if string is JSON-encoded HTML
-      if (content.startsWith('{"html"')) {
-        try {
-          const parsed = JSON.parse(content);
-          content = parsed; // Convert to object and re-process
-        } catch {
-          // If parse fails, treat as plain string
-          htmlContent = content;
-        }
-      } else {
-        // Plain HTML string
-        htmlContent = content;
+    // Recursive function to unwrap nested HTML structures
+    const unwrapContent = (data: any, depth = 0): string => {
+      // Prevent infinite loops
+      if (depth > 10) {
+        console.error('Max unwrap depth exceeded:', data);
+        return '';
       }
-    }
-    
-    if (!htmlContent && content?.html) {
-      // JSONB object with html field
-      // Handle nested {html: {html: ...}} from old buggy saves
-      let innerContent = content.html;
-      let maxDepth = 10; // Prevent infinite loop
-      
-      while (maxDepth > 0) {
-        // If innerContent is object with html property, unwrap it
-        if (typeof innerContent === 'object' && innerContent?.html) {
-          innerContent = innerContent.html;
-          maxDepth--;
-        }
-        // If innerContent is JSON string, parse it
-        else if (typeof innerContent === 'string' && innerContent.startsWith('{"html"')) {
+
+      // Case 1: Already a plain HTML string
+      if (typeof data === 'string') {
+        // Check if it's JSON-encoded
+        if (data.trim().startsWith('{"html"') || data.trim().startsWith('{\"html\"')) {
           try {
-            const parsed = JSON.parse(innerContent);
-            innerContent = parsed.html || innerContent;
-            maxDepth--;
+            const parsed = JSON.parse(data);
+            return unwrapContent(parsed, depth + 1);
           } catch {
-            break; // Not valid JSON, stop unwrapping
+            // Not valid JSON, return as-is
+            return data;
           }
         }
-        else {
-          break; // No more unwrapping needed
-        }
+        return data;
       }
-      
-      // Final check: if still object, log error
-      if (typeof innerContent === 'object') {
-        console.error('Failed to unwrap HTML content after 10 levels:', innerContent);
-        htmlContent = '';
-      } else {
-        htmlContent = typeof innerContent === 'string' ? innerContent : '';
+
+      // Case 2: Object with html property
+      if (data && typeof data === 'object' && data.html) {
+        return unwrapContent(data.html, depth + 1);
       }
-    } else if (content?.type === 'doc' && content?.content) {
-      // TipTap/ProseMirror JSON format
-      htmlContent = parseTipTapContent(content.content);
-    } else if (content?.blocks) {
-      // Handle block-based content (like Editor.js)
-      htmlContent = content.blocks.map((block: any) => {
-        if (block.type === 'paragraph') {
-          return `<p>${block.data.text}</p>`;
-        } else if (block.type === 'header') {
-          return `<h${block.data.level}>${block.data.text}</h${block.data.level}>`;
-        } else if (block.type === 'list') {
-          const tag = block.data.style === 'ordered' ? 'ol' : 'ul';
-          const items = block.data.items.map((item: string) => `<li>${item}</li>`).join('');
-          return `<${tag}>${items}</${tag}>`;
-        }
+
+      // Case 3: TipTap/ProseMirror JSON format
+      if (data?.type === 'doc' && data?.content) {
+        return parseTipTapContent(data.content);
+      }
+
+      // Case 4: Block-based content (like Editor.js)
+      if (data?.blocks) {
+        return data.blocks.map((block: any) => {
+          if (block.type === 'paragraph') {
+            return `<p>${block.data.text}</p>`;
+          } else if (block.type === 'header') {
+            return `<h${block.data.level}>${block.data.text}</h${block.data.level}>`;
+          } else if (block.type === 'list') {
+            const tag = block.data.style === 'ordered' ? 'ol' : 'ul';
+            const items = block.data.items.map((item: string) => `<li>${item}</li>`).join('');
+            return `<${tag}>${items}</${tag}>`;
+          }
+          return '';
+        }).join('');
+      }
+
+      // Case 5: Unknown object structure
+      if (typeof data === 'object') {
+        console.warn('Unknown content format:', data);
         return '';
-      }).join('');
-    } else if (typeof content === 'object') {
-      // Fallback: Try to stringify and show debug info
-      console.warn('Unknown content format:', content);
-      htmlContent = `<div class="text-red-600">⚠️ Content format error. Content: ${JSON.stringify(content)}</div>`;
-    }
+      }
+
+      return '';
+    };
+
+    // Get HTML content
+    const htmlContent = unwrapContent(content);
 
     // Handle empty content
     if (!htmlContent || htmlContent.trim() === '') {
