@@ -38,7 +38,7 @@ export class WikiNotificationReadService extends BaseService {
   /**
    * Mark a notification as read (clicked from bell dropdown)
    * Supports both authenticated and anonymous users
-   * Fallback: Uses localStorage if database not available
+   * Uses direct database table insert
    */
   async markAsRead(
     postId: string,
@@ -124,7 +124,7 @@ export class WikiNotificationReadService extends BaseService {
 
   /**
    * Get list of unread notification post IDs for current device
-   * Fallback: Uses localStorage if database not available
+   * Queries database to get all public posts, then filters out read posts
    */
   async getUnreadPostIds(
     deviceFingerprint?: string
