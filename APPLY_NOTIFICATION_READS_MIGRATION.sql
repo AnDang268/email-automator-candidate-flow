@@ -87,23 +87,26 @@ BEGIN
   -- Get current user (NULL if anonymous)
   v_user_id := auth.uid();
 
-  -- Get IP from request
-  v_ip_address := inet(current_setting('request.headers', true)::json->>'x-real-ip');
+  -- Get IP from request (fallback to NULL if not available)
+  BEGIN
+    v_ip_address := inet(current_setting('request.headers', true)::json->>'x-real-ip');
+  EXCEPTION WHEN OTHERS THEN
+    v_ip_address := NULL;
+  END;
 
   -- Insert or ignore if exists
-  INSERT INTO public.wiki_notification_reads (
-    post_id,
-    user_id,
-    device_fingerprint,
-    ip_address
-  ) VALUES (
-    p_post_id,
-    v_user_id,
-    p_device_fingerprint,
-    v_ip_address
-  )
-  ON CONFLICT (post_id, user_id) WHERE user_id IS NOT NULL DO NOTHING
-  ON CONFLICT (post_id, device_fingerprint) WHERE user_id IS NULL AND device_fingerprint IS NOT NULL DO NOTHING;
+  -- Use different conflict targets based on authenticated vs anonymous
+  IF v_user_id IS NOT NULL THEN
+    -- Authenticated user: conflict on (post_id, user_id)
+    INSERT INTO public.wiki_notification_reads (post_id, user_id, device_fingerprint, ip_address)
+    VALUES (p_post_id, v_user_id, NULL, v_ip_address)
+    ON CONFLICT (post_id, user_id) DO NOTHING;
+  ELSE
+    -- Anonymous user: conflict on (post_id, device_fingerprint)
+    INSERT INTO public.wiki_notification_reads (post_id, user_id, device_fingerprint, ip_address)
+    VALUES (p_post_id, NULL, p_device_fingerprint, v_ip_address)
+    ON CONFLICT (post_id, device_fingerprint) DO NOTHING;
+  END IF;
 
   RETURN TRUE;
 EXCEPTION WHEN OTHERS THEN

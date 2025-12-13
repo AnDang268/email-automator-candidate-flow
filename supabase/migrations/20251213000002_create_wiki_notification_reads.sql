@@ -61,14 +61,18 @@ BEGIN
   v_user_id := auth.uid();
   
   -- Insert or ignore if already exists
-  INSERT INTO public.wiki_notification_reads (post_id, user_id, device_fingerprint, ip_address)
-  VALUES (
-    p_post_id,
-    v_user_id,
-    CASE WHEN v_user_id IS NULL THEN p_device_fingerprint ELSE NULL END,
-    inet_client_addr()
-  )
-  ON CONFLICT DO NOTHING;
+  -- Use different conflict targets based on authenticated vs anonymous
+  IF v_user_id IS NOT NULL THEN
+    -- Authenticated user: conflict on (post_id, user_id)
+    INSERT INTO public.wiki_notification_reads (post_id, user_id, device_fingerprint, ip_address)
+    VALUES (p_post_id, v_user_id, NULL, inet_client_addr())
+    ON CONFLICT (post_id, user_id) DO NOTHING;
+  ELSE
+    -- Anonymous user: conflict on (post_id, device_fingerprint)
+    INSERT INTO public.wiki_notification_reads (post_id, user_id, device_fingerprint, ip_address)
+    VALUES (p_post_id, NULL, p_device_fingerprint, inet_client_addr())
+    ON CONFLICT (post_id, device_fingerprint) DO NOTHING;
+  END IF;
 END;
 $$;
 
