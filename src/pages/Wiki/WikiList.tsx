@@ -95,7 +95,27 @@ export default function WikiList() {
 
   useEffect(() => {
     loadData();
-  }, []);
+    
+    // Setup BroadcastChannel for cross-tab synchronization
+    const channel = new BroadcastChannel('wiki-notifications');
+    
+    // Listen for notification updates from other tabs
+    channel.onmessage = (event) => {
+      if (event.data.type === 'notification-update') {
+        console.log('🔄 Received notification update from another tab');
+        // Refresh unread count
+        wikiNotificationReadService.getUnreadPostIds(deviceFingerprint).then(result => {
+          if (result.success && result.data) {
+            setUnreadNotificationIds(result.data);
+          }
+        });
+      }
+    };
+    
+    return () => {
+      channel.close();
+    };
+  }, [deviceFingerprint]);
 
   // Refresh unread notifications when:
   // 1. Navigating back to this page (location.pathname changes)
@@ -408,14 +428,30 @@ export default function WikiList() {
                               )}
                               <button
                                 onClick={handleToggleRead}
-                                className={`text-xs px-2 py-1 rounded transition ${
-                                  isUnread 
-                                    ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' 
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }`}
-                                title={isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc'}
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onTouchStart={(e) => e.stopPropagation()}
+                                className={`
+                                  min-w-[100px] px-3 py-2 rounded-md font-medium text-sm
+                                  flex items-center justify-center gap-1.5
+                                  transition-all duration-200 border-2
+                                  ${isUnread 
+                                    ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700 shadow-sm' 
+                                    : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50 hover:border-gray-400'
+                                  }
+                                `}
+                                title={isUnread ? 'Click để đánh dấu đã đọc' : 'Click để đánh dấu chưa đọc'}
                               >
-                                {isUnread ? '✓ Đã đọc' : '○ Chưa đọc'}
+                                {isUnread ? (
+                                  <>
+                                    <span className="text-base">✓</span>
+                                    <span>Đã đọc</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="text-base">○</span>
+                                    <span>Chưa đọc</span>
+                                  </>
+                                )}
                               </button>
                             </div>
                           </div>

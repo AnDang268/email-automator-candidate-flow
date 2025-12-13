@@ -138,8 +138,18 @@ export function getOrCreateSessionId(): string {
 /**
  * Generate device fingerprint for anonymous user tracking
  * Combines multiple browser properties to create unique identifier
+ * Persists to localStorage for consistency across tabs/sessions
  */
 export function generateDeviceFingerprint(): string {
+  const FINGERPRINT_KEY = 'device_fingerprint';
+  
+  // Check if fingerprint already exists in localStorage
+  const storedFingerprint = localStorage.getItem(FINGERPRINT_KEY);
+  if (storedFingerprint) {
+    return storedFingerprint;
+  }
+  
+  // Generate new fingerprint
   const components = [
     navigator.userAgent,
     navigator.language,
@@ -162,5 +172,10 @@ export function generateDeviceFingerprint(): string {
     hash = hash & hash; // Convert to 32bit integer
   }
   
-  return `fp_${Math.abs(hash).toString(36)}`;
+  const fingerprint = `fp_${Math.abs(hash).toString(36)}`;
+  
+  // Store in localStorage for future use
+  localStorage.setItem(FINGERPRINT_KEY, fingerprint);
+  
+  return fingerprint;
 }
