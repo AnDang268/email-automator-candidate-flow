@@ -98,7 +98,7 @@ BEGIN
   v_user_id := auth.uid();
   
   IF v_user_id IS NOT NULL THEN
-    -- Authenticated user: get posts not in notification_reads
+    -- Authenticated user: get ALL public posts not in notification_reads
     RETURN QUERY
     SELECT p.id
     FROM public.company_wiki_posts p
@@ -110,7 +110,7 @@ BEGIN
       )
     ORDER BY p.published_at DESC;
   ELSE
-    -- Anonymous user: get posts not in notification_reads by fingerprint
+    -- Anonymous user: get ALL public posts not in notification_reads by fingerprint
     RETURN QUERY
     SELECT p.id
     FROM public.company_wiki_posts p

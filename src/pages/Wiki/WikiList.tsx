@@ -88,6 +88,7 @@ export default function WikiList() {
   const [deviceFingerprint] = useState(generateDeviceFingerprint());
   const [currentPage, setCurrentPage] = useState(1);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showAllNotifications, setShowAllNotifications] = useState(false);
   const postsPerPage = 10;
 
   useEffect(() => {
@@ -275,7 +276,9 @@ export default function WikiList() {
               <DropdownMenuContent align="end" className="w-80 max-h-96 overflow-y-auto">
                 <div className="px-4 py-3 border-b bg-gray-50">
                   <div className="flex items-center justify-between">
-                    <p className="font-semibold text-gray-900">Tin chưa đọc ({unreadCount})</p>
+                    <p className="font-semibold text-gray-900">
+                      {showAllNotifications ? `Tất cả tin (${posts.length})` : `Tin chưa đọc (${unreadCount})`}
+                    </p>
                     {unreadNotificationIds.length > 0 && (
                       <button
                         onClick={handleClearHistory}
@@ -288,15 +291,15 @@ export default function WikiList() {
                   </div>
                 </div>
                 
-                {unreadCount === 0 ? (
+                {!showAllNotifications && unreadCount === 0 ? (
                   <div className="px-4 py-8 text-center text-gray-500">
                     <Bell className="h-8 w-8 mx-auto mb-2 text-gray-400" />
                     <p className="text-sm">Bạn đã xem hết tất cả!</p>
                   </div>
                 ) : (
                   posts
-                    .filter(p => unreadNotificationIds.includes(p.id))
-                    .slice(0, 5)
+                    .filter(p => showAllNotifications || unreadNotificationIds.includes(p.id))
+                    .slice(0, 10)
                     .map(post => (
                       <DropdownMenuItem
                         key={post.id}
@@ -330,10 +333,20 @@ export default function WikiList() {
                         }}
                       >
                         <div className="flex items-start gap-3 w-full">
-                          <span className="text-2xl flex-shrink-0">{post.icon_emoji || '📄'}</span>
+                          <div className="relative">
+                            <span className="text-2xl flex-shrink-0">{post.icon_emoji || '📄'}</span>
+                            {unreadNotificationIds.includes(post.id) && (
+                              <span className="absolute -top-1 -right-1 h-3 w-3 bg-blue-500 rounded-full border-2 border-white"></span>
+                            )}
+                          </div>
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm line-clamp-2">{post.title}</p>
-                            <p className="text-xs text-gray-500">{CATEGORY_LABELS[post.category]}</p>
+                            <p className={`font-medium text-sm line-clamp-2 ${unreadNotificationIds.includes(post.id) ? 'font-bold' : ''}`}>
+                              {post.title}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {CATEGORY_LABELS[post.category]}
+                              {!unreadNotificationIds.includes(post.id) && ' • Đã đọc'}
+                            </p>
                           </div>
                           {post.is_important && (
                             <Badge variant="destructive" className="text-xs flex-shrink-0">⚠️</Badge>
@@ -343,17 +356,26 @@ export default function WikiList() {
                     ))
                 )}
                 
-                {unreadCount > 5 && (
+                {showAllNotifications && posts.length > 10 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <div className="px-4 py-2 text-center text-xs text-gray-500">
+                      Hiển thị 10/{posts.length} tin
+                    </div>
+                  </>
+                )}
+
+                {!showAllNotifications && unreadCount > 0 && (
                   <>
                     <DropdownMenuSeparator />
                     <div className="px-4 py-2 text-center">
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="text-brand-red-600 hover:text-brand-red-700 w-full"
-                        onClick={() => setShowNotifications(false)}
+                        className="text-brand-red-600 hover:text-brand-red-700 w-full text-xs"
+                        onClick={() => setShowAllNotifications(true)}
                       >
-                        Xem tất cả {unreadCount} tin
+                        Xem tất cả tin ({posts.length})
                       </Button>
                     </div>
                   </>

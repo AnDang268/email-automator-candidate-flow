@@ -64,8 +64,6 @@ BEGIN
       status,
       visibility,
       tags,
-      created_by,
-      organizer_name,
       notes
     ) VALUES (
       v_event_title,
@@ -80,8 +78,6 @@ BEGIN
       'scheduled',
       'public',
       ARRAY['wiki', NEW.category::text, CASE WHEN NEW.is_important THEN 'important' END]::text[],
-      NEW.created_by,
-      'Wiki System',
       'Auto-created from Wiki post: ' || NEW.title
     )
     RETURNING id INTO v_event_id;

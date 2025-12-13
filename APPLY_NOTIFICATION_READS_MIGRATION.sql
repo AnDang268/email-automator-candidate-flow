@@ -87,7 +87,7 @@ CREATE OR REPLACE FUNCTION public.mark_notification_read(
   p_post_id UUID,
   p_device_fingerprint TEXT DEFAULT NULL
 )
-RETURNS BOOLEAN
+RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
@@ -140,7 +140,7 @@ BEGIN
   v_user_id := auth.uid();
 
   IF v_user_id IS NOT NULL THEN
-    -- Authenticated: return all posts NOT in their reads
+    -- Authenticated: return ALL public posts NOT in their reads
     RETURN QUERY
     SELECT p.id
     FROM public.company_wiki_posts p
@@ -155,7 +155,7 @@ BEGIN
       )
     ORDER BY p.published_at DESC;
   ELSE
-    -- Anonymous: return all posts NOT in their device fingerprint reads
+    -- Anonymous: return ALL public posts NOT in their device fingerprint reads
     RETURN QUERY
     SELECT p.id
     FROM public.company_wiki_posts p
