@@ -490,22 +490,22 @@ export function RichTextEditor({
 
       {/* HTML Source Dialog */}
       <Dialog open={showHtmlDialog} onOpenChange={setShowHtmlDialog}>
-        <DialogContent className="max-w-6xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle>Chỉnh sửa HTML</DialogTitle>
+        <DialogContent className="max-w-[98vw] w-[98vw] h-[95vh] max-h-[95vh] overflow-hidden flex flex-col p-6">
+          <DialogHeader className="flex-shrink-0">
+            <DialogTitle className="text-xl font-semibold">Chỉnh sửa HTML</DialogTitle>
             <DialogDescription>
-              Xem và chỉnh sửa mã HTML trực tiếp
+              Xem và chỉnh sửa mã HTML trực tiếp. Dialog rộng bằng màn hình để dễ soạn thảo.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 overflow-hidden min-h-0">
             <Textarea
               value={htmlSource}
               onChange={(e) => setHtmlSource(e.target.value)}
-              className="font-mono text-sm w-full h-[60vh] resize-none"
+              className="font-mono text-sm w-full h-full resize-none border-2 border-gray-300 focus:border-blue-500 rounded-md p-4"
               placeholder="HTML code sẽ hiển thị ở đây..."
             />
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-shrink-0 mt-4">
             <Button variant="outline" onClick={() => setShowHtmlDialog(false)}>
               Hủy
             </Button>
