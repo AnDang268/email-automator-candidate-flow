@@ -637,7 +637,7 @@ export default function WikiDetail() {
                       {Array.from({ length: 12 }).map((_, i) => (
                         <div key={i} className="flex items-center justify-center">
                           <span className="text-4xl font-bold text-gray-900 rotate-[-45deg]">
-                            KIÊN THANH TÍN
+                            KIÊN THÀNH TÍN
                           </span>
                         </div>
                       ))}
@@ -771,7 +771,7 @@ export default function WikiDetail() {
                   {Array.from({ length: 8 }).map((_, i) => (
                     <div key={i} className="flex items-center justify-center">
                       <span className="text-3xl font-bold text-gray-900 rotate-[-45deg] whitespace-nowrap">
-                        KIÊN THANH TÍN
+                        KIÊN THÀNH TÍN
                       </span>
                     </div>
                   ))}
@@ -793,7 +793,7 @@ export default function WikiDetail() {
                 <div className="absolute inset-0 pointer-events-none z-10 opacity-10">
                   <div className="absolute inset-0 flex items-center justify-center">
                     <span className="text-6xl font-bold text-white rotate-[-45deg]">
-                      KIÊN THANH TÍN
+                      KIÊN THÀNH TÍN
                     </span>
                   </div>
                 </div>
