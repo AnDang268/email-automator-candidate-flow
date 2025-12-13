@@ -346,20 +346,51 @@ export default function WikiDetail() {
     let htmlContent = '';
     
     if (typeof content === 'string') {
-      // Plain HTML string
-      htmlContent = content;
-    } else if (content?.html) {
+      // Check if string is JSON-encoded HTML
+      if (content.startsWith('{"html"')) {
+        try {
+          const parsed = JSON.parse(content);
+          content = parsed; // Convert to object and re-process
+        } catch {
+          // If parse fails, treat as plain string
+          htmlContent = content;
+        }
+      } else {
+        // Plain HTML string
+        htmlContent = content;
+      }
+    }
+    
+    if (!htmlContent && content?.html) {
       // JSONB object with html field
       // Handle nested {html: {html: ...}} from old buggy saves
       let innerContent = content.html;
       let maxDepth = 10; // Prevent infinite loop
-      while (typeof innerContent === 'object' && innerContent?.html && maxDepth > 0) {
-        innerContent = innerContent.html;
-        maxDepth--;
+      
+      while (maxDepth > 0) {
+        // If innerContent is object with html property, unwrap it
+        if (typeof innerContent === 'object' && innerContent?.html) {
+          innerContent = innerContent.html;
+          maxDepth--;
+        }
+        // If innerContent is JSON string, parse it
+        else if (typeof innerContent === 'string' && innerContent.startsWith('{"html"')) {
+          try {
+            const parsed = JSON.parse(innerContent);
+            innerContent = parsed.html || innerContent;
+            maxDepth--;
+          } catch {
+            break; // Not valid JSON, stop unwrapping
+          }
+        }
+        else {
+          break; // No more unwrapping needed
+        }
       }
-      // If still object, try to stringify
+      
+      // Final check: if still object, log error
       if (typeof innerContent === 'object') {
-        console.warn('Deep nested html object detected:', innerContent);
+        console.error('Failed to unwrap HTML content after 10 levels:', innerContent);
         htmlContent = '';
       } else {
         htmlContent = typeof innerContent === 'string' ? innerContent : '';

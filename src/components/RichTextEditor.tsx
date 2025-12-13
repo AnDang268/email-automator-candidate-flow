@@ -396,7 +396,7 @@ export function RichTextEditor({
 
       {/* Link Dialog */}
       <Dialog open={showLinkDialog} onOpenChange={setShowLinkDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Chèn Link</DialogTitle>
             <DialogDescription>
@@ -425,7 +425,7 @@ export function RichTextEditor({
 
       {/* Image Dialog */}
       <Dialog open={showImageDialog} onOpenChange={setShowImageDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Chèn Hình ảnh</DialogTitle>
             <DialogDescription>
@@ -490,19 +490,19 @@ export function RichTextEditor({
 
       {/* HTML Source Dialog */}
       <Dialog open={showHtmlDialog} onOpenChange={setShowHtmlDialog}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="max-w-6xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle>Chỉnh sửa HTML</DialogTitle>
             <DialogDescription>
               Xem và chỉnh sửa mã HTML trực tiếp
             </DialogDescription>
           </DialogHeader>
-          <div>
+          <div className="flex-1 overflow-hidden">
             <Textarea
               value={htmlSource}
               onChange={(e) => setHtmlSource(e.target.value)}
-              className="font-mono text-sm"
-              rows={20}
+              className="font-mono text-sm w-full h-[60vh] resize-none"
+              placeholder="HTML code sẽ hiển thị ở đây..."
             />
           </div>
           <DialogFooter>

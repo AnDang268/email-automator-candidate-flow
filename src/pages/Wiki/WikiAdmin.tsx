@@ -1007,7 +1007,7 @@ export default function WikiAdmin() {
 
       {/* Create/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-6xl w-[95vw] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-7xl w-[98vw] max-h-[95vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingPost ? 'Chỉnh sửa tài liệu' : 'Tạo tài liệu mới'}
@@ -1415,7 +1415,7 @@ export default function WikiAdmin() {
 
       {/* View History Dialog */}
       <Dialog open={viewHistoryDialogOpen} onOpenChange={setViewHistoryDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[600px] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Lịch sử xem - {viewHistoryPost?.title}</DialogTitle>
             <DialogDescription>
