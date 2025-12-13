@@ -648,7 +648,10 @@ export default function WikiDetail() {
                   src={post.pdf_url}
                   className={`w-full h-full ${!isAdmin && !permissionsLoading ? 'pointer-events-none select-none' : ''}`}
                   title={post.title}
-                  sandbox={isAdmin && !permissionsLoading ? "allow-same-origin allow-scripts allow-downloads" : "allow-same-origin allow-scripts"}
+                  sandbox={isAdmin && !permissionsLoading 
+                    ? "allow-same-origin allow-scripts allow-downloads allow-popups allow-forms" 
+                    : "allow-same-origin allow-scripts allow-popups allow-forms"}
+                  allow="fullscreen"
                 />
                 {/* Protective overlay - Block all interactions for public users */}
                 {!isAdmin && !permissionsLoading && (
