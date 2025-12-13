@@ -206,6 +206,56 @@ export class WikiNotificationReadService extends BaseService {
   }
 
   /**
+   * Unmark a notification as read (mark as unread)
+   * Allows user to re-add notification to unread list
+   */
+  async unmarkAsRead(
+    postId: string,
+    deviceFingerprint?: string
+  ): Promise<ServiceResult<boolean>> {
+    return this.execute(
+      async () => {
+        const fingerprint = deviceFingerprint || generateDeviceFingerprint();
+        const { data: user } = await supabase.auth.getUser();
+
+        let query = supabase
+          .from('wiki_notification_reads')
+          .delete()
+          .eq('post_id', postId);
+
+        if (user?.user) {
+          query = query.eq('user_id', user.user.id);
+        } else {
+          query = query
+            .eq('device_fingerprint', fingerprint)
+            .is('user_id', null);
+        }
+
+        const { error } = await query;
+
+        if (error) {
+          logger.error('Failed to unmark notification', 'WikiNotificationReadService', {
+            error: error.message,
+            postId,
+            fingerprint
+          });
+          throw error;
+        }
+
+        logger.info('Notification unmarked (set as unread)', 'WikiNotificationReadService', {
+          postId,
+          fingerprint,
+          userId: user?.user?.id || 'anonymous'
+        });
+
+        return true;
+      },
+      'unmarkAsRead',
+      { postId }
+    );
+  }
+
+  /**
    * Clear all notification reads for current device
    * Used by "Xóa lịch sử" button
    */
