@@ -533,27 +533,49 @@ export class WikiPortalService extends BaseService {
 
   /**
    * Acknowledge a policy (for require_acknowledge posts)
+   * Supports both authenticated and anonymous users
    */
-  async acknowledgePost(postId: string): Promise<ServiceResult<void>> {
+  async acknowledgePost(postId: string, deviceInfo?: { ip: string; fingerprint: string; browser?: string; os?: string; deviceType?: string }): Promise<ServiceResult<void>> {
     return this.execute(
       async () => {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error('Must be logged in to acknowledge');
+
+        const acknowledgment: any = {
+          post_id: postId,
+          acknowledged_at: new Date().toISOString()
+        };
+
+        if (user) {
+          // Authenticated user
+          acknowledgment.user_id = user.id;
+          acknowledgment.ip_address = deviceInfo?.ip || null;
+          acknowledgment.user_agent = navigator.userAgent;
+        } else {
+          // Anonymous user - require device info
+          if (!deviceInfo || !deviceInfo.ip || !deviceInfo.fingerprint) {
+            throw new Error('Device information required for anonymous acknowledgment');
+          }
+          acknowledgment.user_id = null;
+          acknowledgment.ip_address = deviceInfo.ip;
+          acknowledgment.device_fingerprint = deviceInfo.fingerprint;
+          acknowledgment.browser = deviceInfo.browser;
+          acknowledgment.os = deviceInfo.os;
+          acknowledgment.device_type = deviceInfo.deviceType;
+          acknowledgment.user_agent = navigator.userAgent;
+        }
 
         const { error } = await supabase
           .from('wiki_post_acknowledgments')
-          .insert({
-            post_id: postId,
-            user_id: user.id
-          });
+          .insert(acknowledgment);
 
         if (error && error.code !== '23505') { // Ignore duplicate key error
           throw error;
         }
 
-        logger.info('User acknowledged wiki post', 'WikiPortalService', {
+        logger.info('Wiki post acknowledged', 'WikiPortalService', {
           postId,
-          userId: user.id
+          userId: user?.id || 'anonymous',
+          ip: deviceInfo?.ip
         });
       },
       'acknowledgePost',
@@ -562,22 +584,37 @@ export class WikiPortalService extends BaseService {
   }
 
   /**
-   * Check if user has acknowledged a post
+   * Check if user has acknowledged a post (authenticated or anonymous)
    */
-  async hasAcknowledged(postId: string): Promise<ServiceResult<boolean>> {
+  async hasAcknowledged(postId: string, deviceInfo?: { ip: string; fingerprint: string }): Promise<ServiceResult<boolean>> {
     return this.execute(
       async () => {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return false;
 
-        const { data, error } = await supabase
-          .from('wiki_post_acknowledgments')
-          .select('id')
-          .eq('post_id', postId)
-          .eq('user_id', user.id)
-          .maybeSingle();
+        if (user) {
+          // Check authenticated user
+          const { data, error } = await supabase
+            .from('wiki_post_acknowledgments')
+            .select('id')
+            .eq('post_id', postId)
+            .eq('user_id', user.id)
+            .maybeSingle();
 
-        if (error) throw error;
+          if (error) throw error;
+          return !!data;
+        } else if (deviceInfo && deviceInfo.ip && deviceInfo.fingerprint) {
+          // Check anonymous user via RPC function
+          const { data, error } = await supabase.rpc('check_anonymous_acknowledgment', {
+            p_post_id: postId,
+            p_ip_address: deviceInfo.ip,
+            p_device_fingerprint: deviceInfo.fingerprint
+          });
+
+          if (error) throw error;
+          return data || false;
+        }
+
+        return false;
 
         return !!data;
       },

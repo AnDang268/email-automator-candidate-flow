@@ -134,3 +134,33 @@ export function getOrCreateSessionId(): string {
   
   return sessionId;
 }
+
+/**
+ * Generate device fingerprint for anonymous user tracking
+ * Combines multiple browser properties to create unique identifier
+ */
+export function generateDeviceFingerprint(): string {
+  const components = [
+    navigator.userAgent,
+    navigator.language,
+    navigator.platform,
+    navigator.hardwareConcurrency || '',
+    screen.colorDepth,
+    screen.width,
+    screen.height,
+    new Date().getTimezoneOffset(),
+    !!window.sessionStorage,
+    !!window.localStorage
+  ];
+
+  // Create hash from components
+  const str = components.join('|');
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash; // Convert to 32bit integer
+  }
+  
+  return `fp_${Math.abs(hash).toString(36)}`;
+}

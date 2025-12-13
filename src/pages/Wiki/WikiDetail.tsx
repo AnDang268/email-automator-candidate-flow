@@ -31,6 +31,7 @@ import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { sanitizeWikiContent } from '@/utils/htmlSanitizer';
+import { detectDevice, getClientIP, generateDeviceFingerprint } from '@/utils/deviceDetection';
 
 const CATEGORY_LABELS: Record<WikiCategory, string> = {
   policy: 'Chính sách',
@@ -65,9 +66,16 @@ export default function WikiDetail() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [hasAcknowledged, setHasAcknowledged] = useState(false);
   const [acknowledging, setAcknowledging] = useState(false);
+  const [deviceFingerprint, setDeviceFingerprint] = useState<string>('');
+  const [clientIP, setClientIP] = useState<string | null>(null);
 
   useEffect(() => {
     checkAuth();
+    // Generate device fingerprint for anonymous tracking
+    setDeviceFingerprint(generateDeviceFingerprint());
+    // Get client IP (async)
+    getClientIP().then(ip => setClientIP(ip));
+    
     if (slug) {
       loadPost(slug);
     }
@@ -148,9 +156,14 @@ export default function WikiDetail() {
       // Mark post as viewed (async, don't wait)
       wikiPostViewsService.markAsViewed(result.data.id);
       
-      // Check if user has acknowledged
-      if (isAuthenticated) {
-        const ackResult = await wikiPortalService.hasAcknowledged(result.data.id);
+      // Check if user has acknowledged (authenticated or anonymous)
+      if (isAuthenticated || (clientIP && deviceFingerprint)) {
+        const ackResult = await wikiPortalService.hasAcknowledged(
+          result.data.id,
+          !isAuthenticated && clientIP && deviceFingerprint
+            ? { ip: clientIP, fingerprint: deviceFingerprint }
+            : undefined
+        );
         if (ackResult.success && ackResult.data) {
           setHasAcknowledged(ackResult.data);
         }
@@ -163,11 +176,33 @@ export default function WikiDetail() {
   };
 
   const handleAcknowledge = async () => {
-    if (!post || !isAuthenticated) return;
+    if (!post) return;
+
+    // For anonymous users, require IP and fingerprint
+    if (!isAuthenticated && (!clientIP || !deviceFingerprint)) {
+      toast({
+        title: "Không thể xác nhận",
+        description: "Đang tải thông tin thiết bị. Vui lòng thử lại sau giây lát.",
+        variant: "destructive"
+      });
+      return;
+    }
 
     setAcknowledging(true);
 
-    const result = await wikiPortalService.acknowledgePost(post.id);
+    const deviceInfo = detectDevice();
+    const result = await wikiPortalService.acknowledgePost(
+      post.id,
+      !isAuthenticated && clientIP && deviceFingerprint
+        ? {
+            ip: clientIP,
+            fingerprint: deviceFingerprint,
+            browser: deviceInfo.browser,
+            os: deviceInfo.os,
+            deviceType: deviceInfo.deviceType
+          }
+        : clientIP ? { ip: clientIP, fingerprint: deviceFingerprint } : undefined
+    );
 
     if (result.success) {
       setHasAcknowledged(true);
@@ -625,13 +660,7 @@ export default function WikiDetail() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {!isAuthenticated ? (
-                <Alert>
-                  <AlertDescription>
-                    Vui lòng <Link to="/auth" className="font-semibold underline">đăng nhập</Link> để xác nhận đã đọc tài liệu này.
-                  </AlertDescription>
-                </Alert>
-              ) : hasAcknowledged ? (
+              {hasAcknowledged ? (
                 <Alert className="border-green-500 bg-green-50">
                   <CheckCircle className="h-4 w-4 text-green-600" />
                   <AlertDescription className="text-green-800">
@@ -639,14 +668,25 @@ export default function WikiDetail() {
                   </AlertDescription>
                 </Alert>
               ) : (
-                <Button
-                  onClick={handleAcknowledge}
-                  disabled={acknowledging}
-                  className="w-full md:w-auto"
-                >
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  {acknowledging ? 'Đang xác nhận...' : 'Tôi đã đọc và hiểu'}
-                </Button>
+                <div className="space-y-3">
+                  {!isAuthenticated && (
+                    <Alert>
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        Bạn đang xác nhận ẩn danh. Chúng tôi chỉ ghi nhận địa chỉ IP và thông tin thiết bị.
+                        <Link to="/auth" className="ml-1 font-semibold underline">Đăng nhập</Link> nếu bạn muốn liên kết với tài khoản.
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  <Button
+                    onClick={handleAcknowledge}
+                    disabled={acknowledging || (!isAuthenticated && (!clientIP || !deviceFingerprint))}
+                    className="w-full md:w-auto"
+                  >
+                    <CheckCircle className="h-4 w-4 mr-2" />
+                    {acknowledging ? 'Đang xác nhận...' : 'Tôi đã đọc và hiểu'}
+                  </Button>
+                </div>
               )}
             </CardContent>
           </Card>
