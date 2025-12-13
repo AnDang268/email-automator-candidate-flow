@@ -79,6 +79,7 @@ const EvaluationFormPage = lazy(() => import("./pages/EvaluationFormPage"));
 const WikiList = lazy(() => import("./pages/Wiki/WikiList"));
 const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail"));
 const WikiAdmin = lazy(() => import("./pages/Wiki/WikiAdmin"));
+const WikiAnalytics = lazy(() => import("./pages/Wiki/WikiAnalytics"));
 
 const queryClient = new QueryClient();
 
@@ -674,6 +675,20 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Wiki Admin..." />}>
                           <WikiAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Wiki Analytics - Protected Route (Admin Only) */}
+                <Route
+                  path="/wiki/analytics"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Wiki Analytics..." />}>
+                          <WikiAnalytics />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

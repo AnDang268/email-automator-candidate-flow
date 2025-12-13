@@ -51,13 +51,44 @@ if (typeof window !== 'undefined') {
     // Don't log Chrome extension or runtime errors
     if (message.includes('runtime.lastError') ||
         message.includes('message port closed') ||
-        message.includes('chrome-extension')) {
+        message.includes('chrome-extension') ||
+        message.includes('Unchecked runtime')) {
       return; // Silently ignore
     }
 
     // Log all other errors normally
     originalError.apply(console, args);
   };
+
+  // Override console.warn to filter out runtime warnings
+  const originalWarn = console.warn;
+  console.warn = (...args) => {
+    const message = args.join(' ');
+
+    // Don't log Chrome extension warnings
+    if (message.includes('runtime.lastError') ||
+        message.includes('message port closed') ||
+        message.includes('chrome-extension') ||
+        message.includes('Unchecked runtime')) {
+      return; // Silently ignore
+    }
+
+    // Log all other warnings normally
+    originalWarn.apply(console, args);
+  };
+
+  // Intercept Chrome runtime errors at the source
+  if (typeof chrome !== 'undefined' && chrome.runtime) {
+    const originalSendMessage = chrome.runtime.sendMessage;
+    chrome.runtime.sendMessage = function(...args) {
+      try {
+        return originalSendMessage.apply(this, args);
+      } catch (error) {
+        // Silently catch runtime errors from extensions
+        return undefined;
+      }
+    };
+  }
 }
 
 createRoot(document.getElementById("root")!).render(<App />);

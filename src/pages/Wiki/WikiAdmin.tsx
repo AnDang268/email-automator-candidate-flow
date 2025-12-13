@@ -9,6 +9,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory, CreateWikiPostInput } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,7 +54,8 @@ import {
   XCircle,
   ArrowUpDown,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  BarChart3
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
@@ -112,7 +114,8 @@ type FilterType = 'all' | 'public' | 'draft' | 'featured' | 'important';
 type SortField = 'created_at' | 'title' | 'category' | 'updated_at';
 type SortDirection = 'asc' | 'desc';
 
-export default function WikiAdmin() {
+export default function WikiAdm
+  const navigate = useNavigate();in() {
   const { toast } = useToast();
 
   const [posts, setPosts] = useState<WikiPost[]>([]);
@@ -691,7 +694,11 @@ export default function WikiAdmin() {
           <p className="text-gray-600 mt-1">Tạo và chỉnh sửa tài liệu, chính sách, quy định</p>
         </div>
         
-        <div className="flex gap-2">
+        <div className="flex gap-2">() => navigate('/wiki/analytics')}>
+            <BarChart3 className="h-4 w-4 mr-2" />
+            Analytics
+          </Button>
+          <Button variant="outline" onClick={
           <Button variant="outline" onClick={handleClearViewHistory}>
             <Trash2 className="h-4 w-4 mr-2" />
             Xóa lịch sử đã xem
