@@ -32,6 +32,10 @@ CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_fingerprint ON public.wiki_notif
 -- RLS
 ALTER TABLE public.wiki_notification_reads ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if they exist
+DROP POLICY IF EXISTS "wiki_notif_reads_select_own" ON public.wiki_notification_reads;
+DROP POLICY IF EXISTS "wiki_notif_reads_insert" ON public.wiki_notification_reads;
+
 -- Authenticated users can read their own
 CREATE POLICY "wiki_notif_reads_select_own" ON public.wiki_notification_reads
   FOR SELECT

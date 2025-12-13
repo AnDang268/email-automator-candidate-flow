@@ -34,7 +34,14 @@ CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_fingerprint ON public.wiki_notif
 -- Step 4: Enable RLS
 ALTER TABLE public.wiki_notification_reads ENABLE ROW LEVEL SECURITY;
 
--- Step 5: Create RLS policies
+-- Step 5: Drop existing policies if they exist
+DROP POLICY IF EXISTS "Users can view own notification reads" ON public.wiki_notification_reads;
+DROP POLICY IF EXISTS "Anonymous can view own notification reads" ON public.wiki_notification_reads;
+DROP POLICY IF EXISTS "Anyone can insert notification reads" ON public.wiki_notification_reads;
+DROP POLICY IF EXISTS "Users can delete own notification reads" ON public.wiki_notification_reads;
+DROP POLICY IF EXISTS "Anonymous can delete own notification reads" ON public.wiki_notification_reads;
+
+-- Step 6: Create RLS policies
 
 -- Authenticated users can read their own
 CREATE POLICY "Users can view own notification reads"
@@ -71,11 +78,11 @@ FOR DELETE
 TO anon
 USING (user_id IS NULL);
 
--- Step 6: Drop existing functions to avoid return type conflicts
+-- Step 7: Drop existing functions to avoid return type conflicts
 DROP FUNCTION IF EXISTS public.mark_notification_read(UUID, TEXT);
 DROP FUNCTION IF EXISTS public.get_unread_notification_ids(TEXT);
 
--- Step 7: Create RPC function to mark as read
+-- Step 8: Create RPC function to mark as read
 CREATE OR REPLACE FUNCTION public.mark_notification_read(
   p_post_id UUID,
   p_device_fingerprint TEXT DEFAULT NULL
@@ -119,7 +126,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 
--- Step 8: Create RPC function to get unread IDs
+-- Step 9: Create RPC function to get unread IDs
 CREATE OR REPLACE FUNCTION public.get_unread_notification_ids(
   p_device_fingerprint TEXT DEFAULT NULL
 )
@@ -167,7 +174,7 @@ BEGIN
 END;
 $$;
 
--- Step 9: Grant permissions
+-- Step 10: Grant permissions
 GRANT SELECT, INSERT, DELETE ON public.wiki_notification_reads TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.wiki_notification_reads TO anon;
 GRANT EXECUTE ON FUNCTION public.mark_notification_read(UUID, TEXT) TO authenticated;
