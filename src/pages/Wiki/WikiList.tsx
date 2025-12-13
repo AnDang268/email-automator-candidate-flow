@@ -336,62 +336,90 @@ export default function WikiList() {
                   posts
                     .filter(p => showAllNotifications || unreadNotificationIds.includes(p.id))
                     .slice(0, 10)
-                    .map(post => (
-                      <DropdownMenuItem
-                        key={post.id}
-                        className="cursor-pointer px-4 py-3 hover:bg-blue-50"
-                        onClick={async () => {
-                          try {
-                            // Mark notification as read
+                    .map(post => {
+                      const isUnread = unreadNotificationIds.includes(post.id);
+                      
+                      const handleToggleRead = async (e: React.MouseEvent) => {
+                        e.stopPropagation(); // Prevent navigation
+                        
+                        try {
+                          if (isUnread) {
+                            // Mark as read
                             const result = await wikiNotificationReadService.markAsRead(post.id, deviceFingerprint);
-                            
                             if (result.success) {
-                              // Remove from unread list immediately for UX
                               setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
-                            } else {
                               toast({
-                                title: "Lỗi",
-                                description: `Không thể đánh dấu đã đọc: ${result.error}`,
-                                variant: "destructive"
+                                title: "Đã đánh dấu đã đọc",
+                                description: post.title.substring(0, 50) + '...'
                               });
                             }
-                          } catch (error) {
-                            console.error('Error marking notification read:', error);
-                            toast({
-                              title: "Lỗi",
-                              description: "Có lỗi xảy ra khi đánh dấu đã đọc",
-                              variant: "destructive"
-                            });
+                          } else {
+                            // Mark as unread
+                            const result = await wikiNotificationReadService.unmarkAsRead(post.id, deviceFingerprint);
+                            if (result.success) {
+                              setUnreadNotificationIds(prev => [...prev, post.id]);
+                              toast({
+                                title: "Đã đánh dấu chưa đọc",
+                                description: post.title.substring(0, 50) + '...'
+                              });
+                            }
                           }
-                          
-                          // Navigate to post
-                          const urlParam = post.slug || post.id;
-                          navigate(`/wiki/${urlParam}`);
-                          setShowNotifications(false);
-                        }}
-                      >
-                        <div className="flex items-start gap-3 w-full">
-                          <div className="relative">
-                            <span className="text-2xl flex-shrink-0">{post.icon_emoji || '📄'}</span>
-                            {unreadNotificationIds.includes(post.id) && (
-                              <span className="absolute -top-1 -right-1 h-3 w-3 bg-blue-500 rounded-full border-2 border-white"></span>
-                            )}
+                        } catch (error) {
+                          console.error('Error toggling read status:', error);
+                          toast({
+                            title: "Lỗi",
+                            description: "Không thể thay đổi trạng thái",
+                            variant: "destructive"
+                          });
+                        }
+                      };
+                      
+                      const handleNavigate = () => {
+                        const urlParam = post.slug || post.id;
+                        navigate(`/wiki/${urlParam}`);
+                        setShowNotifications(false);
+                      };
+                      
+                      return (
+                        <div
+                          key={post.id}
+                          className="px-4 py-3 hover:bg-blue-50 border-b last:border-b-0"
+                        >
+                          <div className="flex items-start gap-3 w-full">
+                            <div className="relative cursor-pointer" onClick={handleNavigate}>
+                              <span className="text-2xl flex-shrink-0">{post.icon_emoji || '📄'}</span>
+                              {isUnread && (
+                                <span className="absolute -top-1 -right-1 h-3 w-3 bg-blue-500 rounded-full border-2 border-white"></span>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0 cursor-pointer" onClick={handleNavigate}>
+                              <p className={`font-medium text-sm line-clamp-2 ${isUnread ? 'font-bold' : ''}`}>
+                                {post.title}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {CATEGORY_LABELS[post.category]}
+                              </p>
+                            </div>
+                            <div className="flex flex-col gap-1 flex-shrink-0">
+                              {post.is_important && (
+                                <Badge variant="destructive" className="text-xs">⚠️</Badge>
+                              )}
+                              <button
+                                onClick={handleToggleRead}
+                                className={`text-xs px-2 py-1 rounded transition ${
+                                  isUnread 
+                                    ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' 
+                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                }`}
+                                title={isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc'}
+                              >
+                                {isUnread ? '✓ Đã đọc' : '○ Chưa đọc'}
+                              </button>
+                            </div>
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className={`font-medium text-sm line-clamp-2 ${unreadNotificationIds.includes(post.id) ? 'font-bold' : ''}`}>
-                              {post.title}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {CATEGORY_LABELS[post.category]}
-                              {!unreadNotificationIds.includes(post.id) && ' • Đã đọc'}
-                            </p>
-                          </div>
-                          {post.is_important && (
-                            <Badge variant="destructive" className="text-xs flex-shrink-0">⚠️</Badge>
-                          )}
                         </div>
-                      </DropdownMenuItem>
-                    ))
+                      );
+                    })
                 )}
                 
                 {showAllNotifications && posts.length > 10 && (
