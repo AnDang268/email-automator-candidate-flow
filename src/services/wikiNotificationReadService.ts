@@ -47,19 +47,21 @@ export class WikiNotificationReadService extends BaseService {
       async () => {
         const fingerprint = deviceFingerprint || generateDeviceFingerprint();
 
-        const { data, error } = await supabase.rpc('mark_notification_read', {
+        const { error } = await supabase.rpc('mark_notification_read', {
           p_post_id: postId,
           p_device_fingerprint: fingerprint
         });
 
-        if (error) throw error;
+        if (error) {
+          throw new Error(`RPC mark_notification_read failed: ${error.message}`);
+        }
 
         logger.info('Notification marked as read', 'WikiNotificationReadService', {
           postId,
           fingerprint
         });
 
-        return data as boolean;
+        return true; // Return true if no error
       },
       'markAsRead',
       { postId }

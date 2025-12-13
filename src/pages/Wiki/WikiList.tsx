@@ -302,11 +302,26 @@ export default function WikiList() {
                         key={post.id}
                         className="cursor-pointer px-4 py-3 hover:bg-blue-50"
                         onClick={async () => {
-                          // Mark notification as read
-                          await wikiNotificationReadService.markAsRead(post.id, deviceFingerprint);
-                          
-                          // Remove from unread list
-                          setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
+                          try {
+                            // Mark notification as read
+                            const result = await wikiNotificationReadService.markAsRead(post.id, deviceFingerprint);
+                            
+                            if (result.success) {
+                              // Remove from unread list immediately for UX
+                              setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
+                              
+                              console.log('✅ Marked notification as read:', post.title);
+                            } else {
+                              console.error('❌ Failed to mark as read:', result.error);
+                              toast({
+                                title: "Lỗi",
+                                description: `Không thể đánh dấu đã đọc: ${result.error}`,
+                                variant: "destructive"
+                              });
+                            }
+                          } catch (error) {
+                            console.error('❌ Error marking notification read:', error);
+                          }
                           
                           // Navigate to post
                           const urlParam = post.slug || post.id;
