@@ -13,6 +13,8 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
+import { wikiNotificationReadService } from '@/services/wikiNotificationReadService';
+import { generateDeviceFingerprint } from '@/utils/deviceDetection';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -82,8 +84,11 @@ export default function WikiList() {
   const [selectedCategory, setSelectedCategory] = useState<WikiCategory | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortOption>('latest');
   const [viewedPostIds, setViewedPostIds] = useState<string[]>([]);
+  const [unreadNotificationIds, setUnreadNotificationIds] = useState<string[]>([]);
+  const [deviceFingerprint] = useState(generateDeviceFingerprint());
   const [currentPage, setCurrentPage] = useState(1);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showAllNotifications, setShowAllNotifications] = useState(false);
   const postsPerPage = 10;
 
   useEffect(() => {
@@ -140,9 +145,16 @@ export default function WikiList() {
         });
       }
       
+      // Load viewed post IDs (for "Mới" badges)
       const viewsResult = await wikiPostViewsService.getViewedPostIds();
       if (viewsResult.success && viewsResult.data) {
         setViewedPostIds(viewsResult.data);
+      }
+
+      // Load unread notification IDs (for notification bell)
+      const unreadResult = await wikiNotificationReadService.getUnreadPostIds(deviceFingerprint);
+      if (unreadResult.success && unreadResult.data) {
+        setUnreadNotificationIds(unreadResult.data);
       }
     } catch (error) {
       console.error('Error loading data:', error);
@@ -156,16 +168,21 @@ export default function WikiList() {
   };
 
   const handleClearHistory = async () => {
-    if (!confirm('Xóa toàn bộ lịch sử đã xem? Tất cả bài viết sẽ hiển thị badge "Mới".')) {
+    if (!confirm('Xóa toàn bộ lịch sử thông báo đã đọc? Tất cả bài viết sẽ hiển thị lại trong chuông.')) {
       return;
     }
 
-    const result = await wikiPostViewsService.clearViewHistory();
+    const result = await wikiNotificationReadService.clearAllReads(deviceFingerprint);
     if (result.success) {
-      setViewedPostIds([]);
+      // Reload unread notification IDs
+      const unreadResult = await wikiNotificationReadService.getUnreadPostIds(deviceFingerprint);
+      if (unreadResult.success && unreadResult.data) {
+        setUnreadNotificationIds(unreadResult.data);
+      }
+      
       toast({
         title: "Đã xóa lịch sử",
-        description: "Tất cả bài viết giờ hiển thị là mới"
+        description: `Đã xóa ${result.data || 0} thông báo đã đọc`
       });
     } else {
       toast({
@@ -178,7 +195,7 @@ export default function WikiList() {
 
   // Stats
   const importantCount = posts.filter(p => p.is_important).length;
-  const unreadCount = posts.filter(p => !viewedPostIds.includes(p.id)).length;
+  const unreadCount = unreadNotificationIds.length;
 
   // Category counts
   const categoryCounts = posts.reduce((acc, post) => {
@@ -259,8 +276,10 @@ export default function WikiList() {
               <DropdownMenuContent align="end" className="w-80 max-h-96 overflow-y-auto">
                 <div className="px-4 py-3 border-b bg-gray-50">
                   <div className="flex items-center justify-between">
-                    <p className="font-semibold text-gray-900">Tin chưa đọc ({unreadCount})</p>
-                    {viewedPostIds.length > 0 && (
+                    <p className="font-semibold text-gray-900">
+                      {showAllNotifications ? `Tất cả tin (${posts.length})` : `Tin chưa đọc (${unreadCount})`}
+                    </p>
+                    {unreadNotificationIds.length > 0 && (
                       <button
                         onClick={handleClearHistory}
                         className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1"
@@ -272,30 +291,62 @@ export default function WikiList() {
                   </div>
                 </div>
                 
-                {unreadCount === 0 ? (
+                {!showAllNotifications && unreadCount === 0 ? (
                   <div className="px-4 py-8 text-center text-gray-500">
                     <Bell className="h-8 w-8 mx-auto mb-2 text-gray-400" />
                     <p className="text-sm">Bạn đã xem hết tất cả!</p>
                   </div>
                 ) : (
                   posts
-                    .filter(p => !viewedPostIds.includes(p.id))
-                    .slice(0, 5)
+                    .filter(p => showAllNotifications || unreadNotificationIds.includes(p.id))
+                    .slice(0, 10)
                     .map(post => (
                       <DropdownMenuItem
                         key={post.id}
                         className="cursor-pointer px-4 py-3 hover:bg-blue-50"
-                        onClick={() => {
+                        onClick={async () => {
+                          try {
+                            // Mark notification as read
+                            const result = await wikiNotificationReadService.markAsRead(post.id, deviceFingerprint);
+                            
+                            if (result.success) {
+                              // Remove from unread list immediately for UX
+                              setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
+                              
+                              console.log('✅ Marked notification as read:', post.title);
+                            } else {
+                              console.error('❌ Failed to mark as read:', result.error);
+                              toast({
+                                title: "Lỗi",
+                                description: `Không thể đánh dấu đã đọc: ${result.error}`,
+                                variant: "destructive"
+                              });
+                            }
+                          } catch (error) {
+                            console.error('❌ Error marking notification read:', error);
+                          }
+                          
+                          // Navigate to post
                           const urlParam = post.slug || post.id;
                           navigate(`/wiki/${urlParam}`);
                           setShowNotifications(false);
                         }}
                       >
                         <div className="flex items-start gap-3 w-full">
-                          <span className="text-2xl flex-shrink-0">{post.icon_emoji || '📄'}</span>
+                          <div className="relative">
+                            <span className="text-2xl flex-shrink-0">{post.icon_emoji || '📄'}</span>
+                            {unreadNotificationIds.includes(post.id) && (
+                              <span className="absolute -top-1 -right-1 h-3 w-3 bg-blue-500 rounded-full border-2 border-white"></span>
+                            )}
+                          </div>
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm line-clamp-2">{post.title}</p>
-                            <p className="text-xs text-gray-500">{CATEGORY_LABELS[post.category]}</p>
+                            <p className={`font-medium text-sm line-clamp-2 ${unreadNotificationIds.includes(post.id) ? 'font-bold' : ''}`}>
+                              {post.title}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {CATEGORY_LABELS[post.category]}
+                              {!unreadNotificationIds.includes(post.id) && ' • Đã đọc'}
+                            </p>
                           </div>
                           {post.is_important && (
                             <Badge variant="destructive" className="text-xs flex-shrink-0">⚠️</Badge>
@@ -305,17 +356,26 @@ export default function WikiList() {
                     ))
                 )}
                 
-                {unreadCount > 5 && (
+                {showAllNotifications && posts.length > 10 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <div className="px-4 py-2 text-center text-xs text-gray-500">
+                      Hiển thị 10/{posts.length} tin
+                    </div>
+                  </>
+                )}
+
+                {!showAllNotifications && unreadCount > 0 && (
                   <>
                     <DropdownMenuSeparator />
                     <div className="px-4 py-2 text-center">
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="text-brand-red-600 hover:text-brand-red-700 w-full"
-                        onClick={() => setShowNotifications(false)}
+                        className="text-brand-red-600 hover:text-brand-red-700 w-full text-xs"
+                        onClick={() => setShowAllNotifications(true)}
                       >
-                        Xem tất cả {unreadCount} tin
+                        Xem tất cả tin ({posts.length})
                       </Button>
                     </div>
                   </>
