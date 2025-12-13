@@ -698,11 +698,11 @@ export default function WikiAdmin() {
           <p className="text-gray-600 mt-1">Tạo và chỉnh sửa tài liệu, chính sách, quy định</p>
         </div>
         
-        <div className="flex gap-2">() => navigate('/wiki/analytics')}>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => navigate('/wiki/analytics')}>
             <BarChart3 className="h-4 w-4 mr-2" />
             Analytics
           </Button>
-          <Button variant="outline" onClick={
           <Button variant="outline" onClick={handleClearViewHistory}>
             <Trash2 className="h-4 w-4 mr-2" />
             Xóa lịch sử đã xem
