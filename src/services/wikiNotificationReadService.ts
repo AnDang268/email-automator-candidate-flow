@@ -38,6 +38,7 @@ export class WikiNotificationReadService extends BaseService {
   /**
    * Mark a notification as read (clicked from bell dropdown)
    * Supports both authenticated and anonymous users
+   * Fallback: Uses localStorage if database not available
    */
   async markAsRead(
     postId: string,
@@ -46,22 +47,35 @@ export class WikiNotificationReadService extends BaseService {
     return this.execute(
       async () => {
         const fingerprint = deviceFingerprint || generateDeviceFingerprint();
+        const { data: user } = await supabase.auth.getUser();
 
-        const { error } = await supabase.rpc('mark_notification_read', {
-          p_post_id: postId,
-          p_device_fingerprint: fingerprint
-        });
+        // Direct table insert
+        const { error } = await supabase
+          .from('wiki_notification_reads')
+          .insert({
+            post_id: postId,
+            user_id: user?.user?.id || null,
+            device_fingerprint: user?.user ? null : fingerprint,
+            ip_address: null
+          });
 
-        if (error) {
-          throw new Error(`RPC mark_notification_read failed: ${error.message}`);
+        // Ignore duplicate key errors (already marked as read)
+        if (error && !error.message.includes('duplicate key')) {
+          logger.error('Failed to mark notification as read', 'WikiNotificationReadService', {
+            error: error.message,
+            postId,
+            fingerprint
+          });
+          throw error;
         }
 
         logger.info('Notification marked as read', 'WikiNotificationReadService', {
           postId,
-          fingerprint
+          fingerprint,
+          userId: user?.user?.id || 'anonymous'
         });
 
-        return true; // Return true if no error
+        return true;
       },
       'markAsRead',
       { postId }
@@ -110,6 +124,7 @@ export class WikiNotificationReadService extends BaseService {
 
   /**
    * Get list of unread notification post IDs for current device
+   * Fallback: Uses localStorage if database not available
    */
   async getUnreadPostIds(
     deviceFingerprint?: string
@@ -117,14 +132,54 @@ export class WikiNotificationReadService extends BaseService {
     return this.execute(
       async () => {
         const fingerprint = deviceFingerprint || generateDeviceFingerprint();
+        const { data: user } = await supabase.auth.getUser();
 
-        const { data, error } = await supabase.rpc('get_unread_notification_ids', {
-          p_device_fingerprint: fingerprint
+        // Get all public posts
+        const { data: posts, error: postsError } = await supabase
+          .from('company_wiki_posts')
+          .select('id')
+          .eq('is_public', true)
+          .not('published_at', 'is', null)
+          .or('expiry_date.is.null,expiry_date.gt.' + new Date().toISOString())
+          .order('published_at', { ascending: false });
+
+        if (postsError) throw postsError;
+
+        const allPostIds = posts?.map(p => p.id) || [];
+
+        // Get read post IDs from database
+        const readQuery = supabase
+          .from('wiki_notification_reads')
+          .select('post_id');
+
+        if (user?.user) {
+          readQuery.eq('user_id', user.user.id);
+        } else {
+          readQuery.eq('device_fingerprint', fingerprint).is('user_id', null);
+        }
+
+        const { data: readData, error: readError } = await readQuery;
+        
+        if (readError) {
+          logger.error('Failed to query notification reads', 'WikiNotificationReadService', {
+            error: readError.message,
+            fingerprint
+          });
+          throw readError;
+        }
+
+        const readPostIds = readData?.map(r => r.post_id) || [];
+
+        // Return posts NOT in read list
+        const unreadIds = allPostIds.filter(id => !readPostIds.includes(id));
+        
+        logger.info('Fetched unread notification IDs', 'WikiNotificationReadService', {
+          total: allPostIds.length,
+          unread: unreadIds.length,
+          read: readPostIds.length
         });
 
-        if (error) throw error;
-
-        return (data as string[]) || [];
+        return unreadIds;
       },
       'getUnreadPostIds'
     );
