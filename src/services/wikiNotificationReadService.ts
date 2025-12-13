@@ -49,39 +49,31 @@ export class WikiNotificationReadService extends BaseService {
         const fingerprint = deviceFingerprint || generateDeviceFingerprint();
         const { data: user } = await supabase.auth.getUser();
 
-        try {
-          // Try direct table insert (no RPC needed)
-          const { error } = await supabase
-            .from('wiki_notification_reads')
-            .insert({
-              post_id: postId,
-              user_id: user?.user?.id || null,
-              device_fingerprint: user?.user ? null : fingerprint,
-              ip_address: null
-            });
+        // Direct table insert
+        const { error } = await supabase
+          .from('wiki_notification_reads')
+          .insert({
+            post_id: postId,
+            user_id: user?.user?.id || null,
+            device_fingerprint: user?.user ? null : fingerprint,
+            ip_address: null
+          });
 
-          if (error && !error.message.includes('duplicate key')) {
-            throw error;
-          }
-
-          logger.info('Notification marked as read', 'WikiNotificationReadService', {
+        // Ignore duplicate key errors (already marked as read)
+        if (error && !error.message.includes('duplicate key')) {
+          logger.error('Failed to mark notification as read', 'WikiNotificationReadService', {
+            error: error.message,
             postId,
-            fingerprint,
-            method: 'direct_insert'
+            fingerprint
           });
-        } catch (dbError) {
-          // FALLBACK: Save to localStorage if database not ready
-          logger.warn('Database insert failed, using localStorage fallback', 'WikiNotificationReadService', {
-            error: dbError
-          });
-          
-          const key = `wiki_notif_read_${fingerprint}`;
-          const existing = JSON.parse(localStorage.getItem(key) || '[]');
-          if (!existing.includes(postId)) {
-            existing.push(postId);
-            localStorage.setItem(key, JSON.stringify(existing));
-          }
+          throw error;
         }
+
+        logger.info('Notification marked as read', 'WikiNotificationReadService', {
+          postId,
+          fingerprint,
+          userId: user?.user?.id || 'anonymous'
+        });
 
         return true;
       },
@@ -142,56 +134,52 @@ export class WikiNotificationReadService extends BaseService {
         const fingerprint = deviceFingerprint || generateDeviceFingerprint();
         const { data: user } = await supabase.auth.getUser();
 
-        try {
-          // Get all public posts
-          const { data: posts, error: postsError } = await supabase
-            .from('company_wiki_posts')
-            .select('id')
-            .eq('is_public', true)
-            .not('published_at', 'is', null)
-            .or('expiry_date.is.null,expiry_date.gt.' + new Date().toISOString())
-            .order('published_at', { ascending: false });
+        // Get all public posts
+        const { data: posts, error: postsError } = await supabase
+          .from('company_wiki_posts')
+          .select('id')
+          .eq('is_public', true)
+          .not('published_at', 'is', null)
+          .or('expiry_date.is.null,expiry_date.gt.' + new Date().toISOString())
+          .order('published_at', { ascending: false });
 
-          if (postsError) throw postsError;
+        if (postsError) throw postsError;
 
-          const allPostIds = posts?.map(p => p.id) || [];
+        const allPostIds = posts?.map(p => p.id) || [];
 
-          // Try to get read post IDs from database
-          let readPostIds: string[] = [];
-          try {
-            const readQuery = supabase
-              .from('wiki_notification_reads')
-              .select('post_id');
+        // Get read post IDs from database
+        const readQuery = supabase
+          .from('wiki_notification_reads')
+          .select('post_id');
 
-            if (user?.user) {
-              readQuery.eq('user_id', user.user.id);
-            } else {
-              readQuery.eq('device_fingerprint', fingerprint).is('user_id', null);
-            }
-
-            const { data: readData, error: readError } = await readQuery;
-            
-            if (!readError && readData) {
-              readPostIds = readData.map(r => r.post_id);
-            }
-          } catch (dbError) {
-            // FALLBACK: Get from localStorage if table doesn't exist
-            logger.warn('Database query failed, using localStorage', 'WikiNotificationReadService', {
-              error: dbError
-            });
-            const key = `wiki_notif_read_${fingerprint}`;
-            readPostIds = JSON.parse(localStorage.getItem(key) || '[]');
-          }
-
-          // Return posts NOT in read list
-          return allPostIds.filter(id => !readPostIds.includes(id));
-        } catch (error) {
-          // Complete fallback - return empty if posts query fails
-          logger.error('Failed to get unread post IDs', 'WikiNotificationReadService', {
-            error
-          });
-          return [];
+        if (user?.user) {
+          readQuery.eq('user_id', user.user.id);
+        } else {
+          readQuery.eq('device_fingerprint', fingerprint).is('user_id', null);
         }
+
+        const { data: readData, error: readError } = await readQuery;
+        
+        if (readError) {
+          logger.error('Failed to query notification reads', 'WikiNotificationReadService', {
+            error: readError.message,
+            fingerprint
+          });
+          throw readError;
+        }
+
+        const readPostIds = readData?.map(r => r.post_id) || [];
+
+        // Return posts NOT in read list
+        const unreadIds = allPostIds.filter(id => !readPostIds.includes(id));
+        
+        logger.info('Fetched unread notification IDs', 'WikiNotificationReadService', {
+          total: allPostIds.length,
+          unread: unreadIds.length,
+          read: readPostIds.length
+        });
+
+        return unreadIds;
       },
       'getUnreadPostIds'
     );
