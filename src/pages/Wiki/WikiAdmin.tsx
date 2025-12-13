@@ -77,6 +77,7 @@ const CATEGORY_LABELS: Record<WikiCategory, string> = {
   benefit: 'Phúc lợi',
   handbook: 'Sổ tay',
   faq: 'Câu hỏi thường gặp',
+  decision: 'Quyết định',
   general: 'Chung'
 };
 

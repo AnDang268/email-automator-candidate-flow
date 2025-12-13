@@ -21,6 +21,7 @@ export type WikiCategory =
   | 'benefit' 
   | 'handbook' 
   | 'faq' 
+  | 'decision'
   | 'general';
 
 export interface WikiPost {
