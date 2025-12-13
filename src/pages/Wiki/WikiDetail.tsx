@@ -627,7 +627,7 @@ export default function WikiDetail() {
             </CardHeader>
             <CardContent>
               <div 
-                className={`aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative ${!isAdmin && !permissionsLoading ? 'select-none' : ''}`}
+                className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative"
                 onContextMenu={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
               >
                 {/* Watermark overlay - ONLY for non-admin users */}
@@ -637,7 +637,7 @@ export default function WikiDetail() {
                       {Array.from({ length: 12 }).map((_, i) => (
                         <div key={i} className="flex items-center justify-center">
                           <span className="text-4xl font-bold text-gray-900 rotate-[-45deg]">
-                            KIÊN THANH TÍN
+                            KIÊN THÀNH TÍN
                           </span>
                         </div>
                       ))}
@@ -646,30 +646,13 @@ export default function WikiDetail() {
                 )}
                 <iframe
                   src={post.pdf_url}
-                  className={`w-full h-full ${!isAdmin && !permissionsLoading ? 'pointer-events-none select-none' : ''}`}
+                  className="w-full h-full"
                   title={post.title}
                   sandbox={isAdmin && !permissionsLoading 
                     ? "allow-same-origin allow-scripts allow-downloads allow-popups allow-forms" 
                     : "allow-same-origin allow-scripts allow-popups allow-forms"}
                   allow="fullscreen"
                 />
-                {/* Protective overlay - Block all interactions for public users */}
-                {!isAdmin && !permissionsLoading && (
-                  <div 
-                    className="absolute inset-0 z-20 cursor-not-allowed"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      toast({
-                        title: "Không được phép",
-                        description: "PDF chỉ để xem, không thể tương tác hoặc tải xuống",
-                        variant: "destructive"
-                      });
-                    }}
-                    onContextMenu={(e) => e.preventDefault()}
-                    onDoubleClick={(e) => e.preventDefault()}
-                    style={{ background: 'transparent' }}
-                  />
-                )}
               </div>
               {isAdmin && !permissionsLoading ? (
                 <div className="flex gap-2 mt-3 justify-center">
@@ -696,12 +679,12 @@ export default function WikiDetail() {
                   </Button>
                 </div>
               ) : !permissionsLoading ? (
-                <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-                  <p className="text-center text-sm text-yellow-800 font-medium">
-                    🔒 Tài liệu được bảo vệ - Chỉ xem trực tuyến
+                <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-md">
+                  <p className="text-center text-sm text-blue-800 font-medium">
+                    📖 Bạn có thể xem và đọc PDF trực tuyến
                   </p>
-                  <p className="text-center text-xs text-yellow-700 mt-1">
-                    Không thể sao chép, tải xuống hoặc in. Mọi hành vi vi phạm đều được ghi nhận.
+                  <p className="text-center text-xs text-blue-700 mt-1">
+                    Chức năng tải xuống chỉ dành cho quản trị viên
                   </p>
                 </div>
               ) : null}
@@ -788,7 +771,7 @@ export default function WikiDetail() {
                   {Array.from({ length: 8 }).map((_, i) => (
                     <div key={i} className="flex items-center justify-center">
                       <span className="text-3xl font-bold text-gray-900 rotate-[-45deg] whitespace-nowrap">
-                        KIÊN THANH TÍN
+                        KIÊN THÀNH TÍN
                       </span>
                     </div>
                   ))}
@@ -810,7 +793,7 @@ export default function WikiDetail() {
                 <div className="absolute inset-0 pointer-events-none z-10 opacity-10">
                   <div className="absolute inset-0 flex items-center justify-center">
                     <span className="text-6xl font-bold text-white rotate-[-45deg]">
-                      KIÊN THANH TÍN
+                      KIÊN THÀNH TÍN
                     </span>
                   </div>
                 </div>
