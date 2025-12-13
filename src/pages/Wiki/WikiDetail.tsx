@@ -11,6 +11,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
+import { wikiNotificationReadService } from '@/services/wikiNotificationReadService';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -164,6 +165,11 @@ export default function WikiDetail() {
       
       // Mark post as viewed (async, don't wait)
       wikiPostViewsService.markAsViewed(result.data.id);
+      
+      // AUTO: Mark notification as read when user opens the page
+      if (deviceFingerprint) {
+        wikiNotificationReadService.markAsRead(result.data.id, deviceFingerprint);
+      }
       
       // Check if user has acknowledged (authenticated or anonymous)
       if (isAuthenticated || (clientIP && deviceFingerprint)) {
