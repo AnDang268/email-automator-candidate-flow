@@ -12,9 +12,10 @@ import { BaseService, ServiceResult } from './core/BaseService';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
-// VAPID public key - Generate này từ web-push library
-// TODO: Generate real VAPID keys và lưu vào env
-const VAPID_PUBLIC_KEY = 'YOUR_VAPID_PUBLIC_KEY_HERE';
+// VAPID public key - Generate bằng: npx web-push generate-vapid-keys
+// Add vào .env: VITE_VAPID_PUBLIC_KEY=<your-public-key>
+// ⚠️ CRITICAL: Không có VAPID key = Push notifications KHÔNG hoạt động!
+const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || '';
 
 export interface PushSubscription {
   id: string;
@@ -83,6 +84,15 @@ export class WebPushService extends BaseService {
           throw new Error('Notification API không được hỗ trợ');
         }
 
+        // ⚠️ Kiểm tra VAPID key TRƯỚC khi request permission
+        if (!VAPID_PUBLIC_KEY) {
+          logger.error('VAPID public key chưa được cấu hình!', 'WebPushService', {
+            guide: 'Chạy: npx web-push generate-vapid-keys',
+            envVar: 'VITE_VAPID_PUBLIC_KEY'
+          });
+          throw new Error('Chưa cấu hình VAPID key. Vui lòng liên hệ admin để thiết lập push notifications.');
+        }
+
         const permission = await Notification.requestPermission();
         
         logger.info('Notification permission', 'WebPushService', {
@@ -101,6 +111,12 @@ export class WebPushService extends BaseService {
   async subscribe(): Promise<ServiceResult<PushSubscriptionJSON>> {
     return this.execute(
       async () => {
+        // ⚠️ Validate VAPID key trước khi subscribe
+        if (!VAPID_PUBLIC_KEY) {
+          logger.error('Cannot subscribe: VAPID key missing', 'WebPushService');
+          throw new Error('VAPID key chưa được cấu hình. Push notifications không thể hoạt động.');
+        }
+
         // Register service worker first
         const swResult = await this.registerServiceWorker();
         if (!swResult.success || !swResult.data) {
