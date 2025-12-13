@@ -305,26 +305,14 @@ export default function WikiList() {
                         key={post.id}
                         className="cursor-pointer px-4 py-3 hover:bg-blue-50"
                         onClick={async () => {
-                          console.log('🔔 Click notification:', post.title, 'ID:', post.id);
-                          console.log('🔑 Device fingerprint:', deviceFingerprint);
-                          
                           try {
                             // Mark notification as read
-                            console.log('📤 Calling markAsRead...');
                             const result = await wikiNotificationReadService.markAsRead(post.id, deviceFingerprint);
-                            console.log('📥 markAsRead result:', result);
                             
                             if (result.success) {
                               // Remove from unread list immediately for UX
-                              setUnreadNotificationIds(prev => {
-                                const newIds = prev.filter(id => id !== post.id);
-                                console.log('✅ Updated unread IDs:', prev.length, '→', newIds.length);
-                                return newIds;
-                              });
-                              
-                              console.log('✅ Marked notification as read:', post.title);
+                              setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
                             } else {
-                              console.error('❌ Failed to mark as read:', result.error);
                               toast({
                                 title: "Lỗi",
                                 description: `Không thể đánh dấu đã đọc: ${result.error}`,
@@ -332,7 +320,7 @@ export default function WikiList() {
                               });
                             }
                           } catch (error) {
-                            console.error('❌ Error marking notification read:', error);
+                            console.error('Error marking notification read:', error);
                             toast({
                               title: "Lỗi",
                               description: "Có lỗi xảy ra khi đánh dấu đã đọc",
@@ -342,7 +330,6 @@ export default function WikiList() {
                           
                           // Navigate to post
                           const urlParam = post.slug || post.id;
-                          console.log('🔗 Navigating to:', `/wiki/${urlParam}`);
                           navigate(`/wiki/${urlParam}`);
                           setShowNotifications(false);
                         }}
