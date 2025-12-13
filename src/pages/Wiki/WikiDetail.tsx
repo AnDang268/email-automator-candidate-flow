@@ -317,10 +317,18 @@ export default function WikiDetail() {
       // JSONB object with html field
       // Handle nested {html: {html: ...}} from old buggy saves
       let innerContent = content.html;
-      while (typeof innerContent === 'object' && innerContent?.html) {
+      let maxDepth = 10; // Prevent infinite loop
+      while (typeof innerContent === 'object' && innerContent?.html && maxDepth > 0) {
         innerContent = innerContent.html;
+        maxDepth--;
       }
-      htmlContent = typeof innerContent === 'string' ? innerContent : '';
+      // If still object, try to stringify
+      if (typeof innerContent === 'object') {
+        console.warn('Deep nested html object detected:', innerContent);
+        htmlContent = '';
+      } else {
+        htmlContent = typeof innerContent === 'string' ? innerContent : '';
+      }
     } else if (content?.type === 'doc' && content?.content) {
       // TipTap/ProseMirror JSON format
       htmlContent = parseTipTapContent(content.content);
@@ -608,7 +616,7 @@ export default function WikiDetail() {
         <Separator className="my-6" />
 
         {/* Acknowledgment Section */}
-        {post.requires_acknowledgment && (
+        {post.require_acknowledge && (
           <Card className="mb-6">
             <CardHeader>
               <CardTitle className="text-lg">Xác nhận đã đọc</CardTitle>

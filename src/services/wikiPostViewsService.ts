@@ -10,7 +10,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { BaseService } from './core/BaseService';
 import type { ServiceResult } from './core/interfaces';
-import { detectDevice, getClientIP, getOrCreateSessionId } from '@/utils/deviceDetection';
 
 export interface WikiPostView {
   id: string;
@@ -76,42 +75,16 @@ export class WikiPostViewsService extends BaseService {
   }
 
   /**
-   * Mark post as viewed with device tracking
+   * Mark post as viewed
    */
   async markAsViewed(postId: string): Promise<ServiceResult<void>> {
     return this.execute(
       async () => {
-        const { data: { user } } = await supabase.auth.getUser();
-        
-        // Detect device info
-        const deviceInfo = detectDevice();
-        
-        // Get IP address (async, best effort)
-        const ipAddress = await getClientIP().catch(() => null);
-        
-        // For anonymous users, use session ID
-        const sessionId = !user ? getOrCreateSessionId() : null;
-
-        // Prepare view record with tracking data
-        const viewRecord: any = {
-          post_id: postId,
-          user_id: user?.id || null,
-          session_id: sessionId,
-          viewed_at: new Date().toISOString(),
-          ip_address: ipAddress,
-          user_agent: deviceInfo.userAgent,
-          device_type: deviceInfo.deviceType,
-          browser: deviceInfo.browser,
-          os: deviceInfo.os
-        };
-
-        // Insert or update view record (upsert)
-        const { error } = await supabase
-          .from('wiki_post_views')
-          .upsert(viewRecord, {
-            onConflict: 'unique_user_post_view',
-            ignoreDuplicates: false // Update viewed_at and tracking data if already exists
-          });
+        // Call the Supabase function to mark as viewed
+        // This handles upsert logic on the backend
+        const { error } = await supabase.rpc('mark_wiki_post_viewed', {
+          p_post_id: postId
+        });
 
         if (error) throw error;
       },
@@ -128,17 +101,14 @@ export class WikiPostViewsService extends BaseService {
       async () => {
         const { data: { user } } = await supabase.auth.getUser();
         
-        let query = supabase
-          .from('wiki_post_views')
-          .select('post_id');
-        
-        if (user) {
-          query = query.eq('user_id', user.id);
-        } else {
-          // For anonymous users, use session ID
-          const sessionId = getOrCreateSessionId();
-          query = query.eq('session_id', sessionId);
+        if (!user) {
+          return []; // Anonymous users have no history
         }
+
+        let query = supabase
+          .from('user_wiki_views')
+          .select('post_id')
+          .eq('user_id', user.id);
 
         const { data, error } = await query;
 
@@ -163,7 +133,7 @@ export class WikiPostViewsService extends BaseService {
         }
 
         const { data, error } = await supabase
-          .from('wiki_post_views')
+          .from('user_wiki_views')
           .select('id')
           .eq('post_id', postId)
           .eq('user_id', user.id)
@@ -191,7 +161,7 @@ export class WikiPostViewsService extends BaseService {
         }
 
         const { error } = await supabase
-          .from('wiki_post_views')
+          .from('user_wiki_views')
           .delete()
           .eq('user_id', user.id);
 

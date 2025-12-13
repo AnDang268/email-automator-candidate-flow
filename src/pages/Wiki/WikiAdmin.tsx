@@ -295,8 +295,8 @@ export default function WikiAdmin() {
   }, []);
 
   const isProtected = (post: WikiPost) => {
-    // Cannot delete featured or important posts via bulk action
-    return post.is_featured || post.is_important;
+    // Important posts should be deleted with caution
+    return post.is_important;
   };
 
   // Bulk Actions
@@ -357,7 +357,7 @@ export default function WikiAdmin() {
     if (protectedCount > 0) {
       toast({
         title: "Không thể xóa",
-        description: `${protectedCount} tài liệu được bảo vệ (Nổi bật/Quan trọng). Hãy bỏ chọn hoặc tắt cờ bảo vệ trước.`,
+        description: `${protectedCount} tài liệu được đánh dấu QUAN TRỌNG. Vui lòng tắt cờ "Quan trọng" trước khi xóa.`,
         variant: "destructive"
       });
       return;
@@ -890,10 +890,7 @@ export default function WikiAdmin() {
                   type="checkbox"
                   checked={selectedIds.has(post.id)}
                   onChange={() => handleSelectToggle(post.id)}
-                  disabled={isProtected(post)}
-                  className={`h-5 w-5 rounded border-gray-300 mr-3 ${
-                    isProtected(post) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                  }`}
+                  className="h-5 w-5 rounded border-gray-300 mr-3 cursor-pointer"
                   aria-label={`Chọn ${post.title}`}
                 />
 
