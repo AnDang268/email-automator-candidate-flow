@@ -119,10 +119,8 @@ BEGIN
     ON CONFLICT (post_id, device_fingerprint) DO NOTHING;
   END IF;
 
-  RETURN TRUE;
 EXCEPTION WHEN OTHERS THEN
   RAISE WARNING 'Failed to mark notification read: %', SQLERRM;
-  RETURN FALSE;
 END;
 $$;
 
