@@ -588,15 +588,29 @@ export default function WikiDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden mb-4">
+              <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative select-none">
+                {/* Watermark overlay to prevent screenshots */}
+                <div className="absolute inset-0 pointer-events-none z-10 opacity-5">
+                  <div className="absolute inset-0 grid grid-cols-3 gap-4 p-8">
+                    {Array.from({ length: 12 }).map((_, i) => (
+                      <div key={i} className="flex items-center justify-center">
+                        <span className="text-4xl font-bold text-gray-900 rotate-[-45deg]">
+                          KIÊN THANH TÍN
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
                 <iframe
                   src={post.pdf_url}
                   className="w-full h-full pointer-events-none select-none"
                   title={post.title}
                   sandbox="allow-same-origin"
                 />
-                <div className="absolute inset-0 pointer-events-none" />
               </div>
+              <p className="text-center text-sm text-gray-500 mt-3">
+                ⚠️ Tài liệu chỉ để xem, không được sao chép hoặc tải xuống
+              </p>
             </CardContent>
           </Card>
         )}
@@ -620,12 +634,10 @@ export default function WikiDetail() {
                   const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(fileExt);
                   
                   return (
-                    <a
+                    <div
                       key={index}
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 transition-colors"
+                      className="flex items-center gap-3 p-3 border rounded-lg bg-gray-50 opacity-50 cursor-not-allowed"
+                      title="Download không khả dụng - Chỉ xem nội dung trên hệ thống"
                     >
                       <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
                         {isExcel && <span className="text-2xl">📊</span>}
@@ -634,11 +646,11 @@ export default function WikiDetail() {
                         {!isExcel && !isWord && !isImage && <FileText className="h-5 w-5 text-blue-600" />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-gray-900 truncate">{fileName}</p>
-                        <p className="text-sm text-gray-500 uppercase">{fileExt}</p>
+                        <p className="font-medium text-gray-400 truncate line-through">{fileName}</p>
+                        <p className="text-sm text-gray-400 uppercase">{fileExt}</p>
                       </div>
-                      <Badge variant="outline" className="flex-shrink-0">Tải xuống</Badge>
-                    </a>
+                      <Badge variant="outline" className="flex-shrink-0 opacity-50">Không khả dụng</Badge>
+                    </div>
                   );
                 })}
               </div>
@@ -648,19 +660,43 @@ export default function WikiDetail() {
 
         {/* Main Content */}
         <Card className="mb-6">
-          <CardContent className="py-6">
-            {renderContent(post.content)}
+          <CardContent className="py-6 relative">
+            {/* Watermark overlay */}
+            <div className="absolute inset-0 pointer-events-none z-0 opacity-5 overflow-hidden">
+              <div className="absolute inset-0 grid grid-cols-2 gap-8 p-8">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-center">
+                    <span className="text-3xl font-bold text-gray-900 rotate-[-45deg] whitespace-nowrap">
+                      KIÊN THANH TÍN
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="relative z-10">
+              {renderContent(post.content)}
+            </div>
           </CardContent>
         </Card>
 
         {/* Cover Image */}
         {post.cover_image_url && (
           <Card className="mb-6">
-            <CardContent className="p-0">
+            <CardContent className="p-0 relative select-none">
+              {/* Watermark overlay */}
+              <div className="absolute inset-0 pointer-events-none z-10 opacity-10">
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-6xl font-bold text-white rotate-[-45deg]">
+                    KIÊN THANH TÍN
+                  </span>
+                </div>
+              </div>
               <img
                 src={post.cover_image_url}
                 alt={post.title}
-                className="w-full h-auto rounded-lg"
+                className="w-full h-auto rounded-lg pointer-events-none"
+                draggable={false}
+                onContextMenu={(e) => e.preventDefault()}
               />
             </CardContent>
           </Card>
