@@ -14,22 +14,27 @@ CREATE TABLE IF NOT EXISTS public.wiki_notification_reads (
   device_fingerprint TEXT,
   ip_address INET,
 
-  read_at TIMESTAMPTZ DEFAULT NOW(),
-
-  -- Unique constraints
-  CONSTRAINT unique_notification_read_auth UNIQUE (post_id, user_id) WHERE user_id IS NOT NULL,
-  CONSTRAINT unique_notification_read_anon UNIQUE (post_id, device_fingerprint) WHERE user_id IS NULL AND device_fingerprint IS NOT NULL
+  read_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Step 2: Create indexes
+-- Step 2: Create unique indexes (partial indexes with WHERE clause)
+CREATE UNIQUE INDEX IF NOT EXISTS unique_notification_read_auth 
+  ON public.wiki_notification_reads(post_id, user_id) 
+  WHERE user_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS unique_notification_read_anon 
+  ON public.wiki_notification_reads(post_id, device_fingerprint) 
+  WHERE user_id IS NULL AND device_fingerprint IS NOT NULL;
+
+-- Step 3: Create regular indexes
 CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_post ON public.wiki_notification_reads(post_id);
 CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_user ON public.wiki_notification_reads(user_id) WHERE user_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_fingerprint ON public.wiki_notification_reads(device_fingerprint) WHERE device_fingerprint IS NOT NULL;
 
--- Step 3: Enable RLS
+-- Step 4: Enable RLS
 ALTER TABLE public.wiki_notification_reads ENABLE ROW LEVEL SECURITY;
 
--- Step 4: Create RLS policies
+-- Step 5: Create RLS policies
 
 -- Authenticated users can read their own
 CREATE POLICY "Users can view own notification reads"
@@ -66,7 +71,7 @@ FOR DELETE
 TO anon
 USING (user_id IS NULL);
 
--- Step 5: Create RPC function to mark as read
+-- Step 6: Create RPC function to mark as read
 CREATE OR REPLACE FUNCTION public.mark_notification_read(
   p_post_id UUID,
   p_device_fingerprint TEXT DEFAULT NULL
@@ -107,7 +112,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 
--- Step 6: Create RPC function to get unread IDs
+-- Step 7: Create RPC function to get unread IDs
 CREATE OR REPLACE FUNCTION public.get_unread_notification_ids(
   p_device_fingerprint TEXT DEFAULT NULL
 )
@@ -155,7 +160,7 @@ BEGIN
 END;
 $$;
 
--- Step 7: Grant permissions
+-- Step 8: Grant permissions
 GRANT SELECT, INSERT, DELETE ON public.wiki_notification_reads TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.wiki_notification_reads TO anon;
 GRANT EXECUTE ON FUNCTION public.mark_notification_read(UUID, TEXT) TO authenticated;

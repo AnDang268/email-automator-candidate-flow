@@ -12,14 +12,19 @@ CREATE TABLE IF NOT EXISTS public.wiki_notification_reads (
   device_fingerprint TEXT,
   ip_address INET,
   
-  read_at TIMESTAMPTZ DEFAULT NOW(),
-  
-  -- Unique constraints
-  CONSTRAINT unique_notification_read_auth UNIQUE (post_id, user_id) WHERE user_id IS NOT NULL,
-  CONSTRAINT unique_notification_read_anon UNIQUE (post_id, device_fingerprint) WHERE user_id IS NULL AND device_fingerprint IS NOT NULL
+  read_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Indexes
+-- Unique indexes with partial conditions (cannot use WHERE in CONSTRAINT)
+CREATE UNIQUE INDEX IF NOT EXISTS unique_notification_read_auth 
+  ON public.wiki_notification_reads(post_id, user_id) 
+  WHERE user_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS unique_notification_read_anon 
+  ON public.wiki_notification_reads(post_id, device_fingerprint) 
+  WHERE user_id IS NULL AND device_fingerprint IS NOT NULL;
+
+-- Regular indexes
 CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_post ON public.wiki_notification_reads(post_id);
 CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_user ON public.wiki_notification_reads(user_id) WHERE user_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_wiki_notif_reads_fingerprint ON public.wiki_notification_reads(device_fingerprint) WHERE device_fingerprint IS NOT NULL;
