@@ -370,6 +370,16 @@ export default function WikiList() {
                             const result = await wikiNotificationReadService.markAsRead(post.id, deviceFingerprint);
                             if (result.success) {
                               setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
+                              
+                              // Broadcast to other tabs
+                              try {
+                                const channel = new BroadcastChannel('wiki-notifications');
+                                channel.postMessage({ type: 'notification-update' });
+                                channel.close();
+                              } catch (error) {
+                                console.warn('BroadcastChannel failed:', error);
+                              }
+                              
                               toast({
                                 title: "Đã đánh dấu đã đọc",
                                 description: post.title.substring(0, 50) + '...'
@@ -377,12 +387,31 @@ export default function WikiList() {
                             }
                           } else {
                             // Mark as unread
+                            console.log('🔄 Unmarking as read:', { postId: post.id, deviceFingerprint });
                             const result = await wikiNotificationReadService.unmarkAsRead(post.id, deviceFingerprint);
+                            console.log('🔄 Unmark result:', result);
+                            
                             if (result.success) {
                               setUnreadNotificationIds(prev => [...prev, post.id]);
+                              
+                              // Broadcast to other tabs
+                              try {
+                                const channel = new BroadcastChannel('wiki-notifications');
+                                channel.postMessage({ type: 'notification-update' });
+                                channel.close();
+                              } catch (error) {
+                                console.warn('BroadcastChannel failed:', error);
+                              }
+                              
                               toast({
                                 title: "Đã đánh dấu chưa đọc",
                                 description: post.title.substring(0, 50) + '...'
+                              });
+                            } else {
+                              toast({
+                                title: "Lỗi",
+                                description: result.error || "Không thể đánh dấu chưa đọc",
+                                variant: "destructive"
                               });
                             }
                           }
