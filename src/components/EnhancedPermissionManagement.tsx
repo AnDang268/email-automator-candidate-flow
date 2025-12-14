@@ -210,7 +210,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     master_data: 'Master Data',
     migrations: 'Migrations',
     system_debug: 'System Debug',
-    company_wiki: 'Wiki Công ty', // Loaded from RPC get_permission_structure()
+    company_wiki: 'Wiki Công ty',
   };
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
@@ -298,31 +298,23 @@ const EnhancedPermissionManagement: React.FC = () => {
     loadPermissionStructure();
   }, []); // Load once on mount
 
-  // 🔧 BASIC_MODULES: Show ALL modules here until RPC is verified working
-  // TODO: After RPC returns data, remove modules that have granular structure
+  // ✅ BASIC_MODULES: Only modules WITHOUT granular structure (3+ levels)
+  // Modules with granular permissions are loaded via RPC get_permission_structure()
   const BASIC_MODULES = [
     'users',
-    'candidates',
     'applications',
-    'email_templates',
     'email_logs',
-    'email_automation',
-    'reports',
     'talent_pool',
     'system',
     'network',
-    'contracts',
     'assets',
     'analytics',
     'calendar',
     'user_resources',
-    'evaluation',
     'routing_templates',
     'master_data',
     'migrations',
     'system_debug',
-    'vote_show',
-    'company_wiki', // Keep in BASIC until RPC works
   ];
 
   const basicCategories = useMemo(() => {
