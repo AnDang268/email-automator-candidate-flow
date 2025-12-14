@@ -83,7 +83,7 @@ export const SECURITY_HEADERS = {
     "img-src 'self' data: https: blob:", // Allow Supabase Storage + blob URLs
     "connect-src 'self' https://gfsokdunlgahmjdarwaf.supabase.co wss://gfsokdunlgahmjdarwaf.supabase.co https://cdn.jsdelivr.net https://api.ipify.org",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "object-src 'none'",
+    "object-src 'self' https://gfsokdunlgahmjdarwaf.supabase.co", // Allow PDF object/embed tags
     "media-src 'self' https://gfsokdunlgahmjdarwaf.supabase.co blob:",
     "frame-src 'self' blob: https://gfsokdunlgahmjdarwaf.supabase.co", // Allow Supabase Storage iframes
     "worker-src 'self' blob: https://cdn.jsdelivr.net" // Allow PDF.js web worker
