@@ -210,9 +210,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     master_data: 'Master Data',
     migrations: 'Migrations',
     system_debug: 'System Debug',
-    wiki: 'Wiki Công ty',
-    wiki_admin: 'Quản trị Wiki',
-    company_wiki: 'Wiki Công ty', // Granular wiki module from database
+    company_wiki: 'Wiki Công ty', // Loaded from RPC get_permission_structure()
   };
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
@@ -232,20 +230,28 @@ const EnhancedPermissionManagement: React.FC = () => {
   // Extract permission categories from roles data
   useEffect(() => {
     if (roles.length > 0) {
-      // ONLY use approved default categories (ignore old/unused permissions from database)
-      const defaultCategories = [
-        // Modules without granular permissions (will show in basic table)
-        'users', 'email_logs', 'email_automation', 'reports', 'talent_pool', 'system',
-        'migrations', 'system_debug',
-
-        // Modules with granular permissions (will NOT show in basic table)
-        'vote_show', 'candidates', 'applications', 'email_templates',
-        'assets', 'contracts', 'analytics', 'calendar', 'network',
-        'user_resources', 'evaluation', 'routing_templates', 'master_data', 'wiki'
+      // Define which modules should appear in UI
+      // BASIC modules: Simple view/add/edit/delete only
+      // GRANULAR modules: Complex page/tab/action structure (loaded from RPC)
+      const basicOnlyModules = [
+        'users', 'email_logs', 'email_automation', 
+        'reports', 'talent_pool', 'system',
+        'migrations', 'system_debug'
+      ];
+      
+      const granularModules = [
+        'candidates', 'vote_show', 'applications', 
+        'email_templates', 'assets', 'contracts',
+        'analytics', 'calendar', 'network',
+        'user_resources', 'evaluation', 
+        'routing_templates', 'master_data'
+        // 'company_wiki' will be loaded from RPC dynamically
       ];
 
+      const allCategories = [...basicOnlyModules, ...granularModules];
+
       // Convert to array with labels
-      const categories = defaultCategories
+      const categories = allCategories
         .sort((a, b) => a.localeCompare(b))
         .map(key => ({
           key,
@@ -302,32 +308,18 @@ const EnhancedPermissionManagement: React.FC = () => {
     loadPermissionStructure();
   }, []); // Load once on mount
 
-  // 🔧 FIX: Compute basic vs granular categories REACTIVELY
-  // This ensures UI updates correctly when granularPermissionStructure loads
-  // HARDCODE basic categories (modules without granular structure)
-  // TEMPORARY: Added vote_show back until granular permissions RPC is fixed
+  // 🔧 Compute basic vs granular categories REACTIVELY
+  // BASIC_MODULES: Modules WITHOUT granular structure (only simple view/add/edit/delete)
+  // Granular modules (candidates, vote_show, company_wiki, etc.) will be loaded from RPC
   const BASIC_MODULES = [
     'users',
-    'applications',
-    'email_templates',
     'email_logs',
     'email_automation',
     'reports',
     'talent_pool',
     'system',
-    'network',
-    'contracts',
-    'assets',
-    'analytics',
-    'calendar',
-    'user_resources',
-    'evaluation',
-    'routing_templates',
-    'master_data',
     'migrations',
     'system_debug',
-    'wiki',  // TEMPORARY: Back in BASIC until RPC migration is deployed
-    'vote_show'  // TEMPORARY: Show in basic until granular permissions work
   ];
 
   const basicCategories = useMemo(() => {
@@ -335,7 +327,35 @@ const EnhancedPermissionManagement: React.FC = () => {
   }, [permissionCategories]);
 
   const granularCategories = useMemo(() => {
-    return permissionCategories.filter(cat => granularPermissionStructure[cat.key]);
+    // Try to load from RPC first
+    const fromRPC = permissionCategories.filter(cat => 
+      granularPermissionStructure[cat.key]
+    );
+    
+    // If RPC loaded successfully, use it
+    if (fromRPC.length > 0) {
+      console.log('✅ Using granular modules from RPC:', fromRPC.map(c => c.key).join(', '));
+      return fromRPC;
+    }
+    
+    // Fallback: Use known granular modules if RPC hasn't loaded yet
+    const knownGranularModules = [
+      'candidates', 'vote_show', 'applications',
+      'email_templates', 'assets', 'contracts',
+      'analytics', 'calendar', 'network',
+      'user_resources', 'evaluation',
+      'routing_templates', 'master_data'
+    ];
+    
+    const fallback = permissionCategories.filter(cat => 
+      knownGranularModules.includes(cat.key)
+    );
+    
+    if (fallback.length > 0) {
+      console.warn('⚠️ RPC not loaded yet, using fallback granular list:', fallback.map(c => c.key).join(', '));
+    }
+    
+    return fallback;
   }, [permissionCategories, granularPermissionStructure]);
 
   // Loading state for permission structure
