@@ -14,6 +14,10 @@
 CREATE TABLE IF NOT EXISTS basic_assets_backup_20251214 AS
 SELECT * FROM basic_assets;
 
+-- Backup assets (if exists)
+CREATE TABLE IF NOT EXISTS assets_backup_20251214 AS
+SELECT * FROM assets;
+
 -- Backup contracts
 CREATE TABLE IF NOT EXISTS contracts_backup_20251214 AS
 SELECT * FROM contracts;
@@ -31,6 +35,7 @@ CREATE TABLE IF NOT EXISTS network_devices_backup_20251214 AS
 SELECT * FROM network_devices;
 
 COMMENT ON TABLE basic_assets_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
+COMMENT ON TABLE assets_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
 COMMENT ON TABLE contracts_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
 COMMENT ON TABLE user_resources_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
 COMMENT ON TABLE profiles_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
@@ -41,6 +46,7 @@ COMMENT ON TABLE network_devices_backup_20251214 IS 'Backup before clean rebuild
 -- ============================================================================
 
 DROP TABLE IF EXISTS basic_assets CASCADE;
+DROP TABLE IF EXISTS assets CASCADE;
 DROP TABLE IF EXISTS user_resources CASCADE;
 -- Keep contracts, network_devices - just extend them
 
