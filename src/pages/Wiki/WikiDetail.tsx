@@ -174,9 +174,13 @@ export default function WikiDetail() {
       if (result.data.pdf_url) {
         // Check if pdf_url is already a full URL
         if (result.data.pdf_url.startsWith('http://') || result.data.pdf_url.startsWith('https://')) {
-          // Already a full URL, use directly
-          setPdfPublicUrl(result.data.pdf_url);
+          // Already a full URL, encode special characters properly
+          const encodedUrl = result.data.pdf_url.split('/').map((part, index) => 
+            index < 3 ? part : encodeURIComponent(decodeURIComponent(part))
+          ).join('/');
+          setPdfPublicUrl(encodedUrl);
           console.log('📄 PDF Public URL (direct):', result.data.pdf_url);
+          console.log('📄 PDF Encoded URL:', encodedUrl);
         } else {
           // It's a storage path, convert to public URL
           const { data: urlData } = supabase.storage
@@ -558,7 +562,16 @@ export default function WikiDetail() {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-4xl">
+      <main 
+        className="container mx-auto px-4 py-8 max-w-4xl"
+        onCopy={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể copy", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
+        onCut={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể cut", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
+        onPaste={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
+        onContextMenu={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Right-click bị vô hiệu hóa", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
+        onSelectStart={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
+        onDragStart={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
+        style={!isAdmin && !permissionsLoading ? { userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' } : undefined}
+      >
         {/* Admin Mode Badge */}
         {isAdmin && (
           <Alert className="mb-6 bg-green-50 border-green-200">
@@ -660,6 +673,14 @@ export default function WikiDetail() {
               <div 
                 className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative"
                 onContextMenu={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
+                onCopy={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
+                onCut={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
+                onDragStart={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
+                style={!isAdmin && !permissionsLoading ? { 
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  WebkitTouchCallout: 'none'
+                } : undefined}
               >
                 {/* Watermark overlay - ONLY for non-admin users */}
                 {!isAdmin && !permissionsLoading && (
