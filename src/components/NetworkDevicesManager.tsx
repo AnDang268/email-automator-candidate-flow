@@ -231,7 +231,6 @@ export const NetworkDevicesManager = () => {
       let query = supabase
         .from('network_devices')
         .select('*', { count: 'exact' })
-        .eq('category', 'NETWORK_DEVICE')
         .order('created_at', { ascending: false })
         .range(from, to);
 
@@ -387,12 +386,11 @@ export const NetworkDevicesManager = () => {
           description: "Thông tin thiết bị mạng đã được cập nhật",
         });
       } else {
-        // Create new device in network_devices with NETWORK_DEVICE category
+        // Create new device in network_devices table
         const { error } = await supabase
           .from('network_devices')
           .insert([{
             ...deviceData,
-            category: 'NETWORK_DEVICE', // Required for network_devices table
             created_by: user.id,
           }]);
 
