@@ -696,15 +696,31 @@ export default function WikiDetail() {
                     </div>
                   </div>
                 )}
-                <iframe
-                  src={pdfPublicUrl || post.pdf_url}
+                <object
+                  data={pdfPublicUrl || post.pdf_url}
+                  type="application/pdf"
                   className="w-full h-full"
                   title={post.title}
-                  sandbox={isAdmin && !permissionsLoading 
-                    ? "allow-same-origin allow-scripts allow-downloads allow-popups allow-forms" 
-                    : "allow-same-origin allow-scripts allow-popups allow-forms"}
-                  allow="fullscreen"
-                />
+                >
+                  <embed
+                    src={pdfPublicUrl || post.pdf_url}
+                    type="application/pdf"
+                    className="w-full h-full"
+                  />
+                  <div className="flex items-center justify-center h-full">
+                    <div className="text-center">
+                      <p className="text-gray-600 mb-4">Không thể hiển thị PDF trong trình duyệt này</p>
+                      {isAdmin && (
+                        <Button
+                          variant="outline"
+                          onClick={() => window.open(pdfPublicUrl || post.pdf_url, '_blank')}
+                        >
+                          Mở PDF trong tab mới
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </object>
               </div>
               
               {/* Action buttons - Admin vs Public */}
