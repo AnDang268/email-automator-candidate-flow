@@ -298,27 +298,11 @@ const EnhancedPermissionManagement: React.FC = () => {
     loadPermissionStructure();
   }, []); // Load once on mount
 
-  // ✅ BASIC_MODULES: Only modules WITHOUT granular structure (3+ levels)
-  // Modules with granular permissions are loaded via RPC get_permission_structure()
-  const BASIC_MODULES = [
-    'users',
-    'applications',
-    'email_logs',
-    'talent_pool',
-    'system',
-    'network',
-    'assets',
-    'analytics',
-    'calendar',
-    'user_resources',
-    'routing_templates',
-    'master_data',
-    'migrations',
-    'system_debug',
-  ];
-
+  // ✅ BASIC_MODULES: Show ALL modules in basic section (with view/add/edit/delete checkboxes)
+  // Modules with granular permissions will ALSO appear in the detailed section below
   const basicCategories = useMemo(() => {
-    return permissionCategories.filter(cat => BASIC_MODULES.includes(cat.key));
+    // Return ALL categories for basic permissions table
+    return permissionCategories;
   }, [permissionCategories]);
 
   const granularCategories = useMemo(() => {
