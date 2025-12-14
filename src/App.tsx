@@ -76,10 +76,24 @@ const CandidateDetailPage = lazy(() => import("./pages/CandidateDetailPage"));
 const EvaluationFormPage = lazy(() => import("./pages/EvaluationFormPage"));
 
 // Company Wiki Portal (public access)
-const WikiList = lazy(() => import("./pages/Wiki/WikiList"));
-const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail"));
-const WikiAdmin = lazy(() => import("./pages/Wiki/WikiAdmin"));
-const WikiAnalytics = lazy(() => import("./pages/Wiki/WikiAnalytics"));
+const WikiList = lazy(() => import("./pages/Wiki/WikiList").catch(() => {
+  // Fallback on error - reload page to clear cache
+  window.location.href = '/wiki';
+  return { default: () => null };
+}));
+const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail").catch(() => {
+  // Fallback on error - reload page to clear cache
+  window.location.reload();
+  return { default: () => null };
+}));
+const WikiAdmin = lazy(() => import("./pages/Wiki/WikiAdmin").catch(() => {
+  window.location.href = '/wiki/admin';
+  return { default: () => null };
+}));
+const WikiAnalytics = lazy(() => import("./pages/Wiki/WikiAnalytics").catch(() => {
+  window.location.href = '/wiki/analytics';
+  return { default: () => null };
+}));
 
 const queryClient = new QueryClient();
 
