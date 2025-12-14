@@ -556,19 +556,19 @@ export default function WikiDetail() {
 
       {/* Header with Back Button */}
       <header className="bg-gradient-to-r from-brand-red-500 via-brand-red-600 to-brand-red-700 shadow-lg sticky top-0 z-10">
-        <div className="container mx-auto px-4 py-4">
+        <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <button 
             onClick={() => navigate('/wiki')}
-            className="flex items-center gap-2 text-white hover:bg-white/20 rounded-lg px-4 py-2 transition-all duration-200 mb-3"
+            className="flex items-center gap-2 text-white hover:bg-white/20 rounded-lg px-3 sm:px-4 py-2 transition-all duration-200 mb-2 sm:mb-3 text-sm sm:text-base"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
             <span className="font-medium">Quay lại danh sách Wiki</span>
           </button>
           <div className="flex items-center justify-between">
             
             {/* Mobile: Only show share button */}
             <div className="md:hidden w-full flex justify-end">
-              <Button variant="outline" onClick={handleShare}>
+              <Button variant="outline" onClick={handleShare} size="sm">
                 <Share2 className="h-4 w-4 mr-2" />
                 Chia sẻ
               </Button>
@@ -584,7 +584,7 @@ export default function WikiDetail() {
       </header>
 
       <main 
-        className="container mx-auto px-4 py-8 max-w-4xl"
+        className="container mx-auto px-3 sm:px-4 py-6 sm:py-8 max-w-4xl"
         onCopy={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể copy", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
         onCut={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể cut", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
         onPaste={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
@@ -615,30 +615,30 @@ export default function WikiDetail() {
 
         {/* Post Header */}
         <Card className="mb-6">
-          <CardHeader>
-            <div className="flex items-start gap-4">
-              <div className="text-5xl">{post.icon_emoji || '📄'}</div>
-              <div className="flex-1">
+          <CardHeader className="p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
+              <div className="text-4xl sm:text-5xl self-center sm:self-start">{post.icon_emoji || '📄'}</div>
+              <div className="flex-1 w-full">
                 <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <Badge className={`${CATEGORY_COLORS[post.category]} border`} variant="outline">
+                  <Badge className={`${CATEGORY_COLORS[post.category]} border text-xs`} variant="outline">
                     {CATEGORY_LABELS[post.category]}
                   </Badge>
                   {post.is_featured && (
-                    <Badge variant="secondary">⭐ Nổi bật</Badge>
+                    <Badge variant="secondary" className="text-xs">⭐ Nổi bật</Badge>
                   )}
                   {post.is_important && (
-                    <Badge variant="destructive">⚠️ Quan trọng</Badge>
+                    <Badge variant="destructive" className="text-xs">⚠️ Quan trọng</Badge>
                   )}
                 </div>
 
-                <CardTitle className="text-3xl mb-3">{post.title}</CardTitle>
+                <CardTitle className="text-xl sm:text-2xl md:text-3xl mb-2 sm:mb-3 leading-tight">{post.title}</CardTitle>
                 
                 {post.summary && (
-                  <CardDescription className="text-base">{post.summary}</CardDescription>
+                  <CardDescription className="text-sm sm:text-base leading-relaxed">{post.summary}</CardDescription>
                 )}
 
                 {/* Meta Info */}
-                <div className="flex flex-wrap gap-4 mt-4 text-sm text-gray-600">
+                <div className="flex flex-wrap gap-3 sm:gap-4 mt-3 sm:mt-4 text-xs sm:text-sm text-gray-600">
                   {post.author_name && (
                     <span className="flex items-center gap-1">
                       <User className="h-4 w-4" />
