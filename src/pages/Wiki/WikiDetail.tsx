@@ -73,6 +73,7 @@ export default function WikiDetail() {
   const [acknowledging, setAcknowledging] = useState(false);
   const [deviceFingerprint, setDeviceFingerprint] = useState<string>('');
   const [clientIP, setClientIP] = useState<string | null>(null);
+  const [pdfPublicUrl, setPdfPublicUrl] = useState<string | null>(null);
 
   // Debug permissions
   useEffect(() => {
@@ -168,6 +169,20 @@ export default function WikiDetail() {
 
     if (result.success && result.data) {
       setPost(result.data);
+      
+      // Convert PDF path to public URL
+      if (result.data.pdf_url) {
+        const { data: urlData } = supabase.storage
+          .from('company-documents')
+          .getPublicUrl(result.data.pdf_url);
+        
+        if (urlData?.publicUrl) {
+          setPdfPublicUrl(urlData.publicUrl);
+          console.log('📄 PDF Public URL:', urlData.publicUrl);
+        } else {
+          console.error('❌ Failed to get PDF public URL for:', result.data.pdf_url);
+        }
+      }
       
       // Mark post as viewed (async, don't wait)
       wikiPostViewsService.markAsViewed(result.data.id);
@@ -645,7 +660,7 @@ export default function WikiDetail() {
                   </div>
                 )}
                 <iframe
-                  src={post.pdf_url}
+                  src={pdfPublicUrl || post.pdf_url}
                   className="w-full h-full"
                   title={post.title}
                   sandbox={isAdmin && !permissionsLoading 
@@ -659,7 +674,7 @@ export default function WikiDetail() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => window.open(post.pdf_url, '_blank')}
+                    onClick={() => window.open(pdfPublicUrl || post.pdf_url, '_blank')}
                   >
                     <FileText className="h-4 w-4 mr-2" />
                     Mở PDF trong tab mới
@@ -669,7 +684,7 @@ export default function WikiDetail() {
                     size="sm"
                     onClick={() => {
                       const link = document.createElement('a');
-                      link.href = post.pdf_url;
+                      link.href = pdfPublicUrl || post.pdf_url;
                       link.download = `${post.slug}.pdf`;
                       link.click();
                     }}
