@@ -649,6 +649,14 @@ export default function WikiDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
+              {/* Debug info */}
+              <div className="text-xs text-gray-500 mb-2 p-2 bg-gray-50 rounded">
+                <div>PDF URL: {pdfPublicUrl || post.pdf_url || 'NULL'}</div>
+                <div>isAdmin: {String(isAdmin)}</div>
+                <div>permissionsLoading: {String(permissionsLoading)}</div>
+                <div>Should render iframe: {String(!permissionsLoading)}</div>
+              </div>
+              
               <div 
                 className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative"
                 onContextMenu={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
