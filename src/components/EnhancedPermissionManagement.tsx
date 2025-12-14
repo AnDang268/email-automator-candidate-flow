@@ -326,8 +326,8 @@ const EnhancedPermissionManagement: React.FC = () => {
     'master_data',
     'migrations',
     'system_debug',
+    'wiki',  // TEMPORARY: Back in BASIC until RPC migration is deployed
     'vote_show'  // TEMPORARY: Show in basic until granular permissions work
-    // NOTE: 'wiki' removed - it has full granular structure as 'company_wiki' in database
   ];
 
   const basicCategories = useMemo(() => {
