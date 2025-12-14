@@ -98,6 +98,8 @@ export interface UserPermissions {
   talent_pool: Permission;
   system: Permission;
   vote_show?: VoteShowPermission;  // Now uses granular structure
+  wiki?: Permission;  // Wiki Công ty
+  company_wiki?: Permission;  // Granular wiki permissions
   // New resource types for new screens
   email_automation?: Permission;
   assets?: Permission;
@@ -721,6 +723,11 @@ export const usePermissions = () => {
 
       // System Debug
       viewSystemDebug: () => permissions?.system_debug?.view || false,
+
+      // Wiki permissions
+      viewWiki: () => permissions?.wiki?.view || permissions?.company_wiki?.view || true,  // Public access by default
+      canAccessWiki: () => permissions?.wiki?.view || permissions?.company_wiki?.view || true,
+      canAccessWikiAdmin: () => permissions?.wiki?.edit || permissions?.company_wiki?.edit || false,
 
       // Additional access checks
       canAccessMasterData: () => can.viewMasterData(),
