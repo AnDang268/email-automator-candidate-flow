@@ -212,6 +212,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     system_debug: 'System Debug',
     wiki: 'Wiki Công ty',
     wiki_admin: 'Quản trị Wiki',
+    company_wiki: 'Wiki Công ty', // Granular wiki module from database
   };
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
@@ -259,24 +260,42 @@ const EnhancedPermissionManagement: React.FC = () => {
   useEffect(() => {
     const loadPermissionStructure = async () => {
       try {
+        console.log('🔄 Loading permission structure from RPC...');
         const { data, error } = await supabase.rpc('get_permission_structure');
 
         if (error) {
-          console.error('Failed to load permission structure:', error);
+          console.error('❌ Failed to load permission structure:', error);
           toast({
             title: "Lỗi",
-            description: "Không thể tải cấu trúc phân quyền từ database",
+            description: `Không thể tải cấu trúc phân quyền: ${error.message}`,
             variant: "destructive",
           });
           return;
         }
 
-        if (data) {
-          console.log('✅ Loaded dynamic permission structure from database:', data);
+        console.log('📦 RPC returned data:', data);
+        console.log('📊 Data type:', typeof data);
+        console.log('🔢 Number of modules:', data ? Object.keys(data).length : 0);
+
+        if (data && typeof data === 'object') {
+          console.log('✅ Loaded dynamic permission structure from database');
+          console.log('📋 Modules found:', Object.keys(data).join(', '));
           setGranularPermissionStructure(data);
+        } else {
+          console.warn('⚠️ RPC returned empty or invalid data:', data);
+          toast({
+            title: "Cảnh báo",
+            description: "Không tìm thấy cấu trúc phân quyền nào trong database",
+            variant: "destructive",
+          });
         }
       } catch (error) {
-        console.error('Error loading permission structure:', error);
+        console.error('💥 Error loading permission structure:', error);
+        toast({
+          title: "Lỗi",
+          description: "Lỗi khi tải cấu trúc phân quyền",
+          variant: "destructive",
+        });
       }
     };
 
@@ -307,8 +326,8 @@ const EnhancedPermissionManagement: React.FC = () => {
     'master_data',
     'migrations',
     'system_debug',
-    'wiki',
     'vote_show'  // TEMPORARY: Show in basic until granular permissions work
+    // NOTE: 'wiki' removed - it has full granular structure as 'company_wiki' in database
   ];
 
   const basicCategories = useMemo(() => {
@@ -321,6 +340,14 @@ const EnhancedPermissionManagement: React.FC = () => {
 
   // Loading state for permission structure
   const isStructureLoaded = Object.keys(granularPermissionStructure).length > 0;
+
+  // Debug logging for structure state
+  useEffect(() => {
+    console.log('🔍 Structure state changed:');
+    console.log('  - isStructureLoaded:', isStructureLoaded);
+    console.log('  - granularPermissionStructure keys:', Object.keys(granularPermissionStructure));
+    console.log('  - Full structure:', granularPermissionStructure);
+  }, [granularPermissionStructure, isStructureLoaded]);
 
   // State for role group dialog
   const [groupDialog, setGroupDialog] = useState(false);
