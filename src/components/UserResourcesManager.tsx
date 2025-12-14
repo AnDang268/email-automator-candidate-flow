@@ -6,7 +6,7 @@
  * Supports linking to assets, network_devices, and contracts
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   Card,
@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "./ui/card";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "./ui/header-action-button";
 import { Input } from "./ui/input";
@@ -229,6 +230,7 @@ export const UserResourcesManager = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [expiryFilter, setExpiryFilter] = useState('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<UserResource | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
@@ -442,7 +444,60 @@ export const UserResourcesManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set());
-  }, [searchTerm, statusFilter, typeFilter, departmentFilter]);
+  }, [searchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter]);
+
+  // Calculate expiry statistics
+  const expiryStats = useMemo(() => {
+    const stats = {
+      expiringSoon: 0,      // <= 30 days
+      expiringUrgent: 0,    // <= 7 days
+      expired: 0,           // <= 0 days
+    };
+
+    resources.forEach(resource => {
+      if (!resource.expiry_date) return;
+
+      const today = new Date();
+      const expiry = new Date(resource.expiry_date);
+      const diffTime = expiry.getTime() - today.getTime();
+      const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (days <= 0) {
+        stats.expired++;
+      } else if (days <= 7) {
+        stats.expiringUrgent++;
+      } else if (days <= 30) {
+        stats.expiringSoon++;
+      }
+    });
+
+    return stats;
+  }, [resources]);
+
+  // Apply client-side expiry filter
+  const filteredResourcesByExpiry = useMemo(() => {
+    if (expiryFilter === 'all') return resources;
+
+    return resources.filter(resource => {
+      if (!resource.expiry_date) return false;
+
+      const today = new Date();
+      const expiry = new Date(resource.expiry_date);
+      const diffTime = expiry.getTime() - today.getTime();
+      const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      switch (expiryFilter) {
+        case 'expiring_urgent':
+          return days > 0 && days <= 7;
+        case 'expiring_soon':
+          return days > 0 && days <= 30;
+        case 'expired':
+          return days <= 0;
+        default:
+          return true;
+      }
+    });
+  }, [resources, expiryFilter]);
 
   // Bulk selection handlers
   const handleSelectToggle = (id: string) => {
@@ -456,10 +511,10 @@ export const UserResourcesManager = () => {
   };
 
   const handleSelectAll = () => {
-    if (selectedIds.size === resources.length) {
+    if (selectedIds.size === filteredResourcesByExpiry.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(resources.map(r => r.id)));
+      setSelectedIds(new Set(filteredResourcesByExpiry.map(r => r.id)));
     }
   };
 
@@ -823,6 +878,61 @@ export const UserResourcesManager = () => {
         </HeaderActionButtonGroup>
       </div>
 
+      {/* Expiry Alert Banner */}
+      {(expiryStats.expired > 0 || expiryStats.expiringUrgent > 0 || expiryStats.expiringSoon > 0) && (
+        <Alert variant={expiryStats.expired > 0 || expiryStats.expiringUrgent > 0 ? "destructive" : "default"} className="border-orange-200 bg-orange-50">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle className="font-semibold">⚠️ Cảnh báo hết hạn</AlertTitle>
+          <AlertDescription className="mt-2 space-y-1">
+            {expiryStats.expired > 0 && (
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center px-2 py-1 rounded-md bg-red-100 text-red-800 text-sm font-medium">
+                  ❌ {expiryStats.expired} tài nguyên đã hết hạn
+                </span>
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => setExpiryFilter('expired')}
+                  className="h-auto p-0 text-red-700 hover:text-red-900"
+                >
+                  Xem chi tiết →
+                </Button>
+              </div>
+            )}
+            {expiryStats.expiringUrgent > 0 && (
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center px-2 py-1 rounded-md bg-orange-100 text-orange-800 text-sm font-medium">
+                  🔴 {expiryStats.expiringUrgent} tài nguyên sắp hết hạn (≤ 7 ngày)
+                </span>
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => setExpiryFilter('expiring_urgent')}
+                  className="h-auto p-0 text-orange-700 hover:text-orange-900"
+                >
+                  Xem chi tiết →
+                </Button>
+              </div>
+            )}
+            {expiryStats.expiringSoon > 0 && (
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center px-2 py-1 rounded-md bg-yellow-100 text-yellow-800 text-sm font-medium">
+                  ⚠️ {expiryStats.expiringSoon} tài nguyên sắp hết hạn (≤ 30 ngày)
+                </span>
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => setExpiryFilter('expiring_soon')}
+                  className="h-auto p-0 text-yellow-700 hover:text-yellow-900"
+                >
+                  Xem chi tiết →
+                </Button>
+              </div>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Search and Filters */}
       <Card>
         <CardHeader>
@@ -842,7 +952,7 @@ export const UserResourcesManager = () => {
           />
 
           {/* Additional filters */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
             <div>
               <Label htmlFor="type-filter">Loại tài nguyên</Label>
               <select
@@ -878,6 +988,22 @@ export const UserResourcesManager = () => {
                 <option value="Sales">Sales</option>
               </select>
             </div>
+
+            <div>
+              <Label htmlFor="expiry-filter">Cảnh báo hết hạn</Label>
+              <select
+                id="expiry-filter"
+                title="Expiry filter"
+                value={expiryFilter}
+                onChange={(e) => setExpiryFilter(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded-md min-h-[44px] md:min-h-[40px]"
+              >
+                <option value="all">Tất cả</option>
+                <option value="expiring_urgent">🔴 Gấp (≤ 7 ngày)</option>
+                <option value="expiring_soon">⚠️ Sắp hết hạn (≤ 30 ngày)</option>
+                <option value="expired">❌ Đã hết hạn</option>
+              </select>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -889,7 +1015,8 @@ export const UserResourcesManager = () => {
             <div>
               <CardTitle>Danh sách Tài nguyên</CardTitle>
               <CardDescription>
-                Hiển thị {resources.length} tài nguyên (Trang {currentPage} / {totalPages} - Tổng: {totalCount})
+                Hiển thị {filteredResourcesByExpiry.length} tài nguyên (Trang {currentPage} / {totalPages} - Tổng: {totalCount})
+                {expiryFilter !== 'all' && <span className="ml-2 text-orange-600 font-medium">(Đã lọc theo hết hạn)</span>}
               </CardDescription>
             </div>
           </div>
@@ -899,8 +1026,8 @@ export const UserResourcesManager = () => {
           {can.deleteUserResource() && (
             <BulkActionToolbar
               selectedCount={selectedIds.size}
-              totalCount={resources.length}
-              allSelected={selectedIds.size === resources.length && resources.length > 0}
+              totalCount={filteredResourcesByExpiry.length}
+              allSelected={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0}
               onSelectAll={handleSelectAll}
               onBulkDelete={() => setShowBulkDeleteDialog(true)}
               itemName="tài nguyên"
@@ -915,7 +1042,7 @@ export const UserResourcesManager = () => {
                     <TableHead className="w-[50px]">
                       <input
                         type="checkbox"
-                        checked={selectedIds.size === resources.length && resources.length > 0}
+                        checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0}
                         onChange={handleSelectAll}
                         className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
                         aria-label="Select all resources"
@@ -934,14 +1061,14 @@ export const UserResourcesManager = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {resources.length === 0 ? (
+                {filteredResourcesByExpiry.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={can.deleteUserResource() ? 10 : 9} className="text-center py-8 text-muted-foreground">
-                      Không có tài nguyên nào được tìm thấy
+                      {expiryFilter !== 'all' ? 'Không có tài nguyên nào phù hợp với bộ lọc' : 'Không có tài nguyên nào được tìm thấy'}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  resources.map((resource) => {
+                  filteredResourcesByExpiry.map((resource) => {
                     const statusInfo = getStatusInfo(resource.status);
                     const typeInfo = getTypeInfo(resource.resource_type);
                     const handoverInfo = getHandoverStatusInfo(resource.handover_status);
