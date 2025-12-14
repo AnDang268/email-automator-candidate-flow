@@ -230,25 +230,15 @@ const EnhancedPermissionManagement: React.FC = () => {
   // Extract permission categories from roles data
   useEffect(() => {
     if (roles.length > 0) {
-      // Define which modules should appear in UI
-      // BASIC modules: Simple view/add/edit/delete only
-      // GRANULAR modules: Complex page/tab/action structure (loaded from RPC)
-      const basicOnlyModules = [
-        'users', 'email_logs', 'email_automation', 
-        'reports', 'talent_pool', 'system',
-        'migrations', 'system_debug'
+      // All categories to show in UI (BASIC for now)
+      const allCategories = [
+        'users', 'candidates', 'applications', 'email_templates',
+        'email_logs', 'email_automation', 'reports', 'talent_pool',
+        'system', 'network', 'contracts', 'assets',
+        'analytics', 'calendar', 'user_resources', 'evaluation',
+        'routing_templates', 'master_data', 'migrations',
+        'system_debug', 'vote_show', 'company_wiki'
       ];
-      
-      const granularModules = [
-        'candidates', 'vote_show', 'applications', 
-        'email_templates', 'assets', 'contracts',
-        'analytics', 'calendar', 'network',
-        'user_resources', 'evaluation', 
-        'routing_templates', 'master_data'
-        // 'company_wiki' will be loaded from RPC dynamically
-      ];
-
-      const allCategories = [...basicOnlyModules, ...granularModules];
 
       // Convert to array with labels
       const categories = allCategories
@@ -308,18 +298,31 @@ const EnhancedPermissionManagement: React.FC = () => {
     loadPermissionStructure();
   }, []); // Load once on mount
 
-  // 🔧 Compute basic vs granular categories REACTIVELY
-  // BASIC_MODULES: Modules WITHOUT granular structure (only simple view/add/edit/delete)
-  // Granular modules (candidates, vote_show, company_wiki, etc.) will be loaded from RPC
+  // 🔧 BASIC_MODULES: Show ALL modules here until RPC is verified working
+  // TODO: After RPC returns data, remove modules that have granular structure
   const BASIC_MODULES = [
     'users',
+    'candidates',
+    'applications',
+    'email_templates',
     'email_logs',
     'email_automation',
     'reports',
     'talent_pool',
     'system',
+    'network',
+    'contracts',
+    'assets',
+    'analytics',
+    'calendar',
+    'user_resources',
+    'evaluation',
+    'routing_templates',
+    'master_data',
     'migrations',
     'system_debug',
+    'vote_show',
+    'company_wiki', // Keep in BASIC until RPC works
   ];
 
   const basicCategories = useMemo(() => {
