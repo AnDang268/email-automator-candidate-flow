@@ -114,6 +114,19 @@ export default function WikiDetail() {
       return false;
     };
 
+    const preventPrint = (e: KeyboardEvent) => {
+      // Prevent Ctrl+P
+      if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+        e.preventDefault();
+        toast({
+          title: "Không được phép",
+          description: "Chức năng in bị vô hiệu hóa",
+          variant: "destructive"
+        });
+        return false;
+      }
+    };
+
     const preventScreenshot = (e: KeyboardEvent) => {
       // Prevent PrintScreen, Win+Shift+S, etc.
       if (
@@ -137,8 +150,16 @@ export default function WikiDetail() {
     document.addEventListener('copy', preventCopy);
     document.addEventListener('cut', preventCopy);
     document.addEventListener('contextmenu', preventRightClick);
-    document.addEventListener('keyup', preventScreenshot);
-    document.addEventListener('keydown', preventScreenshot);
+    document.addEventListener('keyup', preventScreenshot);    document.addEventListener('keydown', preventPrint);
+    window.addEventListener('beforeprint', (e) => {
+      e.preventDefault();
+      toast({
+        title: "Không được phép",
+        description: "Chức năng in bị vô hiệu hóa",
+        variant: "destructive"
+      });
+      return false;
+    });    document.addEventListener('keydown', preventScreenshot);
     document.addEventListener('dragstart', preventDragDrop);
 
     return () => {
@@ -662,14 +683,6 @@ export default function WikiDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {/* Debug info */}
-              <div className="text-xs text-gray-500 mb-2 p-2 bg-gray-50 rounded">
-                <div>PDF URL: {pdfPublicUrl || post.pdf_url || 'NULL'}</div>
-                <div>isAdmin: {String(isAdmin)}</div>
-                <div>permissionsLoading: {String(permissionsLoading)}</div>
-                <div>Should render iframe: {String(!permissionsLoading)}</div>
-              </div>
-              
               <div 
                 className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative"
                 onContextMenu={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
@@ -679,7 +692,8 @@ export default function WikiDetail() {
                 style={!isAdmin && !permissionsLoading ? { 
                   userSelect: 'none',
                   WebkitUserSelect: 'none',
-                  WebkitTouchCallout: 'none'
+                  WebkitTouchCallout: 'none',
+                  WebkitPrintColorAdjust: 'exact'
                 } : undefined}
               >
                 {/* Watermark overlay - ONLY for non-admin users */}
