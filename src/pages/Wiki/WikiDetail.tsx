@@ -685,6 +685,8 @@ export default function WikiDetail() {
                   allow="fullscreen"
                 />
               </div>
+              
+              {/* Action buttons - Admin vs Public */}
               {isAdmin && !permissionsLoading ? (
                 <div className="flex gap-2 mt-3 justify-center">
                   <Button
