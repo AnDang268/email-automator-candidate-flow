@@ -1,8 +1,9 @@
 -- ============================================================================
--- CLEAN REBUILD: Asset Management System
+-- CLEAN REBUILD: Asset Management System (REVISED)
 -- Date: 2025-12-14
 -- Purpose: Complete rebuild với schema tối ưu cho 4 modules
--- Strategy: Backup → Drop → Recreate → Import
+-- Strategy: Backup → Drop (except network_devices) → Recreate → Import
+-- REVISED: Keep network_devices table separate due to specialized fields
 -- ============================================================================
 
 -- ============================================================================
@@ -25,18 +26,23 @@ SELECT * FROM user_resources;
 CREATE TABLE IF NOT EXISTS profiles_backup_20251214 AS
 SELECT * FROM profiles;
 
+-- Backup network_devices
+CREATE TABLE IF NOT EXISTS network_devices_backup_20251214 AS
+SELECT * FROM network_devices;
+
 COMMENT ON TABLE basic_assets_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
 COMMENT ON TABLE contracts_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
 COMMENT ON TABLE user_resources_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
 COMMENT ON TABLE profiles_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
+COMMENT ON TABLE network_devices_backup_20251214 IS 'Backup before clean rebuild on 2025-12-14';
 
 -- ============================================================================
--- STEP 2: DROP OLD TABLES (keep profiles, just extend it)
+-- STEP 2: DROP OLD TABLES (KEEP network_devices)
 -- ============================================================================
 
 DROP TABLE IF EXISTS basic_assets CASCADE;
 DROP TABLE IF EXISTS user_resources CASCADE;
--- Keep contracts, just modify it later
+-- Keep contracts, network_devices - just extend them
 
 -- ============================================================================
 -- STEP 3: EXTEND PROFILES FOR EMPLOYEE MANAGEMENT
@@ -61,7 +67,19 @@ CREATE INDEX IF NOT EXISTS idx_profiles_phone ON profiles(phone);
 CREATE INDEX IF NOT EXISTS idx_profiles_manager ON profiles(manager_id);
 
 -- ============================================================================
--- STEP 4: CREATE NEW ASSETS TABLE (Consolidate basic_assets + network_devices)
+-- STEP 4: EXTEND NETWORK_DEVICES (Add profile linking)
+-- ============================================================================
+
+-- Add foreign key to profiles
+ALTER TABLE network_devices ADD COLUMN IF NOT EXISTS managed_by_user_id UUID REFERENCES profiles(id) ON DELETE SET NULL;
+ALTER TABLE network_devices ADD COLUMN IF NOT EXISTS assigned_to_user_id UUID REFERENCES profiles(id) ON DELETE SET NULL;
+
+-- Add index
+CREATE INDEX IF NOT EXISTS idx_network_devices_managed_by ON network_devices(managed_by_user_id);
+CREATE INDEX IF NOT EXISTS idx_network_devices_assigned_to ON network_devices(assigned_to_user_id);
+
+-- ============================================================================
+-- STEP 5: CREATE NEW ASSETS TABLE (Physical assets only, NO network devices)
 -- ============================================================================
 
 CREATE TABLE assets (
@@ -80,14 +98,13 @@ CREATE TABLE assets (
     )) DEFAULT 'PHYSICAL',
 
     category VARCHAR(50) NOT NULL CHECK (category IN (
-        -- Physical IT Assets
+        -- Physical IT Assets (NO network devices - they're in network_devices table)
         'COMPUTER',           -- Laptop, Desktop, Workstation
         'SERVER',             -- Physical server
         'MOBILE',             -- Phone, Tablet
         'PRINTER',            -- Printer, Scanner, Copier
         'CAMERA',             -- Camera, Webcam
         'MEETING_EQUIPMENT',  -- Projector, Conference phone
-        'NETWORK_DEVICE',     -- Router, Switch, AP, Modem, Firewall
 
         -- Digital Assets
         'SOFTWARE',           -- Software installed on devices
@@ -99,7 +116,7 @@ CREATE TABLE assets (
         'OTHER'
     )),
 
-    subcategory VARCHAR(50), -- More specific type (e.g., ROUTER, SWITCH, LAPTOP, DESKTOP)
+    subcategory VARCHAR(50), -- More specific type
 
     -- Ownership & Location
     department VARCHAR(50) NOT NULL,
@@ -137,7 +154,7 @@ CREATE TABLE assets (
     os TEXT,
     os_version TEXT,
 
-    -- Network Information
+    -- Network Information (for devices that connect to network)
     ip_address INET,
     mac_address MACADDR,
     hostname TEXT,
@@ -268,7 +285,7 @@ GRANT SELECT, INSERT, UPDATE ON assets TO authenticated;
 GRANT DELETE ON assets TO authenticated;
 
 -- ============================================================================
--- STEP 5: CREATE ASSET_CONTRACT_RELATIONS TABLE
+-- STEP 6: CREATE ASSET_CONTRACT_RELATIONS TABLE
 -- ============================================================================
 
 CREATE TABLE asset_contract_relations (
@@ -312,14 +329,58 @@ CREATE POLICY "asset_contract_authenticated_write" ON asset_contract_relations
 GRANT ALL ON asset_contract_relations TO authenticated;
 
 -- ============================================================================
--- STEP 6: CREATE ASSET_PAYMENTS TABLE
+-- STEP 7: CREATE NETWORK_DEVICE_CONTRACT_RELATIONS TABLE
+-- ============================================================================
+
+CREATE TABLE network_device_contract_relations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    network_device_id UUID NOT NULL REFERENCES network_devices(id) ON DELETE CASCADE,
+    contract_id UUID NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+
+    relation_type VARCHAR(30) NOT NULL CHECK (relation_type IN (
+        'ISP_SERVICE',     -- Internet service provider contract
+        'MAINTENANCE',     -- Maintenance contract
+        'WARRANTY',        -- Warranty contract
+        'SUPPORT'          -- Support contract
+    )),
+
+    start_date DATE,
+    end_date DATE,
+    is_active BOOLEAN DEFAULT true,
+    notes TEXT,
+
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    created_by UUID REFERENCES auth.users(id),
+
+    UNIQUE(network_device_id, contract_id, relation_type)
+);
+
+CREATE INDEX idx_network_contract_device ON network_device_contract_relations(network_device_id);
+CREATE INDEX idx_network_contract_contract ON network_device_contract_relations(contract_id);
+CREATE INDEX idx_network_contract_type ON network_device_contract_relations(relation_type);
+
+-- Enable RLS
+ALTER TABLE network_device_contract_relations ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "network_contract_authenticated_read" ON network_device_contract_relations
+    FOR SELECT USING (auth.role() = 'authenticated');
+
+CREATE POLICY "network_contract_authenticated_write" ON network_device_contract_relations
+    FOR ALL USING (auth.role() = 'authenticated');
+
+GRANT ALL ON network_device_contract_relations TO authenticated;
+
+-- ============================================================================
+-- STEP 8: CREATE UNIFIED PAYMENTS TABLE (for both assets and network devices)
 -- ============================================================================
 
 CREATE TABLE asset_payments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
-    -- Can link to either asset or contract (or both)
+    -- Can link to asset, network_device, or contract
     asset_id UUID REFERENCES assets(id) ON DELETE CASCADE,
+    network_device_id UUID REFERENCES network_devices(id) ON DELETE CASCADE,
     contract_id UUID REFERENCES contracts(id) ON DELETE CASCADE,
 
     -- Payment details
@@ -384,11 +445,12 @@ CREATE TABLE asset_payments (
     created_by UUID REFERENCES auth.users(id),
 
     CONSTRAINT payment_has_reference CHECK (
-        asset_id IS NOT NULL OR contract_id IS NOT NULL
+        asset_id IS NOT NULL OR network_device_id IS NOT NULL OR contract_id IS NOT NULL
     )
 );
 
 CREATE INDEX idx_asset_payments_asset ON asset_payments(asset_id);
+CREATE INDEX idx_asset_payments_network_device ON asset_payments(network_device_id);
 CREATE INDEX idx_asset_payments_contract ON asset_payments(contract_id);
 CREATE INDEX idx_asset_payments_date ON asset_payments(payment_date);
 CREATE INDEX idx_asset_payments_status ON asset_payments(payment_status);
@@ -450,7 +512,7 @@ CREATE POLICY "asset_payments_authenticated_write" ON asset_payments
 GRANT ALL ON asset_payments TO authenticated;
 
 -- ============================================================================
--- STEP 7: RECREATE USER_RESOURCES (Only for access rights, NOT hardware)
+-- STEP 9: RECREATE USER_RESOURCES (Only for access rights, NOT hardware)
 -- ============================================================================
 
 CREATE TABLE user_resources (
@@ -490,8 +552,9 @@ CREATE TABLE user_resources (
     license_type VARCHAR(20) CHECK (license_type IN ('PERPETUAL', 'SUBSCRIPTION', 'TRIAL', 'EDUCATIONAL')),
 
     -- Links to related entities
-    related_asset_id UUID REFERENCES assets(id) ON DELETE SET NULL, -- If access is for specific device
-    related_contract_id UUID REFERENCES contracts(id) ON DELETE SET NULL, -- If from a contract
+    related_asset_id UUID REFERENCES assets(id) ON DELETE SET NULL,
+    related_network_device_id UUID REFERENCES network_devices(id) ON DELETE SET NULL,
+    related_contract_id UUID REFERENCES contracts(id) ON DELETE SET NULL,
 
     -- Dates
     allocated_date DATE NOT NULL DEFAULT CURRENT_DATE,
@@ -543,6 +606,7 @@ CREATE INDEX idx_user_resources_employee ON user_resources(employee_user_id);
 CREATE INDEX idx_user_resources_type ON user_resources(resource_type);
 CREATE INDEX idx_user_resources_status ON user_resources(status);
 CREATE INDEX idx_user_resources_asset ON user_resources(related_asset_id);
+CREATE INDEX idx_user_resources_network_device ON user_resources(related_network_device_id);
 CREATE INDEX idx_user_resources_contract ON user_resources(related_contract_id);
 CREATE INDEX idx_user_resources_handover ON user_resources(handover_status);
 CREATE INDEX idx_user_resources_expiry ON user_resources(expiry_date) WHERE status = 'ACTIVE';
@@ -598,10 +662,10 @@ CREATE POLICY "user_resources_authenticated_write" ON user_resources
 GRANT ALL ON user_resources TO authenticated;
 
 -- ============================================================================
--- STEP 8: CREATE USEFUL VIEWS
+-- STEP 10: CREATE USEFUL VIEWS
 -- ============================================================================
 
--- View: Employee Asset Allocation
+-- View: Employee Asset Allocation (including network devices)
 CREATE OR REPLACE VIEW employee_asset_allocation AS
 SELECT
     p.id as employee_id,
@@ -612,12 +676,19 @@ SELECT
     p.department,
     p.position,
 
+    -- Physical assets
     COUNT(DISTINCT a.id) as total_assets,
     SUM(CASE WHEN a.category = 'COMPUTER' THEN 1 ELSE 0 END) as computers,
     SUM(CASE WHEN a.category = 'MOBILE' THEN 1 ELSE 0 END) as mobiles,
-    SUM(CASE WHEN a.category = 'NETWORK_DEVICE' THEN 1 ELSE 0 END) as network_devices,
     SUM(a.purchase_price) as total_asset_value,
 
+    -- Network devices
+    COUNT(DISTINCT nd.id) as total_network_devices,
+    SUM(CASE WHEN nd.device_type = 'ROUTER' THEN 1 ELSE 0 END) as routers,
+    SUM(CASE WHEN nd.device_type = 'SWITCH' THEN 1 ELSE 0 END) as switches,
+    SUM(CASE WHEN nd.device_type = 'ACCESS_POINT' THEN 1 ELSE 0 END) as access_points,
+
+    -- User resources
     COUNT(DISTINCT ur.id) as total_resources,
     SUM(CASE WHEN ur.resource_type = 'EMAIL_ACCOUNT' THEN 1 ELSE 0 END) as email_accounts,
     SUM(CASE WHEN ur.resource_type = 'SOFTWARE_LICENSE' THEN 1 ELSE 0 END) as software_licenses,
@@ -626,6 +697,7 @@ SELECT
 
 FROM profiles p
 LEFT JOIN assets a ON p.id = a.assigned_to_user_id
+LEFT JOIN network_devices nd ON p.id = nd.assigned_to_user_id
 LEFT JOIN user_resources ur ON p.id = ur.employee_user_id
 GROUP BY p.id, p.employee_code, p.full_name, p.email, p.phone, p.department, p.position;
 
@@ -653,8 +725,30 @@ FROM assets a
 LEFT JOIN asset_payments ap ON a.id = ap.asset_id
 GROUP BY a.id, a.asset_code, a.asset_name, a.category;
 
--- View: Contract Asset Relations
-CREATE OR REPLACE VIEW contract_asset_details AS
+-- View: Network Device Payment Summary
+CREATE OR REPLACE VIEW network_payment_summary AS
+SELECT
+    nd.id as network_device_id,
+    nd.location,
+    nd.wifi_name,
+    nd.isp_provider,
+    nd.device_type,
+
+    COUNT(ap.id) as total_payments,
+    SUM(CASE WHEN ap.payment_status = 'PAID' THEN 1 ELSE 0 END) as paid_count,
+    SUM(CASE WHEN ap.payment_status = 'PENDING' THEN 1 ELSE 0 END) as pending_count,
+
+    SUM(CASE WHEN ap.payment_status = 'PAID' THEN ap.amount_vnd ELSE 0 END) as total_paid,
+    SUM(CASE WHEN ap.payment_status = 'PENDING' THEN ap.amount_vnd ELSE 0 END) as total_pending,
+
+    MIN(CASE WHEN ap.payment_status = 'PENDING' THEN ap.due_date END) as next_payment_due
+
+FROM network_devices nd
+LEFT JOIN asset_payments ap ON nd.id = ap.network_device_id
+GROUP BY nd.id, nd.location, nd.wifi_name, nd.isp_provider, nd.device_type;
+
+-- View: Contract Relations (assets + network devices)
+CREATE OR REPLACE VIEW contract_relations_summary AS
 SELECT
     c.id as contract_id,
     c.contract_number,
@@ -664,14 +758,18 @@ SELECT
     c.end_date,
 
     COUNT(DISTINCT acr.asset_id) as total_assets,
+    COUNT(DISTINCT ndcr.network_device_id) as total_network_devices,
+
     array_agg(DISTINCT a.asset_code) FILTER (WHERE a.asset_code IS NOT NULL) as asset_codes,
-    array_agg(DISTINCT a.category) FILTER (WHERE a.category IS NOT NULL) as asset_categories,
+    array_agg(DISTINCT nd.location) FILTER (WHERE nd.location IS NOT NULL) as network_locations,
 
     SUM(a.purchase_price) as total_asset_value
 
 FROM contracts c
 LEFT JOIN asset_contract_relations acr ON c.id = acr.contract_id
+LEFT JOIN network_device_contract_relations ndcr ON c.id = ndcr.contract_id
 LEFT JOIN assets a ON acr.asset_id = a.id
+LEFT JOIN network_devices nd ON ndcr.network_device_id = nd.id
 GROUP BY c.id, c.contract_number, c.contract_title, c.contract_type, c.status, c.end_date;
 
 -- ============================================================================
@@ -682,25 +780,35 @@ GROUP BY c.id, c.contract_number, c.contract_title, c.contract_type, c.status, c
 DO $$
 BEGIN
     RAISE NOTICE '============================================';
-    RAISE NOTICE 'CLEAN REBUILD COMPLETE!';
+    RAISE NOTICE 'CLEAN REBUILD COMPLETE! (REVISED)';
     RAISE NOTICE '============================================';
-    RAISE NOTICE 'Tables created:';
-    RAISE NOTICE '  ✅ assets (replacing basic_assets)';
-    RAISE NOTICE '  ✅ asset_contract_relations (new linking table)';
-    RAISE NOTICE '  ✅ asset_payments (new payment tracking)';
-    RAISE NOTICE '  ✅ user_resources (recreated, optimized)';
-    RAISE NOTICE '  ✅ profiles (extended for employees)';
+    RAISE NOTICE 'Tables created/modified:';
+    RAISE NOTICE '  ✅ assets (NEW - physical assets only)';
+    RAISE NOTICE '  ✅ network_devices (KEPT - extended with profile FKs)';
+    RAISE NOTICE '  ✅ asset_contract_relations (NEW)';
+    RAISE NOTICE '  ✅ network_device_contract_relations (NEW)';
+    RAISE NOTICE '  ✅ asset_payments (NEW - unified for all)';
+    RAISE NOTICE '  ✅ user_resources (RECREATED - access rights only)';
+    RAISE NOTICE '  ✅ profiles (EXTENDED - employee management)';
     RAISE NOTICE '';
     RAISE NOTICE 'Backups created:';
     RAISE NOTICE '  📦 basic_assets_backup_20251214';
     RAISE NOTICE '  📦 contracts_backup_20251214';
     RAISE NOTICE '  📦 user_resources_backup_20251214';
     RAISE NOTICE '  📦 profiles_backup_20251214';
+    RAISE NOTICE '  📦 network_devices_backup_20251214';
+    RAISE NOTICE '';
+    RAISE NOTICE 'Architecture:';
+    RAISE NOTICE '  📦 assets - Physical assets (Computer, Mobile, Printer, etc.)';
+    RAISE NOTICE '  📡 network_devices - Network infrastructure (Router, Switch, AP, ISP)';
+    RAISE NOTICE '  📄 contracts - All contracts and services';
+    RAISE NOTICE '  👤 user_resources - Access rights (Email, Software, VPN, etc.)';
+    RAISE NOTICE '  👥 profiles - Employees and users';
     RAISE NOTICE '';
     RAISE NOTICE 'Next steps:';
     RAISE NOTICE '  1. Import employee data to profiles';
     RAISE NOTICE '  2. Import assets data';
-    RAISE NOTICE '  3. Link assets with contracts';
+    RAISE NOTICE '  3. Link assets/network devices with contracts';
     RAISE NOTICE '  4. Update frontend components';
     RAISE NOTICE '============================================';
 END $$;
