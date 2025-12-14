@@ -649,64 +649,66 @@ export default function WikiDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
+              <div 
+                className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative"
+                onContextMenu={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
+              >
+                {/* Watermark overlay - ONLY for non-admin users */}
+                {!isAdmin && !permissionsLoading && (
+                  <div className="absolute inset-0 pointer-events-none z-10 opacity-5">
+                    <div className="absolute inset-0 grid grid-cols-3 gap-4 p-8">
+                      {Array.from({ length: 12 }).map((_, i) => (
+                        <div key={i} className="flex items-center justify-center">
+                          <span className="text-4xl font-bold text-gray-900 rotate-[-45deg]">
+                            KIÊN THÀNH TÍN
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <iframe
+                  src={pdfPublicUrl || post.pdf_url}
+                  className="w-full h-full"
+                  title={post.title}
+                  sandbox={isAdmin && !permissionsLoading 
+                    ? "allow-same-origin allow-scripts allow-downloads allow-popups allow-forms" 
+                    : "allow-same-origin allow-scripts allow-popups allow-forms"}
+                  allow="fullscreen"
+                />
+              </div>
               {isAdmin && !permissionsLoading ? (
-                // ADMIN: Full PDF viewer with download capability
-                <div>
-                  <div 
-                    className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative"
+                <div className="flex gap-2 mt-3 justify-center">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.open(pdfPublicUrl || post.pdf_url, '_blank')}
                   >
-                    <iframe
-                      src={pdfPublicUrl || post.pdf_url}
-                      className="w-full h-full"
-                      title={post.title}
-                      sandbox="allow-same-origin allow-scripts allow-downloads allow-popups allow-forms"
-                      allow="fullscreen"
-                    />
-                  </div>
-                  <div className="flex gap-2 mt-3 justify-center">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => window.open(pdfPublicUrl || post.pdf_url, '_blank')}
-                    >
-                      <FileText className="h-4 w-4 mr-2" />
-                      Mở PDF trong tab mới
-                    </Button>
-                    <Button
-                      variant="default"
-                      size="sm"
-                      onClick={() => {
-                        const link = document.createElement('a');
-                        link.href = pdfPublicUrl || post.pdf_url;
-                        link.download = `${post.slug}.pdf`;
-                        link.click();
-                      }}
-                    >
-                      <FileText className="h-4 w-4 mr-2" />
-                      Tải xuống PDF
-                    </Button>
-                  </div>
+                    <FileText className="h-4 w-4 mr-2" />
+                    Mở PDF trong tab mới
+                  </Button>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => {
+                      const link = document.createElement('a');
+                      link.href = pdfPublicUrl || post.pdf_url;
+                      link.download = `${post.slug}.pdf`;
+                      link.click();
+                    }}
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    Tải xuống PDF
+                  </Button>
                 </div>
               ) : !permissionsLoading ? (
-                // PUBLIC: View-only notice (NO iframe to prevent URL copying)
-                <div className="aspect-[3/4] bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center">
-                  <div className="text-center p-8">
-                    <div className="mb-4">
-                      <FileText className="h-16 w-16 text-gray-400 mx-auto" />
-                    </div>
-                    <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                      📄 Tài liệu PDF
-                    </h3>
-                    <p className="text-gray-600 mb-4">
-                      Tài liệu này chỉ có thể xem và tải xuống bởi quản trị viên
-                    </p>
-                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-800">
-                      <p className="font-medium mb-1">🔒 Chế độ bảo vệ nội dung</p>
-                      <p className="text-xs">
-                        Để bảo vệ tài liệu nội bộ, chức năng xem và tải PDF chỉ dành cho người có quyền quản trị.
-                      </p>
-                    </div>
-                  </div>
+                <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-md">
+                  <p className="text-center text-sm text-blue-800 font-medium">
+                    📖 Bạn có thể xem và đọc PDF trực tuyến
+                  </p>
+                  <p className="text-center text-xs text-blue-700 mt-1">
+                    Chức năng tải xuống chỉ dành cho quản trị viên
+                  </p>
                 </div>
               ) : null}
             </CardContent>
