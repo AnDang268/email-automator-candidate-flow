@@ -183,6 +183,42 @@ export class WikiPostViewsService extends BaseService {
   }
 
   /**
+   * Clear ALL analytics data (admin only - nuclear option)
+   * This deletes ALL view tracking data from wiki_post_views
+   */
+  async clearAllAnalytics(): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        const { error } = await supabase
+          .from('wiki_post_views')
+          .delete()
+          .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+
+        if (error) throw error;
+      },
+      'clearAllAnalytics'
+    );
+  }
+
+  /**
+   * Clear analytics for a specific post (admin only)
+   */
+  async clearPostAnalytics(postId: string): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        const { error } = await supabase
+          .from('wiki_post_views')
+          .delete()
+          .eq('post_id', postId);
+
+        if (error) throw error;
+      },
+      'clearPostAnalytics',
+      { postId }
+    );
+  }
+
+  /**
    * Get view count for a post (all users)
    */
   async getPostViewCount(postId: string): Promise<ServiceResult<number>> {

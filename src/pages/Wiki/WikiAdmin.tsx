@@ -662,20 +662,54 @@ export default function WikiAdmin() {
   };
 
   const handleClearViewHistory = async () => {
-    if (!confirm('Xóa toàn bộ lịch sử đã xem của tất cả người dùng?')) {
+    if (!confirm('⚠️ Xóa lịch sử đã xem CÁ NHÂN?\n\nChức năng này chỉ xóa lịch sử "đã xem/chưa xem" của BẠN.\nKhông ảnh hưởng đến Analytics (view count toàn hệ thống).')) {
       return;
     }
 
     const result = await wikiPostViewsService.clearViewHistory();
     if (result.success) {
       toast({
-        title: "Đã xóa lịch sử",
-        description: "Tất cả người dùng sẽ thấy bài viết là mới"
+        title: "Đã xóa lịch sử cá nhân",
+        description: "Bạn sẽ thấy tất cả bài viết là mới"
       });
     } else {
       toast({
         title: "Lỗi",
         description: result.error || "Không thể xóa lịch sử",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleClearAllAnalytics = async () => {
+    const confirmed = confirm(
+      '🚨 XÓA TOÀN BỘ ANALYTICS?\n\n' +
+      'CẢNH BÁO: Hành động này sẽ XÓA VĨNH VIỄN:\n' +
+      '- Tất cả view counts\n' +
+      '- Lịch sử người xem\n' +
+      '- Thống kê analytics\n' +
+      '- KHÔNG THỂ KHÔI PHỤC!\n\n' +
+      'Bạn có CHẮC CHẮN muốn tiếp tục?'
+    );
+
+    if (!confirmed) return;
+
+    // Double confirm
+    const doubleConfirm = confirm('Xác nhận lần 2: BẠN THỰC SỰ MUỐN XÓA TOÀN BỘ ANALYTICS?');
+    if (!doubleConfirm) return;
+
+    const result = await wikiPostViewsService.clearAllAnalytics();
+    if (result.success) {
+      toast({
+        title: "✅ Đã xóa toàn bộ Analytics",
+        description: "Tất cả view counts đã được reset về 0"
+      });
+      // Reload page to refresh data
+      window.location.reload();
+    } else {
+      toast({
+        title: "Lỗi",
+        description: result.error || "Không thể xóa analytics",
         variant: "destructive"
       });
     }
@@ -706,7 +740,15 @@ export default function WikiAdmin() {
           </Button>
           <Button variant="outline" onClick={handleClearViewHistory}>
             <Trash2 className="h-4 w-4 mr-2" />
-            Xóa lịch sử đã xem
+            Xóa lịch sử cá nhân
+          </Button>
+          <Button 
+            variant="destructive" 
+            onClick={handleClearAllAnalytics}
+            title="Xóa toàn bộ analytics - KHÔNG THỂ KHÔI PHỤC!"
+          >
+            <Trash2 className="h-4 w-4 mr-2" />
+            Xóa Analytics
           </Button>
           <Button onClick={() => handleOpenDialog()}>
             <Plus className="h-4 w-4 mr-2" />
