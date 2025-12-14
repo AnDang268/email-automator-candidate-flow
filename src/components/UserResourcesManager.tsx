@@ -2,6 +2,8 @@
  * 👤 User Resources Manager - Quản lý tài nguyên người dùng
  *
  * Complete CRUD management for user resource allocation, handover, and printing
+ * Uses user_id with JOINs to profiles table for employee info
+ * Supports linking to assets, network_devices, and contracts
  */
 
 import { useState, useEffect, useCallback } from "react";
@@ -70,113 +72,113 @@ import { AssetTableHeader } from "./ui/asset-table-header";
 // import { ImportButton, ExportButton } from "./ImportExport";
 // import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
 
-// UserResource interface
+// UserResource interface (Updated for new schema)
 interface UserResource {
   id: string;
-  employee_id: string;
-  employee_name: string;
-  department: string;
-  position?: string;
-  manager_name?: string;
-  resource_type: 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'HARDWARE_DEVICE' | 'NETWORK_ACCESS' | 'CLOUD_SERVICE' | 'APPLICATION_ACCESS' | 'DATABASE_ACCESS' | 'OTHER';
+  user_id: string;  // ✅ Changed from employee_id
+
+  // Linked resources (NEW)
+  related_asset_id?: string | null;
+  related_network_device_id?: string | null;
+  related_contract_id?: string | null;
+
+  resource_type: 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
   resource_name: string;
   resource_description?: string;
   username?: string;
-  email_assigned?: string;
-  access_level?: 'read' | 'write' | 'admin' | 'full' | 'limited';
-  permissions?: string[];
-  device_serial?: string;
+  password_encrypted?: string;
+  access_url?: string;
+  access_level?: string;
   license_key?: string;
-  software_version?: string;
-  installation_date?: string;
-  allocated_date: string;
+  allocated_date?: string;
   expiry_date?: string;
   status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'REVOKED' | 'PENDING';
   handover_status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'NA';
-  handover_to_employee_id?: string;
-  handover_to_employee_name?: string;
+  handover_to_user_id?: string | null;  // ✅ Changed from handover_to_employee_id
   handover_date?: string;
   handover_notes?: string;
-  it_support_contact?: string;
-  documentation_url?: string;
-  backup_contact?: string;
-  monthly_cost?: number;
-  annual_cost?: number;
-  currency?: string;
-  cost_center?: string;
+  alert_status?: string;
+  days_until_expiry?: number;
   notes?: string;
   created_at: string;
   updated_at: string;
+
+  // Joined data from profiles table
+  profiles?: {
+    full_name?: string;
+    email?: string;
+    department?: string;
+    position?: string;
+  };
+
+  // Joined handover user
+  handover_profiles?: {
+    full_name?: string;
+    email?: string;
+  };
+
+  // Joined related resources
+  assets?: {
+    asset_name?: string;
+    asset_code?: string;
+  };
+
+  network_devices?: {
+    location?: string;
+    ip_address?: string;
+  };
+
+  contracts?: {
+    contract_name?: string;
+    contract_code?: string;
+  };
 }
 
-// Form data interface
+// Form data interface (Updated for new schema)
 interface FormData {
-  employee_id: string;
-  employee_name: string;
-  department: string;
-  position: string;
-  manager_name: string;
+  user_id: string;  // ✅ Changed from employee_id
+
+  // Linked resources
+  related_asset_id: string;
+  related_network_device_id: string;
+  related_contract_id: string;
+
   resource_type: string;
   resource_name: string;
   resource_description: string;
   username: string;
-  email_assigned: string;
+  access_url: string;
   access_level: string;
-  permissions: string[];
-  device_serial: string;
   license_key: string;
-  software_version: string;
-  installation_date: string;
   allocated_date: string;
   expiry_date: string;
   status: string;
   handover_status: string;
-  handover_to_employee_id: string;
-  handover_to_employee_name: string;
+  handover_to_user_id: string;  // ✅ Changed from handover_to_employee_id
   handover_date: string;
   handover_notes: string;
-  it_support_contact: string;
-  documentation_url: string;
-  backup_contact: string;
-  monthly_cost: string;
-  annual_cost: string;
-  currency: string;
-  cost_center: string;
   notes: string;
 }
 
 const defaultFormData: FormData = {
-  employee_id: '',
-  employee_name: '',
-  department: '',
-  position: '',
-  manager_name: '',
+  user_id: '',
+  related_asset_id: '',
+  related_network_device_id: '',
+  related_contract_id: '',
   resource_type: 'SOFTWARE_LICENSE',
   resource_name: '',
   resource_description: '',
   username: '',
-  email_assigned: '',
+  access_url: '',
   access_level: 'read',
-  permissions: [],
-  device_serial: '',
   license_key: '',
-  software_version: '',
-  installation_date: '',
   allocated_date: new Date().toISOString().split('T')[0],
   expiry_date: '',
   status: 'ACTIVE',
   handover_status: 'NOT_STARTED',
-  handover_to_employee_id: '',
-  handover_to_employee_name: '',
+  handover_to_user_id: '',
   handover_date: '',
   handover_notes: '',
-  it_support_contact: '',
-  documentation_url: '',
-  backup_contact: '',
-  monthly_cost: '',
-  annual_cost: '',
-  currency: 'VND',
-  cost_center: '',
   notes: ''
 };
 
@@ -185,11 +187,10 @@ const resourceTypeOptions = [
   { value: 'EMAIL_ACCOUNT', label: 'Tài khoản Email', icon: '📧', color: 'bg-blue-100 text-blue-800' },
   { value: 'SYSTEM_ACCESS', label: 'Truy cập Hệ thống', icon: '🖥️', color: 'bg-green-100 text-green-800' },
   { value: 'SOFTWARE_LICENSE', label: 'License Phần mềm', icon: '🔑', color: 'bg-purple-100 text-purple-800' },
-  { value: 'HARDWARE_DEVICE', label: 'Thiết bị Phần cứng', icon: '💻', color: 'bg-orange-100 text-orange-800' },
-  { value: 'NETWORK_ACCESS', label: 'Truy cập Mạng', icon: '🌐', color: 'bg-cyan-100 text-cyan-800' },
+  { value: 'VPN_ACCESS', label: 'Truy cập VPN', icon: '🔒', color: 'bg-orange-100 text-orange-800' },
   { value: 'CLOUD_SERVICE', label: 'Dịch vụ Cloud', icon: '☁️', color: 'bg-indigo-100 text-indigo-800' },
-  { value: 'APPLICATION_ACCESS', label: 'Truy cập Ứng dụng', icon: '📱', color: 'bg-pink-100 text-pink-800' },
   { value: 'DATABASE_ACCESS', label: 'Truy cập Database', icon: '🗄️', color: 'bg-yellow-100 text-yellow-800' },
+  { value: 'APPLICATION_ACCESS', label: 'Truy cập Ứng dụng', icon: '📱', color: 'bg-pink-100 text-pink-800' },
   { value: 'OTHER', label: 'Khác', icon: '📋', color: 'bg-gray-100 text-gray-800' }
 ];
 
@@ -253,6 +254,12 @@ export const UserResourcesManager = () => {
     success: boolean;
   } | null>(null);
 
+  // Dropdown options state
+  const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
+  const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string }>>([]);
+  const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
+  const [contracts, setContracts] = useState<Array<{ id: string; contract_name: string; contract_code: string }>>([]);
+
   // Load resources from database with server-side pagination
   const loadResources = useCallback(async () => {
     try {
@@ -262,10 +269,34 @@ export const UserResourcesManager = () => {
       const from = (currentPage - 1) * pageSize;
       const to = from + pageSize - 1;
 
-      // Build query with filters
+      // Build query with filters and JOINs
       let query = supabase
         .from('user_resources')
-        .select('*', { count: 'exact' })
+        .select(`
+          *,
+          profiles!user_id (
+            full_name,
+            email,
+            department,
+            position
+          ),
+          handover_profiles:profiles!handover_to_user_id (
+            full_name,
+            email
+          ),
+          assets!related_asset_id (
+            asset_name,
+            asset_code
+          ),
+          network_devices!related_network_device_id (
+            location,
+            ip_address
+          ),
+          contracts!related_contract_id (
+            contract_name,
+            contract_code
+          )
+        `, { count: 'exact' })
         .order('allocated_date', { ascending: false })
         .range(from, to);
 
@@ -279,14 +310,14 @@ export const UserResourcesManager = () => {
         query = query.eq('resource_type', typeFilter);
       }
 
-      // Apply department filter
+      // Apply department filter (now via JOIN with profiles)
       if (departmentFilter && departmentFilter !== 'all') {
-        query = query.eq('department', departmentFilter);
+        query = query.eq('profiles.department', departmentFilter);
       }
 
-      // Apply search filter
+      // Apply search filter (updated to search in joined profiles data)
       if (searchTerm) {
-        query = query.or(`employee_name.ilike.%${searchTerm}%,employee_id.ilike.%${searchTerm}%,resource_name.ilike.%${searchTerm}%`);
+        query = query.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,profiles.full_name.ilike.%${searchTerm}%,profiles.email.ilike.%${searchTerm}%`);
       }
 
       const { data, count, error } = await query;
@@ -365,10 +396,47 @@ export const UserResourcesManager = () => {
     }
   }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, searchTerm, toast]);
 
+  // Load dropdown options for form
+  const loadDropdownOptions = useCallback(async () => {
+    try {
+      // Load profiles
+      const { data: profilesData } = await supabase
+        .from('profiles')
+        .select('id, full_name, email, department')
+        .order('full_name');
+
+      // Load assets
+      const { data: assetsData } = await supabase
+        .from('assets')
+        .select('id, asset_name, asset_code')
+        .order('asset_name');
+
+      // Load network devices
+      const { data: networkDevicesData } = await supabase
+        .from('network_devices')
+        .select('id, location, ip_address')
+        .order('location');
+
+      // Load contracts
+      const { data: contractsData } = await supabase
+        .from('contracts')
+        .select('id, contract_name, contract_code')
+        .order('contract_name');
+
+      setProfiles(profilesData || []);
+      setAssets(assetsData || []);
+      setNetworkDevices(networkDevicesData || []);
+      setContracts(contractsData || []);
+    } catch (error) {
+      console.error('Error loading dropdown options:', error);
+    }
+  }, []);
+
   // Load data on component mount
   useEffect(() => {
     loadResources();
-  }, [loadResources]);
+    loadDropdownOptions();
+  }, [loadResources, loadDropdownOptions]);
 
   // Reset pagination and selection when filters change
   useEffect(() => {
@@ -533,37 +601,24 @@ export const UserResourcesManager = () => {
     if (resource) {
       setEditingResource(resource);
       setFormData({
-        employee_id: resource.employee_id || '',
-        employee_name: resource.employee_name || '',
-        department: resource.department || '',
-        position: resource.position || '',
-        manager_name: resource.manager_name || '',
+        user_id: resource.user_id || '',
+        related_asset_id: resource.related_asset_id || '',
+        related_network_device_id: resource.related_network_device_id || '',
+        related_contract_id: resource.related_contract_id || '',
         resource_type: resource.resource_type || 'SOFTWARE_LICENSE',
         resource_name: resource.resource_name || '',
         resource_description: resource.resource_description || '',
         username: resource.username || '',
-        email_assigned: resource.email_assigned || '',
+        access_url: resource.access_url || '',
         access_level: resource.access_level || 'read',
-        permissions: resource.permissions || [],
-        device_serial: resource.device_serial || '',
         license_key: resource.license_key || '',
-        software_version: resource.software_version || '',
-        installation_date: resource.installation_date || '',
         allocated_date: resource.allocated_date || '',
         expiry_date: resource.expiry_date || '',
         status: resource.status || 'ACTIVE',
         handover_status: resource.handover_status || 'NOT_STARTED',
-        handover_to_employee_id: resource.handover_to_employee_id || '',
-        handover_to_employee_name: resource.handover_to_employee_name || '',
+        handover_to_user_id: resource.handover_to_user_id || '',
         handover_date: resource.handover_date || '',
         handover_notes: resource.handover_notes || '',
-        it_support_contact: resource.it_support_contact || '',
-        documentation_url: resource.documentation_url || '',
-        backup_contact: resource.backup_contact || '',
-        monthly_cost: resource.monthly_cost?.toString() || '',
-        annual_cost: resource.annual_cost?.toString() || '',
-        currency: resource.currency || 'VND',
-        cost_center: resource.cost_center || '',
         notes: resource.notes || ''
       });
     } else {
@@ -674,9 +729,9 @@ export const UserResourcesManager = () => {
             <tbody>
               ${resources.map(resource => `
                 <tr>
-                  <td>${resource.employee_id}</td>
-                  <td>${resource.employee_name}</td>
-                  <td>${resource.department}</td>
+                  <td>${resource.user_id}</td>
+                  <td>${resource.profiles?.full_name || 'N/A'}</td>
+                  <td>${resource.profiles?.department || 'N/A'}</td>
                   <td>${resourceTypeOptions.find(t => t.value === resource.resource_type)?.label || resource.resource_type}</td>
                   <td>${resource.resource_name}</td>
                   <td class="status ${resource.status.toLowerCase()}">${statusOptions.find(s => s.value === resource.status)?.label || resource.status}</td>
@@ -901,19 +956,19 @@ export const UserResourcesManager = () => {
                         </TableCell>
                         <TableCell>
                           <div className="font-mono text-sm font-medium">
-                            {resource.employee_id}
+                            {resource.user_id}
                           </div>
                         </TableCell>
                         <TableCell>
                           <div>
-                            <div className="font-medium">{resource.employee_name}</div>
+                            <div className="font-medium">{resource.profiles?.full_name || 'N/A'}</div>
                             <div className="text-xs text-muted-foreground">
-                              {resource.position}
+                              {resource.profiles?.position || '-'}
                             </div>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline">{resource.department}</Badge>
+                          <Badge variant="outline">{resource.profiles?.department || 'N/A'}</Badge>
                         </TableCell>
                         <TableCell>
                           <div>
@@ -1063,56 +1118,76 @@ export const UserResourcesManager = () => {
               <TabsContent value="basic" className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="employee_id">Mã nhân viên *</Label>
-                    <Input
-                      id="employee_id"
-                      value={formData.employee_id}
-                      onChange={(e) => setFormData(prev => ({ ...prev, employee_id: e.target.value }))}
-                      placeholder="A001"
+                    <Label htmlFor="user_id">Nhân viên *</Label>
+                    <select
+                      id="user_id"
+                      title="Select user"
+                      value={formData.user_id}
+                      onChange={(e) => setFormData(prev => ({ ...prev, user_id: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
                       required
-                    />
+                    >
+                      <option value="">Chọn nhân viên...</option>
+                      {profiles.map(profile => (
+                        <option key={profile.id} value={profile.id}>
+                          {profile.full_name} - {profile.department} ({profile.email})
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
-                    <Label htmlFor="employee_name">Tên nhân viên *</Label>
-                    <Input
-                      id="employee_name"
-                      value={formData.employee_name}
-                      onChange={(e) => setFormData(prev => ({ ...prev, employee_name: e.target.value }))}
-                      placeholder="Nguyễn Văn A"
-                      required
-                    />
+                    <Label htmlFor="related_asset_id">Tài sản liên quan (tùy chọn)</Label>
+                    <select
+                      id="related_asset_id"
+                      title="Select related asset"
+                      value={formData.related_asset_id}
+                      onChange={(e) => setFormData(prev => ({ ...prev, related_asset_id: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="">Không có</option>
+                      {assets.map(asset => (
+                        <option key={asset.id} value={asset.id}>
+                          {asset.asset_name} ({asset.asset_code})
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
-                    <Label htmlFor="department">Phòng ban *</Label>
-                    <Input
-                      id="department"
-                      value={formData.department}
-                      onChange={(e) => setFormData(prev => ({ ...prev, department: e.target.value }))}
-                      placeholder="IT"
-                      required
-                    />
+                    <Label htmlFor="related_network_device_id">Thiết bị mạng liên quan (tùy chọn)</Label>
+                    <select
+                      id="related_network_device_id"
+                      title="Select related network device"
+                      value={formData.related_network_device_id}
+                      onChange={(e) => setFormData(prev => ({ ...prev, related_network_device_id: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="">Không có</option>
+                      {networkDevices.map(device => (
+                        <option key={device.id} value={device.id}>
+                          {device.location} ({device.ip_address})
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
-                    <Label htmlFor="position">Chức vụ</Label>
-                    <Input
-                      id="position"
-                      value={formData.position}
-                      onChange={(e) => setFormData(prev => ({ ...prev, position: e.target.value }))}
-                      placeholder="Developer"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="manager_name">Quản lý trực tiếp</Label>
-                    <Input
-                      id="manager_name"
-                      value={formData.manager_name}
-                      onChange={(e) => setFormData(prev => ({ ...prev, manager_name: e.target.value }))}
-                      placeholder="Trần Văn B"
-                    />
+                    <Label htmlFor="related_contract_id">Hợp đồng liên quan (tùy chọn)</Label>
+                    <select
+                      id="related_contract_id"
+                      title="Select related contract"
+                      value={formData.related_contract_id}
+                      onChange={(e) => setFormData(prev => ({ ...prev, related_contract_id: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="">Không có</option>
+                      {contracts.map(contract => (
+                        <option key={contract.id} value={contract.id}>
+                          {contract.contract_name} ({contract.contract_code})
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
@@ -1355,23 +1430,21 @@ export const UserResourcesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="handover_to_employee_id">Mã NV nhận bàn giao</Label>
-                    <Input
-                      id="handover_to_employee_id"
-                      value={formData.handover_to_employee_id}
-                      onChange={(e) => setFormData(prev => ({ ...prev, handover_to_employee_id: e.target.value }))}
-                      placeholder="B002"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="handover_to_employee_name">Tên NV nhận bàn giao</Label>
-                    <Input
-                      id="handover_to_employee_name"
-                      value={formData.handover_to_employee_name}
-                      onChange={(e) => setFormData(prev => ({ ...prev, handover_to_employee_name: e.target.value }))}
-                      placeholder="Lê Thị C"
-                    />
+                    <Label htmlFor="handover_to_user_id">Nhân viên nhận bàn giao</Label>
+                    <select
+                      id="handover_to_user_id"
+                      title="Select user to handover to"
+                      value={formData.handover_to_user_id}
+                      onChange={(e) => setFormData(prev => ({ ...prev, handover_to_user_id: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="">Chọn nhân viên...</option>
+                      {profiles.map(profile => (
+                        <option key={profile.id} value={profile.id}>
+                          {profile.full_name} - {profile.department} ({profile.email})
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="md:col-span-2">
@@ -1499,7 +1572,7 @@ export const UserResourcesManager = () => {
                     }}
                   />
                   <div className="text-xs text-muted-foreground mt-1">
-                    File CSV với cấu trúc: employee_id, employee_name, department, position, manager_name, resource_type, resource_name, username, email_assigned, access_level, device_serial, license_key, allocated_date, expiry_date, status, monthly_cost, annual_cost, handover_status, handover_to_employee_name, handover_date, it_support_contact, notes
+                    File CSV với cấu trúc: user_id, resource_type, resource_name, username, access_url, access_level, license_key, allocated_date, expiry_date, status, handover_status, handover_to_user_id, handover_date, handover_notes, notes
                   </div>
                 </div>
 
@@ -1518,7 +1591,7 @@ export const UserResourcesManager = () => {
                   <ul className="text-xs text-blue-700 space-y-1">
                     <li>• Tải mẫu CSV từ button "Mẫu CSV" ở header</li>
                     <li>• Điền thông tin theo đúng format cột</li>
-                    <li>• resource_type: SOFTWARE_LICENSE, EMAIL_ACCOUNT, HARDWARE_DEVICE, etc.</li>
+                    <li>• resource_type: EMAIL_ACCOUNT, SYSTEM_ACCESS, SOFTWARE_LICENSE, VPN_ACCESS, CLOUD_SERVICE, DATABASE_ACCESS, APPLICATION_ACCESS, OTHER</li>
                     <li>• status: ACTIVE, INACTIVE, EXPIRED, REVOKED, PENDING</li>
                     <li>• access_level: read, write, admin, full, limited</li>
                     <li>• handover_status: NOT_STARTED, IN_PROGRESS, COMPLETED, NA</li>
