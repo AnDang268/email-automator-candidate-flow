@@ -896,28 +896,32 @@ export const UserResourcesManager = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Bulk Actions Toolbar */}
-          <BulkActionToolbar
-            selectedCount={selectedIds.size}
-            totalCount={resources.length}
-            allSelected={selectedIds.size === resources.length && resources.length > 0}
-            onSelectAll={handleSelectAll}
-            onBulkDelete={() => setShowBulkDeleteDialog(true)}
-            itemName="tài nguyên"
-          />
+          {can.deleteUserResource() && (
+            <BulkActionToolbar
+              selectedCount={selectedIds.size}
+              totalCount={resources.length}
+              allSelected={selectedIds.size === resources.length && resources.length > 0}
+              onSelectAll={handleSelectAll}
+              onBulkDelete={() => setShowBulkDeleteDialog(true)}
+              itemName="tài nguyên"
+            />
+          )}
 
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[50px]">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.size === resources.length && resources.length > 0}
-                      onChange={handleSelectAll}
-                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                      aria-label="Select all resources"
-                    />
-                  </TableHead>
+                  {can.deleteUserResource() && (
+                    <TableHead className="w-[50px]">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.size === resources.length && resources.length > 0}
+                        onChange={handleSelectAll}
+                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                        aria-label="Select all resources"
+                      />
+                    </TableHead>
+                  )}
                   <TableHead>Mã NV</TableHead>
                   <TableHead>Nhân viên</TableHead>
                   <TableHead>Phòng ban</TableHead>
@@ -932,7 +936,7 @@ export const UserResourcesManager = () => {
               <TableBody>
                 {resources.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={can.deleteUserResource() ? 10 : 9} className="text-center py-8 text-muted-foreground">
                       Không có tài nguyên nào được tìm thấy
                     </TableCell>
                   </TableRow>
@@ -945,15 +949,17 @@ export const UserResourcesManager = () => {
 
                     return (
                       <TableRow key={resource.id}>
-                        <TableCell>
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.has(resource.id)}
-                            onChange={() => handleSelectToggle(resource.id)}
-                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                            aria-label={`Select ${resource.resource_name}`}
-                          />
-                        </TableCell>
+                        {can.deleteUserResource() && (
+                          <TableCell>
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.has(resource.id)}
+                              onChange={() => handleSelectToggle(resource.id)}
+                              className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                              aria-label={`Select ${resource.resource_name}`}
+                            />
+                          </TableCell>
+                        )}
                         <TableCell>
                           <div className="font-mono text-sm font-medium">
                             {resource.user_id}
