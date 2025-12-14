@@ -835,7 +835,13 @@ export default function WikiDetail() {
                       <AlertCircle className="h-4 w-4" />
                       <AlertDescription>
                         Bạn đang xác nhận ẩn danh. Chúng tôi chỉ ghi nhận địa chỉ IP và thông tin thiết bị.
-                        <Link to="/auth" className="ml-1 font-semibold underline">Đăng nhập</Link> nếu bạn muốn liên kết với tài khoản.
+                        <Link 
+                          to="/auth" 
+                          state={{ from: { pathname: `/wiki/${slug}` } }}
+                          className="ml-1 font-semibold underline"
+                        >
+                          Đăng nhập
+                        </Link> nếu bạn muốn liên kết với tài khoản.
                       </AlertDescription>
                     </Alert>
                   )}
