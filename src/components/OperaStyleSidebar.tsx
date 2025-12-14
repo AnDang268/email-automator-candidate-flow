@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useLocation, useSearchParams, NavLink } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, UserPermissions } from "@/hooks/usePermissions";
+import { useWikiPermissions } from "@/hooks/useWikiPermissions";
 import { useToast } from "@/hooks/use-toast";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
@@ -225,7 +226,8 @@ const menuConfig: MenuGroup[] = [
         icon: BookOpen,
         description: "Tài liệu nội bộ công ty",
         adminOnly: false,
-        color: "text-indigo-600"
+        color: "text-indigo-600",
+        customCheck: () => wikiPermissions.permissions?.canAccessWiki || false
       }
     ]
   },
@@ -265,7 +267,8 @@ const menuConfig: MenuGroup[] = [
         icon: BookOpen,
         description: "Quản lý tài liệu Wiki",
         adminOnly: true,
-        color: "text-purple-600"
+        color: "text-purple-600",
+        customCheck: () => wikiPermissions.permissions?.canAccessAdmin || false
       }
     ]
   }
@@ -288,6 +291,7 @@ export function OperaStyleSidebar({
   const [searchParams] = useSearchParams();
   const { profile, signOut } = useAuth();
   const { can, permissions } = usePermissions();
+  const wikiPermissions = useWikiPermissions();
   const { toast } = useToast();
 
   const currentPath = location.pathname;

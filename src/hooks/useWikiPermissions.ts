@@ -68,6 +68,18 @@ export function useWikiPermissions() {
           return createEmptyPermissions();
         }
 
+        // Get role ID from role_code
+        const { data: roleData, error: roleError } = await supabase
+          .from('roles')
+          .select('id')
+          .eq('code', profile.role_code)
+          .single();
+
+        if (roleError || !roleData) {
+          logger.error('Failed to fetch role', 'useWikiPermissions', { error: roleError, role_code: profile.role_code });
+          return createEmptyPermissions();
+        }
+
         // Get role permissions
         const { data: rolePerms, error: rolePermsError } = await supabase
           .from('role_permissions')
@@ -78,7 +90,7 @@ export function useWikiPermissions() {
               is_active
             )
           `)
-          .eq('roles.code', profile.role_code)
+          .eq('role_id', roleData.id)
           .eq('granted', true);
 
         if (rolePermsError) {

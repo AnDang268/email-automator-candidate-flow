@@ -29,8 +29,10 @@ const Auth = () => {
   const location = useLocation();
   const { user, loading: authLoading } = useAuth();
   
-  // Get redirect URL from location state or default to wiki
-  const from = (location.state as any)?.from?.pathname || '/wiki';
+  // Get redirect URL from location state or default to HR dashboard
+  // If user came from wiki (public), redirect back to wiki
+  // Otherwise, redirect to main dashboard
+  const from = (location.state as any)?.from?.pathname || '/';
 
   useEffect(() => {
     // Only redirect if user is definitely authenticated and auth is not loading
