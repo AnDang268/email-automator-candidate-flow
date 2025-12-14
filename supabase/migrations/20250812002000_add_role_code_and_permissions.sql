@@ -61,6 +61,7 @@ ALTER TABLE role_permissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_permissions ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies - Only admins can manage permissions
+DROP POLICY IF EXISTS "Admins can manage roles" ON roles;
 CREATE POLICY "Admins can manage roles" ON roles
     FOR ALL USING (
         EXISTS (
@@ -70,6 +71,7 @@ CREATE POLICY "Admins can manage roles" ON roles
         )
     );
 
+DROP POLICY IF EXISTS "Admins can manage permissions" ON permissions;
 CREATE POLICY "Admins can manage permissions" ON permissions
     FOR ALL USING (
         EXISTS (
@@ -79,6 +81,7 @@ CREATE POLICY "Admins can manage permissions" ON permissions
         )
     );
 
+DROP POLICY IF EXISTS "Admins can manage role_permissions" ON role_permissions;
 CREATE POLICY "Admins can manage role_permissions" ON role_permissions
     FOR ALL USING (
         EXISTS (
@@ -88,6 +91,7 @@ CREATE POLICY "Admins can manage role_permissions" ON role_permissions
         )
     );
 
+DROP POLICY IF EXISTS "Admins can manage user_permissions" ON user_permissions;
 CREATE POLICY "Admins can manage user_permissions" ON user_permissions
     FOR ALL USING (
         EXISTS (
@@ -98,9 +102,16 @@ CREATE POLICY "Admins can manage user_permissions" ON user_permissions
     );
 
 -- All users can read permissions for self-checking
+DROP POLICY IF EXISTS "Users can read roles" ON roles;
 CREATE POLICY "Users can read roles" ON roles FOR SELECT USING (auth.uid() IS NOT NULL);
+
+DROP POLICY IF EXISTS "Users can read permissions" ON permissions;
 CREATE POLICY "Users can read permissions" ON permissions FOR SELECT USING (auth.uid() IS NOT NULL);
+
+DROP POLICY IF EXISTS "Users can read role_permissions" ON role_permissions;
 CREATE POLICY "Users can read role_permissions" ON role_permissions FOR SELECT USING (auth.uid() IS NOT NULL);
+
+DROP POLICY IF EXISTS "Users can read user_permissions" ON user_permissions;
 CREATE POLICY "Users can read user_permissions" ON user_permissions FOR SELECT USING (auth.uid() IS NOT NULL);
 
 -- Insert default roles
@@ -203,7 +214,10 @@ BEGIN
 END;
 $$ language 'plpgsql';
 
+DROP TRIGGER IF EXISTS update_roles_updated_at ON roles;
 CREATE TRIGGER update_roles_updated_at BEFORE UPDATE ON roles FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+DROP TRIGGER IF EXISTS update_permissions_updated_at ON permissions;
 CREATE TRIGGER update_permissions_updated_at BEFORE UPDATE ON permissions FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Add helpful comments
