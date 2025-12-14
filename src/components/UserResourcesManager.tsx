@@ -454,28 +454,106 @@ export const UserResourcesManager = () => {
     try {
       setSaving(true);
 
-      const resourceData = {
-        ...formData,
-        monthly_cost: Number(formData.monthly_cost) || null,
-        annual_cost: Number(formData.annual_cost) || null,
+      // Validate required fields
+      if (!formData.employee_id || !formData.employee_id.trim()) {
+        toast({
+          title: "Lỗi nhập liệu",
+          description: "Mã nhân viên là bắt buộc",
+          variant: "destructive"
+        });
+        setSaving(false);
+        return;
+      }
+
+      if (!formData.employee_name || !formData.employee_name.trim()) {
+        toast({
+          title: "Lỗi nhập liệu",
+          description: "Tên nhân viên là bắt buộc",
+          variant: "destructive"
+        });
+        setSaving(false);
+        return;
+      }
+
+      if (!formData.department || !formData.department.trim()) {
+        toast({
+          title: "Lỗi nhập liệu",
+          description: "Phòng ban là bắt buộc",
+          variant: "destructive"
+        });
+        setSaving(false);
+        return;
+      }
+
+      if (!formData.resource_name || !formData.resource_name.trim()) {
+        toast({
+          title: "Lỗi nhập liệu",
+          description: "Tên tài nguyên là bắt buộc",
+          variant: "destructive"
+        });
+        setSaving(false);
+        return;
+      }
+
+      // Prepare resource data with proper transformations
+      const resourceData: any = {
+        employee_id: formData.employee_id.trim(),
+        employee_name: formData.employee_name.trim(),
+        department: formData.department.trim(),
+        position: formData.position?.trim() || null,
+        manager_name: formData.manager_name?.trim() || null,
+        resource_type: formData.resource_type,
+        resource_name: formData.resource_name.trim(),
+        resource_description: formData.resource_description?.trim() || null,
+        username: formData.username?.trim() || null,
+        email_assigned: formData.email_assigned?.trim() || null,
+        access_level: formData.access_level ? formData.access_level.toUpperCase() : null,
         permissions: Array.isArray(formData.permissions) ? formData.permissions :
           formData.permissions ? String(formData.permissions).split(',').map((p: string) => p.trim()).filter(Boolean) : [],
-        created_by: user.id
+        device_serial: formData.device_serial?.trim() || null,
+        license_key: formData.license_key?.trim() || null,
+        software_version: formData.software_version?.trim() || null,
+        installation_date: formData.installation_date || null,
+        allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
+        expiry_date: formData.expiry_date || null,
+        status: formData.status,
+        handover_status: formData.handover_status,
+        handover_to_employee_id: formData.handover_to_employee_id?.trim() || null,
+        handover_to_employee_name: formData.handover_to_employee_name?.trim() || null,
+        handover_date: formData.handover_date || null,
+        handover_notes: formData.handover_notes?.trim() || null,
+        it_support_contact: formData.it_support_contact?.trim() || null,
+        documentation_url: formData.documentation_url?.trim() || null,
+        backup_contact: formData.backup_contact?.trim() || null,
+        monthly_cost: formData.monthly_cost ? Number(formData.monthly_cost) : null,
+        annual_cost: formData.annual_cost ? Number(formData.annual_cost) : null,
+        currency: formData.currency || 'VND',
+        cost_center: formData.cost_center?.trim() || null,
+        notes: formData.notes?.trim() || null,
       };
 
       if (editingResource) {
+        // For update, also set updated_by
+        resourceData.updated_by = user.id;
+        
         const { error } = await supabase
           .from('user_resources')
           .update(resourceData)
           .eq('id', editingResource.id);
 
-        if (error) throw error;
+        if (error) {
+          console.error('Update error:', error);
+          throw error;
+        }
 
         toast({
           title: "Cập nhật thành công",
           description: "Thông tin tài nguyên đã được cập nhật"
         });
       } else {
+        // For insert, set created_by
+        resourceData.created_by = user.id;
+        
         const { error } = await supabase
           .from('user_resources')
           .insert([resourceData]);
@@ -492,9 +570,10 @@ export const UserResourcesManager = () => {
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving user resource:', error);
+      console.error('Resource data being saved:', resourceData);
       toast({
         title: "Lỗi lưu dữ liệu",
-        description: "Không thể lưu thông tin tài nguyên",
+        description: error instanceof Error ? error.message : "Không thể lưu thông tin tài nguyên",
         variant: "destructive"
       });
     } finally {
@@ -543,7 +622,7 @@ export const UserResourcesManager = () => {
         resource_description: resource.resource_description || '',
         username: resource.username || '',
         email_assigned: resource.email_assigned || '',
-        access_level: resource.access_level || 'read',
+        access_level: resource.access_level ? resource.access_level.toLowerCase() : 'read',
         permissions: resource.permissions || [],
         device_serial: resource.device_serial || '',
         license_key: resource.license_key || '',
