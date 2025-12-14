@@ -154,7 +154,7 @@ export class AssetImportService {
         
         // Insert asset
         const { error: insertError } = await supabase
-          .from('basic_assets')
+          .from('assets')
           .insert([this.prepareAssetForInsert(mappedData)]);
         
         if (insertError) {
@@ -277,9 +277,9 @@ export class AssetImportService {
    */
   private async checkDuplicate(data: AssetData): Promise<boolean> {
     if (!data.asset_code) return false;
-    
+
     const { data: existing, error } = await supabase
-      .from('basic_assets')
+      .from('assets')
       .select('id')
       .eq('asset_code', data.asset_code)
       .limit(1);
@@ -311,13 +311,17 @@ export class AssetImportService {
   }
 
   /**
-   * Prepare asset data for database insert
+   * Prepare asset data for database insert (Updated for new schema)
    */
   private prepareAssetForInsert(data: AssetData): any {
+    const category = this.standardizeCategory(data.category);
+    const asset_class = this.determineAssetClass(category);
+
     return {
-      asset_code: data.asset_code || this.generateAssetCode(data.department, data.category),
+      asset_code: data.asset_code || this.generateAssetCode(data.department, category),
       asset_name: data.asset_name,
-      category: this.standardizeCategory(data.category),
+      asset_class: asset_class,
+      category: category,
       subcategory: data.subcategory,
       department: this.standardizeDepartment(data.department),
       location: data.location,
@@ -336,6 +340,24 @@ export class AssetImportService {
       imported_from: 'IMPORT',
       created_at: new Date().toISOString()
     };
+  }
+
+  /**
+   * Determine asset class based on category
+   */
+  private determineAssetClass(category: string): 'PHYSICAL' | 'DIGITAL' | 'CONSUMABLE' {
+    // SOFTWARE is DIGITAL
+    if (category === 'SOFTWARE') {
+      return 'DIGITAL';
+    }
+
+    // CABLE and ACCESSORY are CONSUMABLE
+    if (category === 'CABLE' || category === 'ACCESSORY') {
+      return 'CONSUMABLE';
+    }
+
+    // Everything else is PHYSICAL (COMPUTER, SERVER, MOBILE, PRINTER, CAMERA, MEETING_EQUIPMENT, OTHER)
+    return 'PHYSICAL';
   }
 
   /**
@@ -379,29 +401,70 @@ export class AssetImportService {
   }
 
   /**
-   * Standardize asset categories
+   * Standardize asset categories (Updated for new schema)
    */
   private standardizeCategory(category?: string): string {
     if (!category) return 'OTHER';
-    
+
     const categoryMap: { [key: string]: string } = {
-      'laptop': 'HARDWARE',
-      'máy tính': 'HARDWARE',
-      'computer': 'HARDWARE',
-      'server': 'HARDWARE',
-      'printer': 'OFFICE_EQUIPMENT',
-      'máy in': 'OFFICE_EQUIPMENT',
-      'furniture': 'FURNITURE',
-      'nội thất': 'FURNITURE',
-      'bàn ghế': 'FURNITURE',
-      'xe': 'VEHICLE',
-      'vehicle': 'VEHICLE',
-      'car': 'VEHICLE',
+      // Computer & Laptop
+      'laptop': 'COMPUTER',
+      'máy tính': 'COMPUTER',
+      'computer': 'COMPUTER',
+      'pc': 'COMPUTER',
+      'desktop': 'COMPUTER',
+      'workstation': 'COMPUTER',
+
+      // Server
+      'server': 'SERVER',
+      'máy chủ': 'SERVER',
+
+      // Mobile devices
+      'mobile': 'MOBILE',
+      'phone': 'MOBILE',
+      'điện thoại': 'MOBILE',
+      'smartphone': 'MOBILE',
+      'tablet': 'MOBILE',
+      'ipad': 'MOBILE',
+
+      // Printer
+      'printer': 'PRINTER',
+      'máy in': 'PRINTER',
+      'photocopy': 'PRINTER',
+      'scanner': 'PRINTER',
+
+      // Camera
+      'camera': 'CAMERA',
+      'webcam': 'CAMERA',
+      'cctv': 'CAMERA',
+
+      // Meeting equipment
+      'projector': 'MEETING_EQUIPMENT',
+      'máy chiếu': 'MEETING_EQUIPMENT',
+      'tv': 'MEETING_EQUIPMENT',
+      'screen': 'MEETING_EQUIPMENT',
+      'whiteboard': 'MEETING_EQUIPMENT',
+
+      // Software
       'software': 'SOFTWARE',
       'phần mềm': 'SOFTWARE',
-      'license': 'SOFTWARE'
+      'license': 'SOFTWARE',
+      'subscription': 'SOFTWARE',
+
+      // Cable & Accessories
+      'cable': 'CABLE',
+      'dây': 'CABLE',
+      'cáp': 'CABLE',
+      'accessory': 'ACCESSORY',
+      'phụ kiện': 'ACCESSORY',
+      'mouse': 'ACCESSORY',
+      'keyboard': 'ACCESSORY',
+      'bàn phím': 'ACCESSORY',
+      'chuột': 'ACCESSORY',
+      'monitor': 'ACCESSORY',
+      'màn hình': 'ACCESSORY'
     };
-    
+
     const normalized = category.toLowerCase().trim();
     return categoryMap[normalized] || 'OTHER';
   }
@@ -513,18 +576,22 @@ export class AssetImportService {
   }
 
   /**
-   * Generate category code for asset codes
+   * Generate category code for asset codes (Updated for new schema)
    */
   private getCategoryCode(category?: string): string {
     const codes: { [key: string]: string } = {
-      'HARDWARE': 'HW',
+      'COMPUTER': 'CP',
+      'SERVER': 'SV',
+      'MOBILE': 'MB',
+      'PRINTER': 'PR',
+      'CAMERA': 'CM',
+      'MEETING_EQUIPMENT': 'ME',
       'SOFTWARE': 'SW',
-      'FURNITURE': 'FR',
-      'OFFICE_EQUIPMENT': 'OE',
-      'VEHICLE': 'VH',
+      'CABLE': 'CB',
+      'ACCESSORY': 'AC',
       'OTHER': 'OT'
     };
-    
+
     return codes[category || 'OTHER'] || 'OT';
   }
 

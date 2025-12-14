@@ -112,12 +112,15 @@ const defaultFormData: FormData = {
 };
 
 const categoryOptions = [
-  { value: 'HARDWARE', label: 'Hardware', icon: '💻' },
-  { value: 'SOFTWARE', label: 'Software', icon: '📱' },
-  { value: 'FURNITURE', label: 'Furniture', icon: '🪑' },
-  { value: 'OFFICE_EQUIPMENT', label: 'Office Equipment', icon: '🖨️' },
-  { value: 'VEHICLE', label: 'Vehicle', icon: '🚗' },
-  { value: 'MACHINERY', label: 'Machinery', icon: '⚙️' },
+  { value: 'COMPUTER', label: 'Computer', icon: '💻' },
+  { value: 'SERVER', label: 'Server', icon: '🖥️' },
+  { value: 'MOBILE', label: 'Mobile Device', icon: '📱' },
+  { value: 'PRINTER', label: 'Printer', icon: '🖨️' },
+  { value: 'CAMERA', label: 'Camera', icon: '📷' },
+  { value: 'MEETING_EQUIPMENT', label: 'Meeting Equipment', icon: '📽️' },
+  { value: 'SOFTWARE', label: 'Software', icon: '💿' },
+  { value: 'CABLE', label: 'Cable', icon: '🔌' },
+  { value: 'ACCESSORY', label: 'Accessory', icon: '⌨️' },
   { value: 'OTHER', label: 'Other', icon: '📦' },
 ];
 
@@ -197,7 +200,7 @@ export const BasicAssetsManager = () => {
 
       // Build query with count
       let query = supabase
-        .from('basic_assets')
+        .from('assets')
         .select('*', { count: 'exact' })
         .order('created_at', { ascending: false })
         .range(from, to);
@@ -216,12 +219,12 @@ export const BasicAssetsManager = () => {
       if (error) {
         // Handle table not exists error
         if (error.message.includes('does not exist') || error.code === 'PGRST204') {
-          console.warn('basic_assets table does not exist yet. Please run database migrations.');
+          console.warn('assets table does not exist yet. Please run database migrations.');
           toast({
             title: "Database chưa được setup",
             description: (
               <div className="space-y-2">
-                <p>Bảng basic_assets chưa được tạo. Vui lòng setup database.</p>
+                <p>Bảng assets chưa được tạo. Vui lòng setup database.</p>
                 <button
                   onClick={async () => {
                     try {
@@ -306,7 +309,7 @@ export const BasicAssetsManager = () => {
       if (editingAsset) {
         // Update existing asset
         const { error } = await supabase
-          .from('basic_assets')
+          .from('assets')
           .update(assetData)
           .eq('id', editingAsset.id);
 
@@ -319,7 +322,7 @@ export const BasicAssetsManager = () => {
       } else {
         // Create new asset
         const { error } = await supabase
-          .from('basic_assets')
+          .from('assets')
           .insert([{
             ...assetData,
             created_by: user.id,
@@ -352,7 +355,7 @@ export const BasicAssetsManager = () => {
   const handleDelete = async (assetId: string) => {
     try {
       const { error } = await supabase
-        .from('basic_assets')
+        .from('assets')
         .delete()
         .eq('id', assetId);
 
@@ -385,7 +388,7 @@ export const BasicAssetsManager = () => {
       for (const id of selectedIds) {
         try {
           const { error } = await supabase
-            .from('basic_assets')
+            .from('assets')
             .delete()
             .eq('id', id);
 
