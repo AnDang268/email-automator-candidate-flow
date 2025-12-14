@@ -78,14 +78,15 @@ export const SECURITY_HEADERS = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'Content-Security-Policy': [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // Note: Consider removing unsafe-* in production
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
-    "connect-src 'self' https://gfsokdunlgahmjdarwaf.supabase.co wss://gfsokdunlgahmjdarwaf.supabase.co",
-    "font-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net", // Allow PDF.js CDN
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' data: https: blob:", // Allow Supabase Storage + blob URLs
+    "connect-src 'self' https://gfsokdunlgahmjdarwaf.supabase.co wss://gfsokdunlgahmjdarwaf.supabase.co https://cdn.jsdelivr.net",
+    "font-src 'self' https://fonts.gstatic.com data:",
     "object-src 'none'",
-    "media-src 'self'",
-    "frame-src 'none'"
+    "media-src 'self' https://gfsokdunlgahmjdarwaf.supabase.co blob:",
+    "frame-src 'self' blob:", // Allow blob URLs for PDF iframe
+    "worker-src 'self' blob: https://cdn.jsdelivr.net" // Allow PDF.js web worker
   ].join('; ')
 } as const;
 
