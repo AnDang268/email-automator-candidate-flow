@@ -36,14 +36,14 @@ SELECT
     p.name,
     p.path,
     p.level,
-    rp.granted_at,
+    rp.created_at,
     CASE 
         WHEN rp.permission_id IS NOT NULL THEN '✅ GRANTED'
         ELSE '❌ NOT GRANTED'
     END as status
 FROM permissions p
 LEFT JOIN (
-    SELECT rp.permission_id, rp.granted_at
+    SELECT rp.permission_id, rp.created_at
     FROM role_permissions rp
     JOIN roles r ON r.id = rp.role_id
     WHERE r.code = (SELECT role_code FROM user_role)
@@ -86,12 +86,12 @@ SELECT
     r.code as role_code,
     p.code as permission_code,
     p.path,
-    rp.granted_at
+    rp.created_at
 FROM role_permissions rp
 JOIN roles r ON r.id = rp.role_id
 JOIN permissions p ON p.id = rp.permission_id
 WHERE r.code = (SELECT role_code FROM user_role)
-ORDER BY rp.granted_at DESC
+ORDER BY rp.created_at DESC
 LIMIT 20;
 
 -- ============================================================================
