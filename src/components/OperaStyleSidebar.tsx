@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation, useSearchParams, NavLink } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, UserPermissions } from "@/hooks/usePermissions";
@@ -49,8 +49,30 @@ type MenuGroup = {
   items: (MenuItem | MenuSubgroup)[];
 };
 
-// Menu configuration
-const menuConfig: MenuGroup[] = [
+interface OperaStyleSidebarProps {
+  onToggle?: (expanded: boolean) => void;
+  isMobileMenuOpen?: boolean;
+  onMobileMenuToggle?: (open: boolean) => void;
+}
+
+export function OperaStyleSidebar({
+  onToggle,
+  isMobileMenuOpen = false,
+  onMobileMenuToggle
+}: OperaStyleSidebarProps) {
+  const [isExpanded, setIsExpanded] = useState(false); // Start collapsed
+
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { profile, signOut } = useAuth();
+  const { can, permissions } = usePermissions();
+  const wikiPermissions = useWikiPermissions();
+  const { toast } = useToast();
+
+  const currentPath = location.pathname;
+
+  // Menu configuration - computed inside component to access wikiPermissions
+  const menuConfig: MenuGroup[] = useMemo(() => [
   {
     group: "Ứng viên",
     collapsible: true,
@@ -272,29 +294,7 @@ const menuConfig: MenuGroup[] = [
       }
     ]
   }
-];
-
-interface OperaStyleSidebarProps {
-  onToggle?: (expanded: boolean) => void;
-  isMobileMenuOpen?: boolean;
-  onMobileMenuToggle?: (open: boolean) => void;
-}
-
-export function OperaStyleSidebar({
-  onToggle,
-  isMobileMenuOpen = false,
-  onMobileMenuToggle
-}: OperaStyleSidebarProps) {
-  const [isExpanded, setIsExpanded] = useState(false); // Start collapsed
-
-  const location = useLocation();
-  const [searchParams] = useSearchParams();
-  const { profile, signOut } = useAuth();
-  const { can, permissions } = usePermissions();
-  const wikiPermissions = useWikiPermissions();
-  const { toast } = useToast();
-
-  const currentPath = location.pathname;
+], [wikiPermissions.permissions?.canAccessWiki, wikiPermissions.permissions?.canAccessAdmin]);
 
   // Collapsed state for groups and subgroups
   const [collapsedState, setCollapsedState] = useState<Record<string, boolean>>(() => {
