@@ -1,0 +1,500 @@
+/**
+ * 👥 Employee Management Component
+ * CRUD interface for managing employees (profiles table)
+ */
+
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { EmployeeImportService, EmployeeData } from '@/services/employeeImportService';
+
+interface Employee {
+  id: string;
+  employee_code?: string;
+  full_name?: string;
+  email?: string;
+  phone?: string;
+  position?: string;
+  department?: string;
+  team?: string;
+  office_location?: string;
+  hire_date?: string;
+  employment_status?: string;
+  created_at?: string;
+}
+
+export function EmployeeManagement() {
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [filteredEmployees, setFilteredEmployees] = useState<Employee[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState<string>('all');
+  const [loading, setLoading] = useState(true);
+  const [showDialog, setShowDialog] = useState(false);
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [formData, setFormData] = useState<Partial<Employee>>({});
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const { toast } = useToast();
+
+  const employeeImportService = new EmployeeImportService();
+
+  const departments = ['all', 'IT', 'HR', 'SALES', 'MARKETING', 'OPERATIONS', 'FINANCE', 'ADMIN'];
+
+  useEffect(() => {
+    loadEmployees();
+  }, []);
+
+  useEffect(() => {
+    filterEmployees();
+  }, [searchTerm, selectedDepartment, employees]);
+
+  const loadEmployees = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      setEmployees(data || []);
+    } catch (error: any) {
+      toast({
+        title: 'Lỗi',
+        description: 'Không thể tải danh sách nhân viên',
+        variant: 'destructive'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filterEmployees = () => {
+    let filtered = employees;
+
+    // Filter by search term
+    if (searchTerm) {
+      filtered = filtered.filter(emp =>
+        emp.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        emp.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        emp.employee_code?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // Filter by department
+    if (selectedDepartment !== 'all') {
+      filtered = filtered.filter(emp => emp.department === selectedDepartment);
+    }
+
+    setFilteredEmployees(filtered);
+  };
+
+  const handleSave = async () => {
+    try {
+      if (editingEmployee) {
+        // Update
+        const { error } = await supabase
+          .from('profiles')
+          .update(formData)
+          .eq('id', editingEmployee.id);
+
+        if (error) throw error;
+
+        toast({
+          title: 'Thành công',
+          description: 'Đã cập nhật thông tin nhân viên'
+        });
+      } else {
+        // Create
+        const { error } = await supabase
+          .from('profiles')
+          .insert([formData]);
+
+        if (error) throw error;
+
+        toast({
+          title: 'Thành công',
+          description: 'Đã thêm nhân viên mới'
+        });
+      }
+
+      setShowDialog(false);
+      setEditingEmployee(null);
+      setFormData({});
+      loadEmployees();
+    } catch (error: any) {
+      toast({
+        title: 'Lỗi',
+        description: error.message,
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Bạn có chắc muốn xóa nhân viên này?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Thành công',
+        description: 'Đã xóa nhân viên'
+      });
+
+      loadEmployees();
+    } catch (error: any) {
+      toast({
+        title: 'Lỗi',
+        description: error.message,
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const handleImport = async () => {
+    if (!importFile) {
+      toast({
+        title: 'Lỗi',
+        description: 'Vui lòng chọn file để import',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    try {
+      // Parse CSV
+      const employeeData = await employeeImportService.parseCSV(importFile);
+
+      // Import
+      const result = await employeeImportService.importEmployees(employeeData);
+
+      toast({
+        title: result.success ? 'Thành công' : 'Hoàn thành với lỗi',
+        description: result.summary,
+        variant: result.success ? 'default' : 'destructive'
+      });
+
+      if (result.errors.length > 0) {
+        console.log('Import errors:', result.errors);
+      }
+
+      setShowImportDialog(false);
+      setImportFile(null);
+      loadEmployees();
+    } catch (error: any) {
+      toast({
+        title: 'Lỗi import',
+        description: error.message,
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const openEditDialog = (employee: Employee) => {
+    setEditingEmployee(employee);
+    setFormData(employee);
+    setShowDialog(true);
+  };
+
+  const openNewDialog = () => {
+    setEditingEmployee(null);
+    setFormData({
+      employment_status: 'ACTIVE',
+      department: 'IT'
+    });
+    setShowDialog(true);
+  };
+
+  const getStatusBadge = (status?: string) => {
+    const variants: any = {
+      ACTIVE: { variant: 'default', label: 'Đang làm' },
+      INACTIVE: { variant: 'secondary', label: 'Không hoạt động' },
+      ON_LEAVE: { variant: 'outline', label: 'Nghỉ phép' },
+      TERMINATED: { variant: 'destructive', label: 'Đã nghỉ' }
+    };
+
+    const config = variants[status || 'ACTIVE'] || variants.ACTIVE;
+
+    return <Badge variant={config.variant}>{config.label}</Badge>;
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Quản lý nhân viên</CardTitle>
+              <CardDescription>
+                Danh sách và quản lý thông tin nhân viên
+              </CardDescription>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={loadEmployees}>
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Làm mới
+              </Button>
+              <Button variant="outline" onClick={() => setShowImportDialog(true)}>
+                <Upload className="h-4 w-4 mr-2" />
+                Import CSV
+              </Button>
+              <Button onClick={openNewDialog}>
+                <Plus className="h-4 w-4 mr-2" />
+                Thêm nhân viên
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Filters */}
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Tìm kiếm theo tên, email, mã NV..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+            </div>
+            <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Bộ phận" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả bộ phận</SelectItem>
+                {departments.filter(d => d !== 'all').map(dept => (
+                  <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Table */}
+          {loading ? (
+            <div className="text-center py-8">Đang tải...</div>
+          ) : (
+            <div className="border rounded-lg">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Mã NV</TableHead>
+                    <TableHead>Họ tên</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Điện thoại</TableHead>
+                    <TableHead>Chức vụ</TableHead>
+                    <TableHead>Bộ phận</TableHead>
+                    <TableHead>Trạng thái</TableHead>
+                    <TableHead>Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredEmployees.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center text-muted-foreground">
+                        Không có nhân viên nào
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredEmployees.map((employee) => (
+                      <TableRow key={employee.id}>
+                        <TableCell className="font-mono">{employee.employee_code || '-'}</TableCell>
+                        <TableCell className="font-medium">{employee.full_name || '-'}</TableCell>
+                        <TableCell>{employee.email || '-'}</TableCell>
+                        <TableCell>{employee.phone || '-'}</TableCell>
+                        <TableCell>{employee.position || '-'}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{employee.department || '-'}</Badge>
+                        </TableCell>
+                        <TableCell>{getStatusBadge(employee.employment_status)}</TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => openEditDialog(employee)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDelete(employee.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          <div className="text-sm text-muted-foreground">
+            Hiển thị {filteredEmployees.length} / {employees.length} nhân viên
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Edit/Create Dialog */}
+      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {editingEmployee ? 'Chỉnh sửa nhân viên' : 'Thêm nhân viên mới'}
+            </DialogTitle>
+            <DialogDescription>
+              Điền thông tin nhân viên
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Mã nhân viên</Label>
+              <Input
+                value={formData.employee_code || ''}
+                onChange={(e) => setFormData({ ...formData, employee_code: e.target.value })}
+                placeholder="NV001"
+              />
+            </div>
+            <div>
+              <Label>Họ tên *</Label>
+              <Input
+                value={formData.full_name || ''}
+                onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                placeholder="Nguyễn Văn A"
+              />
+            </div>
+            <div>
+              <Label>Email</Label>
+              <Input
+                type="email"
+                value={formData.email || ''}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="nva@company.com"
+              />
+            </div>
+            <div>
+              <Label>Điện thoại</Label>
+              <Input
+                value={formData.phone || ''}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="0901234567"
+              />
+            </div>
+            <div>
+              <Label>Chức vụ</Label>
+              <Input
+                value={formData.position || ''}
+                onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                placeholder="Developer"
+              />
+            </div>
+            <div>
+              <Label>Bộ phận</Label>
+              <Select
+                value={formData.department}
+                onValueChange={(value) => setFormData({ ...formData, department: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.filter(d => d !== 'all').map(dept => (
+                    <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Team</Label>
+              <Input
+                value={formData.team || ''}
+                onChange={(e) => setFormData({ ...formData, team: e.target.value })}
+                placeholder="Engineering"
+              />
+            </div>
+            <div>
+              <Label>Trạng thái</Label>
+              <Select
+                value={formData.employment_status}
+                onValueChange={(value) => setFormData({ ...formData, employment_status: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ACTIVE">Đang làm</SelectItem>
+                  <SelectItem value="ON_LEAVE">Nghỉ phép</SelectItem>
+                  <SelectItem value="INACTIVE">Không hoạt động</SelectItem>
+                  <SelectItem value="TERMINATED">Đã nghỉ</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDialog(false)}>
+              Hủy
+            </Button>
+            <Button onClick={handleSave}>
+              Lưu
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Import Dialog */}
+      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Import nhân viên từ CSV</DialogTitle>
+            <DialogDescription>
+              File CSV cần có các cột: Tên, Email, Điện thoại, Vị trí, Bộ phận
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input
+              type="file"
+              accept=".csv"
+              onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+            />
+            {importFile && (
+              <p className="text-sm text-muted-foreground">
+                File đã chọn: {importFile.name}
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowImportDialog(false)}>
+              Hủy
+            </Button>
+            <Button onClick={handleImport} disabled={!importFile}>
+              <Upload className="h-4 w-4 mr-2" />
+              Import
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

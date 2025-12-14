@@ -1,0 +1,9 @@
+STT,Mã NV,Tên,Email,Điện thoại,Vị trí,Bộ phận,Team,Địa điểm,Ngày vào,Trạng thái
+1,IT001,Nguyễn Văn A,nva@company.com,0901234567,Senior Developer,IT,Engineering,Hà Nội,01/01/2023,Đang làm
+2,IT002,Trần Thị B,ttb@company.com,0901234568,QA Engineer,IT,Quality,Hà Nội,15/02/2023,Đang làm
+3,HR001,Lê Văn C,lvc@company.com,0901234569,HR Manager,HR,Recruitment,Hà Nội,01/03/2023,Đang làm
+4,SL001,Phạm Thị D,ptd@company.com,0901234570,Sales Executive,SALES,B2B,TP.HCM,20/04/2023,Đang làm
+5,MK001,Hoàng Văn E,hve@company.com,0901234571,Marketing Manager,MARKETING,Digital,Hà Nội,10/05/2023,Đang làm
+6,FN001,Vũ Thị F,vtf@company.com,0901234572,Accountant,FINANCE,Accounting,Hà Nội,01/06/2023,Đang làm
+7,IT003,Đỗ Văn G,dvg@company.com,0901234573,DevOps Engineer,IT,Infrastructure,Hà Nội,15/07/2023,Nghỉ phép
+8,AD001,Bùi Thị H,bth@company.com,0901234574,Admin Officer,ADMIN,Office,Hà Nội,01/08/2023,Đang làm
