@@ -3,8 +3,9 @@
  *
  * Full CRUD operations for network infrastructure management
  *
- * NOTE: Uses basic_assets table with category='NETWORK_DEVICE'
- * (network_devices table was merged into basic_assets - see DATABASE.md)
+ * Uses dedicated network_devices table with specialized fields:
+ * - WiFi configuration, ISP details, Network config
+ * - Profile linking (managed_by, assigned_to)
  */
 
 import { useState, useEffect, useCallback } from "react";
@@ -157,76 +158,8 @@ const tableColumns = [
   { key: 'actions', minWidth: 120, defaultWidth: 150 },
 ];
 
-// Create a basic table for network devices if not exists
-const createNetworkDevicesTable = async () => {
-  try {
-    // Try to create table using direct SQL first
-    const createTableSQL = `
-      CREATE TABLE IF NOT EXISTS network_devices (
-        id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-        location text NOT NULL,
-        ip_address text NOT NULL,
-        admin_username text NOT NULL,
-        admin_password text NOT NULL,
-        wifi_name text NOT NULL,
-        wifi_password text NOT NULL,
-        isp_provider text NOT NULL,
-        service_package text,
-        device_type text NOT NULL,
-        status text NOT NULL DEFAULT 'ACTIVE',
-        monthly_cost numeric,
-        installation_date date,
-        notes text,
-        created_at timestamptz DEFAULT now(),
-        updated_at timestamptz DEFAULT now(),
-        created_by uuid REFERENCES auth.users(id)
-      );
-      
-      -- Enable RLS
-      ALTER TABLE network_devices ENABLE ROW LEVEL SECURITY;
-      
-      -- Create policies
-      CREATE POLICY "Users can view network devices" ON network_devices
-        FOR SELECT USING (auth.role() = 'authenticated');
-        
-      CREATE POLICY "Users can create network devices" ON network_devices
-        FOR INSERT WITH CHECK (auth.role() = 'authenticated' AND auth.uid() = created_by);
-        
-      CREATE POLICY "Users can update network devices" ON network_devices
-        FOR UPDATE USING (auth.role() = 'authenticated');
-        
-      CREATE POLICY "Users can delete network devices" ON network_devices
-        FOR DELETE USING (auth.role() = 'authenticated');
-    `;
-
-    // Try RPC first, fallback to direct execution
-    try {
-      const { error } = await supabase.rpc('exec_sql', { sql_query: createTableSQL });
-      if (error) {
-        console.log('RPC exec_sql failed, trying direct table check...');
-        // Fallback: just check if table exists
-        const { error: testError } = await supabase.from('basic_assets').select('id').limit(1);
-        if (testError && testError.code === 'PGRST116') {
-          throw new Error('Network devices table does not exist and cannot be created automatically');
-        }
-      }
-    } catch (rpcError) {
-      console.log('RPC not available, checking table existence...');
-      // Simple table existence check
-      const { error: testError } = await supabase.from('basic_assets').select('id').limit(1);
-      if (testError && testError.code === 'PGRST116') {
-        throw new Error('Network devices table does not exist. Please create it manually or contact admin.');
-      }
-    }
-    
-    console.log('📡 Network devices table ready');
-  } catch (error) {
-    console.error('Network devices table setup failed:', error);
-    // Don't throw error - continue with existing table or fail gracefully
-    return { error: error.message };
-  }
-  return { error: null };
-};
+// Network devices table already created by migration
+// No need for table creation code here
 
 export const NetworkDevicesManager = () => {
   const { user } = useAuth();
@@ -279,31 +212,9 @@ export const NetworkDevicesManager = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
 
-  // Initialize table and load devices
+  // Load devices on mount
   useEffect(() => {
-    const initializeAndLoad = async () => {
-      try {
-        const tableResult = await createNetworkDevicesTable();
-        if (tableResult?.error) {
-          toast({
-            title: "Database Setup Warning",
-            description: tableResult.error,
-            variant: "destructive"
-          });
-        }
-      } catch (error) {
-        console.error('Table initialization failed:', error);
-        toast({
-          title: "Database Error",
-          description: "Could not initialize network devices table",
-          variant: "destructive"
-        });
-      }
-      
-      // Always try to load devices regardless of table creation result
-      await loadDevices();
-    };
-    initializeAndLoad();
+    loadDevices();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Remove loadDevices dependency to avoid infinite loop
 
@@ -318,7 +229,7 @@ export const NetworkDevicesManager = () => {
 
       // Build query with filters
       let query = supabase
-        .from('basic_assets')
+        .from('network_devices')
         .select('*', { count: 'exact' })
         .eq('category', 'NETWORK_DEVICE')
         .order('created_at', { ascending: false })
@@ -405,7 +316,7 @@ export const NetworkDevicesManager = () => {
       for (const id of selectedIds) {
         try {
           const { error } = await supabase
-            .from('basic_assets')
+            .from('network_devices')
             .delete()
             .eq('id', id);
 
@@ -463,7 +374,7 @@ export const NetworkDevicesManager = () => {
       if (editingDevice) {
         // Update existing device in database
         const { error } = await supabase
-          .from('basic_assets')
+          .from('network_devices')
           .update(deviceData)
           .eq('id', editingDevice.id);
 
@@ -476,12 +387,12 @@ export const NetworkDevicesManager = () => {
           description: "Thông tin thiết bị mạng đã được cập nhật",
         });
       } else {
-        // Create new device in basic_assets with NETWORK_DEVICE category
+        // Create new device in network_devices with NETWORK_DEVICE category
         const { error } = await supabase
-          .from('basic_assets')
+          .from('network_devices')
           .insert([{
             ...deviceData,
-            category: 'NETWORK_DEVICE', // Required for basic_assets table
+            category: 'NETWORK_DEVICE', // Required for network_devices table
             created_by: user.id,
           }]);
 
@@ -515,7 +426,7 @@ export const NetworkDevicesManager = () => {
   const handleDelete = async (deviceId: string) => {
     try {
       const { error } = await supabase
-        .from('basic_assets')
+        .from('network_devices')
         .delete()
         .eq('id', deviceId);
 
