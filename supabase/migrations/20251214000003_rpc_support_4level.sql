@@ -44,18 +44,38 @@ BEGIN
             'pages', '{}'::jsonb
         );
 
-        -- Get all unique pages (both 3-level and 4-level)
+        -- Get all unique pages by parsing paths (không cần level=1 record)
+        -- Extract page from both 3-level and 4-level structures
         FOR page_record IN
-            SELECT
-                SPLIT_PART(path, '.', 2) as page_key,
+            SELECT DISTINCT
+                page_key,
                 MIN(name) as name
-            FROM permissions
-            WHERE path LIKE module_record.path || '.%'
-            AND level >= 1
-            AND is_active = true
-            AND SPLIT_PART(path, '.', 2) != ''
-            GROUP BY SPLIT_PART(path, '.', 2)
-            ORDER BY SPLIT_PART(path, '.', 2)
+            FROM (
+                -- Get pages from 3-level: module.page.action
+                SELECT
+                    SPLIT_PART(path, '.', 2) as page_key,
+                    name
+                FROM permissions
+                WHERE path LIKE module_record.path || '.%'
+                AND is_active = true
+                AND array_length(string_to_array(path, '.'), 1) = 3
+                AND SPLIT_PART(path, '.', 2) != ''
+                
+                UNION
+                
+                -- Get pages from 4-level: module.page.tab.action  
+                SELECT
+                    SPLIT_PART(path, '.', 2) as page_key,
+                    name
+                FROM permissions
+                WHERE path LIKE module_record.path || '.%'
+                AND is_active = true
+                AND array_length(string_to_array(path, '.'), 1) = 4
+                AND SPLIT_PART(path, '.', 2) != ''
+            ) all_pages
+            WHERE page_key NOT IN ('add', 'edit', 'view', 'delete', 'create')  -- Loại basic actions
+            GROUP BY page_key
+            ORDER BY page_key
         LOOP
             -- Check if this page has 4-level structure (tabs)
             SELECT COUNT(*) > 0 INTO has_tabs
