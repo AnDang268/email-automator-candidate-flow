@@ -212,6 +212,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     system_debug: 'System Debug',
     wiki: 'Wiki Công ty',
     wiki_admin: 'Quản trị Wiki',
+    company_wiki: 'Wiki Công ty', // Granular wiki module from database
   };
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
@@ -307,8 +308,8 @@ const EnhancedPermissionManagement: React.FC = () => {
     'master_data',
     'migrations',
     'system_debug',
-    'wiki',
     'vote_show'  // TEMPORARY: Show in basic until granular permissions work
+    // NOTE: 'wiki' removed - it has full granular structure as 'company_wiki' in database
   ];
 
   const basicCategories = useMemo(() => {
