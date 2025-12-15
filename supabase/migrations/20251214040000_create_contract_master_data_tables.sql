@@ -1,0 +1,158 @@
+-- Create master data tables for Contract Management System
+-- These tables store dropdown options and configurations
+
+-- 1. Contract Types Table
+CREATE TABLE IF NOT EXISTS contract_types (
+    value TEXT PRIMARY KEY,
+    label TEXT NOT NULL,
+    icon TEXT DEFAULT '📄',
+    color TEXT DEFAULT 'bg-gray-100 text-gray-800',
+    active BOOLEAN DEFAULT true,
+    sort_order INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Insert default contract types
+INSERT INTO contract_types (value, label, icon, color, active, sort_order) VALUES
+    ('PURCHASE', 'Mua sắm', '🛒', 'bg-blue-100 text-blue-800', true, 1),
+    ('SERVICE', 'Dịch vụ', '🔧', 'bg-green-100 text-green-800', true, 2),
+    ('MAINTENANCE', 'Bảo trì', '⚡', 'bg-yellow-100 text-yellow-800', true, 3),
+    ('LEASE', 'Thuê', '🏠', 'bg-purple-100 text-purple-800', true, 4),
+    ('SUPPORT', 'Hỗ trợ', '🎧', 'bg-indigo-100 text-indigo-800', true, 5),
+    ('OTHER', 'Khác', '📁', 'bg-gray-100 text-gray-800', true, 6)
+ON CONFLICT (value) DO NOTHING;
+
+-- 2. Contract Statuses Table
+CREATE TABLE IF NOT EXISTS contract_statuses (
+    value TEXT PRIMARY KEY,
+    label TEXT NOT NULL,
+    color TEXT DEFAULT 'bg-gray-100 text-gray-800',
+    icon TEXT DEFAULT '📝',
+    active BOOLEAN DEFAULT true,
+    sort_order INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Insert default contract statuses
+INSERT INTO contract_statuses (value, label, color, icon, active, sort_order) VALUES
+    ('DRAFT', 'Nháp', 'bg-gray-100 text-gray-800', '📝', true, 1),
+    ('ACTIVE', 'Đang hiệu lực', 'bg-green-100 text-green-800', '✅', true, 2),
+    ('EXPIRED', 'Hết hạn', 'bg-red-100 text-red-800', '⏰', true, 3),
+    ('CANCELLED', 'Đã hủy', 'bg-red-100 text-red-800', '❌', true, 4),
+    ('COMPLETED', 'Hoàn thành', 'bg-blue-100 text-blue-800', '🎯', true, 5)
+ON CONFLICT (value) DO NOTHING;
+
+-- 3. Payment Schedules Table
+CREATE TABLE IF NOT EXISTS payment_schedules (
+    value TEXT PRIMARY KEY,
+    label TEXT NOT NULL,
+    icon TEXT DEFAULT '💰',
+    active BOOLEAN DEFAULT true,
+    sort_order INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Insert default payment schedules
+INSERT INTO payment_schedules (value, label, icon, active, sort_order) VALUES
+    ('MONTHLY', 'Hàng tháng', '📅', true, 1),
+    ('QUARTERLY', 'Hàng quý', '📊', true, 2),
+    ('BIANNUALLY', 'Nửa năm', '📆', true, 3),
+    ('ANNUALLY', 'Hàng năm', '🗓️', true, 4),
+    ('ONE_TIME', 'Một lần', '💵', true, 5),
+    ('MILESTONE', 'Theo mốc', '🎯', true, 6)
+ON CONFLICT (value) DO NOTHING;
+
+-- 4. Currencies Table
+CREATE TABLE IF NOT EXISTS currencies (
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    active BOOLEAN DEFAULT true,
+    sort_order INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Insert default currencies
+INSERT INTO currencies (code, name, symbol, active, sort_order) VALUES
+    ('VND', 'Việt Nam Đồng', '₫', true, 1),
+    ('USD', 'US Dollar', '$', true, 2),
+    ('EUR', 'Euro', '€', true, 3),
+    ('JPY', 'Japanese Yen', '¥', true, 4),
+    ('GBP', 'British Pound', '£', true, 5)
+ON CONFLICT (code) DO NOTHING;
+
+-- 5. Fix Departments Table (if needed)
+-- Create departments table if it doesn't exist
+CREATE TABLE IF NOT EXISTS departments (
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    manager_email TEXT,
+    active BOOLEAN DEFAULT true,
+    sort_order INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Insert default departments if table is empty
+INSERT INTO departments (code, name, manager_email, active, sort_order) VALUES
+    ('IT', 'IT Department', null, true, 1),
+    ('HR', 'Human Resources', null, true, 2),
+    ('FINANCE', 'Finance', null, true, 3),
+    ('SALES', 'Sales', null, true, 4),
+    ('MARKETING', 'Marketing', null, true, 5),
+    ('OPERATIONS', 'Operations', null, true, 6),
+    ('ADMIN', 'Administration', null, true, 7)
+ON CONFLICT (code) DO NOTHING;
+
+-- Enable RLS on all tables
+ALTER TABLE contract_types ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contract_statuses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payment_schedules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE currencies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE departments ENABLE ROW LEVEL SECURITY;
+
+-- Create RLS policies (allow read for authenticated users, write for admins)
+-- Contract Types
+CREATE POLICY "Allow read contract_types" ON contract_types FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow admin manage contract_types" ON contract_types FOR ALL TO authenticated
+    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+
+-- Contract Statuses
+CREATE POLICY "Allow read contract_statuses" ON contract_statuses FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow admin manage contract_statuses" ON contract_statuses FOR ALL TO authenticated
+    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+
+-- Payment Schedules
+CREATE POLICY "Allow read payment_schedules" ON payment_schedules FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow admin manage payment_schedules" ON payment_schedules FOR ALL TO authenticated
+    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+
+-- Currencies
+CREATE POLICY "Allow read currencies" ON currencies FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow admin manage currencies" ON currencies FOR ALL TO authenticated
+    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+
+-- Departments
+CREATE POLICY "Allow read departments" ON departments FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow admin manage departments" ON departments FOR ALL TO authenticated
+    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+
+-- Success message
+DO $$
+BEGIN
+    RAISE NOTICE '✅ Contract master data tables created successfully!';
+    RAISE NOTICE '   - contract_types (6 defaults)';
+    RAISE NOTICE '   - contract_statuses (5 defaults)';
+    RAISE NOTICE '   - payment_schedules (6 defaults)';
+    RAISE NOTICE '   - currencies (5 defaults)';
+    RAISE NOTICE '   - departments (7 defaults)';
+END $$;
