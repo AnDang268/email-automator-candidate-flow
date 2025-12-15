@@ -828,6 +828,16 @@ const ImprovedMasterDataManagement = () => {
   const [selectedContact, setSelectedContact] = useState<any>(null);
   const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
   const [contactFormData, setContactFormData] = useState<any>({});
+  
+  // Candidate Selector for Employee Creation
+  const [isCandidateSelectorOpen, setIsCandidateSelectorOpen] = useState(false);
+  const [acceptedCandidates, setAcceptedCandidates] = useState<any[]>([]);
+  const [candidateSelectorSearch, setCandidateSelectorSearch] = useState('');
+  
+  // Employee Selector for Company Contact (Interviewer) Creation
+  const [isEmployeeSelectorOpen, setIsEmployeeSelectorOpen] = useState(false);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [employeeSelectorSearch, setEmployeeSelectorSearch] = useState('');
 
   // Selection state for table-based bulk operations
   const [selectedGenders, setSelectedGenders] = useState<Set<string | number>>(new Set());
@@ -1669,6 +1679,96 @@ const ImprovedMasterDataManagement = () => {
     setSelectedContact(contact);
     setContactFormData(contact);
     setIsContactDialogOpen(true);
+  };
+
+  const loadAcceptedCandidates = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('candidates')
+        .select('id, full_name, email, phone, position, experience_years, location, applications!inner(status)')
+        .eq('converted_to_employee', false)
+        .eq('applications.status', 'ACCEPT')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setAcceptedCandidates(data || []);
+    } catch (error) {
+      console.error('Error loading accepted candidates:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể tải danh sách ứng viên đã chấp nhận",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSelectCandidate = (candidate: any) => {
+    // Auto-fill form with candidate data
+    setContactFormData({
+      ...contactFormData,
+      full_name: candidate.full_name || '',
+      email: candidate.email || '',
+      phone: candidate.phone || '',
+      position_title: candidate.position || '',
+      // Store candidate_id for linking
+      candidate_id: candidate.id,
+    });
+    setIsCandidateSelectorOpen(false);
+    toast({
+      title: "Đã chọn ứng viên",
+      description: `Thông tin của ${candidate.full_name} đã được điền vào form`,
+    });
+  };
+
+  const handleOpenCandidateSelector = async () => {
+    await loadAcceptedCandidates();
+    setIsCandidateSelectorOpen(true);
+  };
+
+  const loadEmployees = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, email, phone, department, position, employee_code, office_location, team')
+        .eq('employment_status', 'ACTIVE')
+        .order('full_name', { ascending: true });
+
+      if (error) throw error;
+      setEmployees(data || []);
+    } catch (error) {
+      console.error('Error loading employees:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể tải danh sách nhân viên",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSelectEmployee = (employee: any) => {
+    // Auto-fill form with employee data
+    setContactFormData({
+      ...contactFormData,
+      full_name: employee.full_name || '',
+      email: employee.email || '',
+      phone: employee.phone || '',
+      position_title: employee.position || '',
+      department_id: departments.find(d => d.name === employee.department)?.id || null,
+      team: employee.team || '',
+      office_location: employee.office_location || '',
+      // Store employee profile_id for reference
+      employee_profile_id: employee.id,
+    });
+    setIsEmployeeSelectorOpen(false);
+    toast({
+      title: "Đã chọn nhân viên",
+      description: `Thông tin của ${employee.full_name} đã được điền vào form`,
+    });
+  };
+
+  const handleOpenEmployeeSelector = async () => {
+    await loadEmployees();
+    setIsEmployeeSelectorOpen(true);
   };
 
   const handleContactAdd = () => {
@@ -3751,6 +3851,49 @@ const ImprovedMasterDataManagement = () => {
           onCancel={() => setIsContactDialogOpen(false)}
           submitText="Lưu thông tin"
         >
+          {/* Quick fill options */}
+          {!selectedContact && (
+            <div className="mb-4 space-y-2">
+              {/* Option 1: From existing employee */}
+              <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-medium text-green-900">Chọn từ nhân viên hiện có</h4>
+                    <p className="text-sm text-green-700 mt-1">Tự động điền thông tin từ nhân viên đang làm việc</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleOpenEmployeeSelector}
+                    className="bg-white border-green-300 text-green-700 hover:bg-green-100"
+                  >
+                    <Users className="h-4 w-4 mr-2" />
+                    Chọn nhân viên
+                  </Button>
+                </div>
+              </div>
+              
+              {/* Option 2: From accepted candidate */}
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-medium text-blue-900">Chọn từ ứng viên đã pass</h4>
+                    <p className="text-sm text-blue-700 mt-1">Tự động điền thông tin từ ứng viên đã được chấp nhận</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleOpenCandidateSelector}
+                    className="bg-white border-blue-300 text-blue-700 hover:bg-blue-100"
+                  >
+                    <Users className="h-4 w-4 mr-2" />
+                    Chọn ứng viên
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+          
           <FormSection title="Thông tin cơ bản" columns={2}>
             <FormField label="Họ tên" required>
               <EnhancedInput
@@ -3979,6 +4122,252 @@ const ImprovedMasterDataManagement = () => {
           </div>
         </FormContainer>
       </EnhancedDialog>
+
+      {/* Candidate Selector Dialog */}
+      <Dialog open={isCandidateSelectorOpen} onOpenChange={setIsCandidateSelectorOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Chọn ứng viên đã pass phỏng vấn</DialogTitle>
+            <DialogDescription>
+              Chọn ứng viên đã được chấp nhận để tự động điền thông tin vào form nhân viên
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Search input */}
+          <div className="mb-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Tìm kiếm theo tên, email, số điện thoại..."
+                value={candidateSelectorSearch}
+                onChange={(e) => setCandidateSelectorSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
+
+          {/* Candidates list */}
+          <div className="space-y-2">
+            {acceptedCandidates
+              .filter(candidate => {
+                const search = candidateSelectorSearch.toLowerCase();
+                return (
+                  candidate.full_name?.toLowerCase().includes(search) ||
+                  candidate.email?.toLowerCase().includes(search) ||
+                  candidate.phone?.toLowerCase().includes(search) ||
+                  candidate.position?.toLowerCase().includes(search)
+                );
+              })
+              .map((candidate) => (
+                <Card
+                  key={candidate.id}
+                  className="cursor-pointer hover:bg-gray-50 transition-colors"
+                  onClick={() => handleSelectCandidate(candidate)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium text-gray-900">{candidate.full_name}</h4>
+                          <Badge variant="outline" className="bg-green-50 text-green-700">
+                            ✅ Đã chấp nhận
+                          </Badge>
+                        </div>
+                        <div className="mt-2 space-y-1 text-sm text-gray-600">
+                          {candidate.email && (
+                            <div className="flex items-center gap-2">
+                              <Mail className="h-4 w-4" />
+                              {candidate.email}
+                            </div>
+                          )}
+                          {candidate.phone && (
+                            <div className="flex items-center gap-2">
+                              <Phone className="h-4 w-4" />
+                              {candidate.phone}
+                            </div>
+                          )}
+                          {candidate.position && (
+                            <div className="flex items-center gap-2">
+                              <Building className="h-4 w-4" />
+                              Vị trí: {candidate.position}
+                            </div>
+                          )}
+                          {candidate.location && (
+                            <div className="flex items-center gap-2">
+                              <MapPin className="h-4 w-4" />
+                              {candidate.location}
+                            </div>
+                          )}
+                          {candidate.experience_years && (
+                            <div className="text-xs text-gray-500">
+                              Kinh nghiệm: {candidate.experience_years} năm
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="sm">
+                        Chọn →
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+
+            {acceptedCandidates.filter(candidate => {
+              const search = candidateSelectorSearch.toLowerCase();
+              return (
+                candidate.full_name?.toLowerCase().includes(search) ||
+                candidate.email?.toLowerCase().includes(search) ||
+                candidate.phone?.toLowerCase().includes(search) ||
+                candidate.position?.toLowerCase().includes(search)
+              );
+            }).length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <p>Không tìm thấy ứng viên nào</p>
+                <p className="text-sm mt-1">
+                  {candidateSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có ứng viên nào được chấp nhận'}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCandidateSelectorOpen(false)}>
+              <X className="h-4 w-4 mr-2" />
+              Đóng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Employee Selector Dialog */}
+      <Dialog open={isEmployeeSelectorOpen} onOpenChange={setIsEmployeeSelectorOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Chọn từ nhân viên hiện có</DialogTitle>
+            <DialogDescription>
+              Chọn nhân viên để tự động điền thông tin vào form người phỏng vấn
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Search input */}
+          <div className="mb-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Tìm kiếm theo tên, email, mã nhân viên..."
+                value={employeeSelectorSearch}
+                onChange={(e) => setEmployeeSelectorSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
+
+          {/* Employees list */}
+          <div className="space-y-2">
+            {employees
+              .filter(employee => {
+                const search = employeeSelectorSearch.toLowerCase();
+                return (
+                  employee.full_name?.toLowerCase().includes(search) ||
+                  employee.email?.toLowerCase().includes(search) ||
+                  employee.employee_code?.toLowerCase().includes(search) ||
+                  employee.department?.toLowerCase().includes(search) ||
+                  employee.position?.toLowerCase().includes(search)
+                );
+              })
+              .map((employee) => (
+                <Card
+                  key={employee.id}
+                  className="cursor-pointer hover:bg-gray-50 transition-colors"
+                  onClick={() => handleSelectEmployee(employee)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium text-gray-900">{employee.full_name}</h4>
+                          {employee.employee_code && (
+                            <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                              {employee.employee_code}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="mt-2 space-y-1 text-sm text-gray-600">
+                          {employee.email && (
+                            <div className="flex items-center gap-2">
+                              <Mail className="h-4 w-4" />
+                              {employee.email}
+                            </div>
+                          )}
+                          {employee.phone && (
+                            <div className="flex items-center gap-2">
+                              <Phone className="h-4 w-4" />
+                              {employee.phone}
+                            </div>
+                          )}
+                          {employee.position && (
+                            <div className="flex items-center gap-2">
+                              <Building className="h-4 w-4" />
+                              Chức vụ: {employee.position}
+                            </div>
+                          )}
+                          {employee.department && (
+                            <div className="flex items-center gap-2">
+                              <Building className="h-4 w-4" />
+                              Bộ phận: {employee.department}
+                            </div>
+                          )}
+                          {employee.team && (
+                            <div className="text-xs text-gray-500">
+                              Team: {employee.team}
+                            </div>
+                          )}
+                          {employee.office_location && (
+                            <div className="flex items-center gap-2">
+                              <MapPin className="h-4 w-4" />
+                              {employee.office_location}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="sm">
+                        Chọn →
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+
+            {employees.filter(employee => {
+              const search = employeeSelectorSearch.toLowerCase();
+              return (
+                employee.full_name?.toLowerCase().includes(search) ||
+                employee.email?.toLowerCase().includes(search) ||
+                employee.employee_code?.toLowerCase().includes(search) ||
+                employee.department?.toLowerCase().includes(search) ||
+                employee.position?.toLowerCase().includes(search)
+              );
+            }).length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <p>Không tìm thấy nhân viên nào</p>
+                <p className="text-sm mt-1">
+                  {employeeSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có nhân viên nào trong hệ thống'}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEmployeeSelectorOpen(false)}>
+              <X className="h-4 w-4 mr-2" />
+              Đóng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!itemToDelete} onOpenChange={() => setItemToDelete(null)}>
