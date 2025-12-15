@@ -86,26 +86,38 @@ INSERT INTO currencies (code, name, symbol, active, sort_order) VALUES
 ON CONFLICT (code) DO NOTHING;
 
 -- 5. Fix Departments Table (if needed)
--- Create departments table if it doesn't exist
-CREATE TABLE IF NOT EXISTS departments (
-    code TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    manager_email TEXT,
-    active BOOLEAN DEFAULT true,
-    sort_order INTEGER DEFAULT 0,
-    created_at TIMESTAMPTZ DEFAULT now(),
-    updated_at TIMESTAMPTZ DEFAULT now()
-);
+-- Check if departments table exists and add missing columns
+DO $$
+BEGIN
+    -- Create table if it doesn't exist
+    CREATE TABLE IF NOT EXISTS departments (
+        code TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        active BOOLEAN DEFAULT true,
+        sort_order INTEGER DEFAULT 0,
+        created_at TIMESTAMPTZ DEFAULT now(),
+        updated_at TIMESTAMPTZ DEFAULT now()
+    );
 
--- Insert default departments if table is empty
-INSERT INTO departments (code, name, manager_email, active, sort_order) VALUES
-    ('IT', 'IT Department', null, true, 1),
-    ('HR', 'Human Resources', null, true, 2),
-    ('FINANCE', 'Finance', null, true, 3),
-    ('SALES', 'Sales', null, true, 4),
-    ('MARKETING', 'Marketing', null, true, 5),
-    ('OPERATIONS', 'Operations', null, true, 6),
-    ('ADMIN', 'Administration', null, true, 7)
+    -- Add manager_email column if it doesn't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'departments' AND column_name = 'manager_email'
+    ) THEN
+        ALTER TABLE departments ADD COLUMN manager_email TEXT;
+        RAISE NOTICE 'Added manager_email column to departments table';
+    END IF;
+END $$;
+
+-- Insert default departments if they don't exist
+INSERT INTO departments (code, name, active, sort_order) VALUES
+    ('IT', 'IT Department', true, 1),
+    ('HR', 'Human Resources', true, 2),
+    ('FINANCE', 'Finance', true, 3),
+    ('SALES', 'Sales', true, 4),
+    ('MARKETING', 'Marketing', true, 5),
+    ('OPERATIONS', 'Operations', true, 6),
+    ('ADMIN', 'Administration', true, 7)
 ON CONFLICT (code) DO NOTHING;
 
 -- Enable RLS on all tables
@@ -140,11 +152,27 @@ CREATE POLICY "Allow admin manage currencies" ON currencies FOR ALL TO authentic
     USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
     WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
 
--- Departments
-CREATE POLICY "Allow read departments" ON departments FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow admin manage departments" ON departments FOR ALL TO authenticated
-    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
-    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+-- Departments (use DO block to avoid conflicts)
+DO $$
+BEGIN
+    -- Create read policy if it doesn't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE tablename = 'departments' AND policyname = 'Allow read departments'
+    ) THEN
+        CREATE POLICY "Allow read departments" ON departments FOR SELECT TO authenticated USING (true);
+    END IF;
+
+    -- Create admin manage policy if it doesn't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE tablename = 'departments' AND policyname = 'Allow admin manage departments'
+    ) THEN
+        CREATE POLICY "Allow admin manage departments" ON departments FOR ALL TO authenticated
+            USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+            WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+    END IF;
+END $$;
 
 -- Success message
 DO $$
