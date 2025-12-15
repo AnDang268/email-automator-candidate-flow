@@ -242,9 +242,9 @@ export class CandidateToEmployeeService extends BaseService {
     
     if (candidate.candidate_evaluations && candidate.candidate_evaluations.length > 0) {
       parts.push('\nKết quả phỏng vấn:');
-      candidate.candidate_evaluations.forEach((eval: any) => {
-        parts.push(`- Vòng ${eval.round}: ${eval.score}/100 - ${eval.decision || 'N/A'}`);
-        if (eval.notes) parts.push(`  Ghi chú: ${eval.notes}`);
+      candidate.candidate_evaluations.forEach((evaluation: any) => {
+        parts.push(`- Vòng ${evaluation.round}: ${evaluation.score}/100 - ${evaluation.decision || 'N/A'}`);
+        if (evaluation.notes) parts.push(`  Ghi chú: ${evaluation.notes}`);
       });
     }
     
