@@ -231,6 +231,7 @@ export const UserResourcesManager = () => {
   const [typeFilter, setTypeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [expiryFilter, setExpiryFilter] = useState('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'active' | 'expiring' | 'expired' | 'handover'>('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<UserResource | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
@@ -473,28 +474,40 @@ export const UserResourcesManager = () => {
 
   // Apply client-side expiry filter
   const filteredResourcesByExpiry = useMemo(() => {
-    if (expiryFilter === 'all') return resources;
+    let filtered = resources;
 
-    return resources.filter(resource => {
-      if (!resource.expiry_date) return false;
+    // Handle handover tab
+    if (activeTab === 'handover') {
+      filtered = filtered.filter(r =>
+        r.handover_status === 'IN_PROGRESS' || r.handover_status === 'COMPLETED'
+      );
+    }
 
-      const today = new Date();
-      const expiry = new Date(resource.expiry_date);
-      const diffTime = expiry.getTime() - today.getTime();
-      const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    // Handle expiry filter
+    if (expiryFilter !== 'all') {
+      filtered = filtered.filter(resource => {
+        if (!resource.expiry_date) return false;
 
-      switch (expiryFilter) {
-        case 'expiring_urgent':
-          return days > 0 && days <= 7;
-        case 'expiring_soon':
-          return days > 0 && days <= 30;
-        case 'expired':
-          return days <= 0;
-        default:
-          return true;
-      }
-    });
-  }, [resources, expiryFilter]);
+        const today = new Date();
+        const expiry = new Date(resource.expiry_date);
+        const diffTime = expiry.getTime() - today.getTime();
+        const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        switch (expiryFilter) {
+          case 'expiring_urgent':
+            return days > 0 && days <= 7;
+          case 'expiring_soon':
+            return days > 0 && days <= 30;
+          case 'expired':
+            return days <= 0;
+          default:
+            return true;
+        }
+      });
+    }
+
+    return filtered;
+  }, [resources, expiryFilter, activeTab]);
 
   // Bulk selection handlers
   const handleSelectToggle = (id: string) => {
@@ -893,6 +906,33 @@ export const UserResourcesManager = () => {
     return handoverStatusOptions.find(opt => opt.value === status) || handoverStatusOptions[0];
   };
 
+  // Handle tab change and sync with filters
+  const handleTabChange = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    // Reset filters when changing tabs
+    setExpiryFilter('all');
+    setStatusFilter('all');
+
+    // Set filters based on tab
+    switch (tab) {
+      case 'all':
+        // Show all resources
+        break;
+      case 'active':
+        setStatusFilter('ACTIVE');
+        break;
+      case 'expiring':
+        setExpiryFilter('expiring_soon');
+        break;
+      case 'expired':
+        setStatusFilter('EXPIRED');
+        break;
+      case 'handover':
+        // Will filter by handover_status in the filteredResourcesByExpiry useMemo
+        break;
+    }
+  };
+
   // Calculate days until expiry
   const getDaysUntilExpiry = (expiryDate: string) => {
     const today = new Date();
@@ -1009,8 +1049,37 @@ export const UserResourcesManager = () => {
         </Alert>
       )}
 
-      {/* Search and Filters */}
-      <Card>
+      {/* Main Tabs */}
+      <Tabs value={activeTab} onValueChange={(value) => handleTabChange(value as typeof activeTab)} className="w-full">
+        <TabsList className="grid w-full grid-cols-5 mb-6">
+          <TabsTrigger value="all" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            <span>Tất cả</span>
+            {activeTab === 'all' && <Badge variant="secondary" className="ml-1">{totalCount}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="active" className="flex items-center gap-2">
+            <CheckCircle className="h-4 w-4" />
+            <span>Đang hoạt động</span>
+          </TabsTrigger>
+          <TabsTrigger value="expiring" className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-orange-500" />
+            <span>Sắp hết hạn</span>
+            {expiryStats.expiringSoon > 0 && <Badge variant="destructive" className="ml-1">{expiryStats.expiringSoon}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="expired" className="flex items-center gap-2">
+            <X className="h-4 w-4 text-red-500" />
+            <span>Đã hết hạn</span>
+            {expiryStats.expired > 0 && <Badge variant="destructive" className="ml-1">{expiryStats.expired}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="handover" className="flex items-center gap-2">
+            <ArrowRightLeft className="h-4 w-4" />
+            <span>Bàn giao</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value={activeTab} className="space-y-6">
+          {/* Search and Filters */}
+          <Card>
         <CardHeader>
           <CardTitle>Tìm kiếm & Bộ lọc</CardTitle>
         </CardHeader>
@@ -1860,6 +1929,8 @@ export const UserResourcesManager = () => {
           </div>
         </DialogContent>
       </Dialog>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
