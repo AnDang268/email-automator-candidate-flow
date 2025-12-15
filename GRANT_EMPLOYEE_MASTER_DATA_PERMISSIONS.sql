@@ -18,35 +18,35 @@ ON CONFLICT (code) DO NOTHING;
 -- This is a quick fix for production - you can restrict this later
 INSERT INTO user_permissions (user_id, permission_id, granted)
 SELECT 
-  p_user.id as user_id,
+  u.id as user_id,
   perm.id as permission_id,
   true as granted
 FROM 
-  profiles p_user
+  auth.users u
 CROSS JOIN 
   permissions perm
 WHERE 
-  perm.code LIKE 'employees.%' OR perm.code LIKE 'master_data.%'
+  (perm.code LIKE 'employees.%' OR perm.code LIKE 'master_data.%')
   AND NOT EXISTS (
     SELECT 1 
     FROM user_permissions up 
-    WHERE up.user_id = p_user.id AND up.permission_id = perm.id
+    WHERE up.user_id = u.id AND up.permission_id = perm.id
   );
 
 -- Step 3: Verify permissions were granted
 SELECT 
-  p_user.email,
+  u.email,
   perm.code as permission_code,
   perm.name as permission_name,
   perm.module,
   up.granted
 FROM 
-  profiles p_user
+  auth.users u
 JOIN 
-  user_permissions up ON up.user_id = p_user.id
+  user_permissions up ON up.user_id = u.id
 JOIN 
   permissions perm ON perm.id = up.permission_id
 WHERE 
   perm.code LIKE 'employees.%' OR perm.code LIKE 'master_data.%'
 ORDER BY 
-  p_user.email, perm.module, perm.code;
+  u.email, perm.module, perm.code;
