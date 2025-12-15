@@ -4148,7 +4148,7 @@ const ImprovedMasterDataManagement = () => {
 
           {/* Candidates list */}
           <div className="space-y-2">
-            {acceptedCandidates
+            {(acceptedCandidates || [])
               .filter(candidate => {
                 const search = candidateSelectorSearch.toLowerCase();
                 return (
@@ -4213,7 +4213,7 @@ const ImprovedMasterDataManagement = () => {
                 </Card>
               ))}
 
-            {acceptedCandidates.filter(candidate => {
+            {(acceptedCandidates || []).filter(candidate => {
               const search = candidateSelectorSearch.toLowerCase();
               return (
                 candidate.full_name?.toLowerCase().includes(search) ||
@@ -4266,7 +4266,7 @@ const ImprovedMasterDataManagement = () => {
 
           {/* Employees list */}
           <div className="space-y-2">
-            {employees
+            {(employees || [])
               .filter(employee => {
                 const search = employeeSelectorSearch.toLowerCase();
                 return (
@@ -4340,7 +4340,7 @@ const ImprovedMasterDataManagement = () => {
                 </Card>
               ))}
 
-            {employees.filter(employee => {
+            {(employees || []).filter(employee => {
               const search = employeeSelectorSearch.toLowerCase();
               return (
                 employee.full_name?.toLowerCase().includes(search) ||
