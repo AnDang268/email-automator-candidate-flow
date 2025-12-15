@@ -141,4 +141,8 @@ CREATE INDEX IF NOT EXISTS idx_user_resources_related_asset_id ON user_resources
 CREATE INDEX IF NOT EXISTS idx_user_resources_related_network_device_id ON user_resources(related_network_device_id);
 CREATE INDEX IF NOT EXISTS idx_user_resources_related_contract_id ON user_resources(related_contract_id);
 
-RAISE NOTICE '✅ All foreign key constraints and indexes created successfully!';
+-- Final success message
+DO $$
+BEGIN
+    RAISE NOTICE '✅ All foreign key constraints and indexes created successfully!';
+END $$;
