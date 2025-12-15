@@ -82,11 +82,13 @@ import {
   Phone,
   MapPin,
   Star,
+  UserPlus,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
+import { ConvertToEmployeeDialog } from "@/components/ConvertToEmployeeDialog";
 import { CandidateWithApplication } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
 import { positionsService, PositionOption } from "@/services/positionsService";
@@ -109,6 +111,8 @@ interface Candidate {
   created_at: string;
   updated_at: string;
   created_by?: string;
+  converted_to_employee?: boolean;
+  employee_profile_id?: string;
   applications?: {
     id: string;
     status: 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT';
@@ -169,7 +173,7 @@ const tableColumns = [
   { key: 'experience', minWidth: 100, defaultWidth: 120 },
   { key: 'contact', minWidth: 150, defaultWidth: 180 },
   { key: 'created_at', minWidth: 100, defaultWidth: 130 },
-  { key: 'actions', minWidth: 150, defaultWidth: 180 },
+  { key: 'actions', minWidth: 200, defaultWidth: 280 }, // Increased for "Tạo NV" button
 ];
 
 export const CandidatesManager = () => {
@@ -212,6 +216,8 @@ export const CandidatesManager = () => {
   const [saving, setSaving] = useState(false);
   const [statusUpdateDialogOpen, setStatusUpdateDialogOpen] = useState(false);
   const [selectedCandidateForStatus, setSelectedCandidateForStatus] = useState<Candidate | null>(null);
+  const [convertDialogOpen, setConvertDialogOpen] = useState(false);
+  const [selectedCandidateForConvert, setSelectedCandidateForConvert] = useState<Candidate | null>(null);
 
   // 🗂️ Pagination state (Pattern 9)
   const [page, setPage] = useState(1);
@@ -227,6 +233,22 @@ export const CandidatesManager = () => {
     };
     setSelectedCandidateForStatus(candidateWithApplication as Candidate);
     setStatusUpdateDialogOpen(true);
+  };
+
+  // Handle convert to employee
+  const handleConvertToEmployee = (candidate: Candidate) => {
+    setSelectedCandidateForConvert(candidate);
+    setConvertDialogOpen(true);
+  };
+
+  const handleConvertSuccess = () => {
+    setConvertDialogOpen(false);
+    setSelectedCandidateForConvert(null);
+    loadCandidates(); // Refresh list to show updated status
+    toast({
+      title: "Thành công",
+      description: "Đã tạo hồ sơ nhân viên từ ứng viên",
+    });
   };
 
   // 🗂️ Load candidates with server-side pagination (Pattern 9)
@@ -781,6 +803,27 @@ export const CandidatesManager = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-2">
+                          {/* Convert to Employee button - show only for accepted candidates */}
+                          {candidateStatus === 'ACCEPT' && !candidate.converted_to_employee && (
+                            <Button
+                              size="sm"
+                              variant="default"
+                              onClick={() => handleConvertToEmployee(candidate)}
+                              title="Tạo hồ sơ nhân viên từ ứng viên"
+                              className="bg-green-600 hover:bg-green-700 text-white"
+                            >
+                              <UserPlus className="h-4 w-4 mr-1" />
+                              Tạo NV
+                            </Button>
+                          )}
+                          
+                          {/* Show employee link if already converted */}
+                          {candidate.converted_to_employee && candidate.employee_profile_id && (
+                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-300">
+                              ✅ Đã là nhân viên
+                            </Badge>
+                          )}
+                          
                           <Button
                             size="sm"
                             variant="outline"
@@ -1112,6 +1155,16 @@ export const CandidatesManager = () => {
         onOpenChange={setStatusUpdateDialogOpen}
         onUpdate={loadCandidates}
       />
+
+      {/* Convert to Employee Dialog */}
+      {selectedCandidateForConvert && (
+        <ConvertToEmployeeDialog
+          candidate={selectedCandidateForConvert}
+          open={convertDialogOpen}
+          onOpenChange={setConvertDialogOpen}
+          onSuccess={handleConvertSuccess}
+        />
+      )}
     </div>
   );
 };
