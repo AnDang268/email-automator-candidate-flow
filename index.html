@@ -6,6 +6,17 @@
     <title>Kiên Thành Tín HR - Hệ thống quản lý ứng viên</title>
     <meta name="description" content="Hệ thống quản lý HR tự động với AI cho Kiên Thành Tín - Quản lý ứng viên, email và quy trình tuyển dụng" />
 
+    <!-- Content Security Policy -->
+    <meta http-equiv="Content-Security-Policy" content="
+      default-src 'self';
+      script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://vercel.live;
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+      font-src 'self' https://fonts.gstatic.com;
+      img-src 'self' data: https: blob:;
+      connect-src 'self' https://*.supabase.co wss://*.supabase.co https://vercel.live;
+      frame-src 'self' https://vercel.live;
+    ">
+
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/logo-ktt-do.png" />
