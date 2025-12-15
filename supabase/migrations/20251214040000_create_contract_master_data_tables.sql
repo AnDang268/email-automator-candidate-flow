@@ -160,29 +160,59 @@ ALTER TABLE currencies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE departments ENABLE ROW LEVEL SECURITY;
 
 -- Create RLS policies (allow read for authenticated users, write for admins)
+-- Wrap in DO blocks to avoid conflicts
+
 -- Contract Types
-CREATE POLICY "Allow read contract_types" ON contract_types FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow admin manage contract_types" ON contract_types FOR ALL TO authenticated
-    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
-    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'contract_types' AND policyname = 'Allow read contract_types') THEN
+        CREATE POLICY "Allow read contract_types" ON contract_types FOR SELECT TO authenticated USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'contract_types' AND policyname = 'Allow admin manage contract_types') THEN
+        CREATE POLICY "Allow admin manage contract_types" ON contract_types FOR ALL TO authenticated
+            USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+            WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+    END IF;
+END $$;
 
 -- Contract Statuses
-CREATE POLICY "Allow read contract_statuses" ON contract_statuses FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow admin manage contract_statuses" ON contract_statuses FOR ALL TO authenticated
-    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
-    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'contract_statuses' AND policyname = 'Allow read contract_statuses') THEN
+        CREATE POLICY "Allow read contract_statuses" ON contract_statuses FOR SELECT TO authenticated USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'contract_statuses' AND policyname = 'Allow admin manage contract_statuses') THEN
+        CREATE POLICY "Allow admin manage contract_statuses" ON contract_statuses FOR ALL TO authenticated
+            USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+            WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+    END IF;
+END $$;
 
 -- Payment Schedules
-CREATE POLICY "Allow read payment_schedules" ON payment_schedules FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow admin manage payment_schedules" ON payment_schedules FOR ALL TO authenticated
-    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
-    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'payment_schedules' AND policyname = 'Allow read payment_schedules') THEN
+        CREATE POLICY "Allow read payment_schedules" ON payment_schedules FOR SELECT TO authenticated USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'payment_schedules' AND policyname = 'Allow admin manage payment_schedules') THEN
+        CREATE POLICY "Allow admin manage payment_schedules" ON payment_schedules FOR ALL TO authenticated
+            USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+            WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+    END IF;
+END $$;
 
 -- Currencies
-CREATE POLICY "Allow read currencies" ON currencies FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow admin manage currencies" ON currencies FOR ALL TO authenticated
-    USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
-    WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'currencies' AND policyname = 'Allow read currencies') THEN
+        CREATE POLICY "Allow read currencies" ON currencies FOR SELECT TO authenticated USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'currencies' AND policyname = 'Allow admin manage currencies') THEN
+        CREATE POLICY "Allow admin manage currencies" ON currencies FOR ALL TO authenticated
+            USING (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin')
+            WITH CHECK (auth.jwt() -> 'user_metadata' ->> 'role' = 'admin');
+    END IF;
+END $$;
 
 -- Departments (use DO block to avoid conflicts)
 DO $$
