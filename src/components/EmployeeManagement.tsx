@@ -221,6 +221,33 @@ export function EmployeeManagement() {
     setShowDialog(true);
   };
 
+  const downloadTemplate = () => {
+    // Create CSV template
+    const headers = ['employee_code', 'full_name', 'email', 'phone', 'position', 'department', 'team', 'office_location', 'hire_date', 'employment_status'];
+    const exampleRow = ['NV001', 'Nguyễn Văn A', 'nguyenvana@company.com', '0912345678', 'Developer', 'IT', 'Backend Team', 'Hà Nội', '2024-01-15', 'ACTIVE'];
+
+    const csvContent = [
+      headers.join(','),
+      exampleRow.join(',')
+    ].join('\n');
+
+    // Create blob and download
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'employee_import_template.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+      title: 'Tải template thành công',
+      description: 'File mẫu đã được tải xuống'
+    });
+  };
+
   const getStatusBadge = (status?: string) => {
     const variants: any = {
       ACTIVE: { variant: 'default', label: 'Đang làm' },
@@ -249,6 +276,10 @@ export function EmployeeManagement() {
               <Button variant="outline" onClick={loadEmployees}>
                 <RefreshCw className="h-4 w-4 mr-2" />
                 Làm mới
+              </Button>
+              <Button variant="outline" onClick={downloadTemplate}>
+                <Download className="h-4 w-4 mr-2" />
+                Tải Template
               </Button>
               <Button variant="outline" onClick={() => setShowImportDialog(true)}>
                 <Upload className="h-4 w-4 mr-2" />
