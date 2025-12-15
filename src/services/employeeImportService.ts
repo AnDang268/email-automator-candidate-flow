@@ -38,7 +38,7 @@ export interface ImportError {
 
 export class EmployeeImportService {
   /**
-   * Import employees from array of data
+   * Import employees from array of data (OPTIMIZED with batch processing)
    */
   async importEmployees(data: EmployeeData[]): Promise<ImportResult> {
     const errors: ImportError[] = [];
@@ -46,66 +46,118 @@ export class EmployeeImportService {
     let failCount = 0;
     let skippedCount = 0;
 
-    console.log(`🚀 Starting employee import: ${data.length} rows`);
+    console.log(`🚀 Starting OPTIMIZED employee import: ${data.length} rows`);
 
-    for (let i = 0; i < data.length; i++) {
-      const row = data[i];
-      const rowNumber = i + 1;
+    try {
+      // Step 1: Fetch ALL existing employees at once (1 query instead of N queries)
+      const emails = data.map(d => d.email?.trim().toLowerCase()).filter(Boolean);
+      const codes = data.map(d => d.employee_code).filter(Boolean);
 
-      try {
-        // Validate required fields
-        const validation = this.validateEmployeeData(row);
-        if (!validation.isValid) {
-          validation.errors.forEach(err => {
-            errors.push({
-              row: rowNumber,
-              field: err.field,
-              value: err.value,
-              error: err.message
+      const { data: existingEmployees } = await supabase
+        .from('profiles')
+        .select('id, email, employee_code')
+        .or(`email.in.(${emails.join(',')}),employee_code.in.(${codes.join(',')})`);
+
+      const existingEmails = new Set(existingEmployees?.map(e => e.email?.toLowerCase()) || []);
+      const existingCodes = new Set(existingEmployees?.map(e => e.employee_code) || []);
+
+      console.log(`  📊 Found ${existingEmails.size} existing emails, ${existingCodes.size} existing codes`);
+
+      // Step 2: Validate and prepare all rows (in memory, no DB calls)
+      const validEmployees: any[] = [];
+
+      for (let i = 0; i < data.length; i++) {
+        const row = data[i];
+        const rowNumber = i + 1;
+
+        try {
+          // Validate required fields
+          const validation = this.validateEmployeeData(row);
+          if (!validation.isValid) {
+            validation.errors.forEach(err => {
+              errors.push({
+                row: rowNumber,
+                field: err.field,
+                value: err.value,
+                error: err.message
+              });
             });
-          });
-          failCount++;
-          continue;
-        }
+            failCount++;
+            continue;
+          }
 
-        // Check if employee already exists (by email or employee_code)
-        const existing = await this.checkExistingEmployee(row);
-        if (existing) {
-          skippedCount++;
-          console.log(`  ⚠️  Row ${rowNumber}: Employee already exists - ${row.email || row.employee_code}`);
-          continue;
-        }
+          // Check if employee already exists (in memory check)
+          const email = row.email?.trim().toLowerCase();
+          const code = row.employee_code;
 
-        // Prepare employee data for insert
-        const employeeData = this.prepareEmployeeData(row);
+          if ((email && existingEmails.has(email)) || (code && existingCodes.has(code))) {
+            skippedCount++;
+            console.log(`  ⚠️  Row ${rowNumber}: Employee already exists - ${row.email || row.employee_code}`);
+            continue;
+          }
 
-        // Insert into profiles table
-        const { error: insertError } = await supabase
-          .from('profiles')
-          .insert([employeeData]);
+          // Prepare employee data
+          const employeeData = this.prepareEmployeeData(row);
+          validEmployees.push(employeeData);
 
-        if (insertError) {
+        } catch (error: any) {
           errors.push({
             row: rowNumber,
-            field: 'database',
+            field: 'processing',
             value: '',
-            error: insertError.message
+            error: error.message || 'Unknown error'
           });
           failCount++;
-        } else {
-          successCount++;
-          console.log(`  ✅ Row ${rowNumber}: Imported ${row.full_name || row.email}`);
         }
-
-      } catch (error: any) {
-        errors.push({
-          row: rowNumber,
-          field: 'processing',
-          value: '',
-          error: error.message || 'Unknown error'
-        });
-        failCount++;
       }
+
+      // Step 3: Batch insert ALL valid employees at once (1 query instead of N queries)
+      if (validEmployees.length > 0) {
+        console.log(`  📦 Batch inserting ${validEmployees.length} employees...`);
+
+        const { data: insertedData, error: insertError } = await supabase
+          .from('profiles')
+          .insert(validEmployees)
+          .select('id, full_name, email');
+
+        if (insertError) {
+          console.error('  ❌ Batch insert failed:', insertError);
+          // If batch insert fails, fall back to individual inserts
+          for (let i = 0; i < validEmployees.length; i++) {
+            try {
+              const { error: singleError } = await supabase
+                .from('profiles')
+                .insert([validEmployees[i]]);
+
+              if (singleError) {
+                failCount++;
+                errors.push({
+                  row: i + 1,
+                  field: 'database',
+                  value: '',
+                  error: singleError.message
+                });
+              } else {
+                successCount++;
+              }
+            } catch (err: any) {
+              failCount++;
+            }
+          }
+        } else {
+          successCount = insertedData?.length || validEmployees.length;
+          console.log(`  ✅ Successfully imported ${successCount} employees`);
+        }
+      }
+
+    } catch (error: any) {
+      console.error('❌ Import failed:', error);
+      errors.push({
+        row: 0,
+        field: 'system',
+        value: '',
+        error: error.message || 'System error during import'
+      });
     }
 
     const summary = this.generateSummary(data.length, successCount, failCount, skippedCount);
