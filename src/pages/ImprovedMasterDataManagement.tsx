@@ -79,6 +79,8 @@ import {
   Search,
 } from "lucide-react";
 import SimplePositionsManagement from "@/components/SimplePositionsManagement";
+import { EmployeeImportButton } from "@/components/EmployeeImportButton";
+import { positionsService, PositionOption } from "@/services/positionsService";
 import { 
   PageHeader, 
   ResponsiveContainer, 
@@ -711,6 +713,53 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
+  // Fetch positions for dropdown
+  const fetchPositions = async () => {
+    try {
+      console.log('🔍 Fetching positions...');
+      const result = await positionsService.getActivePositions();
+      if (result.success && result.data) {
+        console.log('✅ Loaded', result.data.length, 'positions');
+        setPositions(result.data);
+        return { success: true };
+      }
+      return { success: false };
+    } catch (error) {
+      console.error('💥 Error fetching positions:', error);
+      return { success: false, error };
+    }
+  };
+
+  // Fetch distinct departments & teams from employees (profiles table)
+  const fetchEmployeeDepartmentsAndTeams = async () => {
+    try {
+      console.log('🔍 Fetching employee departments & teams...');
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('department, team')
+        .not('department', 'is', null)
+        .not('team', 'is', null);
+
+      if (error) {
+        console.error('❌ Error fetching employee data:', error);
+        return { success: false, error };
+      }
+
+      // Extract distinct departments & teams
+      const depts = [...new Set((data || []).map(p => p.department).filter(d => d && d.trim() !== ''))] as string[];
+      const teams = [...new Set((data || []).map(p => p.team).filter(t => t && t.trim() !== ''))] as string[];
+
+      console.log('✅ Found', depts.length, 'departments and', teams.length, 'teams from employees');
+      setEmployeeDepartments(depts.sort());
+      setEmployeeTeams(teams.sort());
+      return { success: true };
+    } catch (error) {
+      console.error('💥 Exception fetching employee departments/teams:', error);
+      return { success: false, error };
+    }
+  };
+
   // Individual fetch function for company contacts
   const fetchCompanyContacts = async () => {
     try {
@@ -766,6 +815,13 @@ const ImprovedMasterDataManagement = () => {
 
   // Department State
   const [departments, setDepartments] = useState<any[]>([]);
+
+  // Employee Departments & Teams (from profiles table)
+  const [employeeDepartments, setEmployeeDepartments] = useState<string[]>([]);
+  const [employeeTeams, setEmployeeTeams] = useState<string[]>([]);
+
+  // Positions list for dropdown
+  const [positions, setPositions] = useState<PositionOption[]>([]);
 
   // Company Contacts (Interviewers) State
   const [companyContacts, setCompanyContacts] = useState<any[]>([]);
@@ -1072,19 +1128,21 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult] = await Promise.all([
+      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult, employeeDataResult, positionsResult] = await Promise.all([
         fetchTable("gender_options", (data) => setGenderOptions(data as GenderOption[])),
         fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])),
         fetchCandidateSources(),
         fetchEmailTemplatesCount(),
         fetchCompanyContacts(),
         fetchDepartments(),
+        fetchEmployeeDepartmentsAndTeams(),
+        fetchPositions(),
         fetchCompanyInfo()
       ]);
 
       // Check if all failed
-      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !templatesResult.success && !contactsResult.success && !departmentsResult.success;
-      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || templatesResult.success || contactsResult.success || departmentsResult.success;
+      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !templatesResult.success && !contactsResult.success && !departmentsResult.success && !employeeDataResult.success && !positionsResult.success;
+      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || templatesResult.success || contactsResult.success || departmentsResult.success || employeeDataResult.success || positionsResult.success;
 
       if (allFailed) {
         toast({
@@ -3055,7 +3113,8 @@ const ImprovedMasterDataManagement = () => {
                     <h3 className="text-lg font-semibold">Quản lý người phỏng vấn</h3>
                     <p className="text-sm text-muted-foreground">Quản lý danh sách người phỏng vấn từ bảng Company Contacts</p>
                   </div>
-                  <div>
+                  <div className="flex gap-2">
+                    <EmployeeImportButton onImportComplete={fetchCompanyContacts} />
                     {can.addMasterData() && (
                       <Button onClick={handleContactAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
                     )}
@@ -3711,11 +3770,17 @@ const ImprovedMasterDataManagement = () => {
             </FormField>
 
             <FormField label="Chức vụ">
-              <EnhancedInput
-                value={contactFormData.position_title || ""}
-                onChange={(e) => setContactFormData(prev => ({ ...prev, position_title: e.target.value }))}
-                placeholder="Senior Developer"
-              />
+              <EnhancedSelect
+                value={contactFormData.position_title || ''}
+                onValueChange={(value) => setContactFormData(prev => ({ ...prev, position_title: value }))}
+                placeholder="Chọn vị trí tuyển dụng"
+              >
+                {positions.map((pos) => (
+                  <SelectItem key={pos.id} value={pos.position_name}>
+                    {pos.position_name}
+                  </SelectItem>
+                ))}
+              </EnhancedSelect>
             </FormField>
 
             <FormField label="Điện thoại">
@@ -3726,11 +3791,11 @@ const ImprovedMasterDataManagement = () => {
               />
             </FormField>
 
-            <FormField label="Phòng ban" fullWidth>
+            <FormField label="Bộ phận (Department)">
               <EnhancedSelect
                 value={contactFormData.department_id?.toString() || ''}
                 onValueChange={(value) => setContactFormData(prev => ({ ...prev, department_id: parseInt(value) }))}
-                placeholder="Chọn phòng ban"
+                placeholder="Chọn bộ phận"
               >
                 {departments.map((dept) => (
                   <SelectItem key={dept.id} value={dept.id.toString()}>
@@ -3738,6 +3803,20 @@ const ImprovedMasterDataManagement = () => {
                   </SelectItem>
                 ))}
               </EnhancedSelect>
+            </FormField>
+
+            <FormField label="Team (Nhóm)" hint="Có thể chọn hoặc nhập tay">
+              <EnhancedInput
+                value={contactFormData.team || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, team: e.target.value }))}
+                placeholder="Backend, Frontend, QA..."
+                list="team-suggestions"
+              />
+              <datalist id="team-suggestions">
+                {employeeTeams.map((team) => (
+                  <option key={team} value={team} />
+                ))}
+              </datalist>
             </FormField>
           </FormSection>
 
