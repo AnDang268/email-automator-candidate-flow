@@ -89,15 +89,29 @@ ON CONFLICT (code) DO NOTHING;
 -- Check if departments table exists and add missing columns
 DO $$
 BEGIN
-    -- Create table if it doesn't exist
+    -- Create table if it doesn't exist (minimal columns)
     CREATE TABLE IF NOT EXISTS departments (
         code TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        active BOOLEAN DEFAULT true,
-        sort_order INTEGER DEFAULT 0,
-        created_at TIMESTAMPTZ DEFAULT now(),
-        updated_at TIMESTAMPTZ DEFAULT now()
+        name TEXT NOT NULL
     );
+
+    -- Add active column if it doesn't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'departments' AND column_name = 'active'
+    ) THEN
+        ALTER TABLE departments ADD COLUMN active BOOLEAN DEFAULT true;
+        RAISE NOTICE 'Added active column to departments table';
+    END IF;
+
+    -- Add sort_order column if it doesn't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'departments' AND column_name = 'sort_order'
+    ) THEN
+        ALTER TABLE departments ADD COLUMN sort_order INTEGER DEFAULT 0;
+        RAISE NOTICE 'Added sort_order column to departments table';
+    END IF;
 
     -- Add manager_email column if it doesn't exist
     IF NOT EXISTS (
@@ -107,17 +121,35 @@ BEGIN
         ALTER TABLE departments ADD COLUMN manager_email TEXT;
         RAISE NOTICE 'Added manager_email column to departments table';
     END IF;
+
+    -- Add created_at column if it doesn't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'departments' AND column_name = 'created_at'
+    ) THEN
+        ALTER TABLE departments ADD COLUMN created_at TIMESTAMPTZ DEFAULT now();
+        RAISE NOTICE 'Added created_at column to departments table';
+    END IF;
+
+    -- Add updated_at column if it doesn't exist
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'departments' AND column_name = 'updated_at'
+    ) THEN
+        ALTER TABLE departments ADD COLUMN updated_at TIMESTAMPTZ DEFAULT now();
+        RAISE NOTICE 'Added updated_at column to departments table';
+    END IF;
 END $$;
 
--- Insert default departments if they don't exist
-INSERT INTO departments (code, name, active, sort_order) VALUES
-    ('IT', 'IT Department', true, 1),
-    ('HR', 'Human Resources', true, 2),
-    ('FINANCE', 'Finance', true, 3),
-    ('SALES', 'Sales', true, 4),
-    ('MARKETING', 'Marketing', true, 5),
-    ('OPERATIONS', 'Operations', true, 6),
-    ('ADMIN', 'Administration', true, 7)
+-- Insert default departments if they don't exist (only code and name required)
+INSERT INTO departments (code, name) VALUES
+    ('IT', 'IT Department'),
+    ('HR', 'Human Resources'),
+    ('FINANCE', 'Finance'),
+    ('SALES', 'Sales'),
+    ('MARKETING', 'Marketing'),
+    ('OPERATIONS', 'Operations'),
+    ('ADMIN', 'Administration')
 ON CONFLICT (code) DO NOTHING;
 
 -- Enable RLS on all tables
