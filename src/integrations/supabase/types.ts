@@ -1322,32 +1322,62 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          department: string | null
           email: string
+          employee_code: string | null
+          employment_status: string | null
           full_name: string | null
+          hire_date: string | null
           id: string
           is_active: boolean
+          job_title: string | null
+          manager_id: string | null
+          office_location: string | null
+          phone: string | null
+          position: string | null
           role: string
           role_code: string | null
+          team: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
+          department?: string | null
           email: string
+          employee_code?: string | null
+          employment_status?: string | null
           full_name?: string | null
+          hire_date?: string | null
           id: string
           is_active?: boolean
+          job_title?: string | null
+          manager_id?: string | null
+          office_location?: string | null
+          phone?: string | null
+          position?: string | null
           role?: string
           role_code?: string | null
+          team?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
+          department?: string | null
           email?: string
+          employee_code?: string | null
+          employment_status?: string | null
           full_name?: string | null
+          hire_date?: string | null
           id?: string
           is_active?: boolean
+          job_title?: string | null
+          manager_id?: string | null
+          office_location?: string | null
+          phone?: string | null
+          position?: string | null
           role?: string
           role_code?: string | null
+          team?: string | null
           updated_at?: string
         }
         Relationships: []

@@ -43,6 +43,16 @@ interface Profile {
   role_code?: string;
   is_active: boolean;
   created_at: string;
+  phone?: string;
+  department?: string;
+  position?: string;
+  employee_code?: string;
+  office_location?: string;
+  manager_id?: string;
+  job_title?: string;
+  team?: string;
+  hire_date?: string;
+  employment_status?: string;
 }
 
 // Column configurations for resizable table
@@ -113,7 +123,11 @@ const UserManagement = () => {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, email, full_name, role, role_code, is_active, created_at")
+        .select(`
+          id, email, full_name, role, role_code, is_active, created_at,
+          phone, department, position, employee_code, office_location,
+          manager_id, job_title, team, hire_date, employment_status
+        `)
         .order("created_at", { ascending: false });
 
       if (error) {
