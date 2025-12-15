@@ -2553,7 +2553,7 @@ const ImprovedMasterDataManagement = () => {
                           onCheckedChange={(checked) => {
                             const allIds = paginatedGenderOptions.items.filter(g => g.id !== undefined).map(g => g.id as string | number);
                             if (checked) {
-                              setSelectedGenders(new Set([...Array.from(selectedGenders), ...allIds]));
+                              setSelectedGenders(new Set([...Array.from(selectedGenders || new Set()), ...allIds]));
                             } else {
                               setSelectedGenders(prev => {
                                 const s = new Set(prev);
@@ -2572,14 +2572,14 @@ const ImprovedMasterDataManagement = () => {
 
                     {selectedGenders.size > 0 && (
                       <div className="flex items-center space-x-2">
-                        <Button onClick={async () => { await handleGenderBulkEnable(Array.from(selectedGenders), true); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
+                        <Button onClick={async () => { await handleGenderBulkEnable(Array.from(selectedGenders || new Set()), true); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
                           Bật {selectedGenders.size}
                         </Button>
-                        <Button onClick={async () => { await handleGenderBulkEnable(Array.from(selectedGenders), false); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
+                        <Button onClick={async () => { await handleGenderBulkEnable(Array.from(selectedGenders || new Set()), false); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
                           Tắt {selectedGenders.size}
                         </Button>
                         {can.deleteMasterData() && (
-                          <Button onClick={async () => { await handleGenderBulkDelete(Array.from(selectedGenders)); setSelectedGenders(new Set()); }} variant="destructive" size="sm" className="min-h-[40px]">
+                          <Button onClick={async () => { await handleGenderBulkDelete(Array.from(selectedGenders || new Set())); setSelectedGenders(new Set()); }} variant="destructive" size="sm" className="min-h-[40px]">
                             <Trash2 className="h-4 w-4 mr-2" />
                             Xóa {selectedGenders.size}
                           </Button>
@@ -2600,7 +2600,7 @@ const ImprovedMasterDataManagement = () => {
                             onCheckedChange={(checked) => {
                               const allIds = paginatedGenderOptions.items.filter(g => g.id !== undefined).map(g => g.id as string | number);
                               if (checked) {
-                                setSelectedGenders(new Set([...Array.from(selectedGenders), ...allIds]));
+                                setSelectedGenders(new Set([...Array.from(selectedGenders || new Set()), ...allIds]));
                               } else {
                                 setSelectedGenders(prev => {
                                   const s = new Set(prev);
@@ -2741,10 +2741,10 @@ const ImprovedMasterDataManagement = () => {
                           <Checkbox
                             checked={allSelected}
                             onCheckedChange={(checked) => {
-                              console.log('🔄 Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations) });
+                              console.log('🔄 Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations || new Set()) });
                               if (checked) {
                                 // Add all selectable IDs from current page to selection
-                                setSelectedLocations(new Set([...Array.from(selectedLocations), ...selectableIds]));
+                                setSelectedLocations(new Set([...Array.from(selectedLocations || new Set()), ...selectableIds]));
                               } else {
                                 // Remove all IDs from current page from selection
                                 setSelectedLocations(prev => {
@@ -2766,10 +2766,10 @@ const ImprovedMasterDataManagement = () => {
 
                       {selectedLocations.size > 0 && (
                         <div className="flex items-center space-x-2">
-                          <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), true); setSelectedLocations(new Set()); }} variant="outline" size="sm">Bật {selectedLocations.size}</Button>
-                          <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), false); setSelectedLocations(new Set()); }} variant="outline" size="sm">Tắt {selectedLocations.size}</Button>
+                          <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations || new Set()), true); setSelectedLocations(new Set()); }} variant="outline" size="sm">Bật {selectedLocations.size}</Button>
+                          <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations || new Set()), false); setSelectedLocations(new Set()); }} variant="outline" size="sm">Tắt {selectedLocations.size}</Button>
                           {can.deleteMasterData() && (
-                            <Button onClick={async () => { await handleLocationBulkDelete(Array.from(selectedLocations)); setSelectedLocations(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedLocations.size}</Button>
+                            <Button onClick={async () => { await handleLocationBulkDelete(Array.from(selectedLocations || new Set())); setSelectedLocations(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedLocations.size}</Button>
                           )}
                         </div>
                       )}
@@ -2792,10 +2792,10 @@ const ImprovedMasterDataManagement = () => {
                               <Checkbox
                                 checked={allSelected}
                                 onCheckedChange={(checked) => {
-                                  console.log('🔄 Table Header Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations) });
+                                  console.log('🔄 Table Header Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations || new Set()) });
                                   if (checked) {
                                     // Add all selectable IDs from current page to selection
-                                    setSelectedLocations(new Set([...Array.from(selectedLocations), ...selectableIds]));
+                                    setSelectedLocations(new Set([...Array.from(selectedLocations || new Set()), ...selectableIds]));
                                   } else {
                                     // Remove all IDs from current page from selection
                                     setSelectedLocations(prev => {
@@ -3111,7 +3111,7 @@ const ImprovedMasterDataManagement = () => {
                           checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
                           onCheckedChange={(checked) => { 
                             const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number); 
-                            if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...allIds])); 
+                            if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments || new Set()), ...allIds])); 
                             else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                           }} 
                           aria-label="Chọn tất cả phòng ban" 
@@ -3122,10 +3122,10 @@ const ImprovedMasterDataManagement = () => {
 
                     {selectedDepartments.size > 0 && (
                       <div className="flex items-center space-x-2">
-                        <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments), true); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Bật {selectedDepartments.size}</Button>
-                        <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments), false); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Tắt {selectedDepartments.size}</Button>
+                        <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments || new Set()), true); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Bật {selectedDepartments.size}</Button>
+                        <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments || new Set()), false); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Tắt {selectedDepartments.size}</Button>
                         {can.deleteMasterData() && (
-                          <Button onClick={async () => { await handleDepartmentBulkDelete(Array.from(selectedDepartments)); setSelectedDepartments(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedDepartments.size}</Button>
+                          <Button onClick={async () => { await handleDepartmentBulkDelete(Array.from(selectedDepartments || new Set())); setSelectedDepartments(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedDepartments.size}</Button>
                         )}
                       </div>
                     )}
@@ -3141,7 +3141,7 @@ const ImprovedMasterDataManagement = () => {
                             checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
                             onCheckedChange={(checked) => { 
                               const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number); 
-                              if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...allIds])); 
+                              if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments || new Set()), ...allIds])); 
                               else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                             }} 
                             aria-label="Chọn tất cả phòng ban" 
@@ -3265,7 +3265,7 @@ const ImprovedMasterDataManagement = () => {
                           checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
                           onCheckedChange={(checked) => { 
                             const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number); 
-                            if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...allIds])); 
+                            if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers || new Set()), ...allIds])); 
                             else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                           }} 
                           aria-label="Chọn tất cả người phỏng vấn" 
@@ -3276,10 +3276,10 @@ const ImprovedMasterDataManagement = () => {
 
                     {selectedInterviewers.size > 0 && (
                       <div className="flex items-center space-x-2">
-                        <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers), true); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Bật {selectedInterviewers.size}</Button>
-                        <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers), false); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Tắt {selectedInterviewers.size}</Button>
+                        <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers || new Set()), true); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Bật {selectedInterviewers.size}</Button>
+                        <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers || new Set()), false); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Tắt {selectedInterviewers.size}</Button>
                         {can.deleteMasterData() && (
-                          <Button onClick={async () => { await handleInterviewerBulkDelete(Array.from(selectedInterviewers)); setSelectedInterviewers(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedInterviewers.size}</Button>
+                          <Button onClick={async () => { await handleInterviewerBulkDelete(Array.from(selectedInterviewers || new Set())); setSelectedInterviewers(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedInterviewers.size}</Button>
                         )}
                       </div>
                     )}
@@ -3295,7 +3295,7 @@ const ImprovedMasterDataManagement = () => {
                             checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
                             onCheckedChange={(checked) => { 
                               const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number); 
-                              if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...allIds])); 
+                              if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers || new Set()), ...allIds])); 
                               else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                             }} 
                             aria-label="Chọn tất cả người phỏng vấn" 
