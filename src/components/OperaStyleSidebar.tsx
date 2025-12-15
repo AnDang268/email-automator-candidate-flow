@@ -197,17 +197,8 @@ export function OperaStyleSidebar({
   {
     group: "Tài sản",
     collapsible: true,
-    defaultCollapsed: true,  // Less frequently used - collapsed by default
+    defaultCollapsed: false,  // Important group - open by default
     items: [
-      {
-        title: "Hạ tầng Mạng",
-        url: "/network",
-        icon: Wifi,
-        description: "Quản lý mạng, WiFi, ISP",
-        adminOnly: false,
-        color: "text-cyan-600",
-        requirePermission: { resource: 'network' as keyof UserPermissions }
-      },
       {
         title: "Tài sản & Thiết bị",
         url: "/assets",
@@ -218,13 +209,13 @@ export function OperaStyleSidebar({
         requirePermission: { resource: 'assets' as keyof UserPermissions }
       },
       {
-        title: "Hợp đồng & Dịch vụ",
-        url: "/contracts",
-        icon: ScrollText,
-        description: "Quản lý hợp đồng, dịch vụ",
+        title: "Hạ tầng Mạng",
+        url: "/network",
+        icon: Wifi,
+        description: "Quản lý mạng, WiFi, ISP",
         adminOnly: false,
-        color: "text-blue-600",
-        requirePermission: { resource: 'contracts' as keyof UserPermissions }
+        color: "text-cyan-600",
+        requirePermission: { resource: 'network' as keyof UserPermissions }
       },
       {
         title: "Tài nguyên Người dùng",
@@ -234,6 +225,15 @@ export function OperaStyleSidebar({
         adminOnly: false,
         color: "text-purple-600",
         requirePermission: { resource: 'user_resources' as keyof UserPermissions }
+      },
+      {
+        title: "Hợp đồng & Dịch vụ",
+        url: "/contracts",
+        icon: ScrollText,
+        description: "Quản lý hợp đồng, dịch vụ",
+        adminOnly: false,
+        color: "text-blue-600",
+        requirePermission: { resource: 'contracts' as keyof UserPermissions }
       }
     ]
   },
