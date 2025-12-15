@@ -46,6 +46,7 @@ const AssetManagement = lazy(() => import("./pages/AssetManagement"));
 const ContractManagement = lazy(() => import("./pages/ContractManagement"));
 const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
 const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
+const EmployeeManagementPage = lazy(() => import("./components/EmployeeManagement").then(m => ({ default: m.EmployeeManagement })));
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 
 // Debug Pages
@@ -649,6 +650,19 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài Nguyên..." />}>
                           <UserResourceManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/employees"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Nhân Viên..." />}>
+                          <EmployeeManagementPage />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

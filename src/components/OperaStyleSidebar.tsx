@@ -275,6 +275,14 @@ export function OperaStyleSidebar({
         color: "text-green-600"
       },
       {
+        title: "Nhân viên",
+        url: "/employees",
+        icon: Users,
+        description: "Quản lý & Import nhân viên",
+        adminOnly: true,
+        color: "text-emerald-600"
+      },
+      {
         title: "Danh mục",
         url: "/master-data-management",
         icon: Database,
