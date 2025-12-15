@@ -1,131 +1,72 @@
-# 📚 Wiki Portal with Full Notification System
+# feat: Complete Asset Management System Refactor
 
-## 🎯 Overview
+## 📋 Tổng quan
 
-Implements a complete **Company Wiki Portal** system with public access and full notification capabilities (in-app + email).
+Hoàn thành refactor toàn bộ hệ thống quản lý tài sản với schema mới, services, và UI cải tiến.
 
-## ✨ Features
+## ✨ Tính năng mới
 
-### Wiki Portal
-- ✅ **Public Access** - Browse wiki without login (`/wiki`)
-- ✅ **Category Organization** - 8 categories (policy, regulation, announcement, guide, benefit, handbook, faq, general)
-- ✅ **Rich Content** - HTML content with sanitization (DOMPurify)
-- ✅ **PDF Viewer** - Embedded PDF documents
-- ✅ **File Uploads** - PDF documents + cover images via Supabase Storage
-- ✅ **Search & Filter** - Client-side filtering by category, tags, keywords
-- ✅ **Mobile Responsive** - Touch-friendly design (44px/40px targets)
-- ✅ **Acknowledgment System** - Users can confirm reading important documents
-- ✅ **View Tracking** - Separates public vs internal view counts
-- ✅ **Featured Posts** - Pin important documents to top
+### 🗄️ Database & Migrations
+- ✅ Migration lớn: Rebuild toàn bộ asset system với schema normalized
+- ✅ Smart migration: Kiểm tra tự động schema hiện tại trước khi thay đổi
+- ✅ Foreign key constraints: Hỗ trợ PostgREST embedded resources (JOINs)
+- ✅ 5 tables mới: assets, network_devices, user_resources, contracts, asset_payments
 
-### Admin Panel (`/wiki/admin`)
-- ✅ **CRUD Operations** - Create, read, update, delete wiki posts
-- ✅ **Emoji Picker** - Custom icons for each post
-- ✅ **Tag Management** - Add/remove tags dynamically
-- ✅ **Publication Control** - Public/draft status toggle
-- ✅ **Feature Flags** - Featured, important, requires acknowledgment
-- ✅ **Effective Dates** - Set policy effective/expiry dates
+### 👥 User Resources Management
+- ✅ Refactor hoàn toàn UserResourcesManager
+- ✅ Schema mới: user_id (thay vì employee_id denormalized)
+- ✅ JOINs với profiles table để lấy thông tin nhân viên
+- ✅ Liên kết tài nguyên: related_asset_id, related_network_device_id, related_contract_id
+- ✅ **UI Tabs chính**: 5 tabs (Tất cả, Đang hoạt động, Sắp hết hạn, Đã hết hạn, Bàn giao)
+- ✅ Cảnh báo hết hạn: Alert banner với badge counts
+- ✅ Handover tracking: Theo dõi bàn giao tài nguyên
 
-### Notification System
-- ✅ **Auto-Notifications** - Trigger-based notification creation on post publish
-- ✅ **In-App Notifications** - Notification bell with badge counter
-- ✅ **Email Notifications** - Integration with existing email service
-- ✅ **Mark as Read** - Individual and bulk read actions
-- ✅ **Real-Time Count** - Badge updates every 30 seconds
-- ✅ **Notification Types** - New post, updated post, important announcement
+### 🌐 Network Devices Management
+- ✅ Refactor NetworkDevicesManager
+- ✅ Dedicated table network_devices (tách khỏi basic_assets)
+- ✅ Fix: Removed category field (no longer needed)
 
-## 📦 Files Changed
+### 📦 Services Layer
+- ✅ employeeImportService: Import hàng loạt nhân viên từ CSV
+- ✅ paymentService: Quản lý thanh toán tài sản
+- ✅ assetImportService: Enhanced với validation tốt hơn
 
-### New Files
+## 🐛 Bug Fixes
 
-**Database Migration:**
-- `supabase/migrations/20251211000000_create_company_wiki_portal.sql` (650+ lines)
+- 🔧 PR #380 Conflict: Resolved merge conflict
+- 🔧 400 Bad Request: Fixed PostgREST JOIN errors
+- 🔧 category column error: Removed từ NetworkDevicesManager
 
-**Services:**
-- `src/services/wikiPortalService.ts` (518 lines)
-- `src/services/wikiNotificationService.ts` (350+ lines)
+## 📊 Thống kê
 
-**Components:**
-- `src/pages/Wiki/WikiList.tsx` (320+ lines)
-- `src/pages/Wiki/WikiDetail.tsx` (400+ lines)
-- `src/pages/Wiki/WikiAdmin.tsx` (700+ lines)
-- `src/components/WikiNotificationBell.tsx` (300+ lines)
+- 25 files changed
+- +5,398 insertions, -343 deletions
+- 4 migrations created
+- 3 new services added
+- 2 major components refactored
 
-**Documentation:**
-- `WIKI_PORTAL_SETUP_GUIDE.md`
-- `WIKI_QUICK_START.md`
-- `WIKI_IMPLEMENTATION_SUMMARY.md`
-- `WIKI_NOTIFICATION_SYSTEM_GUIDE.md`
+## 🧪 Test Plan
 
-### Modified Files
-- `src/App.tsx` - Added 3 wiki routes (`/wiki`, `/wiki/:slug`, `/wiki/admin`)
+### UI Testing - User Resources Page
+- [ ] Page loads without errors
+- [ ] 5 tabs hiển thị đúng
+- [ ] Badge counts hiển thị đúng
+- [ ] CRUD operations work
+- [ ] Bulk delete works
 
-## 🗄️ Database Schema
+### Database Testing
+- [ ] Chạy migration: npx supabase db push
+- [ ] Test JOIN query works
 
-### New Tables (4)
-1. **company_wiki_posts** - Main wiki content (30+ fields)
-2. **wiki_post_acknowledgments** - User confirmations
-3. **wiki_post_views** - Analytics tracking
-4. **wiki_notifications** - In-app notifications
+## 🚀 Deployment
 
-### New Functions (6)
-- `fn_create_wiki_notification_for_all_users()`
-- `fn_mark_wiki_notification_read()`
-- `fn_mark_all_wiki_notifications_read()`
-- `fn_get_unread_wiki_notification_count()`
-- `generate_wiki_slug()`
-- `increment_wiki_view_count()`
+1. Pull code
+2. Run migrations: npx supabase db push  
+3. Rebuild: npm run build
+4. Test thoroughly
 
-### New Triggers (3)
-- Auto-create notifications on publish
-- Auto-generate slug
-- Auto-update timestamps
+## 🎯 Next Steps
 
-## 🔒 Security
-
-- ✅ RLS policies on all tables
-- ✅ DOMPurify content sanitization
-- ✅ Public read-only access
-- ✅ Admin-only write operations
-- ✅ User-specific acknowledgments
-
-## 🧪 Testing Instructions
-
-```powershell
-# 1. Apply migration
-npx supabase db push
-
-# 2. Create storage bucket
-# Supabase Dashboard → Storage → Create "company-documents" (public)
-
-# 3. Install dependencies
-npm install @emoji-mart/data @emoji-mart/react
-
-# 4. Test
-npm run dev
-# Navigate to http://localhost:8080/wiki
-```
-
-## 📊 Performance
-
-- 12 database indexes for fast queries
-- Client-side filtering (instant)
-- Lazy-loaded React components
-- 30s polling for badge count
-
-## ✅ Checklist
-
-- [x] Code follows BaseService pattern
-- [x] RLS policies implemented
-- [x] Content sanitization
-- [x] Mobile responsive (44px/40px)
-- [x] Complete documentation
-- [x] Error handling
-- [x] TypeScript types
-- [x] No hardcoded configs
-
-## 🚀 Ready for Review!
-
-**Branch:** `quizzical-sutherland` → `main`  
-**Type:** Feature  
-**Estimated Review Time:** 45-60 minutes
+1. ✅ Merge PR after testing
+2. 📝 Import 42 employees
+3. 🧪 Full system testing
