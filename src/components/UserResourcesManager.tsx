@@ -231,6 +231,7 @@ export const UserResourcesManager = () => {
   const [typeFilter, setTypeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [expiryFilter, setExpiryFilter] = useState('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'active' | 'expiring' | 'expired' | 'handover'>('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<UserResource | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
@@ -271,34 +272,11 @@ export const UserResourcesManager = () => {
       const from = (currentPage - 1) * pageSize;
       const to = from + pageSize - 1;
 
-      // Build query with filters and JOINs
+      // TEMPORARY FIX: Load without JOINs first (until foreign keys are added)
+      // TODO: Re-enable JOINs after foreign keys are created
       let query = supabase
         .from('user_resources')
-        .select(`
-          *,
-          profiles!user_id (
-            full_name,
-            email,
-            department,
-            position
-          ),
-          handover_profiles:profiles!handover_to_user_id (
-            full_name,
-            email
-          ),
-          assets!related_asset_id (
-            asset_name,
-            asset_code
-          ),
-          network_devices!related_network_device_id (
-            location,
-            ip_address
-          ),
-          contracts!related_contract_id (
-            contract_name,
-            contract_code
-          )
-        `, { count: 'exact' })
+        .select('*', { count: 'exact' })
         .order('allocated_date', { ascending: false })
         .range(from, to);
 
@@ -312,14 +290,15 @@ export const UserResourcesManager = () => {
         query = query.eq('resource_type', typeFilter);
       }
 
-      // Apply department filter (now via JOIN with profiles)
-      if (departmentFilter && departmentFilter !== 'all') {
-        query = query.eq('profiles.department', departmentFilter);
-      }
+      // TEMPORARY: Disable department filter (requires JOIN)
+      // TODO: Re-enable after foreign keys are added
+      // if (departmentFilter && departmentFilter !== 'all') {
+      //   query = query.eq('profiles.department', departmentFilter);
+      // }
 
-      // Apply search filter (updated to search in joined profiles data)
+      // Apply search filter (simple fields only, no JOINs)
       if (searchTerm) {
-        query = query.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,profiles.full_name.ilike.%${searchTerm}%,profiles.email.ilike.%${searchTerm}%`);
+        query = query.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,resource_description.ilike.%${searchTerm}%`);
       }
 
       const { data, count, error } = await query;
@@ -382,7 +361,26 @@ export const UserResourcesManager = () => {
         return;
       }
 
-      setResources(data || []);
+      // TEMPORARY: Manually join profiles data on client side
+      // TODO: Remove after foreign keys are added and JOINs work
+      if (data && data.length > 0) {
+        const userIds = [...new Set(data.map(r => r.user_id).filter(Boolean))];
+        const { data: profilesData } = await supabase
+          .from('profiles')
+          .select('id, full_name, email, department, position')
+          .in('id', userIds);
+
+        const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
+
+        const enrichedData = data.map(resource => ({
+          ...resource,
+          profiles: resource.user_id ? profilesMap.get(resource.user_id) : undefined
+        }));
+
+        setResources(enrichedData);
+      } else {
+        setResources(data || []);
+      }
       setTotalCount(count || 0);
     } catch (error) {
       console.error('Error loading user resources:', error);
@@ -476,28 +474,40 @@ export const UserResourcesManager = () => {
 
   // Apply client-side expiry filter
   const filteredResourcesByExpiry = useMemo(() => {
-    if (expiryFilter === 'all') return resources;
+    let filtered = resources;
 
-    return resources.filter(resource => {
-      if (!resource.expiry_date) return false;
+    // Handle handover tab
+    if (activeTab === 'handover') {
+      filtered = filtered.filter(r =>
+        r.handover_status === 'IN_PROGRESS' || r.handover_status === 'COMPLETED'
+      );
+    }
 
-      const today = new Date();
-      const expiry = new Date(resource.expiry_date);
-      const diffTime = expiry.getTime() - today.getTime();
-      const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    // Handle expiry filter
+    if (expiryFilter !== 'all') {
+      filtered = filtered.filter(resource => {
+        if (!resource.expiry_date) return false;
 
-      switch (expiryFilter) {
-        case 'expiring_urgent':
-          return days > 0 && days <= 7;
-        case 'expiring_soon':
-          return days > 0 && days <= 30;
-        case 'expired':
-          return days <= 0;
-        default:
-          return true;
-      }
-    });
-  }, [resources, expiryFilter]);
+        const today = new Date();
+        const expiry = new Date(resource.expiry_date);
+        const diffTime = expiry.getTime() - today.getTime();
+        const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        switch (expiryFilter) {
+          case 'expiring_urgent':
+            return days > 0 && days <= 7;
+          case 'expiring_soon':
+            return days > 0 && days <= 30;
+          case 'expired':
+            return days <= 0;
+          default:
+            return true;
+        }
+      });
+    }
+
+    return filtered;
+  }, [resources, expiryFilter, activeTab]);
 
   // Bulk selection handlers
   const handleSelectToggle = (id: string) => {
@@ -896,6 +906,33 @@ export const UserResourcesManager = () => {
     return handoverStatusOptions.find(opt => opt.value === status) || handoverStatusOptions[0];
   };
 
+  // Handle tab change and sync with filters
+  const handleTabChange = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    // Reset filters when changing tabs
+    setExpiryFilter('all');
+    setStatusFilter('all');
+
+    // Set filters based on tab
+    switch (tab) {
+      case 'all':
+        // Show all resources
+        break;
+      case 'active':
+        setStatusFilter('ACTIVE');
+        break;
+      case 'expiring':
+        setExpiryFilter('expiring_soon');
+        break;
+      case 'expired':
+        setStatusFilter('EXPIRED');
+        break;
+      case 'handover':
+        // Will filter by handover_status in the filteredResourcesByExpiry useMemo
+        break;
+    }
+  };
+
   // Calculate days until expiry
   const getDaysUntilExpiry = (expiryDate: string) => {
     const today = new Date();
@@ -1012,8 +1049,37 @@ export const UserResourcesManager = () => {
         </Alert>
       )}
 
-      {/* Search and Filters */}
-      <Card>
+      {/* Main Tabs */}
+      <Tabs value={activeTab} onValueChange={(value) => handleTabChange(value as typeof activeTab)} className="w-full">
+        <TabsList className="grid w-full grid-cols-5 mb-6">
+          <TabsTrigger value="all" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            <span>Tất cả</span>
+            {activeTab === 'all' && <Badge variant="secondary" className="ml-1">{totalCount}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="active" className="flex items-center gap-2">
+            <CheckCircle className="h-4 w-4" />
+            <span>Đang hoạt động</span>
+          </TabsTrigger>
+          <TabsTrigger value="expiring" className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-orange-500" />
+            <span>Sắp hết hạn</span>
+            {expiryStats.expiringSoon > 0 && <Badge variant="destructive" className="ml-1">{expiryStats.expiringSoon}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="expired" className="flex items-center gap-2">
+            <X className="h-4 w-4 text-red-500" />
+            <span>Đã hết hạn</span>
+            {expiryStats.expired > 0 && <Badge variant="destructive" className="ml-1">{expiryStats.expired}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="handover" className="flex items-center gap-2">
+            <ArrowRightLeft className="h-4 w-4" />
+            <span>Bàn giao</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value={activeTab} className="space-y-6">
+          {/* Search and Filters */}
+          <Card>
         <CardHeader>
           <CardTitle>Tìm kiếm & Bộ lọc</CardTitle>
         </CardHeader>
@@ -1863,6 +1929,8 @@ export const UserResourcesManager = () => {
           </div>
         </DialogContent>
       </Dialog>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
