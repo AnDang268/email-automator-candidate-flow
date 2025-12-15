@@ -271,34 +271,11 @@ export const UserResourcesManager = () => {
       const from = (currentPage - 1) * pageSize;
       const to = from + pageSize - 1;
 
-      // Build query with filters and JOINs
+      // TEMPORARY FIX: Load without JOINs first (until foreign keys are added)
+      // TODO: Re-enable JOINs after foreign keys are created
       let query = supabase
         .from('user_resources')
-        .select(`
-          *,
-          profiles!user_id (
-            full_name,
-            email,
-            department,
-            position
-          ),
-          handover_profiles:profiles!handover_to_user_id (
-            full_name,
-            email
-          ),
-          assets!related_asset_id (
-            asset_name,
-            asset_code
-          ),
-          network_devices!related_network_device_id (
-            location,
-            ip_address
-          ),
-          contracts!related_contract_id (
-            contract_name,
-            contract_code
-          )
-        `, { count: 'exact' })
+        .select('*', { count: 'exact' })
         .order('allocated_date', { ascending: false })
         .range(from, to);
 
@@ -312,14 +289,15 @@ export const UserResourcesManager = () => {
         query = query.eq('resource_type', typeFilter);
       }
 
-      // Apply department filter (now via JOIN with profiles)
-      if (departmentFilter && departmentFilter !== 'all') {
-        query = query.eq('profiles.department', departmentFilter);
-      }
+      // TEMPORARY: Disable department filter (requires JOIN)
+      // TODO: Re-enable after foreign keys are added
+      // if (departmentFilter && departmentFilter !== 'all') {
+      //   query = query.eq('profiles.department', departmentFilter);
+      // }
 
-      // Apply search filter (updated to search in joined profiles data)
+      // Apply search filter (simple fields only, no JOINs)
       if (searchTerm) {
-        query = query.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,profiles.full_name.ilike.%${searchTerm}%,profiles.email.ilike.%${searchTerm}%`);
+        query = query.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,resource_description.ilike.%${searchTerm}%`);
       }
 
       const { data, count, error } = await query;
@@ -382,7 +360,26 @@ export const UserResourcesManager = () => {
         return;
       }
 
-      setResources(data || []);
+      // TEMPORARY: Manually join profiles data on client side
+      // TODO: Remove after foreign keys are added and JOINs work
+      if (data && data.length > 0) {
+        const userIds = [...new Set(data.map(r => r.user_id).filter(Boolean))];
+        const { data: profilesData } = await supabase
+          .from('profiles')
+          .select('id, full_name, email, department, position')
+          .in('id', userIds);
+
+        const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
+
+        const enrichedData = data.map(resource => ({
+          ...resource,
+          profiles: resource.user_id ? profilesMap.get(resource.user_id) : undefined
+        }));
+
+        setResources(enrichedData);
+      } else {
+        setResources(data || []);
+      }
       setTotalCount(count || 0);
     } catch (error) {
       console.error('Error loading user resources:', error);
