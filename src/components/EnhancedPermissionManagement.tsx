@@ -1887,7 +1887,6 @@ const EnhancedPermissionManagement: React.FC = () => {
                   </TableBody>
                 </Table>
               </div>
-              </div>
             </TabsContent>
 
             {/* TAB CONTENT: Granular Permissions */}
@@ -2271,7 +2270,6 @@ const EnhancedPermissionManagement: React.FC = () => {
                   </div>
                 );
               })}
-            </div>
             </TabsContent>
 
           </Tabs>
