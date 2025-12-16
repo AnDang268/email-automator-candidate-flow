@@ -4,11 +4,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, UserPermissions } from "@/hooks/usePermissions";
 import { useWikiPermissions } from "@/hooks/useWikiPermissions";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
-  UserCog, ChevronDown, ChevronRight, BookOpen
+  UserCog, ChevronDown, ChevronRight, BookOpen, LucideIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -55,12 +56,38 @@ interface OperaStyleSidebarProps {
   onMobileMenuToggle?: (open: boolean) => void;
 }
 
+// Icon mapping function - maps icon name from database to lucide-react icon
+const getIconComponent = (iconName: string): LucideIcon => {
+  const iconMap: Record<string, LucideIcon> = {
+    Home, Users, UserSearch, Shield, Vote, Database,
+    BarChart3, Settings, Award, UserPlus, FileText,
+    Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package,
+    ScrollText, Wifi, TestTube2, Star, Calendar,
+    UserCog, BookOpen
+  };
+  return iconMap[iconName] || Settings; // Default to Settings icon if not found
+};
+
+// Color mapping based on group
+const getColorForGroup = (groupName: string): string => {
+  const colorMap: Record<string, string> = {
+    "Ứng viên": "text-green-600",
+    "Voting": "text-pink-600",
+    "Tài sản": "text-orange-600",
+    "Tài liệu": "text-indigo-600",
+    "Quản trị": "text-blue-600"
+  };
+  return colorMap[groupName] || "text-gray-600";
+};
+
 export function OperaStyleSidebar({
   onToggle,
   isMobileMenuOpen = false,
   onMobileMenuToggle
 }: OperaStyleSidebarProps) {
   const [isExpanded, setIsExpanded] = useState(false); // Start collapsed
+  const [menuConfig, setMenuConfig] = useState<MenuGroup[]>([]);
+  const [isLoadingMenu, setIsLoadingMenu] = useState(true);
 
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -72,246 +99,58 @@ export function OperaStyleSidebar({
   const currentPath = location.pathname;
   const userRoleCode = profile?.role_code; // Extract role_code for super_admin bypass
 
-  // Menu configuration - computed inside component to access wikiPermissions
-  const menuConfig: MenuGroup[] = useMemo(() => [
-  {
-    group: "Ứng viên",
-    collapsible: true,
-    defaultCollapsed: false,  // Important group - open by default
-    items: [
-      {
-        title: "Danh sách",
-        url: "/?tab=candidates",
-        icon: Users,
-        description: "Xem tất cả ứng viên",
-        adminOnly: false,
-        color: "text-green-600",
-        requirePermission: { resource: 'candidates' as keyof UserPermissions }
-      },
-      {
-        title: "Thêm mới",
-        url: "/?action=add-candidate",
-        icon: UserPlus,
-        description: "Tạo hồ sơ mới",
-        adminOnly: false,
-        color: "text-emerald-600",
-        customCheck: (can: any) => can.addCandidate()
-      },
-      {
-        title: "Import CV",
-        url: "/?action=import",
-        icon: FileText,
-        description: "Nhập từ file",
-        adminOnly: false,
-        color: "text-orange-600",
-        customCheck: (can: any) => can.importCandidates()
-      },
-      {
-        title: "Báo cáo đánh giá",
-        url: "/evaluation-report",
-        icon: Star,
-        description: "Tổng hợp đánh giá theo tháng",
-        adminOnly: false,
-        color: "text-purple-600",
-        requirePermission: { resource: 'evaluation' as keyof UserPermissions }
-      },
-      {
-        title: "Analytics Dashboard",
-        url: "/analytics",
-        icon: BarChart3,
-        description: "Phân tích hiệu quả tuyển dụng",
-        adminOnly: false,
-        color: "text-blue-600",
-        requirePermission: { resource: 'analytics' as keyof UserPermissions }
-      },
-      {
-        title: "Routing Templates",
-        url: "/routing-templates",
-        icon: Settings,
-        description: "Quản lý routing templates",
-        adminOnly: false,
-        color: "text-indigo-600",
-        requirePermission: { resource: 'routing_templates' as keyof UserPermissions }
-      },
-      {
-        title: "Quản lý Lịch",
-        url: "/calendar",
-        icon: Calendar,
-        description: "Lịch phỏng vấn, cuộc họp",
-        adminOnly: false,
-        color: "text-teal-600",
-        requirePermission: { resource: 'calendar' as keyof UserPermissions }
-      },
-      {
-        title: "Phỏng vấn của tôi",
-        url: "/my-interviews",
-        icon: UserCog,
-        description: "Đánh giá buổi phỏng vấn",
-        adminOnly: false,
-        color: "text-amber-600"
+  // Load menu configuration from database
+  useEffect(() => {
+    const loadMenu = async () => {
+      if (!profile?.id) {
+        setIsLoadingMenu(false);
+        return;
       }
-    ]
-  },
-  {
-    group: "Voting",
-    collapsible: true,
-    defaultCollapsed: false,
-    items: [
-      {
-        title: "Dashboard",
-        url: "/voting",
-        icon: Vote,
-        description: "Bảng điều khiển voting",
-        adminOnly: false,
-        color: "text-pink-600",
-        customCheck: (can: any) => can.check('vote_show.dashboard.view')
-      },
-      {
-        title: "Kết quả",
-        url: "/voting/results",
-        icon: Award,
-        description: "Xem kết quả bình chọn",
-        adminOnly: false,
-        color: "text-yellow-600",
-        customCheck: (can: any) => can.check('vote_show.results.view')
-      },
-      {
-        title: "Quản lý hệ thống",
-        url: "/voting/admin",
-        icon: Settings,
-        description: "Cấu hình và quản lý (với tabs)",
-        adminOnly: false,
-        color: "text-indigo-600",
-        customCheck: (can: any) => can.check('vote_show.admin.view')
-      },
-      {
-        title: "Thống kê",
-        url: "/voting/analytics",
-        icon: BarChart3,
-        description: "Phân tích dữ liệu",
-        adminOnly: false,
-        color: "text-cyan-600",
-        customCheck: (can: any) => can.check('vote_show.analytics.view')
+
+      try {
+        const { data, error } = await supabase.rpc('get_user_sidebar_menu', {
+          p_user_id: profile.id
+        });
+
+        if (error) {
+          console.error('Error loading menu:', error);
+          toast({
+            title: "Lỗi tải menu",
+            description: "Không thể tải menu từ database",
+            variant: "destructive",
+          });
+          setIsLoadingMenu(false);
+          return;
+        }
+
+        if (data && data.groups) {
+          // Transform database menu to MenuGroup[] format
+          const transformedMenu: MenuGroup[] = data.groups.map((group: any) => ({
+            group: group.group,
+            collapsible: group.collapsible ?? true,
+            defaultCollapsed: group.defaultCollapsed ?? false,
+            items: group.items.map((item: any) => ({
+              title: item.title,
+              url: item.url,
+              icon: getIconComponent(item.icon || 'Settings'),
+              description: item.description || '',
+              adminOnly: item.adminOnly ?? false,
+              color: getColorForGroup(group.group)
+            }))
+          }));
+
+          setMenuConfig(transformedMenu);
+        }
+
+        setIsLoadingMenu(false);
+      } catch (err) {
+        console.error('Error loading menu:', err);
+        setIsLoadingMenu(false);
       }
-    ]
-  },
-  {
-    group: "Tài sản",
-    collapsible: true,
-    defaultCollapsed: false,  // Important group - open by default
-    items: [
-      {
-        title: "Tài sản & Thiết bị",
-        url: "/assets",
-        icon: Package,
-        description: "Quản lý thiết bị, bảo hành",
-        adminOnly: false,
-        color: "text-orange-600",
-        requirePermission: { resource: 'assets' as keyof UserPermissions }
-      },
-      {
-        title: "Hạ tầng Mạng",
-        url: "/network",
-        icon: Wifi,
-        description: "Quản lý mạng, WiFi, ISP",
-        adminOnly: false,
-        color: "text-cyan-600",
-        requirePermission: { resource: 'network' as keyof UserPermissions }
-      },
-      {
-        title: "Tài nguyên Người dùng",
-        url: "/user-resources",
-        icon: UserCog,
-        description: "Cấp phát email, tài khoản",
-        adminOnly: false,
-        color: "text-purple-600",
-        requirePermission: { resource: 'user_resources' as keyof UserPermissions }
-      },
-      {
-        title: "Hợp đồng & Dịch vụ",
-        url: "/contracts",
-        icon: ScrollText,
-        description: "Quản lý hợp đồng, dịch vụ",
-        adminOnly: false,
-        color: "text-blue-600",
-        requirePermission: { resource: 'contracts' as keyof UserPermissions }
-      }
-    ]
-  },
-  {
-    group: "Tài liệu",
-    collapsible: true,
-    defaultCollapsed: true,
-    items: [
-      {
-        title: "Wiki",
-        url: "/wiki",
-        icon: BookOpen,
-        description: "Tài liệu nội bộ công ty",
-        adminOnly: false,
-        color: "text-indigo-600",
-        customCheck: () => wikiPermissions.permissions?.canAccessWiki || false
-      }
-    ]
-  },
-  {
-    group: "Quản trị",
-    collapsible: true,
-    defaultCollapsed: true,  // Admin features - collapsed by default
-    items: [
-      {
-        title: "Cấu hình hệ thống",
-        url: "/system-admin",
-        icon: Settings,
-        description: "Email, AI, Database",
-        adminOnly: true,
-        color: "text-blue-600"
-      },
-      {
-        title: "Người dùng",
-        url: "/users",
-        icon: UserSearch,
-        description: "Quản lý tài khoản",
-        adminOnly: true,
-        color: "text-green-600"
-      },
-      {
-        title: "Ma trận Phân quyền",
-        url: "/permission-matrix",
-        icon: Shield,
-        description: "Xem ma trận phân quyền toàn hệ thống",
-        adminOnly: true,
-        color: "text-indigo-600"
-      },
-      {
-        title: "Nhân viên",
-        url: "/employees",
-        icon: Users,
-        description: "Quản lý & Import nhân viên",
-        adminOnly: true,
-        color: "text-emerald-600"
-      },
-      {
-        title: "Danh mục",
-        url: "/master-data-management",
-        icon: Database,
-        description: "Quản lý danh mục & email",
-        adminOnly: false,
-        color: "text-slate-600",
-        requirePermission: { resource: 'master_data' as keyof UserPermissions }
-      },
-      {
-        title: "Quản lý Wiki",
-        url: "/wiki/admin",
-        icon: BookOpen,
-        description: "Quản lý tài liệu Wiki",
-        adminOnly: true,
-        color: "text-purple-600",
-        customCheck: () => wikiPermissions.permissions?.canAccessAdmin || false
-      }
-    ]
-  }
-], [wikiPermissions.permissions?.canAccessWiki, wikiPermissions.permissions?.canAccessAdmin]);
+    };
+
+    loadMenu();
+  }, [profile?.id, toast]);
 
   // Collapsed state for groups and subgroups
   const [collapsedState, setCollapsedState] = useState<Record<string, boolean>>(() => {
@@ -324,22 +163,27 @@ export function OperaStyleSidebar({
         return {};
       }
     }
-
-    // Initialize from menuConfig defaults
-    const initialState: Record<string, boolean> = {};
-    menuConfig.forEach(group => {
-      if (group.collapsible) {
-        initialState[group.group] = group.defaultCollapsed ?? false;
-      }
-      group.items.forEach((item) => {
-        if ('subgroup' in item && item.collapsible) {
-          const key = `${group.group}::${item.subgroup}`;
-          initialState[key] = item.defaultCollapsed ?? false;
-        }
-      });
-    });
-    return initialState;
+    return {};
   });
+
+  // Initialize collapsed state from menuConfig after it's loaded
+  useEffect(() => {
+    if (menuConfig.length > 0 && Object.keys(collapsedState).length === 0) {
+      const initialState: Record<string, boolean> = {};
+      menuConfig.forEach(group => {
+        if (group.collapsible) {
+          initialState[group.group] = group.defaultCollapsed ?? false;
+        }
+        group.items.forEach((item) => {
+          if ('subgroup' in item && item.collapsible) {
+            const key = `${group.group}::${item.subgroup}`;
+            initialState[key] = item.defaultCollapsed ?? false;
+          }
+        });
+      });
+      setCollapsedState(initialState);
+    }
+  }, [menuConfig]);
 
   // Save to localStorage whenever collapsed state changes
   useEffect(() => {
@@ -610,6 +454,12 @@ export function OperaStyleSidebar({
 
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto py-2 min-h-0">
+          {isLoadingMenu ? (
+            <div className="flex items-center justify-center h-32">
+              <div className="animate-pulse text-gray-500 text-sm">Đang tải menu...</div>
+            </div>
+          ) : (
+            <>
           {menuConfig.map((group, groupIndex) => {
             const visibleItems = getVisibleGroupItems(group.items);
 
@@ -666,6 +516,8 @@ export function OperaStyleSidebar({
               </div>
             );
           })}
+            </>
+          )}
         </div>
 
         {/* User section */}
