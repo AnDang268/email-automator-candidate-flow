@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -48,6 +49,14 @@ export function EmployeeManagement() {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [departments, setDepartments] = useState<any[]>([]);
   const [positions, setPositions] = useState<PositionOption[]>([]);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(20);
+
+  // Bulk selection state
+  const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(new Set());
+
   const { toast } = useToast();
 
   const employeeImportService = new EmployeeImportService();
@@ -153,6 +162,69 @@ export function EmployeeManagement() {
     }
 
     setFilteredEmployees(filtered);
+    // Reset to page 1 when filter changes
+    setCurrentPage(1);
+  };
+
+  // Pagination helper
+  const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
+    const startIndex = (page - 1) * perPage;
+    const endIndex = startIndex + perPage;
+    const paginatedItems = data.slice(startIndex, endIndex);
+    const totalPages = Math.ceil(data.length / perPage);
+
+    return {
+      items: paginatedItems,
+      currentPage: page,
+      totalPages,
+      totalItems: data.length,
+      hasNext: page < totalPages,
+      hasPrev: page > 1
+    };
+  };
+
+  const paginatedEmployees = paginateData(filteredEmployees, currentPage);
+
+  // Bulk delete handler
+  const handleBulkDelete = async () => {
+    if (selectedEmployees.size === 0) {
+      toast({
+        title: 'Lỗi',
+        description: 'Vui lòng chọn ít nhất một nhân viên',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Bạn có chắc muốn xóa ${selectedEmployees.size} nhân viên đã chọn?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const { error } = await supabase
+        .from('employees')
+        .delete()
+        .in('id', Array.from(selectedEmployees));
+
+      if (error) throw error;
+
+      toast({
+        title: 'Thành công',
+        description: `Đã xóa ${selectedEmployees.size} nhân viên`,
+      });
+
+      setSelectedEmployees(new Set());
+      loadEmployees();
+    } catch (error) {
+      console.error('Error bulk deleting employees:', error);
+      toast({
+        title: 'Lỗi',
+        description: 'Không thể xóa nhân viên',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleSave = async () => {
@@ -385,10 +457,58 @@ export function EmployeeManagement() {
           {loading ? (
             <div className="text-center py-8">Đang tải...</div>
           ) : (
+            <>
+            {/* Bulk Actions Toolbar */}
+            {selectedEmployees.size > 0 && (
+              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
+                <span className="text-sm font-medium">
+                  Đã chọn {selectedEmployees.size} / {paginatedEmployees.totalItems} nhân viên
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedEmployees(new Set())}
+                  >
+                    Bỏ chọn
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleBulkDelete}
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Xóa {selectedEmployees.size}
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div className="border rounded-lg">
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-12">
+                      <Checkbox
+                        checked={
+                          paginatedEmployees.items.length > 0 &&
+                          paginatedEmployees.items.every(emp => selectedEmployees.has(emp.id))
+                        }
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            const allIds = new Set([
+                              ...Array.from(selectedEmployees),
+                              ...paginatedEmployees.items.map(emp => emp.id)
+                            ]);
+                            setSelectedEmployees(allIds);
+                          } else {
+                            const newSet = new Set(selectedEmployees);
+                            paginatedEmployees.items.forEach(emp => newSet.delete(emp.id));
+                            setSelectedEmployees(newSet);
+                          }
+                        }}
+                      />
+                    </TableHead>
                     <TableHead>Mã NV</TableHead>
                     <TableHead>Họ tên</TableHead>
                     <TableHead>Email</TableHead>
@@ -401,15 +521,29 @@ export function EmployeeManagement() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredEmployees.length === 0 ? (
+                  {paginatedEmployees.items.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={9} className="text-center text-muted-foreground">
+                      <TableCell colSpan={10} className="text-center text-muted-foreground">
                         Không có nhân viên nào
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredEmployees.map((employee) => (
+                    paginatedEmployees.items.map((employee) => (
                       <TableRow key={employee.id}>
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedEmployees.has(employee.id)}
+                            onCheckedChange={(checked) => {
+                              const newSet = new Set(selectedEmployees);
+                              if (checked) {
+                                newSet.add(employee.id);
+                              } else {
+                                newSet.delete(employee.id);
+                              }
+                              setSelectedEmployees(newSet);
+                            }}
+                          />
+                        </TableCell>
                         <TableCell className="font-mono">{employee.employee_code || '-'}</TableCell>
                         <TableCell className="font-medium">{employee.full_name || '-'}</TableCell>
                         <TableCell>{employee.email || '-'}</TableCell>
@@ -454,11 +588,40 @@ export function EmployeeManagement() {
                 </TableBody>
               </Table>
             </div>
-          )}
 
-          <div className="text-sm text-muted-foreground">
-            Hiển thị {filteredEmployees.length} / {employees.length} nhân viên
-          </div>
+            {/* Pagination Controls */}
+            {paginatedEmployees.totalPages > 1 && (
+              <div className="mt-4 flex items-center justify-between">
+                <div className="text-sm text-muted-foreground">
+                  Trang {paginatedEmployees.currentPage} / {paginatedEmployees.totalPages}
+                  {' '}(Hiển thị {paginatedEmployees.items.length} / {paginatedEmployees.totalItems} nhân viên)
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={!paginatedEmployees.hasPrev}
+                  >
+                    Trước
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(p => Math.min(p + 1, paginatedEmployees.totalPages))}
+                    disabled={!paginatedEmployees.hasNext}
+                  >
+                    Tiếp
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4 text-sm text-muted-foreground">
+              Tổng số: {paginatedEmployees.totalItems} nhân viên
+            </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
