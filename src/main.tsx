@@ -2,6 +2,10 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 
+// Polyfill Buffer for browser environment (required by pdf-parse and other Node.js libraries)
+import { Buffer } from 'buffer';
+window.Buffer = Buffer;
+
 // Enhanced error handling to suppress Chrome extension and runtime errors
 if (typeof window !== 'undefined') {
   // Handle unhandled promise rejections
