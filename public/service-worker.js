@@ -1,7 +1,7 @@
 // Service Worker for Web Push Notifications
 // Handles background push notifications for Wiki updates
 
-const CACHE_NAME = 'wiki-notifications-v1';
+const CACHE_NAME = 'wiki-notifications-v3';
 const urlsToCache = [
   '/',
   '/wiki',
@@ -23,7 +23,7 @@ self.addEventListener('install', (event) => {
 
 // Activate Service Worker
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating service worker...');
+  console.log('[SW] Activating service worker v3 - clearing ALL old caches...');
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
@@ -34,9 +34,11 @@ self.addEventListener('activate', (event) => {
           }
         })
       );
+    }).then(() => {
+      console.log('[SW] All old caches cleared, claiming clients...');
+      return self.clients.claim();
     })
   );
-  return self.clients.claim();
 });
 
 // Handle Push Notifications
@@ -149,14 +151,23 @@ self.addEventListener('notificationclick', (event) => {
 
 // Fetch event - serve from cache if offline
 self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  // Skip caching for JavaScript files to avoid serving stale code
+  if (url.pathname.endsWith('.js') || url.pathname.includes('/assets/')) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request)
+    caches.match(request)
       .then((response) => {
         // Cache hit - return response
         if (response) {
           return response;
         }
-        return fetch(event.request);
+        return fetch(request);
       })
   );
 });

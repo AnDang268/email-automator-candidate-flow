@@ -132,6 +132,8 @@ export const usePermissions = () => {
   const [role, setRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Track if permissions are custom (from DB) or default (fallback)
+  const [isUsingCustomPermissions, setIsUsingCustomPermissions] = useState(false);
 
   // Create default permissions based on role
   const createDefaultPermissions = useCallback((roleCode: string | undefined): UserPermissions => {
@@ -448,6 +450,11 @@ export const usePermissions = () => {
       console.log("✅ Final merged permissions:", mergedPermissions);
       setPermissions(mergedPermissions as UserPermissions);
 
+      // Mark as custom permissions if RPC returned actual data
+      // This allows super_admin bypass to be disabled when admin customizes permissions
+      setIsUsingCustomPermissions(true);
+      console.log("📝 Using CUSTOM permissions from database");
+
     } catch (error) {
       console.error("❌ Error in fetchUserPermissions:", error);
       setError("Không thể tải quyền từ database. Vui lòng kiểm tra RPC function.");
@@ -456,6 +463,10 @@ export const usePermissions = () => {
       console.warn("⚠️ Using default permissions due to error");
       const fallbackPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
       setPermissions(fallbackPermissions);
+
+      // Mark as NOT custom (using defaults)
+      setIsUsingCustomPermissions(false);
+      console.log("📝 Using DEFAULT permissions (fallback)");
     } finally {
       setLoading(false);
     }
@@ -472,69 +483,76 @@ export const usePermissions = () => {
   // Helper functions for common permission checks - MEMOIZED to prevent infinite re-renders
   const can = useMemo(
     () => {
-      // ⭐ SUPER ADMIN BYPASS: Full access to ALL features
+      /**
+       * ⭐ SMART SUPER ADMIN BYPASS
+       * - If using DEFAULT permissions => Full bypass (backward compatible)
+       * - If using CUSTOM permissions from DB => Respect admin's custom settings
+       *
+       * This allows admins to customize super_admin permissions via UI if needed
+       */
       const isSuperAdmin = profile?.role_code === 'super_admin';
+      const shouldBypassPermissions = isSuperAdmin && !isUsingCustomPermissions;
 
       return {
       // Candidates
-      viewCandidates: () => isSuperAdmin || permissions?.candidates?.view || false,
-      addCandidate: () => isSuperAdmin || permissions?.candidates?.add || false,
-      editCandidate: () => isSuperAdmin || permissions?.candidates?.edit || false,
-      deleteCandidate: () => isSuperAdmin || permissions?.candidates?.delete || false,
-      exportCandidates: () => isSuperAdmin || permissions?.candidates?.export || false,
-      importCandidates: () => isSuperAdmin || permissions?.candidates?.import || false,
+      viewCandidates: () => shouldBypassPermissions || permissions?.candidates?.view || false,
+      addCandidate: () => shouldBypassPermissions || permissions?.candidates?.add || false,
+      editCandidate: () => shouldBypassPermissions || permissions?.candidates?.edit || false,
+      deleteCandidate: () => shouldBypassPermissions || permissions?.candidates?.delete || false,
+      exportCandidates: () => shouldBypassPermissions || permissions?.candidates?.export || false,
+      importCandidates: () => shouldBypassPermissions || permissions?.candidates?.import || false,
 
       // Candidates - Scheduled Emails (nested)
-      viewScheduledEmails: () => isSuperAdmin || permissions?.candidates?.scheduled_emails?.view || false,
-      addScheduledEmail: () => isSuperAdmin || permissions?.candidates?.scheduled_emails?.add || false,
-      editScheduledEmail: () => isSuperAdmin || permissions?.candidates?.scheduled_emails?.edit || false,
-      deleteScheduledEmail: () => isSuperAdmin || permissions?.candidates?.scheduled_emails?.delete || false,
+      viewScheduledEmails: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.view || false,
+      addScheduledEmail: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.add || false,
+      editScheduledEmail: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.edit || false,
+      deleteScheduledEmail: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.delete || false,
 
       // Applications
-      viewApplications: () => isSuperAdmin || permissions?.applications?.view || false,
-      addApplication: () => isSuperAdmin || permissions?.applications?.add || false,
-      editApplication: () => isSuperAdmin || permissions?.applications?.edit || false,
-      deleteApplication: () => isSuperAdmin || permissions?.applications?.delete || false,
-      changeStatus: () => isSuperAdmin || permissions?.applications?.status_change || false,
+      viewApplications: () => shouldBypassPermissions || permissions?.applications?.view || false,
+      addApplication: () => shouldBypassPermissions || permissions?.applications?.add || false,
+      editApplication: () => shouldBypassPermissions || permissions?.applications?.edit || false,
+      deleteApplication: () => shouldBypassPermissions || permissions?.applications?.delete || false,
+      changeStatus: () => shouldBypassPermissions || permissions?.applications?.status_change || false,
 
       // Users
-      viewUsers: () => isSuperAdmin || permissions?.users?.view || false,
-      addUser: () => isSuperAdmin || permissions?.users?.add || false,
-      editUser: () => isSuperAdmin || permissions?.users?.edit || false,
-      deleteUser: () => isSuperAdmin || permissions?.users?.delete || false,
-      changeRole: () => isSuperAdmin || permissions?.users?.role_change || false,
+      viewUsers: () => shouldBypassPermissions || permissions?.users?.view || false,
+      addUser: () => shouldBypassPermissions || permissions?.users?.add || false,
+      editUser: () => shouldBypassPermissions || permissions?.users?.edit || false,
+      deleteUser: () => shouldBypassPermissions || permissions?.users?.delete || false,
+      changeRole: () => shouldBypassPermissions || permissions?.users?.role_change || false,
 
       // Employees
-      viewEmployees: () => isSuperAdmin || permissions?.employees?.view || false,
-      addEmployee: () => isSuperAdmin || permissions?.employees?.add || false,
-      editEmployee: () => isSuperAdmin || permissions?.employees?.edit || false,
-      deleteEmployee: () => isSuperAdmin || permissions?.employees?.delete || false,
-      exportEmployees: () => isSuperAdmin || permissions?.employees?.export || false,
-      importEmployees: () => isSuperAdmin || permissions?.employees?.import || false,
+      viewEmployees: () => shouldBypassPermissions || permissions?.employees?.view || false,
+      addEmployee: () => shouldBypassPermissions || permissions?.employees?.add || false,
+      editEmployee: () => shouldBypassPermissions || permissions?.employees?.edit || false,
+      deleteEmployee: () => shouldBypassPermissions || permissions?.employees?.delete || false,
+      exportEmployees: () => shouldBypassPermissions || permissions?.employees?.export || false,
+      importEmployees: () => shouldBypassPermissions || permissions?.employees?.import || false,
 
       // Email Templates
-      viewEmailTemplates: () => isSuperAdmin || permissions?.email_templates?.view || false,
-      addEmailTemplate: () => isSuperAdmin || permissions?.email_templates?.add || false,
-      editEmailTemplate: () => isSuperAdmin || permissions?.email_templates?.edit || false,
-      deleteEmailTemplate: () => isSuperAdmin || permissions?.email_templates?.delete || false,
+      viewEmailTemplates: () => shouldBypassPermissions || permissions?.email_templates?.view || false,
+      addEmailTemplate: () => shouldBypassPermissions || permissions?.email_templates?.add || false,
+      editEmailTemplate: () => shouldBypassPermissions || permissions?.email_templates?.edit || false,
+      deleteEmailTemplate: () => shouldBypassPermissions || permissions?.email_templates?.delete || false,
 
       // Email Logs
-      viewEmailLogs: () => isSuperAdmin || permissions?.email_logs?.view || false,
+      viewEmailLogs: () => shouldBypassPermissions || permissions?.email_logs?.view || false,
 
       // Reports
-      viewReports: () => isSuperAdmin || permissions?.reports?.view || false,
-      exportReports: () => isSuperAdmin || permissions?.reports?.export || false,
+      viewReports: () => shouldBypassPermissions || permissions?.reports?.view || false,
+      exportReports: () => shouldBypassPermissions || permissions?.reports?.export || false,
 
       // Talent Pool
-      viewTalentPool: () => isSuperAdmin || permissions?.talent_pool?.view || false,
-      addToTalentPool: () => isSuperAdmin || permissions?.talent_pool?.add || false,
-      editTalentPool: () => isSuperAdmin || permissions?.talent_pool?.edit || false,
-      deleteFromTalentPool: () => isSuperAdmin || permissions?.talent_pool?.delete || false,
+      viewTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.view || false,
+      addToTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.add || false,
+      editTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.edit || false,
+      deleteFromTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.delete || false,
 
       // System
-      systemBackup: () => isSuperAdmin || permissions?.system?.backup || false,
-      systemSettings: () => isSuperAdmin || permissions?.system?.settings || false,
-      viewWorkflow: () => isSuperAdmin || permissions?.system?.view || false,
+      systemBackup: () => shouldBypassPermissions || permissions?.system?.backup || false,
+      systemSettings: () => shouldBypassPermissions || permissions?.system?.settings || false,
+      viewWorkflow: () => shouldBypassPermissions || permissions?.system?.view || false,
 
       // Special checks
       editAcceptedApplication: () => {
@@ -657,63 +675,63 @@ export const usePermissions = () => {
       },
 
       // Email Automation - Scheduled
-      viewEmailAutomation: () => isSuperAdmin || permissions?.email_automation?.scheduled?.view || false,
-      addEmailAutomation: () => isSuperAdmin || permissions?.email_automation?.scheduled?.add || false,
-      editEmailAutomation: () => isSuperAdmin || permissions?.email_automation?.scheduled?.edit || false,
-      deleteEmailAutomation: () => isSuperAdmin || permissions?.email_automation?.scheduled?.delete || false,
+      viewEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.view || false,
+      addEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.add || false,
+      editEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.edit || false,
+      deleteEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.delete || false,
 
       // Email Automation - Worker Settings
-      viewEmailAutomationWorker: () => isSuperAdmin || permissions?.email_automation?.worker?.view || false,
-      editEmailAutomationWorker: () => isSuperAdmin || permissions?.email_automation?.worker?.edit || false,
+      viewEmailAutomationWorker: () => shouldBypassPermissions || permissions?.email_automation?.worker?.view || false,
+      editEmailAutomationWorker: () => shouldBypassPermissions || permissions?.email_automation?.worker?.edit || false,
 
       // Assets
-      viewAssets: () => isSuperAdmin || permissions?.assets?.view || false,
-      addAsset: () => isSuperAdmin || permissions?.assets?.add || false,
-      editAsset: () => isSuperAdmin || permissions?.assets?.edit || false,
-      deleteAsset: () => isSuperAdmin || permissions?.assets?.delete || false,
-      exportAssets: () => isSuperAdmin || permissions?.assets?.export || false,
+      viewAssets: () => shouldBypassPermissions || permissions?.assets?.view || false,
+      addAsset: () => shouldBypassPermissions || permissions?.assets?.add || false,
+      editAsset: () => shouldBypassPermissions || permissions?.assets?.edit || false,
+      deleteAsset: () => shouldBypassPermissions || permissions?.assets?.delete || false,
+      exportAssets: () => shouldBypassPermissions || permissions?.assets?.export || false,
 
       // Contracts
-      viewContracts: () => isSuperAdmin || permissions?.contracts?.view || false,
-      addContract: () => isSuperAdmin || permissions?.contracts?.add || false,
-      editContract: () => isSuperAdmin || permissions?.contracts?.edit || false,
-      deleteContract: () => isSuperAdmin || permissions?.contracts?.delete || false,
-      exportContracts: () => isSuperAdmin || permissions?.contracts?.export || false,
+      viewContracts: () => shouldBypassPermissions || permissions?.contracts?.view || false,
+      addContract: () => shouldBypassPermissions || permissions?.contracts?.add || false,
+      editContract: () => shouldBypassPermissions || permissions?.contracts?.edit || false,
+      deleteContract: () => shouldBypassPermissions || permissions?.contracts?.delete || false,
+      exportContracts: () => shouldBypassPermissions || permissions?.contracts?.export || false,
 
       // Network
-      viewNetwork: () => isSuperAdmin || permissions?.network?.view || false,
-      addNetwork: () => isSuperAdmin || permissions?.network?.add || false,
-      editNetwork: () => isSuperAdmin || permissions?.network?.edit || false,
-      deleteNetwork: () => isSuperAdmin || permissions?.network?.delete || false,
+      viewNetwork: () => shouldBypassPermissions || permissions?.network?.view || false,
+      addNetwork: () => shouldBypassPermissions || permissions?.network?.add || false,
+      editNetwork: () => shouldBypassPermissions || permissions?.network?.edit || false,
+      deleteNetwork: () => shouldBypassPermissions || permissions?.network?.delete || false,
 
       // User Resources
-      viewUserResources: () => isSuperAdmin || permissions?.user_resources?.view || false,
-      addUserResource: () => isSuperAdmin || permissions?.user_resources?.add || false,
-      editUserResource: () => isSuperAdmin || permissions?.user_resources?.edit || false,
-      deleteUserResource: () => isSuperAdmin || permissions?.user_resources?.delete || false,
+      viewUserResources: () => shouldBypassPermissions || permissions?.user_resources?.view || false,
+      addUserResource: () => shouldBypassPermissions || permissions?.user_resources?.add || false,
+      editUserResource: () => shouldBypassPermissions || permissions?.user_resources?.edit || false,
+      deleteUserResource: () => shouldBypassPermissions || permissions?.user_resources?.delete || false,
 
       // Analytics
-      viewAnalytics: () => isSuperAdmin || permissions?.analytics?.view || false,
-      exportAnalytics: () => isSuperAdmin || permissions?.analytics?.export || false,
+      viewAnalytics: () => shouldBypassPermissions || permissions?.analytics?.view || false,
+      exportAnalytics: () => shouldBypassPermissions || permissions?.analytics?.export || false,
 
       // Evaluation
-      viewEvaluation: () => isSuperAdmin || permissions?.evaluation?.view || false,
-      addEvaluation: () => isSuperAdmin || permissions?.evaluation?.add || false,
-      editEvaluation: () => isSuperAdmin || permissions?.evaluation?.edit || false,
-      deleteEvaluation: () => isSuperAdmin || permissions?.evaluation?.delete || false,
-      exportEvaluation: () => isSuperAdmin || permissions?.evaluation?.export || false,
+      viewEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.view || false,
+      addEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.add || false,
+      editEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.edit || false,
+      deleteEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.delete || false,
+      exportEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.export || false,
 
       // Calendar
-      viewCalendar: () => isSuperAdmin || permissions?.calendar?.view || false,
-      addCalendarEvent: () => isSuperAdmin || permissions?.calendar?.add || false,
-      editCalendarEvent: () => isSuperAdmin || permissions?.calendar?.edit || false,
-      deleteCalendarEvent: () => isSuperAdmin || permissions?.calendar?.delete || false,
+      viewCalendar: () => shouldBypassPermissions || permissions?.calendar?.view || false,
+      addCalendarEvent: () => shouldBypassPermissions || permissions?.calendar?.add || false,
+      editCalendarEvent: () => shouldBypassPermissions || permissions?.calendar?.edit || false,
+      deleteCalendarEvent: () => shouldBypassPermissions || permissions?.calendar?.delete || false,
 
       // Routing Templates
-      viewRoutingTemplates: () => isSuperAdmin || permissions?.routing_templates?.view || false,
-      addRoutingTemplate: () => isSuperAdmin || permissions?.routing_templates?.add || false,
-      editRoutingTemplate: () => isSuperAdmin || permissions?.routing_templates?.edit || false,
-      deleteRoutingTemplate: () => isSuperAdmin || permissions?.routing_templates?.delete || false,
+      viewRoutingTemplates: () => shouldBypassPermissions || permissions?.routing_templates?.view || false,
+      addRoutingTemplate: () => shouldBypassPermissions || permissions?.routing_templates?.add || false,
+      editRoutingTemplate: () => shouldBypassPermissions || permissions?.routing_templates?.edit || false,
+      deleteRoutingTemplate: () => shouldBypassPermissions || permissions?.routing_templates?.delete || false,
 
       // Access checks for new screens
       canAccessEmailAutomation: () => can.viewEmailAutomation(),
@@ -727,22 +745,22 @@ export const usePermissions = () => {
       canAccessRoutingTemplates: () => can.viewRoutingTemplates(),
 
       // Master Data
-      viewMasterData: () => isSuperAdmin || permissions?.master_data?.view || false,
-      addMasterData: () => isSuperAdmin || permissions?.master_data?.add || false,
-      editMasterData: () => isSuperAdmin || permissions?.master_data?.edit || false,
-      deleteMasterData: () => isSuperAdmin || permissions?.master_data?.delete || false,
+      viewMasterData: () => shouldBypassPermissions || permissions?.master_data?.view || false,
+      addMasterData: () => shouldBypassPermissions || permissions?.master_data?.add || false,
+      editMasterData: () => shouldBypassPermissions || permissions?.master_data?.edit || false,
+      deleteMasterData: () => shouldBypassPermissions || permissions?.master_data?.delete || false,
 
       // Migrations
-      viewMigrations: () => isSuperAdmin || permissions?.migrations?.view || false,
-      runMigrations: () => isSuperAdmin || permissions?.migrations?.edit || false,
+      viewMigrations: () => shouldBypassPermissions || permissions?.migrations?.view || false,
+      runMigrations: () => shouldBypassPermissions || permissions?.migrations?.edit || false,
 
       // System Debug
-      viewSystemDebug: () => isSuperAdmin || permissions?.system_debug?.view || false,
+      viewSystemDebug: () => shouldBypassPermissions || permissions?.system_debug?.view || false,
 
       // Wiki permissions
-      viewWiki: () => isSuperAdmin || permissions?.wiki?.view || permissions?.company_wiki?.view || true,  // Public access by default
-      canAccessWiki: () => isSuperAdmin || permissions?.wiki?.view || permissions?.company_wiki?.view || true,
-      canAccessWikiAdmin: () => isSuperAdmin || permissions?.wiki?.edit || permissions?.company_wiki?.edit || false,
+      viewWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,  // Public access by default
+      canAccessWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,
+      canAccessWikiAdmin: () => shouldBypassPermissions || permissions?.wiki?.edit || permissions?.company_wiki?.edit || false,
 
       // Additional access checks
       canAccessMasterData: () => can.viewMasterData(),
@@ -750,7 +768,7 @@ export const usePermissions = () => {
       canAccessSystemDebug: () => can.viewSystemDebug(),
     };
     },
-    [permissions, profile],
+    [permissions, profile, isUsingCustomPermissions],
   );
 
   return {
