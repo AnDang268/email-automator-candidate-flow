@@ -70,10 +70,17 @@ export function EmployeeManagement() {
         .eq('is_active', true)
         .order('name');
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error loading departments:', error);
+        // Fallback to default departments if table doesn't exist or has no data
+        setDepartments([]);
+        return;
+      }
+
       setDepartments(data || []);
     } catch (error) {
       console.error('Error loading departments:', error);
+      setDepartments([]);
     }
   };
 
@@ -82,9 +89,12 @@ export function EmployeeManagement() {
       const result = await positionsService.getActivePositions();
       if (result.success && result.data) {
         setPositions(result.data);
+      } else {
+        setPositions([]);
       }
     } catch (error) {
       console.error('Error loading positions:', error);
+      setPositions([]);
     }
   };
 
