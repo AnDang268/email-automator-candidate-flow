@@ -581,6 +581,120 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
+  // Sync interviewers from employees data
+  const handleInterviewerBulkSync = async (ids: (string | number)[]) => {
+    console.log(`🔄 Starting bulk sync for ${ids.length} interviewer(s):`, ids);
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+      let notFoundCount = 0;
+
+      for (const id of ids) {
+        try {
+          // Get current interviewer info
+          const { data: interviewer, error: fetchError } = await supabase
+            .from('company_contacts')
+            .select('*')
+            .eq('id', id)
+            .single();
+
+          if (fetchError || !interviewer) {
+            console.error(`❌ Error fetching interviewer ${id}:`, fetchError);
+            errorCount++;
+            continue;
+          }
+
+          // Try to find matching employee by email or user_id
+          let employeeQuery = supabase.from('profiles').select('*');
+
+          if (interviewer.user_id) {
+            employeeQuery = employeeQuery.eq('user_id', interviewer.user_id);
+          } else if (interviewer.email) {
+            employeeQuery = employeeQuery.eq('email', interviewer.email);
+          } else {
+            console.warn(`⚠️ Interviewer ${id} has no email or user_id, skipping`);
+            notFoundCount++;
+            continue;
+          }
+
+          const { data: employee, error: empError } = await employeeQuery.maybeSingle();
+
+          if (empError) {
+            console.error(`❌ Error fetching employee for interviewer ${id}:`, empError);
+            errorCount++;
+            continue;
+          }
+
+          if (!employee) {
+            console.warn(`⚠️ No matching employee found for interviewer ${id}`);
+            notFoundCount++;
+            continue;
+          }
+
+          // Sync data from employee to interviewer
+          const updateData: any = {};
+
+          if (employee.full_name) updateData.name = employee.full_name;
+          if (employee.full_name) updateData.full_name = employee.full_name;
+          if (employee.email) updateData.email = employee.email;
+          if (employee.phone) updateData.phone = employee.phone;
+          if (employee.department_id) updateData.department_id = employee.department_id;
+          if (employee.user_id) updateData.user_id = employee.user_id;
+
+          const { error: updateError } = await supabase
+            .from('company_contacts')
+            .update(updateData)
+            .eq('id', id);
+
+          if (updateError) {
+            console.error(`❌ Error updating interviewer ${id}:`, updateError);
+            errorCount++;
+          } else {
+            console.log(`✅ Successfully synced interviewer ${id} from employee`);
+            successCount++;
+          }
+        } catch (itemError) {
+          console.error(`❌ Exception syncing interviewer ${id}:`, itemError);
+          errorCount++;
+        }
+      }
+
+      await fetchCompanyContacts();
+
+      // Show success/error feedback
+      if (successCount > 0) {
+        toast({
+          title: "Đồng bộ thành công",
+          description: `Đã đồng bộ ${successCount} người phỏng vấn từ dữ liệu nhân viên${notFoundCount > 0 ? `. ${notFoundCount} không tìm thấy nhân viên tương ứng` : ''}`,
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi",
+          description: `Lỗi khi đồng bộ ${errorCount} người phỏng vấn`,
+          variant: "destructive",
+        });
+      }
+      if (successCount === 0 && notFoundCount > 0) {
+        toast({
+          title: "Không tìm thấy",
+          description: `${notFoundCount} người phỏng vấn không có nhân viên tương ứng trong hệ thống`,
+          variant: "destructive",
+        });
+      }
+
+      console.log(`✅ Bulk interviewer sync completed: ${successCount} success, ${errorCount} errors, ${notFoundCount} not found`);
+    } catch (error) {
+      console.error(`❌ Bulk interviewer sync error:`, error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể đồng bộ người phỏng vấn: ${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
   // Bulk operations for Sources
   const handleSourceBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
     console.log(`🔄 Starting bulk ${enabled ? 'enable' : 'disable'} for ${ids.length} source(s):`, ids);
@@ -3278,6 +3392,7 @@ const ImprovedMasterDataManagement = () => {
 
                     {selectedInterviewers.size > 0 && (
                       <div className="flex items-center space-x-2">
+                        <Button onClick={async () => { await handleInterviewerBulkSync([...(selectedInterviewers || new Set())]); setSelectedInterviewers(new Set()); }} variant="default" size="sm"><RefreshCw className="h-4 w-4 mr-2"/>Đồng bộ từ NV ({selectedInterviewers.size})</Button>
                         <Button onClick={async () => { await handleInterviewerBulkEnable([...(selectedInterviewers || new Set())], true); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Bật {selectedInterviewers.size}</Button>
                         <Button onClick={async () => { await handleInterviewerBulkEnable([...(selectedInterviewers || new Set())], false); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Tắt {selectedInterviewers.size}</Button>
                         {can.deleteMasterData() && (
