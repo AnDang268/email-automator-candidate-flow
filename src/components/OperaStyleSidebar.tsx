@@ -242,43 +242,6 @@ export function OperaStyleSidebar({
     return currentPath === url;
   };
 
-  // Check if a single menu item is visible
-  const isMenuItemVisible = (item: MenuItem) => {
-    // Remove hardcoded super_admin bypass - trust the permission system
-    // The usePermissions hook already has smart bypass logic that respects customized permissions
-
-    if ('adminOnly' in item && item.adminOnly && !can.accessAdminFeatures()) return false;
-    if ('voteAdmin' in item && item.voteAdmin && !can.canManageVoteShow()) return false;
-    // Check resource-based permissions
-    if (item.requirePermission) {
-      const { resource, action = 'view' } = item.requirePermission;
-      const resourcePermissions = permissions?.[resource];
-      const hasPermission = resourcePermissions?.[action] || false;
-      if (!hasPermission) return false;
-    }
-    // Check custom permission check
-    if (item.customCheck && !item.customCheck(can, permissions)) return false;
-    return true;
-  };
-
-  // Check if a subgroup has any visible items
-  const hasVisibleSubgroupItems = (subgroup: MenuSubgroup) => {
-    return subgroup.items.some(item => isMenuItemVisible(item));
-  };
-
-  // Get visible items/subgroups in a group
-  const getVisibleGroupItems = (items: (MenuItem | MenuSubgroup)[]) => {
-    return items.filter((item) => {
-      if ('subgroup' in item) {
-        // It's a subgroup - check if it has any visible items
-        return hasVisibleSubgroupItems(item);
-      } else {
-        // It's a regular menu item
-        return isMenuItemVisible(item);
-      }
-    });
-  };
-
   // Render a single menu item
   const renderMenuItem = (item: MenuItem, itemIndex: number) => (
     <NavLink
@@ -330,9 +293,9 @@ export function OperaStyleSidebar({
   const renderSubgroup = (subgroup: MenuSubgroup, groupName: string, subgroupIndex: number) => {
     const subgroupKey = `${groupName}::${subgroup.subgroup}`;
     const isCollapsed = collapsedState[subgroupKey] ?? false;
-    const visibleItems = subgroup.items.filter(isMenuItemVisible);
+    // No filtering needed - RPC already filtered menu items based on permissions
 
-    if (visibleItems.length === 0) return null;
+    if (subgroup.items.length === 0) return null;
 
     return (
       <div key={subgroupIndex} className="mb-2">
@@ -357,7 +320,7 @@ export function OperaStyleSidebar({
             "space-y-1",
             subgroup.collapsible && (isExpanded || isMobileMenuOpen) ? "ml-4 mt-1" : ""
           )}>
-            {visibleItems.map((item, itemIndex) => renderMenuItem(item, itemIndex))}
+            {subgroup.items.map((item, itemIndex) => renderMenuItem(item, itemIndex))}
           </div>
         )}
       </div>
@@ -461,9 +424,8 @@ export function OperaStyleSidebar({
           ) : (
             <>
           {menuConfig.map((group, groupIndex) => {
-            const visibleItems = getVisibleGroupItems(group.items);
-
-            if (!visibleItems || visibleItems.length === 0) return null;
+            // No filtering needed - RPC already filtered menu items based on permissions
+            if (!group.items || group.items.length === 0) return null;
 
             const groupKey = group.group;
             const isGroupCollapsed = group.collapsible ? (collapsedState[groupKey] ?? false) : false;
@@ -502,7 +464,7 @@ export function OperaStyleSidebar({
                 {/* Group items */}
                 {!isGroupCollapsed && (
                   <div className="space-y-1 px-2">
-                    {visibleItems.map((item, itemIndex) => {
+                    {group.items.map((item, itemIndex) => {
                       if ('subgroup' in item) {
                         // Render subgroup
                         return renderSubgroup(item, group.group, itemIndex);

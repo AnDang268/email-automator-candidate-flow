@@ -399,19 +399,27 @@ BEGIN
                 -- Super admin sees everything
                 v_role_code = 'super_admin'
                 OR
-                -- User has view permission for this module
+                -- User has at least ONE permission in this module
                 EXISTS (
                     SELECT 1
                     FROM role_permissions rp
                     JOIN roles r ON r.id = rp.role_id
-                    JOIN profiles prof ON prof.role_code = r.code
                     JOIN permissions perm ON perm.id = rp.permission_id
-                    WHERE prof.id = v_user_id
+                    WHERE r.code = v_role_code
                     AND rp.granted = true
-                    AND (
-                        perm.code = p.code || '_view'  -- Module-level view permission
-                        OR perm.module = p.code  -- Any permission in this module
-                    )
+                    AND perm.is_active = true
+                    AND perm.module = p.code
+                )
+                OR
+                -- Check user-specific permissions (overrides)
+                EXISTS (
+                    SELECT 1
+                    FROM user_permissions up
+                    JOIN permissions perm ON perm.id = up.permission_id
+                    WHERE up.user_id = v_user_id
+                    AND up.granted = true
+                    AND perm.is_active = true
+                    AND perm.module = p.code
                 )
             )
             ORDER BY sort_order, p.code
