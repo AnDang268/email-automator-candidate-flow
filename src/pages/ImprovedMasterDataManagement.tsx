@@ -2554,7 +2554,7 @@ const ImprovedMasterDataManagement = () => {
                           onCheckedChange={(checked) => {
                             const allIds = paginatedGenderOptions.items.filter(g => g.id !== undefined).map(g => g.id as string | number);
                             if (checked) {
-                              setSelectedGenders(new Set([...Array.from(selectedGenders || new Set()), ...allIds]));
+                              setSelectedGenders(new Set([...(selectedGenders || new Set()), ...allIds]));
                             } else {
                               setSelectedGenders(prev => {
                                 const s = new Set(prev);
@@ -2601,7 +2601,7 @@ const ImprovedMasterDataManagement = () => {
                             onCheckedChange={(checked) => {
                               const allIds = paginatedGenderOptions.items.filter(g => g.id !== undefined).map(g => g.id as string | number);
                               if (checked) {
-                                setSelectedGenders(new Set([...Array.from(selectedGenders || new Set()), ...allIds]));
+                                setSelectedGenders(new Set([...(selectedGenders || new Set()), ...allIds]));
                               } else {
                                 setSelectedGenders(prev => {
                                   const s = new Set(prev);
@@ -2745,7 +2745,7 @@ const ImprovedMasterDataManagement = () => {
                               console.log('🔄 Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations || new Set()) });
                               if (checked) {
                                 // Add all selectable IDs from current page to selection
-                                setSelectedLocations(new Set([...Array.from(selectedLocations || new Set()), ...selectableIds]));
+                                setSelectedLocations(new Set([...(selectedLocations || new Set()), ...selectableIds]));
                               } else {
                                 // Remove all IDs from current page from selection
                                 setSelectedLocations(prev => {
@@ -2796,7 +2796,7 @@ const ImprovedMasterDataManagement = () => {
                                   console.log('🔄 Table Header Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations || new Set()) });
                                   if (checked) {
                                     // Add all selectable IDs from current page to selection
-                                    setSelectedLocations(new Set([...Array.from(selectedLocations || new Set()), ...selectableIds]));
+                                    setSelectedLocations(new Set([...(selectedLocations || new Set()), ...selectableIds]));
                                   } else {
                                     // Remove all IDs from current page from selection
                                     setSelectedLocations(prev => {
@@ -3112,7 +3112,7 @@ const ImprovedMasterDataManagement = () => {
                           checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
                           onCheckedChange={(checked) => { 
                             const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number); 
-                            if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments || new Set()), ...allIds])); 
+                            if (checked) setSelectedDepartments(new Set([...(selectedDepartments || new Set()), ...allIds])); 
                             else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                           }} 
                           aria-label="Chọn tất cả phòng ban" 
@@ -3142,7 +3142,7 @@ const ImprovedMasterDataManagement = () => {
                             checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
                             onCheckedChange={(checked) => { 
                               const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number); 
-                              if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments || new Set()), ...allIds])); 
+                              if (checked) setSelectedDepartments(new Set([...(selectedDepartments || new Set()), ...allIds])); 
                               else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                             }} 
                             aria-label="Chọn tất cả phòng ban" 
@@ -3267,7 +3267,7 @@ const ImprovedMasterDataManagement = () => {
                           checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
                           onCheckedChange={(checked) => { 
                             const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number); 
-                            if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers || new Set()), ...allIds])); 
+                            if (checked) setSelectedInterviewers(new Set([...(selectedInterviewers || new Set()), ...allIds])); 
                             else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                           }} 
                           aria-label="Chọn tất cả người phỏng vấn" 
@@ -3297,7 +3297,7 @@ const ImprovedMasterDataManagement = () => {
                             checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
                             onCheckedChange={(checked) => { 
                               const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number); 
-                              if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers || new Set()), ...allIds])); 
+                              if (checked) setSelectedInterviewers(new Set([...(selectedInterviewers || new Set()), ...allIds])); 
                               else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                             }} 
                             aria-label="Chọn tất cả người phỏng vấn" 
