@@ -2573,14 +2573,14 @@ const ImprovedMasterDataManagement = () => {
 
                     {selectedGenders.size > 0 && (
                       <div className="flex items-center space-x-2">
-                        <Button onClick={async () => { await handleGenderBulkEnable(Array.from(selectedGenders || new Set()), true); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
+                        <Button onClick={async () => { await handleGenderBulkEnable([...(selectedGenders || new Set())], true); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
                           Bật {selectedGenders.size}
                         </Button>
-                        <Button onClick={async () => { await handleGenderBulkEnable(Array.from(selectedGenders || new Set()), false); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
+                        <Button onClick={async () => { await handleGenderBulkEnable([...(selectedGenders || new Set())], false); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
                           Tắt {selectedGenders.size}
                         </Button>
                         {can.deleteMasterData() && (
-                          <Button onClick={async () => { await handleGenderBulkDelete(Array.from(selectedGenders || new Set())); setSelectedGenders(new Set()); }} variant="destructive" size="sm" className="min-h-[40px]">
+                          <Button onClick={async () => { await handleGenderBulkDelete([...(selectedGenders || new Set())]); setSelectedGenders(new Set()); }} variant="destructive" size="sm" className="min-h-[40px]">
                             <Trash2 className="h-4 w-4 mr-2" />
                             Xóa {selectedGenders.size}
                           </Button>
@@ -2742,7 +2742,7 @@ const ImprovedMasterDataManagement = () => {
                           <Checkbox
                             checked={allSelected}
                             onCheckedChange={(checked) => {
-                              console.log('🔄 Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations || new Set()) });
+                              console.log('🔄 Select All clicked:', { checked, selectableIds, currentSelected: [...(selectedLocations || new Set())] });
                               if (checked) {
                                 // Add all selectable IDs from current page to selection
                                 setSelectedLocations(new Set([...(selectedLocations || new Set()), ...selectableIds]));
@@ -2767,10 +2767,10 @@ const ImprovedMasterDataManagement = () => {
 
                       {selectedLocations.size > 0 && (
                         <div className="flex items-center space-x-2">
-                          <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations || new Set()), true); setSelectedLocations(new Set()); }} variant="outline" size="sm">Bật {selectedLocations.size}</Button>
-                          <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations || new Set()), false); setSelectedLocations(new Set()); }} variant="outline" size="sm">Tắt {selectedLocations.size}</Button>
+                          <Button onClick={async () => { await handleLocationBulkEnable([...(selectedLocations || new Set())], true); setSelectedLocations(new Set()); }} variant="outline" size="sm">Bật {selectedLocations.size}</Button>
+                          <Button onClick={async () => { await handleLocationBulkEnable([...(selectedLocations || new Set())], false); setSelectedLocations(new Set()); }} variant="outline" size="sm">Tắt {selectedLocations.size}</Button>
                           {can.deleteMasterData() && (
-                            <Button onClick={async () => { await handleLocationBulkDelete(Array.from(selectedLocations || new Set())); setSelectedLocations(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedLocations.size}</Button>
+                            <Button onClick={async () => { await handleLocationBulkDelete([...(selectedLocations || new Set())]); setSelectedLocations(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedLocations.size}</Button>
                           )}
                         </div>
                       )}
@@ -2793,7 +2793,7 @@ const ImprovedMasterDataManagement = () => {
                               <Checkbox
                                 checked={allSelected}
                                 onCheckedChange={(checked) => {
-                                  console.log('🔄 Table Header Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations || new Set()) });
+                                  console.log('🔄 Table Header Select All clicked:', { checked, selectableIds, currentSelected: [...(selectedLocations || new Set())] });
                                   if (checked) {
                                     // Add all selectable IDs from current page to selection
                                     setSelectedLocations(new Set([...(selectedLocations || new Set()), ...selectableIds]));
@@ -3123,10 +3123,10 @@ const ImprovedMasterDataManagement = () => {
 
                     {selectedDepartments.size > 0 && (
                       <div className="flex items-center space-x-2">
-                        <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments || new Set()), true); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Bật {selectedDepartments.size}</Button>
-                        <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments || new Set()), false); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Tắt {selectedDepartments.size}</Button>
+                        <Button onClick={async () => { await handleDepartmentBulkEnable([...(selectedDepartments || new Set())], true); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Bật {selectedDepartments.size}</Button>
+                        <Button onClick={async () => { await handleDepartmentBulkEnable([...(selectedDepartments || new Set())], false); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Tắt {selectedDepartments.size}</Button>
                         {can.deleteMasterData() && (
-                          <Button onClick={async () => { await handleDepartmentBulkDelete(Array.from(selectedDepartments || new Set())); setSelectedDepartments(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedDepartments.size}</Button>
+                          <Button onClick={async () => { await handleDepartmentBulkDelete([...(selectedDepartments || new Set())]); setSelectedDepartments(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedDepartments.size}</Button>
                         )}
                       </div>
                     )}
@@ -3278,10 +3278,10 @@ const ImprovedMasterDataManagement = () => {
 
                     {selectedInterviewers.size > 0 && (
                       <div className="flex items-center space-x-2">
-                        <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers || new Set()), true); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Bật {selectedInterviewers.size}</Button>
-                        <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers || new Set()), false); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Tắt {selectedInterviewers.size}</Button>
+                        <Button onClick={async () => { await handleInterviewerBulkEnable([...(selectedInterviewers || new Set())], true); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Bật {selectedInterviewers.size}</Button>
+                        <Button onClick={async () => { await handleInterviewerBulkEnable([...(selectedInterviewers || new Set())], false); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Tắt {selectedInterviewers.size}</Button>
                         {can.deleteMasterData() && (
-                          <Button onClick={async () => { await handleInterviewerBulkDelete(Array.from(selectedInterviewers || new Set())); setSelectedInterviewers(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedInterviewers.size}</Button>
+                          <Button onClick={async () => { await handleInterviewerBulkDelete([...(selectedInterviewers || new Set())]); setSelectedInterviewers(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedInterviewers.size}</Button>
                         )}
                       </div>
                     )}
