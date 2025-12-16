@@ -229,11 +229,14 @@ export function EmployeeManagement() {
 
   const handleSave = async () => {
     try {
+      // Remove computed/joined fields that don't exist in employees table
+      const { is_system_user, user, ...cleanFormData } = formData as any;
+
       if (editingEmployee) {
         // Update employee
         const { error } = await supabase
           .from('employees')
-          .update(formData)
+          .update(cleanFormData)
           .eq('id', editingEmployee.id);
 
         if (error) throw error;
@@ -247,7 +250,7 @@ export function EmployeeManagement() {
         const { error } = await supabase
           .from('employees')
           .insert([{
-            ...formData,
+            ...cleanFormData,
             source: 'MANUAL'
           }]);
 
