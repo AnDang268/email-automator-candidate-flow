@@ -114,8 +114,9 @@ export default function WikiDetail() {
       return false;
     };
 
-    const preventPrint = (e: KeyboardEvent) => {
-      // Prevent Ctrl+P
+    // Combined keyboard event handler for better performance
+    const preventKeyboardActions = (e: KeyboardEvent) => {
+      // Prevent Ctrl+P (Print)
       if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
         e.preventDefault();
         toast({
@@ -125,10 +126,8 @@ export default function WikiDetail() {
         });
         return false;
       }
-    };
 
-    const preventScreenshot = (e: KeyboardEvent) => {
-      // Prevent PrintScreen, Win+Shift+S, etc.
+      // Prevent PrintScreen, Win+Shift+S, etc. (Screenshot)
       if (
         e.key === 'PrintScreen' ||
         (e.metaKey && e.shiftKey && e.key === 's') ||
@@ -147,10 +146,11 @@ export default function WikiDetail() {
       e.preventDefault();
     };
 
+    // Add event listeners (optimized - single keydown listener)
     document.addEventListener('copy', preventCopy);
     document.addEventListener('cut', preventCopy);
     document.addEventListener('contextmenu', preventRightClick);
-    document.addEventListener('keyup', preventScreenshot);    document.addEventListener('keydown', preventPrint);
+    document.addEventListener('keydown', preventKeyboardActions);
     window.addEventListener('beforeprint', (e) => {
       e.preventDefault();
       toast({
@@ -159,15 +159,15 @@ export default function WikiDetail() {
         variant: "destructive"
       });
       return false;
-    });    document.addEventListener('keydown', preventScreenshot);
+    });
     document.addEventListener('dragstart', preventDragDrop);
 
+    // Cleanup event listeners
     return () => {
       document.removeEventListener('copy', preventCopy);
       document.removeEventListener('cut', preventCopy);
       document.removeEventListener('contextmenu', preventRightClick);
-      document.removeEventListener('keyup', preventScreenshot);
-      document.removeEventListener('keydown', preventScreenshot);
+      document.removeEventListener('keydown', preventKeyboardActions);
       document.removeEventListener('dragstart', preventDragDrop);
     };
   }, [toast, isAdmin]);
@@ -223,14 +223,16 @@ export default function WikiDetail() {
       // AUTO: Mark notification as read when user opens the page
       if (deviceFingerprint) {
         wikiNotificationReadService.markAsRead(result.data.id, deviceFingerprint);
-        
-        // Broadcast to other tabs for real-time sync
-        try {
-          const channel = new BroadcastChannel('wiki-notifications');
-          channel.postMessage({ type: 'notification-update' });
-          channel.close();
-        } catch (error) {
-          console.warn('BroadcastChannel not supported or failed:', error);
+
+        // Broadcast to other tabs for real-time sync (with proper feature detection)
+        if (typeof BroadcastChannel !== 'undefined') {
+          try {
+            const channel = new BroadcastChannel('wiki-notifications');
+            channel.postMessage({ type: 'notification-update' });
+            channel.close();
+          } catch (error) {
+            // Silently ignore BroadcastChannel errors (extension conflicts, etc.)
+          }
         }
       }
       
