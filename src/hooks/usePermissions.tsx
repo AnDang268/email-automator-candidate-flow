@@ -92,6 +92,7 @@ export interface UserPermissions {
   candidates: CandidatesPermission;  // Now uses granular structure
   applications: Permission;
   users: Permission;
+  employees?: Permission;  // Employee management (separate from users/profiles)
   email_templates: Permission;
   email_logs: Permission;
   reports: Permission;
@@ -167,6 +168,14 @@ export const usePermissions = () => {
         edit: isAdmin,
         delete: isAdmin,
         role_change: isAdmin,
+      },
+      employees: {
+        view: isAdmin || isStaff,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+        export: isAdmin || isStaff,
+        import: isAdmin,
       },
       email_templates: {
         view: false, // Must be explicitly enabled in database
@@ -494,6 +503,14 @@ export const usePermissions = () => {
       editUser: () => isSuperAdmin || permissions?.users?.edit || false,
       deleteUser: () => isSuperAdmin || permissions?.users?.delete || false,
       changeRole: () => isSuperAdmin || permissions?.users?.role_change || false,
+
+      // Employees
+      viewEmployees: () => isSuperAdmin || permissions?.employees?.view || false,
+      addEmployee: () => isSuperAdmin || permissions?.employees?.add || false,
+      editEmployee: () => isSuperAdmin || permissions?.employees?.edit || false,
+      deleteEmployee: () => isSuperAdmin || permissions?.employees?.delete || false,
+      exportEmployees: () => isSuperAdmin || permissions?.employees?.export || false,
+      importEmployees: () => isSuperAdmin || permissions?.employees?.import || false,
 
       // Email Templates
       viewEmailTemplates: () => isSuperAdmin || permissions?.email_templates?.view || false,
