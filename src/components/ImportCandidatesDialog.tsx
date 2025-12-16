@@ -418,13 +418,45 @@ export function ImportCandidatesDialog({
     // ✅ BATCH PROCESSING: Store all files and prepare for sequential processing
     if (acceptedFiles.length === 0) return;
 
+    // ⚠️ FILTER OUT TEMPORARY/LOCK FILES
+    const invalidFilePatterns = [
+      /^~\$/,           // Microsoft Office temp files (~$Document.docx)
+      /^\.~lock\./,     // LibreOffice lock files (.~lock.file.odt#)
+      /^\._/,           // macOS resource fork files (._file.pdf)
+      /^~.*\.tmp$/i,    // General temp files (~file.tmp)
+      /Thumbs\.db$/i,   // Windows thumbnail cache
+      /\.DS_Store$/i,   // macOS metadata
+    ];
+
+    const validFiles = acceptedFiles.filter(file => {
+      const isInvalid = invalidFilePatterns.some(pattern => pattern.test(file.name));
+      if (isInvalid) {
+        console.warn(`⚠️ Skipping temporary/system file: ${file.name}`);
+        toast({
+          title: "⚠️ File không hợp lệ",
+          description: `"${file.name}" là file tạm/hệ thống. Vui lòng chọn file CV gốc.`,
+          variant: "destructive",
+          duration: 6000,
+        });
+      }
+      return !isInvalid;
+    });
+
+    if (validFiles.length === 0) {
+      console.warn('❌ No valid files after filtering');
+      return;
+    }
+
+    // Use filtered files for processing
+    const filesToProcess = validFiles;
+
     // Store all files and initialize file results tracking
-    setSelectedFiles(acceptedFiles);
-    setSelectedFile(acceptedFiles[0]); // Keep first file for compatibility
+    setSelectedFiles(filesToProcess);
+    setSelectedFile(filesToProcess[0]); // Keep first file for compatibility
     setCurrentFileIndex(0);
-    
+
     // Initialize file results with processing status
-    const initialFileResults = acceptedFiles.map(file => ({
+    const initialFileResults = filesToProcess.map(file => ({
       fileName: file.name,
       status: 'processing' as const,
       success: 0,
@@ -443,17 +475,17 @@ export function ImportCandidatesDialog({
     setLanguageConfidence(0);
 
     // Show notification for multiple files
-    if (acceptedFiles.length > 1) {
+    if (filesToProcess.length > 1) {
       toast({
         title: "✅ Nhiều file được chọn",
-        description: `Đã chọn ${acceptedFiles.length} files. Click "Import" để xử lý tuần tự tất cả files.`,
+        description: `Đã chọn ${filesToProcess.length} files. Click "Import" để xử lý tuần tự tất cả files.`,
         variant: "default",
         duration: 5000,
       });
     }
 
     // Check first file if it's an image-based PDF
-    const firstFile = acceptedFiles[0];
+    const firstFile = filesToProcess[0];
     if (firstFile.type === "application/pdf") {
       try {
         const { OCRService } = await import("@/services/ocrService");
@@ -579,8 +611,48 @@ export function ImportCandidatesDialog({
     // TODO: Implement template download logic
   }, [toast]);
 
+  // Handler for rejected files (file too large, wrong type, etc.)
+  const onDropRejected = useCallback((fileRejections: any[]) => {
+    fileRejections.forEach(({ file, errors }) => {
+      errors.forEach((error: any) => {
+        if (error.code === 'file-too-large') {
+          const fileSizeMB = (file.size / 1024 / 1024).toFixed(2);
+          const maxSizeMB = 10;
+
+          toast({
+            title: "❌ File quá lớn",
+            description: `"${file.name}" có dung lượng ${fileSizeMB}MB, vượt quá giới hạn ${maxSizeMB}MB. Vui lòng nén hoặc chọn file nhỏ hơn.`,
+            variant: "destructive",
+            duration: 8000,
+          });
+
+          console.error(`❌ File too large: ${file.name} (${fileSizeMB}MB > ${maxSizeMB}MB)`);
+        } else if (error.code === 'file-invalid-type') {
+          toast({
+            title: "❌ Định dạng file không hỗ trợ",
+            description: `"${file.name}" không phải định dạng hợp lệ. Chỉ chấp nhận: PDF, DOCX, CSV, Excel, hoặc ảnh (JPG, PNG).`,
+            variant: "destructive",
+            duration: 6000,
+          });
+
+          console.error(`❌ Invalid file type: ${file.name} (${file.type})`);
+        } else {
+          toast({
+            title: "❌ Lỗi chọn file",
+            description: `"${file.name}": ${error.message}`,
+            variant: "destructive",
+            duration: 5000,
+          });
+
+          console.error(`❌ File rejected: ${file.name}`, error);
+        }
+      });
+    });
+  }, [toast]);
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     accept: {
       // Structured data files
       "text/csv": [".csv"],
