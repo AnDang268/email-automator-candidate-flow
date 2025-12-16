@@ -634,7 +634,7 @@ export default function WikiDetail() {
                 <CardTitle className="text-xl sm:text-2xl md:text-3xl mb-2 sm:mb-3 leading-tight">{post.title}</CardTitle>
                 
                 {post.summary && (
-                  <CardDescription className="text-sm sm:text-base leading-relaxed">{post.summary}</CardDescription>
+                  <CardDescription className="text-sm sm:text-base leading-relaxed whitespace-pre-line">{post.summary}</CardDescription>
                 )}
 
                 {/* Meta Info */}
