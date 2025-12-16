@@ -63,6 +63,7 @@ export function EmployeeManagement() {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
+        .or('is_system_user.eq.false,is_system_user.is.null') // Only show employees (non-system users)
         .order('created_at', { ascending: false });
 
       if (error) throw error;

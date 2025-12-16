@@ -278,6 +278,7 @@ export class EmployeeImportService {
 
       // Status
       employment_status: this.standardizeEmploymentStatus(data.employment_status) || 'ACTIVE',
+      is_system_user: false, // Mark as employee, not system user
 
       // Metadata
       created_at: new Date().toISOString(),

@@ -114,6 +114,7 @@ const UserManagement = () => {
       const { data, error } = await supabase
         .from("profiles")
         .select("id, email, full_name, role, role_code, is_active, created_at")
+        .eq("is_system_user", true) // Only show system users (accounts)
         .order("created_at", { ascending: false });
 
       if (error) {
