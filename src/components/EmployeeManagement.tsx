@@ -29,6 +29,7 @@ interface Employee {
   office_location?: string;
   hire_date?: string;
   employment_status?: string;
+  is_system_user?: boolean;
   created_at?: string;
 }
 
@@ -63,7 +64,7 @@ export function EmployeeManagement() {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .or('is_system_user.eq.false,is_system_user.is.null') // Only show employees (non-system users)
+        .not('employee_code', 'is', null) // Show all records with employee_code (employees)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -335,13 +336,14 @@ export function EmployeeManagement() {
                     <TableHead>Chức vụ</TableHead>
                     <TableHead>Bộ phận</TableHead>
                     <TableHead>Trạng thái</TableHead>
+                    <TableHead>Tài khoản</TableHead>
                     <TableHead>Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredEmployees.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center text-muted-foreground">
+                      <TableCell colSpan={9} className="text-center text-muted-foreground">
                         Không có nhân viên nào
                       </TableCell>
                     </TableRow>
@@ -357,6 +359,17 @@ export function EmployeeManagement() {
                           <Badge variant="outline">{employee.department || '-'}</Badge>
                         </TableCell>
                         <TableCell>{getStatusBadge(employee.employment_status)}</TableCell>
+                        <TableCell>
+                          {employee.is_system_user ? (
+                            <Badge variant="default" className="bg-green-600">
+                              ✓ Có TK
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary">
+                              - Chưa có
+                            </Badge>
+                          )}
+                        </TableCell>
                         <TableCell>
                           <div className="flex gap-2">
                             <Button
