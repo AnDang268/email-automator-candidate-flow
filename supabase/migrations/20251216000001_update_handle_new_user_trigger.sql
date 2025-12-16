@@ -20,4 +20,8 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 COMMENT ON FUNCTION public.handle_new_user() IS 'Create user profile on auth.users insert - marks as system user';
 
-RAISE NOTICE '✅ Updated handle_new_user trigger to set is_system_user = true';
+-- Final notice
+DO $$
+BEGIN
+    RAISE NOTICE '✅ Updated handle_new_user trigger to set is_system_user = true';
+END $$;

@@ -37,4 +37,8 @@ END $$;
 -- Step 4: Add comment
 COMMENT ON COLUMN profiles.is_system_user IS 'TRUE for system users (auth accounts), FALSE for employees (HR data only)';
 
-RAISE NOTICE '✅ Migration completed: is_system_user column added and existing users marked';
+-- Step 5: Final notice
+DO $$
+BEGIN
+    RAISE NOTICE '✅ Migration completed: is_system_user column added and existing users marked';
+END $$;
