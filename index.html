@@ -26,33 +26,72 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
-    <!-- Suppress Chrome extension errors early (before React loads) -->
+    <!-- Suppress Chrome extension errors aggressively (before React loads) -->
     <script>
-      // Suppress runtime.lastError and message port errors from Chrome extensions
+      // Comprehensive Chrome extension error suppression
       (function() {
+        // 1. Override console methods
         const originalError = console.error;
+        const originalWarn = console.warn;
+
         console.error = function(...args) {
           const message = args.join(' ');
-          if (message.includes('runtime.lastError') || 
-              message.includes('message port closed') ||
+          if (message.includes('runtime.lastError') ||
+              message.includes('message port') ||
               message.includes('Unchecked runtime') ||
-              message.includes('chrome-extension')) {
-            return; // Silently ignore extension errors
+              message.includes('chrome-extension') ||
+              message.includes('extension') && message.includes('port')) {
+            return; // Silently ignore
           }
           originalError.apply(console, args);
         };
 
-        // Suppress unhandled errors from extensions
+        console.warn = function(...args) {
+          const message = args.join(' ');
+          if (message.includes('runtime.lastError') ||
+              message.includes('message port') ||
+              message.includes('chrome-extension')) {
+            return; // Silently ignore
+          }
+          originalWarn.apply(console, args);
+        };
+
+        // 2. Suppress unhandled errors from extensions
         window.addEventListener('error', function(event) {
           const message = event.message || '';
-          if (message.includes('runtime.lastError') || 
-              message.includes('message port closed') ||
+          if (message.includes('runtime.lastError') ||
+              message.includes('message port') ||
               message.includes('chrome-extension')) {
             event.preventDefault();
             event.stopPropagation();
             return true;
           }
-        }, true); // Use capture phase to catch early
+        }, true);
+
+        // 3. Suppress unhandled promise rejections from extensions
+        window.addEventListener('unhandledrejection', function(event) {
+          const reason = String(event.reason || '');
+          if (reason.includes('runtime.lastError') ||
+              reason.includes('message port') ||
+              reason.includes('chrome-extension')) {
+            event.preventDefault();
+            event.stopPropagation();
+            return true;
+          }
+        }, true);
+
+        // 4. Polyfill chrome.runtime if needed (prevents errors from extensions)
+        if (typeof chrome === 'undefined') {
+          window.chrome = {};
+        }
+        if (chrome && !chrome.runtime) {
+          chrome.runtime = {
+            lastError: null,
+            connect: function() { return { postMessage: function() {}, disconnect: function() {} }; },
+            sendMessage: function() {},
+            onMessage: { addListener: function() {} }
+          };
+        }
       })();
     </script>
   </head>
