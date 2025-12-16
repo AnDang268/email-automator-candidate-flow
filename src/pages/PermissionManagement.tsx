@@ -419,6 +419,28 @@ const PermissionManagement = () => {
 
       console.log("✅ Role saved successfully:", data);
 
+      // ⭐ CRITICAL: Force sync permissions from JSONB to relational tables
+      // This ensures the sidebar and permission checks work correctly
+      if (newRoleData.role_code) {
+        console.log("🔄 Syncing permissions to relational tables...");
+        const { data: syncResult, error: syncError } = await supabase
+          .rpc('update_role_permissions_from_jsonb', {
+            p_role_code: newRoleData.role_code,
+            p_permissions: dataToSave.permissions
+          });
+
+        if (syncError) {
+          console.error("⚠️ Warning: Failed to sync permissions:", syncError);
+          toast({
+            title: "Cảnh báo",
+            description: "Role đã lưu nhưng sync permissions gặp lỗi. Hãy refresh trang.",
+            variant: "destructive",
+          });
+        } else {
+          console.log("✅ Permissions synced to relational tables:", syncResult);
+        }
+      }
+
       toast({
         title: "Thành công",
         description: selectedRole ? "Đã cập nhật role thành công" : "Đã tạo role mới thành công",
