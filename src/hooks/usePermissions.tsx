@@ -615,40 +615,16 @@ export const usePermissions = () => {
                role === "hr_admin";
       },
 
-      // Vote Show specific permissions
-      canAccessVoteShow: () => {
-        // First check database permissions
-        if (permissions?.vote_show?.view !== undefined) {
-          return permissions.vote_show.view;
-        }
-        // Fallback for users without configured permissions
-        return !!profile && profile.is_active;
-      },
+      // Vote Show specific permissions (with smart bypass)
+      canAccessVoteShow: () => shouldBypassPermissions || permissions?.vote_show?.view || false,
 
-      canManageVoteShow: () => {
-        // First check database permissions - if explicitly set, use them
-        if (permissions?.vote_show) {
-          return permissions.vote_show.edit || permissions.vote_show.add || false;
-        }
+      canManageVoteShow: () => shouldBypassPermissions || permissions?.vote_show?.edit || permissions?.vote_show?.add || false,
 
-        // Fallback only if no vote_show permissions configured in database
-        const role_code = profile?.role_code;
-        const role = profile?.role;
-
-        if (role_code === "super_admin" ||
-            role_code === "vote_admin" ||
-            role === "super_admin") {
-          return true;
-        }
-
-        return false;
-      },
-
-      // Vote Show specific permission methods (backward compatible)
-      canViewVoteShow: () => permissions?.vote_show?.view || false,
-      canAddVoteContent: () => permissions?.vote_show?.add || false,
-      canEditVoteContent: () => permissions?.vote_show?.edit || false,
-      canDeleteVoteContent: () => permissions?.vote_show?.delete || false,
+      // Vote Show specific permission methods (backward compatible with smart bypass)
+      canViewVoteShow: () => shouldBypassPermissions || permissions?.vote_show?.view || false,
+      canAddVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.add || false,
+      canEditVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.edit || false,
+      canDeleteVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.delete || false,
 
       // Dynamic permission checker - NO HARDCODE
       // Usage: can.check('vote_show.dashboard.view')
