@@ -131,12 +131,14 @@ export function useWikiPermissions() {
           }
         });
 
-        // Check if this is super_admin with no custom wiki permissions
+        // Check if this role has ANY explicit wiki permissions set
+        // If there are explicit permission records, admin has customized wiki access
         const isSuperAdmin = profile.role_code === 'super_admin';
-        const hasCustomWikiPerms = Array.from(permMap.keys()).some(key => key.startsWith('company_wiki'));
+        const hasExplicitWikiPerms = Array.from(permMap.keys()).some(key => key.startsWith('company_wiki'));
 
-        // Smart bypass: If super_admin AND no custom permissions, grant full access
-        const shouldBypass = isSuperAdmin && !hasCustomWikiPerms;
+        // Smart bypass: If super_admin AND no explicit wiki permissions in DB, grant full access
+        // This ensures super_admin can access wiki by default, but respects customization
+        const shouldBypass = isSuperAdmin && !hasExplicitWikiPerms;
 
         // Map permissions to structured object
         return {
