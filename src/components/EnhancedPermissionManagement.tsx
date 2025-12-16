@@ -34,6 +34,12 @@ import {
   Eye,
   MoreHorizontal,
   Tag,
+  ChevronDown,
+  ChevronRight,
+  Info,
+  Maximize2,
+  Minimize2,
+  Grid3x3,
 } from "lucide-react";
 import {
   Dialog,
@@ -49,6 +55,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 // Helper component for indeterminate checkboxes
 interface IndeterminateCheckboxProps {
@@ -186,6 +197,11 @@ const EnhancedPermissionManagement: React.FC = () => {
     role_group_id: '',
   });
   const [editRolePermissions, setEditRolePermissions] = useState<Record<string, Record<string, boolean>>>({});
+
+  // State for collapsible sections in dialog
+  const [collapsedBasicModules, setCollapsedBasicModules] = useState<Set<string>>(new Set());
+  const [collapsedGranularModules, setCollapsedGranularModules] = useState<Set<string>>(new Set());
+  const [editDialogTab, setEditDialogTab] = useState<string>("info"); // "info" | "basic" | "granular"
 
   // Permission category labels (Vietnamese translations)
   const categoryLabels: Record<string, string> = {
@@ -772,10 +788,52 @@ const EnhancedPermissionManagement: React.FC = () => {
     }
   };
 
+  // Helper functions for collapsible sections
+  const toggleBasicModule = (moduleKey: string) => {
+    setCollapsedBasicModules(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(moduleKey)) {
+        newSet.delete(moduleKey);
+      } else {
+        newSet.add(moduleKey);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleGranularModule = (moduleKey: string) => {
+    setCollapsedGranularModules(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(moduleKey)) {
+        newSet.delete(moduleKey);
+      } else {
+        newSet.add(moduleKey);
+      }
+      return newSet;
+    });
+  };
+
+  const expandAllBasic = () => setCollapsedBasicModules(new Set());
+  const collapseAllBasic = () => {
+    const allKeys = basicCategories.map(cat => cat.key);
+    setCollapsedBasicModules(new Set(allKeys));
+  };
+
+  const expandAllGranular = () => setCollapsedGranularModules(new Set());
+  const collapseAllGranular = () => {
+    const allKeys = Object.keys(granularPermissionStructure);
+    setCollapsedGranularModules(new Set(allKeys));
+  };
+
   // Open edit role dialog
   const openEditRoleDialog = (role: Role) => {
     console.log('🔍 Opening edit dialog for role:', role.code);
     console.log('📦 Role permissions from database:', JSON.stringify(role.permissions, null, 2));
+
+    // Reset collapsed state and tab
+    setCollapsedBasicModules(new Set(basicCategories.map(cat => cat.key))); // Start collapsed
+    setCollapsedGranularModules(new Set(Object.keys(granularPermissionStructure))); // Start collapsed
+    setEditDialogTab("info"); // Start on info tab
 
     setEditingRole(role);
     setEditRoleForm({
@@ -1669,18 +1727,39 @@ const EnhancedPermissionManagement: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Role Dialog */}
+      {/* Edit Role Dialog - IMPROVED WITH TABS */}
       <Dialog open={editRoleDialog} onOpenChange={setEditRoleDialog}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>Chỉnh sửa Role: {editingRole?.code}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5" />
+              Chỉnh sửa Role: {editingRole?.code}
+            </DialogTitle>
             <DialogDescription>
               Cập nhật thông tin và phân quyền cho role này
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-6">
-            {/* Basic Info */}
-            <div className="grid grid-cols-2 gap-4">
+
+          {/* TABS NAVIGATION */}
+          <Tabs value={editDialogTab} onValueChange={setEditDialogTab} className="flex-1 flex flex-col overflow-hidden">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="info" className="flex items-center gap-2">
+                <Info className="w-4 h-4" />
+                Thông tin
+              </TabsTrigger>
+              <TabsTrigger value="basic" className="flex items-center gap-2">
+                <Shield className="w-4 h-4" />
+                Basic Permissions ({basicCategories.length})
+              </TabsTrigger>
+              <TabsTrigger value="granular" className="flex items-center gap-2">
+                <Grid3x3 className="w-4 h-4" />
+                Granular ({Object.keys(granularPermissionStructure).length})
+              </TabsTrigger>
+            </TabsList>
+
+            {/* TAB CONTENT: Info */}
+            <TabsContent value="info" className="mt-0 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Tên Role</Label>
                 <input
@@ -1718,15 +1797,30 @@ const EnhancedPermissionManagement: React.FC = () => {
                 value={editRoleForm.description}
                 onChange={(e) => setEditRoleForm({ ...editRoleForm, description: e.target.value })}
               />
-            </div>
+              </div>
+            </TabsContent>
 
-            {/* Permissions Table - Only for modules WITHOUT granular permissions */}
-            <div>
-              <Label className="text-base font-semibold">Phân quyền cơ bản</Label>
-              <p className="text-sm text-gray-500 mt-1 mb-2">
-                Các module có phân quyền chi tiết (pages/tabs) sẽ hiển thị ở phần bên dưới
-              </p>
-              <div className="mt-2 border rounded-lg overflow-hidden">
+            {/* TAB CONTENT: Basic Permissions */}
+            <TabsContent value="basic" className="mt-0 space-y-4">
+              <div className="flex items-center justify-between mb-2">
+                <div>
+                  <Label className="text-base font-semibold">Phân quyền cơ bản</Label>
+                  <p className="text-sm text-gray-500 mt-1">
+                    {basicCategories.length} modules với 4 actions: View, Add, Edit, Delete
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={expandAllBasic}>
+                    <Maximize2 className="w-4 h-4 mr-1" />
+                    Mở tất cả
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={collapseAllBasic}>
+                    <Minimize2 className="w-4 h-4 mr-1" />
+                    Đóng tất cả
+                  </Button>
+                </div>
+              </div>
+              <div className="border rounded-lg overflow-hidden">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-gray-50">
@@ -1793,15 +1887,28 @@ const EnhancedPermissionManagement: React.FC = () => {
                   </TableBody>
                 </Table>
               </div>
-            </div>
+              </div>
+            </TabsContent>
 
-            {/* Granular Permissions Section */}
-            <div className="border-t pt-6 mt-6">
-              <div className="mb-4">
-                <Label className="text-lg font-bold">Phân quyền chi tiết theo Pages & Tabs</Label>
-                <p className="text-sm text-gray-500 mt-1">
-                  Quản lý quyền truy cập chi tiết cho từng trang và tab trong các module
-                </p>
+            {/* TAB CONTENT: Granular Permissions */}
+            <TabsContent value="granular" className="mt-0 space-y-4">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <Label className="text-lg font-bold">Phân quyền chi tiết theo Pages & Tabs</Label>
+                  <p className="text-sm text-gray-500 mt-1">
+                    {Object.keys(granularPermissionStructure).length} modules với pages/tabs chi tiết
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={expandAllGranular}>
+                    <Maximize2 className="w-4 h-4 mr-1" />
+                    Mở tất cả
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={collapseAllGranular}>
+                    <Minimize2 className="w-4 h-4 mr-1" />
+                    Đóng tất cả
+                  </Button>
+                </div>
               </div>
 
               {/* Loading state */}
@@ -2165,15 +2272,18 @@ const EnhancedPermissionManagement: React.FC = () => {
                 );
               })}
             </div>
+            </TabsContent>
 
-            <div className="flex gap-2 pt-4 border-t">
-              <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
-                Hủy
-              </Button>
-              <Button onClick={saveEditedRole} className="flex-1">
-                Lưu thay đổi
-              </Button>
-            </div>
+          </Tabs>
+
+          {/* Footer with action buttons - Outside Tabs */}
+          <div className="flex gap-2 pt-4 border-t">
+            <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
+              Hủy
+            </Button>
+            <Button onClick={saveEditedRole} className="flex-1">
+              Lưu thay đổi
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

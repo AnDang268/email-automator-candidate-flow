@@ -276,6 +276,14 @@ export function OperaStyleSidebar({
         color: "text-green-600"
       },
       {
+        title: "Ma trận Phân quyền",
+        url: "/permission-matrix",
+        icon: Shield,
+        description: "Xem ma trận phân quyền toàn hệ thống",
+        adminOnly: true,
+        color: "text-indigo-600"
+      },
+      {
         title: "Nhân viên",
         url: "/employees",
         icon: Users,
