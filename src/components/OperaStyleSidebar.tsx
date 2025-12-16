@@ -70,6 +70,7 @@ export function OperaStyleSidebar({
   const { toast } = useToast();
 
   const currentPath = location.pathname;
+  const userRoleCode = profile?.role_code; // Extract role_code for super_admin bypass
 
   // Menu configuration - computed inside component to access wikiPermissions
   const menuConfig: MenuGroup[] = useMemo(() => [
