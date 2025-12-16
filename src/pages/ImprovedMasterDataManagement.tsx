@@ -80,6 +80,7 @@ import {
 } from "lucide-react";
 import SimplePositionsManagement from "@/components/SimplePositionsManagement";
 import { EmployeeImportButton } from "@/components/EmployeeImportButton";
+import { CreateInterviewerFromEmployeeDialog } from "@/components/CreateInterviewerFromEmployeeDialog";
 import { positionsService, PositionOption } from "@/services/positionsService";
 import { 
   PageHeader, 
@@ -3214,6 +3215,7 @@ const ImprovedMasterDataManagement = () => {
                     <p className="text-sm text-muted-foreground">Quản lý danh sách người phỏng vấn từ bảng Company Contacts</p>
                   </div>
                   <div className="flex gap-2">
+                    <CreateInterviewerFromEmployeeDialog onInterviewerCreated={fetchCompanyContacts} />
                     <EmployeeImportButton onImportComplete={fetchCompanyContacts} />
                     {can.addMasterData() && (
                       <Button onClick={handleContactAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
