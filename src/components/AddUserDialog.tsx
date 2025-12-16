@@ -82,6 +82,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
               full_name: formData.full_name,
               role: formData.role,
               role_code: formData.role === "admin" ? "hr_admin" : "user",
+              is_system_user: true, // Mark as system user (auth account)
             })
             .eq("id", authData.user.id);
 

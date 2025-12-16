@@ -54,7 +54,7 @@ export class EmployeeImportService {
       const codes = data.map(d => d.employee_code).filter(Boolean);
 
       const { data: existingEmployees } = await supabase
-        .from('profiles')
+        .from('employees')
         .select('id, email, employee_code')
         .or(`email.in.(${emails.join(',')}),employee_code.in.(${codes.join(',')})`);
 
@@ -116,7 +116,7 @@ export class EmployeeImportService {
         console.log(`  📦 Batch inserting ${validEmployees.length} employees...`);
 
         const { data: insertedData, error: insertError } = await supabase
-          .from('profiles')
+          .from('employees')
           .insert(validEmployees)
           .select('id, full_name, email');
 
@@ -126,7 +126,7 @@ export class EmployeeImportService {
           for (let i = 0; i < validEmployees.length; i++) {
             try {
               const { error: singleError } = await supabase
-                .from('profiles')
+                .from('employees')
                 .insert([validEmployees[i]]);
 
               if (singleError) {
@@ -230,7 +230,7 @@ export class EmployeeImportService {
     // Check by email if provided
     if (data.email) {
       const { data: existing, error } = await supabase
-        .from('profiles')
+        .from('employees')
         .select('id')
         .eq('email', data.email)
         .limit(1);
@@ -243,7 +243,7 @@ export class EmployeeImportService {
     // Check by employee_code if provided
     if (data.employee_code) {
       const { data: existing, error } = await supabase
-        .from('profiles')
+        .from('employees')
         .select('id')
         .eq('employee_code', data.employee_code)
         .limit(1);
@@ -278,6 +278,7 @@ export class EmployeeImportService {
 
       // Status
       employment_status: this.standardizeEmploymentStatus(data.employment_status) || 'ACTIVE',
+      source: 'IMPORT', // Mark as imported from CSV
 
       // Metadata
       created_at: new Date().toISOString(),

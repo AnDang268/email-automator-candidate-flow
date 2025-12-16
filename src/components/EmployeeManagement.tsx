@@ -16,6 +16,7 @@ import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw } from 'lucide-
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { EmployeeImportService, EmployeeData } from '@/services/employeeImportService';
+import { CreateEmployeeFromCandidateDialog } from '@/components/CreateEmployeeFromCandidateDialog';
 
 interface Employee {
   id: string;
@@ -29,6 +30,7 @@ interface Employee {
   office_location?: string;
   hire_date?: string;
   employment_status?: string;
+  is_system_user?: boolean;
   created_at?: string;
 }
 
@@ -60,14 +62,29 @@ export function EmployeeManagement() {
   const loadEmployees = async () => {
     setLoading(true);
     try {
+      // Query employees table instead of profiles
       const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
+        .from('employees')
+        .select(`
+          *,
+          user:user_id (
+            id,
+            email,
+            role,
+            is_active
+          )
+        `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      setEmployees(data || []);
+      // Transform data to match Employee interface
+      const transformedData = data?.map(emp => ({
+        ...emp,
+        is_system_user: !!emp.user_id // Has user account if user_id is set
+      })) || [];
+
+      setEmployees(transformedData);
     } catch (error: any) {
       toast({
         title: 'Lỗi',
@@ -102,9 +119,9 @@ export function EmployeeManagement() {
   const handleSave = async () => {
     try {
       if (editingEmployee) {
-        // Update
+        // Update employee
         const { error } = await supabase
-          .from('profiles')
+          .from('employees')
           .update(formData)
           .eq('id', editingEmployee.id);
 
@@ -115,10 +132,13 @@ export function EmployeeManagement() {
           description: 'Đã cập nhật thông tin nhân viên'
         });
       } else {
-        // Create
+        // Create new employee (source = 'MANUAL')
         const { error } = await supabase
-          .from('profiles')
-          .insert([formData]);
+          .from('employees')
+          .insert([{
+            ...formData,
+            source: 'MANUAL'
+          }]);
 
         if (error) throw error;
 
@@ -146,7 +166,7 @@ export function EmployeeManagement() {
 
     try {
       const { error } = await supabase
-        .from('profiles')
+        .from('employees')
         .delete()
         .eq('id', id);
 
@@ -285,6 +305,7 @@ export function EmployeeManagement() {
                 <Upload className="h-4 w-4 mr-2" />
                 Import CSV
               </Button>
+              <CreateEmployeeFromCandidateDialog onEmployeeCreated={loadEmployees} />
               <Button onClick={openNewDialog}>
                 <Plus className="h-4 w-4 mr-2" />
                 Thêm nhân viên
@@ -334,13 +355,14 @@ export function EmployeeManagement() {
                     <TableHead>Chức vụ</TableHead>
                     <TableHead>Bộ phận</TableHead>
                     <TableHead>Trạng thái</TableHead>
+                    <TableHead>Tài khoản</TableHead>
                     <TableHead>Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredEmployees.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center text-muted-foreground">
+                      <TableCell colSpan={9} className="text-center text-muted-foreground">
                         Không có nhân viên nào
                       </TableCell>
                     </TableRow>
@@ -356,6 +378,17 @@ export function EmployeeManagement() {
                           <Badge variant="outline">{employee.department || '-'}</Badge>
                         </TableCell>
                         <TableCell>{getStatusBadge(employee.employment_status)}</TableCell>
+                        <TableCell>
+                          {employee.is_system_user ? (
+                            <Badge variant="default" className="bg-green-600">
+                              ✓ Có TK
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary">
+                              - Chưa có
+                            </Badge>
+                          )}
+                        </TableCell>
                         <TableCell>
                           <div className="flex gap-2">
                             <Button

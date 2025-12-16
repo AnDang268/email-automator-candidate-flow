@@ -28,6 +28,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
+import { CreateUserFromEmployeeDialog } from "@/components/CreateUserFromEmployeeDialog";
 import { Mail, KeyRound, UserCog } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
@@ -128,6 +129,7 @@ const UserManagement = () => {
           phone, department, position, employee_code, office_location,
           manager_id, job_title, team, hire_date, employment_status
         `)
+        .eq("is_system_user", true) // Only show system users (accounts)
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -384,6 +386,7 @@ const UserManagement = () => {
                   onResetColumns={resetColumnWidths}
                   showImport={false}
                 />
+                <CreateUserFromEmployeeDialog onUserCreated={fetchProfiles} />
                 <AddUserDialog onUserAdded={fetchProfiles} />
               </div>
             </div>
