@@ -363,12 +363,7 @@ BEGIN
     -- Get all menu groups
     FOR group_record IN
         SELECT DISTINCT
-            metadata->>'menu_group' as group_name
-        FROM permissions
-        WHERE level = 0
-        AND is_active = true
-        AND metadata->>'menu_group' IS NOT NULL
-        ORDER BY
+            metadata->>'menu_group' as group_name,
             CASE metadata->>'menu_group'
                 WHEN 'Ứng viên' THEN 1
                 WHEN 'Voting' THEN 2
@@ -376,7 +371,12 @@ BEGIN
                 WHEN 'Tài liệu' THEN 4
                 WHEN 'Quản trị' THEN 5
                 ELSE 99
-            END
+            END as sort_order
+        FROM permissions
+        WHERE level = 0
+        AND is_active = true
+        AND metadata->>'menu_group' IS NOT NULL
+        ORDER BY sort_order
     LOOP
         group_items := ARRAY[]::JSONB[];
 
