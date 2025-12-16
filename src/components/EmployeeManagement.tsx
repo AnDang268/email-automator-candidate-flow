@@ -61,15 +61,29 @@ export function EmployeeManagement() {
   const loadEmployees = async () => {
     setLoading(true);
     try {
+      // Query employees table instead of profiles
       const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .not('employee_code', 'is', null) // Show all records with employee_code (employees)
+        .from('employees')
+        .select(`
+          *,
+          user:user_id (
+            id,
+            email,
+            role,
+            is_active
+          )
+        `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      setEmployees(data || []);
+      // Transform data to match Employee interface
+      const transformedData = data?.map(emp => ({
+        ...emp,
+        is_system_user: !!emp.user_id // Has user account if user_id is set
+      })) || [];
+
+      setEmployees(transformedData);
     } catch (error: any) {
       toast({
         title: 'Lỗi',
@@ -104,9 +118,9 @@ export function EmployeeManagement() {
   const handleSave = async () => {
     try {
       if (editingEmployee) {
-        // Update
+        // Update employee
         const { error } = await supabase
-          .from('profiles')
+          .from('employees')
           .update(formData)
           .eq('id', editingEmployee.id);
 
@@ -117,10 +131,13 @@ export function EmployeeManagement() {
           description: 'Đã cập nhật thông tin nhân viên'
         });
       } else {
-        // Create
+        // Create new employee (source = 'MANUAL')
         const { error } = await supabase
-          .from('profiles')
-          .insert([formData]);
+          .from('employees')
+          .insert([{
+            ...formData,
+            source: 'MANUAL'
+          }]);
 
         if (error) throw error;
 
@@ -148,7 +165,7 @@ export function EmployeeManagement() {
 
     try {
       const { error } = await supabase
-        .from('profiles')
+        .from('employees')
         .delete()
         .eq('id', id);
 
