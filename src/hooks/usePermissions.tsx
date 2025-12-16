@@ -593,25 +593,20 @@ export const usePermissions = () => {
       systemSettings: () => shouldBypassPermissions || permissions?.system?.settings || false,
       viewWorkflow: () => shouldBypassPermissions || permissions?.system?.view || false,
 
-      // Special checks
+      // Special checks (with smart bypass)
       editAcceptedApplication: () => {
-        const role_code = profile?.role_code;
-        const hasSpecialPermission =
-          role_code === "super_admin" || role_code === "hr_admin";
-        const hasApplicationEditPermission =
-          permissions?.applications?.edit || false;
-        return hasSpecialPermission && hasApplicationEditPermission;
+        return shouldBypassPermissions || permissions?.applications?.edit || false;
       },
 
       accessAdminFeatures: () => {
+        // Use smart bypass for admin access
+        if (shouldBypassPermissions) return true;
+
+        // Otherwise check role-based access (for non-super-admin users)
         const role_code = profile?.role_code;
         const role = profile?.role;
-        // Support both role_code and role field for backward compatibility
-        // Also support admin role from standard role field
-        return role_code === "super_admin" || 
-               role_code === "hr_admin" || 
+        return role_code === "hr_admin" ||
                role === "admin" ||
-               role === "super_admin" ||
                role === "hr_admin";
       },
 
@@ -626,11 +621,14 @@ export const usePermissions = () => {
       canEditVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.edit || false,
       canDeleteVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.delete || false,
 
-      // Dynamic permission checker - NO HARDCODE
+      // Dynamic permission checker with smart bypass
       // Usage: can.check('vote_show.dashboard.view')
       //        can.check('vote_show.admin.judges.add')
       //        can.check('assets.list.view')
       check: (path: string): boolean => {
+        // Super admin bypass (only if using default permissions)
+        if (shouldBypassPermissions) return true;
+
         if (!permissions) return false;
 
         const parts = path.split('.');
