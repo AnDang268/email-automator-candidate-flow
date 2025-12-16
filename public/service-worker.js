@@ -1,7 +1,7 @@
 // Service Worker for Web Push Notifications
 // Handles background push notifications for Wiki updates
 
-const CACHE_NAME = 'wiki-notifications-v1';
+const CACHE_NAME = 'wiki-notifications-v2';
 const urlsToCache = [
   '/',
   '/wiki',
@@ -149,14 +149,23 @@ self.addEventListener('notificationclick', (event) => {
 
 // Fetch event - serve from cache if offline
 self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  // Skip caching for JavaScript files to avoid serving stale code
+  if (url.pathname.endsWith('.js') || url.pathname.includes('/assets/')) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request)
+    caches.match(request)
       .then((response) => {
         // Cache hit - return response
         if (response) {
           return response;
         }
-        return fetch(event.request);
+        return fetch(request);
       })
   );
 });
