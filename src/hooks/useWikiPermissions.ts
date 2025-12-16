@@ -131,35 +131,42 @@ export function useWikiPermissions() {
           }
         });
 
+        // Check if this is super_admin with no custom wiki permissions
+        const isSuperAdmin = profile.role_code === 'super_admin';
+        const hasCustomWikiPerms = Array.from(permMap.keys()).some(key => key.startsWith('company_wiki'));
+
+        // Smart bypass: If super_admin AND no custom permissions, grant full access
+        const shouldBypass = isSuperAdmin && !hasCustomWikiPerms;
+
         // Map permissions to structured object
         return {
           // Module access
-          canAccessWiki: permMap.get('company_wiki') ?? false,
-          
+          canAccessWiki: shouldBypass || permMap.get('company_wiki') || false,
+
           // Public page permissions
-          canViewPublicList: permMap.get('company_wiki_public_view') ?? false,
-          canSearchWiki: permMap.get('company_wiki_public_search') ?? false,
-          canFilterWiki: permMap.get('company_wiki_public_filter') ?? false,
-          
+          canViewPublicList: shouldBypass || permMap.get('company_wiki_public_view') || false,
+          canSearchWiki: shouldBypass || permMap.get('company_wiki_public_search') || false,
+          canFilterWiki: shouldBypass || permMap.get('company_wiki_public_filter') || false,
+
           // Detail page permissions
-          canViewDetail: permMap.get('company_wiki_detail_view') ?? false,
-          canAcknowledge: permMap.get('company_wiki_detail_acknowledge') ?? false,
-          canDownloadPDF: permMap.get('company_wiki_detail_download') ?? false,
-          canSharePost: permMap.get('company_wiki_detail_share') ?? false,
-          
+          canViewDetail: shouldBypass || permMap.get('company_wiki_detail_view') || false,
+          canAcknowledge: shouldBypass || permMap.get('company_wiki_detail_acknowledge') || false,
+          canDownloadPDF: shouldBypass || permMap.get('company_wiki_detail_download') || false,
+          canSharePost: shouldBypass || permMap.get('company_wiki_detail_share') || false,
+
           // Admin permissions
-          canAccessAdmin: permMap.get('company_wiki_admin_view') ?? false,
-          canCreatePost: permMap.get('company_wiki_admin_create') ?? false,
-          canEditPost: permMap.get('company_wiki_admin_edit') ?? false,
-          canDeletePost: permMap.get('company_wiki_admin_delete') ?? false,
-          canPublishPost: permMap.get('company_wiki_admin_publish') ?? false,
-          canUploadFiles: permMap.get('company_wiki_admin_upload') ?? false,
-          canManageCategories: permMap.get('company_wiki_admin_categories') ?? false,
-          
+          canAccessAdmin: shouldBypass || permMap.get('company_wiki_admin_view') || false,
+          canCreatePost: shouldBypass || permMap.get('company_wiki_admin_create') || false,
+          canEditPost: shouldBypass || permMap.get('company_wiki_admin_edit') || false,
+          canDeletePost: shouldBypass || permMap.get('company_wiki_admin_delete') || false,
+          canPublishPost: shouldBypass || permMap.get('company_wiki_admin_publish') || false,
+          canUploadFiles: shouldBypass || permMap.get('company_wiki_admin_upload') || false,
+          canManageCategories: shouldBypass || permMap.get('company_wiki_admin_categories') || false,
+
           // Notification permissions
-          canViewNotifications: permMap.get('company_wiki_notifications_view') ?? false,
-          canMarkAsRead: permMap.get('company_wiki_notifications_read') ?? false,
-          canDeleteNotifications: permMap.get('company_wiki_notifications_delete') ?? false,
+          canViewNotifications: shouldBypass || permMap.get('company_wiki_notifications_view') || false,
+          canMarkAsRead: shouldBypass || permMap.get('company_wiki_notifications_read') || false,
+          canDeleteNotifications: shouldBypass || permMap.get('company_wiki_notifications_delete') || false,
         };
       } catch (error) {
         logger.error('Error checking wiki permissions', 'useWikiPermissions', { error, userId: user.id });

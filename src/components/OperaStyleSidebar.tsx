@@ -392,8 +392,8 @@ export function OperaStyleSidebar({
 
   // Check if a single menu item is visible
   const isMenuItemVisible = (item: MenuItem) => {
-    // Super Admin bypass - show all menu items
-    if (userRoleCode === 'super_admin') return true;
+    // Remove hardcoded super_admin bypass - trust the permission system
+    // The usePermissions hook already has smart bypass logic that respects customized permissions
 
     if ('adminOnly' in item && item.adminOnly && !can.accessAdminFeatures()) return false;
     if ('voteAdmin' in item && item.voteAdmin && !can.canManageVoteShow()) return false;
