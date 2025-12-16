@@ -6,6 +6,7 @@
  */
 
 import LanguageDetectionService from './languageDetectionService';
+import { Buffer } from 'buffer';
 // PDFParseExtractor removed - not compatible with browser environment
 
 export interface PDFExtractionResult {
