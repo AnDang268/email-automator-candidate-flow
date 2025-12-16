@@ -123,4 +123,8 @@ CREATE TRIGGER trigger_employees_updated_at
     FOR EACH ROW
     EXECUTE FUNCTION public.update_employees_updated_at();
 
-RAISE NOTICE '✅ Employees table created successfully with proper relationships';
+-- Final notice
+DO $$
+BEGIN
+    RAISE NOTICE '✅ Employees table created successfully with proper relationships';
+END $$;
