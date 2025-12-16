@@ -611,8 +611,48 @@ export function ImportCandidatesDialog({
     // TODO: Implement template download logic
   }, [toast]);
 
+  // Handler for rejected files (file too large, wrong type, etc.)
+  const onDropRejected = useCallback((fileRejections: any[]) => {
+    fileRejections.forEach(({ file, errors }) => {
+      errors.forEach((error: any) => {
+        if (error.code === 'file-too-large') {
+          const fileSizeMB = (file.size / 1024 / 1024).toFixed(2);
+          const maxSizeMB = 10;
+
+          toast({
+            title: "❌ File quá lớn",
+            description: `"${file.name}" có dung lượng ${fileSizeMB}MB, vượt quá giới hạn ${maxSizeMB}MB. Vui lòng nén hoặc chọn file nhỏ hơn.`,
+            variant: "destructive",
+            duration: 8000,
+          });
+
+          console.error(`❌ File too large: ${file.name} (${fileSizeMB}MB > ${maxSizeMB}MB)`);
+        } else if (error.code === 'file-invalid-type') {
+          toast({
+            title: "❌ Định dạng file không hỗ trợ",
+            description: `"${file.name}" không phải định dạng hợp lệ. Chỉ chấp nhận: PDF, DOCX, CSV, Excel, hoặc ảnh (JPG, PNG).`,
+            variant: "destructive",
+            duration: 6000,
+          });
+
+          console.error(`❌ Invalid file type: ${file.name} (${file.type})`);
+        } else {
+          toast({
+            title: "❌ Lỗi chọn file",
+            description: `"${file.name}": ${error.message}`,
+            variant: "destructive",
+            duration: 5000,
+          });
+
+          console.error(`❌ File rejected: ${file.name}`, error);
+        }
+      });
+    });
+  }, [toast]);
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     accept: {
       // Structured data files
       "text/csv": [".csv"],
