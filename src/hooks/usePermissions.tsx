@@ -393,6 +393,38 @@ export const usePermissions = () => {
       const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
       const dbPerms = relationalPerms as Partial<UserPermissions>;
 
+      // Helper: Deep equality check for permissions
+      const deepPermissionsEqual = (obj1: any, obj2: any): boolean => {
+        // Handle primitives and null/undefined
+        if (obj1 === obj2) return true;
+        if (obj1 === null || obj1 === undefined || obj2 === null || obj2 === undefined) {
+          return obj1 === obj2;
+        }
+
+        // Handle arrays
+        if (Array.isArray(obj1) && Array.isArray(obj2)) {
+          if (obj1.length !== obj2.length) return false;
+          return obj1.every((item, index) => deepPermissionsEqual(item, obj2[index]));
+        }
+
+        // Handle objects
+        if (typeof obj1 === 'object' && typeof obj2 === 'object') {
+          const keys1 = Object.keys(obj1);
+          const keys2 = Object.keys(obj2);
+
+          // Check if same number of keys
+          if (keys1.length !== keys2.length) return false;
+
+          // Check if all keys and values match
+          return keys1.every(key => {
+            return keys2.includes(key) && deepPermissionsEqual(obj1[key], obj2[key]);
+          });
+        }
+
+        // Different types
+        return false;
+      };
+
       // Deep merge function for nested permission structures
       // Database values ALWAYS take priority over defaults (even if false)
       const deepMergePermissions = (defaultObj: any, dbObj: any): any => {
@@ -450,10 +482,17 @@ export const usePermissions = () => {
       console.log("✅ Final merged permissions:", mergedPermissions);
       setPermissions(mergedPermissions as UserPermissions);
 
-      // Mark as custom permissions if RPC returned actual data
-      // This allows super_admin bypass to be disabled when admin customizes permissions
-      setIsUsingCustomPermissions(true);
-      console.log("📝 Using CUSTOM permissions from database");
+      // ⭐ SMART CHECK: Only mark as custom if permissions are ACTUALLY DIFFERENT from defaults
+      // This ensures super_admin bypass only gets disabled when admin CUSTOMIZES permissions
+      const arePermissionsCustomized = !deepPermissionsEqual(defaultPerms, mergedPermissions);
+
+      setIsUsingCustomPermissions(arePermissionsCustomized);
+
+      if (arePermissionsCustomized) {
+        console.log("📝 Using CUSTOM permissions - Admin has modified defaults");
+      } else {
+        console.log("📝 Using DEFAULT permissions - No customization detected, super_admin bypass active");
+      }
 
     } catch (error) {
       console.error("❌ Error in fetchUserPermissions:", error);
