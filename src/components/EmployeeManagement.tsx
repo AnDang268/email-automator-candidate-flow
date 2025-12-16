@@ -17,6 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { EmployeeImportService, EmployeeData } from '@/services/employeeImportService';
 import { CreateEmployeeFromCandidateDialog } from '@/components/CreateEmployeeFromCandidateDialog';
+import { positionsService, PositionOption } from '@/services/positionsService';
 
 interface Employee {
   id: string;
@@ -45,19 +46,47 @@ export function EmployeeManagement() {
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [formData, setFormData] = useState<Partial<Employee>>({});
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [positions, setPositions] = useState<PositionOption[]>([]);
   const { toast } = useToast();
 
   const employeeImportService = new EmployeeImportService();
 
-  const departments = ['all', 'IT', 'HR', 'SALES', 'MARKETING', 'OPERATIONS', 'FINANCE', 'ADMIN'];
-
   useEffect(() => {
     loadEmployees();
+    loadDepartments();
+    loadPositions();
   }, []);
 
   useEffect(() => {
     filterEmployees();
   }, [searchTerm, selectedDepartment, employees]);
+
+  const loadDepartments = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      setDepartments(data || []);
+    } catch (error) {
+      console.error('Error loading departments:', error);
+    }
+  };
+
+  const loadPositions = async () => {
+    try {
+      const result = await positionsService.getActivePositions();
+      if (result.success && result.data) {
+        setPositions(result.data);
+      }
+    } catch (error) {
+      console.error('Error loading positions:', error);
+    }
+  };
 
   const loadEmployees = async () => {
     setLoading(true);
@@ -333,8 +362,10 @@ export function EmployeeManagement() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả bộ phận</SelectItem>
-                {departments.filter(d => d !== 'all').map(dept => (
-                  <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                {departments.map(dept => (
+                  <SelectItem key={dept.id} value={dept.name}>
+                    {dept.name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -468,11 +499,21 @@ export function EmployeeManagement() {
             </div>
             <div>
               <Label>Chức vụ</Label>
-              <Input
-                value={formData.position || ''}
-                onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                placeholder="Developer"
-              />
+              <Select
+                value={formData.position}
+                onValueChange={(value) => setFormData({ ...formData, position: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn chức vụ" />
+                </SelectTrigger>
+                <SelectContent>
+                  {positions.map(pos => (
+                    <SelectItem key={pos.id} value={pos.position_name}>
+                      {pos.position_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label>Bộ phận</Label>
@@ -481,11 +522,13 @@ export function EmployeeManagement() {
                 onValueChange={(value) => setFormData({ ...formData, department: value })}
               >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder="Chọn bộ phận" />
                 </SelectTrigger>
                 <SelectContent>
-                  {departments.filter(d => d !== 'all').map(dept => (
-                    <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                  {departments.map(dept => (
+                    <SelectItem key={dept.id} value={dept.name}>
+                      {dept.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
