@@ -16,6 +16,7 @@ import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw } from 'lucide-
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { EmployeeImportService, EmployeeData } from '@/services/employeeImportService';
+import { CreateEmployeeFromCandidateDialog } from '@/components/CreateEmployeeFromCandidateDialog';
 
 interface Employee {
   id: string;
@@ -304,6 +305,7 @@ export function EmployeeManagement() {
                 <Upload className="h-4 w-4 mr-2" />
                 Import CSV
               </Button>
+              <CreateEmployeeFromCandidateDialog onEmployeeCreated={loadEmployees} />
               <Button onClick={openNewDialog}>
                 <Plus className="h-4 w-4 mr-2" />
                 Thêm nhân viên

@@ -28,6 +28,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
+import { CreateUserFromEmployeeDialog } from "@/components/CreateUserFromEmployeeDialog";
 import { Mail, KeyRound, UserCog } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
@@ -371,6 +372,7 @@ const UserManagement = () => {
                   onResetColumns={resetColumnWidths}
                   showImport={false}
                 />
+                <CreateUserFromEmployeeDialog onUserCreated={fetchProfiles} />
                 <AddUserDialog onUserAdded={fetchProfiles} />
               </div>
             </div>
