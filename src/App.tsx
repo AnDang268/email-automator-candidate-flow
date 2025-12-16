@@ -76,6 +76,9 @@ const InterviewerDashboard = lazy(() => import("./pages/InterviewerDashboard"));
 const CandidateDetailPage = lazy(() => import("./pages/CandidateDetailPage"));
 const EvaluationFormPage = lazy(() => import("./pages/EvaluationFormPage"));
 
+// Permission Matrix
+const PermissionMatrix = lazy(() => import("./components/PermissionMatrix"));
+
 // Company Wiki Portal (public access)
 const WikiList = lazy(() => import("./pages/Wiki/WikiList").catch(() => {
   // Fallback on error - reload page to clear cache
@@ -317,6 +320,20 @@ const App = () => {
                 />
                 {/* Redirect /permissions to /users for backward compatibility */}
                 <Route path="/permissions" element={<Navigate to="/users" replace />} />
+
+                {/* Permission Matrix - Visual representation of permissions across roles */}
+                <Route
+                  path="/permission-matrix"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải ma trận phân quyền..." />}>
+                          <PermissionMatrix />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
                 
                 {/* ========== COMPANY WIKI PORTAL (PUBLIC ACCESS) ========== */}
                 <Route
