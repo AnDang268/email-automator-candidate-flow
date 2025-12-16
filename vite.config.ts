@@ -173,7 +173,6 @@ export default defineConfig(({ mode }) => ({
     // Remove development logs in production
     __DEV__: mode === 'development',
     global: 'globalThis',
-    'process.env': {},
-    'Buffer': ['buffer', 'Buffer']
+    'process.env': {}
   }
 }));

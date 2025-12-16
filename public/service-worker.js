@@ -1,7 +1,7 @@
 // Service Worker for Web Push Notifications
 // Handles background push notifications for Wiki updates
 
-const CACHE_NAME = 'wiki-notifications-v4';
+const CACHE_NAME = 'wiki-notifications-v5';
 const urlsToCache = [
   '/',
   '/wiki',
@@ -23,7 +23,7 @@ self.addEventListener('install', (event) => {
 
 // Activate Service Worker
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating service worker v4 - clearing ALL old caches including v3...');
+  console.log('[SW] Activating service worker v5 - clearing ALL old caches (fixes tt.from error)...');
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
