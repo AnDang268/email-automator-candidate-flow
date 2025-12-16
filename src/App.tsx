@@ -49,9 +49,6 @@ const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement
 const EmployeeManagementPage = lazy(() => import("./components/EmployeeManagement").then(m => ({ default: m.EmployeeManagement })));
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 
-// Employee Management
-const EmployeeManagement = lazy(() => import("./pages/EmployeeManagement"));
-
 // Debug Pages
 const AIDebugPage = lazy(() => import("./pages/AIDebugPage"));
 const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
@@ -367,19 +364,6 @@ const App = () => {
                 <Route
                   path="/master-data"
                   element={<Navigate to="/master-data-management" replace />}
-                />
-                {/* Employee Management */}
-                <Route
-                  path="/employees"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'employees' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải quản lý nhân viên..." />}>
-                          <EmployeeManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
                 />
                 {/* Voting System Routes */}
                 <Route

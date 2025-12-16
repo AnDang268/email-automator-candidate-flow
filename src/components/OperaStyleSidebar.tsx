@@ -391,6 +391,9 @@ export function OperaStyleSidebar({
 
   // Check if a single menu item is visible
   const isMenuItemVisible = (item: MenuItem) => {
+    // Super Admin bypass - show all menu items
+    if (userRoleCode === 'super_admin') return true;
+
     if ('adminOnly' in item && item.adminOnly && !can.accessAdminFeatures()) return false;
     if ('voteAdmin' in item && item.voteAdmin && !can.canManageVoteShow()) return false;
     // Check resource-based permissions

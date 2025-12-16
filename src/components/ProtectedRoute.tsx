@@ -20,7 +20,9 @@ export type ResourceType =
   | 'excel_import'
   | 'migrations'
   | 'system_debug'
-  | 'vote_show';
+  | 'vote_show'
+  | 'employees'
+  | 'candidates';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -95,6 +97,13 @@ const ProtectedRoute = ({
   // Check specific resource permission
   if (requirePermission) {
     const { resource, action = 'view' } = requirePermission;
+
+    // Super Admin bypass - grant access to all resources
+    if (can.accessAdminFeatures()) {
+      // Super Admin has access to everything
+      return <>{children}</>;
+    }
+
     const resourcePermissions = permissions?.[resource];
     const hasPermission = resourcePermissions?.[action] || false;
 
@@ -115,6 +124,8 @@ const ProtectedRoute = ({
         migrations: 'Database Migrations',
         system_debug: 'System Debug',
         vote_show: 'Hệ thống Voting',
+        employees: 'Quản lý Nhân viên',
+        candidates: 'Quản lý Ứng viên',
       };
 
       return (
