@@ -601,8 +601,8 @@ const Dashboard = () => {
           ]}
           actions={
             <HeaderActionButtonGroup>
-              {/* Hidden Import CV and Import Batch buttons */}
-              {/* {can.importCandidates() && (
+              {/* Import CV and Import Batch buttons - shown based on permissions */}
+              {can.importCandidates() && (
                 <>
                   <HeaderActionButton
                     icon={Upload}
@@ -617,7 +617,7 @@ const Dashboard = () => {
                     Import Batch
                   </HeaderActionButton>
                 </>
-              )} */}
+              )}
               <HeaderActionButton
                 icon={Download}
                 onClick={() => setShowExportDialog(true)}
@@ -771,10 +771,12 @@ const Dashboard = () => {
                     <p className="text-muted-foreground mb-4">
                       Bắt đầu bằng cách thêm ứng viên mới hoặc import CV
                     </p>
-                    <Button onClick={() => setShowAddDialog(true)}>
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      Thêm ứng viên đầu tiên
-                    </Button>
+                    {can.addCandidate() && (
+                      <Button onClick={() => setShowAddDialog(true)}>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Thêm ứng viên đầu tiên
+                      </Button>
+                    )}
                   </div>
                 }
               />
@@ -906,10 +908,12 @@ const Dashboard = () => {
                     <p className="text-muted-foreground mb-4">
                       Chưa có ứng viên tiềm năng nào trong kho tài năng
                     </p>
-                    <Button onClick={() => setShowAddDialog(true)}>
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      Thêm ứng viên vào Talent Pool
-                    </Button>
+                    {can.addCandidate() && (
+                      <Button onClick={() => setShowAddDialog(true)}>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Thêm ứng viên vào Talent Pool
+                      </Button>
+                    )}
                   </div>
                 }
               />
