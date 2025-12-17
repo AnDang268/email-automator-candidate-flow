@@ -232,35 +232,22 @@ BEGIN
     -- Talent Pool - Tab in Candidate page, NOT a separate menu item
     -- DO NOT add menu_url - it's accessed via tab in Index page
 
-    -- System Debug (AI Debug Page)
+    -- Wiki Admin (requires company_wiki permission module)
     UPDATE permissions
     SET metadata = jsonb_set(
         jsonb_set(
             jsonb_set(
                 COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/ai-debug"'
+                '{menu_url}', '"/wiki/admin"'
             ),
-            '{menu_icon}', '"TestTube2"'
+            '{menu_icon}', '"BookOpen"'
         ),
         '{menu_group}', '"Quản trị"'
     )
-    WHERE code = 'system_debug' AND level = 0;
+    WHERE code = 'company_wiki' AND level = 0;
 
-    -- Reports - REMOVED: No route exists (functionality in other pages)
-
-    -- Migrations (Company Info Migration)
-    UPDATE permissions
-    SET metadata = jsonb_set(
-        jsonb_set(
-            jsonb_set(
-                COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/company-migration"'
-            ),
-            '{menu_icon}', '"Database"'
-        ),
-        '{menu_group}', '"Quản trị"'
-    )
-    WHERE code = 'migrations' AND level = 0;
+    -- System Debug, Migrations, Reports - REMOVED by user request
+    -- These will not appear in sidebar menu
 
     RAISE NOTICE '✅ Menu metadata added to all modules';
 END $$;
