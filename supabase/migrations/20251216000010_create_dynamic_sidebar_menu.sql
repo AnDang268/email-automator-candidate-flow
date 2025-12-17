@@ -267,27 +267,16 @@ BEGIN
     )
     WHERE code = 'email_templates' AND level = 0;
 
-    -- Talent Pool
-    UPDATE permissions
-    SET metadata = jsonb_set(
-        jsonb_set(
-            jsonb_set(
-                COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/talent-pool"'
-            ),
-            '{menu_icon}', '"Target"'
-        ),
-        '{menu_group}', '"Ứng viên"'
-    )
-    WHERE code = 'talent_pool' AND level = 0;
+    -- Talent Pool - Tab in Candidate page, NOT a separate menu item
+    -- DO NOT add menu_url - it's accessed via tab in Index page
 
-    -- System Debug
+    -- System Debug (AI Debug Page)
     UPDATE permissions
     SET metadata = jsonb_set(
         jsonb_set(
             jsonb_set(
                 COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/system-debug"'
+                '{menu_url}', '"/ai-debug"'
             ),
             '{menu_icon}', '"TestTube2"'
         ),
@@ -309,13 +298,13 @@ BEGIN
     )
     WHERE code = 'reports' AND level = 0;
 
-    -- Migrations
+    -- Migrations (Company Info Migration)
     UPDATE permissions
     SET metadata = jsonb_set(
         jsonb_set(
             jsonb_set(
                 COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/migrations"'
+                '{menu_url}', '"/company-migration"'
             ),
             '{menu_icon}', '"Database"'
         ),
