@@ -225,92 +225,29 @@ BEGIN
     )
     WHERE code = 'permissions' AND level = 0;
 
-    -- Email Automation
-    UPDATE permissions
-    SET metadata = jsonb_set(
-        jsonb_set(
-            jsonb_set(
-                COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/email-automation"'
-            ),
-            '{menu_icon}', '"Mail"'
-        ),
-        '{menu_group}', '"Quản trị"'
-    )
-    WHERE code = 'email_automation' AND level = 0;
-
-    -- Email Logs
-    UPDATE permissions
-    SET metadata = jsonb_set(
-        jsonb_set(
-            jsonb_set(
-                COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/email-logs"'
-            ),
-            '{menu_icon}', '"Mail"'
-        ),
-        '{menu_group}', '"Quản trị"'
-    )
-    WHERE code = 'email_logs' AND level = 0;
-
-    -- Email Templates
-    UPDATE permissions
-    SET metadata = jsonb_set(
-        jsonb_set(
-            jsonb_set(
-                COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/email-templates"'
-            ),
-            '{menu_icon}', '"Mail"'
-        ),
-        '{menu_group}', '"Quản trị"'
-    )
-    WHERE code = 'email_templates' AND level = 0;
+    -- Email Automation - REMOVED: Page no longer exists (moved to SystemAdmin tabs)
+    -- Email Logs - REMOVED: No route exists
+    -- Email Templates - REMOVED: No route exists
 
     -- Talent Pool - Tab in Candidate page, NOT a separate menu item
     -- DO NOT add menu_url - it's accessed via tab in Index page
 
-    -- System Debug (AI Debug Page)
+    -- Wiki Admin (requires company_wiki permission module)
     UPDATE permissions
     SET metadata = jsonb_set(
         jsonb_set(
             jsonb_set(
                 COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/ai-debug"'
+                '{menu_url}', '"/wiki/admin"'
             ),
-            '{menu_icon}', '"TestTube2"'
+            '{menu_icon}', '"BookOpen"'
         ),
         '{menu_group}', '"Quản trị"'
     )
-    WHERE code = 'system_debug' AND level = 0;
+    WHERE code = 'company_wiki' AND level = 0;
 
-    -- Reports
-    UPDATE permissions
-    SET metadata = jsonb_set(
-        jsonb_set(
-            jsonb_set(
-                COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/reports"'
-            ),
-            '{menu_icon}', '"FileText"'
-        ),
-        '{menu_group}', '"Ứng viên"'
-    )
-    WHERE code = 'reports' AND level = 0;
-
-    -- Migrations (Company Info Migration)
-    UPDATE permissions
-    SET metadata = jsonb_set(
-        jsonb_set(
-            jsonb_set(
-                COALESCE(metadata, '{}'::jsonb),
-                '{menu_url}', '"/company-migration"'
-            ),
-            '{menu_icon}', '"Database"'
-        ),
-        '{menu_group}', '"Quản trị"'
-    )
-    WHERE code = 'migrations' AND level = 0;
+    -- System Debug, Migrations, Reports - REMOVED by user request
+    -- These will not appear in sidebar menu
 
     RAISE NOTICE '✅ Menu metadata added to all modules';
 END $$;

@@ -113,8 +113,6 @@ export interface UserPermissions {
   routing_templates?: Permission;
   // Additional admin resource types
   master_data?: Permission;
-  migrations?: Permission;
-  system_debug?: Permission;
 }
 
 export interface Role {

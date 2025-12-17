@@ -742,7 +742,8 @@ const App = () => {
 
                 {/* OCR routes removed - functionality moved to System Admin */}
 
-                <Route
+                {/* AI Debug - REMOVED by user request */}
+                {/* <Route
                   path="/ai-debug"
                   element={
                     <ProtectedRoute requirePermission={{ resource: 'system_debug' }}>
@@ -753,7 +754,7 @@ const App = () => {
                       </AppLayout>
                     </ProtectedRoute>
                   }
-                />
+                /> */}
 
                 <Route
                   path="/import-error-recovery-demo"
@@ -793,8 +794,8 @@ const App = () => {
                 />
 
 
-                {/* Company Info Migration Route - ADMIN ONLY */}
-                <Route
+                {/* Company Info Migration - REMOVED by user request */}
+                {/* <Route
                   path="/company-migration"
                   element={
                     <ProtectedRoute requirePermission={{ resource: 'migrations' }}>
@@ -805,7 +806,7 @@ const App = () => {
                       </AppLayout>
                     </ProtectedRoute>
                   }
-                />
+                /> */}
 
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route 
