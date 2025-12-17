@@ -224,9 +224,8 @@ const EnhancedPermissionManagement: React.FC = () => {
     calendar: 'Lịch',
     routing_templates: 'Routing Templates',
     master_data: 'Master Data',
-    migrations: 'Migrations',
-    system_debug: 'System Debug',
     company_wiki: 'Wiki Công ty',
+    employees: 'Nhân viên',
   };
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
@@ -252,8 +251,8 @@ const EnhancedPermissionManagement: React.FC = () => {
         'email_logs', 'email_automation', 'reports', 'talent_pool',
         'system', 'network', 'contracts', 'assets',
         'analytics', 'calendar', 'user_resources', 'evaluation',
-        'routing_templates', 'master_data', 'migrations',
-        'system_debug', 'vote_show', 'company_wiki'
+        'routing_templates', 'master_data',
+        'vote_show', 'company_wiki', 'employees'
       ];
 
       // Convert to array with labels
