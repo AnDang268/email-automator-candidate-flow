@@ -601,22 +601,23 @@ const Dashboard = () => {
           ]}
           actions={
             <HeaderActionButtonGroup>
-              {/* Import CV and Import Batch buttons - shown based on permissions */}
+              {/* Add Candidate button - shown based on permissions */}
+              {can.addCandidate() && (
+                <HeaderActionButton
+                  icon={UserPlus}
+                  onClick={() => setShowAddDialog(true)}
+                >
+                  Thêm ứng viên
+                </HeaderActionButton>
+              )}
+              {/* Import CV button - shown based on permissions */}
               {can.importCandidates() && (
-                <>
-                  <HeaderActionButton
-                    icon={Upload}
-                    onClick={() => setShowImportDialog(true)}
-                  >
-                    Import CV
-                  </HeaderActionButton>
-                  <HeaderActionButton
-                    icon={Zap}
-                    onClick={() => setShowBatchImportDialog(true)}
-                  >
-                    Import Batch
-                  </HeaderActionButton>
-                </>
+                <HeaderActionButton
+                  icon={Upload}
+                  onClick={() => setShowImportDialog(true)}
+                >
+                  Import CV
+                </HeaderActionButton>
               )}
               <HeaderActionButton
                 icon={Download}
