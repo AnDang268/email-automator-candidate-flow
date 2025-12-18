@@ -1,55 +1,23 @@
 -- Fix duplicate foreign key relationship error
--- Drop old foreign keys before creating new ones
+-- Drop ALL foreign keys on wiki_post_acknowledgments and recreate clean ones
 
--- First, check and drop any existing foreign key constraints
+-- Drop all foreign key constraints on wiki_post_acknowledgments table
 DO $$
+DECLARE
+    constraint_name TEXT;
 BEGIN
-    -- Drop fk_wiki_acknowledgment_post if exists
-    IF EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'fk_wiki_acknowledgment_post'
-        AND conrelid = 'public.wiki_post_acknowledgments'::regclass
-    ) THEN
-        ALTER TABLE public.wiki_post_acknowledgments
-        DROP CONSTRAINT fk_wiki_acknowledgment_post;
-    END IF;
-
-    -- Drop fk_wiki_acknowledgment_user if exists
-    IF EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'fk_wiki_acknowledgment_user'
-        AND conrelid = 'public.wiki_post_acknowledgments'::regclass
-    ) THEN
-        ALTER TABLE public.wiki_post_acknowledgments
-        DROP CONSTRAINT fk_wiki_acknowledgment_user;
-    END IF;
-
-    -- Drop any other foreign keys on post_id
-    FOR r IN (
+    -- Loop through all foreign key constraints and drop them
+    FOR constraint_name IN (
         SELECT conname
         FROM pg_constraint
         WHERE conrelid = 'public.wiki_post_acknowledgments'::regclass
         AND contype = 'f'
-        AND conkey::text LIKE '%post_id%'
-        AND conname != 'fk_wiki_acknowledgment_post'
     ) LOOP
-        EXECUTE format('ALTER TABLE public.wiki_post_acknowledgments DROP CONSTRAINT %I', r.conname);
-    END LOOP;
-
-    -- Drop any other foreign keys on user_id
-    FOR r IN (
-        SELECT conname
-        FROM pg_constraint
-        WHERE conrelid = 'public.wiki_post_acknowledgments'::regclass
-        AND contype = 'f'
-        AND conkey::text LIKE '%user_id%'
-        AND conname != 'fk_wiki_acknowledgment_user'
-    ) LOOP
-        EXECUTE format('ALTER TABLE public.wiki_post_acknowledgments DROP CONSTRAINT %I', r.conname);
+        EXECUTE format('ALTER TABLE public.wiki_post_acknowledgments DROP CONSTRAINT IF EXISTS %I CASCADE', constraint_name);
     END LOOP;
 END $$;
 
--- Now add clean foreign keys
+-- Recreate the two foreign keys we need
 ALTER TABLE public.wiki_post_acknowledgments
   ADD CONSTRAINT fk_wiki_acknowledgment_post
   FOREIGN KEY (post_id)
@@ -62,9 +30,18 @@ ALTER TABLE public.wiki_post_acknowledgments
   REFERENCES public.profiles(id)
   ON DELETE SET NULL;
 
+-- Add indexes for better performance
+CREATE INDEX IF NOT EXISTS idx_wiki_ack_post_id
+  ON public.wiki_post_acknowledgments(post_id);
+
+CREATE INDEX IF NOT EXISTS idx_wiki_ack_user_id
+  ON public.wiki_post_acknowledgments(user_id)
+  WHERE user_id IS NOT NULL;
+
 -- Add comments
 COMMENT ON CONSTRAINT fk_wiki_acknowledgment_post ON public.wiki_post_acknowledgments IS
   'Foreign key to company_wiki_posts - enables nested queries in PostgREST';
 
 COMMENT ON CONSTRAINT fk_wiki_acknowledgment_user ON public.wiki_post_acknowledgments IS
   'Foreign key to profiles - nullable for anonymous acknowledgments';
+
