@@ -119,6 +119,7 @@ interface RoutingRule {
   defaultRoles: string[];
   assignedInterviewerIds?: string[];
   autoSelectFromPool?: boolean;
+  stageName?: string; // Human-readable stage name from routing_templates
 }
 
 // In-memory cache for routing rules
@@ -193,7 +194,8 @@ export class InterviewSchedulingService {
           requiresInterviewer: rule.requires_interviewer,
           defaultRoles: Array.isArray(rule.default_roles) ? rule.default_roles : [],
           assignedInterviewerIds: Array.isArray(rule.assigned_interviewer_ids) ? rule.assigned_interviewer_ids : [],
-          autoSelectFromPool: rule.auto_select_from_pool ?? true
+          autoSelectFromPool: rule.auto_select_from_pool ?? true,
+          stageName: rule.stage_name // Add human-readable stage name
         };
       }
 
@@ -218,6 +220,23 @@ export class InterviewSchedulingService {
     cachedRoutingRules = null;
     lastCacheTime = 0;
     console.log('[InterviewScheduling] Routing rules cache cleared');
+  }
+
+  /**
+   * Get human-readable stage name from routing rules
+   * Returns cached stage name if available, otherwise returns the stage code itself
+   */
+  static async getStageName(stage: string): Promise<string> {
+    try {
+      // Load routing rules (will use cache if valid)
+      const rules = await this.loadRoutingRules();
+
+      // Return stage name if found, otherwise return stage code
+      return rules[stage]?.stageName || stage;
+    } catch (error) {
+      console.warn('[InterviewScheduling] Error getting stage name, using stage code:', error);
+      return stage;
+    }
   }
 
   // ==========================================================================
@@ -802,16 +821,8 @@ export class InterviewSchedulingService {
         year: 'numeric'
       });
 
-      // Convert interview round to Vietnamese
-      const roundLabels: Record<string, string> = {
-        'screening': 'Sàng lọc',
-        'phone_interview': 'Phỏng vấn điện thoại',
-        'interview_r1': 'Vòng 1',
-        'interview_r2': 'Vòng 2',
-        'technical_test': 'Kiểm tra kỹ thuật',
-        'final_decision': 'Quyết định cuối cùng'
-      };
-      const interviewRoundLabel = roundLabels[input.interviewRound] || input.interviewRound;
+      // Convert interview round to Vietnamese (use dynamic stage name from database)
+      const interviewRoundLabel = await this.getStageName(input.interviewRound);
 
       // Get HR contact info
       const { data: hrProfile } = await supabase
