@@ -536,14 +536,15 @@ export class WikiPortalService extends BaseService {
    * Acknowledge a policy (for require_acknowledge posts)
    * Supports both authenticated and anonymous users
    */
-  async acknowledgePost(postId: string, deviceInfo?: { ip: string; fingerprint: string; browser?: string; os?: string; deviceType?: string }): Promise<ServiceResult<void>> {
+  async acknowledgePost(postId: string, deviceInfo?: { ip: string; fingerprint: string; browser?: string; os?: string; deviceType?: string }, signatureData?: string): Promise<ServiceResult<void>> {
     return this.execute(
       async () => {
         const { data: { user } } = await supabase.auth.getUser();
 
         const acknowledgment: any = {
           post_id: postId,
-          acknowledged_at: new Date().toISOString()
+          acknowledged_at: new Date().toISOString(),
+          signature_data: signatureData || null
         };
 
         if (user) {
@@ -576,7 +577,8 @@ export class WikiPortalService extends BaseService {
         logger.info('Wiki post acknowledged', 'WikiPortalService', {
           postId,
           userId: user?.id || 'anonymous',
-          ip: deviceInfo?.ip
+          ip: deviceInfo?.ip,
+          hasSignature: !!signatureData
         });
       },
       'acknowledgePost',
@@ -616,10 +618,49 @@ export class WikiPortalService extends BaseService {
         }
 
         return false;
-
-        return !!data;
       },
       'hasAcknowledged',
+      { postId }
+    );
+  }
+
+  /**
+   * Get acknowledgment details including signature data
+   */
+  async getAcknowledgmentDetails(postId: string, deviceInfo?: { ip: string; fingerprint: string }): Promise<ServiceResult<{ acknowledged_at: string; signature_data?: string } | null>> {
+    return this.execute(
+      async () => {
+        const { data: { user } } = await supabase.auth.getUser();
+
+        if (user) {
+          // Get authenticated user acknowledgment
+          const { data, error } = await supabase
+            .from('wiki_post_acknowledgments')
+            .select('acknowledged_at, signature_data')
+            .eq('post_id', postId)
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+          if (error) throw error;
+          return data;
+        } else if (deviceInfo && deviceInfo.ip && deviceInfo.fingerprint) {
+          // Get anonymous user acknowledgment
+          const { data, error } = await supabase
+            .from('wiki_post_acknowledgments')
+            .select('acknowledged_at, signature_data')
+            .eq('post_id', postId)
+            .eq('ip_address', deviceInfo.ip)
+            .eq('device_fingerprint', deviceInfo.fingerprint)
+            .is('user_id', null)
+            .maybeSingle();
+
+          if (error) throw error;
+          return data;
+        }
+
+        return null;
+      },
+      'getAcknowledgmentDetails',
       { postId }
     );
   }
