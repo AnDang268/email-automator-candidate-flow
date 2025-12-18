@@ -827,15 +827,9 @@ export class UnifiedEmailService {
     applicationData?: ApplicationEmailData
   ): Promise<EmailResult> {
     if (typeof candidateIdOrPayload === 'object') {
-      // Only pass allowed keys to EmailPayload
-      const { to, templateCode, variables, customContent } = candidateIdOrPayload;
-      return this.sendEmail({
-        to,
-        subject: `[${templateCode}] Thông báo từ ${variables.companyName || 'KIÊN THÀNH TÍN'}`,
-        templateCode,
-        templateVariables: variables,
-        ...(customContent ? { htmlContent: customContent } : {})
-      });
+      // 🎯 CRITICAL FIX: Use sendUnifiedEmail to process template with logo signature
+      // sendEmail() bypasses template processing and signature generation
+      return this.sendUnifiedEmail(candidateIdOrPayload);
     }
 
     // Handle legacy format
