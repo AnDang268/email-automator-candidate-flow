@@ -95,7 +95,8 @@ export class EmailVariablesService extends BaseService {
               full_name,
               email,
               phone,
-              gender
+              gender,
+              position
             )
           `)
           .eq('id', applicationId)
@@ -117,8 +118,8 @@ export class EmailVariablesService extends BaseService {
           candidateEmail: application.candidates?.email,
           candidatePhone: application.candidates?.phone,
 
-          // Position info
-          position: application.position,
+          // Position info - prioritize candidates.position over application.position
+          position: application.candidates?.position || application.position,
           department: application.department,
 
           // Default contact info (will be overridden by HR contact if available)
