@@ -8,11 +8,11 @@ ALTER TABLE public.wiki_post_acknowledgments
   REFERENCES public.company_wiki_posts(id)
   ON DELETE CASCADE;
 
--- Add foreign key to user_profiles (nullable for anonymous users)
+-- Add foreign key to profiles (nullable for anonymous users)
 ALTER TABLE public.wiki_post_acknowledgments
   ADD CONSTRAINT fk_wiki_acknowledgment_user
   FOREIGN KEY (user_id)
-  REFERENCES public.user_profiles(id)
+  REFERENCES public.profiles(id)
   ON DELETE SET NULL;
 
 -- Add index for better query performance
@@ -27,4 +27,4 @@ COMMENT ON CONSTRAINT fk_wiki_acknowledgment_post ON public.wiki_post_acknowledg
   'Foreign key to company_wiki_posts - enables nested queries in PostgREST';
 
 COMMENT ON CONSTRAINT fk_wiki_acknowledgment_user ON public.wiki_post_acknowledgments IS
-  'Foreign key to user_profiles - nullable for anonymous acknowledgments';
+  'Foreign key to profiles - nullable for anonymous acknowledgments';

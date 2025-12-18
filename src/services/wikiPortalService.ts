@@ -702,7 +702,7 @@ export class WikiPortalService extends BaseService {
             os,
             device_type,
             company_wiki_posts(title),
-            user_profiles(full_name, email)
+            profiles(full_name, email)
           `)
           .order('acknowledged_at', { ascending: false });
 
@@ -721,8 +721,8 @@ export class WikiPortalService extends BaseService {
           post_id: ack.post_id,
           post_title: ack.company_wiki_posts?.title || 'Unknown Post',
           user_id: ack.user_id,
-          user_name: ack.user_profiles?.full_name || null,
-          user_email: ack.user_profiles?.email || null,
+          user_name: ack.profiles?.full_name || null,
+          user_email: ack.profiles?.email || null,
           acknowledged_at: ack.acknowledged_at,
           signature_data: ack.signature_data,
           ip_address: ack.ip_address,
