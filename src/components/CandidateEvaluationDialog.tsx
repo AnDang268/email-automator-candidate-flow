@@ -47,6 +47,9 @@ export function CandidateEvaluationDialog({
   const [showInterviewScheduling, setShowInterviewScheduling] = useState(false);
   const [savedEvaluationId, setSavedEvaluationId] = useState<string | null>(null);
 
+  // Candidate data fetched from database
+  const [fetchedPosition, setFetchedPosition] = useState<string>('');
+
   // Routing template context
   const [routingTemplateId, setRoutingTemplateId] = useState<string | null>(null);
 
@@ -75,6 +78,29 @@ export function CandidateEvaluationDialog({
     new Date().toISOString().split('T')[0]
   );
   const [nextInterviewDate, setNextInterviewDate] = useState<string>('');
+
+  // Fetch candidate position when dialog opens
+  useEffect(() => {
+    if (open && candidateId) {
+      const fetchCandidateData = async () => {
+        try {
+          const { data, error } = await supabase
+            .from('candidates')
+            .select('position')
+            .eq('id', candidateId)
+            .single();
+
+          if (!error && data) {
+            setFetchedPosition(data.position || '');
+          }
+        } catch (err) {
+          console.error('[EvaluationDialog] Error fetching candidate position:', err);
+        }
+      };
+
+      fetchCandidateData();
+    }
+  }, [open, candidateId]);
 
   // Load stage options when dialog opens
   useEffect(() => {
@@ -635,7 +661,7 @@ export function CandidateEvaluationDialog({
         }}
         candidateId={candidateId}
         candidateName={candidateName}
-        position={position}
+        position={fetchedPosition || position}
         currentStage={evaluationStage}
         nextStage={stageOptions.find(s => s.value === evaluationStage)?.nextStage || 'interview_r1'}
         departmentId={departmentId}
