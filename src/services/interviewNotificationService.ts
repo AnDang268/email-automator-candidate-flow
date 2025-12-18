@@ -10,6 +10,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { UnifiedEmailService } from './unifiedEmailService';
+import { InterviewSchedulingService } from './interviewSchedulingService';
 
 export interface InterviewSchedule {
   id: string;
@@ -75,7 +76,7 @@ export class InterviewNotificationService {
         position: schedule.position,
 
         // Interview details
-        interviewRound: this.formatInterviewRound(schedule.interview_round),
+        interviewRound: await this.formatInterviewRound(schedule.interview_round),
         interviewDate: this.formatDate(schedule.interview_date),
         interviewTime: schedule.interview_time,
         interviewLocation: schedule.interview_location,
@@ -172,7 +173,7 @@ export class InterviewNotificationService {
         interviewerTitle: 'Anh/Chị',
         candidateName: schedule.candidate_name,
         position: schedule.position,
-        interviewRound: this.formatInterviewRound(schedule.interview_round),
+        interviewRound: await this.formatInterviewRound(schedule.interview_round),
         interviewDate: this.formatDate(schedule.interview_date),
         interviewTime: schedule.interview_time,
         interviewLocation: schedule.interview_location,
@@ -271,7 +272,7 @@ export class InterviewNotificationService {
       const variables = {
         candidateName: evaluation.candidates?.full_name || 'N/A',
         position: evaluation.applications?.position || evaluation.position || 'N/A',
-        interviewRound: this.formatInterviewRound(evaluation.evaluation_stage),
+        interviewRound: await this.formatInterviewRound(evaluation.evaluation_stage),
         interviewerName: evaluation.evaluator_name || 'N/A',
         interviewerRole: evaluation.evaluator_role || 'N/A',
         evaluatedAt: this.formatDateTime(evaluation.evaluated_at),
@@ -371,7 +372,16 @@ export class InterviewNotificationService {
   }
 
   // Helper functions
-  private static formatInterviewRound(stage: string): string {
+  private static async formatInterviewRound(stage: string): Promise<string> {
+    // Try to get dynamic stage name from routing_templates database
+    const stageName = await InterviewSchedulingService.getStageName(stage);
+
+    // If we got a different value (from database), return it
+    if (stageName !== stage) {
+      return stageName;
+    }
+
+    // Otherwise fallback to hardcoded map (for backward compatibility)
     const stageMap: Record<string, string> = {
       'screening': 'Sàng lọc CV',
       'interview_r1': 'Phỏng vấn vòng 1',
