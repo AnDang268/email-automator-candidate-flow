@@ -616,11 +616,18 @@ export class CandidateService {
             .single();
 
           if (candidateData) {
+            // Map gender to Vietnamese title
+            const getCandidateTitle = (gender?: string | null): string => {
+              if (gender === 'male') return 'Anh';
+              if (gender === 'female') return 'Chị';
+              return 'Anh/Chị'; // Default for 'other' or null
+            };
+
             // Use UnifiedEmailService with complete variables for signature generation
             const emailVariables = {
               candidateName: candidateData.name || candidateData.full_name || 'Ứng viên',
-              candidateTitle: 'Anh/Chị',
-              position: applicationData.position || 'Vị trí ứng tuyển',
+              candidateTitle: getCandidateTitle(candidateData.gender),
+              position: candidateData.position || applicationData.position || 'Vị trí ứng tuyển',
               interviewDate: applicationData.interview_date || '',
               interviewTime: '10:00 AM', // Fixed: interview_time doesn't exist in ApplicationFormData
               interviewLocation: applicationData.interview_location || 'Văn phòng công ty',
@@ -629,7 +636,7 @@ export class CandidateService {
               contactPhone: '0919 534 349',
               hrManagerName: 'Trần Thúy Ngọc',
               hrManagerTitle: 'Nhân viên Nhân sự hành chính',
-              companyName: '',
+              companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
               companyEmail: 'nhansu@kienthanhtin.com',
               companyWebsite: 'www.kienthanhtin.com',
               companyAddress: '66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM',

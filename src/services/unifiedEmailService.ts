@@ -752,11 +752,18 @@ export class UnifiedEmailService {
         }
         const baseCompanyVariables = companyVariablesResult.data!;
 
+        // Map gender to Vietnamese title
+        const getCandidateTitle = (gender?: string | null): string => {
+          if (gender === 'male' || gender === 'nam') return 'Anh';
+          if (gender === 'female' || gender === 'nữ' || gender === 'nu') return 'Chị';
+          return 'Anh/Chị'; // Default for 'other' or null
+        };
+
         // Prepare variables for each candidate with dynamic data
         const variables: Record<string, string> = {
           candidateName: candidate.full_name,
-          candidateTitle: "Anh/Chị",
-          position: candidate.application?.position || "Tuyển dụng",
+          candidateTitle: getCandidateTitle(candidate.gender),
+          position: candidate.position || candidate.application?.position || "Tuyển dụng",
           ...baseCompanyVariables
         };
 
@@ -849,7 +856,7 @@ export class UnifiedEmailService {
       // Get candidate info
       const { data: candidate, error } = await supabase
         .from('candidates')
-        .select('email, full_name, gender')
+        .select('email, full_name, gender, position')
         .eq('id', candidateId)
         .single();
 
@@ -857,10 +864,13 @@ export class UnifiedEmailService {
         throw new Error(`Candidate not found: ${candidateId}`);
       }
 
-      // Prepare variables with proper gender handling
-      const candidateTitle = candidate.gender === 'nam' ? 'Anh' :
-                           candidate.gender === 'nữ' ? 'Chị' :
-                           'Anh/Chị';
+      // Map gender to Vietnamese title (support both English and Vietnamese values)
+      const getCandidateTitle = (gender?: string | null): string => {
+        if (gender === 'male' || gender === 'nam') return 'Anh';
+        if (gender === 'female' || gender === 'nữ' || gender === 'nu') return 'Chị';
+        return 'Anh/Chị'; // Default for 'other' or null
+      };
+      const candidateTitle = getCandidateTitle(candidate.gender);
 
       // 🎯 Lấy dynamic company variables - REQUIRED từ database
       const companyVariablesResult = await companyInfoService.getEmailVariables();
@@ -872,7 +882,7 @@ export class UnifiedEmailService {
       const variables: Record<string, string> = {
         candidateName: candidate.full_name,
         candidateTitle,
-        position: applicationData?.position || "Tuyển dụng",
+        position: candidate.position || applicationData?.position || "Tuyển dụng",
         interviewDate: applicationData?.interview_date ?
           new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
           new Date().toLocaleDateString('vi-VN'),
