@@ -10,6 +10,7 @@
 
 import { useState, useEffect } from 'react';
 import { wikiPostViewsService, WikiPostAnalytics, WikiPostViewDetail } from '@/services/wikiPostViewsService';
+import { wikiPortalService, WikiAcknowledgmentDetail } from '@/services/wikiPortalService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -42,7 +43,9 @@ import {
   Calendar,
   MapPin,
   RefreshCw,
-  Download
+  Download,
+  PenTool,
+  Image as ImageIcon
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
@@ -52,10 +55,13 @@ export default function WikiAnalytics() {
 
   const [analytics, setAnalytics] = useState<WikiPostAnalytics[]>([]);
   const [viewDetails, setViewDetails] = useState<WikiPostViewDetail[]>([]);
+  const [acknowledgments, setAcknowledgments] = useState<WikiAcknowledgmentDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPost, setSelectedPost] = useState<string>('all');
   const [viewerTypeFilter, setViewerTypeFilter] = useState<string>('all');
+  const [ackSearchQuery, setAckSearchQuery] = useState('');
+  const [selectedSignatureView, setSelectedSignatureView] = useState<string | null>(null);
 
   useEffect(() => {
     loadData();
@@ -88,6 +94,18 @@ export default function WikiAnalytics() {
       });
     }
 
+    // Load acknowledgments with signatures
+    const ackResult = await wikiPortalService.getAllAcknowledgments(undefined, 500);
+    if (ackResult.success && ackResult.data) {
+      setAcknowledgments(ackResult.data);
+    } else {
+      toast({
+        title: "Lỗi",
+        description: ackResult.error || "Không thể tải danh sách xác nhận",
+        variant: "destructive"
+      });
+    }
+
     setLoading(false);
   };
 
@@ -113,6 +131,19 @@ export default function WikiAnalytics() {
       (viewerTypeFilter === 'anonymous' && view.viewer_type === 'Anonymous');
 
     return matchesSearch && matchesPost && matchesViewerType;
+  });
+
+  // Filter acknowledgments
+  const filteredAcknowledgments = acknowledgments.filter(ack => {
+    const matchesSearch = !ackSearchQuery ||
+      ack.post_title.toLowerCase().includes(ackSearchQuery.toLowerCase()) ||
+      ack.user_email?.toLowerCase().includes(ackSearchQuery.toLowerCase()) ||
+      ack.user_name?.toLowerCase().includes(ackSearchQuery.toLowerCase()) ||
+      ack.ip_address?.toLowerCase().includes(ackSearchQuery.toLowerCase());
+
+    const matchesPost = selectedPost === 'all' || ack.post_id === selectedPost;
+
+    return matchesSearch && matchesPost;
   });
 
   const formatDate = (dateString: string) => {
@@ -470,6 +501,175 @@ export default function WikiAnalytics() {
           )}
         </CardContent>
       </Card>
+
+      {/* Acknowledgments with Signatures */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>✍️ Danh sách xác nhận & Chữ ký</CardTitle>
+          <CardDescription>
+            Người dùng đã xác nhận đọc tài liệu cùng chữ ký số
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {/* Filters */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <Input
+              placeholder="Tìm kiếm bài viết, tên, email, IP..."
+              value={ackSearchQuery}
+              onChange={(e) => setAckSearchQuery(e.target.value)}
+            />
+
+            <Select value={selectedPost} onValueChange={setSelectedPost}>
+              <SelectTrigger>
+                <SelectValue placeholder="Lọc theo bài viết" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả bài viết</SelectItem>
+                {analytics.map(post => (
+                  <SelectItem key={post.post_id} value={post.post_id}>
+                    {post.title.substring(0, 50)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Results count */}
+          <p className="text-sm text-gray-600 mb-4">
+            Hiển thị {filteredAcknowledgments.length} / {acknowledgments.length} xác nhận
+            {' - '}
+            {acknowledgments.filter(a => a.signature_data).length} có chữ ký số
+          </p>
+
+          {/* Table */}
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Bài viết</TableHead>
+                  <TableHead>Người xác nhận</TableHead>
+                  <TableHead>Thời gian</TableHead>
+                  <TableHead>Chữ ký</TableHead>
+                  <TableHead>Thiết bị</TableHead>
+                  <TableHead>IP</TableHead>
+                  <TableHead>Loại</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredAcknowledgments.slice(0, 100).map((ack) => (
+                  <TableRow key={ack.id}>
+                    <TableCell className="font-medium max-w-xs">
+                      <div className="line-clamp-2">{ack.post_title}</div>
+                    </TableCell>
+                    <TableCell>
+                      {ack.user_email ? (
+                        <div>
+                          <div className="font-medium">{ack.user_name || 'Unknown'}</div>
+                          <div className="text-xs text-gray-500">{ack.user_email}</div>
+                        </div>
+                      ) : (
+                        <Badge variant="secondary">Ẩn danh</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      <div className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3 text-gray-400" />
+                        {formatDate(ack.acknowledged_at)}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {ack.signature_data ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setSelectedSignatureView(ack.signature_data!)}
+                            className="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-sm"
+                          >
+                            <ImageIcon className="h-4 w-4" />
+                            Xem chữ ký
+                          </button>
+                        </div>
+                      ) : (
+                        <Badge variant="outline" className="text-gray-400">
+                          <CheckCircle className="h-3 w-3 mr-1" />
+                          Legacy (chưa có chữ ký)
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1 text-sm">
+                          {ack.device_type === 'mobile' && <Smartphone className="h-3 w-3" />}
+                          {ack.device_type === 'desktop' && <Monitor className="h-3 w-3" />}
+                          {ack.device_type === 'tablet' && <Tablet className="h-3 w-3" />}
+                          <span className="capitalize">{ack.device_type || 'Unknown'}</span>
+                        </div>
+                        {ack.browser && ack.os && (
+                          <div className="text-xs text-gray-500">
+                            {ack.browser} / {ack.os}
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {ack.ip_address || 'N/A'}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={ack.is_anonymous ? 'secondary' : 'default'}>
+                        {ack.is_anonymous ? (
+                          <>
+                            <Globe className="h-3 w-3 mr-1" />
+                            Ẩn danh
+                          </>
+                        ) : (
+                          <>
+                            <User className="h-3 w-3 mr-1" />
+                            Đã đăng nhập
+                          </>
+                        )}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {filteredAcknowledgments.length > 100 && (
+            <p className="text-sm text-gray-500 text-center mt-4">
+              Chỉ hiển thị 100 kết quả đầu tiên. Sử dụng bộ lọc để thu hẹp kết quả.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Signature View Modal */}
+      {selectedSignatureView && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          onClick={() => setSelectedSignatureView(null)}
+        >
+          <Card className="max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <PenTool className="h-5 w-5" />
+                Xem chữ ký
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <img
+                src={selectedSignatureView}
+                alt="Chữ ký"
+                className="w-full border border-gray-300 rounded bg-white"
+              />
+              <div className="mt-4 flex justify-end">
+                <Button onClick={() => setSelectedSignatureView(null)}>
+                  Đóng
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

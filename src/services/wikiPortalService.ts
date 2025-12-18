@@ -98,6 +98,23 @@ export interface WikiPostFilters {
   search?: string;
 }
 
+export interface WikiAcknowledgmentDetail {
+  id: string;
+  post_id: string;
+  post_title: string;
+  user_id?: string;
+  user_name?: string;
+  user_email?: string;
+  acknowledged_at: string;
+  signature_data?: string;
+  ip_address?: string;
+  device_fingerprint?: string;
+  browser?: string;
+  os?: string;
+  device_type?: string;
+  is_anonymous: boolean;
+}
+
 export class WikiPortalService extends BaseService {
   private static instance: WikiPortalService;
   private readonly STORAGE_BUCKET = 'company-documents';
@@ -662,6 +679,62 @@ export class WikiPortalService extends BaseService {
       },
       'getAcknowledgmentDetails',
       { postId }
+    );
+  }
+
+  /**
+   * Get all acknowledgments with signatures (Admin only)
+   */
+  async getAllAcknowledgments(postId?: string, limit = 100): Promise<ServiceResult<WikiAcknowledgmentDetail[]>> {
+    return this.execute(
+      async () => {
+        let query = supabase
+          .from('wiki_post_acknowledgments')
+          .select(`
+            id,
+            post_id,
+            user_id,
+            acknowledged_at,
+            signature_data,
+            ip_address,
+            device_fingerprint,
+            browser,
+            os,
+            device_type,
+            company_wiki_posts!inner(title),
+            user_profiles(full_name, email)
+          `)
+          .order('acknowledged_at', { ascending: false });
+
+        if (postId) {
+          query = query.eq('post_id', postId);
+        }
+
+        query = query.limit(limit);
+
+        const { data, error } = await query;
+
+        if (error) throw error;
+
+        return (data || []).map((ack: any) => ({
+          id: ack.id,
+          post_id: ack.post_id,
+          post_title: ack.company_wiki_posts?.title || 'Unknown Post',
+          user_id: ack.user_id,
+          user_name: ack.user_profiles?.full_name || null,
+          user_email: ack.user_profiles?.email || null,
+          acknowledged_at: ack.acknowledged_at,
+          signature_data: ack.signature_data,
+          ip_address: ack.ip_address,
+          device_fingerprint: ack.device_fingerprint,
+          browser: ack.browser,
+          os: ack.os,
+          device_type: ack.device_type,
+          is_anonymous: !ack.user_id
+        }));
+      },
+      'getAllAcknowledgments',
+      { postId, limit }
     );
   }
 
