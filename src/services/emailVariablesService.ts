@@ -94,7 +94,8 @@ export class EmailVariablesService extends BaseService {
             candidates (
               full_name,
               email,
-              phone
+              phone,
+              gender
             )
           `)
           .eq('id', applicationId)
@@ -102,10 +103,17 @@ export class EmailVariablesService extends BaseService {
 
         if (appError) throw appError;
 
+        // Map gender to Vietnamese title
+        const getCandidateTitle = (gender?: string | null): string => {
+          if (gender === 'male') return 'Anh';
+          if (gender === 'female') return 'Chị';
+          return 'Anh/Chị'; // Default for 'other' or null
+        };
+
         const variables: EmailVariables = {
           // Candidate info
           candidateName: application.candidates?.full_name,
-          candidateTitle: 'Anh/Chị', // Default Vietnamese title
+          candidateTitle: getCandidateTitle(application.candidates?.gender),
           candidateEmail: application.candidates?.email,
           candidatePhone: application.candidates?.phone,
 
@@ -256,16 +264,24 @@ export class EmailVariablesService extends BaseService {
           interviewType: position.interview_type,
         };
 
+        // Map gender to Vietnamese title
+        const getCandidateTitle = (gender?: string | null): string => {
+          if (gender === 'male') return 'Anh';
+          if (gender === 'female') return 'Chị';
+          return 'Anh/Chị'; // Default for 'other' or null
+        };
+
         // Lấy candidate data nếu có
         if (candidateId) {
           const { data: candidate, error: candError } = await supabase
             .from('candidates')
-            .select('full_name, email, phone')
+            .select('full_name, email, phone, gender')
             .eq('id', candidateId)
             .single();
 
           if (!candError && candidate) {
             variables.candidateName = candidate.full_name;
+            variables.candidateTitle = getCandidateTitle(candidate.gender);
             variables.candidateEmail = candidate.email;
             variables.candidatePhone = candidate.phone;
           }
