@@ -98,6 +98,23 @@ export interface WikiPostFilters {
   search?: string;
 }
 
+export interface WikiAcknowledgmentDetail {
+  id: string;
+  post_id: string;
+  post_title: string;
+  user_id?: string;
+  user_name?: string;
+  user_email?: string;
+  acknowledged_at: string;
+  signature_data?: string;
+  ip_address?: string;
+  device_fingerprint?: string;
+  browser?: string;
+  os?: string;
+  device_type?: string;
+  is_anonymous: boolean;
+}
+
 export class WikiPortalService extends BaseService {
   private static instance: WikiPortalService;
   private readonly STORAGE_BUCKET = 'company-documents';
@@ -536,14 +553,15 @@ export class WikiPortalService extends BaseService {
    * Acknowledge a policy (for require_acknowledge posts)
    * Supports both authenticated and anonymous users
    */
-  async acknowledgePost(postId: string, deviceInfo?: { ip: string; fingerprint: string; browser?: string; os?: string; deviceType?: string }): Promise<ServiceResult<void>> {
+  async acknowledgePost(postId: string, deviceInfo?: { ip: string; fingerprint: string; browser?: string; os?: string; deviceType?: string }, signatureData?: string): Promise<ServiceResult<void>> {
     return this.execute(
       async () => {
         const { data: { user } } = await supabase.auth.getUser();
 
         const acknowledgment: any = {
           post_id: postId,
-          acknowledged_at: new Date().toISOString()
+          acknowledged_at: new Date().toISOString(),
+          signature_data: signatureData || null
         };
 
         if (user) {
@@ -576,7 +594,8 @@ export class WikiPortalService extends BaseService {
         logger.info('Wiki post acknowledged', 'WikiPortalService', {
           postId,
           userId: user?.id || 'anonymous',
-          ip: deviceInfo?.ip
+          ip: deviceInfo?.ip,
+          hasSignature: !!signatureData
         });
       },
       'acknowledgePost',
@@ -616,11 +635,106 @@ export class WikiPortalService extends BaseService {
         }
 
         return false;
-
-        return !!data;
       },
       'hasAcknowledged',
       { postId }
+    );
+  }
+
+  /**
+   * Get acknowledgment details including signature data
+   */
+  async getAcknowledgmentDetails(postId: string, deviceInfo?: { ip: string; fingerprint: string }): Promise<ServiceResult<{ acknowledged_at: string; signature_data?: string } | null>> {
+    return this.execute(
+      async () => {
+        const { data: { user } } = await supabase.auth.getUser();
+
+        if (user) {
+          // Get authenticated user acknowledgment
+          const { data, error } = await supabase
+            .from('wiki_post_acknowledgments')
+            .select('acknowledged_at, signature_data')
+            .eq('post_id', postId)
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+          if (error) throw error;
+          return data;
+        } else if (deviceInfo && deviceInfo.ip && deviceInfo.fingerprint) {
+          // Get anonymous user acknowledgment
+          const { data, error } = await supabase
+            .from('wiki_post_acknowledgments')
+            .select('acknowledged_at, signature_data')
+            .eq('post_id', postId)
+            .eq('ip_address', deviceInfo.ip)
+            .eq('device_fingerprint', deviceInfo.fingerprint)
+            .is('user_id', null)
+            .maybeSingle();
+
+          if (error) throw error;
+          return data;
+        }
+
+        return null;
+      },
+      'getAcknowledgmentDetails',
+      { postId }
+    );
+  }
+
+  /**
+   * Get all acknowledgments with signatures (Admin only)
+   */
+  async getAllAcknowledgments(postId?: string, limit = 100): Promise<ServiceResult<WikiAcknowledgmentDetail[]>> {
+    return this.execute(
+      async () => {
+        let query = supabase
+          .from('wiki_post_acknowledgments')
+          .select(`
+            id,
+            post_id,
+            user_id,
+            acknowledged_at,
+            signature_data,
+            ip_address,
+            device_fingerprint,
+            browser,
+            os,
+            device_type,
+            company_wiki_posts!inner(title),
+            user_profiles(full_name, email)
+          `)
+          .order('acknowledged_at', { ascending: false });
+
+        if (postId) {
+          query = query.eq('post_id', postId);
+        }
+
+        query = query.limit(limit);
+
+        const { data, error } = await query;
+
+        if (error) throw error;
+
+        return (data || []).map((ack: any) => ({
+          id: ack.id,
+          post_id: ack.post_id,
+          post_title: ack.company_wiki_posts?.title || 'Unknown Post',
+          user_id: ack.user_id,
+          user_name: ack.user_profiles?.full_name || null,
+          user_email: ack.user_profiles?.email || null,
+          acknowledged_at: ack.acknowledged_at,
+          signature_data: ack.signature_data,
+          ip_address: ack.ip_address,
+          device_fingerprint: ack.device_fingerprint,
+          browser: ack.browser,
+          os: ack.os,
+          device_type: ack.device_type,
+          is_anonymous: !ack.user_id
+        }));
+      },
+      'getAllAcknowledgments',
+      { postId, limit }
     );
   }
 

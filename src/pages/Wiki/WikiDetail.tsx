@@ -34,6 +34,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { sanitizeWikiContent } from '@/utils/htmlSanitizer';
 import { detectDevice, getClientIP, generateDeviceFingerprint } from '@/utils/deviceDetection';
 import { useWikiPermissions } from '@/hooks/useWikiPermissions';
+import { SignaturePad } from '@/components/SignaturePad';
 
 const CATEGORY_LABELS: Record<WikiCategory, string> = {
   policy: 'Chính sách',
@@ -74,6 +75,7 @@ export default function WikiDetail() {
   const [deviceFingerprint, setDeviceFingerprint] = useState<string>('');
   const [clientIP, setClientIP] = useState<string | null>(null);
   const [pdfPublicUrl, setPdfPublicUrl] = useState<string | null>(null);
+  const [existingSignature, setExistingSignature] = useState<string | undefined>(undefined);
 
   // Debug permissions
   useEffect(() => {
@@ -236,16 +238,17 @@ export default function WikiDetail() {
         }
       }
       
-      // Check if user has acknowledged (authenticated or anonymous)
+      // Check if user has acknowledged and get signature (authenticated or anonymous)
       if (isAuthenticated || (clientIP && deviceFingerprint)) {
-        const ackResult = await wikiPortalService.hasAcknowledged(
+        const ackDetailsResult = await wikiPortalService.getAcknowledgmentDetails(
           result.data.id,
           !isAuthenticated && clientIP && deviceFingerprint
             ? { ip: clientIP, fingerprint: deviceFingerprint }
             : undefined
         );
-        if (ackResult.success && ackResult.data) {
-          setHasAcknowledged(ackResult.data);
+        if (ackDetailsResult.success && ackDetailsResult.data) {
+          setHasAcknowledged(true);
+          setExistingSignature(ackDetailsResult.data.signature_data);
         }
       }
     } else {
@@ -255,7 +258,7 @@ export default function WikiDetail() {
     setLoading(false);
   };
 
-  const handleAcknowledge = async () => {
+  const handleAcknowledge = async (signatureData: string) => {
     if (!post) return;
 
     // For anonymous users, require IP and fingerprint
@@ -281,11 +284,13 @@ export default function WikiDetail() {
             os: deviceInfo.os,
             deviceType: deviceInfo.deviceType
           }
-        : clientIP ? { ip: clientIP, fingerprint: deviceFingerprint } : undefined
+        : clientIP ? { ip: clientIP, fingerprint: deviceFingerprint } : undefined,
+      signatureData
     );
 
     if (result.success) {
       setHasAcknowledged(true);
+      setExistingSignature(signatureData);
       toast({
         title: "Đã xác nhận",
         description: "Cảm ơn bạn đã xác nhận đã đọc tài liệu này",
@@ -897,50 +902,36 @@ export default function WikiDetail() {
 
         <Separator className="my-6" />
 
-        {/* Acknowledgment Section */}
+        {/* Acknowledgment Section with Signature */}
         {post.require_acknowledge && (
           <Card className="mb-6">
             <CardHeader>
               <CardTitle className="text-lg">Xác nhận đã đọc</CardTitle>
               <CardDescription>
-                Tài liệu này yêu cầu xác nhận bạn đã đọc và hiểu nội dung
+                Tài liệu này yêu cầu xác nhận bằng chữ ký của bạn
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {hasAcknowledged ? (
-                <Alert className="border-green-500 bg-green-50">
-                  <CheckCircle className="h-4 w-4 text-green-600" />
-                  <AlertDescription className="text-green-800">
-                    ✅ Bạn đã xác nhận đọc tài liệu này
+              {!isAuthenticated && !hasAcknowledged && (
+                <Alert className="mb-4">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    Bạn đang xác nhận ẩn danh. Chúng tôi sẽ lưu chữ ký cùng địa chỉ IP và thông tin thiết bị.
+                    <Link
+                      to="/auth"
+                      state={{ from: { pathname: `/wiki/${slug}` } }}
+                      className="ml-1 font-semibold underline"
+                    >
+                      Đăng nhập
+                    </Link> nếu bạn muốn liên kết với tài khoản.
                   </AlertDescription>
                 </Alert>
-              ) : (
-                <div className="space-y-3">
-                  {!isAuthenticated && (
-                    <Alert>
-                      <AlertCircle className="h-4 w-4" />
-                      <AlertDescription>
-                        Bạn đang xác nhận ẩn danh. Chúng tôi chỉ ghi nhận địa chỉ IP và thông tin thiết bị.
-                        <Link 
-                          to="/auth" 
-                          state={{ from: { pathname: `/wiki/${slug}` } }}
-                          className="ml-1 font-semibold underline"
-                        >
-                          Đăng nhập
-                        </Link> nếu bạn muốn liên kết với tài khoản.
-                      </AlertDescription>
-                    </Alert>
-                  )}
-                  <Button
-                    onClick={handleAcknowledge}
-                    disabled={acknowledging || (!isAuthenticated && (!clientIP || !deviceFingerprint))}
-                    className="w-full md:w-auto"
-                  >
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                    {acknowledging ? 'Đang xác nhận...' : 'Tôi đã đọc và hiểu'}
-                  </Button>
-                </div>
               )}
+              <SignaturePad
+                onSave={handleAcknowledge}
+                existingSignature={existingSignature}
+                disabled={hasAcknowledged || acknowledging || (!isAuthenticated && (!clientIP || !deviceFingerprint))}
+              />
             </CardContent>
           </Card>
         )}
