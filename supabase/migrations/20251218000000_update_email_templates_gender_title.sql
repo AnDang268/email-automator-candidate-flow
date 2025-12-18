@@ -99,12 +99,12 @@ SET body_template = REPLACE(
 WHERE template_code = 'TEMPLATE_WELCOME'
   AND body_template LIKE '%Kính gửi: Anh/Chị {{candidateName}},%';
 
--- Add candidateTitle to template variables if not already present
+-- Add candidateTitle to variables array if not already present
 UPDATE public.email_templates
-SET template_variables = CASE
-  WHEN template_variables IS NULL THEN ARRAY['candidateTitle']
-  WHEN NOT (template_variables @> ARRAY['candidateTitle']) THEN array_append(template_variables, 'candidateTitle')
-  ELSE template_variables
+SET variables = CASE
+  WHEN variables IS NULL THEN ARRAY['candidateTitle']
+  WHEN NOT (variables @> ARRAY['candidateTitle']) THEN array_append(variables, 'candidateTitle')
+  ELSE variables
 END
 WHERE template_code IN (
   'TEMPLATE_INTERVIEW_INVITATION',
@@ -117,5 +117,5 @@ WHERE template_code IN (
 );
 
 -- Add comment explaining the candidateTitle variable
-COMMENT ON COLUMN public.email_templates.template_variables IS
+COMMENT ON COLUMN public.email_templates.variables IS
 'Array of variable names used in templates. candidateTitle is dynamically set based on gender: male="Anh", female="Chị", other/null="Anh/Chị"';
