@@ -99,11 +99,12 @@ SET body_template = REPLACE(
 WHERE template_code = 'TEMPLATE_WELCOME'
   AND body_template LIKE '%Kính gửi: Anh/Chị {{candidateName}},%';
 
--- Add candidateTitle to variables array if not already present
+-- Add candidateTitle to variables JSONB array if not already present
 UPDATE public.email_templates
 SET variables = CASE
-  WHEN variables IS NULL THEN ARRAY['candidateTitle']
-  WHEN NOT (variables @> ARRAY['candidateTitle']) THEN array_append(variables, 'candidateTitle')
+  WHEN variables IS NULL THEN '["candidateTitle"]'::jsonb
+  WHEN variables::text NOT LIKE '%"candidateTitle"%' THEN
+    variables || '"candidateTitle"'::jsonb
   ELSE variables
 END
 WHERE template_code IN (
@@ -118,4 +119,4 @@ WHERE template_code IN (
 
 -- Add comment explaining the candidateTitle variable
 COMMENT ON COLUMN public.email_templates.variables IS
-'Array of variable names used in templates. candidateTitle is dynamically set based on gender: male="Anh", female="Chị", other/null="Anh/Chị"';
+'JSONB array of variable names used in templates. candidateTitle is dynamically set based on gender: male="Anh", female="Chị", other/null="Anh/Chị"';

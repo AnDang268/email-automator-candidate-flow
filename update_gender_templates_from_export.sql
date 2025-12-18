@@ -140,11 +140,12 @@ Phòng Nhân sự
 Bộ phận Hành chính – Nhân sự'
 WHERE template_code = 'TEMPLATE_JOB_OFFER';
 
--- Add candidateTitle to template variables if not already present
+-- Add candidateTitle to variables JSONB array if not already present
 UPDATE public.email_templates
 SET variables = CASE
-  WHEN variables IS NULL THEN ARRAY['candidateTitle']
-  WHEN NOT (variables @> ARRAY['candidateTitle']) THEN array_append(variables, 'candidateTitle')
+  WHEN variables IS NULL THEN '["candidateTitle"]'::jsonb
+  WHEN variables::text NOT LIKE '%"candidateTitle"%' THEN
+    variables || '"candidateTitle"'::jsonb
   ELSE variables
 END
 WHERE template_code IN (
