@@ -95,7 +95,27 @@ export default function WikiList() {
   const postsPerPage = 10;
 
   useEffect(() => {
-    loadData();
+    // Try to load from cache first
+    const cachedData = sessionStorage.getItem('wiki-cache');
+    const cacheTimestamp = sessionStorage.getItem('wiki-cache-timestamp');
+    const now = Date.now();
+    const CACHE_DURATION = 2 * 60 * 1000; // 2 minutes
+
+    if (cachedData && cacheTimestamp && (now - parseInt(cacheTimestamp)) < CACHE_DURATION) {
+      try {
+        const parsed = JSON.parse(cachedData);
+        setPosts(parsed.posts || []);
+        setViewedPostIds(parsed.viewedPostIds || []);
+        setUnreadNotificationIds(parsed.unreadNotificationIds || []);
+        setLoading(false);
+        console.log('✅ Loaded from cache');
+      } catch (error) {
+        console.error('Cache parse error:', error);
+        loadData();
+      }
+    } else {
+      loadData();
+    }
 
     // Setup BroadcastChannel for cross-tab synchronization
     const channel = new BroadcastChannel('wiki-notifications');
