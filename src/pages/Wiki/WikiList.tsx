@@ -513,7 +513,7 @@ export default function WikiList() {
       {/* Main Content */}
       <div className="container mx-auto px-4 py-6 max-w-3xl">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 gap-2 mb-8">
+        <div className="grid grid-cols-2 gap-1.5 mb-6">
           <Card className="p-4 bg-white shadow-sm border border-gray-100 hover:border-red-100 hover:shadow-md transition-all cursor-pointer group">
             <div className="flex items-center gap-3">
               <div className="bg-red-50 p-2.5 rounded-xl group-hover:bg-red-100 transition-colors">
@@ -545,8 +545,8 @@ export default function WikiList() {
         </div>
 
         {/* Category Filter (Horizontal Pills) */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-3">
+        <div className="mb-5">
+          <div className="flex items-center justify-between mb-2">
             <h3 className="font-semibold text-gray-900 flex items-center gap-2 text-sm">
               <span className="w-1 h-4 bg-brand-red-600 rounded-full"></span>
               Danh mục
