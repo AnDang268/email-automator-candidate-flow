@@ -31,6 +31,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   BarChart3,
   Users,
   Eye,
@@ -45,7 +51,9 @@ import {
   RefreshCw,
   Download,
   PenTool,
-  Image as ImageIcon
+  Image as ImageIcon,
+  FileSpreadsheet,
+  ChevronDown
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
@@ -120,13 +128,13 @@ export default function WikiAnalytics() {
 
   // Filter view details
   const filteredViewDetails = viewDetails.filter(view => {
-    const matchesSearch = !searchQuery || 
+    const matchesSearch = !searchQuery ||
       view.post_title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       view.user_email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       view.ip_address?.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     const matchesPost = selectedPost === 'all' || view.post_id === selectedPost;
-    const matchesViewerType = viewerTypeFilter === 'all' || 
+    const matchesViewerType = viewerTypeFilter === 'all' ||
       (viewerTypeFilter === 'authenticated' && view.viewer_type === 'Authenticated') ||
       (viewerTypeFilter === 'anonymous' && view.viewer_type === 'Anonymous');
 
@@ -156,7 +164,7 @@ export default function WikiAnalytics() {
     });
   };
 
-  const exportToCSV = () => {
+  const exportViewsToCSV = () => {
     const headers = [
       'Bài viết',
       'Người xem',
@@ -185,6 +193,40 @@ export default function WikiAnalytics() {
       view.viewer_type
     ]);
 
+    downloadCSV(headers, rows, 'wiki-views-analytics');
+  };
+
+  const exportAcknowledgmentsToCSV = () => {
+    const headers = [
+      'Bài viết',
+      'Người xác nhận',
+      'Email',
+      'Thời gian',
+      'Loại xác nhận',
+      'Có chữ ký',
+      'IP',
+      'Thiết bị',
+      'Trình duyệt',
+      'Hệ điều hành'
+    ];
+
+    const rows = filteredAcknowledgments.map(ack => [
+      ack.post_title,
+      ack.user_name || 'Anonymous',
+      ack.user_email || 'N/A',
+      formatDate(ack.acknowledged_at),
+      ack.is_anonymous ? 'Ẩn danh' : 'Đã đăng nhập',
+      ack.signature_data ? 'Có' : 'Không',
+      ack.ip_address || 'N/A',
+      ack.device_type || 'Unknown',
+      ack.browser || 'Unknown',
+      ack.os || 'Unknown'
+    ]);
+
+    downloadCSV(headers, rows, 'wiki-acknowledgments');
+  };
+
+  const downloadCSV = (headers: string[], rows: (string | number)[][], filenamePrefix: string) => {
     const csvContent = [
       headers.join(','),
       ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
@@ -193,7 +235,7 @@ export default function WikiAnalytics() {
     const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `wiki-analytics-${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `${filenamePrefix}-${new Date().toISOString().split('T')[0]}.csv`;
     link.click();
 
     toast({
@@ -207,154 +249,196 @@ export default function WikiAnalytics() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-8 max-w-7xl">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold">📊 Wiki Analytics</h1>
-          <p className="text-gray-600 mt-1">Thống kê lượt xem và người dùng</p>
+          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
+            <BarChart3 className="h-8 w-8 text-blue-600" />
+            Wiki Analytics
+          </h1>
+          <p className="text-gray-600 mt-1">Thống kê chi tiết lượt xem, tương tác và xác nhận đọc hiểu</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={loadData}>
-            <RefreshCw className="h-4 w-4 mr-2" />
+          <Button variant="outline" onClick={loadData} className="gap-2">
+            <RefreshCw className="h-4 w-4" />
             Làm mới
           </Button>
-          <Button onClick={exportToCSV}>
-            <Download className="h-4 w-4 mr-2" />
-            Export CSV
-          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button className="gap-2 bg-green-600 hover:bg-green-700">
+                <Download className="h-4 w-4" />
+                Export Data
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={exportViewsToCSV} className="cursor-pointer">
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                <span>Export Lượt xem (Views)</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={exportAcknowledgmentsToCSV} className="cursor-pointer">
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                <span>Export Xác nhận (Signatures)</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <Card>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Tổng lượt xem</CardTitle>
+            <CardTitle className="text-sm font-medium text-gray-500 uppercase tracking-wider">Tổng lượt xem</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-3">
-              <Eye className="h-8 w-8 text-blue-600" />
-              <p className="text-3xl font-bold">{totalViews}</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Người dùng</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-3">
-              <Users className="h-8 w-8 text-green-600" />
-              <div>
-                <p className="text-3xl font-bold">{totalUniqueUsers}</p>
-                <p className="text-xs text-gray-500">
-                  {totalAuthenticatedViews} đã đăng nhập, {totalAnonymousViews} ẩn danh
-                </p>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-50 rounded-lg">
+                  <Eye className="h-6 w-6 text-blue-600" />
+                </div>
+                <p className="text-3xl font-bold text-gray-900">{totalViews}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-green-500 shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Thiết bị</CardTitle>
+            <CardTitle className="text-sm font-medium text-gray-500 uppercase tracking-wider">Người dùng</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-green-50 rounded-lg">
+                <Users className="h-6 w-6 text-green-600" />
+              </div>
+              <div>
+                <p className="text-3xl font-bold text-gray-900">{totalUniqueUsers}</p>
+                <div className="flex gap-2 text-xs text-gray-500 mt-1">
+                  <span className="flex items-center gap-1"><User className="h-3 w-3" /> {totalAuthenticatedViews}</span>
+                  <span className="flex items-center gap-1"><Globe className="h-3 w-3" /> {totalAnonymousViews}</span>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-purple-500 shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-gray-500 uppercase tracking-wider">Thiết bị</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Smartphone className="h-4 w-4 text-purple-600" />
-                  <span className="text-sm">Mobile</span>
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2 text-gray-600">
+                  <Smartphone className="h-4 w-4" /> Mobile
                 </div>
-                <Badge variant="secondary">{totalMobileViews}</Badge>
+                <span className="font-semibold">{totalMobileViews}</span>
               </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Monitor className="h-4 w-4 text-blue-600" />
-                  <span className="text-sm">Desktop</span>
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2 text-gray-600">
+                  <Monitor className="h-4 w-4" /> Desktop
                 </div>
-                <Badge variant="secondary">{totalDesktopViews}</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Tablet className="h-4 w-4 text-green-600" />
-                  <span className="text-sm">Tablet</span>
-                </div>
-                <Badge variant="secondary">{totalTabletViews}</Badge>
+                <span className="font-semibold">{totalDesktopViews}</span>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-orange-500 shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Top bài viết</CardTitle>
+            <CardTitle className="text-sm font-medium text-gray-500 uppercase tracking-wider">Top bài viết</CardTitle>
           </CardHeader>
           <CardContent>
-            {analytics.length > 0 && (
+            {analytics.length > 0 ? (
               <div>
-                <p className="font-semibold text-sm line-clamp-2">{analytics[0].title}</p>
-                <p className="text-2xl font-bold text-brand-red-600 mt-1">
-                  {analytics[0].total_views} views
+                <p className="font-medium text-sm line-clamp-2 text-gray-900 mb-1" title={analytics[0].title}>
+                  {analytics[0].title}
                 </p>
+                <Badge variant="secondary" className="bg-orange-100 text-orange-700 hover:bg-orange-200">
+                  {analytics[0].total_views} views
+                </Badge>
               </div>
+            ) : (
+              <p className="text-sm text-gray-400 italic">Chưa có dữ liệu</p>
             )}
           </CardContent>
         </Card>
       </div>
 
       {/* Post Analytics Table */}
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>📄 Thống kê theo bài viết</CardTitle>
-          <CardDescription>Lượt xem và tỷ lệ xác nhận cho từng bài viết</CardDescription>
+      <Card className="mb-8 shadow-sm">
+        <CardHeader className="border-b bg-gray-50/50">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <FileSpreadsheet className="h-5 w-5 text-gray-500" />
+                Thống kê theo bài viết
+              </CardTitle>
+              <CardDescription>Tổng hợp lượt xem và tỷ lệ xác nhận cho từng tài liệu</CardDescription>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Tiêu đề</TableHead>
+                <TableRow className="bg-gray-50/50">
+                  <TableHead className="w-[400px]">Tiêu đề</TableHead>
                   <TableHead>Danh mục</TableHead>
                   <TableHead className="text-right">Lượt xem</TableHead>
                   <TableHead className="text-right">Người dùng</TableHead>
-                  <TableHead className="text-right">Mobile</TableHead>
-                  <TableHead className="text-right">Desktop</TableHead>
+                  <TableHead className="text-center">Thiết bị (M/D)</TableHead>
                   <TableHead className="text-right">Xác nhận</TableHead>
-                  <TableHead>Lần xem cuối</TableHead>
+                  <TableHead className="text-right">Lần xem cuối</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {analytics.map((post) => (
-                  <TableRow key={post.post_id}>
-                    <TableCell className="font-medium max-w-xs">
-                      <div className="line-clamp-2">{post.title}</div>
+                  <TableRow key={post.post_id} className="hover:bg-gray-50/50">
+                    <TableCell className="font-medium">
+                      <div className="flex flex-col gap-1">
+                        <span className="line-clamp-2 text-blue-600 hover:underline cursor-pointer" title={post.title}>
+                          {post.title}
+                        </span>
+                        {post.is_important && (
+                          <Badge variant="destructive" className="w-fit text-[10px] px-1 py-0 h-4">Quan trọng</Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{post.category}</Badge>
+                      <Badge variant="outline" className="capitalize bg-gray-50">{post.category}</Badge>
                     </TableCell>
-                    <TableCell className="text-right">{post.total_views}</TableCell>
+                    <TableCell className="text-right font-semibold">{post.total_views}</TableCell>
                     <TableCell className="text-right">
-                      {post.unique_users}
-                      <span className="text-xs text-gray-500 block">
-                        ({post.authenticated_views}+{post.anonymous_views})
-                      </span>
+                      <div className="flex flex-col items-end">
+                        <span className="font-medium">{post.unique_users}</span>
+                        <div className="flex gap-1 text-[10px] text-gray-500">
+                          <span title="Đã đăng nhập">{post.authenticated_views} auth</span>
+                          <span>/</span>
+                          <span title="Ẩn danh">{post.anonymous_views} anon</span>
+                        </div>
+                      </div>
                     </TableCell>
-                    <TableCell className="text-right">{post.mobile_views}</TableCell>
-                    <TableCell className="text-right">{post.desktop_views}</TableCell>
+                    <TableCell className="text-center text-sm text-gray-600">
+                      {post.mobile_views} / {post.desktop_views}
+                    </TableCell>
                     <TableCell className="text-right">
-                      {post.acknowledgment_rate !== null ? (
+                      {post.requires_acknowledgment ? (
                         <div className="flex flex-col items-end">
-                          <span className="font-semibold">{post.acknowledgment_count}</span>
-                          <span className="text-xs text-gray-500">{post.acknowledgment_rate}%</span>
+                          <div className="flex items-center gap-1">
+                            <span className="font-bold text-green-600">{post.acknowledgment_count}</span>
+                            <CheckCircle className="h-3 w-3 text-green-600" />
+                          </div>
+                          <span className="text-xs text-gray-500">{post.acknowledgment_rate}% tỷ lệ</span>
                         </div>
                       ) : (
-                        <span className="text-gray-400">N/A</span>
+                        <span className="text-gray-300 text-xs">-</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-gray-600">
+                    <TableCell className="text-right text-sm text-gray-600">
                       {post.last_viewed_at ? formatDate(post.last_viewed_at) : 'Chưa xem'}
                     </TableCell>
                   </TableRow>
@@ -365,308 +449,261 @@ export default function WikiAnalytics() {
         </CardContent>
       </Card>
 
-      {/* View Details Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>👥 Chi tiết lượt xem</CardTitle>
-          <CardDescription>Danh sách người xem với thông tin thiết bị và vị trí</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {/* Filters */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            <Input
-              placeholder="Tìm kiếm bài viết, email, IP..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            
-            <Select value={selectedPost} onValueChange={setSelectedPost}>
-              <SelectTrigger>
-                <SelectValue placeholder="Lọc theo bài viết" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tất cả bài viết</SelectItem>
-                {analytics.map(post => (
-                  <SelectItem key={post.post_id} value={post.post_id}>
-                    {post.title.substring(0, 50)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={viewerTypeFilter} onValueChange={setViewerTypeFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder="Loại người xem" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tất cả</SelectItem>
-                <SelectItem value="authenticated">Đã đăng nhập</SelectItem>
-                <SelectItem value="anonymous">Ẩn danh</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Results count */}
-          <p className="text-sm text-gray-600 mb-4">
-            Hiển thị {filteredViewDetails.length} / {viewDetails.length} lượt xem
-          </p>
-
-          {/* Table */}
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Bài viết</TableHead>
-                  <TableHead>Người xem</TableHead>
-                  <TableHead>Thời gian</TableHead>
-                  <TableHead>IP</TableHead>
-                  <TableHead>Thiết bị</TableHead>
-                  <TableHead>Vị trí</TableHead>
-                  <TableHead>Loại</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredViewDetails.slice(0, 100).map((view) => (
-                  <TableRow key={view.view_id}>
-                    <TableCell className="font-medium max-w-xs">
-                      <div className="line-clamp-2">{view.post_title}</div>
-                    </TableCell>
-                    <TableCell>
-                      {view.user_email ? (
-                        <div>
-                          <div className="font-medium">{view.user_name || 'Unknown'}</div>
-                          <div className="text-xs text-gray-500">{view.user_email}</div>
-                        </div>
-                      ) : (
-                        <Badge variant="secondary">Ẩn danh</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3 text-gray-400" />
-                        {formatDate(view.viewed_at)}
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {view.ip_address || 'N/A'}
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1 text-sm">
-                          {view.device_type === 'mobile' && <Smartphone className="h-3 w-3" />}
-                          {view.device_type === 'desktop' && <Monitor className="h-3 w-3" />}
-                          {view.device_type === 'tablet' && <Tablet className="h-3 w-3" />}
-                          <span className="capitalize">{view.device_type || 'Unknown'}</span>
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {view.browser} / {view.os}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {view.country || view.city ? (
-                        <div className="flex items-center gap-1 text-sm">
-                          <MapPin className="h-3 w-3 text-gray-400" />
-                          {view.city}, {view.country}
-                        </div>
-                      ) : (
-                        <span className="text-gray-400">N/A</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={view.viewer_type === 'Authenticated' ? 'default' : 'secondary'}>
-                        {view.viewer_type === 'Authenticated' ? (
-                          <>
-                            <User className="h-3 w-3 mr-1" />
-                            Đã đăng nhập
-                          </>
-                        ) : (
-                          <>
-                            <Globe className="h-3 w-3 mr-1" />
-                            Ẩn danh
-                          </>
-                        )}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-          {filteredViewDetails.length > 100 && (
-            <p className="text-sm text-gray-500 text-center mt-4">
-              Chỉ hiển thị 100 kết quả đầu tiên. Sử dụng bộ lọc để thu hẹp kết quả.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
       {/* Acknowledgments with Signatures */}
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>✍️ Danh sách xác nhận & Chữ ký</CardTitle>
-          <CardDescription>
-            Người dùng đã xác nhận đọc tài liệu cùng chữ ký số
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {/* Filters */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <Input
-              placeholder="Tìm kiếm bài viết, tên, email, IP..."
-              value={ackSearchQuery}
-              onChange={(e) => setAckSearchQuery(e.target.value)}
-            />
+      <Card className="mb-8 shadow-sm border-t-4 border-t-green-500">
+        <CardHeader className="border-b bg-gray-50/50">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <PenTool className="h-5 w-5 text-green-600" />
+                Danh sách xác nhận & Chữ ký
+              </CardTitle>
+              <CardDescription>
+                Chi tiết người dùng đã xác nhận đọc hiểu tài liệu
+              </CardDescription>
+            </div>
 
-            <Select value={selectedPost} onValueChange={setSelectedPost}>
-              <SelectTrigger>
-                <SelectValue placeholder="Lọc theo bài viết" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tất cả bài viết</SelectItem>
-                {analytics.map(post => (
-                  <SelectItem key={post.post_id} value={post.post_id}>
-                    {post.title.substring(0, 50)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex gap-2 w-full md:w-auto">
+              <Input
+                placeholder="Tìm kiếm..."
+                value={ackSearchQuery}
+                onChange={(e) => setAckSearchQuery(e.target.value)}
+                className="w-full md:w-64"
+              />
+              <Select value={selectedPost} onValueChange={setSelectedPost}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Lọc theo bài viết" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả bài viết</SelectItem>
+                  {analytics.map(post => (
+                    <SelectItem key={post.post_id} value={post.post_id}>
+                      {post.title.substring(0, 30)}...
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-
-          {/* Results count */}
-          <p className="text-sm text-gray-600 mb-4">
-            Hiển thị {filteredAcknowledgments.length} / {acknowledgments.length} xác nhận
-            {' - '}
-            {acknowledgments.filter(a => a.signature_data).length} có chữ ký số
-          </p>
-
-          {/* Table */}
+        </CardHeader>
+        <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Bài viết</TableHead>
+                <TableRow className="bg-gray-50/50">
+                  <TableHead className="w-[300px]">Bài viết</TableHead>
                   <TableHead>Người xác nhận</TableHead>
                   <TableHead>Thời gian</TableHead>
-                  <TableHead>Chữ ký</TableHead>
+                  <TableHead>Chữ ký số</TableHead>
                   <TableHead>Thiết bị</TableHead>
                   <TableHead>IP</TableHead>
-                  <TableHead>Loại</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredAcknowledgments.slice(0, 100).map((ack) => (
-                  <TableRow key={ack.id}>
-                    <TableCell className="font-medium max-w-xs">
-                      <div className="line-clamp-2">{ack.post_title}</div>
-                    </TableCell>
-                    <TableCell>
-                      {ack.user_email ? (
-                        <div>
-                          <div className="font-medium">{ack.user_name || 'Unknown'}</div>
-                          <div className="text-xs text-gray-500">{ack.user_email}</div>
-                        </div>
-                      ) : (
-                        <Badge variant="secondary">Ẩn danh</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3 text-gray-400" />
-                        {formatDate(ack.acknowledged_at)}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {ack.signature_data ? (
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setSelectedSignatureView(ack.signature_data!)}
-                            className="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-sm"
-                          >
-                            <ImageIcon className="h-4 w-4" />
-                            Xem chữ ký
-                          </button>
-                        </div>
-                      ) : (
-                        <Badge variant="outline" className="text-gray-400">
-                          <CheckCircle className="h-3 w-3 mr-1" />
-                          Legacy (chưa có chữ ký)
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1 text-sm">
-                          {ack.device_type === 'mobile' && <Smartphone className="h-3 w-3" />}
-                          {ack.device_type === 'desktop' && <Monitor className="h-3 w-3" />}
-                          {ack.device_type === 'tablet' && <Tablet className="h-3 w-3" />}
-                          <span className="capitalize">{ack.device_type || 'Unknown'}</span>
-                        </div>
-                        {ack.browser && ack.os && (
-                          <div className="text-xs text-gray-500">
-                            {ack.browser} / {ack.os}
+                {filteredAcknowledgments.length > 0 ? (
+                  filteredAcknowledgments.slice(0, 100).map((ack) => (
+                    <TableRow key={ack.id} className="hover:bg-gray-50/50">
+                      <TableCell className="font-medium max-w-xs">
+                        <div className="line-clamp-2" title={ack.post_title}>{ack.post_title}</div>
+                      </TableCell>
+                      <TableCell>
+                        {ack.user_email ? (
+                          <div className="flex items-center gap-2">
+                            <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-xs">
+                              {ack.user_name?.charAt(0) || 'U'}
+                            </div>
+                            <div>
+                              <div className="font-medium text-sm">{ack.user_name || 'Unknown'}</div>
+                              <div className="text-xs text-gray-500">{ack.user_email}</div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <div className="h-8 w-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
+                              <Globe className="h-4 w-4" />
+                            </div>
+                            <div>
+                              <div className="font-medium text-sm">Khách ẩn danh</div>
+                              <Badge variant="secondary" className="text-[10px]">Anonymous</Badge>
+                            </div>
                           </div>
                         )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {ack.ip_address || 'N/A'}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={ack.is_anonymous ? 'secondary' : 'default'}>
-                        {ack.is_anonymous ? (
-                          <>
-                            <Globe className="h-3 w-3 mr-1" />
-                            Ẩn danh
-                          </>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        <div className="flex items-center gap-1 text-gray-600">
+                          <Calendar className="h-3 w-3" />
+                          {formatDate(ack.acknowledged_at)}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {ack.signature_data ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1 text-blue-600 border-blue-200 hover:bg-blue-50"
+                            onClick={() => setSelectedSignatureView(ack.signature_data!)}
+                          >
+                            <ImageIcon className="h-3 w-3" />
+                            Xem chữ ký
+                          </Button>
                         ) : (
-                          <>
-                            <User className="h-3 w-3 mr-1" />
-                            Đã đăng nhập
-                          </>
+                          <span className="text-xs text-gray-400 italic flex items-center gap-1">
+                            <CheckCircle className="h-3 w-3" />
+                            Xác nhận nhanh
+                          </span>
                         )}
-                      </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col text-xs text-gray-500">
+                          <span className="capitalize font-medium text-gray-700">{ack.device_type || 'Unknown'}</span>
+                          <span>{ack.browser} / {ack.os}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-gray-500">
+                        {ack.ip_address || 'N/A'}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center text-gray-500">
+                      Không tìm thấy dữ liệu xác nhận nào
                     </TableCell>
                   </TableRow>
-                ))}
+                )}
               </TableBody>
             </Table>
           </div>
 
           {filteredAcknowledgments.length > 100 && (
-            <p className="text-sm text-gray-500 text-center mt-4">
-              Chỉ hiển thị 100 kết quả đầu tiên. Sử dụng bộ lọc để thu hẹp kết quả.
-            </p>
+            <div className="p-4 border-t bg-gray-50 text-center text-sm text-gray-500">
+              Hiển thị 100 kết quả mới nhất. Sử dụng bộ lọc để tìm kiếm thêm.
+            </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* View Details Table */}
+      <Card className="shadow-sm">
+        <CardHeader className="border-b bg-gray-50/50">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Users className="h-5 w-5 text-purple-600" />
+                Chi tiết lượt xem
+              </CardTitle>
+              <CardDescription>Log chi tiết truy cập hệ thống</CardDescription>
+            </div>
+
+            <div className="flex gap-2 w-full md:w-auto">
+              <Input
+                placeholder="Tìm kiếm log..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full md:w-48"
+              />
+              <Select value={viewerTypeFilter} onValueChange={setViewerTypeFilter}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="Loại người xem" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả</SelectItem>
+                  <SelectItem value="authenticated">Đã đăng nhập</SelectItem>
+                  <SelectItem value="anonymous">Ẩn danh</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50/50">
+                  <TableHead className="w-[300px]">Bài viết</TableHead>
+                  <TableHead>Người xem</TableHead>
+                  <TableHead>Thời gian</TableHead>
+                  <TableHead>IP & Vị trí</TableHead>
+                  <TableHead>Thiết bị</TableHead>
+                  <TableHead>Loại</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredViewDetails.slice(0, 100).map((view) => (
+                  <TableRow key={view.view_id} className="hover:bg-gray-50/50">
+                    <TableCell className="font-medium max-w-xs">
+                      <div className="line-clamp-2" title={view.post_title}>{view.post_title}</div>
+                    </TableCell>
+                    <TableCell>
+                      {view.user_email ? (
+                        <div>
+                          <div className="font-medium text-sm">{view.user_name || 'Unknown'}</div>
+                          <div className="text-xs text-gray-500">{view.user_email}</div>
+                        </div>
+                      ) : (
+                        <span className="text-sm text-gray-500">Khách vãng lai</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm text-gray-600">
+                      {formatDate(view.viewed_at)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col text-xs">
+                        <span className="font-mono">{view.ip_address || 'N/A'}</span>
+                        <span className="text-gray-500">
+                          {view.city ? `${view.city}, ${view.country}` : 'Unknown Location'}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2 text-sm">
+                        {view.device_type === 'mobile' && <Smartphone className="h-4 w-4 text-gray-400" />}
+                        {view.device_type === 'desktop' && <Monitor className="h-4 w-4 text-gray-400" />}
+                        {view.device_type === 'tablet' && <Tablet className="h-4 w-4 text-gray-400" />}
+                        <span className="capitalize text-gray-600">{view.device_type || 'Unknown'}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={view.viewer_type === 'Authenticated' ? 'default' : 'secondary'} className="text-[10px]">
+                        {view.viewer_type === 'Authenticated' ? 'Member' : 'Guest'}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
       {/* Signature View Modal */}
       {selectedSignatureView && (
         <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
           onClick={() => setSelectedSignatureView(null)}
         >
-          <Card className="max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
-            <CardHeader>
+          <Card className="max-w-2xl w-full shadow-2xl animate-in fade-in zoom-in duration-200" onClick={(e) => e.stopPropagation()}>
+            <CardHeader className="border-b">
               <CardTitle className="flex items-center gap-2">
-                <PenTool className="h-5 w-5" />
-                Xem chữ ký
+                <PenTool className="h-5 w-5 text-blue-600" />
+                Chữ ký xác nhận
               </CardTitle>
+              <CardDescription>Hình ảnh chữ ký số của người dùng</CardDescription>
             </CardHeader>
-            <CardContent>
-              <img
-                src={selectedSignatureView}
-                alt="Chữ ký"
-                className="w-full border border-gray-300 rounded bg-white"
-              />
-              <div className="mt-4 flex justify-end">
-                <Button onClick={() => setSelectedSignatureView(null)}>
-                  Đóng
-                </Button>
+            <CardContent className="p-6 bg-gray-50 flex justify-center">
+              <div className="bg-white border rounded-lg p-4 shadow-sm w-full">
+                <img
+                  src={selectedSignatureView}
+                  alt="Chữ ký"
+                  className="max-h-[300px] mx-auto object-contain"
+                />
               </div>
             </CardContent>
+            <div className="p-4 border-t flex justify-end bg-white rounded-b-lg">
+              <Button onClick={() => setSelectedSignatureView(null)}>
+                Đóng
+              </Button>
+            </div>
           </Card>
         </div>
       )}
