@@ -141,7 +141,23 @@ export class WikiPortalService extends BaseService {
       async () => {
         let query = supabase
           .from('company_wiki_posts')
-          .select('*')
+          .select(`
+            id,
+            title,
+            slug,
+            summary,
+            category,
+            tags,
+            icon_emoji,
+            is_public,
+            is_featured,
+            is_important,
+            published_at,
+            expiry_date,
+            require_acknowledge,
+            created_at,
+            updated_at
+          `)
           .eq('is_public', true)
           .not('published_at', 'is', null)
           .lte('published_at', new Date().toISOString())
