@@ -477,7 +477,7 @@ export default function WikiList() {
       {/* Main Content */}
       <div className="container mx-auto px-4 py-6 max-w-3xl">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 gap-3 mb-8">
+        <div className="grid grid-cols-2 gap-2 mb-8">
           <Card className="p-4 bg-white shadow-sm border border-gray-100 hover:border-red-100 hover:shadow-md transition-all cursor-pointer group">
             <div className="flex items-center gap-3">
               <div className="bg-red-50 p-2.5 rounded-xl group-hover:bg-red-100 transition-colors">
