@@ -235,6 +235,22 @@ export default function WikiList() {
       if (unreadResult.success && unreadResult.data) {
         setUnreadNotificationIds(unreadResult.data);
       }
+
+      // Save to cache after successful load
+      if (result.success && result.data) {
+        try {
+          const cacheData = {
+            posts: result.data,
+            viewedPostIds: viewsResult.data || [],
+            unreadNotificationIds: unreadResult.data || []
+          };
+          sessionStorage.setItem('wiki-cache', JSON.stringify(cacheData));
+          sessionStorage.setItem('wiki-cache-timestamp', Date.now().toString());
+          console.log('💾 Saved to cache');
+        } catch (error) {
+          console.error('Failed to save cache:', error);
+        }
+      }
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
