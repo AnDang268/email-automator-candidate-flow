@@ -13,14 +13,14 @@ import { BaseService } from './core/BaseService';
 import { logger } from '@/utils/logger';
 import type { ServiceResult } from './core/interfaces';
 
-export type WikiCategory = 
-  | 'policy' 
-  | 'regulation' 
-  | 'announcement' 
-  | 'guide' 
-  | 'benefit' 
-  | 'handbook' 
-  | 'faq' 
+export type WikiCategory =
+  | 'policy'
+  | 'regulation'
+  | 'announcement'
+  | 'guide'
+  | 'benefit'
+  | 'handbook'
+  | 'faq'
   | 'decision'
   | 'general';
 
@@ -34,14 +34,14 @@ export interface WikiPost {
   category: WikiCategory;
   tags?: string[];
   icon_emoji?: string;
-  
+
   // Attachments
   pdf_url?: string;
   pdf_storage_path?: string;
   attachment_urls?: string[];
   attachment_paths?: string[];
   cover_image_url?: string;
-  
+
   // Publishing
   is_public: boolean;
   is_featured: boolean;
@@ -49,19 +49,19 @@ export interface WikiPost {
   published_at?: string;
   effective_date?: string;
   expiry_date?: string;
-  
+
   // Security
   allow_download: boolean;
   watermark_enabled: boolean;
   require_acknowledge: boolean;
   view_count_public: number;
   view_count_internal: number;
-  
+
   // Versioning
   version: number;
   previous_version_id?: string;
   revision_notes?: string;
-  
+
   // Audit
   created_by?: string;
   updated_by?: string;
@@ -407,7 +407,7 @@ export class WikiPortalService extends BaseService {
       async () => {
         const timestamp = Date.now();
         const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-        const fileName = postId 
+        const fileName = postId
           ? `${postId}/${timestamp}_${sanitizedName}`
           : `uploads/${timestamp}_${sanitizedName}`;
 
@@ -701,7 +701,7 @@ export class WikiPortalService extends BaseService {
             browser,
             os,
             device_type,
-            company_wiki_posts(title),
+            company_wiki_posts!wiki_post_acknowledgments_post_id_fkey(title),
             profiles(full_name, email)
           `)
           .order('acknowledged_at', { ascending: false });
