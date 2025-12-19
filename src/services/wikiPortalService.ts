@@ -155,6 +155,11 @@ export class WikiPortalService extends BaseService {
             published_at,
             expiry_date,
             require_acknowledge,
+            pdf_url,
+            pdf_storage_path,
+            attachment_urls,
+            attachment_paths,
+            cover_image_url,
             created_at,
             updated_at
           `)
