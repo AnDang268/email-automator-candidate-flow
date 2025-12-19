@@ -701,7 +701,7 @@ export class WikiPortalService extends BaseService {
             browser,
             os,
             device_type,
-            company_wiki_posts!wiki_post_acknowledgments_post_id_fkey(title),
+            company_wiki_posts!fk_wiki_acknowledgment_post(title),
             profiles(full_name, email)
           `)
           .order('acknowledged_at', { ascending: false });
