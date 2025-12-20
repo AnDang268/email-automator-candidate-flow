@@ -3578,8 +3578,8 @@ const ImprovedMasterDataManagement = () => {
                                     <div>
                                       <label className="text-sm font-medium text-gray-700">Trạng thái</label>
                                       <span className={`inline-flex px-2 py-1 text-xs rounded-full ${company.is_active
-                                          ? 'bg-green-100 text-green-800'
-                                          : 'bg-red-100 text-red-800'
+                                        ? 'bg-green-100 text-green-800'
+                                        : 'bg-red-100 text-red-800'
                                         }`}>
                                         {company.is_active ? 'Hoạt động' : 'Không hoạt động'}
                                       </span>
@@ -3644,892 +3644,891 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 </CardContent>
               </Card>
-            </div>
-          </TabsContent>
+            </TabsContent>
 
-          {/* Email Templates Tab */}
-          <TabsContent value="emails" className="mt-6">
-            <EmailTemplateManager />
-          </TabsContent>
+            {/* Email Templates Tab */}
+            <TabsContent value="emails" className="mt-6">
+              <EmailTemplateManager />
+            </TabsContent>
 
-          {/* App Configuration Tab */}
-          <TabsContent value="configs" className="mt-6">
-            <EnhancedAppConfigManager />
-          </TabsContent>
+            {/* App Configuration Tab */}
+            <TabsContent value="configs" className="mt-6">
+              <EnhancedAppConfigManager />
+            </TabsContent>
 
-        </Tabs>
-    </div>
+          </Tabs>
+        </div>
       </ResponsiveContainer >
 
-  {/* Gender Options Dialog */ }
-  < Dialog open = { isGenderDialogOpen } onOpenChange = { setIsGenderDialogOpen } >
-    <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>
-          {selectedGender ? "Sửa tùy chọn giới tính" : "Thêm tùy chọn giới tính"}
-        </DialogTitle>
-        <DialogDescription>
-          Nhập thông tin cho tùy chọn giới tính
-        </DialogDescription>
-      </DialogHeader>
+      {/* Gender Options Dialog */}
+      < Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen} >
+        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedGender ? "Sửa tùy chọn giới tính" : "Thêm tùy chọn giới tính"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin cho tùy chọn giới tính
+            </DialogDescription>
+          </DialogHeader>
 
-      <div className="grid gap-4 py-4">
-        <div className="grid gap-2">
-          <Label htmlFor="gender-code">Mã giới tính *</Label>
-          <Input
-            id="gender-code"
-            value={genderFormData.code || ""}
-            onChange={(e) => setGenderFormData(prev => ({ ...prev, code: e.target.value }))}
-            placeholder="male, female, other..."
-            className="min-h-[44px] md:min-h-[40px]"
-          />
-        </div>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="gender-code">Mã giới tính *</Label>
+              <Input
+                id="gender-code"
+                value={genderFormData.code || ""}
+                onChange={(e) => setGenderFormData(prev => ({ ...prev, code: e.target.value }))}
+                placeholder="male, female, other..."
+                className="min-h-[44px] md:min-h-[40px]"
+              />
+            </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="gender-label">Tên hiển thị *</Label>
-          <Input
-            id="gender-label"
-            value={genderFormData.label || ""}
-            onChange={(e) => setGenderFormData(prev => ({ ...prev, label: e.target.value }))}
-            placeholder="Nam, Nữ, Khác..."
-            className="min-h-[44px] md:min-h-[40px]"
-          />
-        </div>
+            <div className="grid gap-2">
+              <Label htmlFor="gender-label">Tên hiển thị *</Label>
+              <Input
+                id="gender-label"
+                value={genderFormData.label || ""}
+                onChange={(e) => setGenderFormData(prev => ({ ...prev, label: e.target.value }))}
+                placeholder="Nam, Nữ, Khác..."
+                className="min-h-[44px] md:min-h-[40px]"
+              />
+            </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="gender-sort">Thứ tự sắp xếp</Label>
-          <Input
-            id="gender-sort"
-            type="number"
-            value={genderFormData.sort_order || ""}
-            onChange={(e) => setGenderFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
-            placeholder="1, 2, 3..."
-          />
-        </div>
+            <div className="grid gap-2">
+              <Label htmlFor="gender-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="gender-sort"
+                type="number"
+                value={genderFormData.sort_order || ""}
+                onChange={(e) => setGenderFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
 
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="gender-active"
-            checked={genderFormData.is_active !== false}
-            onCheckedChange={(checked) => setGenderFormData(prev => ({ ...prev, is_active: checked }))}
-          />
-          <Label htmlFor="gender-active">Kích hoạt</Label>
-        </div>
-      </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="gender-active"
+                checked={genderFormData.is_active !== false}
+                onCheckedChange={(checked) => setGenderFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="gender-active">Kích hoạt</Label>
+            </div>
+          </div>
 
-      <DialogFooter>
-        <Button variant="outline" onClick={() => setIsGenderDialogOpen(false)}>
-          <X className="w-4 h-4 mr-2" />
-          Hủy
-        </Button>
-        <Button onClick={handleGenderSave} disabled={saving}>
-          {saving ? (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-          ) : (
-            <Save className="w-4 h-4 mr-2" />
-          )}
-          {saving ? "Đang lưu..." : "Lưu"}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsGenderDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleGenderSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog >
 
-  {/* Location Options Dialog */ }
-  < Dialog open = { isLocationDialogOpen } onOpenChange = { setIsLocationDialogOpen } >
-    <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>
-          {selectedLocation ? "Sửa địa điểm" : "Thêm địa điểm"}
-        </DialogTitle>
-        <DialogDescription>
-          Nhập thông tin cho địa điểm
-        </DialogDescription>
-      </DialogHeader>
+      {/* Location Options Dialog */}
+      < Dialog open={isLocationDialogOpen} onOpenChange={setIsLocationDialogOpen} >
+        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedLocation ? "Sửa địa điểm" : "Thêm địa điểm"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin cho địa điểm
+            </DialogDescription>
+          </DialogHeader>
 
-      <div className="grid gap-4 py-4">
-        <div className="grid gap-2">
-          <Label htmlFor="location-code">Mã địa điểm *</Label>
-          <Input
-            id="location-code"
-            value={locationFormData.code || ""}
-            onChange={(e) => setLocationFormData(prev => ({ ...prev, code: e.target.value }))}
-            placeholder="hanoi, hcm, danang..."
-            className="min-h-[44px] md:min-h-[40px]"
-          />
-        </div>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="location-code">Mã địa điểm *</Label>
+              <Input
+                id="location-code"
+                value={locationFormData.code || ""}
+                onChange={(e) => setLocationFormData(prev => ({ ...prev, code: e.target.value }))}
+                placeholder="hanoi, hcm, danang..."
+                className="min-h-[44px] md:min-h-[40px]"
+              />
+            </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="location-label">Tên hiển thị *</Label>
-          <Input
-            id="location-label"
-            value={locationFormData.label || ""}
-            onChange={(e) => setLocationFormData(prev => ({ ...prev, label: e.target.value }))}
-            placeholder="Hà Nội, Hồ Chí Minh..."
-            className="min-h-[44px] md:min-h-[40px]"
-          />
-        </div>
+            <div className="grid gap-2">
+              <Label htmlFor="location-label">Tên hiển thị *</Label>
+              <Input
+                id="location-label"
+                value={locationFormData.label || ""}
+                onChange={(e) => setLocationFormData(prev => ({ ...prev, label: e.target.value }))}
+                placeholder="Hà Nội, Hồ Chí Minh..."
+                className="min-h-[44px] md:min-h-[40px]"
+              />
+            </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="location-sort">Thứ tự sắp xếp</Label>
-          <Input
-            id="location-sort"
-            type="number"
-            value={locationFormData.sort_order || ""}
-            onChange={(e) => setLocationFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
-            placeholder="1, 2, 3..."
-          />
-        </div>
+            <div className="grid gap-2">
+              <Label htmlFor="location-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="location-sort"
+                type="number"
+                value={locationFormData.sort_order || ""}
+                onChange={(e) => setLocationFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
 
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="location-active"
-            checked={locationFormData.is_active !== false}
-            onCheckedChange={(checked) => setLocationFormData(prev => ({ ...prev, is_active: checked }))}
-          />
-          <Label htmlFor="location-active">Kích hoạt</Label>
-        </div>
-      </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="location-active"
+                checked={locationFormData.is_active !== false}
+                onCheckedChange={(checked) => setLocationFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="location-active">Kích hoạt</Label>
+            </div>
+          </div>
 
-      <DialogFooter>
-        <Button variant="outline" onClick={() => setIsLocationDialogOpen(false)}>
-          <X className="w-4 h-4 mr-2" />
-          Hủy
-        </Button>
-        <Button onClick={handleLocationSave} disabled={saving}>
-          {saving ? (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-          ) : (
-            <Save className="w-4 h-4 mr-2" />
-          )}
-          {saving ? "Đang lưu..." : "Lưu"}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsLocationDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleLocationSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog >
 
-  {/* Candidate Sources Dialog */ }
-  < Dialog open = { isSourceDialogOpen } onOpenChange = { setIsSourceDialogOpen } >
-    <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>
-          {selectedSource ? "Sửa nguồn ứng viên" : "Thêm nguồn ứng viên"}
-        </DialogTitle>
-        <DialogDescription>
-          Nhập thông tin cho nguồn ứng viên
-        </DialogDescription>
-      </DialogHeader>
+      {/* Candidate Sources Dialog */}
+      < Dialog open={isSourceDialogOpen} onOpenChange={setIsSourceDialogOpen} >
+        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedSource ? "Sửa nguồn ứng viên" : "Thêm nguồn ứng viên"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin cho nguồn ứng viên
+            </DialogDescription>
+          </DialogHeader>
 
-      <div className="grid gap-4 py-4">
-        <div className="grid gap-2">
-          <Label htmlFor="source-code">Mã nguồn *</Label>
-          <Input
-            id="source-code"
-            value={sourceFormData.code || ""}
-            onChange={(e) => setSourceFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
-            className="min-h-[44px] md:min-h-[40px]"
-          />
-        </div>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="source-code">Mã nguồn *</Label>
+              <Input
+                id="source-code"
+                value={sourceFormData.code || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
+                className="min-h-[44px] md:min-h-[40px]"
+              />
+            </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="source-label">Tên hiển thị *</Label>
-          <Input
-            id="source-label"
-            value={sourceFormData.label || ""}
-            onChange={(e) => setSourceFormData(prev => ({ ...prev, label: e.target.value }))}
-            placeholder="Website, LinkedIn, Giới thiệu..."
-          />
-        </div>
+            <div className="grid gap-2">
+              <Label htmlFor="source-label">Tên hiển thị *</Label>
+              <Input
+                id="source-label"
+                value={sourceFormData.label || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, label: e.target.value }))}
+                placeholder="Website, LinkedIn, Giới thiệu..."
+              />
+            </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="source-description">Mô tả</Label>
-          <Textarea
-            id="source-description"
-            value={sourceFormData.description || ""}
-            onChange={(e) => setSourceFormData(prev => ({ ...prev, description: e.target.value }))}
-            placeholder="Mô tả chi tiết về nguồn ứng viên..."
-            rows={3}
-          />
-        </div>
+            <div className="grid gap-2">
+              <Label htmlFor="source-description">Mô tả</Label>
+              <Textarea
+                id="source-description"
+                value={sourceFormData.description || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="Mô tả chi tiết về nguồn ứng viên..."
+                rows={3}
+              />
+            </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="source-sort">Thứ tự sắp xếp</Label>
-          <Input
-            id="source-sort"
-            type="number"
-            value={sourceFormData.sort_order || ""}
-            onChange={(e) => setSourceFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
-            placeholder="1, 2, 3..."
-          />
-        </div>
+            <div className="grid gap-2">
+              <Label htmlFor="source-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="source-sort"
+                type="number"
+                value={sourceFormData.sort_order || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
 
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="source-active"
-            checked={sourceFormData.is_active !== false}
-            onCheckedChange={(checked) => setSourceFormData(prev => ({ ...prev, is_active: checked }))}
-          />
-          <Label htmlFor="source-active">Kích hoạt</Label>
-        </div>
-      </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="source-active"
+                checked={sourceFormData.is_active !== false}
+                onCheckedChange={(checked) => setSourceFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="source-active">Kích hoạt</Label>
+            </div>
+          </div>
 
-      <DialogFooter>
-        <Button variant="outline" onClick={() => setIsSourceDialogOpen(false)}>
-          <X className="w-4 h-4 mr-2" />
-          Hủy
-        </Button>
-        <Button onClick={handleSourceSave} disabled={saving}>
-          {saving ? (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-          ) : (
-            <Save className="w-4 h-4 mr-2" />
-          )}
-          {saving ? "Đang lưu..." : "Lưu"}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsSourceDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleSourceSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog >
 
-  {/* Department Dialog */ }
-  < Dialog open = { isDepartmentDialogOpen } onOpenChange = { setIsDepartmentDialogOpen } >
-    <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>
-          {selectedDepartment ? "Chỉnh sửa phòng ban" : "Thêm phòng ban mới"}
-        </DialogTitle>
-        <DialogDescription>
-          Nhập thông tin phòng ban
-        </DialogDescription>
-      </DialogHeader>
+      {/* Department Dialog */}
+      < Dialog open={isDepartmentDialogOpen} onOpenChange={setIsDepartmentDialogOpen} >
+        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedDepartment ? "Chỉnh sửa phòng ban" : "Thêm phòng ban mới"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin phòng ban
+            </DialogDescription>
+          </DialogHeader>
 
-      <div className="grid gap-4 py-4">
-        <div className="grid gap-2">
-          <Label htmlFor="dept-name">Tên phòng ban *</Label>
-          <Input
-            id="dept-name"
-            value={departmentFormData.name || ""}
-            onChange={(e) => setDepartmentFormData(prev => ({ ...prev, name: e.target.value }))}
-            placeholder="Ví dụ: Sales Department, HR Department..."
-            className="min-h-[44px] md:min-h-[40px]"
-          />
-        </div>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="dept-name">Tên phòng ban *</Label>
+              <Input
+                id="dept-name"
+                value={departmentFormData.name || ""}
+                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Ví dụ: Sales Department, HR Department..."
+                className="min-h-[44px] md:min-h-[40px]"
+              />
+            </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="dept-company">Công ty</Label>
-          <Select
-            value={departmentFormData.company_id || ""}
-            onValueChange={(value) => setDepartmentFormData(prev => ({ ...prev, company_id: value }))}
-          >
-            <SelectTrigger id="dept-company">
-              <SelectValue placeholder="Chọn công ty..." />
-            </SelectTrigger>
-            <SelectContent>
-              {(companyInfo || []).map((company: any) => (
-                <SelectItem key={company.id} value={company.id}>
-                  {company.company_name}
-                </SelectItem>
+            <div className="grid gap-2">
+              <Label htmlFor="dept-company">Công ty</Label>
+              <Select
+                value={departmentFormData.company_id || ""}
+                onValueChange={(value) => setDepartmentFormData(prev => ({ ...prev, company_id: value }))}
+              >
+                <SelectTrigger id="dept-company">
+                  <SelectValue placeholder="Chọn công ty..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {(companyInfo || []).map((company: any) => (
+                    <SelectItem key={company.id} value={company.id}>
+                      {company.company_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="dept-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="dept-sort"
+                type="number"
+                value={departmentFormData.sort_order || ""}
+                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="dept-active"
+                checked={departmentFormData.is_active !== false}
+                onCheckedChange={(checked) => setDepartmentFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="dept-active">Kích hoạt</Label>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDepartmentDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleDepartmentSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog >
+
+      {/* Company Contact Dialog - Enhanced */}
+      < EnhancedDialog
+        open={isContactDialogOpen}
+        onOpenChange={setIsContactDialogOpen}
+        title={selectedContact ? "Chỉnh sửa người phỏng vấn" : "Thêm người phỏng vấn mới"}
+        description="Quản lý thông tin nhân viên có thể tham gia phỏng vấn ứng viên"
+        maxWidth="md"
+      >
+
+        <FormContainer
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleContactSave();
+          }}
+          loading={saving}
+          onCancel={() => setIsContactDialogOpen(false)}
+          submitText="Lưu thông tin"
+        >
+          {/* Quick fill options */}
+          {!selectedContact && (
+            <div className="mb-4 space-y-2">
+              {/* Option 1: From existing employee */}
+              <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-medium text-green-900">Chọn từ nhân viên hiện có</h4>
+                    <p className="text-sm text-green-700 mt-1">Tự động điền thông tin từ nhân viên đang làm việc</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleOpenEmployeeSelector}
+                    className="bg-white border-green-300 text-green-700 hover:bg-green-100"
+                  >
+                    <Users className="h-4 w-4 mr-2" />
+                    Chọn nhân viên
+                  </Button>
+                </div>
+              </div>
+
+              {/* Option 2: From accepted candidate */}
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-medium text-blue-900">Chọn từ ứng viên đã pass</h4>
+                    <p className="text-sm text-blue-700 mt-1">Tự động điền thông tin từ ứng viên đã được chấp nhận</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleOpenCandidateSelector}
+                    className="bg-white border-blue-300 text-blue-700 hover:bg-blue-100"
+                  >
+                    <Users className="h-4 w-4 mr-2" />
+                    Chọn ứng viên
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <FormSection title="Thông tin cơ bản" columns={2}>
+            <FormField label="Họ tên" required>
+              <EnhancedInput
+                value={contactFormData.full_name || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, full_name: e.target.value }))}
+                placeholder="Nguyễn Văn A"
+              />
+            </FormField>
+
+            <FormField label="Email" required>
+              <EnhancedInput
+                type="email"
+                value={contactFormData.email || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
+                placeholder="nguyen.vana@company.com"
+              />
+            </FormField>
+
+            <FormField label="Chức vụ">
+              <EnhancedSelect
+                value={contactFormData.position_title || ''}
+                onValueChange={(value) => setContactFormData(prev => ({ ...prev, position_title: value }))}
+                placeholder="Chọn vị trí tuyển dụng"
+              >
+                {positions.map((pos) => (
+                  <SelectItem key={pos.id} value={pos.position_name}>
+                    {pos.position_name}
+                  </SelectItem>
+                ))}
+              </EnhancedSelect>
+            </FormField>
+
+            <FormField label="Điện thoại">
+              <EnhancedInput
+                value={contactFormData.phone || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
+                placeholder="0901 234 567"
+              />
+            </FormField>
+
+            <FormField label="Bộ phận (Department)">
+              <EnhancedSelect
+                value={contactFormData.department_id?.toString() || ''}
+                onValueChange={(value) => setContactFormData(prev => ({ ...prev, department_id: parseInt(value) }))}
+                placeholder="Chọn bộ phận"
+              >
+                {departments.map((dept) => (
+                  <SelectItem key={dept.id} value={dept.id.toString()}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </EnhancedSelect>
+            </FormField>
+
+            <FormField label="Team (Nhóm)" hint="Có thể chọn hoặc nhập tay">
+              <EnhancedInput
+                value={contactFormData.team || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, team: e.target.value }))}
+                placeholder="Backend, Frontend, QA..."
+                list="team-suggestions"
+              />
+              <datalist id="team-suggestions">
+                {employeeTeams.map((team) => (
+                  <option key={team} value={team} />
+                ))}
+              </datalist>
+            </FormField>
+          </FormSection>
+
+          <FormSection title="Quyền hạn & Vai trò">
+            <SwitchField
+              label="Có thể phỏng vấn"
+              description="Cho phép nhân viên này thực hiện phỏng vấn ứng viên"
+              checked={contactFormData.can_be_interviewer !== false}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_interviewer: checked }))}
+            />
+
+            <SwitchField
+              label="Liên hệ HR"
+              description="Đánh dấu là người liên hệ chính của phòng HR"
+              checked={contactFormData.can_be_hr_contact === true}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_hr_contact: checked }))}
+            />
+
+            <SwitchField
+              label="Gửi email"
+              description="Cho phép gửi email thông báo đến người này"
+              checked={contactFormData.can_send_emails === true}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_send_emails: checked }))}
+            />
+
+            <SwitchField
+              label="Trạng thái hoạt động"
+              description="Kích hoạt tài khoản trong hệ thống"
+              checked={contactFormData.is_active !== false}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, is_active: checked }))}
+            />
+          </FormSection>
+
+        </FormContainer>
+      </EnhancedDialog >
+
+      {/* Company Info Dialog - Enhanced */}
+      < EnhancedDialog
+        open={isCompanyInfoDialogOpen}
+        onOpenChange={setIsCompanyInfoDialogOpen}
+        title={selectedCompanyInfo ? "Sửa thông tin công ty" : "Thêm thông tin công ty"}
+        description="Cập nhật thông tin doanh nghiệp và liên hệ chính thức"
+        maxWidth="md"
+      >
+        <FormContainer
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleCompanyInfoSave();
+          }}
+          loading={saving}
+          onCancel={() => setIsCompanyInfoDialogOpen(false)}
+          submitText="Lưu"
+        >
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="company-name">Tên công ty *</Label>
+              <Input
+                id="company-name"
+                value={companyInfoFormData.company_name || ""}
+                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_name: e.target.value }))}
+                placeholder="CÔNG TY TNHH KIÊN THÀNH TÍN"
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="company-full-name">Tên công ty đầy đủ</Label>
+              <Input
+                id="company-full-name"
+                value={companyInfoFormData.company_full_name || ""}
+                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_full_name: e.target.value }))}
+                placeholder="CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="company-address">Địa chỉ</Label>
+                <Input
+                  id="company-address"
+                  value={companyInfoFormData.address || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, address: e.target.value }))}
+                  placeholder="30 Đường số 5, Phường Bình Phú, TP.HCM"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-branch">Chi nhánh</Label>
+                <Input
+                  id="company-branch"
+                  value={companyInfoFormData.branch_address || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, branch_address: e.target.value }))}
+                  placeholder="66 An Dương Vương, Phường An Lạc, TP.HCM"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="company-tax">Mã số thuế</Label>
+                <Input
+                  id="company-tax"
+                  value={companyInfoFormData.tax_code || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, tax_code: e.target.value }))}
+                  placeholder="0311814107"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-phone">Điện thoại</Label>
+                <Input
+                  id="company-phone"
+                  value={companyInfoFormData.phone || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  placeholder="(028) 3751 9135"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="company-email">Email</Label>
+                <Input
+                  id="company-email"
+                  type="email"
+                  value={companyInfoFormData.email || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, email: e.target.value }))}
+                  placeholder="nhansu@kienthanhtin.com"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-website">Website</Label>
+                <Input
+                  id="company-website"
+                  value={companyInfoFormData.website || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, website: e.target.value }))}
+                  placeholder="https://example.com"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-logo">Link Logo (URL)</Label>
+                <Input
+                  id="company-logo"
+                  value={companyInfoFormData.logo_url || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, logo_url: e.target.value }))}
+                  placeholder="https://example.com/logo.png"
+                />
+                {companyInfoFormData.logo_url && (
+                  <div className="mt-2 p-2 border rounded-lg bg-gray-50 flex justify-center">
+                    <img src={companyInfoFormData.logo_url} alt="Logo Preview" className="h-12 object-contain" />
+                  </div>
+                )}
+              </div>
+            </div>
+
+
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="company-active"
+                checked={companyInfoFormData.is_active !== false}
+                onCheckedChange={(checked) => setCompanyInfoFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="company-active">Kích hoạt</Label>
+            </div>
+          </div>
+        </FormContainer>
+      </EnhancedDialog >
+
+      {/* Candidate Selector Dialog */}
+      < Dialog open={isCandidateSelectorOpen} onOpenChange={setIsCandidateSelectorOpen} >
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Chọn ứng viên đã pass phỏng vấn</DialogTitle>
+            <DialogDescription>
+              Chọn ứng viên đã được chấp nhận để tự động điền thông tin vào form nhân viên
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Search input */}
+          <div className="mb-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Tìm kiếm theo tên, email, số điện thoại..."
+                value={candidateSelectorSearch}
+                onChange={(e) => setCandidateSelectorSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
+
+          {/* Candidates list */}
+          <div className="space-y-2">
+            {(acceptedCandidates || [])
+              .filter(candidate => {
+                const search = candidateSelectorSearch.toLowerCase();
+                return (
+                  candidate.full_name?.toLowerCase().includes(search) ||
+                  candidate.email?.toLowerCase().includes(search) ||
+                  candidate.phone?.toLowerCase().includes(search) ||
+                  candidate.position?.toLowerCase().includes(search)
+                );
+              })
+              .map((candidate) => (
+                <Card
+                  key={candidate.id}
+                  className="cursor-pointer hover:bg-gray-50 transition-colors"
+                  onClick={() => handleSelectCandidate(candidate)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium text-gray-900">{candidate.full_name}</h4>
+                          <Badge variant="outline" className="bg-green-50 text-green-700">
+                            ✅ Đã chấp nhận
+                          </Badge>
+                        </div>
+                        <div className="mt-2 space-y-1 text-sm text-gray-600">
+                          {candidate.email && (
+                            <div className="flex items-center gap-2">
+                              <Mail className="h-4 w-4" />
+                              {candidate.email}
+                            </div>
+                          )}
+                          {candidate.phone && (
+                            <div className="flex items-center gap-2">
+                              <Phone className="h-4 w-4" />
+                              {candidate.phone}
+                            </div>
+                          )}
+                          {candidate.position && (
+                            <div className="flex items-center gap-2">
+                              <Building className="h-4 w-4" />
+                              Vị trí: {candidate.position}
+                            </div>
+                          )}
+                          {candidate.location && (
+                            <div className="flex items-center gap-2">
+                              <MapPin className="h-4 w-4" />
+                              {candidate.location}
+                            </div>
+                          )}
+                          {candidate.experience_years && (
+                            <div className="text-xs text-gray-500">
+                              Kinh nghiệm: {candidate.experience_years} năm
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="sm">
+                        Chọn →
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
               ))}
-            </SelectContent>
-          </Select>
-        </div>
 
-        <div className="grid gap-2">
-          <Label htmlFor="dept-sort">Thứ tự sắp xếp</Label>
-          <Input
-            id="dept-sort"
-            type="number"
-            value={departmentFormData.sort_order || ""}
-            onChange={(e) => setDepartmentFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
-            placeholder="1, 2, 3..."
-          />
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="dept-active"
-            checked={departmentFormData.is_active !== false}
-            onCheckedChange={(checked) => setDepartmentFormData(prev => ({ ...prev, is_active: checked }))}
-          />
-          <Label htmlFor="dept-active">Kích hoạt</Label>
-        </div>
-      </div>
-
-      <DialogFooter>
-        <Button variant="outline" onClick={() => setIsDepartmentDialogOpen(false)}>
-          <X className="w-4 h-4 mr-2" />
-          Hủy
-        </Button>
-        <Button onClick={handleDepartmentSave} disabled={saving}>
-          {saving ? (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-          ) : (
-            <Save className="w-4 h-4 mr-2" />
-          )}
-          {saving ? "Đang lưu..." : "Lưu"}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-      </Dialog >
-
-  {/* Company Contact Dialog - Enhanced */ }
-  < EnhancedDialog
-open = { isContactDialogOpen }
-onOpenChange = { setIsContactDialogOpen }
-title = { selectedContact? "Chỉnh sửa người phỏng vấn": "Thêm người phỏng vấn mới" }
-description = "Quản lý thông tin nhân viên có thể tham gia phỏng vấn ứng viên"
-maxWidth = "md"
-  >
-
-  <FormContainer
-    onSubmit={(e) => {
-      e.preventDefault();
-      handleContactSave();
-    }}
-    loading={saving}
-    onCancel={() => setIsContactDialogOpen(false)}
-    submitText="Lưu thông tin"
-  >
-    {/* Quick fill options */}
-    {!selectedContact && (
-      <div className="mb-4 space-y-2">
-        {/* Option 1: From existing employee */}
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-          <div className="flex items-center justify-between">
-            <div>
-              <h4 className="font-medium text-green-900">Chọn từ nhân viên hiện có</h4>
-              <p className="text-sm text-green-700 mt-1">Tự động điền thông tin từ nhân viên đang làm việc</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleOpenEmployeeSelector}
-              className="bg-white border-green-300 text-green-700 hover:bg-green-100"
-            >
-              <Users className="h-4 w-4 mr-2" />
-              Chọn nhân viên
-            </Button>
-          </div>
-        </div>
-
-        {/* Option 2: From accepted candidate */}
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-          <div className="flex items-center justify-between">
-            <div>
-              <h4 className="font-medium text-blue-900">Chọn từ ứng viên đã pass</h4>
-              <p className="text-sm text-blue-700 mt-1">Tự động điền thông tin từ ứng viên đã được chấp nhận</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleOpenCandidateSelector}
-              className="bg-white border-blue-300 text-blue-700 hover:bg-blue-100"
-            >
-              <Users className="h-4 w-4 mr-2" />
-              Chọn ứng viên
-            </Button>
-          </div>
-        </div>
-      </div>
-    )}
-
-    <FormSection title="Thông tin cơ bản" columns={2}>
-      <FormField label="Họ tên" required>
-        <EnhancedInput
-          value={contactFormData.full_name || ""}
-          onChange={(e) => setContactFormData(prev => ({ ...prev, full_name: e.target.value }))}
-          placeholder="Nguyễn Văn A"
-        />
-      </FormField>
-
-      <FormField label="Email" required>
-        <EnhancedInput
-          type="email"
-          value={contactFormData.email || ""}
-          onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
-          placeholder="nguyen.vana@company.com"
-        />
-      </FormField>
-
-      <FormField label="Chức vụ">
-        <EnhancedSelect
-          value={contactFormData.position_title || ''}
-          onValueChange={(value) => setContactFormData(prev => ({ ...prev, position_title: value }))}
-          placeholder="Chọn vị trí tuyển dụng"
-        >
-          {positions.map((pos) => (
-            <SelectItem key={pos.id} value={pos.position_name}>
-              {pos.position_name}
-            </SelectItem>
-          ))}
-        </EnhancedSelect>
-      </FormField>
-
-      <FormField label="Điện thoại">
-        <EnhancedInput
-          value={contactFormData.phone || ""}
-          onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
-          placeholder="0901 234 567"
-        />
-      </FormField>
-
-      <FormField label="Bộ phận (Department)">
-        <EnhancedSelect
-          value={contactFormData.department_id?.toString() || ''}
-          onValueChange={(value) => setContactFormData(prev => ({ ...prev, department_id: parseInt(value) }))}
-          placeholder="Chọn bộ phận"
-        >
-          {departments.map((dept) => (
-            <SelectItem key={dept.id} value={dept.id.toString()}>
-              {dept.name}
-            </SelectItem>
-          ))}
-        </EnhancedSelect>
-      </FormField>
-
-      <FormField label="Team (Nhóm)" hint="Có thể chọn hoặc nhập tay">
-        <EnhancedInput
-          value={contactFormData.team || ""}
-          onChange={(e) => setContactFormData(prev => ({ ...prev, team: e.target.value }))}
-          placeholder="Backend, Frontend, QA..."
-          list="team-suggestions"
-        />
-        <datalist id="team-suggestions">
-          {employeeTeams.map((team) => (
-            <option key={team} value={team} />
-          ))}
-        </datalist>
-      </FormField>
-    </FormSection>
-
-    <FormSection title="Quyền hạn & Vai trò">
-      <SwitchField
-        label="Có thể phỏng vấn"
-        description="Cho phép nhân viên này thực hiện phỏng vấn ứng viên"
-        checked={contactFormData.can_be_interviewer !== false}
-        onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_interviewer: checked }))}
-      />
-
-      <SwitchField
-        label="Liên hệ HR"
-        description="Đánh dấu là người liên hệ chính của phòng HR"
-        checked={contactFormData.can_be_hr_contact === true}
-        onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_hr_contact: checked }))}
-      />
-
-      <SwitchField
-        label="Gửi email"
-        description="Cho phép gửi email thông báo đến người này"
-        checked={contactFormData.can_send_emails === true}
-        onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_send_emails: checked }))}
-      />
-
-      <SwitchField
-        label="Trạng thái hoạt động"
-        description="Kích hoạt tài khoản trong hệ thống"
-        checked={contactFormData.is_active !== false}
-        onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, is_active: checked }))}
-      />
-    </FormSection>
-
-  </FormContainer>
-      </EnhancedDialog >
-
-  {/* Company Info Dialog - Enhanced */ }
-  < EnhancedDialog
-open = { isCompanyInfoDialogOpen }
-onOpenChange = { setIsCompanyInfoDialogOpen }
-title = { selectedCompanyInfo? "Sửa thông tin công ty": "Thêm thông tin công ty" }
-description = "Cập nhật thông tin doanh nghiệp và liên hệ chính thức"
-maxWidth = "md"
-  >
-  <FormContainer
-    onSubmit={(e) => {
-      e.preventDefault();
-      handleCompanyInfoSave();
-    }}
-    loading={saving}
-    onCancel={() => setIsCompanyInfoDialogOpen(false)}
-    submitText="Lưu"
-  >
-    <div className="grid gap-4 py-4">
-      <div className="grid gap-2">
-        <Label htmlFor="company-name">Tên công ty *</Label>
-        <Input
-          id="company-name"
-          value={companyInfoFormData.company_name || ""}
-          onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_name: e.target.value }))}
-          placeholder="CÔNG TY TNHH KIÊN THÀNH TÍN"
-        />
-      </div>
-
-      <div className="grid gap-2">
-        <Label htmlFor="company-full-name">Tên công ty đầy đủ</Label>
-        <Input
-          id="company-full-name"
-          value={companyInfoFormData.company_full_name || ""}
-          onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_full_name: e.target.value }))}
-          placeholder="CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="grid gap-2">
-          <Label htmlFor="company-address">Địa chỉ</Label>
-          <Input
-            id="company-address"
-            value={companyInfoFormData.address || ""}
-            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, address: e.target.value }))}
-            placeholder="30 Đường số 5, Phường Bình Phú, TP.HCM"
-          />
-        </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="company-branch">Chi nhánh</Label>
-          <Input
-            id="company-branch"
-            value={companyInfoFormData.branch_address || ""}
-            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, branch_address: e.target.value }))}
-            placeholder="66 An Dương Vương, Phường An Lạc, TP.HCM"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="grid gap-2">
-          <Label htmlFor="company-tax">Mã số thuế</Label>
-          <Input
-            id="company-tax"
-            value={companyInfoFormData.tax_code || ""}
-            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, tax_code: e.target.value }))}
-            placeholder="0311814107"
-          />
-        </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="company-phone">Điện thoại</Label>
-          <Input
-            id="company-phone"
-            value={companyInfoFormData.phone || ""}
-            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, phone: e.target.value }))}
-            placeholder="(028) 3751 9135"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="grid gap-2">
-          <Label htmlFor="company-email">Email</Label>
-          <Input
-            id="company-email"
-            type="email"
-            value={companyInfoFormData.email || ""}
-            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, email: e.target.value }))}
-            placeholder="nhansu@kienthanhtin.com"
-          />
-        </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="company-website">Website</Label>
-          <Input
-            id="company-website"
-            value={companyInfoFormData.website || ""}
-            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, website: e.target.value }))}
-            placeholder="https://example.com"
-          />
-        </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="company-logo">Link Logo (URL)</Label>
-          <Input
-            id="company-logo"
-            value={companyInfoFormData.logo_url || ""}
-            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, logo_url: e.target.value }))}
-            placeholder="https://example.com/logo.png"
-          />
-          {companyInfoFormData.logo_url && (
-            <div className="mt-2 p-2 border rounded-lg bg-gray-50 flex justify-center">
-              <img src={companyInfoFormData.logo_url} alt="Logo Preview" className="h-12 object-contain" />
-            </div>
-          )}
-        </div>
-      </div>
-
-
-
-      <div className="flex items-center space-x-2">
-        <Switch
-          id="company-active"
-          checked={companyInfoFormData.is_active !== false}
-          onCheckedChange={(checked) => setCompanyInfoFormData(prev => ({ ...prev, is_active: checked }))}
-        />
-        <Label htmlFor="company-active">Kích hoạt</Label>
-      </div>
-    </div>
-  </FormContainer>
-      </EnhancedDialog >
-
-  {/* Candidate Selector Dialog */ }
-  < Dialog open = { isCandidateSelectorOpen } onOpenChange = { setIsCandidateSelectorOpen } >
-    <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>Chọn ứng viên đã pass phỏng vấn</DialogTitle>
-        <DialogDescription>
-          Chọn ứng viên đã được chấp nhận để tự động điền thông tin vào form nhân viên
-        </DialogDescription>
-      </DialogHeader>
-
-      {/* Search input */}
-      <div className="mb-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input
-            placeholder="Tìm kiếm theo tên, email, số điện thoại..."
-            value={candidateSelectorSearch}
-            onChange={(e) => setCandidateSelectorSearch(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-      </div>
-
-      {/* Candidates list */}
-      <div className="space-y-2">
-        {(acceptedCandidates || [])
-          .filter(candidate => {
-            const search = candidateSelectorSearch.toLowerCase();
-            return (
-              candidate.full_name?.toLowerCase().includes(search) ||
-              candidate.email?.toLowerCase().includes(search) ||
-              candidate.phone?.toLowerCase().includes(search) ||
-              candidate.position?.toLowerCase().includes(search)
-            );
-          })
-          .map((candidate) => (
-            <Card
-              key={candidate.id}
-              className="cursor-pointer hover:bg-gray-50 transition-colors"
-              onClick={() => handleSelectCandidate(candidate)}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-medium text-gray-900">{candidate.full_name}</h4>
-                      <Badge variant="outline" className="bg-green-50 text-green-700">
-                        ✅ Đã chấp nhận
-                      </Badge>
-                    </div>
-                    <div className="mt-2 space-y-1 text-sm text-gray-600">
-                      {candidate.email && (
-                        <div className="flex items-center gap-2">
-                          <Mail className="h-4 w-4" />
-                          {candidate.email}
-                        </div>
-                      )}
-                      {candidate.phone && (
-                        <div className="flex items-center gap-2">
-                          <Phone className="h-4 w-4" />
-                          {candidate.phone}
-                        </div>
-                      )}
-                      {candidate.position && (
-                        <div className="flex items-center gap-2">
-                          <Building className="h-4 w-4" />
-                          Vị trí: {candidate.position}
-                        </div>
-                      )}
-                      {candidate.location && (
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4" />
-                          {candidate.location}
-                        </div>
-                      )}
-                      {candidate.experience_years && (
-                        <div className="text-xs text-gray-500">
-                          Kinh nghiệm: {candidate.experience_years} năm
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <Button variant="ghost" size="sm">
-                    Chọn →
-                  </Button>
+            {(acceptedCandidates || []).filter(candidate => {
+              const search = candidateSelectorSearch.toLowerCase();
+              return (
+                candidate.full_name?.toLowerCase().includes(search) ||
+                candidate.email?.toLowerCase().includes(search) ||
+                candidate.phone?.toLowerCase().includes(search) ||
+                candidate.position?.toLowerCase().includes(search)
+              );
+            }).length === 0 && (
+                <div className="text-center py-8 text-gray-500">
+                  <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <p>Không tìm thấy ứng viên nào</p>
+                  <p className="text-sm mt-1">
+                    {candidateSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có ứng viên nào được chấp nhận'}
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+              )}
+          </div>
 
-        {(acceptedCandidates || []).filter(candidate => {
-          const search = candidateSelectorSearch.toLowerCase();
-          return (
-            candidate.full_name?.toLowerCase().includes(search) ||
-            candidate.email?.toLowerCase().includes(search) ||
-            candidate.phone?.toLowerCase().includes(search) ||
-            candidate.position?.toLowerCase().includes(search)
-          );
-        }).length === 0 && (
-            <div className="text-center py-8 text-gray-500">
-              <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
-              <p>Không tìm thấy ứng viên nào</p>
-              <p className="text-sm mt-1">
-                {candidateSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có ứng viên nào được chấp nhận'}
-              </p>
-            </div>
-          )}
-      </div>
-
-      <DialogFooter>
-        <Button variant="outline" onClick={() => setIsCandidateSelectorOpen(false)}>
-          <X className="h-4 w-4 mr-2" />
-          Đóng
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCandidateSelectorOpen(false)}>
+              <X className="h-4 w-4 mr-2" />
+              Đóng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog >
 
-  {/* Employee Selector Dialog */ }
-  < Dialog open = { isEmployeeSelectorOpen } onOpenChange = { setIsEmployeeSelectorOpen } >
-    <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>Chọn từ nhân viên hiện có</DialogTitle>
-        <DialogDescription>
-          Chọn nhân viên để tự động điền thông tin vào form người phỏng vấn
-        </DialogDescription>
-      </DialogHeader>
+      {/* Employee Selector Dialog */}
+      < Dialog open={isEmployeeSelectorOpen} onOpenChange={setIsEmployeeSelectorOpen} >
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Chọn từ nhân viên hiện có</DialogTitle>
+            <DialogDescription>
+              Chọn nhân viên để tự động điền thông tin vào form người phỏng vấn
+            </DialogDescription>
+          </DialogHeader>
 
-      {/* Search input */}
-      <div className="mb-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input
-            placeholder="Tìm kiếm theo tên, email, mã nhân viên..."
-            value={employeeSelectorSearch}
-            onChange={(e) => setEmployeeSelectorSearch(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-      </div>
+          {/* Search input */}
+          <div className="mb-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Tìm kiếm theo tên, email, mã nhân viên..."
+                value={employeeSelectorSearch}
+                onChange={(e) => setEmployeeSelectorSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
 
-      {/* Employees list */}
-      <div className="space-y-2">
-        {(employees || [])
-          .filter(employee => {
-            const search = employeeSelectorSearch.toLowerCase();
-            return (
-              employee.full_name?.toLowerCase().includes(search) ||
-              employee.email?.toLowerCase().includes(search) ||
-              employee.employee_code?.toLowerCase().includes(search) ||
-              employee.department?.toLowerCase().includes(search) ||
-              employee.position?.toLowerCase().includes(search)
-            );
-          })
-          .map((employee) => (
-            <Card
-              key={employee.id}
-              className="cursor-pointer hover:bg-gray-50 transition-colors"
-              onClick={() => handleSelectEmployee(employee)}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-medium text-gray-900">{employee.full_name}</h4>
-                      {employee.employee_code && (
-                        <Badge variant="outline" className="bg-blue-50 text-blue-700">
-                          {employee.employee_code}
-                        </Badge>
-                      )}
+          {/* Employees list */}
+          <div className="space-y-2">
+            {(employees || [])
+              .filter(employee => {
+                const search = employeeSelectorSearch.toLowerCase();
+                return (
+                  employee.full_name?.toLowerCase().includes(search) ||
+                  employee.email?.toLowerCase().includes(search) ||
+                  employee.employee_code?.toLowerCase().includes(search) ||
+                  employee.department?.toLowerCase().includes(search) ||
+                  employee.position?.toLowerCase().includes(search)
+                );
+              })
+              .map((employee) => (
+                <Card
+                  key={employee.id}
+                  className="cursor-pointer hover:bg-gray-50 transition-colors"
+                  onClick={() => handleSelectEmployee(employee)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium text-gray-900">{employee.full_name}</h4>
+                          {employee.employee_code && (
+                            <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                              {employee.employee_code}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="mt-2 space-y-1 text-sm text-gray-600">
+                          {employee.email && (
+                            <div className="flex items-center gap-2">
+                              <Mail className="h-4 w-4" />
+                              {employee.email}
+                            </div>
+                          )}
+                          {employee.phone && (
+                            <div className="flex items-center gap-2">
+                              <Phone className="h-4 w-4" />
+                              {employee.phone}
+                            </div>
+                          )}
+                          {employee.position && (
+                            <div className="flex items-center gap-2">
+                              <Building className="h-4 w-4" />
+                              Chức vụ: {employee.position}
+                            </div>
+                          )}
+                          {employee.department && (
+                            <div className="flex items-center gap-2">
+                              <Building className="h-4 w-4" />
+                              Bộ phận: {employee.department}
+                            </div>
+                          )}
+                          {employee.team && (
+                            <div className="text-xs text-gray-500">
+                              Team: {employee.team}
+                            </div>
+                          )}
+                          {employee.office_location && (
+                            <div className="flex items-center gap-2">
+                              <MapPin className="h-4 w-4" />
+                              {employee.office_location}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="sm">
+                        Chọn →
+                      </Button>
                     </div>
-                    <div className="mt-2 space-y-1 text-sm text-gray-600">
-                      {employee.email && (
-                        <div className="flex items-center gap-2">
-                          <Mail className="h-4 w-4" />
-                          {employee.email}
-                        </div>
-                      )}
-                      {employee.phone && (
-                        <div className="flex items-center gap-2">
-                          <Phone className="h-4 w-4" />
-                          {employee.phone}
-                        </div>
-                      )}
-                      {employee.position && (
-                        <div className="flex items-center gap-2">
-                          <Building className="h-4 w-4" />
-                          Chức vụ: {employee.position}
-                        </div>
-                      )}
-                      {employee.department && (
-                        <div className="flex items-center gap-2">
-                          <Building className="h-4 w-4" />
-                          Bộ phận: {employee.department}
-                        </div>
-                      )}
-                      {employee.team && (
-                        <div className="text-xs text-gray-500">
-                          Team: {employee.team}
-                        </div>
-                      )}
-                      {employee.office_location && (
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4" />
-                          {employee.office_location}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <Button variant="ghost" size="sm">
-                    Chọn →
-                  </Button>
+                  </CardContent>
+                </Card>
+              ))}
+
+            {(employees || []).filter(employee => {
+              const search = employeeSelectorSearch.toLowerCase();
+              return (
+                employee.full_name?.toLowerCase().includes(search) ||
+                employee.email?.toLowerCase().includes(search) ||
+                employee.employee_code?.toLowerCase().includes(search) ||
+                employee.department?.toLowerCase().includes(search) ||
+                employee.position?.toLowerCase().includes(search)
+              );
+            }).length === 0 && (
+                <div className="text-center py-8 text-gray-500">
+                  <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <p>Không tìm thấy nhân viên nào</p>
+                  <p className="text-sm mt-1">
+                    {employeeSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có nhân viên nào trong hệ thống'}
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+              )}
+          </div>
 
-        {(employees || []).filter(employee => {
-          const search = employeeSelectorSearch.toLowerCase();
-          return (
-            employee.full_name?.toLowerCase().includes(search) ||
-            employee.email?.toLowerCase().includes(search) ||
-            employee.employee_code?.toLowerCase().includes(search) ||
-            employee.department?.toLowerCase().includes(search) ||
-            employee.position?.toLowerCase().includes(search)
-          );
-        }).length === 0 && (
-            <div className="text-center py-8 text-gray-500">
-              <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
-              <p>Không tìm thấy nhân viên nào</p>
-              <p className="text-sm mt-1">
-                {employeeSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có nhân viên nào trong hệ thống'}
-              </p>
-            </div>
-          )}
-      </div>
-
-      <DialogFooter>
-        <Button variant="outline" onClick={() => setIsEmployeeSelectorOpen(false)}>
-          <X className="h-4 w-4 mr-2" />
-          Đóng
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEmployeeSelectorOpen(false)}>
+              <X className="h-4 w-4 mr-2" />
+              Đóng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog >
 
-  {/* Delete Confirmation Dialog */ }
-  < AlertDialog open = {!!itemToDelete} onOpenChange = {() => setItemToDelete(null)}>
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-        <AlertDialogDescription>
-          Bạn có chắc chắn muốn xóa mục này?
-          Hành động này không thể hoàn tác.
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>Hủy</AlertDialogCancel>
-        <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
-          Xóa
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
+      {/* Delete Confirmation Dialog */}
+      < AlertDialog open={!!itemToDelete} onOpenChange={() => setItemToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bạn có chắc chắn muốn xóa mục này?
+              Hành động này không thể hoàn tác.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
+              Xóa
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
       </AlertDialog >
 
     </div >
