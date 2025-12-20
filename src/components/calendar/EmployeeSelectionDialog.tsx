@@ -120,7 +120,7 @@ export function EmployeeSelectionDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+            <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
                 <DialogHeader>
                     <DialogTitle>Chọn nhân viên</DialogTitle>
                     <DialogDescription>
@@ -140,58 +140,63 @@ export function EmployeeSelectionDialog({
                     </div>
                 </div>
 
-                <div className="flex-1 min-h-[300px] border rounded-md overflow-hidden flex flex-col">
-                    {/* Header Row */}
-                    <div className="bg-muted/50 p-2 flex items-center border-b text-sm font-medium">
-                        <div className="w-[50px] flex justify-center">
-                            <Checkbox
-                                checked={checkedIds.size > 0 && checkedIds.size === filteredEmployees.length}
-                                onCheckedChange={handleToggleAll}
-                            />
+                <div className="flex-1 min-h-[300px] border rounded-md overflow-hidden flex flex-col overflow-x-auto">
+                    <div className="min-w-[800px] flex flex-col h-full">
+                        {/* Header Row */}
+                        <div className="bg-muted/50 p-3 flex items-center border-b text-sm font-bold sticky top-0 z-10">
+                            <div className="w-[50px] flex justify-center">
+                                <Checkbox
+                                    checked={checkedIds.size > 0 && checkedIds.size === filteredEmployees.length}
+                                    onCheckedChange={handleToggleAll}
+                                />
+                            </div>
+                            <div className="flex-[1.5] px-2">Nhân viên</div>
+                            <div className="flex-1 px-2">Email</div>
+                            <div className="w-[180px] px-2">Phòng ban</div>
+                            <div className="w-[120px] px-2">Trạng thái</div>
                         </div>
-                        <div className="flex-1">Nhân viên</div>
-                        <div className="w-[150px]">Phòng ban</div>
-                        <div className="w-[200px] hidden sm:block">Email</div>
-                    </div>
 
-                    <ScrollArea className="flex-1">
-                        {loading ? (
-                            <div className="flex justify-center items-center h-[200px]">
-                                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                            </div>
-                        ) : filteredEmployees.length === 0 ? (
-                            <div className="text-center py-8 text-muted-foreground">
-                                Không tìm thấy nhân viên nào
-                            </div>
-                        ) : (
-                            <div className="divide-y">
-                                {filteredEmployees.map((emp) => (
-                                    <div
-                                        key={emp.id}
-                                        className="flex items-center p-2 hover:bg-muted/30 cursor-pointer transition-colors"
-                                        onClick={() => handleToggle(emp.id)}
-                                    >
-                                        <div className="w-[50px] flex justify-center" onClick={(e) => e.stopPropagation()}>
-                                            <Checkbox
-                                                checked={checkedIds.has(emp.id)}
-                                                onCheckedChange={() => handleToggle(emp.id)}
-                                            />
+                        <ScrollArea className="flex-1">
+                            {loading ? (
+                                <div className="flex justify-center items-center h-[200px]">
+                                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                                </div>
+                            ) : filteredEmployees.length === 0 ? (
+                                <div className="text-center py-8 text-muted-foreground">
+                                    Không tìm thấy nhân viên nào
+                                </div>
+                            ) : (
+                                <div className="divide-y">
+                                    {filteredEmployees.map((emp) => (
+                                        <div
+                                            key={emp.id}
+                                            className="flex items-center p-2 hover:bg-muted/30 cursor-pointer transition-colors"
+                                            onClick={() => handleToggle(emp.id)}
+                                        >
+                                            <div className="w-[50px] flex justify-center" onClick={(e) => e.stopPropagation()}>
+                                                <Checkbox
+                                                    checked={checkedIds.has(emp.id)}
+                                                    onCheckedChange={() => handleToggle(emp.id)}
+                                                />
+                                            </div>
+                                            <div className="flex-[1.5] px-2 font-medium truncate" title={emp.full_name}>
+                                                {emp.full_name}
+                                            </div>
+                                            <div className="flex-1 px-2 text-sm text-muted-foreground truncate" title={emp.email || ''}>
+                                                {emp.email}
+                                            </div>
+                                            <div className="w-[180px] px-2 text-sm truncate">
+                                                {emp.department && <Badge variant="outline" className="font-normal">{emp.department}</Badge>}
+                                            </div>
+                                            <div className="w-[120px] px-2 text-xs">
+                                                <Badge variant="secondary" className="font-normal">{emp.employment_status}</Badge>
+                                            </div>
                                         </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="font-medium truncate">{emp.full_name}</div>
-                                            <div className="text-xs text-muted-foreground sm:hidden truncate">{emp.email}</div>
-                                        </div>
-                                        <div className="w-[150px] text-sm truncate">
-                                            {emp.department && <Badge variant="outline" className="font-normal">{emp.department}</Badge>}
-                                        </div>
-                                        <div className="w-[200px] hidden sm:block text-sm text-muted-foreground truncate">
-                                            {emp.email}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </ScrollArea>
+                                    ))}
+                                </div>
+                            )}
+                        </ScrollArea>
+                    </div>
                 </div>
 
                 <div className="flex items-center justify-between mt-4">

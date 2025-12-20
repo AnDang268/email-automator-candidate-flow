@@ -9,6 +9,9 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { SendWikiEmailDialog } from './SendWikiEmailDialog';
+
+
 import { useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory, CreateWikiPostInput } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
@@ -21,7 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -55,7 +58,8 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  BarChart3
+  BarChart3,
+  Send
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
@@ -119,6 +123,15 @@ export default function WikiAdmin() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  const [sendEmailDialogOpen, setSendEmailDialogOpen] = useState(false);
+  const [sendEmailPost, setSendEmailPost] = useState<WikiPost | null>(null);
+
+  const handleOpenSendEmailDialog = (post: WikiPost) => {
+    setSendEmailPost(post);
+    setSendEmailDialogOpen(true);
+  };
+
+
   const [posts, setPosts] = useState<WikiPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -143,7 +156,7 @@ export default function WikiAdmin() {
   const [formData, setFormData] = useState<FormData>(INITIAL_FORM_DATA);
   const [tagInput, setTagInput] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  
+
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
   const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
@@ -275,7 +288,7 @@ export default function WikiAdmin() {
   const handleSelectAll = useCallback(() => {
     const currentPosts = paginatedPosts();
     const allSelected = selectedIds.size === currentPosts.length && currentPosts.length > 0;
-    
+
     if (allSelected) {
       setSelectedIds(new Set());
     } else {
@@ -411,7 +424,7 @@ export default function WikiAdmin() {
       setFormData({
         title: post.title,
         summary: post.summary || '',
-        content: typeof post.content === 'string' ? post.content : JSON.stringify(post.content),
+        content: post.content ? (typeof post.content === 'string' ? post.content : JSON.stringify(post.content)) : '',
         category: post.category,
         icon_emoji: post.icon_emoji || '📄',
         tags: post.tags || [],
@@ -543,7 +556,7 @@ export default function WikiAdmin() {
         attachment_urls: attachmentUrls.length > 0 ? attachmentUrls : undefined,
         attachment_paths: attachmentPaths.length > 0 ? attachmentPaths : undefined,
         // Auto-set published_at when is_public = true, preserve existing if already published
-        published_at: formData.is_public 
+        published_at: formData.is_public
           ? (editingPost?.published_at || new Date().toISOString())
           : undefined
       };
@@ -732,7 +745,7 @@ export default function WikiAdmin() {
           <h1 className="text-3xl font-bold">Quản lý Wiki Công ty</h1>
           <p className="text-gray-600 mt-1">Tạo và chỉnh sửa tài liệu, chính sách, quy định</p>
         </div>
-        
+
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => navigate('/wiki/analytics')}>
             <BarChart3 className="h-4 w-4 mr-2" />
@@ -742,8 +755,8 @@ export default function WikiAdmin() {
             <Trash2 className="h-4 w-4 mr-2" />
             Xóa lịch sử cá nhân
           </Button>
-          <Button 
-            variant="destructive" 
+          <Button
+            variant="destructive"
             onClick={handleClearAllAnalytics}
             title="Xóa toàn bộ analytics - KHÔNG THỂ KHÔI PHỤC!"
           >
@@ -905,7 +918,7 @@ export default function WikiAdmin() {
             <CardTitle>
               Danh sách tài liệu ({totalFiltered} / {posts.length})
             </CardTitle>
-            
+
             {/* Select All Checkbox */}
             <div className="flex items-center gap-2">
               <input
@@ -963,6 +976,14 @@ export default function WikiAdmin() {
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" onClick={() => handleOpenDialog(post)}>
                     <Edit className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleOpenSendEmailDialog(post)}
+                    title="Gửi email thông báo"
+                  >
+                    <Send className="h-4 w-4 text-green-600" />
                   </Button>
                   <Button
                     variant="outline"
@@ -1169,7 +1190,7 @@ export default function WikiAdmin() {
 
             {/* File Uploads */}
             <Separator />
-            
+
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="pdf">Tài liệu PDF</Label>
@@ -1224,9 +1245,9 @@ export default function WikiAdmin() {
                 />
                 {editingPost?.cover_image_url && !coverImageFile && !deleteCoverImage && (
                   <div className="mt-2 space-y-2">
-                    <img 
-                      src={editingPost.cover_image_url} 
-                      alt="Cover" 
+                    <img
+                      src={editingPost.cover_image_url}
+                      alt="Cover"
                       className="w-full h-32 object-cover rounded border"
                     />
                     <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
@@ -1276,7 +1297,7 @@ export default function WikiAdmin() {
                 <p className="text-xs text-gray-500 mt-1">
                   Có thể chọn nhiều file (Excel, Word, PDF, ZIP, v.v.)
                 </p>
-                
+
                 {/* New files to upload */}
                 {attachmentFiles.length > 0 && (
                   <div className="mt-2 space-y-1">
@@ -1288,7 +1309,7 @@ export default function WikiAdmin() {
                     ))}
                   </div>
                 )}
-                
+
                 {/* Existing files */}
                 {editingPost?.attachment_urls && editingPost.attachment_urls.length > 0 && (
                   <div className="mt-2 space-y-2">
@@ -1358,7 +1379,7 @@ export default function WikiAdmin() {
 
             {/* Toggles */}
             <Separator />
-            
+
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label htmlFor="isPublic">Công khai (hiển thị cho tất cả mọi người)</Label>
@@ -1465,7 +1486,7 @@ export default function WikiAdmin() {
               Danh sách người đã xem tài liệu này
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-4">
             {loadingViewHistory && (
               <div className="text-center py-8 text-gray-500">
@@ -1487,7 +1508,7 @@ export default function WikiAdmin() {
                   <span>Thời gian</span>
                 </div>
                 {viewHistoryData.map((view, index) => (
-                  <div 
+                  <div
                     key={`${view.user_id}-${index}`}
                     className="flex items-center justify-between px-4 py-3 border rounded hover:bg-gray-50"
                   >
@@ -1516,6 +1537,12 @@ export default function WikiAdmin() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* Send Email Dialog */}
+      <SendWikiEmailDialog
+        open={sendEmailDialogOpen}
+        onOpenChange={setSendEmailDialogOpen}
+        post={sendEmailPost}
+      />
     </div>
   );
 }
