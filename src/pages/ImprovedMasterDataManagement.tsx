@@ -19,7 +19,7 @@ import {
 import {
   EnhancedDialog,
   FormContainer,
-  FormSection,  
+  FormSection,
   FormField,
   EnhancedInput,
   EnhancedSelect,
@@ -81,11 +81,11 @@ import {
 import SimplePositionsManagement from "@/components/SimplePositionsManagement";
 import { CreateInterviewerFromEmployeeDialog } from "@/components/CreateInterviewerFromEmployeeDialog";
 import { positionsService, PositionOption } from "@/services/positionsService";
-import { 
-  PageHeader, 
-  ResponsiveContainer, 
-  ResponsiveGrid, 
-  StatsCard, 
+import {
+  PageHeader,
+  ResponsiveContainer,
+  ResponsiveGrid,
+  StatsCard,
   MobileCard
 } from "@/components/ui/responsive-layout";
 
@@ -138,7 +138,7 @@ const ImprovedMasterDataManagement = () => {
         .from('gender_options')
         .select('*')
         .order('sort_order');
-      
+
       if (error) throw error;
       setGenderOptions(data || []);
     } catch (error) {
@@ -153,7 +153,7 @@ const ImprovedMasterDataManagement = () => {
         .from('location_options')
         .select('*')
         .order('sort_order');
-      
+
       if (error) throw error;
       setLocationOptions(data || []);
     } catch (error) {
@@ -168,9 +168,9 @@ const ImprovedMasterDataManagement = () => {
         .from('candidate_sources')
         .select('*')
         .order('sort_order');
-      
+
       if (error) throw error;
-      
+
       // If no data exists, initialize with default sources
       if (!data || data.length === 0) {
         console.log('🔄 No candidate sources found, initializing default sources...');
@@ -181,7 +181,7 @@ const ImprovedMasterDataManagement = () => {
             .from('candidate_sources')
             .select('*')
             .order('sort_order');
-          
+
           if (newError) throw newError;
           setCandidateSources(newData || []);
         } else {
@@ -201,22 +201,22 @@ const ImprovedMasterDataManagement = () => {
   const handleGenderBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
     try {
       console.log('🔄 Gender bulk enable:', { ids, enabled });
-      
+
       for (const id of ids) {
         const { error } = await supabase
           .from('gender_options')
           .update({ is_active: enabled })
           .eq('id', id);
-        
+
         if (error) {
           console.error(`❌ Error updating gender option ${id}:`, error);
           throw error;
         }
       }
-      
+
       console.log('✅ Gender bulk update successful, refreshing data...');
       await fetchGenderOptions();
-      
+
       toast({
         title: "Thành công",
         description: `Đã cập nhật ${ids.length} tùy chọn giới tính`,
@@ -237,14 +237,14 @@ const ImprovedMasterDataManagement = () => {
     try {
       let successCount = 0;
       let errorCount = 0;
-      
+
       for (const id of ids) {
         try {
           const { error } = await supabase
             .from('gender_options')
             .delete()
             .eq('id', id);
-          
+
           if (error) {
             console.error(`❌ Error deleting gender option ${id}:`, error);
             errorCount++;
@@ -257,9 +257,9 @@ const ImprovedMasterDataManagement = () => {
           errorCount++;
         }
       }
-      
+
       await fetchGenderOptions();
-      
+
       // Show success/error feedback
       if (successCount > 0) {
         toast({
@@ -274,7 +274,7 @@ const ImprovedMasterDataManagement = () => {
           variant: "destructive",
         });
       }
-      
+
       console.log(`✅ Bulk gender delete completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
       console.error(`❌ Bulk gender delete error:`, error);
@@ -291,22 +291,22 @@ const ImprovedMasterDataManagement = () => {
   const handleLocationBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
     try {
       console.log('🔄 Location bulk enable:', { ids, enabled });
-      
+
       for (const id of ids) {
         const { error } = await supabase
           .from('location_options')
           .update({ is_active: enabled })
           .eq('id', id);
-        
+
         if (error) {
           console.error(`❌ Error updating location option ${id}:`, error);
           throw error;
         }
       }
-      
+
       console.log('✅ Location bulk update successful, refreshing data...');
       await fetchLocationOptions();
-      
+
       toast({
         title: "Thành công",
         description: `Đã cập nhật ${ids.length} địa điểm`,
@@ -327,14 +327,14 @@ const ImprovedMasterDataManagement = () => {
     try {
       let successCount = 0;
       let errorCount = 0;
-      
+
       for (const id of ids) {
         try {
           const { error } = await supabase
             .from('location_options')
             .delete()
             .eq('id', id);
-          
+
           if (error) {
             console.error(`❌ Error deleting location option ${id}:`, error);
             errorCount++;
@@ -347,9 +347,9 @@ const ImprovedMasterDataManagement = () => {
           errorCount++;
         }
       }
-      
+
       await fetchLocationOptions();
-      
+
       // Show success/error feedback
       if (successCount > 0) {
         toast({
@@ -364,7 +364,7 @@ const ImprovedMasterDataManagement = () => {
           variant: "destructive",
         });
       }
-      
+
       console.log(`✅ Bulk location delete completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
       console.error(`❌ Bulk location delete error:`, error);
@@ -383,22 +383,22 @@ const ImprovedMasterDataManagement = () => {
   const handleDepartmentBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
     try {
       console.log('🔄 Department bulk enable:', { ids, enabled });
-      
+
       for (const id of ids) {
         const { error } = await supabase
           .from('departments')
           .update({ is_active: enabled })
           .eq('id', id);
-        
+
         if (error) {
           console.error(`❌ Error updating department ${id}:`, error);
           throw error;
         }
       }
-      
+
       console.log('✅ Department bulk update successful, refreshing data...');
       await fetchDepartments();
-      
+
       toast({
         title: "Thành công",
         description: `Đã cập nhật ${ids.length} phòng ban`,
@@ -419,14 +419,14 @@ const ImprovedMasterDataManagement = () => {
     try {
       let successCount = 0;
       let errorCount = 0;
-      
+
       for (const id of ids) {
         try {
           const { error } = await supabase
             .from('departments')
             .delete()
             .eq('id', id);
-          
+
           if (error) {
             console.error(`❌ Error deleting department ${id}:`, error);
             errorCount++;
@@ -439,9 +439,9 @@ const ImprovedMasterDataManagement = () => {
           errorCount++;
         }
       }
-      
+
       await fetchDepartments();
-      
+
       // Show success/error feedback
       if (successCount > 0) {
         toast({
@@ -456,7 +456,7 @@ const ImprovedMasterDataManagement = () => {
           variant: "destructive",
         });
       }
-      
+
       console.log(`✅ Bulk department delete completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
       console.error(`❌ Bulk department delete error:`, error);
@@ -475,14 +475,14 @@ const ImprovedMasterDataManagement = () => {
     try {
       let successCount = 0;
       let errorCount = 0;
-      
+
       for (const id of ids) {
         try {
           const { error } = await supabase
             .from('company_contacts')
             .update({ is_active: enabled })
             .eq('id', id);
-          
+
           if (error) {
             console.error(`❌ Error updating interviewer ${id}:`, error);
             errorCount++;
@@ -495,9 +495,9 @@ const ImprovedMasterDataManagement = () => {
           errorCount++;
         }
       }
-      
+
       await fetchCompanyContacts();
-      
+
       // Show success/error feedback
       if (successCount > 0) {
         toast({
@@ -512,7 +512,7 @@ const ImprovedMasterDataManagement = () => {
           variant: "destructive",
         });
       }
-      
+
       console.log(`✅ Bulk interviewer ${enabled ? 'enable' : 'disable'} completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
       console.error(`❌ Bulk interviewer ${enabled ? 'enable' : 'disable'} error:`, error);
@@ -530,14 +530,14 @@ const ImprovedMasterDataManagement = () => {
     try {
       let successCount = 0;
       let errorCount = 0;
-      
+
       for (const id of ids) {
         try {
           const { error } = await supabase
             .from('company_contacts')
             .delete()
             .eq('id', id);
-          
+
           if (error) {
             console.error(`❌ Error deleting interviewer ${id}:`, error);
             errorCount++;
@@ -550,9 +550,9 @@ const ImprovedMasterDataManagement = () => {
           errorCount++;
         }
       }
-      
+
       await fetchCompanyContacts();
-      
+
       // Show success/error feedback
       if (successCount > 0) {
         toast({
@@ -567,7 +567,7 @@ const ImprovedMasterDataManagement = () => {
           variant: "destructive",
         });
       }
-      
+
       console.log(`✅ Bulk interviewer delete completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
       console.error(`❌ Bulk interviewer delete error:`, error);
@@ -700,14 +700,14 @@ const ImprovedMasterDataManagement = () => {
     try {
       let successCount = 0;
       let errorCount = 0;
-      
+
       for (const id of ids) {
         try {
           const { error } = await supabase
             .from('candidate_sources')
             .update({ is_active: enabled })
             .eq('id', id);
-          
+
           if (error) {
             console.error(`❌ Error updating source ${id}:`, error);
             errorCount++;
@@ -720,9 +720,9 @@ const ImprovedMasterDataManagement = () => {
           errorCount++;
         }
       }
-      
+
       await fetchCandidateSources();
-      
+
       // Show success/error feedback
       if (successCount > 0) {
         toast({
@@ -737,7 +737,7 @@ const ImprovedMasterDataManagement = () => {
           variant: "destructive",
         });
       }
-      
+
       console.log(`✅ Bulk source ${enabled ? 'enable' : 'disable'} completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
       console.error(`❌ Bulk source ${enabled ? 'enable' : 'disable'} error:`, error);
@@ -755,14 +755,14 @@ const ImprovedMasterDataManagement = () => {
     try {
       let successCount = 0;
       let errorCount = 0;
-      
+
       for (const id of ids) {
         try {
           const { error } = await supabase
             .from('candidate_sources')
             .delete()
             .eq('id', id);
-          
+
           if (error) {
             console.error(`❌ Error deleting source ${id}:`, error);
             errorCount++;
@@ -775,9 +775,9 @@ const ImprovedMasterDataManagement = () => {
           errorCount++;
         }
       }
-      
+
       await fetchCandidateSources();
-      
+
       // Show success/error feedback
       if (successCount > 0) {
         toast({
@@ -792,7 +792,7 @@ const ImprovedMasterDataManagement = () => {
           variant: "destructive",
         });
       }
-      
+
       console.log(`✅ Bulk source delete completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
       console.error(`❌ Bulk source delete error:`, error);
@@ -909,7 +909,7 @@ const ImprovedMasterDataManagement = () => {
       setCompanyContacts([]);
     }
   };
-  
+
   // Gender Options State
   const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
   const [selectedGender, setSelectedGender] = useState<GenderOption | null>(null);
@@ -942,12 +942,12 @@ const ImprovedMasterDataManagement = () => {
   const [selectedContact, setSelectedContact] = useState<any>(null);
   const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
   const [contactFormData, setContactFormData] = useState<any>({});
-  
+
   // Candidate Selector for Employee Creation
   const [isCandidateSelectorOpen, setIsCandidateSelectorOpen] = useState(false);
   const [acceptedCandidates, setAcceptedCandidates] = useState<any[]>([]);
   const [candidateSelectorSearch, setCandidateSelectorSearch] = useState('');
-  
+
   // Employee Selector for Company Contact (Interviewer) Creation
   const [isEmployeeSelectorOpen, setIsEmployeeSelectorOpen] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -1012,16 +1012,16 @@ const ImprovedMasterDataManagement = () => {
         return;
       }
 
-      
+
       // Fetch each table separately to handle errors individually
       const fetchTable = async (tableName: string, setter: (data: unknown[]) => void) => {
         try {
           const { data, error } = await supabase
             .from(tableName)
             .select("*")
-            .order(tableName === "candidate_sources" ? "sort_order" : 
-                   tableName === "email_templates" ? "created_at" : "sort_order");
-          
+            .order(tableName === "candidate_sources" ? "sort_order" :
+              tableName === "email_templates" ? "created_at" : "sort_order");
+
           if (error) {
             if (error.code === '42P01') {
               console.warn(`${tableName} table does not exist`);
@@ -1049,7 +1049,7 @@ const ImprovedMasterDataManagement = () => {
           const { count, error } = await supabase
             .from('email_templates')
             .select('*', { count: 'exact', head: true });
-          
+
           if (error && error.code === '42P01') {
             setEmailTemplatesCount(0);
             return { success: true, missing: true };
@@ -1072,12 +1072,12 @@ const ImprovedMasterDataManagement = () => {
           console.log('🔍 Fetching candidate sources...');
           console.log('👤 Current user profile:', profile);
           console.log('🔑 Can access admin features:', can.accessAdminFeatures());
-          
+
           const { data, error } = await supabase
             .from("candidate_sources")
             .select("*")
             .order("sort_order");
-          
+
           if (error) {
             console.error('❌ Error fetching candidate_sources:', error);
             if (error.code === '42P01') {
@@ -1289,7 +1289,7 @@ const ImprovedMasterDataManagement = () => {
         if (templatesResult.missing) missingTables.push("email_templates");
         if (contactsResult.missing) missingTables.push("company_contacts");
         if (departmentsResult.missing) missingTables.push("departments");
-        
+
         if (missingTables.length > 0) {
           toast({
             title: "Dữ liệu tải thành công",
@@ -1358,7 +1358,7 @@ const ImprovedMasterDataManagement = () => {
     const endIndex = startIndex + perPage;
     const paginatedItems = data.slice(startIndex, endIndex);
     const totalPages = Math.ceil(data.length / perPage);
-    
+
     return {
       items: paginatedItems,
       currentPage: page,
@@ -1375,7 +1375,7 @@ const ImprovedMasterDataManagement = () => {
       const matchesSearch = genderSearch === '' ||
         gender.label.toLowerCase().includes(genderSearch.toLowerCase()) ||
         gender.code.toLowerCase().includes(genderSearch.toLowerCase());
-      const matchesStatus = genderStatusFilter === 'all' || 
+      const matchesStatus = genderStatusFilter === 'all' ||
         (genderStatusFilter === 'active' ? gender.is_active : !gender.is_active);
       return matchesSearch && matchesStatus;
     });
@@ -1387,7 +1387,7 @@ const ImprovedMasterDataManagement = () => {
       const matchesSearch = locationSearch === '' ||
         (location.label || '').toLowerCase().includes(locationSearch.toLowerCase()) ||
         (location.code || '').toLowerCase().includes(locationSearch.toLowerCase());
-      const matchesStatus = locationStatusFilter === 'all' || 
+      const matchesStatus = locationStatusFilter === 'all' ||
         (locationStatusFilter === 'active' ? location.is_active : !location.is_active);
       return matchesSearch && matchesStatus;
     });
@@ -1399,7 +1399,7 @@ const ImprovedMasterDataManagement = () => {
       const matchesSearch = departmentSearch === '' ||
         (dept.name || '').toLowerCase().includes(departmentSearch.toLowerCase()) ||
         (dept.code || '').toLowerCase().includes(departmentSearch.toLowerCase());
-      const matchesStatus = departmentStatusFilter === 'all' || 
+      const matchesStatus = departmentStatusFilter === 'all' ||
         (departmentStatusFilter === 'active' ? dept.is_active : !dept.is_active);
       return matchesSearch && matchesStatus;
     });
@@ -1412,9 +1412,9 @@ const ImprovedMasterDataManagement = () => {
         (interviewer.full_name || interviewer.name || '').toLowerCase().includes(interviewerSearch.toLowerCase()) ||
         (interviewer.employee_code || '').toLowerCase().includes(interviewerSearch.toLowerCase()) ||
         (interviewer.position_title || '').toLowerCase().includes(interviewerSearch.toLowerCase());
-      const matchesStatus = interviewerStatusFilter === 'all' || 
+      const matchesStatus = interviewerStatusFilter === 'all' ||
         (interviewerStatusFilter === 'active' ? interviewer.is_active : !interviewer.is_active);
-      const matchesDepartment = interviewerDepartmentFilter === 'all' || 
+      const matchesDepartment = interviewerDepartmentFilter === 'all' ||
         interviewer.department_id?.toString() === interviewerDepartmentFilter;
       return matchesSearch && matchesStatus && matchesDepartment;
     });
@@ -1425,7 +1425,7 @@ const ImprovedMasterDataManagement = () => {
       const matchesSearch = sourceSearch === '' ||
         (source.label || '').toLowerCase().includes(sourceSearch.toLowerCase()) ||
         (source.code || '').toLowerCase().includes(sourceSearch.toLowerCase());
-      const matchesStatus = sourceStatusFilter === 'all' || 
+      const matchesStatus = sourceStatusFilter === 'all' ||
         (sourceStatusFilter === 'active' ? source.is_active : !source.is_active);
       return matchesSearch && matchesStatus;
     });
@@ -1544,7 +1544,7 @@ const ImprovedMasterDataManagement = () => {
       setIsGenderDialogOpen(false);
       setSelectedGender(null);
       setGenderFormData({});
-      
+
     } catch (error) {
       console.error("Error saving gender:", error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -1988,7 +1988,7 @@ const ImprovedMasterDataManagement = () => {
       setIsLocationDialogOpen(false);
       setSelectedLocation(null);
       setLocationFormData({});
-      
+
     } catch (error) {
       console.error("Error saving location:", error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -2131,7 +2131,7 @@ const ImprovedMasterDataManagement = () => {
     try {
       setIsInitializing(true);
       const result = await CandidateSourceInitializer.initializeCandidateSources();
-      
+
       if (result.success) {
         toast({
           title: "Thành công",
@@ -2158,7 +2158,7 @@ const ImprovedMasterDataManagement = () => {
     try {
       setIsInitializing(true);
       const result = await MasterDataInitializer.initializeAllMasterData();
-      
+
       if (result.success) {
         toast({
           title: "Thành công",
@@ -2384,9 +2384,9 @@ const ImprovedMasterDataManagement = () => {
       setLoading(true);
       const health = await DatabaseHealth.checkHealth();
       const report = DatabaseHealth.formatHealthReport(health);
-      
+
       console.log("Database Health Report:", report);
-      
+
       // Provide detailed feedback to user
       if (!health.connected) {
         toast({
@@ -2398,7 +2398,7 @@ const ImprovedMasterDataManagement = () => {
         const missingTables = Object.entries(health.tables || {})
           .filter(([_, info]) => !info.exists)
           .map(([name, _]) => name);
-        
+
         const existingTables = Object.entries(health.tables || {})
           .filter(([_, info]) => info.exists)
           .map(([name, info]) => `${name} (${info.count || 0} records)`);
@@ -2409,7 +2409,7 @@ const ImprovedMasterDataManagement = () => {
             description: `Tất cả ${existingTables.length} bảng đều tồn tại và hoạt động tốt.`,
           });
         } else {
-          const masterDataMissingTables = missingTables.filter(table => 
+          const masterDataMissingTables = missingTables.filter(table =>
             ['gender_options', 'location_options', 'candidate_sources'].includes(table)
           );
 
@@ -2453,8 +2453,8 @@ const ImprovedMasterDataManagement = () => {
       key={gender.id}
       title={gender.label}
       subtitle={`Mã: ${gender.code}`}
-      status={gender.is_active ? 
-        { label: "Hoạt động", variant: "default" } : 
+      status={gender.is_active ?
+        { label: "Hoạt động", variant: "default" } :
         { label: "Tạm dừng", variant: "secondary" }
       }
       metadata={[
@@ -2490,8 +2490,8 @@ const ImprovedMasterDataManagement = () => {
       key={location.id}
       title={location.label}
       subtitle={`Mã: ${location.code}`}
-      status={location.is_active ? 
-        { label: "Hoạt động", variant: "default" } : 
+      status={location.is_active ?
+        { label: "Hoạt động", variant: "default" } :
         { label: "Tạm dừng", variant: "secondary" }
       }
       metadata={[
@@ -2531,7 +2531,7 @@ const ImprovedMasterDataManagement = () => {
 
     try {
       const { type, item } = itemToDelete;
-      
+
       switch (type) {
         case 'gender':
           await handleGenderDelete(item as unknown as GenderOption);
@@ -2995,7 +2995,7 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                   <div>
                     {can.addMasterData() && (
-                      <Button onClick={handleSourceAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                      <Button onClick={handleSourceAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2" />Thêm</Button>
                     )}
                   </div>
                 </div>
@@ -3154,7 +3154,7 @@ const ImprovedMasterDataManagement = () => {
                 {/* Pagination */}
                 <div className="flex items-center justify-between">
                   <div className="text-sm text-muted-foreground">
-                    Hiển thị {((sourcePage - 1) * itemsPerPage) + 1}-{Math.min(sourcePage * itemsPerPage, filteredSources.length)} 
+                    Hiển thị {((sourcePage - 1) * itemsPerPage) + 1}-{Math.min(sourcePage * itemsPerPage, filteredSources.length)}
                     trong {filteredSources.length} nguồn
                   </div>
                   <div className="flex gap-2">
@@ -3189,7 +3189,7 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                   <div>
                     {can.addMasterData() && (
-                      <Button onClick={handleDepartmentAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                      <Button onClick={handleDepartmentAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2" />Thêm</Button>
                     )}
                   </div>
                 </div>
@@ -3221,14 +3221,14 @@ const ImprovedMasterDataManagement = () => {
                   <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
-                        <Checkbox 
-                          checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
-                          onCheckedChange={(checked) => { 
-                            const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number); 
-                            if (checked) setSelectedDepartments(new Set([...(selectedDepartments || new Set()), ...allIds])); 
-                            else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
-                          }} 
-                          aria-label="Chọn tất cả phòng ban" 
+                        <Checkbox
+                          checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))}
+                          onCheckedChange={(checked) => {
+                            const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number);
+                            if (checked) setSelectedDepartments(new Set([...(selectedDepartments || new Set()), ...allIds]));
+                            else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; });
+                          }}
+                          aria-label="Chọn tất cả phòng ban"
                         />
                         <span className="text-sm font-medium">{selectedDepartments.size > 0 ? `Đã chọn ${selectedDepartments.size} / ${paginatedDepartments.totalItems}` : 'Chọn tất cả trang này'}</span>
                       </div>
@@ -3239,7 +3239,7 @@ const ImprovedMasterDataManagement = () => {
                         <Button onClick={async () => { await handleDepartmentBulkEnable([...(selectedDepartments || new Set())], true); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Bật {selectedDepartments.size}</Button>
                         <Button onClick={async () => { await handleDepartmentBulkEnable([...(selectedDepartments || new Set())], false); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Tắt {selectedDepartments.size}</Button>
                         {can.deleteMasterData() && (
-                          <Button onClick={async () => { await handleDepartmentBulkDelete([...(selectedDepartments || new Set())]); setSelectedDepartments(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedDepartments.size}</Button>
+                          <Button onClick={async () => { await handleDepartmentBulkDelete([...(selectedDepartments || new Set())]); setSelectedDepartments(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedDepartments.size}</Button>
                         )}
                       </div>
                     )}
@@ -3251,14 +3251,14 @@ const ImprovedMasterDataManagement = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-12">
-                          <Checkbox 
-                            checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
-                            onCheckedChange={(checked) => { 
-                              const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number); 
-                              if (checked) setSelectedDepartments(new Set([...(selectedDepartments || new Set()), ...allIds])); 
-                              else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
-                            }} 
-                            aria-label="Chọn tất cả phòng ban" 
+                          <Checkbox
+                            checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))}
+                            onCheckedChange={(checked) => {
+                              const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number);
+                              if (checked) setSelectedDepartments(new Set([...(selectedDepartments || new Set()), ...allIds]));
+                              else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; });
+                            }}
+                            aria-label="Chọn tất cả phòng ban"
                           />
                         </TableHead>
                         <TableHead>Mã</TableHead>
@@ -3330,7 +3330,7 @@ const ImprovedMasterDataManagement = () => {
                   <div className="flex gap-2">
                     <CreateInterviewerFromEmployeeDialog onInterviewerCreated={fetchCompanyContacts} />
                     {can.addMasterData() && (
-                      <Button onClick={handleContactAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                      <Button onClick={handleContactAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2" />Thêm</Button>
                     )}
                   </div>
                 </div>
@@ -3375,14 +3375,14 @@ const ImprovedMasterDataManagement = () => {
                   <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
-                        <Checkbox 
-                          checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
-                          onCheckedChange={(checked) => { 
-                            const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number); 
-                            if (checked) setSelectedInterviewers(new Set([...(selectedInterviewers || new Set()), ...allIds])); 
-                            else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
-                          }} 
-                          aria-label="Chọn tất cả người phỏng vấn" 
+                        <Checkbox
+                          checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))}
+                          onCheckedChange={(checked) => {
+                            const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number);
+                            if (checked) setSelectedInterviewers(new Set([...(selectedInterviewers || new Set()), ...allIds]));
+                            else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; });
+                          }}
+                          aria-label="Chọn tất cả người phỏng vấn"
                         />
                         <span className="text-sm font-medium">{selectedInterviewers.size > 0 ? `Đã chọn ${selectedInterviewers.size} / ${paginatedInterviewers.totalItems}` : 'Chọn tất cả trang này'}</span>
                       </div>
@@ -3390,11 +3390,11 @@ const ImprovedMasterDataManagement = () => {
 
                     {selectedInterviewers.size > 0 && (
                       <div className="flex items-center space-x-2">
-                        <Button onClick={async () => { await handleInterviewerBulkSync([...(selectedInterviewers || new Set())]); setSelectedInterviewers(new Set()); }} variant="default" size="sm"><RefreshCw className="h-4 w-4 mr-2"/>Đồng bộ từ NV ({selectedInterviewers.size})</Button>
+                        <Button onClick={async () => { await handleInterviewerBulkSync([...(selectedInterviewers || new Set())]); setSelectedInterviewers(new Set()); }} variant="default" size="sm"><RefreshCw className="h-4 w-4 mr-2" />Đồng bộ từ NV ({selectedInterviewers.size})</Button>
                         <Button onClick={async () => { await handleInterviewerBulkEnable([...(selectedInterviewers || new Set())], true); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Bật {selectedInterviewers.size}</Button>
                         <Button onClick={async () => { await handleInterviewerBulkEnable([...(selectedInterviewers || new Set())], false); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Tắt {selectedInterviewers.size}</Button>
                         {can.deleteMasterData() && (
-                          <Button onClick={async () => { await handleInterviewerBulkDelete([...(selectedInterviewers || new Set())]); setSelectedInterviewers(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedInterviewers.size}</Button>
+                          <Button onClick={async () => { await handleInterviewerBulkDelete([...(selectedInterviewers || new Set())]); setSelectedInterviewers(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedInterviewers.size}</Button>
                         )}
                       </div>
                     )}
@@ -3406,14 +3406,14 @@ const ImprovedMasterDataManagement = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-12">
-                          <Checkbox 
-                            checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
-                            onCheckedChange={(checked) => { 
-                              const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number); 
-                              if (checked) setSelectedInterviewers(new Set([...(selectedInterviewers || new Set()), ...allIds])); 
-                              else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
-                            }} 
-                            aria-label="Chọn tất cả người phỏng vấn" 
+                          <Checkbox
+                            checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))}
+                            onCheckedChange={(checked) => {
+                              const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number);
+                              if (checked) setSelectedInterviewers(new Set([...(selectedInterviewers || new Set()), ...allIds]));
+                              else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; });
+                            }}
+                            aria-label="Chọn tất cả người phỏng vấn"
                           />
                         </TableHead>
                         <TableHead>Mã</TableHead>
@@ -3427,17 +3427,17 @@ const ImprovedMasterDataManagement = () => {
                       {(paginatedInterviewers.items || []).map((iv) => (
                         <TableRow key={iv.id}>
                           <TableCell>
-                            <Checkbox 
-                              checked={iv.id !== undefined && selectedInterviewers.has(iv.id)} 
+                            <Checkbox
+                              checked={iv.id !== undefined && selectedInterviewers.has(iv.id)}
                               onCheckedChange={() => {
                                 if (iv.id === undefined) return;
-                                setSelectedInterviewers(prev => { 
-                                  const s = new Set(prev); 
-                                  if (s.has(iv.id!)) s.delete(iv.id!); else s.add(iv.id!); 
-                                  return s; 
+                                setSelectedInterviewers(prev => {
+                                  const s = new Set(prev);
+                                  if (s.has(iv.id!)) s.delete(iv.id!); else s.add(iv.id!);
+                                  return s;
                                 });
-                              }} 
-                              aria-label={`Chọn ${iv.full_name || iv.name}`} 
+                              }}
+                              aria-label={`Chọn ${iv.full_name || iv.name}`}
                             />
                           </TableCell>
                           <TableCell className="font-mono text-sm">{iv.employee_code || '—'}</TableCell>
@@ -3501,9 +3501,9 @@ const ImprovedMasterDataManagement = () => {
                               <div className="flex flex-col md:flex-row gap-6 mb-6">
                                 {company.logo_url && (
                                   <div className="w-24 h-24 rounded-lg border border-gray-100 flex items-center justify-center bg-white p-2 shrink-0 shadow-sm">
-                                    <img 
-                                      src={company.logo_url} 
-                                      alt="Company Logo" 
+                                    <img
+                                      src={company.logo_url}
+                                      alt="Company Logo"
                                       className="max-w-full max-h-full object-contain"
                                       onError={(e) => {
                                         (e.target as HTMLImageElement).src = "https://via.placeholder.com/150?text=No+Logo";
@@ -3512,78 +3512,78 @@ const ImprovedMasterDataManagement = () => {
                                   </div>
                                 )}
                                 <div className="flex-1 flex justify-between items-start">
-                                <div>
-                                  <h4 className="text-xl font-bold text-gray-900">{company.company_name}</h4>
-                                  <p className="text-gray-600">{company.company_name_en}</p>
-                                </div>
-                                <div className="flex gap-2">
-                                  {can.editMasterData() && (
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => handleCompanyInfoEdit(company)}
-                                    >
-                                      <Edit className="w-4 h-4 mr-2" />
-                                      Chỉnh sửa
-                                    </Button>
-                                  )}
-                                  {can.deleteMasterData() && (
-                                    <Button
-                                      variant="destructive"
-                                      size="sm"
-                                      onClick={() => handleCompanyInfoDelete(company)}
-                                    >
-                                      <Trash2 className="w-4 h-4 mr-2" />
-                                      Xóa
-                                    </Button>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="grid md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
                                   <div>
-                                    <label className="text-sm font-medium text-gray-700">Mã số thuế</label>
-                                    <p className="text-sm text-gray-900">{company.tax_code || 'Chưa cập nhật'}</p>
+                                    <h4 className="text-xl font-bold text-gray-900">{company.company_name}</h4>
+                                    <p className="text-gray-600">{company.company_name_en}</p>
                                   </div>
-                                  <div>
-                                    <label className="text-sm font-medium text-gray-700">Điện thoại</label>
-                                    <p className="text-sm text-gray-900">{company.phone || 'Chưa cập nhật'}</p>
-                                  </div>
-                                  <div>
-                                    <label className="text-sm font-medium text-gray-700">Email liên hệ</label>
-                                    <p className="text-sm text-gray-900">{company.email || 'Chưa cập nhật'}</p>
-                                  </div>
-                                  <div>
-                                    <label className="text-sm font-medium text-gray-700">Website</label>
-                                    <p className="text-sm text-gray-900">{company.website || 'Chưa cập nhật'}</p>
+                                  <div className="flex gap-2">
+                                    {can.editMasterData() && (
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handleCompanyInfoEdit(company)}
+                                      >
+                                        <Edit className="w-4 h-4 mr-2" />
+                                        Chỉnh sửa
+                                      </Button>
+                                    )}
+                                    {can.deleteMasterData() && (
+                                      <Button
+                                        variant="destructive"
+                                        size="sm"
+                                        onClick={() => handleCompanyInfoDelete(company)}
+                                      >
+                                        <Trash2 className="w-4 h-4 mr-2" />
+                                        Xóa
+                                      </Button>
+                                    )}
                                   </div>
                                 </div>
 
-                                <div className="space-y-2">
-                                  <div>
-                                    <label className="text-sm font-medium text-gray-700">Địa chỉ chính</label>
-                                    <p className="text-sm text-gray-900">{company.address || 'Chưa cập nhật'}</p>
+                                <div className="grid md:grid-cols-2 gap-4">
+                                  <div className="space-y-2">
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">Mã số thuế</label>
+                                      <p className="text-sm text-gray-900">{company.tax_code || 'Chưa cập nhật'}</p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">Điện thoại</label>
+                                      <p className="text-sm text-gray-900">{company.phone || 'Chưa cập nhật'}</p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">Email liên hệ</label>
+                                      <p className="text-sm text-gray-900">{company.email || 'Chưa cập nhật'}</p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">Website</label>
+                                      <p className="text-sm text-gray-900">{company.website || 'Chưa cập nhật'}</p>
+                                    </div>
                                   </div>
-                                  <div>
-                                    <label className="text-sm font-medium text-gray-700">Chi nhánh 1</label>
-                                    <p className="text-sm text-gray-900">{company.branch_address || 'Chưa cập nhật'}</p>
-                                  </div>
-                                  <div>
-                                    <label className="text-sm font-medium text-gray-700">HR Contact</label>
-                                    <p className="text-sm text-gray-900">
-                                      Chưa có dữ liệu HR Contact
-                                    </p>
-                                  </div>
-                                  <div>
-                                    <label className="text-sm font-medium text-gray-700">Trạng thái</label>
-                                    <span className={`inline-flex px-2 py-1 text-xs rounded-full ${
-                                      company.is_active
-                                        ? 'bg-green-100 text-green-800'
-                                        : 'bg-red-100 text-red-800'
-                                    }`}>
-                                      {company.is_active ? 'Hoạt động' : 'Không hoạt động'}
-                                    </span>
+
+                                  <div className="space-y-2">
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">Địa chỉ chính</label>
+                                      <p className="text-sm text-gray-900">{company.address || 'Chưa cập nhật'}</p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">Chi nhánh 1</label>
+                                      <p className="text-sm text-gray-900">{company.branch_address || 'Chưa cập nhật'}</p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">HR Contact</label>
+                                      <p className="text-sm text-gray-900">
+                                        Chưa có dữ liệu HR Contact
+                                      </p>
+                                    </div>
+                                    <div>
+                                      <label className="text-sm font-medium text-gray-700">Trạng thái</label>
+                                      <span className={`inline-flex px-2 py-1 text-xs rounded-full ${company.is_active
+                                          ? 'bg-green-100 text-green-800'
+                                          : 'bg-red-100 text-red-800'
+                                        }`}>
+                                        {company.is_active ? 'Hoạt động' : 'Không hoạt động'}
+                                      </span>
+                                    </div>
                                   </div>
                                 </div>
                               </div>
@@ -3644,895 +3644,895 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 </CardContent>
               </Card>
-              </div>
-            </TabsContent>
+            </div>
+          </TabsContent>
 
-            {/* Email Templates Tab */}
-            <TabsContent value="emails" className="mt-6">
-              <EmailTemplateManager />
-            </TabsContent>
+          {/* Email Templates Tab */}
+          <TabsContent value="emails" className="mt-6">
+            <EmailTemplateManager />
+          </TabsContent>
 
-            {/* App Configuration Tab */}
-            <TabsContent value="configs" className="mt-6">
-              <EnhancedAppConfigManager />
-            </TabsContent>
+          {/* App Configuration Tab */}
+          <TabsContent value="configs" className="mt-6">
+            <EnhancedAppConfigManager />
+          </TabsContent>
 
-          </Tabs>
+        </Tabs>
+    </div>
+      </ResponsiveContainer >
+
+  {/* Gender Options Dialog */ }
+  < Dialog open = { isGenderDialogOpen } onOpenChange = { setIsGenderDialogOpen } >
+    <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>
+          {selectedGender ? "Sửa tùy chọn giới tính" : "Thêm tùy chọn giới tính"}
+        </DialogTitle>
+        <DialogDescription>
+          Nhập thông tin cho tùy chọn giới tính
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="grid gap-4 py-4">
+        <div className="grid gap-2">
+          <Label htmlFor="gender-code">Mã giới tính *</Label>
+          <Input
+            id="gender-code"
+            value={genderFormData.code || ""}
+            onChange={(e) => setGenderFormData(prev => ({ ...prev, code: e.target.value }))}
+            placeholder="male, female, other..."
+            className="min-h-[44px] md:min-h-[40px]"
+          />
         </div>
-      </ResponsiveContainer>
 
-      {/* Gender Options Dialog */}
-      <Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedGender ? "Sửa tùy chọn giới tính" : "Thêm tùy chọn giới tính"}
-            </DialogTitle>
-            <DialogDescription>
-              Nhập thông tin cho tùy chọn giới tính
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="gender-code">Mã giới tính *</Label>
-              <Input
-                id="gender-code"
-                value={genderFormData.code || ""}
-                onChange={(e) => setGenderFormData(prev => ({ ...prev, code: e.target.value }))}
-                placeholder="male, female, other..."
-                className="min-h-[44px] md:min-h-[40px]"
-              />
+        <div className="grid gap-2">
+          <Label htmlFor="gender-label">Tên hiển thị *</Label>
+          <Input
+            id="gender-label"
+            value={genderFormData.label || ""}
+            onChange={(e) => setGenderFormData(prev => ({ ...prev, label: e.target.value }))}
+            placeholder="Nam, Nữ, Khác..."
+            className="min-h-[44px] md:min-h-[40px]"
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="gender-sort">Thứ tự sắp xếp</Label>
+          <Input
+            id="gender-sort"
+            type="number"
+            value={genderFormData.sort_order || ""}
+            onChange={(e) => setGenderFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+            placeholder="1, 2, 3..."
+          />
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <Switch
+            id="gender-active"
+            checked={genderFormData.is_active !== false}
+            onCheckedChange={(checked) => setGenderFormData(prev => ({ ...prev, is_active: checked }))}
+          />
+          <Label htmlFor="gender-active">Kích hoạt</Label>
+        </div>
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setIsGenderDialogOpen(false)}>
+          <X className="w-4 h-4 mr-2" />
+          Hủy
+        </Button>
+        <Button onClick={handleGenderSave} disabled={saving}>
+          {saving ? (
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+          ) : (
+            <Save className="w-4 h-4 mr-2" />
+          )}
+          {saving ? "Đang lưu..." : "Lưu"}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+      </Dialog >
+
+  {/* Location Options Dialog */ }
+  < Dialog open = { isLocationDialogOpen } onOpenChange = { setIsLocationDialogOpen } >
+    <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>
+          {selectedLocation ? "Sửa địa điểm" : "Thêm địa điểm"}
+        </DialogTitle>
+        <DialogDescription>
+          Nhập thông tin cho địa điểm
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="grid gap-4 py-4">
+        <div className="grid gap-2">
+          <Label htmlFor="location-code">Mã địa điểm *</Label>
+          <Input
+            id="location-code"
+            value={locationFormData.code || ""}
+            onChange={(e) => setLocationFormData(prev => ({ ...prev, code: e.target.value }))}
+            placeholder="hanoi, hcm, danang..."
+            className="min-h-[44px] md:min-h-[40px]"
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="location-label">Tên hiển thị *</Label>
+          <Input
+            id="location-label"
+            value={locationFormData.label || ""}
+            onChange={(e) => setLocationFormData(prev => ({ ...prev, label: e.target.value }))}
+            placeholder="Hà Nội, Hồ Chí Minh..."
+            className="min-h-[44px] md:min-h-[40px]"
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="location-sort">Thứ tự sắp xếp</Label>
+          <Input
+            id="location-sort"
+            type="number"
+            value={locationFormData.sort_order || ""}
+            onChange={(e) => setLocationFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+            placeholder="1, 2, 3..."
+          />
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <Switch
+            id="location-active"
+            checked={locationFormData.is_active !== false}
+            onCheckedChange={(checked) => setLocationFormData(prev => ({ ...prev, is_active: checked }))}
+          />
+          <Label htmlFor="location-active">Kích hoạt</Label>
+        </div>
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setIsLocationDialogOpen(false)}>
+          <X className="w-4 h-4 mr-2" />
+          Hủy
+        </Button>
+        <Button onClick={handleLocationSave} disabled={saving}>
+          {saving ? (
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+          ) : (
+            <Save className="w-4 h-4 mr-2" />
+          )}
+          {saving ? "Đang lưu..." : "Lưu"}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+      </Dialog >
+
+  {/* Candidate Sources Dialog */ }
+  < Dialog open = { isSourceDialogOpen } onOpenChange = { setIsSourceDialogOpen } >
+    <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>
+          {selectedSource ? "Sửa nguồn ứng viên" : "Thêm nguồn ứng viên"}
+        </DialogTitle>
+        <DialogDescription>
+          Nhập thông tin cho nguồn ứng viên
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="grid gap-4 py-4">
+        <div className="grid gap-2">
+          <Label htmlFor="source-code">Mã nguồn *</Label>
+          <Input
+            id="source-code"
+            value={sourceFormData.code || ""}
+            onChange={(e) => setSourceFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
+            className="min-h-[44px] md:min-h-[40px]"
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="source-label">Tên hiển thị *</Label>
+          <Input
+            id="source-label"
+            value={sourceFormData.label || ""}
+            onChange={(e) => setSourceFormData(prev => ({ ...prev, label: e.target.value }))}
+            placeholder="Website, LinkedIn, Giới thiệu..."
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="source-description">Mô tả</Label>
+          <Textarea
+            id="source-description"
+            value={sourceFormData.description || ""}
+            onChange={(e) => setSourceFormData(prev => ({ ...prev, description: e.target.value }))}
+            placeholder="Mô tả chi tiết về nguồn ứng viên..."
+            rows={3}
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="source-sort">Thứ tự sắp xếp</Label>
+          <Input
+            id="source-sort"
+            type="number"
+            value={sourceFormData.sort_order || ""}
+            onChange={(e) => setSourceFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+            placeholder="1, 2, 3..."
+          />
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <Switch
+            id="source-active"
+            checked={sourceFormData.is_active !== false}
+            onCheckedChange={(checked) => setSourceFormData(prev => ({ ...prev, is_active: checked }))}
+          />
+          <Label htmlFor="source-active">Kích hoạt</Label>
+        </div>
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setIsSourceDialogOpen(false)}>
+          <X className="w-4 h-4 mr-2" />
+          Hủy
+        </Button>
+        <Button onClick={handleSourceSave} disabled={saving}>
+          {saving ? (
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+          ) : (
+            <Save className="w-4 h-4 mr-2" />
+          )}
+          {saving ? "Đang lưu..." : "Lưu"}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+      </Dialog >
+
+  {/* Department Dialog */ }
+  < Dialog open = { isDepartmentDialogOpen } onOpenChange = { setIsDepartmentDialogOpen } >
+    <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>
+          {selectedDepartment ? "Chỉnh sửa phòng ban" : "Thêm phòng ban mới"}
+        </DialogTitle>
+        <DialogDescription>
+          Nhập thông tin phòng ban
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="grid gap-4 py-4">
+        <div className="grid gap-2">
+          <Label htmlFor="dept-name">Tên phòng ban *</Label>
+          <Input
+            id="dept-name"
+            value={departmentFormData.name || ""}
+            onChange={(e) => setDepartmentFormData(prev => ({ ...prev, name: e.target.value }))}
+            placeholder="Ví dụ: Sales Department, HR Department..."
+            className="min-h-[44px] md:min-h-[40px]"
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="dept-company">Công ty</Label>
+          <Select
+            value={departmentFormData.company_id || ""}
+            onValueChange={(value) => setDepartmentFormData(prev => ({ ...prev, company_id: value }))}
+          >
+            <SelectTrigger id="dept-company">
+              <SelectValue placeholder="Chọn công ty..." />
+            </SelectTrigger>
+            <SelectContent>
+              {(companyInfo || []).map((company: any) => (
+                <SelectItem key={company.id} value={company.id}>
+                  {company.company_name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="dept-sort">Thứ tự sắp xếp</Label>
+          <Input
+            id="dept-sort"
+            type="number"
+            value={departmentFormData.sort_order || ""}
+            onChange={(e) => setDepartmentFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+            placeholder="1, 2, 3..."
+          />
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <Switch
+            id="dept-active"
+            checked={departmentFormData.is_active !== false}
+            onCheckedChange={(checked) => setDepartmentFormData(prev => ({ ...prev, is_active: checked }))}
+          />
+          <Label htmlFor="dept-active">Kích hoạt</Label>
+        </div>
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setIsDepartmentDialogOpen(false)}>
+          <X className="w-4 h-4 mr-2" />
+          Hủy
+        </Button>
+        <Button onClick={handleDepartmentSave} disabled={saving}>
+          {saving ? (
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+          ) : (
+            <Save className="w-4 h-4 mr-2" />
+          )}
+          {saving ? "Đang lưu..." : "Lưu"}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+      </Dialog >
+
+  {/* Company Contact Dialog - Enhanced */ }
+  < EnhancedDialog
+open = { isContactDialogOpen }
+onOpenChange = { setIsContactDialogOpen }
+title = { selectedContact? "Chỉnh sửa người phỏng vấn": "Thêm người phỏng vấn mới" }
+description = "Quản lý thông tin nhân viên có thể tham gia phỏng vấn ứng viên"
+maxWidth = "md"
+  >
+
+  <FormContainer
+    onSubmit={(e) => {
+      e.preventDefault();
+      handleContactSave();
+    }}
+    loading={saving}
+    onCancel={() => setIsContactDialogOpen(false)}
+    submitText="Lưu thông tin"
+  >
+    {/* Quick fill options */}
+    {!selectedContact && (
+      <div className="mb-4 space-y-2">
+        {/* Option 1: From existing employee */}
+        <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="font-medium text-green-900">Chọn từ nhân viên hiện có</h4>
+              <p className="text-sm text-green-700 mt-1">Tự động điền thông tin từ nhân viên đang làm việc</p>
             </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="gender-label">Tên hiển thị *</Label>
-              <Input
-                id="gender-label"
-                value={genderFormData.label || ""}
-                onChange={(e) => setGenderFormData(prev => ({ ...prev, label: e.target.value }))}
-                placeholder="Nam, Nữ, Khác..."
-                className="min-h-[44px] md:min-h-[40px]"
-              />
-            </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="gender-sort">Thứ tự sắp xếp</Label>
-              <Input
-                id="gender-sort"
-                type="number"
-                value={genderFormData.sort_order || ""}
-                onChange={(e) => setGenderFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
-                placeholder="1, 2, 3..."
-              />
-            </div>
-            
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="gender-active"
-                checked={genderFormData.is_active !== false}
-                onCheckedChange={(checked) => setGenderFormData(prev => ({ ...prev, is_active: checked }))}
-              />
-              <Label htmlFor="gender-active">Kích hoạt</Label>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleOpenEmployeeSelector}
+              className="bg-white border-green-300 text-green-700 hover:bg-green-100"
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Chọn nhân viên
+            </Button>
           </div>
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsGenderDialogOpen(false)}>
-              <X className="w-4 h-4 mr-2" />
-              Hủy
-            </Button>
-            <Button onClick={handleGenderSave} disabled={saving}>
-              {saving ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-              {saving ? "Đang lưu..." : "Lưu"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </div>
 
-      {/* Location Options Dialog */}
-      <Dialog open={isLocationDialogOpen} onOpenChange={setIsLocationDialogOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedLocation ? "Sửa địa điểm" : "Thêm địa điểm"}
-            </DialogTitle>
-            <DialogDescription>
-              Nhập thông tin cho địa điểm
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="location-code">Mã địa điểm *</Label>
-              <Input
-                id="location-code"
-                value={locationFormData.code || ""}
-                onChange={(e) => setLocationFormData(prev => ({ ...prev, code: e.target.value }))}
-                placeholder="hanoi, hcm, danang..."
-                className="min-h-[44px] md:min-h-[40px]"
-              />
+        {/* Option 2: From accepted candidate */}
+        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="font-medium text-blue-900">Chọn từ ứng viên đã pass</h4>
+              <p className="text-sm text-blue-700 mt-1">Tự động điền thông tin từ ứng viên đã được chấp nhận</p>
             </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="location-label">Tên hiển thị *</Label>
-              <Input
-                id="location-label"
-                value={locationFormData.label || ""}
-                onChange={(e) => setLocationFormData(prev => ({ ...prev, label: e.target.value }))}
-                placeholder="Hà Nội, Hồ Chí Minh..."
-                className="min-h-[44px] md:min-h-[40px]"
-              />
-            </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="location-sort">Thứ tự sắp xếp</Label>
-              <Input
-                id="location-sort"
-                type="number"
-                value={locationFormData.sort_order || ""}
-                onChange={(e) => setLocationFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
-                placeholder="1, 2, 3..."
-              />
-            </div>
-            
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="location-active"
-                checked={locationFormData.is_active !== false}
-                onCheckedChange={(checked) => setLocationFormData(prev => ({ ...prev, is_active: checked }))}
-              />
-              <Label htmlFor="location-active">Kích hoạt</Label>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleOpenCandidateSelector}
+              className="bg-white border-blue-300 text-blue-700 hover:bg-blue-100"
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Chọn ứng viên
+            </Button>
           </div>
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsLocationDialogOpen(false)}>
-              <X className="w-4 h-4 mr-2" />
-              Hủy
-            </Button>
-            <Button onClick={handleLocationSave} disabled={saving}>
-              {saving ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-              {saving ? "Đang lưu..." : "Lưu"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </div>
+      </div>
+    )}
 
-      {/* Candidate Sources Dialog */}
-      <Dialog open={isSourceDialogOpen} onOpenChange={setIsSourceDialogOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedSource ? "Sửa nguồn ứng viên" : "Thêm nguồn ứng viên"}
-            </DialogTitle>
-            <DialogDescription>
-              Nhập thông tin cho nguồn ứng viên
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="source-code">Mã nguồn *</Label>
-              <Input
-                id="source-code"
-                value={sourceFormData.code || ""}
-                onChange={(e) => setSourceFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
-                className="min-h-[44px] md:min-h-[40px]"
-              />
-            </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="source-label">Tên hiển thị *</Label>
-              <Input
-                id="source-label"
-                value={sourceFormData.label || ""}
-                onChange={(e) => setSourceFormData(prev => ({ ...prev, label: e.target.value }))}
-                placeholder="Website, LinkedIn, Giới thiệu..."
-              />
-            </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="source-description">Mô tả</Label>
-              <Textarea
-                id="source-description"
-                value={sourceFormData.description || ""}
-                onChange={(e) => setSourceFormData(prev => ({ ...prev, description: e.target.value }))}
-                placeholder="Mô tả chi tiết về nguồn ứng viên..."
-                rows={3}
-              />
-            </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="source-sort">Thứ tự sắp xếp</Label>
-              <Input
-                id="source-sort"
-                type="number"
-                value={sourceFormData.sort_order || ""}
-                onChange={(e) => setSourceFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
-                placeholder="1, 2, 3..."
-              />
-            </div>
-            
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="source-active"
-                checked={sourceFormData.is_active !== false}
-                onCheckedChange={(checked) => setSourceFormData(prev => ({ ...prev, is_active: checked }))}
-              />
-              <Label htmlFor="source-active">Kích hoạt</Label>
-            </div>
-          </div>
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsSourceDialogOpen(false)}>
-              <X className="w-4 h-4 mr-2" />
-              Hủy
-            </Button>
-            <Button onClick={handleSourceSave} disabled={saving}>
-              {saving ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-              {saving ? "Đang lưu..." : "Lưu"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+    <FormSection title="Thông tin cơ bản" columns={2}>
+      <FormField label="Họ tên" required>
+        <EnhancedInput
+          value={contactFormData.full_name || ""}
+          onChange={(e) => setContactFormData(prev => ({ ...prev, full_name: e.target.value }))}
+          placeholder="Nguyễn Văn A"
+        />
+      </FormField>
 
-      {/* Department Dialog */}
-      <Dialog open={isDepartmentDialogOpen} onOpenChange={setIsDepartmentDialogOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedDepartment ? "Chỉnh sửa phòng ban" : "Thêm phòng ban mới"}
-            </DialogTitle>
-            <DialogDescription>
-              Nhập thông tin phòng ban
-            </DialogDescription>
-          </DialogHeader>
+      <FormField label="Email" required>
+        <EnhancedInput
+          type="email"
+          value={contactFormData.email || ""}
+          onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
+          placeholder="nguyen.vana@company.com"
+        />
+      </FormField>
 
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="dept-name">Tên phòng ban *</Label>
-              <Input
-                id="dept-name"
-                value={departmentFormData.name || ""}
-                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, name: e.target.value }))}
-                placeholder="Ví dụ: Sales Department, HR Department..."
-                className="min-h-[44px] md:min-h-[40px]"
-              />
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="dept-company">Công ty</Label>
-              <Select
-                value={departmentFormData.company_id || ""}
-                onValueChange={(value) => setDepartmentFormData(prev => ({ ...prev, company_id: value }))}
-              >
-                <SelectTrigger id="dept-company">
-                  <SelectValue placeholder="Chọn công ty..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {(companyInfo || []).map((company: any) => (
-                    <SelectItem key={company.id} value={company.id}>
-                      {company.company_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="dept-sort">Thứ tự sắp xếp</Label>
-              <Input
-                id="dept-sort"
-                type="number"
-                value={departmentFormData.sort_order || ""}
-                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
-                placeholder="1, 2, 3..."
-              />
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="dept-active"
-                checked={departmentFormData.is_active !== false}
-                onCheckedChange={(checked) => setDepartmentFormData(prev => ({ ...prev, is_active: checked }))}
-              />
-              <Label htmlFor="dept-active">Kích hoạt</Label>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDepartmentDialogOpen(false)}>
-              <X className="w-4 h-4 mr-2" />
-              Hủy
-            </Button>
-            <Button onClick={handleDepartmentSave} disabled={saving}>
-              {saving ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-              {saving ? "Đang lưu..." : "Lưu"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Company Contact Dialog - Enhanced */}
-      <EnhancedDialog
-        open={isContactDialogOpen}
-        onOpenChange={setIsContactDialogOpen}
-        title={selectedContact ? "Chỉnh sửa người phỏng vấn" : "Thêm người phỏng vấn mới"}
-        description="Quản lý thông tin nhân viên có thể tham gia phỏng vấn ứng viên"
-        maxWidth="md"
-      >
-
-        <FormContainer
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleContactSave();
-          }}
-          loading={saving}
-          onCancel={() => setIsContactDialogOpen(false)}
-          submitText="Lưu thông tin"
+      <FormField label="Chức vụ">
+        <EnhancedSelect
+          value={contactFormData.position_title || ''}
+          onValueChange={(value) => setContactFormData(prev => ({ ...prev, position_title: value }))}
+          placeholder="Chọn vị trí tuyển dụng"
         >
-          {/* Quick fill options */}
-          {!selectedContact && (
-            <div className="mb-4 space-y-2">
-              {/* Option 1: From existing employee */}
-              <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="font-medium text-green-900">Chọn từ nhân viên hiện có</h4>
-                    <p className="text-sm text-green-700 mt-1">Tự động điền thông tin từ nhân viên đang làm việc</p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleOpenEmployeeSelector}
-                    className="bg-white border-green-300 text-green-700 hover:bg-green-100"
-                  >
-                    <Users className="h-4 w-4 mr-2" />
-                    Chọn nhân viên
-                  </Button>
-                </div>
-              </div>
-              
-              {/* Option 2: From accepted candidate */}
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="font-medium text-blue-900">Chọn từ ứng viên đã pass</h4>
-                    <p className="text-sm text-blue-700 mt-1">Tự động điền thông tin từ ứng viên đã được chấp nhận</p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleOpenCandidateSelector}
-                    className="bg-white border-blue-300 text-blue-700 hover:bg-blue-100"
-                  >
-                    <Users className="h-4 w-4 mr-2" />
-                    Chọn ứng viên
-                  </Button>
-                </div>
-              </div>
+          {positions.map((pos) => (
+            <SelectItem key={pos.id} value={pos.position_name}>
+              {pos.position_name}
+            </SelectItem>
+          ))}
+        </EnhancedSelect>
+      </FormField>
+
+      <FormField label="Điện thoại">
+        <EnhancedInput
+          value={contactFormData.phone || ""}
+          onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
+          placeholder="0901 234 567"
+        />
+      </FormField>
+
+      <FormField label="Bộ phận (Department)">
+        <EnhancedSelect
+          value={contactFormData.department_id?.toString() || ''}
+          onValueChange={(value) => setContactFormData(prev => ({ ...prev, department_id: parseInt(value) }))}
+          placeholder="Chọn bộ phận"
+        >
+          {departments.map((dept) => (
+            <SelectItem key={dept.id} value={dept.id.toString()}>
+              {dept.name}
+            </SelectItem>
+          ))}
+        </EnhancedSelect>
+      </FormField>
+
+      <FormField label="Team (Nhóm)" hint="Có thể chọn hoặc nhập tay">
+        <EnhancedInput
+          value={contactFormData.team || ""}
+          onChange={(e) => setContactFormData(prev => ({ ...prev, team: e.target.value }))}
+          placeholder="Backend, Frontend, QA..."
+          list="team-suggestions"
+        />
+        <datalist id="team-suggestions">
+          {employeeTeams.map((team) => (
+            <option key={team} value={team} />
+          ))}
+        </datalist>
+      </FormField>
+    </FormSection>
+
+    <FormSection title="Quyền hạn & Vai trò">
+      <SwitchField
+        label="Có thể phỏng vấn"
+        description="Cho phép nhân viên này thực hiện phỏng vấn ứng viên"
+        checked={contactFormData.can_be_interviewer !== false}
+        onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_interviewer: checked }))}
+      />
+
+      <SwitchField
+        label="Liên hệ HR"
+        description="Đánh dấu là người liên hệ chính của phòng HR"
+        checked={contactFormData.can_be_hr_contact === true}
+        onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_hr_contact: checked }))}
+      />
+
+      <SwitchField
+        label="Gửi email"
+        description="Cho phép gửi email thông báo đến người này"
+        checked={contactFormData.can_send_emails === true}
+        onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_send_emails: checked }))}
+      />
+
+      <SwitchField
+        label="Trạng thái hoạt động"
+        description="Kích hoạt tài khoản trong hệ thống"
+        checked={contactFormData.is_active !== false}
+        onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, is_active: checked }))}
+      />
+    </FormSection>
+
+  </FormContainer>
+      </EnhancedDialog >
+
+  {/* Company Info Dialog - Enhanced */ }
+  < EnhancedDialog
+open = { isCompanyInfoDialogOpen }
+onOpenChange = { setIsCompanyInfoDialogOpen }
+title = { selectedCompanyInfo? "Sửa thông tin công ty": "Thêm thông tin công ty" }
+description = "Cập nhật thông tin doanh nghiệp và liên hệ chính thức"
+maxWidth = "md"
+  >
+  <FormContainer
+    onSubmit={(e) => {
+      e.preventDefault();
+      handleCompanyInfoSave();
+    }}
+    loading={saving}
+    onCancel={() => setIsCompanyInfoDialogOpen(false)}
+    submitText="Lưu"
+  >
+    <div className="grid gap-4 py-4">
+      <div className="grid gap-2">
+        <Label htmlFor="company-name">Tên công ty *</Label>
+        <Input
+          id="company-name"
+          value={companyInfoFormData.company_name || ""}
+          onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_name: e.target.value }))}
+          placeholder="CÔNG TY TNHH KIÊN THÀNH TÍN"
+        />
+      </div>
+
+      <div className="grid gap-2">
+        <Label htmlFor="company-full-name">Tên công ty đầy đủ</Label>
+        <Input
+          id="company-full-name"
+          value={companyInfoFormData.company_full_name || ""}
+          onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_full_name: e.target.value }))}
+          placeholder="CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-2">
+          <Label htmlFor="company-address">Địa chỉ</Label>
+          <Input
+            id="company-address"
+            value={companyInfoFormData.address || ""}
+            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, address: e.target.value }))}
+            placeholder="30 Đường số 5, Phường Bình Phú, TP.HCM"
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="company-branch">Chi nhánh</Label>
+          <Input
+            id="company-branch"
+            value={companyInfoFormData.branch_address || ""}
+            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, branch_address: e.target.value }))}
+            placeholder="66 An Dương Vương, Phường An Lạc, TP.HCM"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-2">
+          <Label htmlFor="company-tax">Mã số thuế</Label>
+          <Input
+            id="company-tax"
+            value={companyInfoFormData.tax_code || ""}
+            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, tax_code: e.target.value }))}
+            placeholder="0311814107"
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="company-phone">Điện thoại</Label>
+          <Input
+            id="company-phone"
+            value={companyInfoFormData.phone || ""}
+            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, phone: e.target.value }))}
+            placeholder="(028) 3751 9135"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-2">
+          <Label htmlFor="company-email">Email</Label>
+          <Input
+            id="company-email"
+            type="email"
+            value={companyInfoFormData.email || ""}
+            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, email: e.target.value }))}
+            placeholder="nhansu@kienthanhtin.com"
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="company-website">Website</Label>
+          <Input
+            id="company-website"
+            value={companyInfoFormData.website || ""}
+            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, website: e.target.value }))}
+            placeholder="https://example.com"
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="company-logo">Link Logo (URL)</Label>
+          <Input
+            id="company-logo"
+            value={companyInfoFormData.logo_url || ""}
+            onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, logo_url: e.target.value }))}
+            placeholder="https://example.com/logo.png"
+          />
+          {companyInfoFormData.logo_url && (
+            <div className="mt-2 p-2 border rounded-lg bg-gray-50 flex justify-center">
+              <img src={companyInfoFormData.logo_url} alt="Logo Preview" className="h-12 object-contain" />
             </div>
           )}
-          
-          <FormSection title="Thông tin cơ bản" columns={2}>
-            <FormField label="Họ tên" required>
-              <EnhancedInput
-                value={contactFormData.full_name || ""}
-                onChange={(e) => setContactFormData(prev => ({ ...prev, full_name: e.target.value }))}
-                placeholder="Nguyễn Văn A"
-              />
-            </FormField>
+        </div>
+      </div>
 
-            <FormField label="Email" required>
-              <EnhancedInput
-                type="email"
-                value={contactFormData.email || ""}
-                onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
-                placeholder="nguyen.vana@company.com"
-              />
-            </FormField>
 
-            <FormField label="Chức vụ">
-              <EnhancedSelect
-                value={contactFormData.position_title || ''}
-                onValueChange={(value) => setContactFormData(prev => ({ ...prev, position_title: value }))}
-                placeholder="Chọn vị trí tuyển dụng"
-              >
-                {positions.map((pos) => (
-                  <SelectItem key={pos.id} value={pos.position_name}>
-                    {pos.position_name}
-                  </SelectItem>
-                ))}
-              </EnhancedSelect>
-            </FormField>
 
-            <FormField label="Điện thoại">
-              <EnhancedInput
-                value={contactFormData.phone || ""}
-                onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
-                placeholder="0901 234 567"
-              />
-            </FormField>
-
-            <FormField label="Bộ phận (Department)">
-              <EnhancedSelect
-                value={contactFormData.department_id?.toString() || ''}
-                onValueChange={(value) => setContactFormData(prev => ({ ...prev, department_id: parseInt(value) }))}
-                placeholder="Chọn bộ phận"
-              >
-                {departments.map((dept) => (
-                  <SelectItem key={dept.id} value={dept.id.toString()}>
-                    {dept.name}
-                  </SelectItem>
-                ))}
-              </EnhancedSelect>
-            </FormField>
-
-            <FormField label="Team (Nhóm)" hint="Có thể chọn hoặc nhập tay">
-              <EnhancedInput
-                value={contactFormData.team || ""}
-                onChange={(e) => setContactFormData(prev => ({ ...prev, team: e.target.value }))}
-                placeholder="Backend, Frontend, QA..."
-                list="team-suggestions"
-              />
-              <datalist id="team-suggestions">
-                {employeeTeams.map((team) => (
-                  <option key={team} value={team} />
-                ))}
-              </datalist>
-            </FormField>
-          </FormSection>
-
-          <FormSection title="Quyền hạn & Vai trò">
-            <SwitchField
-              label="Có thể phỏng vấn"
-              description="Cho phép nhân viên này thực hiện phỏng vấn ứng viên"
-              checked={contactFormData.can_be_interviewer !== false}
-              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_interviewer: checked }))}
-            />
-
-            <SwitchField
-              label="Liên hệ HR"
-              description="Đánh dấu là người liên hệ chính của phòng HR"
-              checked={contactFormData.can_be_hr_contact === true}
-              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_hr_contact: checked }))}
-            />
-
-            <SwitchField
-              label="Gửi email"
-              description="Cho phép gửi email thông báo đến người này"
-              checked={contactFormData.can_send_emails === true}
-              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_send_emails: checked }))}
-            />
-
-            <SwitchField
-              label="Trạng thái hoạt động"
-              description="Kích hoạt tài khoản trong hệ thống"
-              checked={contactFormData.is_active !== false}
-              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, is_active: checked }))}
-            />
-          </FormSection>
-
-        </FormContainer>
-      </EnhancedDialog>
-
-      {/* Company Info Dialog - Enhanced */}
-      <EnhancedDialog
-        open={isCompanyInfoDialogOpen}
-        onOpenChange={setIsCompanyInfoDialogOpen}
-        title={selectedCompanyInfo ? "Sửa thông tin công ty" : "Thêm thông tin công ty"}
-        description="Cập nhật thông tin doanh nghiệp và liên hệ chính thức"
-        maxWidth="md"
-      >
-        <FormContainer
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleCompanyInfoSave();
-          }}
-          loading={saving}
-          onCancel={() => setIsCompanyInfoDialogOpen(false)}
-          submitText="Lưu"
-        >
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="company-name">Tên công ty *</Label>
-              <Input
-                id="company-name"
-                value={companyInfoFormData.company_name || ""}
-                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_name: e.target.value }))}
-                placeholder="CÔNG TY TNHH KIÊN THÀNH TÍN"
-              />
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="company-full-name">Tên công ty đầy đủ</Label>
-              <Input
-                id="company-full-name"
-                value={companyInfoFormData.company_full_name || ""}
-                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_full_name: e.target.value }))}
-                placeholder="CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="company-address">Địa chỉ</Label>
-                <Input
-                  id="company-address"
-                  value={companyInfoFormData.address || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, address: e.target.value }))}
-                  placeholder="30 Đường số 5, Phường Bình Phú, TP.HCM"
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="company-branch">Chi nhánh</Label>
-                <Input
-                  id="company-branch"
-                  value={companyInfoFormData.branch_address || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, branch_address: e.target.value }))}
-                  placeholder="66 An Dương Vương, Phường An Lạc, TP.HCM"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="company-tax">Mã số thuế</Label>
-                <Input
-                  id="company-tax"
-                  value={companyInfoFormData.tax_code || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, tax_code: e.target.value }))}
-                  placeholder="0311814107"
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="company-phone">Điện thoại</Label>
-                <Input
-                  id="company-phone"
-                  value={companyInfoFormData.phone || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  placeholder="(028) 3751 9135"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="company-email">Email</Label>
-                <Input
-                  id="company-email"
-                  type="email"
-                  value={companyInfoFormData.email || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, email: e.target.value }))}
-                  placeholder="nhansu@kienthanhtin.com"
-                />
-              </div>
-
-              <div className="grid gap-2">
-              <Label htmlFor="company-website">Website</Label>
-              <Input
-                id="company-website"
-                value={companyInfoFormData.website || ""}
-                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, website: e.target.value }))}
-                placeholder="https://example.com"
-              />
-            </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="company-logo">Link Logo (URL)</Label>
-              <Input
-                id="company-logo"
-                value={companyInfoFormData.logo_url || ""}
-                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, logo_url: e.target.value }))}
-                placeholder="https://example.com/logo.png"
-              />
-              {companyInfoFormData.logo_url && (
-                <div className="mt-2 p-2 border rounded-lg bg-gray-50 flex justify-center">
-                  <img src={companyInfoFormData.logo_url} alt="Logo Preview" className="h-12 object-contain" />
-                </div>
-              )}
-            </div>
-            </div>
-
-            
-
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="company-active"
-                checked={companyInfoFormData.is_active !== false}
-                onCheckedChange={(checked) => setCompanyInfoFormData(prev => ({ ...prev, is_active: checked }))}
-              />
-              <Label htmlFor="company-active">Kích hoạt</Label>
-            </div>
-          </div>
-        </FormContainer>
-      </EnhancedDialog>
-
-      {/* Candidate Selector Dialog */}
-      <Dialog open={isCandidateSelectorOpen} onOpenChange={setIsCandidateSelectorOpen}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Chọn ứng viên đã pass phỏng vấn</DialogTitle>
-            <DialogDescription>
-              Chọn ứng viên đã được chấp nhận để tự động điền thông tin vào form nhân viên
-            </DialogDescription>
-          </DialogHeader>
-
-          {/* Search input */}
-          <div className="mb-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Tìm kiếm theo tên, email, số điện thoại..."
-                value={candidateSelectorSearch}
-                onChange={(e) => setCandidateSelectorSearch(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-          </div>
-
-          {/* Candidates list */}
-          <div className="space-y-2">
-            {(acceptedCandidates || [])
-              .filter(candidate => {
-                const search = candidateSelectorSearch.toLowerCase();
-                return (
-                  candidate.full_name?.toLowerCase().includes(search) ||
-                  candidate.email?.toLowerCase().includes(search) ||
-                  candidate.phone?.toLowerCase().includes(search) ||
-                  candidate.position?.toLowerCase().includes(search)
-                );
-              })
-              .map((candidate) => (
-                <Card
-                  key={candidate.id}
-                  className="cursor-pointer hover:bg-gray-50 transition-colors"
-                  onClick={() => handleSelectCandidate(candidate)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-medium text-gray-900">{candidate.full_name}</h4>
-                          <Badge variant="outline" className="bg-green-50 text-green-700">
-                            ✅ Đã chấp nhận
-                          </Badge>
-                        </div>
-                        <div className="mt-2 space-y-1 text-sm text-gray-600">
-                          {candidate.email && (
-                            <div className="flex items-center gap-2">
-                              <Mail className="h-4 w-4" />
-                              {candidate.email}
-                            </div>
-                          )}
-                          {candidate.phone && (
-                            <div className="flex items-center gap-2">
-                              <Phone className="h-4 w-4" />
-                              {candidate.phone}
-                            </div>
-                          )}
-                          {candidate.position && (
-                            <div className="flex items-center gap-2">
-                              <Building className="h-4 w-4" />
-                              Vị trí: {candidate.position}
-                            </div>
-                          )}
-                          {candidate.location && (
-                            <div className="flex items-center gap-2">
-                              <MapPin className="h-4 w-4" />
-                              {candidate.location}
-                            </div>
-                          )}
-                          {candidate.experience_years && (
-                            <div className="text-xs text-gray-500">
-                              Kinh nghiệm: {candidate.experience_years} năm
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <Button variant="ghost" size="sm">
-                        Chọn →
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-
-            {(acceptedCandidates || []).filter(candidate => {
-              const search = candidateSelectorSearch.toLowerCase();
-              return (
-                candidate.full_name?.toLowerCase().includes(search) ||
-                candidate.email?.toLowerCase().includes(search) ||
-                candidate.phone?.toLowerCase().includes(search) ||
-                candidate.position?.toLowerCase().includes(search)
-              );
-            }).length === 0 && (
-              <div className="text-center py-8 text-gray-500">
-                <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                <p>Không tìm thấy ứng viên nào</p>
-                <p className="text-sm mt-1">
-                  {candidateSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có ứng viên nào được chấp nhận'}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCandidateSelectorOpen(false)}>
-              <X className="h-4 w-4 mr-2" />
-              Đóng
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Employee Selector Dialog */}
-      <Dialog open={isEmployeeSelectorOpen} onOpenChange={setIsEmployeeSelectorOpen}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Chọn từ nhân viên hiện có</DialogTitle>
-            <DialogDescription>
-              Chọn nhân viên để tự động điền thông tin vào form người phỏng vấn
-            </DialogDescription>
-          </DialogHeader>
-
-          {/* Search input */}
-          <div className="mb-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Tìm kiếm theo tên, email, mã nhân viên..."
-                value={employeeSelectorSearch}
-                onChange={(e) => setEmployeeSelectorSearch(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-          </div>
-
-          {/* Employees list */}
-          <div className="space-y-2">
-            {(employees || [])
-              .filter(employee => {
-                const search = employeeSelectorSearch.toLowerCase();
-                return (
-                  employee.full_name?.toLowerCase().includes(search) ||
-                  employee.email?.toLowerCase().includes(search) ||
-                  employee.employee_code?.toLowerCase().includes(search) ||
-                  employee.department?.toLowerCase().includes(search) ||
-                  employee.position?.toLowerCase().includes(search)
-                );
-              })
-              .map((employee) => (
-                <Card
-                  key={employee.id}
-                  className="cursor-pointer hover:bg-gray-50 transition-colors"
-                  onClick={() => handleSelectEmployee(employee)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-medium text-gray-900">{employee.full_name}</h4>
-                          {employee.employee_code && (
-                            <Badge variant="outline" className="bg-blue-50 text-blue-700">
-                              {employee.employee_code}
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="mt-2 space-y-1 text-sm text-gray-600">
-                          {employee.email && (
-                            <div className="flex items-center gap-2">
-                              <Mail className="h-4 w-4" />
-                              {employee.email}
-                            </div>
-                          )}
-                          {employee.phone && (
-                            <div className="flex items-center gap-2">
-                              <Phone className="h-4 w-4" />
-                              {employee.phone}
-                            </div>
-                          )}
-                          {employee.position && (
-                            <div className="flex items-center gap-2">
-                              <Building className="h-4 w-4" />
-                              Chức vụ: {employee.position}
-                            </div>
-                          )}
-                          {employee.department && (
-                            <div className="flex items-center gap-2">
-                              <Building className="h-4 w-4" />
-                              Bộ phận: {employee.department}
-                            </div>
-                          )}
-                          {employee.team && (
-                            <div className="text-xs text-gray-500">
-                              Team: {employee.team}
-                            </div>
-                          )}
-                          {employee.office_location && (
-                            <div className="flex items-center gap-2">
-                              <MapPin className="h-4 w-4" />
-                              {employee.office_location}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <Button variant="ghost" size="sm">
-                        Chọn →
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-
-            {(employees || []).filter(employee => {
-              const search = employeeSelectorSearch.toLowerCase();
-              return (
-                employee.full_name?.toLowerCase().includes(search) ||
-                employee.email?.toLowerCase().includes(search) ||
-                employee.employee_code?.toLowerCase().includes(search) ||
-                employee.department?.toLowerCase().includes(search) ||
-                employee.position?.toLowerCase().includes(search)
-              );
-            }).length === 0 && (
-              <div className="text-center py-8 text-gray-500">
-                <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                <p>Không tìm thấy nhân viên nào</p>
-                <p className="text-sm mt-1">
-                  {employeeSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có nhân viên nào trong hệ thống'}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEmployeeSelectorOpen(false)}>
-              <X className="h-4 w-4 mr-2" />
-              Đóng
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!itemToDelete} onOpenChange={() => setItemToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-            <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa mục này? 
-              Hành động này không thể hoàn tác.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
-              Xóa
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
+      <div className="flex items-center space-x-2">
+        <Switch
+          id="company-active"
+          checked={companyInfoFormData.is_active !== false}
+          onCheckedChange={(checked) => setCompanyInfoFormData(prev => ({ ...prev, is_active: checked }))}
+        />
+        <Label htmlFor="company-active">Kích hoạt</Label>
+      </div>
     </div>
+  </FormContainer>
+      </EnhancedDialog >
+
+  {/* Candidate Selector Dialog */ }
+  < Dialog open = { isCandidateSelectorOpen } onOpenChange = { setIsCandidateSelectorOpen } >
+    <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>Chọn ứng viên đã pass phỏng vấn</DialogTitle>
+        <DialogDescription>
+          Chọn ứng viên đã được chấp nhận để tự động điền thông tin vào form nhân viên
+        </DialogDescription>
+      </DialogHeader>
+
+      {/* Search input */}
+      <div className="mb-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            placeholder="Tìm kiếm theo tên, email, số điện thoại..."
+            value={candidateSelectorSearch}
+            onChange={(e) => setCandidateSelectorSearch(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      {/* Candidates list */}
+      <div className="space-y-2">
+        {(acceptedCandidates || [])
+          .filter(candidate => {
+            const search = candidateSelectorSearch.toLowerCase();
+            return (
+              candidate.full_name?.toLowerCase().includes(search) ||
+              candidate.email?.toLowerCase().includes(search) ||
+              candidate.phone?.toLowerCase().includes(search) ||
+              candidate.position?.toLowerCase().includes(search)
+            );
+          })
+          .map((candidate) => (
+            <Card
+              key={candidate.id}
+              className="cursor-pointer hover:bg-gray-50 transition-colors"
+              onClick={() => handleSelectCandidate(candidate)}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-medium text-gray-900">{candidate.full_name}</h4>
+                      <Badge variant="outline" className="bg-green-50 text-green-700">
+                        ✅ Đã chấp nhận
+                      </Badge>
+                    </div>
+                    <div className="mt-2 space-y-1 text-sm text-gray-600">
+                      {candidate.email && (
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4" />
+                          {candidate.email}
+                        </div>
+                      )}
+                      {candidate.phone && (
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4" />
+                          {candidate.phone}
+                        </div>
+                      )}
+                      {candidate.position && (
+                        <div className="flex items-center gap-2">
+                          <Building className="h-4 w-4" />
+                          Vị trí: {candidate.position}
+                        </div>
+                      )}
+                      {candidate.location && (
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4" />
+                          {candidate.location}
+                        </div>
+                      )}
+                      {candidate.experience_years && (
+                        <div className="text-xs text-gray-500">
+                          Kinh nghiệm: {candidate.experience_years} năm
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm">
+                    Chọn →
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+
+        {(acceptedCandidates || []).filter(candidate => {
+          const search = candidateSelectorSearch.toLowerCase();
+          return (
+            candidate.full_name?.toLowerCase().includes(search) ||
+            candidate.email?.toLowerCase().includes(search) ||
+            candidate.phone?.toLowerCase().includes(search) ||
+            candidate.position?.toLowerCase().includes(search)
+          );
+        }).length === 0 && (
+            <div className="text-center py-8 text-gray-500">
+              <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <p>Không tìm thấy ứng viên nào</p>
+              <p className="text-sm mt-1">
+                {candidateSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có ứng viên nào được chấp nhận'}
+              </p>
+            </div>
+          )}
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setIsCandidateSelectorOpen(false)}>
+          <X className="h-4 w-4 mr-2" />
+          Đóng
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+      </Dialog >
+
+  {/* Employee Selector Dialog */ }
+  < Dialog open = { isEmployeeSelectorOpen } onOpenChange = { setIsEmployeeSelectorOpen } >
+    <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>Chọn từ nhân viên hiện có</DialogTitle>
+        <DialogDescription>
+          Chọn nhân viên để tự động điền thông tin vào form người phỏng vấn
+        </DialogDescription>
+      </DialogHeader>
+
+      {/* Search input */}
+      <div className="mb-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            placeholder="Tìm kiếm theo tên, email, mã nhân viên..."
+            value={employeeSelectorSearch}
+            onChange={(e) => setEmployeeSelectorSearch(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      {/* Employees list */}
+      <div className="space-y-2">
+        {(employees || [])
+          .filter(employee => {
+            const search = employeeSelectorSearch.toLowerCase();
+            return (
+              employee.full_name?.toLowerCase().includes(search) ||
+              employee.email?.toLowerCase().includes(search) ||
+              employee.employee_code?.toLowerCase().includes(search) ||
+              employee.department?.toLowerCase().includes(search) ||
+              employee.position?.toLowerCase().includes(search)
+            );
+          })
+          .map((employee) => (
+            <Card
+              key={employee.id}
+              className="cursor-pointer hover:bg-gray-50 transition-colors"
+              onClick={() => handleSelectEmployee(employee)}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-medium text-gray-900">{employee.full_name}</h4>
+                      {employee.employee_code && (
+                        <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                          {employee.employee_code}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="mt-2 space-y-1 text-sm text-gray-600">
+                      {employee.email && (
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4" />
+                          {employee.email}
+                        </div>
+                      )}
+                      {employee.phone && (
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4" />
+                          {employee.phone}
+                        </div>
+                      )}
+                      {employee.position && (
+                        <div className="flex items-center gap-2">
+                          <Building className="h-4 w-4" />
+                          Chức vụ: {employee.position}
+                        </div>
+                      )}
+                      {employee.department && (
+                        <div className="flex items-center gap-2">
+                          <Building className="h-4 w-4" />
+                          Bộ phận: {employee.department}
+                        </div>
+                      )}
+                      {employee.team && (
+                        <div className="text-xs text-gray-500">
+                          Team: {employee.team}
+                        </div>
+                      )}
+                      {employee.office_location && (
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4" />
+                          {employee.office_location}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm">
+                    Chọn →
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+
+        {(employees || []).filter(employee => {
+          const search = employeeSelectorSearch.toLowerCase();
+          return (
+            employee.full_name?.toLowerCase().includes(search) ||
+            employee.email?.toLowerCase().includes(search) ||
+            employee.employee_code?.toLowerCase().includes(search) ||
+            employee.department?.toLowerCase().includes(search) ||
+            employee.position?.toLowerCase().includes(search)
+          );
+        }).length === 0 && (
+            <div className="text-center py-8 text-gray-500">
+              <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <p>Không tìm thấy nhân viên nào</p>
+              <p className="text-sm mt-1">
+                {employeeSelectorSearch ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có nhân viên nào trong hệ thống'}
+              </p>
+            </div>
+          )}
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setIsEmployeeSelectorOpen(false)}>
+          <X className="h-4 w-4 mr-2" />
+          Đóng
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+      </Dialog >
+
+  {/* Delete Confirmation Dialog */ }
+  < AlertDialog open = {!!itemToDelete} onOpenChange = {() => setItemToDelete(null)}>
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+        <AlertDialogDescription>
+          Bạn có chắc chắn muốn xóa mục này?
+          Hành động này không thể hoàn tác.
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Hủy</AlertDialogCancel>
+        <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
+          Xóa
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+      </AlertDialog >
+
+    </div >
   );
 };
 
