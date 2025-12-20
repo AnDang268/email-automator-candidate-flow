@@ -250,7 +250,7 @@ export const NetworkDevicesManager = () => {
       }
 
       const { data, count, error } = await query;
-        
+
       if (error) {
         console.error('Error loading network devices:', error);
         toast({
@@ -362,7 +362,7 @@ export const NetworkDevicesManager = () => {
 
     try {
       setSaving(true);
-      
+
       const deviceData = {
         ...formData,
         monthly_cost: formData.monthly_cost ? Number(formData.monthly_cost) : null,
@@ -512,13 +512,8 @@ export const NetworkDevicesManager = () => {
   return (
     <div className="space-y-6">
       {/* Header with Action Buttons */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold">📡 Quản Lý Hạ Tầng Mạng</h2>
-          <p className="text-muted-foreground">
-            Quản lý thiết bị mạng, WiFi và nhà cung cấp dịch vụ Internet
-          </p>
-        </div>
+      {/* Header with Action Buttons */}
+      <div className="flex flex-col lg:flex-row justify-end items-start lg:items-center gap-4">
         <HeaderActionButtonGroup>
           {can.addNetwork() && (
             <HeaderActionButton
@@ -550,308 +545,305 @@ export const NetworkDevicesManager = () => {
         </HeaderActionButtonGroup>
       </div>
 
-      {/* Search and Filter */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Tìm kiếm & Bộ lọc</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AssetTableHeader
-            searchValue={searchTerm}
-            onSearchChange={setSearchTerm}
-            searchPlaceholder="Tìm kiếm thiết bị (vị trí, IP, WiFi)..."
-            filters={[
-              { value: 'all', label: 'Tất cả trạng thái' },
-              ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
-            ]}
-            activeFilter={statusFilter}
-            onFilterChange={setStatusFilter}
-          />
-
-          {/* Additional type filter */}
-          <div className="mt-4">
-            <Label htmlFor="type-filter">Loại thiết bị</Label>
-            <select
-              id="type-filter"
-              title="Device type"
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-md min-h-[44px] md:min-h-[40px]"
-            >
-              <option value="all">Tất cả loại thiết bị</option>
-              {deviceTypeOptions.map(type => (
-                <option key={type.value} value={type.value}>
-                  {type.icon} {type.label}
-                </option>
-              ))}
-            </select>
+      {/* Unified Main Card */}
+      <Card className="border-t-4 border-t-primary/20 shadow-md">
+        <CardHeader className="p-4 sm:p-6 space-y-4">
+          <div className="space-y-4">
+            <AssetTableHeader
+              searchValue={searchTerm}
+              onSearchChange={setSearchTerm}
+              searchPlaceholder="Tìm kiếm thiết bị (vị trí, IP, WiFi)..."
+              filters={[
+                { value: 'all', label: 'Tất cả trạng thái' },
+                ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
+              ]}
+              activeFilter={statusFilter}
+              onFilterChange={setStatusFilter}
+            />
+            {/* Additional type filter */}
+            <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-md">
+              <Label htmlFor="type-filter" className="text-sm font-medium whitespace-nowrap">Loại thiết bị:</Label>
+              <select
+                id="type-filter"
+                title="Device type"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="flex-1 p-2 border border-gray-300 rounded-md text-sm bg-white"
+              >
+                <option value="all">Tất cả loại thiết bị</option>
+                {deviceTypeOptions.map(type => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Devices Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Danh Sách Thiết Bị Mạng</CardTitle>
-          <CardDescription>
-            Hiển thị {devices.length} thiết bị (Trang {currentPage} / {totalPages} - Tổng: {totalCount})
-          </CardDescription>
+          <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
+            <div className="flex items-center gap-2">
+              <span className="font-medium">Tổng: {totalCount} thiết bị</span>
+              <span>(Trang {currentPage} / {totalPages})</span>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Bulk Actions Toolbar */}
-          <BulkActionToolbar
-            selectedCount={selectedIds.size}
-            totalCount={devices.length}
-            allSelected={selectedIds.size === devices.length && devices.length > 0}
-            onSelectAll={handleSelectAll}
-            onBulkDelete={() => setShowBulkDeleteDialog(true)}
-            itemName="thiết bị"
-          />
+        <CardContent className="p-0">
+          <div className="bg-slate-50/50 border-b px-4 py-2">
+            <BulkActionToolbar
+              selectedCount={selectedIds.size}
+              totalCount={devices.length}
+              allSelected={selectedIds.size === devices.length && devices.length > 0}
+              onSelectAll={handleSelectAll}
+              onBulkDelete={() => setShowBulkDeleteDialog(true)}
+              itemName="thiết bị"
+            />
+          </div>
+          <div className="overflow-visible">
 
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <ResizableTableHead
-                    columnKey="checkbox"
-                    width={columnWidths.checkbox}
-                    minWidth={50}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'checkbox'}
-                    className="w-[50px]"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.size === devices.length && devices.length > 0}
-                      onChange={handleSelectAll}
-                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                      aria-label="Select all devices"
-                    />
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="location"
-                    width={columnWidths.location}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'location'}
-                  >
-                    Vị trí
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="ip_address"
-                    width={columnWidths.ip_address}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'ip_address'}
-                  >
-                    IP Address
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="wifi"
-                    width={columnWidths.wifi}
-                    minWidth={150}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'wifi'}
-                  >
-                    WiFi Info
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="isp"
-                    width={columnWidths.isp}
-                    minWidth={100}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'isp'}
-                  >
-                    ISP
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="device_type"
-                    width={columnWidths.device_type}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'device_type'}
-                  >
-                    Loại thiết bị
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="status"
-                    width={columnWidths.status}
-                    minWidth={100}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'status'}
-                  >
-                    Trạng thái
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="cost"
-                    width={columnWidths.cost}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'cost'}
-                  >
-                    Chi phí/tháng
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="actions"
-                    width={columnWidths.actions}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'actions'}
-                  >
-                    Thao tác
-                  </ResizableTableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {devices.length === 0 ? (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                      Không có thiết bị nào được tìm thấy
-                    </TableCell>
+                    <ResizableTableHead
+                      columnKey="checkbox"
+                      width={columnWidths.checkbox}
+                      minWidth={50}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'checkbox'}
+                      className="w-[50px]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.size === devices.length && devices.length > 0}
+                        onChange={handleSelectAll}
+                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                        aria-label="Select all devices"
+                      />
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="location"
+                      width={columnWidths.location}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'location'}
+                    >
+                      Vị trí
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="ip_address"
+                      width={columnWidths.ip_address}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'ip_address'}
+                    >
+                      IP Address
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="wifi"
+                      width={columnWidths.wifi}
+                      minWidth={150}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'wifi'}
+                    >
+                      WiFi Info
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="isp"
+                      width={columnWidths.isp}
+                      minWidth={100}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'isp'}
+                    >
+                      ISP
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="device_type"
+                      width={columnWidths.device_type}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'device_type'}
+                    >
+                      Loại thiết bị
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="status"
+                      width={columnWidths.status}
+                      minWidth={100}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'status'}
+                    >
+                      Trạng thái
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="cost"
+                      width={columnWidths.cost}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'cost'}
+                    >
+                      Chi phí/tháng
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="actions"
+                      width={columnWidths.actions}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'actions'}
+                    >
+                      Thao tác
+                    </ResizableTableHead>
                   </TableRow>
-                ) : (
-                  devices.map((device) => {
-                    const statusInfo = getStatusInfo(device.status);
-                    const typeInfo = getDeviceTypeInfo(device.device_type);
+                </TableHeader>
+                <TableBody>
+                  {devices.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                        Không có thiết bị nào được tìm thấy
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    devices.map((device) => {
+                      const statusInfo = getStatusInfo(device.status);
+                      const typeInfo = getDeviceTypeInfo(device.device_type);
 
-                    return (
-                      <TableRow key={device.id}>
-                        <TableCell>
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.has(device.id)}
-                            onChange={() => handleSelectToggle(device.id)}
-                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                            aria-label={`Select ${device.location}`}
-                          />
-                        </TableCell>
-                        <TableCell>
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">{device.location}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <code className="font-mono text-sm bg-muted px-2 py-1 rounded">
-                            {device.ip_address}
-                          </code>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => copyToClipboard(device.ip_address)}
-                          >
-                            <Copy className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <Wifi className="h-3 w-3 text-blue-600" />
-                            <span className="text-sm font-medium">{device.wifi_name}</span>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => copyToClipboard(device.wifi_name)}
-                            >
-                              <Copy className="h-3 w-3" />
-                            </Button>
-                          </div>
-                          {showPasswords && (
-                            <div className="text-xs text-muted-foreground">
-                              Pass: {device.wifi_password}
+                      return (
+                        <TableRow key={device.id}>
+                          <TableCell>
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.has(device.id)}
+                              onChange={() => handleSelectToggle(device.id)}
+                              className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                              aria-label={`Select ${device.location}`}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <MapPin className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-medium">{device.location}</span>
                             </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{device.isp_provider}</div>
-                          <div className="text-xs text-muted-foreground">{device.service_package}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="gap-1">
-                          <span>{typeInfo.icon}</span>
-                          {typeInfo.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={statusInfo.color}>
-                          {statusInfo.icon} {statusInfo.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          {device.monthly_cost ? 
-                            `${(device.monthly_cost / 1000000).toFixed(1)}M VND` : 
-                            '-'
-                          }
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          {can.editNetwork() && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleOpenDialog(device)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          )}
-                          {can.deleteNetwork() && (
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <code className="font-mono text-sm bg-muted px-2 py-1 rounded">
+                                {device.ip_address}
+                              </code>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => copyToClipboard(device.ip_address)}
+                              >
+                                <Copy className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <Wifi className="h-3 w-3 text-blue-600" />
+                                <span className="text-sm font-medium">{device.wifi_name}</span>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => copyToClipboard(device.wifi_name)}
+                                >
+                                  <Copy className="h-3 w-3" />
+                                </Button>
+                              </div>
+                              {showPasswords && (
+                                <div className="text-xs text-muted-foreground">
+                                  Pass: {device.wifi_password}
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <div className="font-medium">{device.isp_provider}</div>
+                              <div className="text-xs text-muted-foreground">{device.service_package}</div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="gap-1">
+                              <span>{typeInfo.icon}</span>
+                              {typeInfo.label}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={statusInfo.color}>
+                              {statusInfo.icon} {statusInfo.label}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
+                              {device.monthly_cost ?
+                                `${(device.monthly_cost / 1000000).toFixed(1)}M VND` :
+                                '-'
+                              }
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              {can.editNetwork() && (
                                 <Button
                                   size="sm"
                                   variant="outline"
+                                  onClick={() => handleOpenDialog(device)}
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <Edit className="h-4 w-4" />
                                 </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Bạn có chắc chắn muốn xóa thiết bị "{device.location}"?
-                                    Hành động này không thể hoàn tác.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Hủy</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => handleDelete(device.id)}
-                                  >
-                                    Xóa
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                              )}
+                              {can.deleteNetwork() && (
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        Bạn có chắc chắn muốn xóa thiết bị "{device.location}"?
+                                        Hành động này không thể hoàn tác.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                      <AlertDialogAction
+                                        onClick={() => handleDelete(device.id)}
+                                      >
+                                        Xóa
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
 
-          {/* Pagination */}
-          <PaginationControls
-            currentPage={currentPage}
-            totalPages={totalPages}
-            pageSize={pageSize}
-            totalCount={totalCount}
-            onPageChange={setCurrentPage}
-            onPageSizeChange={(newSize) => {
-              setPageSize(newSize);
-              setCurrentPage(1);
-            }}
-          />
+            {/* Pagination */}
+            <PaginationControls
+              currentPage={currentPage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              totalCount={totalCount}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={(newSize) => {
+                setPageSize(newSize);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
         </CardContent>
       </Card>
 
@@ -884,8 +876,8 @@ export const NetworkDevicesManager = () => {
               {editingDevice ? 'Sửa Thiết Bị Mạng' : 'Thêm Thiết Bị Mạng'}
             </DialogTitle>
             <DialogDescription>
-              {editingDevice 
-                ? 'Cập nhật thông tin thiết bị mạng' 
+              {editingDevice
+                ? 'Cập nhật thông tin thiết bị mạng'
                 : 'Thêm thiết bị mạng mới vào hệ thống'
               }
             </DialogDescription>
@@ -911,7 +903,7 @@ export const NetworkDevicesManager = () => {
                       required
                     />
                   </div>
-                  
+
                   <div>
                     <Label htmlFor="device_type">Loại thiết bị *</Label>
                     <select
@@ -934,8 +926,8 @@ export const NetworkDevicesManager = () => {
                     <select
                       id="status"
                       value={formData.status}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
                         status: e.target.value as FormData['status']
                       }))}
                       className="w-full px-3 py-2 border rounded-md"
@@ -1057,9 +1049,9 @@ export const NetworkDevicesManager = () => {
                     type="number"
                     min="0"
                     value={formData.monthly_cost}
-                    onChange={(e) => setFormData(prev => ({ 
-                      ...prev, 
-                      monthly_cost: parseInt(e.target.value) || 0 
+                    onChange={(e) => setFormData(prev => ({
+                      ...prev,
+                      monthly_cost: parseInt(e.target.value) || 0
                     }))}
                     placeholder="0"
                   />

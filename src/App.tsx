@@ -15,6 +15,7 @@ import { PageLoading } from "@/components/ui/loading-states";
 import EmergencyAuthChecker from "@/components/EmergencyAuthChecker";
 import { initializeSecurity } from "@/utils/securityConfig";
 import { scheduledEmailWorker } from "@/services/scheduledEmailWorkerService";
+import { Capacitor } from '@capacitor/core';
 // import "@/utils/runtimeHealthCheck"; // Disabled for emergency fix
 // import "@/utils/supabaseDebug"; // Debug Supabase configuration - temporarily disabled
 
@@ -104,7 +105,7 @@ const queryClient = new QueryClient();
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
       {/* Mobile Menu Button */}
@@ -125,7 +126,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
 
       {/* Mobile Overlay */}
       {isMobileMenuOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
           onKeyDown={(e) => {
@@ -139,15 +140,14 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         />
       )}
 
-      <OperaStyleSidebar 
+      <OperaStyleSidebar
         onToggle={setSidebarExpanded}
         isMobileMenuOpen={isMobileMenuOpen}
         onMobileMenuToggle={setIsMobileMenuOpen}
       />
       <div
-        className={`transition-all duration-300 ease-in-out ${
-          sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
-        } ml-0 sidebar-content-area`}
+        className={`transition-all duration-300 ease-in-out ${sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
+          } ml-0 sidebar-content-area`}
         data-sidebar-expanded={sidebarExpanded}
       >
         {/* Vercel Standard Layout: Container with max-width 1170px */}
@@ -163,6 +163,11 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
 
 // Root route handler with emergency fallback
 const RootRoute = () => {
+  // If running on native platform (Android App), always redirect to Wiki
+  if (Capacitor.isNativePlatform()) {
+    return <Navigate to="/wiki" replace />;
+  }
+
   const { user, loading } = useAuth();
   const [showEmergencyCheck, setShowEmergencyCheck] = useState(false);
 
@@ -199,14 +204,14 @@ const RootRoute = () => {
   // If no user, check if we should show emergency checker or auth page
   if (!user) {
     // Check if there's an auth error pattern
-    const hasAuthError = window.location.search.includes('error') || 
-                        window.location.hash.includes('error') ||
-                        localStorage.getItem('auth_persistent_error') === 'true';
-    
+    const hasAuthError = window.location.search.includes('error') ||
+      window.location.hash.includes('error') ||
+      localStorage.getItem('auth_persistent_error') === 'true';
+
     if (hasAuthError) {
       return <EmergencyAuthChecker />;
     }
-    
+
     return <Navigate to="/auth" replace />;
   }
 
@@ -287,6 +292,23 @@ const App = () => {
     };
   }, []);
 
+  // Handle Android Back Button
+  useEffect(() => {
+    import('@capacitor/app').then(({ App: CapacitorApp }) => {
+      CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+        if (window.location.pathname === '/wiki') {
+          CapacitorApp.exitApp();
+        } else {
+          // Always go back to Wiki Home if not there
+          window.location.href = '/wiki';
+        }
+      });
+    });
+
+    // Cleanup listener handled by Capacitor internally or adding removeListener if needed
+    // But for top-level App it's fine
+  }, []);
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -295,455 +317,455 @@ const App = () => {
           <Sonner />
           <AuthProvider>
             <BrowserRouter>
-            <Suspense fallback={<PageLoading message="Đang tải..." />}>
-              <Routes>
-                <Route 
-                  path="/auth" 
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải trang đăng nhập..." />}>
-                      <Auth />
-                    </Suspense>
-                  } 
-                />
-                <Route path="/" element={<RootRoute />} />
-                <Route
-                  path="/users"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải quản lý người dùng..." />}>
-                          <IntegratedUserManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Redirect /permissions to /users for backward compatibility */}
-                <Route path="/permissions" element={<Navigate to="/users" replace />} />
+              <Suspense fallback={<PageLoading message="Đang tải..." />}>
+                <Routes>
+                  <Route
+                    path="/auth"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang tải trang đăng nhập..." />}>
+                        <Auth />
+                      </Suspense>
+                    }
+                  />
+                  <Route path="/" element={<RootRoute />} />
+                  <Route
+                    path="/users"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải quản lý người dùng..." />}>
+                            <IntegratedUserManagement />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Redirect /permissions to /users for backward compatibility */}
+                  <Route path="/permissions" element={<Navigate to="/users" replace />} />
 
-                {/* Permission Matrix - Visual representation of permissions across roles */}
-                <Route
-                  path="/permission-matrix"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải ma trận phân quyền..." />}>
-                          <PermissionMatrix />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                
-                {/* ========== COMPANY WIKI PORTAL (PUBLIC ACCESS) ========== */}
-                <Route
-                  path="/wiki"
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải Wiki..." />}>
-                      <WikiList />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/wiki/:slug"
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải tài liệu..." />}>
-                      <WikiDetail />
-                    </Suspense>
-                  }
-                />
-                {/* ========== END WIKI ROUTES ========== */}
-                
-                <Route
-                  path="/email-config"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải cấu hình email..." />}>
-                          <EmailConfig />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/master-data-management"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'master_data' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
-                          <ImprovedMasterDataManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/master-data"
-                  element={<Navigate to="/master-data-management" replace />}
-                />
-                {/* Voting System Routes */}
-                <Route
-                  path="/voting"
-                  element={
-                    <ProtectedRoute requirePermissionPath="vote_show.dashboard.view">
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
-                          <ImprovedVotingDashboard />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/voting/dashboard"
-                  element={
-                    <ProtectedRoute requirePermissionPath="vote_show.dashboard.view">
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
-                          <ImprovedVotingDashboard />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/voting/admin"
-                  element={
-                    <ProtectedRoute requirePermissionPath="vote_show.admin.view">
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải quản trị voting..." />}>
-                          <VotingAdmin />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/voting/results"
-                  element={
-                    <ProtectedRoute requirePermissionPath="vote_show.results.view">
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải kết quả voting..." />}>
-                          <VotingResults />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/voting/analytics"
-                  element={
-                    <ProtectedRoute requirePermissionPath="vote_show.analytics.view">
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải analytics voting..." />}>
-                          <VotingAnalytics />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/voting/judge/:token"
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải trang chấm điểm..." />}>
-                      <JudgeScoring />
-                    </Suspense>
-                  }
-                />
-                {/* Redirect voting settings to voting admin tab */}
-                <Route
-                  path="/voting/settings"
-                  element={<Navigate to="/voting/admin?tab=settings" replace />}
-                />
-                {/* Dashboard route for compatibility */}
-                <Route
-                  path="/dashboard"
-                  element={
-                    <ProtectedRoute>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải trang chủ..." />}>
-                          <Index />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Evaluation Report */}
-                <Route
-                  path="/evaluation-report"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'evaluation' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải báo cáo đánh giá..." />}>
-                          <EvaluationReport />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Analytics Dashboard */}
-                <Route
-                  path="/analytics"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'analytics' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Analytics Dashboard..." />}>
-                          <AnalyticsDashboard />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Routing Template Management */}
-                <Route
-                  path="/routing-templates"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'routing_templates' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải quản lý routing templates..." />}>
-                          <RoutingTemplateManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Calendar Management */}
-                <Route
-                  path="/calendar"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'calendar' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải lịch..." />}>
-                          <CalendarPage />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Google Calendar OAuth Callback */}
-                <Route
-                  path="/calendar/callback"
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang xử lý kết nối Google Calendar..." />}>
-                      <GoogleCalendarCallback />
-                    </Suspense>
-                  }
-                />
-                {/* Temporary Admin: Fix Calendar Events */}
-                <Route
-                  path="/fix-calendar-events"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải trang sửa lỗi..." />}>
-                          <FixCalendarEventsPage />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Interviewer Dashboard */}
-                <Route
-                  path="/my-interviews"
-                  element={
-                    <ProtectedRoute>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải phỏng vấn của bạn..." />}>
-                          <InterviewerDashboard />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Candidate Detail Page (for email links) */}
-                <Route
-                  path="/candidates/:id"
-                  element={
-                    <ProtectedRoute>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải hồ sơ ứng viên..." />}>
-                          <CandidateDetailPage />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Evaluation Form Page (for email links) */}
-                <Route
-                  path="/evaluations"
-                  element={
-                    <ProtectedRoute>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải form đánh giá..." />}>
-                          <EvaluationFormPage />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                {/* Missing voting sub-routes */}
-                <Route
-                  path="/voting/judges"
-                  element={
-                    <ProtectedRoute voteShowAdmin>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải quản lý giám khảo..." />}>
-                          <VotingAdmin />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/voting/acts"
-                  element={
-                    <ProtectedRoute voteShowAdmin>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải quản lý tiết mục..." />}>
-                          <VotingAdmin />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                
-                {/* ShareLink Processor - redirect to System Admin */}
-                <Route
-                  path="/email/sharelink"
-                  element={<Navigate to="/system-admin?tab=sharelink" replace />}
-                />
-                <Route
-                  path="/email/composer"
-                  element={<Navigate to="/system-admin?tab=sharelink" replace />}
-                />
+                  {/* Permission Matrix - Visual representation of permissions across roles */}
+                  <Route
+                    path="/permission-matrix"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải ma trận phân quyền..." />}>
+                            <PermissionMatrix />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* Redirect AI Config to System Admin */}
-                <Route
-                  path="/ai-config"
-                  element={<Navigate to="/system-admin?tab=ai" replace />}
-                />
-                {/* Asset Management Routes */}
-                <Route
-                  path="/assets"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'assets' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài sản..." />}>
-                          <AssetManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/contracts"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'contracts' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Hợp đồng..." />}>
-                          <ContractManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/network"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'network' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Hạ tầng Mạng..." />}>
-                          <NetworkInfrastructureManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/user-resources"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'user_resources' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài Nguyên..." />}>
-                          <UserResourceManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* ========== COMPANY WIKI PORTAL (PUBLIC ACCESS) ========== */}
+                  <Route
+                    path="/wiki"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang tải Wiki..." />}>
+                        <WikiList />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/wiki/:slug"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang tải tài liệu..." />}>
+                        <WikiDetail />
+                      </Suspense>
+                    }
+                  />
+                  {/* ========== END WIKI ROUTES ========== */}
 
-                <Route
-                  path="/employees"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Nhân Viên..." />}>
-                          <EmployeeManagementPage />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/email-config"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải cấu hình email..." />}>
+                            <EmailConfig />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/master-data-management"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'master_data' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
+                            <ImprovedMasterDataManagement />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/master-data"
+                    element={<Navigate to="/master-data-management" replace />}
+                  />
+                  {/* Voting System Routes */}
+                  <Route
+                    path="/voting"
+                    element={
+                      <ProtectedRoute requirePermissionPath="vote_show.dashboard.view">
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
+                            <ImprovedVotingDashboard />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/voting/dashboard"
+                    element={
+                      <ProtectedRoute requirePermissionPath="vote_show.dashboard.view">
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
+                            <ImprovedVotingDashboard />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/voting/admin"
+                    element={
+                      <ProtectedRoute requirePermissionPath="vote_show.admin.view">
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải quản trị voting..." />}>
+                            <VotingAdmin />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/voting/results"
+                    element={
+                      <ProtectedRoute requirePermissionPath="vote_show.results.view">
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải kết quả voting..." />}>
+                            <VotingResults />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/voting/analytics"
+                    element={
+                      <ProtectedRoute requirePermissionPath="vote_show.analytics.view">
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải analytics voting..." />}>
+                            <VotingAnalytics />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/voting/judge/:token"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang tải trang chấm điểm..." />}>
+                        <JudgeScoring />
+                      </Suspense>
+                    }
+                  />
+                  {/* Redirect voting settings to voting admin tab */}
+                  <Route
+                    path="/voting/settings"
+                    element={<Navigate to="/voting/admin?tab=settings" replace />}
+                  />
+                  {/* Dashboard route for compatibility */}
+                  <Route
+                    path="/dashboard"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải trang chủ..." />}>
+                            <Index />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Evaluation Report */}
+                  <Route
+                    path="/evaluation-report"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'evaluation' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải báo cáo đánh giá..." />}>
+                            <EvaluationReport />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Analytics Dashboard */}
+                  <Route
+                    path="/analytics"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'analytics' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Analytics Dashboard..." />}>
+                            <AnalyticsDashboard />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Routing Template Management */}
+                  <Route
+                    path="/routing-templates"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'routing_templates' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải quản lý routing templates..." />}>
+                            <RoutingTemplateManagement />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Calendar Management */}
+                  <Route
+                    path="/calendar"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'calendar' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải lịch..." />}>
+                            <CalendarPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Google Calendar OAuth Callback */}
+                  <Route
+                    path="/calendar/callback"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang xử lý kết nối Google Calendar..." />}>
+                        <GoogleCalendarCallback />
+                      </Suspense>
+                    }
+                  />
+                  {/* Temporary Admin: Fix Calendar Events */}
+                  <Route
+                    path="/fix-calendar-events"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải trang sửa lỗi..." />}>
+                            <FixCalendarEventsPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Interviewer Dashboard */}
+                  <Route
+                    path="/my-interviews"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải phỏng vấn của bạn..." />}>
+                            <InterviewerDashboard />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Candidate Detail Page (for email links) */}
+                  <Route
+                    path="/candidates/:id"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải hồ sơ ứng viên..." />}>
+                            <CandidateDetailPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Evaluation Form Page (for email links) */}
+                  <Route
+                    path="/evaluations"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải form đánh giá..." />}>
+                            <EvaluationFormPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Missing voting sub-routes */}
+                  <Route
+                    path="/voting/judges"
+                    element={
+                      <ProtectedRoute voteShowAdmin>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải quản lý giám khảo..." />}>
+                            <VotingAdmin />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/voting/acts"
+                    element={
+                      <ProtectedRoute voteShowAdmin>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải quản lý tiết mục..." />}>
+                            <VotingAdmin />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
 
-                <Route
-                  path="/import-config-setup"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Import Config Setup..." />}>
-                          <ImportConfigSetup />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* ShareLink Processor - redirect to System Admin */}
+                  <Route
+                    path="/email/sharelink"
+                    element={<Navigate to="/system-admin?tab=sharelink" replace />}
+                  />
+                  <Route
+                    path="/email/composer"
+                    element={<Navigate to="/system-admin?tab=sharelink" replace />}
+                  />
 
-                <Route
-                  path="/system-admin"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải System Administration..." />}>
-                          <SystemAdmin />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                
-                {/* Wiki Admin - Protected Route */}
-                <Route
-                  path="/wiki/admin"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Wiki Admin..." />}>
-                          <WikiAdmin />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* Redirect AI Config to System Admin */}
+                  <Route
+                    path="/ai-config"
+                    element={<Navigate to="/system-admin?tab=ai" replace />}
+                  />
+                  {/* Asset Management Routes */}
+                  <Route
+                    path="/assets"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài sản..." />}>
+                            <AssetManagement />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/contracts"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'contracts' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Hợp đồng..." />}>
+                            <ContractManagement />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/network"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'network' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Hạ tầng Mạng..." />}>
+                            <NetworkInfrastructureManagement />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/user-resources"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'user_resources' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài Nguyên..." />}>
+                            <UserResourceManagement />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* Wiki Analytics - Protected Route (Admin Only) */}
-                <Route
-                  path="/wiki/analytics"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Wiki Analytics..." />}>
-                          <WikiAnalytics />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/employees"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Nhân Viên..." />}>
+                            <EmployeeManagementPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* OCR routes removed - functionality moved to System Admin */}
+                  <Route
+                    path="/import-config-setup"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Import Config Setup..." />}>
+                            <ImportConfigSetup />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* AI Debug - REMOVED by user request */}
-                {/* <Route
+                  <Route
+                    path="/system-admin"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải System Administration..." />}>
+                            <SystemAdmin />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  {/* Wiki Admin - Protected Route */}
+                  <Route
+                    path="/wiki/admin"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Wiki Admin..." />}>
+                            <WikiAdmin />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  {/* Wiki Analytics - Protected Route (Admin Only) */}
+                  <Route
+                    path="/wiki/analytics"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Wiki Analytics..." />}>
+                            <WikiAnalytics />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  {/* OCR routes removed - functionality moved to System Admin */}
+
+                  {/* AI Debug - REMOVED by user request */}
+                  {/* <Route
                   path="/ai-debug"
                   element={
                     <ProtectedRoute requirePermission={{ resource: 'system_debug' }}>
@@ -756,46 +778,46 @@ const App = () => {
                   }
                 /> */}
 
-                <Route
-                  path="/import-error-recovery-demo"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Import Error Recovery Demo..." />}>
-                          <ImportErrorRecoveryDemo />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/cv-storage-demo"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải CV Storage Demo..." />}>
-                          <CVStorageDemo />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/cv-import-demo"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải CV Import Demo..." />}>
-                          <CVImportDemo />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
+                  <Route
+                    path="/import-error-recovery-demo"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Import Error Recovery Demo..." />}>
+                            <ImportErrorRecoveryDemo />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/cv-storage-demo"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải CV Storage Demo..." />}>
+                            <CVStorageDemo />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/cv-import-demo"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải CV Import Demo..." />}>
+                            <CVImportDemo />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
 
 
-                {/* Company Info Migration - REMOVED by user request */}
-                {/* <Route
+                  {/* Company Info Migration - REMOVED by user request */}
+                  {/* <Route
                   path="/company-migration"
                   element={
                     <ProtectedRoute requirePermission={{ resource: 'migrations' }}>
@@ -808,21 +830,21 @@ const App = () => {
                   }
                 /> */}
 
-                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route 
-                  path="*" 
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải..." />}>
-                      <NotFound />
-                    </Suspense>
-                  } 
-                />
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
-        </AuthProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
+                  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                  <Route
+                    path="*"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang tải..." />}>
+                        <NotFound />
+                      </Suspense>
+                    }
+                  />
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+          </AuthProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
     </ErrorBoundary>
   );
 };

@@ -100,13 +100,7 @@ export default function ContractManagement() {
       <div className="space-y-6">
         <PageHeader
           title="📄 Quản Lý Hợp Đồng & Dịch Vụ"
-          description="Hệ thống quản lý hợp đồng mua sắm, dịch vụ, bảo trì và các cam kết pháp lý toàn diện"
           showBack={false}
-          metadata={[
-            { label: "Người dùng", value: profile?.email || "Unknown" },
-            { label: "Quyền", value: profile?.role || "user" },
-            { label: "Module", value: "Contract Management" }
-          ]}
         />
 
         {/* DEBUG PANEL */}

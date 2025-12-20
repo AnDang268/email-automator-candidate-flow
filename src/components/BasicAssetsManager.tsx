@@ -9,9 +9,7 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
@@ -41,7 +39,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -550,13 +547,8 @@ export const BasicAssetsManager = () => {
   return (
     <div className="space-y-6">
       {/* Header with Action Buttons */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold">📦 Quản Lý Tài Sản</h2>
-          <p className="text-muted-foreground">
-            Quản lý tài sản cơ bản với theo dõi tình trạng và bảo trì
-          </p>
-        </div>
+      {/* Header with Action Buttons */}
+      <div className="flex flex-col lg:flex-row justify-end items-start lg:items-center gap-4">
         <HeaderActionButtonGroup>
           <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
             Làm mới
@@ -582,259 +574,262 @@ export const BasicAssetsManager = () => {
         </HeaderActionButtonGroup>
       </div>
 
-      {/* Search and Filter */}
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <AssetTableHeader
-            searchValue={searchTerm}
-            onSearchChange={setSearchTerm}
-            searchPlaceholder="Tìm kiếm tài sản (tên, mã, bộ phận)..."
-            filters={filterOptions}
-            activeFilter={statusFilter}
-            onFilterChange={setStatusFilter}
-          />
-
-          <BulkActionToolbar
-            selectedCount={selectedIds.size}
-            totalCount={assets.length}
-            allSelected={selectedIds.size === assets.length}
-            onSelectAll={handleSelectAll}
-            onBulkDelete={() => setShowBulkDeleteDialog(true)}
-            itemName="tài sản"
-          />
-        </CardContent>
-      </Card>
-
-      {/* Assets Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Danh Sách Tài Sản</CardTitle>
-          <CardDescription>
-            Trang {currentPage} / {totalPages} - Tổng {totalCount} tài sản
-          </CardDescription>
+      {/* Unified Main Card */}
+      <Card className="border-t-4 border-t-primary/20 shadow-md">
+        <CardHeader className="p-4 sm:p-6 space-y-4">
+          <div className="w-full">
+            <AssetTableHeader
+              searchValue={searchTerm}
+              onSearchChange={setSearchTerm}
+              searchPlaceholder="Tìm kiếm tài sản (tên, mã, bộ phận)..."
+              filters={filterOptions}
+              activeFilter={statusFilter}
+              onFilterChange={setStatusFilter}
+            />
+          </div>
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <span className="font-medium">Tổng: {totalCount} tài sản</span>
+              <span>(Trang {currentPage} / {totalPages})</span>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent className="overflow-visible">
-          <div className="overflow-x-auto">
-            <Table className="table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <ResizableTableHead
-                    columnKey="checkbox"
-                    width={columnWidths.checkbox}
-                    minWidth={50}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'checkbox'}
-                    className="w-[50px]"
-                  >
-                    {/* Checkbox header handled by BulkActionToolbar */}
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="asset_code"
-                    width={columnWidths.asset_code}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'asset_code'}
-                  >
-                    Mã tài sản
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="asset_name"
-                    width={columnWidths.asset_name}
-                    minWidth={150}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'asset_name'}
-                  >
-                    Tên tài sản
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="category"
-                    width={columnWidths.category}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'category'}
-                  >
-                    Danh mục
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="department"
-                    width={columnWidths.department}
-                    minWidth={100}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'department'}
-                  >
-                    Bộ phận
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="status"
-                    width={columnWidths.status}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'status'}
-                  >
-                    Trạng thái
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="condition"
-                    width={columnWidths.condition}
-                    minWidth={100}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'condition'}
-                  >
-                    Tình trạng
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="price"
-                    width={columnWidths.price}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'price'}
-                  >
-                    Giá mua
-                  </ResizableTableHead>
-                  <ResizableTableHead
-                    columnKey="actions"
-                    width={columnWidths.actions}
-                    minWidth={120}
-                    onResizeStart={handleResizeStart}
-                    isResizing={resizingColumn === 'actions'}
-                  >
-                    Thao tác
-                  </ResizableTableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  // Loading skeleton
-                  Array.from({ length: pageSize }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={9}>
-                        <div className="h-12 bg-muted animate-pulse rounded" />
+
+        <CardContent className="p-0">
+          <div className="bg-slate-50/50 border-y px-4 py-2">
+            <BulkActionToolbar
+              selectedCount={selectedIds.size}
+              totalCount={assets.length}
+              allSelected={selectedIds.size === assets.length}
+              onSelectAll={handleSelectAll}
+              onBulkDelete={() => setShowBulkDeleteDialog(true)}
+              itemName="tài sản"
+            />
+          </div>
+
+          <div className="overflow-visible">
+            <div className="overflow-x-auto">
+              <Table className="table-fixed">
+                <TableHeader>
+                  <TableRow>
+                    <ResizableTableHead
+                      columnKey="checkbox"
+                      width={columnWidths.checkbox}
+                      minWidth={50}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'checkbox'}
+                      className="w-[50px]"
+                    >
+                      {/* Checkbox header handled by BulkActionToolbar */}
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="asset_code"
+                      width={columnWidths.asset_code}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'asset_code'}
+                    >
+                      Mã tài sản
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="asset_name"
+                      width={columnWidths.asset_name}
+                      minWidth={150}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'asset_name'}
+                    >
+                      Tên tài sản
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="category"
+                      width={columnWidths.category}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'category'}
+                    >
+                      Danh mục
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="department"
+                      width={columnWidths.department}
+                      minWidth={100}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'department'}
+                    >
+                      Bộ phận
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="status"
+                      width={columnWidths.status}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'status'}
+                    >
+                      Trạng thái
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="condition"
+                      width={columnWidths.condition}
+                      minWidth={100}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'condition'}
+                    >
+                      Tình trạng
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="price"
+                      width={columnWidths.price}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'price'}
+                    >
+                      Giá mua
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="actions"
+                      width={columnWidths.actions}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'actions'}
+                    >
+                      Thao tác
+                    </ResizableTableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    // Loading skeleton
+                    Array.from({ length: pageSize }).map((_, i) => (
+                      <TableRow key={i}>
+                        <TableCell colSpan={9}>
+                          <div className="h-12 bg-muted animate-pulse rounded" />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : assets.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={9} className="text-center py-8">
+                        <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                        <p className="text-muted-foreground">Không tìm thấy tài sản nào</p>
                       </TableCell>
                     </TableRow>
-                  ))
-                ) : assets.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8">
-                      <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                      <p className="text-muted-foreground">Không tìm thấy tài sản nào</p>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  assets.map((asset) => {
-                    const statusInfo = getStatusInfo(asset.status);
-                    const conditionInfo = getConditionInfo(asset.condition);
-                    const categoryInfo = getCategoryInfo(asset.category);
+                  ) : (
+                    assets.map((asset) => {
+                      const statusInfo = getStatusInfo(asset.status);
+                      const conditionInfo = getConditionInfo(asset.condition);
+                      const categoryInfo = getCategoryInfo(asset.category);
 
-                    return (
-                      <TableRow key={asset.id}>
-                        <TableCell style={{ width: `${columnWidths.checkbox}px` }}>
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.has(asset.id)}
-                            onChange={() => handleSelectToggle(asset.id)}
-                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                          />
-                        </TableCell>
-                        <TableCell style={{ width: `${columnWidths.asset_code}px` }}>
-                          <div className="font-mono text-sm truncate">{asset.asset_code}</div>
-                        </TableCell>
-                        <TableCell style={{ width: `${columnWidths.asset_name}px` }}>
-                          <div>
-                            <div className="font-medium truncate">{asset.asset_name}</div>
-                            {asset.assigned_to && (
-                              <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
-                                <User className="h-3 w-3 flex-shrink-0" />
-                                {asset.assigned_to}
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell style={{ width: `${columnWidths.category}px` }}>
-                          <Badge variant="outline" className="gap-1 truncate">
-                            <span>{categoryInfo.icon}</span>
-                            {categoryInfo.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell style={{ width: `${columnWidths.department}px` }}>
-                          <Badge variant="secondary" className="truncate">{asset.department}</Badge>
-                        </TableCell>
-                        <TableCell style={{ width: `${columnWidths.status}px` }}>
-                          <Badge className={`${statusInfo.color} truncate`}>
-                            {statusInfo.icon} {statusInfo.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell style={{ width: `${columnWidths.condition}px` }}>
-                          <Badge className={`${conditionInfo.color} truncate`}>
-                            {conditionInfo.icon} {conditionInfo.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell style={{ width: `${columnWidths.price}px` }}>
-                          <div className="text-sm truncate">
-                            {asset.purchase_price ?
-                              `${(asset.purchase_price / 1000000).toFixed(1)}M` :
-                              '-'
-                            }
-                            {asset.purchase_date && (
-                              <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
-                                <Calendar className="h-3 w-3 flex-shrink-0" />
-                                {new Date(asset.purchase_date).toLocaleDateString('vi-VN')}
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell style={{ width: `${columnWidths.actions}px` }}>
-                          <div className="flex gap-2">
-                            {can.editAsset() && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleOpenDialog(asset)}
-                                className="min-h-[40px] min-w-[40px]"
-                                title="Sửa"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            )}
-                            {can.deleteAsset() && (
-                              <AlertDialog>
+                      return (
+                        <TableRow key={asset.id}>
+                          <TableCell style={{ width: `${columnWidths.checkbox}px` }}>
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.has(asset.id)}
+                              onChange={() => handleSelectToggle(asset.id)}
+                              className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                            />
+                          </TableCell>
+                          <TableCell style={{ width: `${columnWidths.asset_code}px` }}>
+                            <div className="font-mono text-sm truncate">{asset.asset_code}</div>
+                          </TableCell>
+                          <TableCell style={{ width: `${columnWidths.asset_name}px` }}>
+                            <div>
+                              <div className="font-medium truncate">{asset.asset_name}</div>
+                              {asset.assigned_to && (
+                                <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
+                                  <User className="h-3 w-3 flex-shrink-0" />
+                                  {asset.assigned_to}
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell style={{ width: `${columnWidths.category}px` }}>
+                            <Badge variant="outline" className="gap-1 truncate">
+                              <span>{categoryInfo.icon}</span>
+                              {categoryInfo.label}
+                            </Badge>
+                          </TableCell>
+                          <TableCell style={{ width: `${columnWidths.department}px` }}>
+                            <Badge variant="secondary" className="truncate">{asset.department}</Badge>
+                          </TableCell>
+                          <TableCell style={{ width: `${columnWidths.status}px` }}>
+                            <Badge className={`${statusInfo.color} truncate`}>
+                              {statusInfo.icon} {statusInfo.label}
+                            </Badge>
+                          </TableCell>
+                          <TableCell style={{ width: `${columnWidths.condition}px` }}>
+                            <Badge className={`${conditionInfo.color} truncate`}>
+                              {conditionInfo.icon} {conditionInfo.label}
+                            </Badge>
+                          </TableCell>
+                          <TableCell style={{ width: `${columnWidths.price}px` }}>
+                            <div className="text-sm truncate">
+                              {asset.purchase_price ?
+                                `${(asset.purchase_price / 1000000).toFixed(1)}M` :
+                                '-'
+                              }
+                              {asset.purchase_date && (
+                                <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
+                                  <Calendar className="h-3 w-3 flex-shrink-0" />
+                                  {new Date(asset.purchase_date).toLocaleDateString('vi-VN')}
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell style={{ width: `${columnWidths.actions}px` }}>
+                            <div className="flex gap-2">
+                              {can.editAsset() && (
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    handleDelete(asset.id);
-                                  }}
+                                  onClick={() => handleOpenDialog(asset)}
                                   className="min-h-[40px] min-w-[40px]"
-                                  title="Xóa"
+                                  title="Sửa"
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <Edit className="h-4 w-4" />
                                 </Button>
-                              </AlertDialog>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                              )}
+                              {can.deleteAsset() && (
+                                <AlertDialog>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      handleDelete(asset.id);
+                                    }}
+                                    className="min-h-[40px] min-w-[40px]"
+                                    title="Xóa"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </AlertDialog>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
 
-          {/* Pagination Controls */}
-          {!loading && totalCount > 0 && (
-            <PaginationControls
-              currentPage={currentPage}
-              totalPages={totalPages}
-              pageSize={pageSize}
-              totalCount={totalCount}
-              onPageChange={setCurrentPage}
-              onPageSizeChange={(newSize) => {
-                setPageSize(newSize);
-                setCurrentPage(1); // Reset to first page
-              }}
-            />
-          )}
+            {/* Pagination Controls */}
+            {!loading && totalCount > 0 && (
+              <PaginationControls
+                currentPage={currentPage}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                totalCount={totalCount}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={(newSize) => {
+                  setPageSize(newSize);
+                  setCurrentPage(1); // Reset to first page
+                }}
+              />
+            )}
+          </div>
         </CardContent>
       </Card>
 

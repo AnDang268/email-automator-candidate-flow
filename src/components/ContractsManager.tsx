@@ -8,9 +8,7 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
@@ -42,7 +40,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -59,18 +56,9 @@ import {
   Save,
   X,
   FileText,
-  Search,
   RefreshCw,
   Calendar,
-  DollarSign,
   Building,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  Package,
-  Users,
-  TrendingUp,
-  Settings,
   Upload,
   Download,
   Printer,
@@ -861,13 +849,8 @@ export const ContractsManager = () => {
   return (
     <div className="space-y-6">
       {/* Header with Action Buttons */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold">📄 Quản Lý Hợp Đồng & Dịch Vụ</h2>
-          <p className="text-muted-foreground">
-            Quản lý hợp đồng mua sắm, dịch vụ, bảo trì và các cam kết pháp lý
-          </p>
-        </div>
+      {/* Header with Action Buttons */}
+      <div className="flex flex-col lg:flex-row justify-end items-start lg:items-center gap-4">
         <HeaderActionButtonGroup>
           {can.addContract() && (
             <HeaderActionButton
@@ -909,248 +892,245 @@ export const ContractsManager = () => {
         </HeaderActionButtonGroup>
       </div>
 
-      {/* Search and Filter */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Tìm kiếm & Bộ lọc</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AssetTableHeader
-            searchValue={searchTerm}
-            onSearchChange={setSearchTerm}
-            searchPlaceholder="Tìm kiếm hợp đồng (số HĐ, tiêu đề, đối tác)..."
-            filters={[
-              { value: 'all', label: 'Tất cả trạng thái' },
-              ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
-            ]}
-            activeFilter={statusFilter}
-            onFilterChange={setStatusFilter}
-          />
-
-          {/* Additional type filter */}
-          <div className="mt-4">
-            <Label htmlFor="type-filter">Loại hợp đồng</Label>
-            <select
-              id="type-filter"
-              title="Contract type"
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-md min-h-[44px] md:min-h-[40px]"
-            >
-              <option value="all">Tất cả loại hợp đồng</option>
-              {contractTypeOptions.map(type => (
-                <option key={type.value} value={type.value}>
-                  {type.icon} {type.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Contracts Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Danh Sách Hợp Đồng</CardTitle>
-          <CardDescription>
-            Hiển thị {contracts.length} hợp đồng (Trang {currentPage} / {totalPages} - Tổng: {totalCount})
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Bulk Actions Toolbar */}
-          {can.deleteContract() && (
-            <BulkActionToolbar
-              selectedCount={selectedIds.size}
-              totalCount={contracts.length}
-              allSelected={selectedIds.size === contracts.length && contracts.length > 0}
-              onSelectAll={handleSelectAll}
-              onBulkDelete={() => setShowBulkDeleteDialog(true)}
-              itemName="hợp đồng"
+      {/* Unified Main Card */}
+      <Card className="border-t-4 border-t-primary/20 shadow-md">
+        <CardHeader className="p-4 sm:p-6 space-y-4">
+          <div className="space-y-4">
+            <AssetTableHeader
+              searchValue={searchTerm}
+              onSearchChange={setSearchTerm}
+              searchPlaceholder="Tìm kiếm hợp đồng (số HĐ, tiêu đề, đối tác)..."
+              filters={[
+                { value: 'all', label: 'Tất cả trạng thái' },
+                ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
+              ]}
+              activeFilter={statusFilter}
+              onFilterChange={setStatusFilter}
             />
+            {/* Additional type filter */}
+            <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-md">
+              <Label htmlFor="type-filter" className="text-sm font-medium whitespace-nowrap">Loại hợp đồng:</Label>
+              <select
+                id="type-filter"
+                title="Contract type"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="flex-1 p-2 border border-gray-300 rounded-md text-sm bg-white"
+              >
+                <option value="all">Tất cả loại hợp đồng</option>
+                {contractTypeOptions.map(type => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
+            <div className="flex items-center gap-2">
+              <span className="font-medium">Tổng: {totalCount} hợp đồng</span>
+              <span>(Trang {currentPage} / {totalPages})</span>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {can.deleteContract() && (
+            <div className="bg-slate-50/50 border-b px-4 py-2">
+              <BulkActionToolbar
+                selectedCount={selectedIds.size}
+                totalCount={contracts.length}
+                allSelected={selectedIds.size === contracts.length && contracts.length > 0}
+                onSelectAll={handleSelectAll}
+                onBulkDelete={() => setShowBulkDeleteDialog(true)}
+                itemName="hợp đồng"
+              />
+            </div>
           )}
+          <div className="overflow-visible">
 
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[50px]">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.size === contracts.length && contracts.length > 0}
-                      onChange={handleSelectAll}
-                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                      aria-label="Select all contracts"
-                    />
-                  </TableHead>
-                  <TableHead>Số hợp đồng</TableHead>
-                  <TableHead>Tiêu đề</TableHead>
-                  <TableHead>Loại</TableHead>
-                  <TableHead>Đối tác</TableHead>
-                  <TableHead>Giá trị</TableHead>
-                  <TableHead>Thời hạn</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {contracts.map((contract) => {
-                  const statusInfo = getStatusInfo(contract.status);
-                  const typeInfo = getTypeInfo(contract.contract_type);
-                  const daysUntilExpiry = getDaysUntilExpiry(contract.end_date);
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[50px]">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.size === contracts.length && contracts.length > 0}
+                        onChange={handleSelectAll}
+                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                        aria-label="Select all contracts"
+                      />
+                    </TableHead>
+                    <TableHead>Số hợp đồng</TableHead>
+                    <TableHead>Tiêu đề</TableHead>
+                    <TableHead>Loại</TableHead>
+                    <TableHead>Đối tác</TableHead>
+                    <TableHead>Giá trị</TableHead>
+                    <TableHead>Thời hạn</TableHead>
+                    <TableHead>Trạng thái</TableHead>
+                    <TableHead>Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {contracts.map((contract) => {
+                    const statusInfo = getStatusInfo(contract.status);
+                    const typeInfo = getTypeInfo(contract.contract_type);
+                    const daysUntilExpiry = getDaysUntilExpiry(contract.end_date);
 
-                  return (
-                    <TableRow key={contract.id}>
-                      <TableCell>
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(contract.id)}
-                          onChange={() => handleSelectToggle(contract.id)}
-                          className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                          aria-label={`Select ${contract.contract_title}`}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-mono text-sm font-medium">
-                          {contract.contract_number}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium max-w-xs truncate">{contract.contract_title}</div>
-                          <div className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Building className="h-3 w-3" />
-                            {contract.department}
+                    return (
+                      <TableRow key={contract.id}>
+                        <TableCell>
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(contract.id)}
+                            onChange={() => handleSelectToggle(contract.id)}
+                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                            aria-label={`Select ${contract.contract_title}`}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-mono text-sm font-medium">
+                            {contract.contract_number}
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={typeInfo.color}>
-                          {typeInfo.icon} {typeInfo.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="max-w-xs">
-                          <div className="font-medium truncate">{contract.counterparty_name}</div>
-                          <div className="text-xs text-muted-foreground truncate">
-                            {contract.counterparty_contact}
+                        </TableCell>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium max-w-xs truncate">{contract.contract_title}</div>
+                            <div className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Building className="h-3 w-3" />
+                              {contract.department}
+                            </div>
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <div className="font-medium">
-                            {(contract.contract_value / 1000000).toFixed(0)}M {contract.currency}
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={typeInfo.color}>
+                            {typeInfo.icon} {typeInfo.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="max-w-xs">
+                            <div className="font-medium truncate">{contract.counterparty_name}</div>
+                            <div className="text-xs text-muted-foreground truncate">
+                              {contract.counterparty_contact}
+                            </div>
                           </div>
-                          <div className="text-xs text-muted-foreground">
-                            {contract.payment_schedule === 'MONTHLY' && 'Hàng tháng'}
-                            {contract.payment_schedule === 'YEARLY' && 'Hàng năm'}
-                            {contract.payment_schedule === 'ONE_TIME' && 'Một lần'}
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            <div className="font-medium">
+                              {(contract.contract_value / 1000000).toFixed(0)}M {contract.currency}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {contract.payment_schedule === 'MONTHLY' && 'Hàng tháng'}
+                              {contract.payment_schedule === 'YEARLY' && 'Hàng năm'}
+                              {contract.payment_schedule === 'ONE_TIME' && 'Một lần'}
+                            </div>
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <div className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {new Date(contract.start_date).toLocaleDateString('vi-VN')} -
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            <div className="flex items-center gap-1">
+                              <Calendar className="h-3 w-3" />
+                              {new Date(contract.start_date).toLocaleDateString('vi-VN')} -
+                            </div>
+                            <div className="text-xs">
+                              {new Date(contract.end_date).toLocaleDateString('vi-VN')}
+                              {contract.status === 'ACTIVE' && daysUntilExpiry > 0 && (
+                                <div className={`text-xs ${daysUntilExpiry <= 30 ? 'text-red-600' : 'text-muted-foreground'}`}>
+                                  {daysUntilExpiry <= 30 ? '⚠️' : '📅'} {daysUntilExpiry} ngày
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <div className="text-xs">
-                            {new Date(contract.end_date).toLocaleDateString('vi-VN')}
-                            {contract.status === 'ACTIVE' && daysUntilExpiry > 0 && (
-                              <div className={`text-xs ${daysUntilExpiry <= 30 ? 'text-red-600' : 'text-muted-foreground'}`}>
-                                {daysUntilExpiry <= 30 ? '⚠️' : '📅'} {daysUntilExpiry} ngày
-                              </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            <Badge className={statusInfo.color}>
+                              {statusInfo.icon} {statusInfo.label}
+                            </Badge>
+                            {contract.auto_renewal && (
+                              <div className="text-xs text-blue-600">🔄 Auto renewal</div>
                             )}
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <Badge className={statusInfo.color}>
-                            {statusInfo.icon} {statusInfo.label}
-                          </Badge>
-                          {contract.auto_renewal && (
-                            <div className="text-xs text-blue-600">🔄 Auto renewal</div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          {can.editContract() && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleOpenDialog(contract)}
-                              className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
-                              title="Chỉnh sửa hợp đồng"
-                            >
-                              <Edit className="h-4 w-4" />
-                              <span className="sr-only">Chỉnh sửa</span>
-                            </Button>
-                          )}
-                          {can.deleteContract() && (
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
-                                  title="Xóa hợp đồng"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                  <span className="sr-only">Xóa</span>
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Bạn có chắc chắn muốn xóa hợp đồng "{contract.contract_title}"?
-                                    Hành động này không thể hoàn tác.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-                                  <AlertDialogCancel className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
-                                    Hủy
-                                  </AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => handleDelete(contract.id)}
-                                    className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            {can.editContract() && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenDialog(contract)}
+                                className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
+                                title="Chỉnh sửa hợp đồng"
+                              >
+                                <Edit className="h-4 w-4" />
+                                <span className="sr-only">Chỉnh sửa</span>
+                              </Button>
+                            )}
+                            {can.deleteContract() && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
+                                    title="Xóa hợp đồng"
                                   >
-                                    Xóa
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                                    <Trash2 className="h-4 w-4" />
+                                    <span className="sr-only">Xóa</span>
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Bạn có chắc chắn muốn xóa hợp đồng "{contract.contract_title}"?
+                                      Hành động này không thể hoàn tác.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+                                    <AlertDialogCancel className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
+                                      Hủy
+                                    </AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => handleDelete(contract.id)}
+                                      className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+                                    >
+                                      Xóa
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
 
-            {contracts.length === 0 && (
-              <div className="text-center py-8">
-                <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-muted-foreground">Không tìm thấy hợp đồng nào</p>
-              </div>
-            )}
+              {contracts.length === 0 && (
+                <div className="text-center py-8">
+                  <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground">Không tìm thấy hợp đồng nào</p>
+                </div>
+              )}
+            </div>
+
+            {/* Pagination */}
+            <PaginationControls
+              currentPage={currentPage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              totalCount={totalCount}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={(newSize) => {
+                setPageSize(newSize);
+                setCurrentPage(1);
+              }}
+            />
           </div>
-
-          {/* Pagination */}
-          <PaginationControls
-            currentPage={currentPage}
-            totalPages={totalPages}
-            pageSize={pageSize}
-            totalCount={totalCount}
-            onPageChange={setCurrentPage}
-            onPageSizeChange={(newSize) => {
-              setPageSize(newSize);
-              setCurrentPage(1);
-            }}
-          />
         </CardContent>
       </Card>
 

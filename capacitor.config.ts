@@ -5,10 +5,14 @@ const config: CapacitorConfig = {
   appName: 'KTT Wiki',
   webDir: 'dist',
   server: {
-    url: 'https://hrflow.kienthanhtin.com/wiki', // Load the live Wiki URL directly
-    androidScheme: 'https',
-    cleartext: true
-  }
+    androidScheme: 'https'
+    // url: '...' removed to use bundled files
+  },
+  plugins: {
+    CapacitorHttp: {
+      enabled: true,
+    },
+  },
 };
 
 export default config;
