@@ -2275,7 +2275,17 @@ const ImprovedMasterDataManagement = () => {
   // Company Info CRUD functions
   const handleCompanyInfoEdit = (company: any) => {
     setSelectedCompanyInfo(company);
-    setCompanyInfoFormData(company);
+    setCompanyInfoFormData({
+      ...company,
+      // Map DB columns to form state
+      address: company.company_address || company.address || '',
+      branch_address: company.company_branch_address || company.branch_address || '',
+      tax_code: company.company_tax_code || company.tax_code || '',
+      phone: company.company_phone || company.phone || '',
+      email: company.company_email || company.email || '',
+      website: company.company_website || company.website || '',
+      logo_url: company.company_logo_url || company.logo_url || ''
+    });
     setIsCompanyInfoDialogOpen(true);
   };
 
@@ -2312,13 +2322,13 @@ const ImprovedMasterDataManagement = () => {
       const companyData = {
         company_name: companyInfoFormData.company_name.trim(),
         company_full_name: companyInfoFormData.company_full_name?.trim() || null,
-        address: companyInfoFormData.address?.trim() || null,
-        branch_address: companyInfoFormData.branch_address?.trim() || null,
-        tax_code: companyInfoFormData.tax_code?.trim() || null,
-        phone: companyInfoFormData.phone?.trim() || null,
-        email: companyInfoFormData.email?.trim() || null,
-        website: companyInfoFormData.website?.trim() || null,
-        logo_url: companyInfoFormData.logo_url?.trim() || null,
+        company_address: companyInfoFormData.address?.trim() || null,
+        company_branch_address: companyInfoFormData.branch_address?.trim() || null,
+        company_tax_code: companyInfoFormData.tax_code?.trim() || null,
+        company_phone: companyInfoFormData.phone?.trim() || null,
+        company_email: companyInfoFormData.email?.trim() || null,
+        company_website: companyInfoFormData.website?.trim() || null,
+        company_logo_url: companyInfoFormData.logo_url?.trim() || null,
         is_active: companyInfoFormData.is_active ?? true
       };
 
@@ -3499,10 +3509,10 @@ const ImprovedMasterDataManagement = () => {
                           <Card key={company.id} className="border-l-4 border-l-blue-500">
                             <CardContent className="p-6">
                               <div className="flex flex-col md:flex-row gap-6 mb-6">
-                                {company.logo_url && (
+                                {company.company_logo_url && (
                                   <div className="w-24 h-24 rounded-lg border border-gray-100 flex items-center justify-center bg-white p-2 shrink-0 shadow-sm">
                                     <img
-                                      src={company.logo_url}
+                                      src={company.company_logo_url}
                                       alt="Company Logo"
                                       className="max-w-full max-h-full object-contain"
                                       onError={(e) => {
@@ -3514,7 +3524,7 @@ const ImprovedMasterDataManagement = () => {
                                 <div className="flex-1 flex justify-between items-start">
                                   <div>
                                     <h4 className="text-xl font-bold text-gray-900">{company.company_name}</h4>
-                                    <p className="text-gray-600">{company.company_name_en}</p>
+                                    <p className="text-gray-600">{company.company_full_name}</p>
                                   </div>
                                   <div className="flex gap-2">
                                     {can.editMasterData() && (
@@ -3544,30 +3554,30 @@ const ImprovedMasterDataManagement = () => {
                                   <div className="space-y-2">
                                     <div>
                                       <label className="text-sm font-medium text-gray-700">Mã số thuế</label>
-                                      <p className="text-sm text-gray-900">{company.tax_code || 'Chưa cập nhật'}</p>
+                                      <p className="text-sm text-gray-900">{company.company_tax_code || 'Chưa cập nhật'}</p>
                                     </div>
                                     <div>
                                       <label className="text-sm font-medium text-gray-700">Điện thoại</label>
-                                      <p className="text-sm text-gray-900">{company.phone || 'Chưa cập nhật'}</p>
+                                      <p className="text-sm text-gray-900">{company.company_phone || 'Chưa cập nhật'}</p>
                                     </div>
                                     <div>
                                       <label className="text-sm font-medium text-gray-700">Email liên hệ</label>
-                                      <p className="text-sm text-gray-900">{company.email || 'Chưa cập nhật'}</p>
+                                      <p className="text-sm text-gray-900">{company.company_email || 'Chưa cập nhật'}</p>
                                     </div>
                                     <div>
                                       <label className="text-sm font-medium text-gray-700">Website</label>
-                                      <p className="text-sm text-gray-900">{company.website || 'Chưa cập nhật'}</p>
+                                      <p className="text-sm text-gray-900">{company.company_website || 'Chưa cập nhật'}</p>
                                     </div>
                                   </div>
 
                                   <div className="space-y-2">
                                     <div>
                                       <label className="text-sm font-medium text-gray-700">Địa chỉ chính</label>
-                                      <p className="text-sm text-gray-900">{company.address || 'Chưa cập nhật'}</p>
+                                      <p className="text-sm text-gray-900">{company.company_address || 'Chưa cập nhật'}</p>
                                     </div>
                                     <div>
                                       <label className="text-sm font-medium text-gray-700">Chi nhánh 1</label>
-                                      <p className="text-sm text-gray-900">{company.branch_address || 'Chưa cập nhật'}</p>
+                                      <p className="text-sm text-gray-900">{company.company_branch_address || 'Chưa cập nhật'}</p>
                                     </div>
                                     <div>
                                       <label className="text-sm font-medium text-gray-700">HR Contact</label>

@@ -41,20 +41,18 @@ export class EmailFormatConverter {
     // Import environment config for dynamic URL loading
     // Use dynamic import to avoid circular dependencies
     const getLogoUrl = () => {
+      // Production URL for email images (always accessible)
+      const PRODUCTION_URL = 'https://hrflow.kienthanhtin.com';
+
       if (typeof window !== 'undefined') {
-        // Browser environment - auto-detect from current URL
         const currentOrigin = window.location.origin;
+        // If on localhost, use production URL for email images
+        if (currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')) {
+          return `${PRODUCTION_URL}/logo-ktt-do.png`;
+        }
         return `${currentOrigin}/logo-ktt-do.png`;
       } else {
-        // Server-side environment - use environment detection
-        const environment = process.env.NODE_ENV || 'development';
-        const environmentUrls = {
-          development: 'http://localhost:8080',
-          production: 'https://hrflow.kienthanhtin.com',
-          staging: 'https://staging-hrflow.kienthanhtin.com'
-        };
-        const baseUrl = environmentUrls[environment as keyof typeof environmentUrls] || environmentUrls.development;
-        return `${baseUrl}/logo-ktt-do.png`;
+        return `${PRODUCTION_URL}/logo-ktt-do.png`;
       }
     };
 
@@ -65,16 +63,17 @@ export class EmailFormatConverter {
 
     // Use absolute URL for logo to ensure it displays in email clients
     const getBaseUrl = () => {
+      const PRODUCTION_URL = 'https://hrflow.kienthanhtin.com';
+
       if (typeof window !== 'undefined') {
-        return window.location.origin;
+        const currentOrigin = window.location.origin;
+        // If on localhost, use production URL to ensure email images load
+        if (currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')) {
+          return PRODUCTION_URL;
+        }
+        return currentOrigin;
       } else {
-        const environment = process.env.NODE_ENV || 'development';
-        const environmentUrls = {
-          development: 'http://localhost:8080',
-          production: 'https://hrflow.kienthanhtin.com',
-          staging: 'https://staging-hrflow.kienthanhtin.com'
-        };
-        return environmentUrls[environment as keyof typeof environmentUrls] || environmentUrls.development;
+        return PRODUCTION_URL;
       }
     };
 
