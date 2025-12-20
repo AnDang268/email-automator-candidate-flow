@@ -604,6 +604,60 @@ export function StatusUpdateDialog({
         if (['INTERVIEW', 'ACCEPT', 'REJECT'].includes(status)) {
           setShowEmailButton(true);
         }
+
+        // 🔄 AUTO-SYNC: Create Evaluation Record for definitive statuses
+        if (status === 'ACCEPT' || status === 'REJECT') {
+          try {
+            console.log('🔄 [StatusUpdateDialog] Auto-creating evaluation record for:', status);
+            const { data: { user } } = await supabase.auth.getUser();
+
+            if (user) {
+              // Check if recent evaluation exists to avoid duplicates
+              const oneMinuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
+              const { data: recentEval } = await supabase
+                .from('candidate_evaluations')
+                .select('id')
+                .eq('candidate_id', candidate.id)
+                .eq('evaluation_type', status.toLowerCase())
+                .gte('created_at', oneMinuteAgo)
+                .limit(1)
+                .maybeSingle();
+
+              if (!recentEval) {
+                const evalData = {
+                  candidate_id: candidate.id,
+                  application_id: candidate.application?.id,
+                  evaluation_stage: status === 'ACCEPT' ? 'final_decision' : (candidate.application?.status === 'INTERVIEW' ? 'interview_r1' : 'screening'),
+                  evaluation_type: status === 'ACCEPT' ? 'accept' : 'reject',
+                  overall_rating: 0, // Not rated
+                  notes: `Tự động tạo từ cập nhật trạng thái: ${status}`,
+                  decision_reason: status === 'REJECT' ? decisionReason : null,
+                  evaluator_id: user.id,
+                  evaluator_name: user.email, // Fallback
+                  evaluator_role: 'hr',
+                  evaluated_at: new Date().toISOString(),
+                  is_final: true
+                };
+
+                const { error: evalError } = await supabase
+                  .from('candidate_evaluations')
+                  .insert(evalData);
+
+                if (evalError) {
+                  console.error('❌ Failed to auto-create evaluation:', evalError);
+                } else {
+                  console.log('✅ Auto-created evaluation record');
+                  toast({
+                    title: "Đã lưu lịch sử đánh giá",
+                    description: `Đã tự động tạo phiếu đánh giá ${status}`,
+                  });
+                }
+              }
+            }
+          } catch (err) {
+            console.error('❌ Error in auto-sync evaluation:', err);
+          }
+        }
       } else {
         throw new Error(result.message);
       }
@@ -627,13 +681,13 @@ export function StatusUpdateDialog({
       let errorMessage = "Không thể cập nhật trạng thái. Vui lòng thử lại.";
 
       const errorObj = error as unknown;
-      const message = 
+      const message =
         (errorObj && typeof errorObj === 'object' && 'message' in errorObj ? (errorObj as { message: string }).message : '') ||
-        (errorObj && typeof errorObj === 'object' && 'error' in errorObj && 
-         errorObj.error && typeof errorObj.error === 'object' && 'message' in errorObj.error ?
-         (errorObj.error as { message: string }).message : '') ||
+        (errorObj && typeof errorObj === 'object' && 'error' in errorObj &&
+          errorObj.error && typeof errorObj.error === 'object' && 'message' in errorObj.error ?
+          (errorObj.error as { message: string }).message : '') ||
         (errorObj && typeof errorObj === 'object' && 'error_description' in errorObj ?
-         (errorObj as { error_description: string }).error_description : '') ||
+          (errorObj as { error_description: string }).error_description : '') ||
         '';
 
       // Check for specific Supabase errors
@@ -721,7 +775,7 @@ export function StatusUpdateDialog({
         const positionDeptId = pos.department_id;
         const matches = positionDeptId &&
           (positionDeptId.toString() === selectedDepartmentId ||
-           positionDeptId === parseInt(selectedDepartmentId));
+            positionDeptId === parseInt(selectedDepartmentId));
 
         if (matches) {
           console.log(`✅ Position ${pos.position_name} matches department ${selectedDepartmentId}`);
@@ -1006,7 +1060,7 @@ export function StatusUpdateDialog({
           <div className="grid gap-2">
             <Label htmlFor="status">Trạng thái mới *</Label>
             {candidate?.application?.status === "ACCEPT" &&
-            !can.editAcceptedApplication() ? (
+              !can.editAcceptedApplication() ? (
               <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-md">
                 <div className="flex items-center space-x-2">
                   <Badge variant="success" className="text-xs">
@@ -1029,10 +1083,10 @@ export function StatusUpdateDialog({
                         <Badge
                           variant={
                             option.color as
-                              | "default"
-                              | "secondary"
-                              | "destructive"
-                              | "outline"
+                            | "default"
+                            | "secondary"
+                            | "destructive"
+                            | "outline"
                           }
                           className="text-xs"
                         >
@@ -1132,8 +1186,8 @@ export function StatusUpdateDialog({
                           "justify-start text-left font-normal",
                           !startDate && "text-muted-foreground",
                           startDate &&
-                            !isStartDateValid(startDate) &&
-                            "border-red-500 text-red-500",
+                          !isStartDateValid(startDate) &&
+                          "border-red-500 text-red-500",
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />

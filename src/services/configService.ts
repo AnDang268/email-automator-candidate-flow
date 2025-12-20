@@ -153,8 +153,8 @@ class ConfigService {
    * Set a configuration value with audit tracking
    */
   async setConfig(
-    key: string, 
-    value: string, 
+    key: string,
+    value: string,
     options: {
       description?: string;
       category?: string;
@@ -331,11 +331,11 @@ class ConfigService {
 
       if (appConfigData && appConfigData.length > 0) {
         const webhooks: WebhookConfig[] = [];
-        
+
         for (const config of appConfigData) {
           const name = config.key.replace('webhook.', '').replace('.url', '');
           const secretKey = await this.getConfig(`webhook.${name}.secret_key`);
-          
+
           webhooks.push({
             name: name.replace('_', ' '),
             url: config.value || '',
@@ -343,7 +343,7 @@ class ConfigService {
             is_active: true
           });
         }
-        
+
         return webhooks;
       }
 
@@ -355,7 +355,7 @@ class ConfigService {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      
+
       return (data || []).map(webhook => ({
         name: webhook.name,
         url: webhook.url,
@@ -390,7 +390,7 @@ class ConfigService {
       };
     } catch (error) {
       logger.error('Error getting Supabase config:', error);
-      
+
       // Fallback to environment variables
       return {
         url: import.meta.env.VITE_SUPABASE_URL,
@@ -632,6 +632,7 @@ ${companyInfo.branch_address}
   /**
    * Get System Administrator contact info for system emails (activation, notifications, etc.)
    */
+
   async getSystemAdminInfo(): Promise<{
     name: string;
     email: string;
@@ -639,25 +640,37 @@ ${companyInfo.branch_address}
     title: string;
   }> {
     try {
+      // First try to get specific system admin config
       const [name, email, phone, title] = await Promise.all([
-        this.getConfig('system.admin.name', 'System Administrator'),
-        this.getConfig('system.admin.email', 'andang0376435133@gmail.com'),
-        this.getConfig('system.admin.phone', '0919 534 349'),
-        this.getConfig('system.admin.title', 'System Administrator')
+        this.getConfig('system.admin.name'),
+        this.getConfig('system.admin.email'),
+        this.getConfig('system.admin.phone'),
+        this.getConfig('system.admin.title')
       ]);
+
+      // If specific admin info is missing, fallback to HR/Company info which is usually better maintained
+      // This ensures we don't show "System Administrator" or hardcoded values if the DB has company info
+      let fallbackEmail = 'admin@kienthanhtin.com';
+      let fallbackPhone = '';
+
+      if (!email || !phone) {
+        const hrInfo = await this.getEmailHRInfo();
+        if (!email) fallbackEmail = hrInfo.company_email || 'admin@kienthanhtin.com';
+        if (!phone) fallbackPhone = hrInfo.hr_contact_phone || '';
+      }
 
       return {
         name: name || 'System Administrator',
-        email: email || 'andang0376435133@gmail.com',
-        phone: phone || '0919 534 349',
+        email: email || fallbackEmail,
+        phone: phone || fallbackPhone || '0919 534 349', // Keep existing phone if no other source, as it seems to be the main hotline
         title: title || 'System Administrator'
       };
     } catch (error) {
       logger.error('Error getting system admin info:', error);
-      // Return fallback values
+      // Return safer fallback values
       return {
         name: 'System Administrator',
-        email: 'andang0376435133@gmail.com',
+        email: 'admin@kienthanhtin.com',
         phone: '0919 534 349',
         title: 'System Administrator'
       };

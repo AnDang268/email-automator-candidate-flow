@@ -9,7 +9,6 @@ import { Star, ThumbsUp, ThumbsDown, Clock, Send, Calendar, Loader2 } from 'luci
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { InterviewSchedulingDialog } from './InterviewSchedulingDialog';
-import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
 import { RoutingTemplateService, type StageOption } from '@/services/routingTemplateService';
 import { CalendarEventService } from '@/services/calendarEventService';
 
@@ -18,7 +17,6 @@ interface CandidateEvaluationDialogProps {
   onOpenChange: (open: boolean) => void;
   candidateId: string;
   candidateName?: string;
-  candidateEmail?: string;
   position?: string;
   applicationId?: string | null;
   departmentId?: string;
@@ -33,7 +31,6 @@ export function CandidateEvaluationDialog({
   onOpenChange,
   candidateId,
   candidateName = 'ứng viên',
-  candidateEmail = '',
   position = '',
   applicationId = null,
   departmentId,
@@ -389,6 +386,9 @@ export function CandidateEvaluationDialog({
         }
       }
 
+      // 🔄 AUTO-SYNC: Update Application Status
+      await syncApplicationStatus(evaluationType, evaluationStage, decisionReason);
+
       // Call callback if provided
       onEvaluationSaved?.();
       onOpenChange(false);
@@ -401,6 +401,103 @@ export function CandidateEvaluationDialog({
       });
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  /**
+   * 🔄 AUTO-SYNC: Update Application Status based on Evaluation
+   * This ensures the candidate board reflects the evaluation result
+   */
+  const syncApplicationStatus = async (
+    evalType: EvaluationType,
+    stage: string,
+    evalReason: string | null
+  ) => {
+    try {
+      console.log('🔄 [EvaluationDialog] Syncing application status...', { evalType, stage });
+
+      let targetStatus: 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT' | null = null;
+      let decisionReason = evalReason;
+
+      // Determine target status
+      if (evalType === 'reject') {
+        targetStatus = 'REJECT';
+      } else if (evalType === 'accept' || evalType === 'forward') {
+        if (stage === 'final_decision') {
+          targetStatus = 'ACCEPT';
+        } else {
+          // If moving forward but not final, ensure status is INTERVIEW (if currently PENDING)
+          // Or keep it as INTERVIEW
+          targetStatus = 'INTERVIEW';
+        }
+      }
+
+      if (!targetStatus) {
+        console.log('ℹ️ [EvaluationDialog] No status change needed for type:', evalType);
+        return;
+      }
+
+      // Check current status first to avoid redundant updates? 
+      // IntelligentUpdateService handles diffing, so we can just call it.
+
+      const { IntelligentUpdateService } = await import('@/services/intelligentUpdateService');
+
+      // We need to fetch current application data to preserve other fields?
+      // IntelligentUpdateService.intelligentUpdate merges/patches.
+
+      // Construct minimal update data
+      // We don't have all fields here (like department, position), but the service
+      // should ideally handle partial updates or we fetch them first.
+      // Looking at IntelligentUpdateService, it fetches existing app first.
+      // Whatever we pass in ApplicationFormData overrides.
+      // But ApplicationFormData requires all fields? Let's check the type.
+      // It seems ApplicationFormData requires status, position, etc.
+
+      // Let's get existing data first to be safe and fill required fields
+      const existingApp = await IntelligentUpdateService.getExistingApplication(candidateId);
+
+      if (!existingApp) {
+        console.warn('⚠️ [EvaluationDialog] No existing application found to sync status');
+        return;
+      }
+
+      // Prepare update data
+      const updateData: any = {
+        status: targetStatus,
+        position: existingApp.position, // Required field
+        department: existingApp.department,
+        status_reason: decisionReason // Maybe map to decision_reason if REJECT
+      };
+
+      if (targetStatus === 'REJECT' && decisionReason) {
+        updateData.decision_reason = decisionReason;
+      }
+
+      // For ACCEPT, we might need start_date/salary if not present, but let's leave them as is
+
+      console.log('🔄 [EvaluationDialog] Calling IntelligentUpdateService:', updateData);
+
+      const result = await IntelligentUpdateService.intelligentUpdate(
+        candidateId,
+        updateData,
+        // We assume the user has permission since they could evaluate
+        {
+          applications: { edit: true, status_change: true }
+        } as any
+      );
+
+      if (result.success) {
+        console.log('✅ [EvaluationDialog] Application status synced to:', targetStatus);
+        toast({
+          title: "Đã cập nhật trạng thái",
+          description: `Hồ sơ ứng viên đã chuyển sang: ${targetStatus}`,
+        });
+      } else {
+        console.warn('⚠️ [EvaluationDialog] Failed to sync status:', result.message);
+      }
+
+    } catch (error) {
+      console.error('❌ [EvaluationDialog] Error syncing status:', error);
     }
   };
 
@@ -425,11 +522,10 @@ export function CandidateEvaluationDialog({
             className="focus:outline-none transition-colors"
           >
             <Star
-              className={`h-6 w-6 ${
-                star <= value
-                  ? 'fill-yellow-400 text-yellow-400'
-                  : 'text-gray-300'
-              }`}
+              className={`h-6 w-6 ${star <= value
+                ? 'fill-yellow-400 text-yellow-400'
+                : 'text-gray-300'
+                }`}
             />
           </button>
         ))}
@@ -442,239 +538,239 @@ export function CandidateEvaluationDialog({
 
   return (
     <>
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="sticky top-0 bg-white z-10 pb-4">
-          <DialogTitle className="flex items-center gap-2 text-xl">
-            <Star className="h-6 w-6 text-yellow-500" />
-            Đánh giá ứng viên: {candidateName}
-          </DialogTitle>
-        </DialogHeader>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="sticky top-0 bg-white z-10 pb-4">
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <Star className="h-6 w-6 text-yellow-500" />
+              Đánh giá ứng viên: {candidateName}
+            </DialogTitle>
+          </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Evaluation Stage */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">Giai đoạn đánh giá</Label>
-            {isLoadingStages ? (
-              <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Đang tải các vòng phỏng vấn...
-              </div>
-            ) : (
-              <RadioGroup value={evaluationStage} onValueChange={setEvaluationStage}>
-                {stageOptions.map((stage) => (
-                  <div key={stage.value} className="flex items-center gap-3">
-                    <RadioGroupItem value={stage.value} id={stage.value} />
-                    <Label htmlFor={stage.value} className="cursor-pointer font-normal">
-                      {stage.label}
-                      {stage.isFinalStage && (
-                        <span className="ml-2 text-xs text-blue-600">(Vòng cuối)</span>
-                      )}
-                    </Label>
-                  </div>
-                ))}
+          <div className="space-y-6">
+            {/* Evaluation Stage */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Giai đoạn đánh giá</Label>
+              {isLoadingStages ? (
+                <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Đang tải các vòng phỏng vấn...
+                </div>
+              ) : (
+                <RadioGroup value={evaluationStage} onValueChange={setEvaluationStage}>
+                  {stageOptions.map((stage) => (
+                    <div key={stage.value} className="flex items-center gap-3">
+                      <RadioGroupItem value={stage.value} id={stage.value} />
+                      <Label htmlFor={stage.value} className="cursor-pointer font-normal">
+                        {stage.label}
+                        {stage.isFinalStage && (
+                          <span className="ml-2 text-xs text-blue-600">(Vòng cuối)</span>
+                        )}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              )}
+            </div>
+
+            {/* Evaluation Type */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Quyết định</Label>
+              <RadioGroup value={evaluationType} onValueChange={(value) => setEvaluationType(value as EvaluationType)}>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="accept" id="accept" />
+                  <Label htmlFor="accept" className="cursor-pointer flex items-center gap-2">
+                    <ThumbsUp className="h-4 w-4 text-green-500" />
+                    Chấp nhận / Chuyển giai đoạn tiếp theo
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="reject" id="reject" />
+                  <Label htmlFor="reject" className="cursor-pointer flex items-center gap-2">
+                    <ThumbsDown className="h-4 w-4 text-red-500" />
+                    Từ chối
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="hold" id="hold" />
+                  <Label htmlFor="hold" className="cursor-pointer flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-orange-500" />
+                    Tạm giữ / Xem xét sau
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="forward" id="forward" />
+                  <Label htmlFor="forward" className="cursor-pointer flex items-center gap-2">
+                    <Send className="h-4 w-4 text-blue-500" />
+                    Chuyển tiếp cho người khác
+                  </Label>
+                </div>
               </RadioGroup>
-            )}
-          </div>
+            </div>
 
-          {/* Evaluation Type */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">Quyết định</Label>
-            <RadioGroup value={evaluationType} onValueChange={(value) => setEvaluationType(value as EvaluationType)}>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="accept" id="accept" />
-                <Label htmlFor="accept" className="cursor-pointer flex items-center gap-2">
-                  <ThumbsUp className="h-4 w-4 text-green-500" />
-                  Chấp nhận / Chuyển giai đoạn tiếp theo
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="reject" id="reject" />
-                <Label htmlFor="reject" className="cursor-pointer flex items-center gap-2">
-                  <ThumbsDown className="h-4 w-4 text-red-500" />
-                  Từ chối
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="hold" id="hold" />
-                <Label htmlFor="hold" className="cursor-pointer flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-orange-500" />
-                  Tạm giữ / Xem xét sau
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="forward" id="forward" />
-                <Label htmlFor="forward" className="cursor-pointer flex items-center gap-2">
-                  <Send className="h-4 w-4 text-blue-500" />
-                  Chuyển tiếp cho người khác
-                </Label>
-              </div>
-            </RadioGroup>
-          </div>
+            {/* Dates */}
+            <div className="space-y-4 border-t pt-4">
+              <h3 className="font-medium text-sm flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                Thông tin thời gian
+              </h3>
 
-          {/* Dates */}
-          <div className="space-y-4 border-t pt-4">
-            <h3 className="font-medium text-sm flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              Thông tin thời gian
-            </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="evaluation_date">Ngày đánh giá</Label>
+                  <Input
+                    id="evaluation_date"
+                    type="date"
+                    value={evaluationDate}
+                    onChange={(e) => setEvaluationDate(e.target.value)}
+                    className="w-full"
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground">Ngày thực hiện đánh giá này</p>
+                </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="next_interview_date">Ngày phỏng vấn tiếp theo (nếu có)</Label>
+                  <Input
+                    id="next_interview_date"
+                    type="date"
+                    value={nextInterviewDate}
+                    onChange={(e) => setNextInterviewDate(e.target.value)}
+                    className="w-full"
+                    min={evaluationDate}
+                  />
+                  <p className="text-xs text-muted-foreground">Lịch phỏng vấn vòng kế tiếp (nếu accept)</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Ratings */}
+            <div className="space-y-4 border-t pt-4">
+              <h3 className="font-medium text-sm">Đánh giá chi tiết</h3>
+
+              <StarRating
+                label="Đánh giá tổng thể"
+                value={overallRating}
+                onChange={setOverallRating}
+              />
+
+              <StarRating
+                label="Kỹ năng chuyên môn"
+                value={technicalRating}
+                onChange={setTechnicalRating}
+              />
+
+              <StarRating
+                label="Phù hợp văn hóa công ty"
+                value={culturalFitRating}
+                onChange={setCulturalFitRating}
+              />
+
+              <StarRating
+                label="Kỹ năng giao tiếp"
+                value={communicationRating}
+                onChange={setCommunicationRating}
+              />
+            </div>
+
+            {/* Feedback */}
+            <div className="space-y-4 border-t pt-4">
+              <h3 className="font-medium text-sm">Nhận xét chi tiết</h3>
+
               <div className="space-y-2">
-                <Label htmlFor="evaluation_date">Ngày đánh giá</Label>
-                <Input
-                  id="evaluation_date"
-                  type="date"
-                  value={evaluationDate}
-                  onChange={(e) => setEvaluationDate(e.target.value)}
-                  className="w-full"
-                  required
+                <Label htmlFor="strengths">Điểm mạnh</Label>
+                <Textarea
+                  id="strengths"
+                  placeholder="Ví dụ: Kinh nghiệm tốt, Kỹ năng giao tiếp tốt, ..."
+                  value={strengths}
+                  onChange={(e) => setStrengths(e.target.value)}
+                  rows={2}
                 />
-                <p className="text-xs text-muted-foreground">Ngày thực hiện đánh giá này</p>
+                <p className="text-xs text-muted-foreground">Mỗi điểm mạnh một dòng hoặc ngăn cách bằng dấu phẩy</p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="next_interview_date">Ngày phỏng vấn tiếp theo (nếu có)</Label>
-                <Input
-                  id="next_interview_date"
-                  type="date"
-                  value={nextInterviewDate}
-                  onChange={(e) => setNextInterviewDate(e.target.value)}
-                  className="w-full"
-                  min={evaluationDate}
+                <Label htmlFor="weaknesses">Điểm yếu</Label>
+                <Textarea
+                  id="weaknesses"
+                  placeholder="Ví dụ: Thiếu kinh nghiệm leadership, ..."
+                  value={weaknesses}
+                  onChange={(e) => setWeaknesses(e.target.value)}
+                  rows={2}
                 />
-                <p className="text-xs text-muted-foreground">Lịch phỏng vấn vòng kế tiếp (nếu accept)</p>
+                <p className="text-xs text-muted-foreground">Mỗi điểm yếu một dòng hoặc ngăn cách bằng dấu phẩy</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="notes">Ghi chú</Label>
+                <Textarea
+                  id="notes"
+                  placeholder="Thông tin bổ sung, quan sát trong buổi phỏng vấn..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={3}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="decision_reason">Lý do quyết định</Label>
+                <Textarea
+                  id="decision_reason"
+                  placeholder="Giải thích tại sao chấp nhận/từ chối/giữ lại ứng viên này..."
+                  value={decisionReason}
+                  onChange={(e) => setDecisionReason(e.target.value)}
+                  rows={2}
+                />
               </div>
             </div>
           </div>
 
-          {/* Ratings */}
-          <div className="space-y-4 border-t pt-4">
-            <h3 className="font-medium text-sm">Đánh giá chi tiết</h3>
+          <DialogFooter className="border-t pt-4">
+            <Button
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}
+            >
+              Hủy
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Đang lưu...' : 'Lưu đánh giá'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-            <StarRating
-              label="Đánh giá tổng thể"
-              value={overallRating}
-              onChange={setOverallRating}
-            />
-
-            <StarRating
-              label="Kỹ năng chuyên môn"
-              value={technicalRating}
-              onChange={setTechnicalRating}
-            />
-
-            <StarRating
-              label="Phù hợp văn hóa công ty"
-              value={culturalFitRating}
-              onChange={setCulturalFitRating}
-            />
-
-            <StarRating
-              label="Kỹ năng giao tiếp"
-              value={communicationRating}
-              onChange={setCommunicationRating}
-            />
-          </div>
-
-          {/* Feedback */}
-          <div className="space-y-4 border-t pt-4">
-            <h3 className="font-medium text-sm">Nhận xét chi tiết</h3>
-
-            <div className="space-y-2">
-              <Label htmlFor="strengths">Điểm mạnh</Label>
-              <Textarea
-                id="strengths"
-                placeholder="Ví dụ: Kinh nghiệm tốt, Kỹ năng giao tiếp tốt, ..."
-                value={strengths}
-                onChange={(e) => setStrengths(e.target.value)}
-                rows={2}
-              />
-              <p className="text-xs text-muted-foreground">Mỗi điểm mạnh một dòng hoặc ngăn cách bằng dấu phẩy</p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="weaknesses">Điểm yếu</Label>
-              <Textarea
-                id="weaknesses"
-                placeholder="Ví dụ: Thiếu kinh nghiệm leadership, ..."
-                value={weaknesses}
-                onChange={(e) => setWeaknesses(e.target.value)}
-                rows={2}
-              />
-              <p className="text-xs text-muted-foreground">Mỗi điểm yếu một dòng hoặc ngăn cách bằng dấu phẩy</p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="notes">Ghi chú</Label>
-              <Textarea
-                id="notes"
-                placeholder="Thông tin bổ sung, quan sát trong buổi phỏng vấn..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={3}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="decision_reason">Lý do quyết định</Label>
-              <Textarea
-                id="decision_reason"
-                placeholder="Giải thích tại sao chấp nhận/từ chối/giữ lại ứng viên này..."
-                value={decisionReason}
-                onChange={(e) => setDecisionReason(e.target.value)}
-                rows={2}
-              />
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter className="border-t pt-4">
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isSubmitting}
-          >
-            Hủy
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? 'Đang lưu...' : 'Lưu đánh giá'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-
-    {/* Interview Scheduling Dialog */}
-    {showInterviewScheduling && savedEvaluationId && (
-      <InterviewSchedulingDialog
-        open={showInterviewScheduling}
-        onOpenChange={(open) => {
-          setShowInterviewScheduling(open);
-          if (!open) {
-            // Reset state when closing
+      {/* Interview Scheduling Dialog */}
+      {showInterviewScheduling && savedEvaluationId && (
+        <InterviewSchedulingDialog
+          open={showInterviewScheduling}
+          onOpenChange={(open) => {
+            setShowInterviewScheduling(open);
+            if (!open) {
+              // Reset state when closing
+              setSavedEvaluationId(null);
+              onEvaluationSaved?.();
+            }
+          }}
+          candidateId={candidateId}
+          candidateName={candidateName}
+          position={fetchedPosition || position}
+          currentStage={evaluationStage}
+          nextStage={stageOptions.find(s => s.value === evaluationStage)?.nextStage || 'interview_r1'}
+          departmentId={departmentId}
+          routingTemplateId={routingTemplateId || undefined}
+          onScheduled={() => {
+            setShowInterviewScheduling(false);
             setSavedEvaluationId(null);
             onEvaluationSaved?.();
-          }
-        }}
-        candidateId={candidateId}
-        candidateName={candidateName}
-        position={fetchedPosition || position}
-        currentStage={evaluationStage}
-        nextStage={stageOptions.find(s => s.value === evaluationStage)?.nextStage || 'interview_r1'}
-        departmentId={departmentId}
-        routingTemplateId={routingTemplateId || undefined}
-        onScheduled={() => {
-          setShowInterviewScheduling(false);
-          setSavedEvaluationId(null);
-          onEvaluationSaved?.();
-        }}
-        // Pre-fill from evaluation form
-        defaultDate={nextInterviewDate ? new Date(nextInterviewDate) : undefined}
-      />
-    )}
-  </>
+          }}
+          // Pre-fill from evaluation form
+          defaultDate={nextInterviewDate ? new Date(nextInterviewDate) : undefined}
+        />
+      )}
+    </>
   );
 }

@@ -9,7 +9,9 @@ import { supabase } from '@/integrations/supabase/client';
 import type { EvaluationStage } from '@/types/evaluation';
 import { toast } from 'sonner';
 import { CalendarEventService } from './calendarEventService';
+import { CalendarEventService } from './calendarEventService';
 import { UnifiedEmailService } from './unifiedEmailService';
+import { companyInfoService } from './companyInfoService';
 
 // ============================================================================
 // Types & Interfaces
@@ -74,6 +76,7 @@ export interface CreateInterviewScheduleInput {
   candidateName: string;
   candidateEmail: string;
   candidatePhone?: string;
+  candidateGender?: string; // Added for correct title generation
   position: string;
   applicationId?: string;
   evaluationId?: string;
@@ -824,17 +827,31 @@ export class InterviewSchedulingService {
       // Convert interview round to Vietnamese (use dynamic stage name from database)
       const interviewRoundLabel = await this.getStageName(input.interviewRound);
 
-      // Get HR contact info
-      const { data: hrProfile } = await supabase
-        .from('profiles')
-        .select('full_name, email')
-        .eq('role', 'admin')
-        .limit(1)
-        .single();
+      // Get HR contact info and company variables using the SERVICE
+      const companyVariablesResult = await companyInfoService.getEmailVariables();
+      // Fallback object to ensure we don't crash if service fails
+      const baseCompanyVariables = companyVariablesResult.success && companyVariablesResult.data
+        ? companyVariablesResult.data
+        : {
+          companyName: 'Công ty TNHH Kiên Thành Tín',
+          companyAddress: '30 Đường số 5, Phường Bình Phú, TP.HCM',
+          companyWebsite: 'www.kienthanhtin.com',
+          companyEmail: 'nhansu@kienthanhtin.com',
+          hrManagerName: 'Phòng Nhân sự',
+          hrManagerTitle: 'HR Department',
+          contactPhone: '0919 534 349',
+          // Missing many fields but better than nothing
+        };
 
-      const hrContactPerson = hrProfile?.full_name || 'Phòng Nhân sự';
-      const hrContactEmail = hrProfile?.email || 'nhansu@kienthanhtin.com';
-      const hrContactPhone = '0919 534 349';
+      // Map gender to Vietnamese title
+      const getCandidateTitle = (gender?: string): string => {
+        const g = gender?.toLowerCase();
+        if (g === 'male' || g === 'nam') return 'Anh';
+        if (g === 'female' || g === 'nữ' || g === 'nu') return 'Chị';
+        return 'Anh/Chị';
+      };
+
+      const candidateTitle = getCandidateTitle(input.candidateGender);
 
       // Prepare meeting link HTML
       const meetingLinkHtml = input.meetingLink
@@ -853,9 +870,13 @@ export class InterviewSchedulingService {
         console.log(`→ Sending INTERVIEWER_ASSIGNMENT to ${input.interviewerEmail}`);
 
         const interviewerVariables: Record<string, string> = {
+          // Spread company variables first so they can be overridden if needed (though unlikely here)
+          ...baseCompanyVariables,
+
           candidateName: input.candidateName,
           candidateEmail: input.candidateEmail,
           candidatePhone: input.candidatePhone || 'Không có',
+          candidateTitle,
           position: input.position,
           interviewRound: interviewRoundLabel,
           interviewDate: formattedDate,
@@ -867,9 +888,6 @@ export class InterviewSchedulingService {
           interviewerTitle: input.interviewerRole || 'Anh/Chị',
           candidateProfileLink: `${baseUrl}/candidates/${input.candidateId}`,
           evaluationFormLink: `${baseUrl}/evaluations?candidate=${input.candidateId}`,
-          hrContactPerson,
-          hrContactPhone,
-          hrContactEmail,
           notes: input.notes || ''
         };
 
@@ -894,7 +912,12 @@ export class InterviewSchedulingService {
         console.log(`→ Sending INTERVIEW_INVITATION to ${input.candidateEmail}`);
 
         const candidateVariables: Record<string, string> = {
+          // Spread company variables first - THIS IS CRITICAL for proper signature generation
+          // UnifiedEmailService needs keys like hrManagerName, companyName etc. to exist in this object
+          ...baseCompanyVariables,
+
           candidateName: input.candidateName,
+          candidateTitle,
           position: input.position,
           interviewRound: interviewRoundLabel,
           interviewDate: formattedDate,
@@ -903,10 +926,8 @@ export class InterviewSchedulingService {
           duration: schedule.duration_minutes.toString(),
           meetingLink: meetingLinkHtml || meetingLinkText,
           interviewerName: input.interviewerName,
-          companyName: 'Công ty TNHH Kiên Thành Tín',
-          hrContactPerson,
-          hrContactPhone,
-          hrContactEmail
+          // Overwrite generic contactPerson with specific HR info if needed, or stick to base vars
+          // For interview templates, "contactPerson" usually refers to the HR contact
         };
 
         const candidateEmailResult = await UnifiedEmailService.sendUnifiedEmail({
@@ -970,6 +991,7 @@ export class InterviewSchedulingService {
             full_name,
             email,
             phone,
+            gender,
             position
           )
         `)
@@ -990,7 +1012,8 @@ export class InterviewSchedulingService {
         candidateId: candidate.id,
         candidateName: candidate.full_name,
         candidateEmail: candidate.email,
-        candidatePhone: candidate.phone,
+        candidatePhone: candidate.phone || undefined,
+        candidateGender: candidate.gender || undefined,
         position: candidate.position,
         interviewRound: schedule.interview_round,
         scheduledDate: new Date(schedule.scheduled_date),
@@ -1005,6 +1028,7 @@ export class InterviewSchedulingService {
         interviewerPhone: schedule.interviewer_phone,
         interviewerRole: schedule.interviewer_role,
         notes: schedule.notes,
+        // Email notification config
         emailConfig: options
       };
 
@@ -1171,11 +1195,27 @@ export class InterviewSchedulingService {
       // Get current schedule
       const { data: currentSchedule, error: getError } = await supabase
         .from('interview_schedules')
-        .select('*')
+        .select(`
+          *,
+          candidates (
+            id,
+            full_name,
+            email,
+            phone,
+            gender,
+            position
+          )
+        `)
         .eq('id', scheduleId)
         .single();
 
       if (getError) throw getError;
+      if (!currentSchedule) throw new Error('Interview schedule not found');
+
+      const candidateData = (currentSchedule as any).candidates;
+      if (!candidateData?.email) {
+        throw new Error('Candidate email not found for rescheduling notification');
+      }
 
       // Update schedule
       const { data: updated, error: updateError } = await supabase

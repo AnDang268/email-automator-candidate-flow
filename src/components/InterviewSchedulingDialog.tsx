@@ -107,7 +107,7 @@ export function InterviewSchedulingDialog({
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(defaultDate);
   const [selectedTime, setSelectedTime] = useState('14:00');
   const [duration, setDuration] = useState('60');
-  const [locationType, setLocationType] = useState('office');
+  const [locationType, setLocationType] = useState<'office' | 'google_meet' | 'zoom' | 'microsoft_teams' | 'other'>('office');
   const [locationDetails, setLocationDetails] = useState('');
   const [meetingLink, setMeetingLink] = useState('');
   const [selectedInterviewer, setSelectedInterviewer] = useState<string>(defaultInterviewerId || '');
@@ -293,10 +293,10 @@ export function InterviewSchedulingDialog({
       const interviewer = interviewers.find(i => i.id === selectedInterviewer);
       if (!interviewer) throw new Error('Interviewer not found');
 
-      // Get candidate email and phone
+      // Get candidate email and phone and gender
       const { data: candidateData } = await supabase
         .from('candidates')
-        .select('email, phone')
+        .select('email, phone, gender')
         .eq('id', candidateId)
         .single();
 
@@ -322,6 +322,7 @@ export function InterviewSchedulingDialog({
         candidateName,
         candidateEmail: candidateData.email,
         candidatePhone: candidateData.phone || undefined,
+        candidateGender: candidateData.gender || undefined,
         position,
         interviewRound: nextStage, // Now supports any stage from routing templates
         scheduledDate: selectedDate,
