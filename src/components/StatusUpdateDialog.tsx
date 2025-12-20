@@ -38,6 +38,7 @@ import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
+import { RoutingTemplateService, RoutingTemplate } from "@/services/routingTemplateService";
 import { interviewersService, type InterviewerOption } from "@/services/interviewersService";
 import {
   DropdownMenu,
@@ -69,6 +70,10 @@ export function StatusUpdateDialog({
   const [status, setStatus] = useState<string>("");
   const [position, setPosition] = useState("");
   const [department, setDepartment] = useState("");
+  // New States for Routing
+  const [routingTemplates, setRoutingTemplates] = useState<RoutingTemplate[]>([]);
+  const [selectedRoutingTemplateId, setSelectedRoutingTemplateId] = useState<string | null>(null);
+
   const [interviewDate, setInterviewDate] = useState<Date>();
   const [interviewLocation, setInterviewLocation] = useState("");
   const [interviewer, setInterviewer] = useState("");
@@ -77,7 +82,7 @@ export function StatusUpdateDialog({
   const [notes, setNotes] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isEmailLoading, setIsEmailLoading] = useState(false);
-  const [showEmailButton, setShowEmailButton] = useState(false);
+  // Removed unused showEmailButton state
   const [emailTemplates, setEmailTemplates] = useState<any[]>([]);
   const [departments, setDepartments] = useState<
     { id: number; name: string; is_active: boolean; sort_order: number }[]
@@ -89,7 +94,7 @@ export function StatusUpdateDialog({
     { id: string; position_code: string; position_name: string; is_active: boolean; department_id?: number }[]
   >([]);
   const [availableInterviewers, setAvailableInterviewers] = useState<InterviewerOption[]>([]);
-  const [selectedInterviewers, setSelectedInterviewers] = useState<string[]>([]);
+  // Removed unused selectedInterviewers state
   const [hrHandler, setHrHandler] = useState("");
   const [interviewType, setInterviewType] = useState("");
   const [decisionReason, setDecisionReason] = useState("");
@@ -145,7 +150,6 @@ export function StatusUpdateDialog({
     // Handle multiple interviewers (stored as comma-separated string)
     const interviewerString = candidate.application?.interviewer || "";
     setInterviewer(interviewerString);
-    setSelectedInterviewers(interviewerString ? interviewerString.split(',').map(s => s.trim()) : []);
     setInterviewType(candidate.application?.interview_type || "");
     // Fix: Properly handle salary_offer as string
     setSalaryOffer(
@@ -198,7 +202,6 @@ export function StatusUpdateDialog({
       setInterviewDate(undefined);
       setInterviewLocation("");
       setInterviewer("");
-      setSelectedInterviewers([]);
       setInterviewType("");
     }
     if (status !== "ACCEPT") {
@@ -217,6 +220,124 @@ export function StatusUpdateDialog({
       setDecisionReason("");
     }
   }, [status, startDate]);
+
+  useEffect(() => {
+    const autoSuggestInterviewer = async () => {
+      // Only run if status is INTERVIEW and no interviewer is currently set
+      if (status !== "INTERVIEW") return;
+      if (interviewer) return; // Don't overwrite if user already selected someone (or if editing existing)
+      if (!candidate) return;
+
+      // Don't auto-fill if we are just opening the dialog with existing data
+      // Check if candidate already has this data saved
+      if (candidate.application?.status === "INTERVIEW" && candidate.application.interviewer) {
+        return;
+      }
+
+      console.log('🔄 Auto-suggesting interviewer from Routing...');
+      try {
+        let templateData: RoutingTemplate | null = null;
+
+        // 1. Determine Template
+        if (selectedRoutingTemplateId) {
+          // A. User manually selected a template
+          console.log('👆 User selected routing template:', selectedRoutingTemplateId);
+          // We have the full list in 'routingTemplates', so just find it there
+          templateData = routingTemplates.find(t => t.id === selectedRoutingTemplateId) || null;
+        }
+
+        if (!templateData) {
+          // B. Auto-detect (Default behavior)
+          const templateResult = await RoutingTemplateService.getCandidateRoutingTemplate(candidate.id);
+          if (templateResult.success && templateResult.data) {
+            templateData = templateResult.data;
+          }
+        }
+        // ... (rest of function is implicitly same, just fixing the start of useEffect for candidate check)
+
+        // I will target the specific lines for candidate.id in useEffect dep array and the message property error
+
+
+        if (!templateData) {
+          console.log('⚠️ No routing template found for auto-suggestion');
+          return;
+        }
+
+        // 2. Get rounds/stages
+        const roundsResult = await RoutingTemplateService.getTemplateRounds(templateData.id);
+        if (!roundsResult.success || !roundsResult.data) return;
+
+        // 3. Determine current/next stage
+        // Use candidate.current_stage or fallback to screening
+        // Logic: If moving TO interview, we likely want the next stage after current
+        const currentStage = candidate.current_stage || 'screening';
+
+        // Create a map of stages to display orders for easier comparison
+        const stageOrders = new Map(roundsResult.data.map(r => [r.stage, r.display_order]));
+        const currentOrder = stageOrders.get(currentStage) || 0;
+
+        // Find the "Next" interview round
+        // Logic: Find first round that:
+        // 1. Requires an interviewer
+        // 2. Is NOT screening or offboarding
+        // 3. Has a display_order GREATER than current stage
+        // This ensures we move Forward in the process (e.g. R1 -> R2)
+        const interviewRound = roundsResult.data.find(r =>
+          r.requires_interviewer &&
+          r.stage !== 'screening' &&
+          r.display_order > currentOrder
+        );
+
+        if (!interviewRound) {
+          console.log('⚠️ No "next" interview round found. Trying current or any round...');
+          // Fallback: If no *next* round (maybe we are simply editing the current interview),
+          // try to find the *current* round if it requires interviewer
+          const currentRoundConfig = roundsResult.data.find(r => r.stage === currentStage && r.requires_interviewer);
+
+          if (currentRoundConfig) {
+            console.log('Using current round configuration');
+            // Proceed with currentRoundConfig if found
+          } else {
+            return;
+          }
+        } else {
+          console.log('🎯 Found target round (Next Stage):', interviewRound.stage_name);
+        }
+
+        const targetRound = interviewRound || roundsResult.data.find(r => r.stage === currentStage && r.requires_interviewer);
+        if (!targetRound) return;
+
+        // 4. Find matching interviewer
+        if (targetRound.default_roles && targetRound.default_roles.length > 0) {
+          // Find first available interviewer who matches one of the default roles
+          // availableInterviewers is already loaded
+          const suggestedInterviewer = availableInterviewers.find(i =>
+            targetRound.default_roles?.some(roleCode =>
+              i.position_title.toLowerCase().includes(roleCode.toLowerCase().replace('_', ' '))
+            )
+          );
+
+          if (suggestedInterviewer) {
+            console.log('✅ Auto-suggested interviewer:', suggestedInterviewer.full_name);
+            setInterviewer(suggestedInterviewer.full_name);
+          } else {
+            // Fallback: If no role match, logic for department fallback
+            if (targetRound.auto_assign && availableInterviewers.length > 0) {
+              const deptInterviewers = availableInterviewers; // Already filtered by dept usually?
+              if (deptInterviewers.length > 0) {
+                setInterviewer(deptInterviewers[0].full_name);
+              }
+            }
+          }
+        }
+
+      } catch (error) {
+        console.error('❌ Error in auto-suggesting interviewer:', error);
+      }
+    };
+
+    autoSuggestInterviewer();
+  }, [status, candidate?.id, selectedRoutingTemplateId, routingTemplates, availableInterviewers, interviewer, candidate]);
 
   // Validate start date when it changes
   const isStartDateValid = (date: Date | undefined): boolean => {
@@ -307,7 +428,7 @@ export function StatusUpdateDialog({
         if (interviewersResult.success && interviewersResult.data) {
           setAvailableInterviewers(interviewersResult.data);
         } else {
-          console.error("Error loading interviewers:", interviewersResult.message);
+          console.error("Error loading interviewers:", (interviewersResult as any).message || (interviewersResult as any).error);
         }
       } catch (error) {
         console.error("Error loading options:", error);
@@ -335,6 +456,7 @@ export function StatusUpdateDialog({
       setDecisionReason("");
       setNotes("");
       setPriority("medium");
+      setSelectedRoutingTemplateId(null);
       return;
     }
 
@@ -546,7 +668,7 @@ export function StatusUpdateDialog({
         candidate.id,
         applicationData,
         permissions || {
-          candidates: { view: false, add: false, edit: false, delete: false },
+          candidates: { view: false, add: false, edit: false, delete: false, import: false, export: false },
           applications: { view: false, add: false, edit: false, delete: false, status_change: false },
           users: { view: false, add: false, edit: false, delete: false },
           email_templates: { view: false, add: false, edit: false, delete: false },
@@ -577,20 +699,21 @@ export function StatusUpdateDialog({
 
         // Force reload form data with updated values
         if (result.data) {
+          const updatedData = result.data as any; // Cast to any to avoid TS errors if interface is incomplete
           console.log('🔄 Reloading form with updated data:', {
-            startDateFromServer: result.data.start_date,
-            startDateAsDate: result.data.start_date ? new Date(result.data.start_date) : null
+            startDateFromServer: updatedData.start_date,
+            startDateAsDate: updatedData.start_date ? new Date(updatedData.start_date) : null
           });
 
-          setStatus(result.data.status || status);
-          setPosition(result.data.position || position);
-          setDepartment(result.data.department || department);
-          setNotes(result.data.notes || notes);
-          setHrHandler(result.data.hr_handler || hrHandler);
-          if (result.data.start_date) {
-            const parsedDate = new Date(result.data.start_date);
+          setStatus(updatedData.status || status);
+          setPosition(updatedData.position || position);
+          setDepartment(updatedData.department || department);
+          setNotes(updatedData.notes || notes);
+          setHrHandler(updatedData.hr_handler || hrHandler);
+          if (updatedData.start_date) {
+            const parsedDate = new Date(updatedData.start_date);
             console.log('📅 Setting start date:', {
-              original: result.data.start_date,
+              original: updatedData.start_date,
               parsed: parsedDate,
               localString: parsedDate.toLocaleDateString()
             });
@@ -600,10 +723,7 @@ export function StatusUpdateDialog({
 
         handleOpenChange(false);
 
-        // Show email button if status allows email
-        if (['INTERVIEW', 'ACCEPT', 'REJECT'].includes(status)) {
-          setShowEmailButton(true);
-        }
+
 
         // 🔄 AUTO-SYNC: Create Evaluation Record for definitive statuses
         if (status === 'ACCEPT' || status === 'REJECT') {
@@ -909,16 +1029,12 @@ export function StatusUpdateDialog({
         {
           status: candidate.application.status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
           position: candidate.application.position || position,
-          department: candidate.application.department || department,
           interview_date: candidate.application.interview_date,
           interview_location: candidate.application.interview_location,
           interviewer: candidate.application.interviewer,
-          salary_offer: candidate.application.salary_offer,
+          salary_offer: candidate.application.salary_offer ? String(candidate.application.salary_offer) : undefined,
           start_date: candidate.application.start_date,
-          decision_reason: candidate.application.decision_reason,
-          notes: candidate.application.notes || notes,
-          priority: (candidate.application.priority as "HIGH" | "NORMAL" | "LOW") || "NORMAL",
-          hr_handler: candidate.application.hr_handler || hrHandler,
+          decision_reason: candidate.application.decision_reason
         }
       );
 
@@ -955,7 +1071,7 @@ export function StatusUpdateDialog({
   };
 
   // Send email with selected template
-  const handleSendEmailWithTemplate = async (templateCode: string) => {
+  const handleSendEmailWithTemplate = async (selectedTemplateCode: string) => {
     if (!candidate) return;
 
     setIsEmailLoading(true);
@@ -967,7 +1083,7 @@ export function StatusUpdateDialog({
         interview_date: candidate.application.interview_date,
         interview_location: candidate.application.interview_location,
         interviewer: candidate.application.interviewer,
-        salary_offer: candidate.application.salary_offer,
+        salary_offer: candidate.application.salary_offer ? String(candidate.application.salary_offer) : undefined,
         start_date: candidate.application.start_date,
         decision_reason: candidate.application.decision_reason,
         notes: candidate.application.notes || notes,
@@ -980,6 +1096,17 @@ export function StatusUpdateDialog({
         candidate.id,
         status, // Use the new status being set
         applicationData
+          ? {
+            status: applicationData.status,
+            position: applicationData.position,
+            interview_date: applicationData.interview_date,
+            interview_location: applicationData.interview_location,
+            interviewer: applicationData.interviewer,
+            salary_offer: applicationData.salary_offer,
+            start_date: applicationData.start_date,
+            decision_reason: applicationData.decision_reason,
+          }
+          : undefined
       );
 
       if (result.success) {
@@ -1101,7 +1228,37 @@ export function StatusUpdateDialog({
           </div>
 
           {status === "INTERVIEW" && (
-            <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-1 duration-200">
+              {/* Routing Template Selection */}
+              <div className="space-y-2 md:col-span-2">
+                <Label>Quy trình phỏng vấn (Tự động)</Label>
+                <Select
+                  value={selectedRoutingTemplateId || "auto"}
+                  onValueChange={(val) => {
+                    const newValue = val === "auto" ? null : val;
+                    setSelectedRoutingTemplateId(newValue);
+                    // Reset interviewer to trigger auto-suggest again based on new template
+                    if (newValue) {
+                      setInterviewer("");
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Tự động theo phòng ban/công ty" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">
+                      <span className="font-medium">⚡ Tự động (Mặc định)</span>
+                    </SelectItem>
+                    {routingTemplates.map(t => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.name} {t.department_id === null ? '(Công ty)' : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label>Ngày phỏng vấn</Label>
@@ -1156,7 +1313,7 @@ export function StatusUpdateDialog({
                   placeholder="66 An Dương Vương, P. An Lạc, TP. HCM"
                 />
               </div>
-            </>
+            </div>
           )}
 
           {status === "ACCEPT" && (
@@ -1246,10 +1403,17 @@ export function StatusUpdateDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex justify-between">
-          <Button variant="ghost" onClick={() => handleOpenChange(false)}>
-            Hủy
-          </Button>
+        <DialogFooter className="flex sm:justify-between flex-col sm:flex-row gap-2">
+          {/* Left side: Cancel Button */}
+          <div className="flex flex-col sm:flex-row sm:justify-start">
+            <Button
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              className="mt-2 sm:mt-0"
+            >
+              Hủy
+            </Button>
+          </div>
 
           <div className="flex space-x-2">
             {/* Main Save/Update Button */}

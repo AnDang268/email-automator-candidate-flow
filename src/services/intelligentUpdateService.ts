@@ -99,7 +99,7 @@ export class IntelligentUpdateService {
       }
 
       // Get candidate gender for proper title
-      const { data: candidateDetails, error: detailsError } = await supabase
+      const { data: candidateDetails } = await supabase
         .from("candidates")
         .select("full_name, email, gender")
         .eq("id", candidateId)
@@ -134,37 +134,13 @@ export class IntelligentUpdateService {
         interviewer: applicationData?.interviewer || "Bộ phận Nhân sự"
       };
 
-      // Replace variables in template
-      let subject = templateData.subject_template || `Email ${templateCode}`;
-      let emailContent = templateData.body_template || "Nội dung email";
-
-      Object.entries(variables).forEach(([key, value]) => {
-        const placeholder = `{{${key}}}`;
-        // Escape special regex characters in placeholder
-        const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        subject = subject.replace(new RegExp(escapedPlaceholder, 'g'), value);
-        emailContent = emailContent.replace(new RegExp(escapedPlaceholder, 'g'), value);
-      });
-
-      // Send email using RealEmailService
+      // 3. Send email using UnifiedEmailService (handles formatting, variable replacement, and logging)
       const emailResult = await UnifiedEmailService.sendUnifiedEmail({
         to: candidateData.email,
-        subject: subject,
-        content: emailContent,
+        candidateName: candidateData.full_name,
         templateCode: templateCode,
-        useSignature: true
-      });
-
-      // Log the email attempt
-      await supabase.from('email_logs').insert({
-        recipient_email: candidateData.email,
-        subject: subject,
-        email_body: emailContent,
-        status: emailResult.success ? 'SENT_REAL' : 'FAILED',
-        sent_at: new Date().toISOString(),
-        template_used: templateCode,
-        template_variables_complete: true,
-        error_message: emailResult.success ? null : emailResult.message
+        variables: variables,
+        customSubject: templateData.subject_template || undefined,
       });
 
       return {
@@ -255,7 +231,7 @@ export class IntelligentUpdateService {
       }
 
       // Get candidate gender for proper title
-      const { data: candidateDetails, error: detailsError } = await supabase
+      const { data: candidateDetails } = await supabase
         .from("candidates")
         .select("full_name, email, gender")
         .eq("id", candidateId)
@@ -290,37 +266,13 @@ export class IntelligentUpdateService {
         interviewer: applicationData.interviewer || "Bộ phận Nhân sự"
       };
 
-      // Replace variables in template
-      let subject = templateData.subject_template || `Email ${status}`;
-      let emailContent = templateData.body_template || "Nội dung email";
-
-      Object.entries(variables).forEach(([key, value]) => {
-        const placeholder = `{{${key}}}`;
-        // Escape special regex characters in placeholder
-        const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        subject = subject.replace(new RegExp(escapedPlaceholder, 'g'), value);
-        emailContent = emailContent.replace(new RegExp(escapedPlaceholder, 'g'), value);
-      });
-
-      // Send email using RealEmailService
+      // Send email using UnifiedEmailService
       const emailResult = await UnifiedEmailService.sendUnifiedEmail({
         to: candidateData.email,
-        subject: subject,
-        content: emailContent,
+        candidateName: candidateData.full_name,
         templateCode: templateCode,
-        useSignature: true
-      });
-
-      // Log the email attempt
-      await supabase.from('email_logs').insert({
-        recipient_email: candidateData.email,
-        subject: subject,
-        email_body: emailContent,
-        status: emailResult.success ? 'SENT_REAL' : 'FAILED',
-        sent_at: new Date().toISOString(),
-        template_used: templateCode,
-        template_variables_complete: true,
-        error_message: emailResult.success ? null : emailResult.message
+        variables: variables,
+        customSubject: templateData.subject_template || undefined
       });
 
       return {
@@ -345,14 +297,17 @@ export class IntelligentUpdateService {
     candidateId: string,
   ): Promise<ApplicationExisting | null> {
     try {
+      // ⚡ FIX: Use limit(1) with ordering safely instead of single()
+      // This prevents "multiple rows" error if duplicates already exist
       const { data, error } = await supabase
         .from("applications")
         .select("*")
         .eq("candidate_id", candidateId)
-        .single();
+        .order('created_at', { ascending: false }) // Always get the latest one
+        .limit(1)
+        .maybeSingle();
 
-      if (error && error.code !== "PGRST116") {
-        // PGRST116 = no rows found
+      if (error) {
         console.error("Error fetching existing application:", error);
         throw error;
       }
@@ -568,108 +523,9 @@ export class IntelligentUpdateService {
 
         if (error) throw error;
 
-        // Email sending is now manual - disabled auto email
-        let emailMessage = " - Email sẽ được gửi thủ công";
-        if (false && applicationData.status !== "PENDING") { // Disabled auto email
-          try {
-            // Get candidate info for email
-            const { data: candidateData, error: candidateError } = await supabase
-              .from("candidates")
-              .select("full_name, email")
-              .eq("id", candidateId)
-              .single();
-
-            if (!candidateError && candidateData) {
-              // Get email template based on status
-              const statusTemplateMap: Record<string, string> = {
-                'PENDING': 'TEMPLATE_APPLICATION_RECEIVED',
-                'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
-                'ACCEPT': 'TEMPLATE_JOB_OFFER',
-                'REJECT': 'TEMPLATE_POLITE_REJECTION'
-              };
-
-              const templateCode = statusTemplateMap[applicationData.status];
-              if (templateCode) {
-                const { data: templateData, error: templateError } = await supabase
-                  .from("email_templates")
-                  .select("*")
-                  .eq("template_code", templateCode)
-                  .eq("is_active", true)
-                  .single();
-
-                if (!templateError && templateData) {
-                  // Get dynamic company variables from database
-                  const companyVars = await this.getCompanyVariables();
-
-                  // Prepare template variables
-                  const variables: Record<string, string> = {
-                    candidateName: candidateData.full_name,
-                    candidateTitle: "Anh/Chị",
-                    position: applicationData.position || "N/A",
-                    // Use dynamic company info from companyInfoService
-                    ...companyVars,
-                    interviewDate: applicationData.interview_date ?
-                      new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
-                      new Date().toLocaleDateString('vi-VN'),
-                    interviewTime: "14:00",
-                    interviewLocation: applicationData.interview_location || companyVars.interviewLocation,
-                    interviewer: applicationData.interviewer || "Bộ phận Nhân sự"
-                  };
-
-                  // Replace variables in subject and textContent
-                  let subject = templateData.subject;
-                  let emailContent = templateData.textContent;
-
-                  Object.entries(variables).forEach(([key, value]) => {
-                    const placeholder = `{{${key}}}`;
-                    subject = subject.replace(new RegExp(placeholder, 'g'), value);
-                    emailContent = emailContent.replace(new RegExp(placeholder, 'g'), value);
-                  });
-
-                  // Send real email using RealEmailService
-                  console.log("📧 Sending real email:", {
-                    to: candidateData.email,
-                    subject,
-                    content: emailContent,
-                    template: templateCode
-                  });
-
-                  const emailResult = await UnifiedEmailService.sendUnifiedEmail({
-        to: candidateData.email,
-        subject: subject,
-        content: emailContent,
-        templateCode: templateCode,
-        useSignature: true
-      });
-
-                  if (emailResult.success) {
-                    emailMessage = ` - Email ${applicationData.status} đã được gửi tới ${candidateData.email}`;
-                  } else {
-                    emailMessage = `Email gửi thất bại: ${emailResult.message}`;
-                  }
-
-                  // Log the email attempt
-                  await supabase.from('email_logs').insert({
-                    recipient_email: candidateData.email,
-                    subject: subject,
-                    email_body: emailContent,
-                    status: emailResult.success ? 'SENT_REAL' : 'FAILED',
-                    sent_at: new Date().toISOString(),
-                    template_used: templateCode,
-                    template_variables_complete: true,
-                    error_message: emailResult.success ? null : emailResult.message
-                  });
-                } else {
-                  emailMessage = ` - Không tìm thấy template email cho ${applicationData.status}`;
-                }
-              }
-            }
-          } catch (emailError) {
-            console.error("Error sending status email:", emailError);
-            emailMessage = ` - Email gửi thất bại do lỗi hệ thống`;
-          }
-        }
-
+        // Email sending is now handled by the status change trigger below or manual action
+        // Legacy auto-email code removed
+        const emailMessage = "Email đã được thêm vào hàng đợi (nếu có template).";
         return {
           success: true,
           message: `Tạo mới application thành công. ${emailMessage}`,
@@ -852,6 +708,11 @@ export class IntelligentUpdateService {
             };
 
             const templateCode = statusTemplateMap[applicationData.status];
+
+            // Declare variables in outer scope for logging access
+            let subject = 'Email thông báo';
+            let emailContent = 'Nội dung email';
+
             if (templateCode) {
               // Get email template from database
               const { data: templateData, error: templateError } = await supabase
@@ -867,7 +728,7 @@ export class IntelligentUpdateService {
 
                 // Prepare template variables
                 const variables: Record<string, string> = {
-                  candidateName: candidateData.full_name,
+                  candidateName: (candidateData as any).full_name,
                   candidateTitle: "Anh/Chị",
                   position: applicationData.position || "N/A",
                   // Use dynamic company info from companyInfoService
@@ -888,8 +749,8 @@ export class IntelligentUpdateService {
                 };
 
                 // Replace variables in subject and body_template
-                let subject = templateData.subject_template || 'Email thông báo';
-                let emailContent = templateData.body_template || 'Nội dung email';
+                subject = templateData.subject_template || 'Email thông báo';
+                emailContent = templateData.body_template || 'Nội dung email';
 
                 Object.entries(variables).forEach(([key, value]) => {
                   const placeholder = `{{${key}}}`;
@@ -901,8 +762,8 @@ export class IntelligentUpdateService {
 
                 // Send the actual email using RealEmailService for consistency
                 emailResult = await RealEmailService.sendCandidateNotificationEmail(
-                  candidateData.email,
-                  candidateData.full_name,
+                  (candidateData as any).email,
+                  (candidateData as any).full_name,
                   subject,
                   emailContent,
                   templateCode
@@ -919,11 +780,11 @@ export class IntelligentUpdateService {
             }
 
             if (emailResult.success) {
-              emailMessage = `Email đã được gửi thành công tới ${candidateData.email}`;
+              emailMessage = `Email đã được gửi thành công tới ${(candidateData as any).email}`;
 
               // Log successful email
               await supabase.from('email_logs').insert({
-                recipient_email: candidateData.email,
+                recipient_email: (candidateData as any).email,
                 subject: subject,
                 email_body: emailContent,
                 status: 'SENT_REAL',
@@ -936,7 +797,7 @@ export class IntelligentUpdateService {
 
               // Log failed email
               await supabase.from('email_logs').insert({
-                recipient_email: candidateData.email,
+                recipient_email: (candidateData as any).email,
                 subject: subject || 'Email thông báo',
                 email_body: emailContent || 'Nội dung email',
                 status: 'FAILED',
