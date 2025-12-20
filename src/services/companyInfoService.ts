@@ -83,7 +83,7 @@ export class CompanyInfoService extends BaseService {
           phone: '(028) 3751 9135',
           email: 'nhansu@kienthanhtin.com',
           website: 'kienthanhtin.com',
-          logoUrl: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'
+          logoUrl: '/logo-ktt-do.png'
         };
       },
       'getCompanyInfo'
