@@ -65,6 +65,7 @@ import {
   Calendar,
   User,
   RotateCcw,
+  Download,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -476,6 +477,47 @@ export const BasicAssetsManager = () => {
     setFormData(defaultFormData);
   };
 
+  // Export to CSV
+  const handleExportCSV = () => {
+    const csvHeaders = [
+      'Mã tài sản',
+      'Tên tài sản',
+      'Danh mục',
+      'Bộ phận',
+      'Trạng thái',
+      'Tình trạng',
+      'Giá mua',
+      'Ngày mua',
+      'Người sử dụng',
+      'Ghi chú'
+    ].join(',');
+
+    const csvRows = assets.map(asset => [
+      asset.asset_code || '',
+      `"${asset.asset_name || ''}"`,
+      asset.category || '',
+      asset.department || '',
+      asset.status || '',
+      asset.condition || '',
+      asset.purchase_price || 0,
+      asset.purchase_date || '',
+      `"${asset.assigned_to || ''}"`,
+      `"${asset.notes || ''}"`
+    ].join(','));
+
+    const csvContent = [csvHeaders, ...csvRows].join('\\n');
+    const blob = new Blob(['\\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `assets_export_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+
+    toast({
+      title: "Export thành công",
+      description: `Đã export ${assets.length} tài sản`,
+    });
+  };
+
   // Get option info helpers
   const getStatusInfo = (status: string) => {
     return statusOptions.find(opt => opt.value === status) || statusOptions[0];
@@ -518,6 +560,12 @@ export const BasicAssetsManager = () => {
         <HeaderActionButtonGroup>
           <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
             Làm mới
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={Download}
+            onClick={handleExportCSV}
+          >
+            Export CSV
           </HeaderActionButton>
           <HeaderActionButton
             icon={RotateCcw}

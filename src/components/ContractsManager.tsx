@@ -494,14 +494,14 @@ export const ContractsManager = () => {
 
     try {
       setSaving(true);
-      
+
       const contractData = {
         ...formData,
         contract_number: formData.contract_number || generateContractNumber(),
         contract_value: Number(formData.contract_value) || 0,
         renewal_period: formData.auto_renewal ? (Number(formData.renewal_period) || 12) : undefined,
-        related_assets: Array.isArray(formData.related_assets) ? formData.related_assets : 
-                        formData.related_assets ? [formData.related_assets] : [],
+        related_assets: Array.isArray(formData.related_assets) ? formData.related_assets :
+          formData.related_assets ? [formData.related_assets] : [],
         updated_at: new Date().toISOString(),
       };
 
@@ -900,6 +900,12 @@ export const ContractsManager = () => {
           >
             Làm mới
           </HeaderActionButton>
+          <HeaderActionButton
+            icon={Download}
+            onClick={handleExportCSV}
+          >
+            Export CSV
+          </HeaderActionButton>
         </HeaderActionButtonGroup>
       </div>
 
@@ -991,7 +997,7 @@ export const ContractsManager = () => {
                   const statusInfo = getStatusInfo(contract.status);
                   const typeInfo = getTypeInfo(contract.contract_type);
                   const daysUntilExpiry = getDaysUntilExpiry(contract.end_date);
-                  
+
                   return (
                     <TableRow key={contract.id}>
                       <TableCell>
@@ -1124,7 +1130,7 @@ export const ContractsManager = () => {
                 })}
               </TableBody>
             </Table>
-            
+
             {contracts.length === 0 && (
               <div className="text-center py-8">
                 <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
@@ -1177,8 +1183,8 @@ export const ContractsManager = () => {
               {editingContract ? 'Sửa Hợp Đồng' : 'Thêm Hợp Đồng'}
             </DialogTitle>
             <DialogDescription>
-              {editingContract 
-                ? 'Cập nhật thông tin hợp đồng' 
+              {editingContract
+                ? 'Cập nhật thông tin hợp đồng'
                 : 'Tạo hợp đồng mới trong hệ thống'
               }
             </DialogDescription>
@@ -1213,14 +1219,14 @@ export const ContractsManager = () => {
                       required
                     />
                   </div>
-                  
+
                   <div>
                     <Label htmlFor="contract_type">Loại hợp đồng *</Label>
                     <select
                       id="contract_type"
                       value={formData.contract_type}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
                         contract_type: e.target.value as FormData['contract_type']
                       }))}
                       className="w-full px-3 py-2 border rounded-md"
@@ -1288,8 +1294,8 @@ export const ContractsManager = () => {
                     <select
                       id="status"
                       value={formData.status}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
                         status: e.target.value as FormData['status']
                       }))}
                       className="w-full px-3 py-2 border rounded-md"
@@ -1324,9 +1330,9 @@ export const ContractsManager = () => {
                       type="number"
                       min="0"
                       value={formData.contract_value}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
-                        contract_value: parseInt(e.target.value) || 0 
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
+                        contract_value: parseInt(e.target.value) || 0
                       }))}
                       placeholder="0"
                       required
@@ -1376,8 +1382,8 @@ export const ContractsManager = () => {
                     <select
                       id="payment_schedule"
                       value={formData.payment_schedule}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
                         payment_schedule: e.target.value as FormData['payment_schedule']
                       }))}
                       className="w-full px-3 py-2 border rounded-md"
@@ -1413,7 +1419,7 @@ export const ContractsManager = () => {
                     />
                     <Label htmlFor="auto_renewal">Tự động gia hạn</Label>
                   </div>
-                  
+
                   {formData.auto_renewal && (
                     <div>
                       <Label htmlFor="renewal_period">Thời gian gia hạn (tháng)</Label>
@@ -1423,9 +1429,9 @@ export const ContractsManager = () => {
                         min="1"
                         max="60"
                         value={formData.renewal_period}
-                        onChange={(e) => setFormData(prev => ({ 
-                          ...prev, 
-                          renewal_period: parseInt(e.target.value) || 12 
+                        onChange={(e) => setFormData(prev => ({
+                          ...prev,
+                          renewal_period: parseInt(e.target.value) || 12
                         }))}
                         className="w-20"
                       />
@@ -1453,8 +1459,8 @@ export const ContractsManager = () => {
                   <Textarea
                     id="related_assets"
                     value={Array.isArray(formData.related_assets) ? formData.related_assets.join(', ') : formData.related_assets}
-                    onChange={(e) => setFormData(prev => ({ 
-                      ...prev, 
+                    onChange={(e) => setFormData(prev => ({
+                      ...prev,
                       related_assets: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
                     }))}
                     rows={3}
@@ -1470,8 +1476,8 @@ export const ContractsManager = () => {
                   <Textarea
                     id="attachment_urls"
                     value={Array.isArray(formData.attachment_urls) ? formData.attachment_urls.join('\n') : ''}
-                    onChange={(e) => setFormData(prev => ({ 
-                      ...prev, 
+                    onChange={(e) => setFormData(prev => ({
+                      ...prev,
                       attachment_urls: e.target.value.split('\n').filter(Boolean)
                     }))}
                     rows={4}
@@ -1613,6 +1619,6 @@ export const ContractsManager = () => {
         onOpenChange={setShowSettings}
         onConfigsUpdated={loadConfigurations}
       />
-    </div>
+    </div >
   );
 };
