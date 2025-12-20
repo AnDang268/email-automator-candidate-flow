@@ -45,13 +45,13 @@ export class ImportExportService {
     if (!result) {
       throw new Error("Không thể tải file lên. Vui lòng thử lại.");
     }
-    
+
     return result;
   }
 
   // Import candidates from file
   static async importCandidates(
-    file: File, 
+    file: File,
     options?: {
       onOCRProgress?: (progress: number, stage: string, confidence?: number) => void;
     }
@@ -251,7 +251,7 @@ export class ImportExportService {
                   },
                   "tạo bản ghi tài liệu"
                 );
-                
+
                 if (!docResult) {
                   console.warn(`Không thể tạo tài liệu cho ứng viên trùng lặp ${exactMatch.id}`);
                 }
@@ -361,7 +361,7 @@ export class ImportExportService {
     } catch (error) {
       // Use AuthService to handle the error properly
       AuthService.handleDatabaseError(error, "import candidates");
-      
+
       const errorMessage = error instanceof Error ? error.message : String(error);
       result.failed++;
       result.errors.push(`Import failed: ${errorMessage}`);
@@ -441,13 +441,13 @@ export class ImportExportService {
   ) {
     try {
       console.log(`🔧 Creating candidate profile for: ${candidateId}`);
-      
+
       // ENHANCED: Sanitize and validate extracted text
       let sanitizedSummary = null;
       if (extractedText) {
         const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
         const contentValidation = ValidationUtils.isValidContent(sanitizedText, false);
-        
+
         if (contentValidation.isValid) {
           sanitizedSummary = sanitizedText.substring(0, 2000);
           console.log(`✅ Valid CV summary created (${sanitizedSummary.length} chars)`);
@@ -485,7 +485,7 @@ export class ImportExportService {
         achievements: null,
         professional_references: null,
       };
-      
+
       // ENHANCED: Validate profile data before insertion
       const validation = ValidationUtils.validateCandidateProfile(profileData);
       if (!validation.isValid) {
@@ -495,38 +495,38 @@ export class ImportExportService {
 
       // ENHANCED: Apply Unicode sanitization to the entire profile
       const sanitizedProfileData = UnicodeSanitizer.sanitizeCandidateData(profileData);
-      
+
       console.log(`📝 Inserting profile data:`, {
         candidate_id: candidateId,
         cv_summary_length: sanitizedSummary?.length || 0,
         nationality: sanitizedProfileData.nationality
       });
-      
+
       const { error } = await supabase
         .from("candidate_profiles")
         .insert(sanitizedProfileData);
-        
+
       if (error) {
         console.error("❌ Error creating candidate profile:", error);
-        
+
         // ENHANCED: Provide more specific error information
         if (error.code === '23505') { // Unique constraint violation
           console.error("Profile already exists for candidate:", candidateId);
           return; // Don't throw, just return - profile already exists
         }
-        
+
         if (error.message?.includes('invalid input syntax')) {
           console.error("Invalid data format in profile:", error.message);
         }
-        
+
         AuthService.handleDatabaseError(error, "tạo hồ sơ ứng viên");
         throw error;
       }
-      
+
       console.log(`✅ Created candidate profile for ${candidateId}`);
     } catch (error) {
       console.error("💥 Error in createCandidateProfile:", error);
-      
+
       // ENHANCED: Log detailed error context
       if (error instanceof Error) {
         console.error("Error details:", {
@@ -536,7 +536,7 @@ export class ImportExportService {
           extractedTextLength: extractedText?.length || 0
         });
       }
-      
+
       throw error;
     }
   }
@@ -550,24 +550,24 @@ export class ImportExportService {
   ) {
     try {
       console.log(`📄 Creating document record for candidate: ${candidateId}`);
-      
+
       // ENHANCED: Sanitize extracted text for safe database storage
       const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
-      
+
       // ENHANCED: Validate content before storage
       const contentValidation = ValidationUtils.isValidContent(sanitizedText, false);
       if (!contentValidation.isValid) {
         console.warn("⚠️ Document content validation issues:", contentValidation.errors);
         // Continue but log the issues
       }
-      
+
       // ENHANCED: Limit document content size
       let finalContent = sanitizedText;
       if (finalContent.length > 100000) { // 100KB limit
         finalContent = finalContent.substring(0, 100000) + "\n\n[CONTENT TRUNCATED DUE TO SIZE]";
         console.warn("⚠️ Document content truncated due to size");
       }
-      
+
       // Calculate text statistics for metadata using sanitized text
       const wordCount = finalContent
         .split(/\s+/)
@@ -580,10 +580,10 @@ export class ImportExportService {
         /(?:\+84|0)(?:3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])[0-9]{7}/.test(
           finalContent,
         );
-      
+
       // ENHANCED: Sanitize metadata text preview
       const textPreview = UnicodeSanitizer.sanitizeForJSON(finalContent.substring(0, 200));
-      
+
       const documentData = {
         candidate_id: candidateId,
         file_name: fileName,
@@ -620,7 +620,7 @@ export class ImportExportService {
         // Note: id field is auto-increment bigint, don't include it
         // Note: embedding field will be handled separately if needed
       };
-      
+
       // ENHANCED: Test JSON serialization before insert
       try {
         JSON.stringify(documentData);
@@ -635,23 +635,23 @@ export class ImportExportService {
           content_type: "extracted_text"
         } as Record<string, unknown>;
       }
-      
+
       console.log(`📊 Document stats: ${wordCount} words, ${characterCount} chars`);
-      
+
       const { error } = await supabase.from("documents").insert(documentData);
-      
+
       if (error) {
         console.error("❌ Error creating document record:", error);
-        
+
         // ENHANCED: Specific error handling
         if (error.message?.includes('invalid input syntax')) {
           console.error("Invalid Unicode characters in document data");
         }
-        
+
         AuthService.handleDatabaseError(error, "tạo bản ghi tài liệu");
         throw error;
       }
-      
+
       console.log(
         `✅ Created document record for candidate ${candidateId}, file: ${fileName}`,
       );
@@ -746,7 +746,45 @@ export class ImportExportService {
     this.downloadFile(jsonContent, `${fileName}.json`, "application/json");
   }
 
-  private static convertToCSV(candidates: CandidateFormData[]): string {
+  // Export employees
+  static async exportEmployees(
+    employees: any[],
+    fileName: string = "danh_sach_nhan_vien"
+  ): Promise<void> {
+    const timestamp = new Date()
+      .toISOString()
+      .slice(0, 19)
+      .replace(/[:.]/g, "-");
+
+    // Format data for export
+    const exportData = employees.map(emp => ({
+      "Mã NV": emp.employee_code || "",
+      "Họ và tên": emp.full_name,
+      "Email": emp.email,
+      "Điện thoại": emp.phone || "",
+      "Bộ phận": emp.department || "",
+      "Chức vụ": emp.position || "",
+      "Vị trí": emp.office_location || "",
+      "Team": emp.team || "",
+      "Ngày vào làm": emp.hire_date ? new Date(emp.hire_date).toLocaleDateString("vi-VN") : "",
+      "Trạng thái": this.getEmployeeStatusLabel(emp.employment_status),
+      "Ngày tạo": new Date(emp.created_at).toLocaleDateString("vi-VN")
+    }));
+
+    await this.exportToCSV(exportData as any, `${fileName}_${timestamp}`);
+  }
+
+  private static getEmployeeStatusLabel(status: string): string {
+    const statusMap: Record<string, string> = {
+      'ACTIVE': 'Đang làm việc',
+      'INACTIVE': 'Nghỉ việc',
+      'ON_LEAVE': 'Nghỉ phép',
+      'TERMINATED': 'Đã sa thải'
+    };
+    return statusMap[status] || status;
+  }
+
+  private static convertToCSV(candidates: any[]): string {
     if (candidates.length === 0) return "";
 
     const headers = Object.keys(candidates[0]);
@@ -774,7 +812,7 @@ export class ImportExportService {
   ): void {
     // Sanitize filename to prevent XSS
     const sanitizedFileName = sanitizeFilename(fileName);
-    
+
     const blob = new Blob([content], { type: mimeType });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -862,7 +900,7 @@ export class ImportExportService {
 
       // Create the candidate
       const candidateResult = await CandidateService.createCandidate(candidateData);
-      
+
       if (!candidateResult.success || !candidateResult.data) {
         throw new Error(candidateResult.error || 'Failed to create candidate');
       }
@@ -880,7 +918,7 @@ export class ImportExportService {
       }
 
       result.success = 1;
-      
+
       return result;
     } catch (error) {
       console.error('❌ Error importing candidate from data:', error);

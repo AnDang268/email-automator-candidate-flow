@@ -30,6 +30,7 @@ export interface InterviewRound {
   next_stage: string | null;
   requires_interviewer: boolean;
   default_roles: string[] | null;
+  assigned_interviewer_ids: string[] | null; // IDs of specific interviewers
   min_interviewers: number | null;
   max_interviewers: number | null;
   auto_assign: boolean;
@@ -439,7 +440,22 @@ export class RoutingTemplateService {
 
       const { data: rounds, error } = await supabase
         .from('interview_routing_rules')
-        .select('*')
+        .select(`
+          id,
+          routing_template_id,
+          stage,
+          stage_name,
+          next_stage,
+          requires_interviewer,
+          default_roles,
+          assigned_interviewer_ids,
+          min_interviewers,
+          max_interviewers,
+          auto_assign,
+          display_order,
+          is_final_stage,
+          is_active
+        `)
         .eq('routing_template_id', templateId)
         .eq('is_active', true)
         .order('display_order', { ascending: true });

@@ -278,18 +278,46 @@ export function StatusUpdateDialog({
           console.log('🎯 Found target round:', interviewRound.stage_name);
 
           // 4. Find matching interviewer
-          if (interviewRound.default_roles && interviewRound.default_roles.length > 0) {
-            const suggestedInterviewer = availableInterviewers.find(i =>
+          let suggestedInterviewerName = "";
+
+          // A. Priority: Specific assigned interviewer
+          if (interviewRound.assigned_interviewer_ids && interviewRound.assigned_interviewer_ids.length > 0) {
+            const specificInterviewerId = interviewRound.assigned_interviewer_ids[0]; // Take the first one for now
+            const specificInterviewer = availableInterviewers.find(i => i.id === specificInterviewerId);
+            if (specificInterviewer) {
+              suggestedInterviewerName = specificInterviewer.full_name;
+              console.log('✅ Auto-assigned specific interviewer:', suggestedInterviewerName);
+            }
+          }
+
+          // B. Fallback: Match by role
+          if (!suggestedInterviewerName && interviewRound.default_roles && interviewRound.default_roles.length > 0) {
+            const roleMatchedInterviewer = availableInterviewers.find(i =>
               interviewRound.default_roles?.some(roleCode =>
                 i.position_title.toLowerCase().includes(roleCode.toLowerCase().replace('_', ' '))
               )
             );
 
-            if (suggestedInterviewer) {
-              console.log('✅ Auto-suggested interviewer:', suggestedInterviewer.full_name);
-              setInterviewer(suggestedInterviewer.full_name);
+            if (roleMatchedInterviewer) {
+              suggestedInterviewerName = roleMatchedInterviewer.full_name;
+              console.log('✅ Auto-suggested interviewer by role:', suggestedInterviewerName);
             }
           }
+
+          if (suggestedInterviewerName) {
+            setInterviewer(suggestedInterviewerName);
+          }
+        }
+
+        // 5. Auto-suggest Location (Priority 2)
+        // Logic: Check if template has specific location (future feature), otherwise use Company Default
+        if (!interviewLocation) {
+          // HARDCODED DEFAULT FOR NOW - Can be moved to Database or Environment Variable
+          const DEFAULT_LOCATION = "66 An Dương Vương, P. An Lạc, TP. HCM";
+
+          // In future, we can check: templateData.default_location || department.location || DEFAULT_LOCATION
+          setInterviewLocation(DEFAULT_LOCATION);
+          console.log('✅ Auto-suggested location:', DEFAULT_LOCATION);
         }
 
       } catch (error) {
@@ -946,7 +974,7 @@ export function StatusUpdateDialog({
   };
 
   // Send email with selected template
-  const handleSendEmailWithTemplate = async (selectedTemplateCode: string) => {
+  const handleSendEmailWithTemplate = async (_selectedTemplateCode: string) => {
     if (!candidate) return;
 
     setIsEmailLoading(true);
@@ -1180,15 +1208,17 @@ export function StatusUpdateDialog({
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="interview-location">Địa điểm phỏng vấn</Label>
-                <Input
-                  id="interview-location"
-                  value={interviewLocation}
-                  onChange={(e) => setInterviewLocation(e.target.value)}
-                  placeholder="66 An Dương Vương, P. An Lạc, TP. HCM"
-                />
+
+                {/* Interview Location - Full width (col-span-2) for alignment */}
+                <div className="grid gap-2 col-span-2">
+                  <Label htmlFor="interview-location">Địa điểm phỏng vấn</Label>
+                  <Input
+                    id="interview-location"
+                    value={interviewLocation}
+                    onChange={(e) => setInterviewLocation(e.target.value)}
+                    placeholder="66 An Dương Vương, P. An Lạc, TP. HCM"
+                  />
+                </div>
               </div>
             </div>
           )}

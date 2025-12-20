@@ -72,11 +72,13 @@ import {
   XCircle,
   Users,
   FileText,
+  Download,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ConvertToEmployeeDialog } from "@/components/ConvertToEmployeeDialog";
 import { positionsService, PositionOption } from "@/services/positionsService";
+import { ImportExportService } from "@/services/importExportService";
 
 interface Employee {
   id: string;
@@ -436,18 +438,48 @@ export default function EmployeeManagement() {
             </div>
             <div className="flex gap-2">
               <Button
-                onClick={() => setConvertDialogOpen(true)}
-                variant="outline"
-              >
-                <Users className="h-4 w-4 mr-2" />
-                Chọn từ ứng viên
-              </Button>
-              <Button
                 onClick={() => loadEmployees()}
                 variant="outline"
-                size="icon"
+                className="gap-2"
               >
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                Làm mới
+              </Button>
+
+              <Button
+                onClick={() => {
+                  ImportExportService.exportEmployees(employees, "danh_sach_nhan_vien");
+                  toast({
+                    title: "Thành công",
+                    description: "Đang tải xuống danh sách nhân viên...",
+                  });
+                }}
+                variant="outline"
+                className="gap-2"
+              >
+                <Download className="h-4 w-4" />
+                Export Excel
+              </Button>
+
+              <Button
+                onClick={() => setConvertDialogOpen(true)}
+                variant="outline"
+                className="gap-2"
+              >
+                <Users className="h-4 w-4" />
+                Tạo từ ứng viên
+              </Button>
+
+              <Button
+                onClick={() => {
+                  setEditingEmployee(null);
+                  setFormData(defaultFormData);
+                  setIsDialogOpen(true);
+                }}
+                className="gap-2"
+              >
+                <Plus className="h-4 w-4" />
+                Thêm nhân viên
               </Button>
             </div>
           </div>
