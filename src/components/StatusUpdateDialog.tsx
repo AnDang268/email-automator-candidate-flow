@@ -1166,13 +1166,13 @@ export function StatusUpdateDialog({
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
-                  <Label>Ngày phỏng vấn</Label>
+                  <Label className="whitespace-nowrap">Ngày phỏng vấn</Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
                         className={cn(
-                          "justify-start text-left font-normal",
+                          "w-full justify-start text-left font-normal",
                           !interviewDate && "text-muted-foreground",
                         )}
                       >
@@ -1194,7 +1194,7 @@ export function StatusUpdateDialog({
                   </Popover>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="interviewer">Người phỏng vấn</Label>
+                  <Label htmlFor="interviewer" className="whitespace-nowrap">Người phỏng vấn</Label>
                   <Select value={interviewer} onValueChange={setInterviewer}>
                     <SelectTrigger className="w-full">
                       <SelectValue placeholder="Chọn người phỏng vấn" />

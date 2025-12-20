@@ -72,6 +72,53 @@ export class CalendarEventService {
   /**
    * Create a new calendar event
    */
+
+  /**
+   * Broadcast event notification to multiple recipients
+   */
+  static async broadcastEvent(
+    eventId: string,
+    eventData: {
+      title: string;
+      description?: string;
+      start_time: string;
+      start_date?: string;
+      creator_id: string;
+    },
+    options: {
+      type: 'ALL' | 'CUSTOM' | 'DEPARTMENT';
+      recipients?: string[];
+      departments?: string[];
+    }
+  ): Promise<{ success: boolean; count?: number; error?: string }> {
+    try {
+      const { data, error } = await supabase.rpc('broadcast_calendar_event', {
+        p_event_id: eventId,
+        p_title: eventData.title,
+        p_description: eventData.description || '',
+        p_start_time: eventData.start_time,
+        p_start_date: eventData.start_date || null,
+        p_creator_id: eventData.creator_id,
+        p_notification_type: options.type,
+        p_target_recipients: options.recipients || [],
+        p_target_departments: options.departments || []
+      });
+
+      if (error) throw error;
+
+      return {
+        success: true,
+        count: data?.count || 0
+      };
+    } catch (error: any) {
+      console.error('Error broadcasting event:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
   static async createEvent(event: CalendarEvent): Promise<{
     success: boolean;
     data?: CalendarEvent;
@@ -392,7 +439,7 @@ export class CalendarEventService {
       // Fallback to direct table query if RPC fails
       if (useDirectQuery || data.length === 0) {
         console.log('🔄 Using direct table query as fallback...');
-        
+
         let query = supabase
           .from('calendar_events')
           .select('*')
@@ -764,12 +811,12 @@ ${interview.notes ? `**Ghi chú phỏng vấn**: ${interview.notes}` : ''}
           },
           ...(candidateEmail
             ? [
-                {
-                  email: candidateEmail,
-                  name: candidateName,
-                  status: 'pending' as const
-                }
-              ]
+              {
+                email: candidateEmail,
+                name: candidateName,
+                status: 'pending' as const
+              }
+            ]
             : [])
         ],
         reminders: [

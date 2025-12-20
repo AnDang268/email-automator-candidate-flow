@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { EmployeeImportService, EmployeeData } from '@/services/employeeImportService';
 import { CreateEmployeeFromCandidateDialog } from '@/components/CreateEmployeeFromCandidateDialog';
 import { positionsService, PositionOption } from '@/services/positionsService';
+import { ImportExportService } from '@/services/importExportService';
 
 interface Employee {
   id: string;
@@ -411,6 +412,19 @@ export function EmployeeManagement() {
                 <RefreshCw className="h-4 w-4 mr-2" />
                 Làm mới
               </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  ImportExportService.exportEmployees(employees, "danh_sach_nhan_vien");
+                  toast({
+                    title: "Thành công",
+                    description: "Đang tải xuống danh sách nhân viên...",
+                  });
+                }}
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Export Excel
+              </Button>
               <Button variant="outline" onClick={downloadTemplate}>
                 <Download className="h-4 w-4 mr-2" />
                 Tải Template
@@ -461,168 +475,168 @@ export function EmployeeManagement() {
             <div className="text-center py-8">Đang tải...</div>
           ) : (
             <>
-            {/* Bulk Actions Toolbar */}
-            {selectedEmployees.size > 0 && (
-              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
-                <span className="text-sm font-medium">
-                  Đã chọn {selectedEmployees.size} / {paginatedEmployees.totalItems} nhân viên
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setSelectedEmployees(new Set())}
-                  >
-                    Bỏ chọn
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={handleBulkDelete}
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Xóa {selectedEmployees.size}
-                  </Button>
+              {/* Bulk Actions Toolbar */}
+              {selectedEmployees.size > 0 && (
+                <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
+                  <span className="text-sm font-medium">
+                    Đã chọn {selectedEmployees.size} / {paginatedEmployees.totalItems} nhân viên
+                  </span>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedEmployees(new Set())}
+                    >
+                      Bỏ chọn
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={handleBulkDelete}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Xóa {selectedEmployees.size}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="border rounded-lg">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
-                      <Checkbox
-                        checked={
-                          paginatedEmployees.items.length > 0 &&
-                          paginatedEmployees.items.every(emp => selectedEmployees.has(emp.id))
-                        }
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            const allIds = new Set([
-                              ...Array.from(selectedEmployees),
-                              ...paginatedEmployees.items.map(emp => emp.id)
-                            ]);
-                            setSelectedEmployees(allIds);
-                          } else {
-                            const newSet = new Set(selectedEmployees);
-                            paginatedEmployees.items.forEach(emp => newSet.delete(emp.id));
-                            setSelectedEmployees(newSet);
-                          }
-                        }}
-                      />
-                    </TableHead>
-                    <TableHead>Mã NV</TableHead>
-                    <TableHead>Họ tên</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Điện thoại</TableHead>
-                    <TableHead>Chức vụ</TableHead>
-                    <TableHead>Bộ phận</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead>Tài khoản</TableHead>
-                    <TableHead>Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedEmployees.items.length === 0 ? (
+              <div className="border rounded-lg">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={10} className="text-center text-muted-foreground">
-                        Không có nhân viên nào
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    paginatedEmployees.items.map((employee) => (
-                      <TableRow key={employee.id}>
-                        <TableCell>
-                          <Checkbox
-                            checked={selectedEmployees.has(employee.id)}
-                            onCheckedChange={(checked) => {
+                      <TableHead className="w-12">
+                        <Checkbox
+                          checked={
+                            paginatedEmployees.items.length > 0 &&
+                            paginatedEmployees.items.every(emp => selectedEmployees.has(emp.id))
+                          }
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              const allIds = new Set([
+                                ...Array.from(selectedEmployees),
+                                ...paginatedEmployees.items.map(emp => emp.id)
+                              ]);
+                              setSelectedEmployees(allIds);
+                            } else {
                               const newSet = new Set(selectedEmployees);
-                              if (checked) {
-                                newSet.add(employee.id);
-                              } else {
-                                newSet.delete(employee.id);
-                              }
+                              paginatedEmployees.items.forEach(emp => newSet.delete(emp.id));
                               setSelectedEmployees(newSet);
-                            }}
-                          />
-                        </TableCell>
-                        <TableCell className="font-mono">{employee.employee_code || '-'}</TableCell>
-                        <TableCell className="font-medium">{employee.full_name || '-'}</TableCell>
-                        <TableCell>{employee.email || '-'}</TableCell>
-                        <TableCell>{employee.phone || '-'}</TableCell>
-                        <TableCell>{employee.position || '-'}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{employee.department || '-'}</Badge>
-                        </TableCell>
-                        <TableCell>{getStatusBadge(employee.employment_status)}</TableCell>
-                        <TableCell>
-                          {employee.is_system_user ? (
-                            <Badge variant="default" className="bg-green-600">
-                              ✓ Có TK
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary">
-                              - Chưa có
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => openEditDialog(employee)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleDelete(employee.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
+                            }
+                          }}
+                        />
+                      </TableHead>
+                      <TableHead>Mã NV</TableHead>
+                      <TableHead>Họ tên</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Điện thoại</TableHead>
+                      <TableHead>Chức vụ</TableHead>
+                      <TableHead>Bộ phận</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead>Tài khoản</TableHead>
+                      <TableHead>Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedEmployees.items.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={10} className="text-center text-muted-foreground">
+                          Không có nhân viên nào
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Pagination Controls */}
-            {paginatedEmployees.totalPages > 1 && (
-              <div className="mt-4 flex items-center justify-between">
-                <div className="text-sm text-muted-foreground">
-                  Trang {paginatedEmployees.currentPage} / {paginatedEmployees.totalPages}
-                  {' '}(Hiển thị {paginatedEmployees.items.length} / {paginatedEmployees.totalItems} nhân viên)
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    disabled={!paginatedEmployees.hasPrev}
-                  >
-                    Trước
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCurrentPage(p => Math.min(p + 1, paginatedEmployees.totalPages))}
-                    disabled={!paginatedEmployees.hasNext}
-                  >
-                    Tiếp
-                  </Button>
-                </div>
+                    ) : (
+                      paginatedEmployees.items.map((employee) => (
+                        <TableRow key={employee.id}>
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedEmployees.has(employee.id)}
+                              onCheckedChange={(checked) => {
+                                const newSet = new Set(selectedEmployees);
+                                if (checked) {
+                                  newSet.add(employee.id);
+                                } else {
+                                  newSet.delete(employee.id);
+                                }
+                                setSelectedEmployees(newSet);
+                              }}
+                            />
+                          </TableCell>
+                          <TableCell className="font-mono">{employee.employee_code || '-'}</TableCell>
+                          <TableCell className="font-medium">{employee.full_name || '-'}</TableCell>
+                          <TableCell>{employee.email || '-'}</TableCell>
+                          <TableCell>{employee.phone || '-'}</TableCell>
+                          <TableCell>{employee.position || '-'}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{employee.department || '-'}</Badge>
+                          </TableCell>
+                          <TableCell>{getStatusBadge(employee.employment_status)}</TableCell>
+                          <TableCell>
+                            {employee.is_system_user ? (
+                              <Badge variant="default" className="bg-green-600">
+                                ✓ Có TK
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary">
+                                - Chưa có
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => openEditDialog(employee)}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleDelete(employee.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
               </div>
-            )}
 
-            <div className="mt-4 text-sm text-muted-foreground">
-              Tổng số: {paginatedEmployees.totalItems} nhân viên
-            </div>
+              {/* Pagination Controls */}
+              {paginatedEmployees.totalPages > 1 && (
+                <div className="mt-4 flex items-center justify-between">
+                  <div className="text-sm text-muted-foreground">
+                    Trang {paginatedEmployees.currentPage} / {paginatedEmployees.totalPages}
+                    {' '}(Hiển thị {paginatedEmployees.items.length} / {paginatedEmployees.totalItems} nhân viên)
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                      disabled={!paginatedEmployees.hasPrev}
+                    >
+                      Trước
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(p => Math.min(p + 1, paginatedEmployees.totalPages))}
+                      disabled={!paginatedEmployees.hasNext}
+                    >
+                      Tiếp
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4 text-sm text-muted-foreground">
+                Tổng số: {paginatedEmployees.totalItems} nhân viên
+              </div>
             </>
           )}
         </CardContent>

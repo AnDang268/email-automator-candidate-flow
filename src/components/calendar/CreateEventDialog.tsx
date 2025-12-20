@@ -25,6 +25,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+
+import { EmployeeSelectionDialog } from "./EmployeeSelectionDialog";
+import { Users, Check, Bell } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+
 import { CalendarEventService, CalendarEvent } from '@/services/calendarEventService';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
@@ -49,38 +54,38 @@ export default function CreateEventDialog({
   // Check for time conflicts
   const checkTimeConflict = (eventData: Partial<CalendarEvent>): boolean => {
     if (eventData.all_day) return false; // All-day events don't conflict
-    
+
     const conflictingEvents = existingEvents.filter(existingEvent => {
       // Skip checking against the same event when editing
       if (initialEvent?.id && existingEvent.id === initialEvent.id) {
         return false;
       }
-      
+
       // Check if on same date
       const isSameDate = existingEvent.start_date === eventData.start_date;
       if (!isSameDate || existingEvent.all_day) return false;
-      
+
       // Check time overlap
       const newStart = eventData.start_time || '00:00';
       const newEnd = eventData.end_time || '23:59';
       const existingStart = existingEvent.start_time || '00:00';
       const existingEnd = existingEvent.end_time || '23:59';
-      
+
       // Convert to minutes for easier comparison
       const toMinutes = (time: string) => {
         const [hours, minutes] = time.split(':').map(Number);
         return hours * 60 + minutes;
       };
-      
+
       const newStartMin = toMinutes(newStart);
       const newEndMin = toMinutes(newEnd);
       const existingStartMin = toMinutes(existingStart);
       const existingEndMin = toMinutes(existingEnd);
-      
+
       // Check for overlap: (start1 < end2) && (start2 < end1)
       return (newStartMin < existingEndMin) && (existingStartMin < newEndMin);
     });
-    
+
     return conflictingEvents.length > 0;
   };
 
