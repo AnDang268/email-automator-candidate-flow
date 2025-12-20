@@ -221,15 +221,15 @@ export function StatusUpdateDialog({
     }
   }, [status, startDate]);
 
+  // Auto-suggest interviewer based on Routing Template (Dynamic Logic)
   useEffect(() => {
     const autoSuggestInterviewer = async () => {
-      // Only run if status is INTERVIEW and no interviewer is currently set
+      // Only run if status is INTERVIEW
       if (status !== "INTERVIEW") return;
-      if (interviewer) return; // Don't overwrite if user already selected someone (or if editing existing)
+      if (interviewer) return; // Don't overwrite if user already selected someone
       if (!candidate) return;
 
       // Don't auto-fill if we are just opening the dialog with existing data
-      // Check if candidate already has this data saved
       if (candidate.application?.status === "INTERVIEW" && candidate.application.interviewer) {
         return;
       }
@@ -242,21 +242,23 @@ export function StatusUpdateDialog({
         if (selectedRoutingTemplateId) {
           // A. User manually selected a template
           console.log('👆 User selected routing template:', selectedRoutingTemplateId);
-          // We have the full list in 'routingTemplates', so just find it there
           templateData = routingTemplates.find(t => t.id === selectedRoutingTemplateId) || null;
         }
 
         if (!templateData) {
-          // B. Auto-detect (Default behavior)
-          const templateResult = await RoutingTemplateService.getCandidateRoutingTemplate(candidate.id);
+          // B. Auto-detect based on CURRENT FORM DATA (department & position)
+          // This is the key fix: react to form changes immediately
+          console.log('🔎 Detecting template from form inputs:', { department, position });
+          const templateResult = await RoutingTemplateService.findBestMatchingTemplate(department, position);
+
           if (templateResult.success && templateResult.data) {
             templateData = templateResult.data;
+            console.log('✅ Found matching template:', templateData.name);
+
+            // Optional: Visually indicate which template is being used if not manually selected
+            // But don't force select it in the dropdown to keep "Auto" option valid
           }
         }
-        // ... (rest of function is implicitly same, just fixing the start of useEffect for candidate check)
-
-        // I will target the specific lines for candidate.id in useEffect dep array and the message property error
-
 
         if (!templateData) {
           console.log('⚠️ No routing template found for auto-suggestion');
@@ -267,66 +269,25 @@ export function StatusUpdateDialog({
         const roundsResult = await RoutingTemplateService.getTemplateRounds(templateData.id);
         if (!roundsResult.success || !roundsResult.data) return;
 
-        // 3. Determine current/next stage
-        // Use candidate.current_stage or fallback to screening
-        // Logic: If moving TO interview, we likely want the next stage after current
-        const currentStage = candidate.current_stage || 'screening';
+        // 3. Determine target round (usually the first interview round)
+        // Since we are creating/updating to "INTERVIEW", we want the first round that requires an interviewer
+        // logic: get first round with requires_interviewer = true
+        const interviewRound = roundsResult.data.find(r => r.requires_interviewer);
 
-        // Create a map of stages to display orders for easier comparison
-        const stageOrders = new Map(roundsResult.data.map(r => [r.stage, r.display_order]));
-        const currentOrder = stageOrders.get(currentStage) || 0;
+        if (interviewRound) {
+          console.log('🎯 Found target round:', interviewRound.stage_name);
 
-        // Find the "Next" interview round
-        // Logic: Find first round that:
-        // 1. Requires an interviewer
-        // 2. Is NOT screening or offboarding
-        // 3. Has a display_order GREATER than current stage
-        // This ensures we move Forward in the process (e.g. R1 -> R2)
-        const interviewRound = roundsResult.data.find(r =>
-          r.requires_interviewer &&
-          r.stage !== 'screening' &&
-          r.display_order > currentOrder
-        );
+          // 4. Find matching interviewer
+          if (interviewRound.default_roles && interviewRound.default_roles.length > 0) {
+            const suggestedInterviewer = availableInterviewers.find(i =>
+              interviewRound.default_roles?.some(roleCode =>
+                i.position_title.toLowerCase().includes(roleCode.toLowerCase().replace('_', ' '))
+              )
+            );
 
-        if (!interviewRound) {
-          console.log('⚠️ No "next" interview round found. Trying current or any round...');
-          // Fallback: If no *next* round (maybe we are simply editing the current interview),
-          // try to find the *current* round if it requires interviewer
-          const currentRoundConfig = roundsResult.data.find(r => r.stage === currentStage && r.requires_interviewer);
-
-          if (currentRoundConfig) {
-            console.log('Using current round configuration');
-            // Proceed with currentRoundConfig if found
-          } else {
-            return;
-          }
-        } else {
-          console.log('🎯 Found target round (Next Stage):', interviewRound.stage_name);
-        }
-
-        const targetRound = interviewRound || roundsResult.data.find(r => r.stage === currentStage && r.requires_interviewer);
-        if (!targetRound) return;
-
-        // 4. Find matching interviewer
-        if (targetRound.default_roles && targetRound.default_roles.length > 0) {
-          // Find first available interviewer who matches one of the default roles
-          // availableInterviewers is already loaded
-          const suggestedInterviewer = availableInterviewers.find(i =>
-            targetRound.default_roles?.some(roleCode =>
-              i.position_title.toLowerCase().includes(roleCode.toLowerCase().replace('_', ' '))
-            )
-          );
-
-          if (suggestedInterviewer) {
-            console.log('✅ Auto-suggested interviewer:', suggestedInterviewer.full_name);
-            setInterviewer(suggestedInterviewer.full_name);
-          } else {
-            // Fallback: If no role match, logic for department fallback
-            if (targetRound.auto_assign && availableInterviewers.length > 0) {
-              const deptInterviewers = availableInterviewers; // Already filtered by dept usually?
-              if (deptInterviewers.length > 0) {
-                setInterviewer(deptInterviewers[0].full_name);
-              }
+            if (suggestedInterviewer) {
+              console.log('✅ Auto-suggested interviewer:', suggestedInterviewer.full_name);
+              setInterviewer(suggestedInterviewer.full_name);
             }
           }
         }
@@ -337,7 +298,8 @@ export function StatusUpdateDialog({
     };
 
     autoSuggestInterviewer();
-  }, [status, candidate?.id, selectedRoutingTemplateId, routingTemplates, availableInterviewers, interviewer, candidate]);
+    // Add department and position to dependencies to re-run when they change
+  }, [status, candidate?.id, selectedRoutingTemplateId, routingTemplates, availableInterviewers, interviewer, candidate, department, position]);
 
   // Validate start date when it changes
   const isStartDateValid = (date: Date | undefined): boolean => {
@@ -356,6 +318,13 @@ export function StatusUpdateDialog({
     const loadOptions = async () => {
       console.log('🔄 StatusUpdateDialog: Loading departments and positions...');
       try {
+        // Load routing templates
+        const templatesResult = await RoutingTemplateService.getAllTemplates();
+        if (templatesResult.success && templatesResult.data) {
+          setRoutingTemplates(templatesResult.data);
+          console.log("✅ Loaded routing templates:", templatesResult.data.length);
+        }
+
         // Load departments
         console.log('📊 Fetching departments from database...');
         const deptResult = await supabase
@@ -911,99 +880,127 @@ export function StatusUpdateDialog({
     }
   };
 
-  // Function để chỉ lưu status, không gửi email
-  const handleSaveStatusOnly = async () => {
-    console.log("🔍 handleSaveStatusOnly called");
 
-    // Validate form trước
-    if (!candidate || !status || !position.trim()) {
+
+  // Function để chỉ gửi email cho status hiện tại
+  const handleSendEmailOnly = async () => {
+    if (!candidate?.application?.status) {
       toast({
         title: "Lỗi",
-        description: "Vui lòng điền đầy đủ thông tin bắt buộc (trạng thái và vị trí)",
+        description: "Chưa có status để gửi email",
         variant: "destructive",
       });
       return;
     }
 
-    if (status === "REJECT" && !decisionReason.trim()) {
-      toast({
-        title: "Lỗi",
-        description: "Vui lòng nhập lý do từ chối",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsLoading(true);
+    setIsEmailLoading(true);
     try {
-      // Prepare application data giống như handleSubmit
-      let finalStartDate = startDate;
-      if (status === "ACCEPT" && !finalStartDate) {
-        finalStartDate = getDefaultStartDate();
-      }
+      console.log('🎯 StatusUpdateDialog: Using UnifiedEmailService for consistent formatting');
 
-      const applicationData: ApplicationFormData = {
-        status: status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
-        position: position.trim() || candidate?.application?.position || "Vị trí chưa xác định",
-        department: String(department || "").trim(),
-        notes: String(notes || "").trim(),
-        priority: priority as "HIGH" | "NORMAL" | "LOW",
-        hr_handler: String(hrHandler || "").trim(),
-        ...(status === "INTERVIEW" && {
-          interview_date: interviewDate?.toISOString(),
-          interview_location: interviewLocation,
-          interviewer: interviewer,
-          interview_type: interviewType,
-        }),
-        ...(status === "ACCEPT" && {
-          salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined,
-          start_date: finalStartDate?.toISOString().split('T')[0], // Save as YYYY-MM-DD format
-        }),
-        ...(status === "REJECT" && {
-          decision_reason: decisionReason,
-        }),
-      };
+      // 🎯 Use UnifiedEmailService.sendStatusEmail for consistent formatting
+      const result = await UnifiedEmailService.sendStatusEmail(
+        candidate.id,
+        candidate.application.status,
+        {
+          status: candidate.application.status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
+          position: candidate.application.position || position,
+          interview_date: candidate.application.interview_date,
+          interview_location: candidate.application.interview_location,
+          interviewer: candidate.application.interviewer,
+          salary_offer: candidate.application.salary_offer ? String(candidate.application.salary_offer) : undefined,
+          start_date: candidate.application.start_date,
+          decision_reason: candidate.application.decision_reason
+        }
+      );
 
-      // Validate data
-      const validation = IntelligentUpdateService.validateApplicationData(applicationData);
-      if (!validation.valid) {
+      if (result.success) {
         toast({
-          title: "Lỗi validation",
-          description: validation.errors.join(". "),
-          variant: "destructive",
+          title: "Email đã gửi",
+          description: result.message,
         });
-        return;
+      } else {
+        throw new Error(result.message);
       }
-
-      // Use updateApplicationOnly (without email)
-      const { data, error } = await supabase
-        .from("applications")
-        .upsert({
-          candidate_id: candidate.id,
-          ...applicationData,
-          updated_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      toast({
-        title: "Thành công",
-        description: "Status đã được cập nhật. Email sẽ gửi riêng.",
-      });
-
-      onUpdate();
-      // Không đóng dialog để user có thể gửi email
     } catch (error) {
-      console.error("Error saving status:", error);
+      console.error("Error sending email:", error);
       toast({
-        title: "Lỗi lưu status",
-        description: error instanceof Error ? error.message : "Không thể lưu status",
+        title: "Lỗi gửi email",
+        description: error instanceof Error ? error.message : "Không thể gửi email",
         variant: "destructive",
       });
     } finally {
-      setIsLoading(false);
+      setIsEmailLoading(false);
+    }
+  };
+
+  // Load email templates
+  const loadEmailTemplates = async () => {
+    try {
+      const result = await IntelligentUpdateService.getAllEmailTemplates();
+      if (result.success && result.data) {
+        setEmailTemplates(result.data);
+      }
+    } catch (error) {
+      console.error("Error loading email templates:", error);
+    }
+  };
+
+  // Send email with selected template
+  const handleSendEmailWithTemplate = async (selectedTemplateCode: string) => {
+    if (!candidate) return;
+
+    setIsEmailLoading(true);
+    try {
+      const applicationData = candidate.application ? {
+        status: candidate.application.status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
+        position: candidate.application.position || position,
+        department: candidate.application.department || department,
+        interview_date: candidate.application.interview_date,
+        interview_location: candidate.application.interview_location,
+        interviewer: candidate.application.interviewer,
+        salary_offer: candidate.application.salary_offer ? String(candidate.application.salary_offer) : undefined,
+        start_date: candidate.application.start_date,
+        decision_reason: candidate.application.decision_reason,
+        notes: candidate.application.notes || notes,
+        priority: (candidate.application.priority as "HIGH" | "NORMAL" | "LOW") || "NORMAL",
+        hr_handler: candidate.application.hr_handler || hrHandler,
+      } : undefined;
+
+      // 🎯 Use UnifiedEmailService.sendStatusEmail for consistent formatting
+      const result = await UnifiedEmailService.sendStatusEmail(
+        candidate.id,
+        status, // Use the new status being set
+        applicationData
+          ? {
+            status: applicationData.status,
+            position: applicationData.position,
+            interview_date: applicationData.interview_date,
+            interview_location: applicationData.interview_location,
+            interviewer: applicationData.interviewer,
+            salary_offer: applicationData.salary_offer,
+            start_date: applicationData.start_date,
+            decision_reason: applicationData.decision_reason,
+          }
+          : undefined
+      );
+
+      if (result.success) {
+        toast({
+          title: "Email đã gửi",
+          description: result.message,
+        });
+      } else {
+        throw new Error(result.message);
+      }
+    } catch (error) {
+      console.error("Error sending email:", error);
+      toast({
+        title: "Lỗi gửi email",
+        description: error instanceof Error ? error.message : "Không thể gửi email",
+        variant: "destructive",
+      });
+    } finally {
+      setIsEmailLoading(false);
     }
   };
 
@@ -1291,7 +1288,7 @@ export function StatusUpdateDialog({
                 <div className="grid gap-2">
                   <Label htmlFor="interviewer">Người phỏng vấn</Label>
                   <Select value={interviewer} onValueChange={setInterviewer}>
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Chọn người phỏng vấn" />
                     </SelectTrigger>
                     <SelectContent className="bg-background border shadow-md z-50">
@@ -1442,30 +1439,7 @@ export function StatusUpdateDialog({
               )}
             </Button>
 
-            {/* Button Lưu Status Only - Chỉ hiện khi có thể edit */}
-            {candidate?.application?.status !== "ACCEPT" && (
-              <Button
-                variant="outline"
-                onClick={handleSaveStatusOnly}
-                disabled={
-                  !status ||
-                  (status === "REJECT" && !decisionReason.trim()) ||
-                  isLoading
-                }
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Đang lưu...
-                  </>
-                ) : (
-                  <>
-                    <Save className="mr-2 h-4 w-4" />
-                    💾 Lưu Status Only
-                  </>
-                )}
-              </Button>
-            )}
+
 
             {/* Dropdown Gửi Email với Template - Chỉ hiện khi đã có application */}
             {candidate?.application && emailTemplates.length > 0 && (

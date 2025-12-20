@@ -102,6 +102,97 @@ const FALLBACK_STAGES: StageOption[] = [
 export class RoutingTemplateService {
 
   // ==========================================================================
+  // Find Best Matching Template (Dynamic Lookup)
+  // ==========================================================================
+
+  /**
+   * Find the best matching routing template based on department and position
+   * This is useful for dynamic form lookups where we don't have a saved candidate/application yet
+   */
+  static async findBestMatchingTemplate(
+    departmentInput: string | number | null,
+    positionInput: string | null
+  ): Promise<ServiceResult<RoutingTemplate | null>> {
+    try {
+      console.log('[RoutingTemplateService] 🔍 Finding best matching template...');
+      console.log(`   Department Input: "${departmentInput}"`);
+      console.log(`   Position Input: "${positionInput}"`);
+
+      // 1. Resolve Department ID
+      let departmentId: number | null = null;
+
+      if (departmentInput) {
+        if (typeof departmentInput === 'number') {
+          departmentId = departmentInput;
+        } else if (/^\d+$/.test(String(departmentInput).trim())) {
+          departmentId = parseInt(String(departmentInput).trim());
+        } else {
+          // Look up by name
+          const { data: dept } = await supabase
+            .from('departments')
+            .select('id')
+            .ilike('name', String(departmentInput).trim())
+            .single();
+          if (dept) departmentId = dept.id;
+        }
+      }
+
+      // 2. If Department Found, Look for Department-Specific Templates
+      if (departmentId) {
+        // Get all routing templates for this department
+        const { data: templates } = await supabase
+          .from('routing_templates')
+          .select('*')
+          .eq('department_id', departmentId)
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
+
+        if (templates && templates.length > 0) {
+          // A. If only one matches department, use it
+          if (templates.length === 1) {
+            return { success: true, data: templates[0], message: 'Found department template' };
+          }
+
+          // B. Match by Position Pattern
+          if (positionInput) {
+            const matchedTemplate = templates.find(t => {
+              if (!t.position_pattern) return false;
+              const pattern = t.position_pattern.replace(/%/g, '.*').replace(/_/g, '.');
+              return new RegExp(pattern, 'i').test(positionInput);
+            });
+
+            if (matchedTemplate) {
+              return { success: true, data: matchedTemplate, message: 'Matched by position pattern' };
+            }
+          }
+
+          // C. Fallback to template without pattern or first one
+          const defaultDeptTemplate = templates.find(t => !t.position_pattern) || templates[0];
+          return { success: true, data: defaultDeptTemplate, message: 'Using default department template' };
+        }
+      }
+
+      // 3. Fallback: Default Global Template (No Department)
+      const { data: globalTemplates } = await supabase
+        .from('routing_templates')
+        .select('*')
+        .is('department_id', null)
+        .eq('is_active', true)
+        .limit(1);
+
+      if (globalTemplates && globalTemplates.length > 0) {
+        return { success: true, data: globalTemplates[0], message: 'Using global default template' };
+      }
+
+      return { success: true, data: null, message: 'No template found' };
+
+    } catch (error) {
+      console.error('[RoutingTemplateService] Error finding template:', error);
+      return { success: false, error: 'Error finding template', data: null };
+    }
+  }
+
+  // ==========================================================================
   // Get Routing Template for Candidate
   // ==========================================================================
 

@@ -1,5 +1,15 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { 
+import { useDebounce } from "@/hooks/use-debounce";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+  PaginationEllipsis
+} from "@/components/ui/pagination";
+import {
   Plus, UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
   Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star
 } from "lucide-react";
@@ -13,14 +23,14 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { CandidateService } from "@/services/candidateService";
 import { DashboardStatsService } from "@/services/dashboardStatsService";
 import { CandidateWithApplication } from "@/types/database";
-import { 
-  PageHeader, 
-  ResponsiveContainer, 
-  ResponsiveGrid, 
-  StatsCard, 
-  ActionButtonGroup, 
-  ListView, 
-  MobileCard 
+import {
+  PageHeader,
+  ResponsiveContainer,
+  ResponsiveGrid,
+  StatsCard,
+  ActionButtonGroup,
+  ListView,
+  MobileCard
 } from "@/components/ui/responsive-layout";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
@@ -43,9 +53,16 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [dashboardStats, setDashboardStats] = useState({ candidates: 0, applications: 0, voting: 0 });
   const [searchTerm, setSearchTerm] = useState("");
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+
+  // Pagination State
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
   // Dialog states
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -58,24 +75,18 @@ const Dashboard = () => {
   const [applicationCandidate, setApplicationCandidate] = useState<CandidateWithApplication | null>(null);
 
   // Fetch candidates data and dashboard stats
+  // Fetch candidates data and dashboard stats
   const fetchCandidates = useCallback(async () => {
     try {
       setLoading(true);
-      
-      // Fetch both candidates and dashboard stats in parallel
-      const [candidatesData, talentPoolData, statsData] = await Promise.all([
-        CandidateService.getCandidatesWithApplications(),
+
+      // Fetch stats for dashboard
+      const [statsData, talentPoolData] = await Promise.all([
+        DashboardStatsService.getDashboardStats(),
         CandidateService.getTalentPoolCandidates(),
-        DashboardStatsService.getDashboardStats()
       ]);
 
-      // Handle candidates data properly
-      if (candidatesData.success && Array.isArray(candidatesData.data)) {
-        setCandidates(candidatesData.data);
-      } else {
-        console.warn("Candidates data not successful or not array:", candidatesData);
-        setCandidates([]);
-      }
+      setDashboardStats(statsData);
 
       // Handle talent pool data
       if (talentPoolData.success && Array.isArray(talentPoolData.data)) {
@@ -84,19 +95,36 @@ const Dashboard = () => {
         setTalentPoolCandidates([]);
       }
 
-      setDashboardStats(statsData);
-      
-      console.log('✅ Loaded dashboard data:', {
-        candidates: candidatesData?.length || 0,
-        talentPool: talentPoolData?.length || 0,
-        stats: statsData
+      // Fetch Paginated Candidates (Server-side filtering)
+      const result = await CandidateService.getCandidatesWithApplicationsPaginated({
+        page,
+        pageSize,
+        searchTerm: debouncedSearchTerm,
+        statusFilter: statusFilter === 'all' ? undefined : statusFilter,
+        sourceFilter: sourceFilter === 'all' ? undefined : sourceFilter,
       });
+
+      if (result.success && Array.isArray(result.data)) {
+        setCandidates(result.data);
+        setTotalPages(result.totalPages);
+        setTotalCount(result.total);
+        console.log('✅ Loaded paginated candidates:', {
+          count: result.data.length,
+          total: result.total,
+          page: result.page
+        });
+      } else {
+        console.warn("Candidates pagination failed:", result);
+        setCandidates([]);
+        setTotalCount(0);
+      }
+
     } catch (error) {
       console.error('❌ Error loading candidates:', error);
-      
+
       // Test user permissions for debugging
       DashboardStatsService.testUserPermissions();
-      
+
       toast({
         title: "Lỗi tải dữ liệu",
         description: "Không thể tải danh sách ứng viên. Vui lòng thử lại.",
@@ -105,8 +133,14 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, page, pageSize, debouncedSearchTerm, statusFilter, sourceFilter]);
 
+  // Reset page when filters change
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearchTerm, statusFilter, sourceFilter]);
+
+  // Fetch data when deps change
   useEffect(() => {
     fetchCandidates();
   }, [fetchCandidates]);
@@ -115,7 +149,7 @@ const Dashboard = () => {
   useEffect(() => {
     const candidateId = searchParams.get('candidate');
     const action = searchParams.get('action');
-    
+
     // Handle actions only once, then clear to prevent re-triggering
     if (action === 'add-candidate') {
       setShowAddDialog(true);
@@ -130,7 +164,7 @@ const Dashboard = () => {
       newSearchParams.delete('action');
       setSearchParams(newSearchParams, { replace: true });
     }
-    
+
     // Handle candidate-specific actions
     if (candidateId && action === 'create-app' && Array.isArray(talentPoolCandidates)) {
       const candidate = talentPoolCandidates.find(c => c.id === candidateId);
@@ -150,15 +184,15 @@ const Dashboard = () => {
     // Use dashboard stats if available and candidates array is empty/problematic
     if ((!candidates || !Array.isArray(candidates) || candidates.length === 0) && dashboardStats.candidates > 0) {
       console.log('📊 Using dashboard stats fallback:', dashboardStats);
-      return { 
-        total: dashboardStats.candidates, 
+      return {
+        total: dashboardStats.candidates,
         pending: Math.floor(dashboardStats.applications * 0.4), // Estimate pending
         interview: Math.floor(dashboardStats.applications * 0.3), // Estimate interview
         accepted: Math.floor(dashboardStats.applications * 0.2), // Estimate accepted
         rejected: Math.floor(dashboardStats.applications * 0.1) // Estimate rejected
       };
     }
-    
+
     // Use actual candidate data if available
     if (candidates && Array.isArray(candidates) && candidates.length > 0) {
       const total = candidates.length;
@@ -166,59 +200,19 @@ const Dashboard = () => {
       const interview = candidates.filter(c => c?.application?.status === 'INTERVIEW').length;
       const accepted = candidates.filter(c => c?.application?.status === 'ACCEPT').length;
       const rejected = candidates.filter(c => c?.application?.status === 'REJECT').length;
-      
+
       return { total, pending, interview, accepted, rejected };
     }
-    
+
     return { total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 };
   }, [candidates, dashboardStats]);
 
   // Filtered candidates
-  const filteredCandidates = useMemo(() => {
-    if (!candidates || !Array.isArray(candidates)) {
-      console.log("📊 No candidates array:", { candidates: candidates?.length, type: typeof candidates });
-      return [];
-    }
-
-    const filtered = candidates.filter(candidate => {
-      if (!candidate) return false;
-
-      const matchesSearch = searchTerm === "" ||
-        (candidate.full_name && candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (candidate.email && candidate.email.toLowerCase().includes(searchTerm.toLowerCase()));
-
-      const matchesStatus = statusFilter === "all" ||
-        candidate.application?.status === statusFilter;
-
-      const matchesSource = sourceFilter === "all" ||
-        candidate.source === sourceFilter;
-
-      // Debug filter matches
-      if (process.env.NODE_ENV === "development") {
-        console.log("🔍 Filter check:", {
-          candidate: candidate.full_name,
-          status: candidate.application?.status,
-          statusFilter,
-          matchesStatus,
-          matchesSearch,
-          matchesSource,
-          passes: matchesSearch && matchesStatus && matchesSource
-        });
-      }
-
-      return matchesSearch && matchesStatus && matchesSource;
-    });
-
-    console.log("📊 Filter result:", {
-      total: candidates.length,
-      filtered: filtered.length,
-      statusFilter,
-      searchTerm,
-      sourceFilter
-    });
-
-    return filtered;
-  }, [candidates, searchTerm, statusFilter, sourceFilter]);
+  // No longer use client-side filtering logic called 'filteredCandidates'
+  // But we keep the variable name 'filteredCandidates' or alias 'candidates' to minimize diffs in render,
+  // OR we just use 'candidates' directly in the render logic since it's now server-paginated.
+  // For safety, let's just alias it so we don't break downstream usage if any.
+  const filteredCandidates = candidates;
 
   // Event handlers
   const handleStatClick = (status: string) => {
@@ -241,12 +235,12 @@ const Dashboard = () => {
 
   const handleCreateApplication = async (candidateId: string) => {
     if (!Array.isArray(talentPoolCandidates)) return;
-    
+
     const candidate = talentPoolCandidates.find(c => c.id === candidateId);
     if (candidate) {
       // Open status update dialog to create application
       setApplicationCandidate(candidate);
-      
+
       toast({
         title: "Tạo hồ sơ ứng tuyển",
         description: `Mở form tạo hồ sơ ứng tuyển cho ${candidate.full_name}`,
@@ -331,6 +325,7 @@ const Dashboard = () => {
             <Button size="sm" variant="ghost" onClick={() => handleViewCandidate(candidate)}>
               <Eye className="h-4 w-4" />
             </Button>
+            {/* Action buttons... logic remains same */}
             {can.changeStatus() && (
               <Button
                 size="sm"
@@ -349,9 +344,9 @@ const Dashboard = () => {
               </Button>
             )}
             {can.deleteCandidate() && (
-              <Button 
-                size="sm" 
-                variant="ghost" 
+              <Button
+                size="sm"
+                variant="ghost"
                 onClick={() => handleDeleteCandidate(candidate)}
                 className="text-destructive hover:text-destructive hover:bg-destructive/10"
                 title="Xóa ứng viên"
@@ -365,6 +360,59 @@ const Dashboard = () => {
     );
   };
 
+  // Pagination Controls Component
+  const renderPagination = () => {
+    if (totalPages <= 1) return null;
+
+    return (
+      <Pagination className="mt-4">
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              className={page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+            />
+          </PaginationItem>
+
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => {
+            // Logic to show limited pages (e.g. 1, 2, 3 ... 10) can be added here
+            // For now, simpler version if pages are few, or just standard list
+            if (
+              p === 1 ||
+              p === totalPages ||
+              (p >= page - 1 && p <= page + 1)
+            ) {
+              return (
+                <PaginationItem key={p}>
+                  <PaginationLink
+                    isActive={page === p}
+                    onClick={() => setPage(p)}
+                    className="cursor-pointer"
+                  >
+                    {p}
+                  </PaginationLink>
+                </PaginationItem>
+              );
+            } else if (
+              (p === page - 2 && p > 1) ||
+              (p === page + 2 && p < totalPages)
+            ) {
+              return <PaginationItem key={p}><PaginationEllipsis /></PaginationItem>;
+            }
+            return null;
+          })}
+
+          <PaginationItem>
+            <PaginationNext
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              className={page === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
+    );
+  };
+
   // Filter controls
   const filterControls = (
     <div className="flex flex-col sm:flex-row gap-4">
@@ -374,7 +422,7 @@ const Dashboard = () => {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full"
-          
+
         />
       </div>
       <div className="flex gap-2">
@@ -461,8 +509,8 @@ const Dashboard = () => {
           </ResponsiveGrid>
 
           {/* Main Content Tabs */}
-          <Tabs 
-            value={searchParams.get('tab') || 'candidates'} 
+          <Tabs
+            value={searchParams.get('tab') || 'candidates'}
             onValueChange={(value) => {
               const newSearchParams = new URLSearchParams(searchParams);
               newSearchParams.set('tab', value);
@@ -474,21 +522,24 @@ const Dashboard = () => {
               <TabsTrigger value="candidates">Ứng viên ({candidates?.length || 0})</TabsTrigger>
               <TabsTrigger value="talent-pool">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
             </TabsList>
-            
+
             <TabsContent value="candidates" className="mt-6">
               <ListView
                 title="Danh sách ứng viên"
-                description="Quản lý tất cả ứng viên trong hệ thống"
-                items={filteredCandidates}
+                description={`Quản lý ${totalCount} ứng viên trong hệ thống (Trang ${page}/${totalPages})`}
+                items={candidates}
                 renderItem={(candidate: unknown) => renderCandidateItem(candidate as CandidateWithApplication)}
                 filters={filterControls}
                 loading={loading}
+                pagination={renderPagination()}
                 emptyState={
                   <div className="text-center py-12">
                     <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
                     <h3 className="text-lg font-semibold">Chưa có ứng viên nào</h3>
                     <p className="text-muted-foreground mb-4">
-                      Bắt đầu bằng cách thêm ứng viên mới hoặc import CV
+                      {searchTerm
+                        ? "Không tìm thấy kết quả phù hợp"
+                        : "Bắt đầu bằng cách thêm ứng viên mới hoặc import CV"}
                     </p>
                     <Button onClick={() => setShowAddDialog(true)}>
                       <UserPlus className="mr-2 h-4 w-4" />
@@ -498,7 +549,7 @@ const Dashboard = () => {
                 }
               />
             </TabsContent>
-            
+
             <TabsContent value="talent-pool" className="mt-6">
               <ListView
                 title="Talent Pool"
@@ -591,13 +642,13 @@ const Dashboard = () => {
                 description: `Ứng viên ${candidateToDelete.full_name} đã được xóa thành công.`,
               });
               setCandidateToDelete(null);
-              
+
               // Clear URL parameters to prevent unwanted dialog reopening
               const newSearchParams = new URLSearchParams(searchParams);
               newSearchParams.delete('action');
               newSearchParams.delete('candidate');
               setSearchParams(newSearchParams);
-              
+
               fetchCandidates();
             } catch (error) {
               toast({

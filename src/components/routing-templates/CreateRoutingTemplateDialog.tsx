@@ -26,7 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Loader2, Plus, Trash2, GripVertical, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Loader2, Plus, Trash2, ArrowRight, ArrowLeft } from 'lucide-react';
 import { InterviewRoundForm, type InterviewRoundFormData } from './InterviewRoundForm';
 import { Card } from '@/components/ui/card';
 
@@ -34,6 +34,7 @@ interface CreateRoutingTemplateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+  hasDefaultTemplate?: boolean;
 }
 
 interface Department {
@@ -58,7 +59,8 @@ interface Position {
 export function CreateRoutingTemplateDialog({
   open,
   onOpenChange,
-  onSuccess
+  onSuccess,
+  hasDefaultTemplate = true // Default to true if not provided to avoid annoying users
 }: CreateRoutingTemplateDialogProps) {
   const [step, setStep] = useState<'basic' | 'rounds'>('basic');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -151,7 +153,7 @@ export function CreateRoutingTemplateDialog({
   const loadPositions = async (deptId: number) => {
     try {
       console.log('[CreateRoutingTemplateDialog] Loading positions for department:', deptId);
-      
+
       const { data, error } = await supabase
         .from('positions')
         .select('id, position_code, position_name, department_id')
@@ -163,7 +165,7 @@ export function CreateRoutingTemplateDialog({
         console.error('[CreateRoutingTemplateDialog] Error loading positions:', error);
         throw error;
       }
-      
+
       console.log('[CreateRoutingTemplateDialog] Loaded positions:', data?.length || 0);
       setPositions(data || []);
     } catch (error) {
@@ -381,8 +383,18 @@ export function CreateRoutingTemplateDialog({
         <p className="text-xs text-muted-foreground mt-1">
           {!companyId || companyId === '__none__'
             ? 'Vui lòng chọn công ty trước'
-            : 'Nếu không chọn phòng ban, template sẽ áp dụng cho toàn công ty'}
+            : 'Nếu không chọn phòng ban, template sẽ áp dụng cho toàn công ty (Default)'}
         </p>
+
+        {!hasDefaultTemplate && (!departmentId || departmentId === '__none__') && (
+          <div className="mt-2 text-xs text-yellow-600 bg-yellow-50 p-2 rounded flex items-start gap-2">
+            <span>💡</span>
+            <span>
+              Hệ thống chưa có <strong>Routing Mặc định</strong>.
+              Vui lòng giữ nguyên "Không chọn" ở mục Phòng ban để tạo template mặc định.
+            </span>
+          </div>
+        )}
       </div>
 
       <div>
@@ -396,14 +408,14 @@ export function CreateRoutingTemplateDialog({
         <p className="text-xs text-muted-foreground mt-1">
           SQL LIKE pattern để match positions. Sử dụng % làm wildcard
         </p>
-        
+
         {/* Debug info */}
         {departmentId && departmentId !== '__none__' && (
           <p className="text-xs text-blue-600 mt-1">
             🔍 Loading positions for department ID: {departmentId} | Found: {positions.length} positions
           </p>
         )}
-        
+
         {/* Position list from database */}
         {positions.length > 0 && (
           <div className="mt-3 p-3 bg-muted rounded-md">
@@ -435,7 +447,7 @@ export function CreateRoutingTemplateDialog({
             </p>
           </div>
         )}
-        
+
         {/* No positions found message */}
         {departmentId && departmentId !== '__none__' && positions.length === 0 && (
           <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">

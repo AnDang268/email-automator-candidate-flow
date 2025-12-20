@@ -91,6 +91,7 @@ export default function RoutingTemplateManagement() {
   const [templateToDelete, setTemplateToDelete] = useState<TemplateWithStats | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [hasDefaultTemplate, setHasDefaultTemplate] = useState(true); // Default to true to avoid flash
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -124,6 +125,7 @@ export default function RoutingTemplateManagement() {
 
   useEffect(() => {
     loadTemplates();
+    checkDefaultTemplate();
   }, [page, searchTerm, departmentFilter, activeFilter]);
 
   const loadDepartments = async () => {
@@ -138,6 +140,20 @@ export default function RoutingTemplateManagement() {
       setDepartments(data || []);
     } catch (error) {
       console.error('❌ Error loading departments:', error);
+    }
+  };
+
+  const checkDefaultTemplate = async () => {
+    try {
+      const { count } = await supabase
+        .from('routing_templates')
+        .select('*', { count: 'exact', head: true })
+        .is('department_id', null)
+        .eq('is_active', true);
+
+      setHasDefaultTemplate(Boolean(count && count > 0));
+    } catch (error) {
+      console.error('Error checking default template:', error);
     }
   };
 
@@ -377,6 +393,29 @@ export default function RoutingTemplateManagement() {
         </div>
       </div>
 
+      {/* Warning if no default template */}
+      {!hasDefaultTemplate && !isLoading && (
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-center justify-between animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="h-5 w-5 text-yellow-600" />
+            <div>
+              <h3 className="font-semibold text-yellow-800">Chưa có Template Mặc định</h3>
+              <p className="text-sm text-yellow-700">
+                Hệ thống cần một routing template mặc định (không gắn với phòng ban nào) để xử lý các trường hợp fallback.
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-yellow-300 bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
+            onClick={() => setIsCreating(true)}
+          >
+            Tạo ngay
+          </Button>
+        </div>
+      )}
+
       {/* Statistics */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
@@ -552,7 +591,9 @@ export default function RoutingTemplateManagement() {
                           <div className="flex items-center gap-2">
                             <span className="font-medium">{template.name}</span>
                             {template.department_id === null && (
-                              <Badge variant="outline" className="text-xs">Mặc định</Badge>
+                              <Badge variant="secondary" className="text-xs border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
+                                Mặc định (Toàn công ty)
+                              </Badge>
                             )}
                           </div>
                           {template.description && (
@@ -704,6 +745,7 @@ export default function RoutingTemplateManagement() {
           setIsCreating(false);
           loadTemplates();
         }}
+        hasDefaultTemplate={hasDefaultTemplate}
       />
 
       {/* Edit Dialog */}
