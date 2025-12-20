@@ -308,21 +308,22 @@ export class CalendarEventService {
       }
 
       // Update event
-      const { data: updatedEvent, error: updateError } = await supabase
+      const { data: updatedEvents, error: updateError } = await supabase
         .from('calendar_events')
         .update(safeUpdates)
         .eq('id', eventId)
-        .select()
-        .single();
+        .select();
 
       if (updateError) throw updateError;
 
+      const updatedEvent = updatedEvents?.[0];
+
       // Check if update actually happened (RLS policy might silently prevent it)
       if (!updatedEvent) {
-        console.error('❌ Update did not return data - possibly blocked by RLS policy');
+        console.error('❌ Update did not return data - possibly blocked by RLS policy or event not found');
         return {
           success: false,
-          error: 'Không có quyền cập nhật sự kiện này. Chỉ người tạo mới có thể sửa.'
+          error: 'Không tìm thấy sự kiện hoặc bạn không có quyền chỉnh sửa.'
         };
       }
 
