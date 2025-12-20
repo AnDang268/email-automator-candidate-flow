@@ -506,7 +506,7 @@ export const BasicAssetsManager = () => {
     ].join(','));
 
     const csvContent = [csvHeaders, ...csvRows].join('\\n');
-    const blob = new Blob(['\\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = `assets_export_${new Date().toISOString().split('T')[0]}.csv`;

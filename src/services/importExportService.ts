@@ -721,8 +721,8 @@ export class ImportExportService {
     candidates: CandidateFormData[],
     fileName: string,
   ): Promise<void> {
-    const csvContent = this.convertToCSV(candidates);
-    this.downloadFile(csvContent, `${fileName}.csv`, "text/csv");
+    const csvContent = '\uFEFF' + this.convertToCSV(candidates);
+    this.downloadFile(csvContent, `${fileName}.csv`, "text/csv;charset=utf-8;");
   }
 
   private static async exportToExcel(
@@ -730,11 +730,11 @@ export class ImportExportService {
     fileName: string,
   ): Promise<void> {
     // Simple Excel export using CSV format for now
-    const csvContent = this.convertToCSV(candidates);
+    const csvContent = '\uFEFF' + this.convertToCSV(candidates);
     this.downloadFile(
       csvContent,
       `${fileName}.xlsx`,
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8;",
     );
   }
 
