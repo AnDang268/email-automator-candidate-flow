@@ -20,11 +20,22 @@ export class EmailFormatConverter {
       title?: string;
       phone?: string;
       email?: string;
+      hrManagerName?: string;
+      hrManagerTitle?: string;
+      contactPhone?: string;
+      companyEmail?: string;
     },
     companyInfo: {
       company_name?: string;
       website?: string;
       address?: string;
+      companyName?: string;
+      companyAddress?: string;
+      companyWebsite?: string;
+      companyBranchAddress?: string;
+      companyTaxCode?: string;
+      companyPhone?: string;
+      companyLogoUrl?: string;
     }
   ): string {
     // Import environment config for dynamic URL loading
@@ -49,10 +60,8 @@ export class EmailFormatConverter {
 
     const fallbackLogoUrl = getLogoUrl();
 
-    if (!hrContact || !companyInfo) {
-      // Fallback signature nếu không có data - use absolute URL with company defaults
-      return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${fallbackLogoUrl}" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thúy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh: 66 An Dương Vương, P. An Lạc, TP. HCM<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM<br>Điện thoại: 0919 534 349</div></td></tr></table>`;
-    }
+    // Clean values to avoid "undefined" display
+    const cleanValue = (value: any) => value && value !== 'undefined' ? value : '';
 
     // Use absolute URL for logo to ensure it displays in email clients
     const getBaseUrl = () => {
@@ -69,16 +78,51 @@ export class EmailFormatConverter {
       }
     };
 
-    const logoUrl = companyInfo.companyLogoUrl
+    const logoUrl = companyInfo?.companyLogoUrl
       ? (companyInfo.companyLogoUrl.startsWith('http') ? companyInfo.companyLogoUrl : `${getBaseUrl()}${companyInfo.companyLogoUrl}`)
       : fallbackLogoUrl;
 
-    // Clean values to avoid "undefined" display
-    const cleanValue = (value: any) => value && value !== 'undefined' ? value : '';
-    const taxCodeDisplay = cleanValue(companyInfo.companyTaxCode) ? `Mã số thuế: ${companyInfo.companyTaxCode}, ` : '';
-    const phoneDisplay = cleanValue(companyInfo.companyPhone) ? `Điện thoại: ${companyInfo.companyPhone}` : '';
+    // Use requested defaults if data is missing
+    const hrName = cleanValue(hrContact?.hrManagerName || hrContact?.full_name);
+    const hrTitle = cleanValue(hrContact?.hrManagerTitle || hrContact?.title);
+    const hrPhone = cleanValue(hrContact?.contactPhone || hrContact?.phone);
+    const hrEmail = cleanValue(hrContact?.companyEmail || hrContact?.email);
 
-    return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 120px; padding-right: 15px;"><img src="${logoUrl}" alt="${companyInfo.companyName} Logo" style="width: 120px; height: 100px; object-fit: contain;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000; background: transparent !important; -webkit-text-fill-color: #000 !important;"><strong>${hrContact.hrManagerName || hrContact.full_name}</strong> - ${hrContact.hrManagerTitle || hrContact.title}<br>Di động: <strong>${hrContact.contactPhone || hrContact.phone}</strong><br>Email: <a href="mailto:${hrContact.companyEmail || hrContact.email}">${hrContact.companyEmail || hrContact.email}</a><br>Chi nhánh: ${companyInfo.companyBranchAddress || companyInfo.address}<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>${companyInfo.companyName || companyInfo.company_name}</strong><br>Địa chỉ: ${companyInfo.companyAddress || companyInfo.address}<br>${taxCodeDisplay}${phoneDisplay}</div></td></tr></table>`;
+    const companyName = cleanValue(companyInfo?.companyName || companyInfo?.company_name);
+    const branchAddress = cleanValue(companyInfo?.companyBranchAddress || companyInfo?.address);
+    const companyAddress = cleanValue(companyInfo?.companyAddress || companyInfo?.address);
+    const taxCode = cleanValue(companyInfo?.companyTaxCode);
+    const companyPhone = cleanValue(companyInfo?.companyPhone);
+
+    const taxCodeDisplay = taxCode ? `Mã số thuế: ${taxCode}, ` : '';
+    const phoneDisplay = companyPhone ? `Điện thoại: ${companyPhone}` : '';
+
+    return `Trân trọng,<br><br>
+<table style="width: 100%; max-width: 600px; border-collapse: collapse; font-family: Arial, sans-serif;">
+  <tr>
+    <td style="vertical-align: middle; width: 120px; padding-right: 20px;">
+      <img src="${logoUrl}" alt="Logo" style="width: 120px; height: auto; display: block;">
+    </td>
+    <td style="vertical-align: top;">
+      <div style="font-size: 13px; line-height: 1.6; color: #000;">
+        <strong style="font-size: 14px;">${hrName}</strong> - ${hrTitle}<br>
+        Di động: <strong>${hrPhone}</strong><br>
+        Email: <a href="mailto:${hrEmail}" style="color: #000; text-decoration: underline;">${hrEmail}</a><br>
+        Chi nhánh: ${branchAddress}
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" style="padding-top: 15px;">
+      <hr style="border: none; border-top: 1px solid #eee; margin: 0 0 10px 0;">
+      <div style="font-size: 13px; line-height: 1.6; color: #000;">
+        <strong style="font-size: 14px;">${companyName}</strong><br>
+        Địa chỉ: <span style="color: #3b82f6;">${companyAddress}</span><br>
+        ${taxCodeDisplay}${phoneDisplay}
+      </div>
+    </td>
+  </tr>
+</table>`;
   }
 
   /**
@@ -102,10 +146,6 @@ export class EmailFormatConverter {
     html = html.replace(/Liên hệ:[^}]*Email:[^}]*Điện thoại:[^}]*Website:[^}]*/g, ''); // Contact with pipes
 
     // 3. Fix wrong contact variables and info - PRESERVE VARIABLES for later substitution
-    // html = html.replace(/{{contactPerson}}\s*–\s*{{contactPhone}}/g, 'Trần Thúy Ngọc – 0919 534 349');
-    // html = html.replace(/Hr Team\s*–\s*0123456789/g, 'Trần Thúy Ngọc – 0919 534 349');
-    // html = html.replace(/{{interviewLocation}}/g, '66 An Dương Vương, P. An Lạc, TP. HCM');
-
     // Only fix hardcoded values, not variables
     html = html.replace(/Hr Team\s*–\s*0123456789/g, '{{contactPerson}} – {{contactPhone}}');
 
@@ -140,19 +180,12 @@ export class EmailFormatConverter {
     });
 
     // Generate fallback signature with correct logo URL
-    const fallbackSignature = (() => {
-      const logoUrl = typeof window !== 'undefined'
-        ? `${window.location.origin}/logo-ktt-do.png`
-        : 'http://localhost:8080/logo-ktt-do.png';
-
-      return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 120px; padding-right: 15px;"><img src="${logoUrl}" alt="Kiên Thành Tín Logo" style="width: 120px; height: 100px; object-fit: contain;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000; background: transparent !important; -webkit-text-fill-color: #000 !important;"><strong>Trần Thúy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh: 66 An Dương Vương, P. An Lạc, TP. HCM<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM<br>Điện thoại: 0919 534 349</div></td></tr></table>`;
-    })();
-
-    const logoSignature = dynamicSignature || fallbackSignature;
+    const logoSignature = dynamicSignature || this.generateDynamicSignature({}, {});
 
     console.log('📧 Using signature:', logoSignature.substring(0, 100) + '...');
 
     // COMPREHENSIVE signature patterns to catch all template variations
+    // We want to replace the entire signature section starting from "Trân trọng,"
 
     // Pattern 1: Standard template signature from database
     html = html.replace(
@@ -178,24 +211,28 @@ export class EmailFormatConverter {
       logoSignature
     );
 
-    // Pattern 5: Template format with variables - replaced AFTER variable substitution
+    // Pattern 5: Template format with variables
     html = html.replace(
       /(Trân trọng,<br><br>[^<]*<br>Bộ phận Hành chính – Nhân sự<br>[^<]*)/g,
       logoSignature
     );
 
-    // Pattern 6: NEW - Signature without company name (after fix to remove duplicate)
-    // Matches: Trân trọng,\n\nPhòng Nhân sự\nBộ phận Hành chính – Nhân sự
+    // Pattern 6: Simple signature
     html = html.replace(
       /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự)$/,
       logoSignature
     );
 
-    // Pattern 6: Any signature ending with contact footer
+    // Pattern 7: Any signature ending with contact footer
     html = html.replace(
       /(Trân trọng,<br><br>[\s\S]*?CÔNG TY TNHH KIÊN THÀNH TÍN[\s\S]*?email:\s*[^<]*@kienthanhtin\.com[\s\S]*?Website:\s*[^<]*kienthanhtin\.com)/gi,
       logoSignature
     );
+
+    // Pattern 8: Catch-all for "Trân trọng," at the end
+    if (!html.includes(logoSignature.substring(0, 20))) {
+      html = html.replace(/(Trân trọng,.*)$/s, logoSignature);
+    }
 
     // 11. FINAL "Liên hệ" cleanup after HTML conversion
     html = html.replace(/<br><br>Liên hệ:[\s\S]*$/g, '');

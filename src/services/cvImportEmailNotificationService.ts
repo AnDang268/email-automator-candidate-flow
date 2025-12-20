@@ -6,8 +6,8 @@
  */
 
 import { BaseService } from './core/BaseService';
-import { realEmailService } from './realEmailService';
-import { enhancedEmailTemplateService } from './enhancedEmailTemplateService';
+import { UnifiedEmailService } from './unifiedEmailService';
+
 import { configService } from './configService';
 import { supabase } from '@/integrations/supabase/client';
 import { VietnameseCVData } from './vietnameseCVExtractor';
@@ -113,7 +113,7 @@ class CVImportEmailNotificationService extends BaseService {
       contactPhone: config.companyInfo.phone
     };
 
-    const emailResult = await realEmailService.sendEmailWithTemplate({
+    const emailResult = await UnifiedEmailService.sendUnifiedEmail({
       to: data.candidateEmail,
       templateCode: 'TEMPLATE_CV_IMPORT_FAILED',
       templateData,
@@ -121,7 +121,8 @@ class CVImportEmailNotificationService extends BaseService {
         type: 'cv_import_failure',
         candidateName: data.candidateName,
         fileName: data.fileName
-      }
+      },
+      useSignature: true
     });
 
     if (!emailResult.success) {
@@ -156,7 +157,7 @@ class CVImportEmailNotificationService extends BaseService {
       contactPhone: config.companyInfo.phone
     };
 
-    const emailResult = await realEmailService.sendEmailWithTemplate({
+    const emailResult = await UnifiedEmailService.sendUnifiedEmail({
       to: data.candidateEmail,
       templateCode: 'TEMPLATE_CV_IMPORT_SUCCESS',
       templateData,
@@ -164,7 +165,8 @@ class CVImportEmailNotificationService extends BaseService {
         type: 'cv_import_success',
         candidateName: data.candidateName,
         qualityScore: data.qualityScore
-      }
+      },
+      useSignature: true
     });
 
     if (!emailResult.success) {
@@ -199,7 +201,7 @@ class CVImportEmailNotificationService extends BaseService {
       contactPhone: config.companyInfo.phone
     };
 
-    const emailResult = await realEmailService.sendEmailWithTemplate({
+    const emailResult = await UnifiedEmailService.sendUnifiedEmail({
       to: data.candidateEmail,
       templateCode: 'TEMPLATE_CV_QUALITY_IMPROVEMENT',
       templateData,
@@ -207,7 +209,8 @@ class CVImportEmailNotificationService extends BaseService {
         type: 'cv_quality_feedback',
         candidateName: data.candidateName,
         qualityScore: data.qualityScore
-      }
+      },
+      useSignature: true
     });
 
     if (!emailResult.success) {

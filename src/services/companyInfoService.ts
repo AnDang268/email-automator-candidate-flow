@@ -127,7 +127,7 @@ export class CompanyInfoService extends BaseService {
   /**
    * Lấy email variables cho template (kết hợp company + HR info)
    */
-  async getEmailVariables(): Promise<ServiceResult<Record<string, string>>> {
+  async getEmailVariables(): Promise<ServiceResult<Record<string, any>>> {
     return this.execute(
       async () => {
         const [companyResult, hrResult] = await Promise.all([
@@ -172,9 +172,9 @@ export class CompanyInfoService extends BaseService {
           // salaryOffer: '',  // Set by component from application data
 
           // Signature from company_contacts (nếu có)
-          emailSignature: hr.email_signature_template || '',
-          signatureHtml: hr.signature_html_template || '',
-          signatureText: hr.signature_text_template || '',
+          emailSignature: (hr as any).email_signature_template || '',
+          signatureHtml: (hr as any).signature_html_template || '',
+          signatureText: (hr as any).signature_text_template || '',
 
           // Backwards compatibility
           companyFullName: company.fullName,

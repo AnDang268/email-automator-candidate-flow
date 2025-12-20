@@ -151,9 +151,10 @@ export class UnifiedEmailService {
           companyName: variables.companyName,
           companyAddress: variables.companyAddress,
           companyWebsite: variables.companyWebsite,
-          companyBranchAddress: variables.companyAddress || '66 An Dương Vương, P. An Lạc, TP. HCM',
-          companyTaxCode: variables.companyTaxCode || '',
-          companyPhone: variables.supportPhone || variables.contactPhone || '0919 534 349'
+          companyBranchAddress: variables.companyBranchAddress,
+          companyTaxCode: variables.companyTaxCode,
+          companyLogoUrl: variables.companyLogoUrl,
+          companyPhone: variables.companyPhone || variables.supportPhone
         };
 
         dynamicSignature = EmailFormatConverter.generateDynamicSignature(hrContact, companyInfo);
@@ -377,7 +378,7 @@ export class UnifiedEmailService {
    * Gửi email qua DIRECT SMTP - REAL EMAIL SENDING
    */
   private static async sendViaDirectSMTP(
-    payload: EmailPayload, 
+    payload: EmailPayload,
     config: EmailConfig
   ): Promise<EmailResult> {
     // Use correct type for emailLog (EmailLog | null)
@@ -427,10 +428,10 @@ export class UnifiedEmailService {
       if (emailLog && emailLog.id) {
         await supabase
           .from('email_logs')
-          .update({ 
+          .update({
             status: realResult.success ? 'SENT_REAL' : 'FAILED',
-            error_message: realResult.success ? 
-              `Real email sent: ${realResult.messageId}` : 
+            error_message: realResult.success ?
+              `Real email sent: ${realResult.messageId}` :
               realResult.message
           })
           .eq('id', emailLog.id);
@@ -470,7 +471,7 @@ export class UnifiedEmailService {
       if (emailLog && emailLog.id) {
         await supabase
           .from('email_logs')
-          .update({ 
+          .update({
             status: 'FAILED',
             error_message: error instanceof Error ? error.message : 'Unknown error'
           })
@@ -487,7 +488,7 @@ export class UnifiedEmailService {
    * Gửi email qua N8N Webhook
    */
   private static async sendViaN8N(
-    payload: EmailPayload, 
+    payload: EmailPayload,
     config: EmailConfig
   ): Promise<EmailResult> {
     let emailLog: { id?: string } | null = null;
@@ -720,7 +721,7 @@ export class UnifiedEmailService {
    * 🎯 BULK EMAIL METHOD - Consistent with single email using unified formatting
    */
   static async sendBulkEmails(
-    candidates: Array<{ email: string; full_name: string; application?: import("../types/database").Application }>,
+    candidates: Array<{ email: string; full_name: string; gender?: string; position?: string; application?: import("../types/database").Application }>,
     templateCode: string,
     customContent?: string,
     customSubject?: string

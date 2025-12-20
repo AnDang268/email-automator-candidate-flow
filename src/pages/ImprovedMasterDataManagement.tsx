@@ -2610,7 +2610,7 @@ const ImprovedMasterDataManagement = () => {
                 <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">👨‍💼 PV viên</TabsTrigger>
                 <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">👫 Giới tính ({genderOptions?.length || 0})</TabsTrigger>
                 <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">📍 Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">🏢 Company</TabsTrigger>
+                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">🏢 Công ty</TabsTrigger>
                 <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">📧 Email</TabsTrigger>
                 <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">⚙️ Config</TabsTrigger>
               </TabsList>
@@ -3477,11 +3477,19 @@ const ImprovedMasterDataManagement = () => {
               <Card>
                 <CardContent className="p-6">
                   <div className="space-y-4">
-                    <div className="text-center">
-                      <h3 className="text-lg font-semibold mb-2">🏢 Company Information</h3>
-                      <p className="text-muted-foreground mb-4">
-                        Quản lý thông tin công ty cho email templates
-                      </p>
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-lg font-semibold">Thông tin công ty</h3>
+                        <p className="text-sm text-muted-foreground">Quản lý thông tin doanh nghiệp cho email templates</p>
+                      </div>
+                      <div className="flex gap-2">
+                        {can.addMasterData() && (
+                          <Button onClick={handleCompanyInfoAdd} className="min-h-[40px]">
+                            <Plus className="h-4 w-4 mr-2" />
+                            Thêm mới
+                          </Button>
+                        )}
+                      </div>
                     </div>
 
                     {/* Company Information Display */}
@@ -3490,7 +3498,20 @@ const ImprovedMasterDataManagement = () => {
                         {companyInfo.map((company) => (
                           <Card key={company.id} className="border-l-4 border-l-blue-500">
                             <CardContent className="p-6">
-                              <div className="flex justify-between items-start mb-4">
+                              <div className="flex flex-col md:flex-row gap-6 mb-6">
+                                {company.logo_url && (
+                                  <div className="w-24 h-24 rounded-lg border border-gray-100 flex items-center justify-center bg-white p-2 shrink-0 shadow-sm">
+                                    <img 
+                                      src={company.logo_url} 
+                                      alt="Company Logo" 
+                                      className="max-w-full max-h-full object-contain"
+                                      onError={(e) => {
+                                        (e.target as HTMLImageElement).src = "https://via.placeholder.com/150?text=No+Logo";
+                                      }}
+                                    />
+                                  </div>
+                                )}
+                                <div className="flex-1 flex justify-between items-start">
                                 <div>
                                   <h4 className="text-xl font-bold text-gray-900">{company.company_name}</h4>
                                   <p className="text-gray-600">{company.company_name_en}</p>
@@ -3623,6 +3644,7 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 </CardContent>
               </Card>
+              </div>
             </TabsContent>
 
             {/* Email Templates Tab */}
@@ -4206,25 +4228,32 @@ const ImprovedMasterDataManagement = () => {
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="company-website">Website</Label>
-                <Input
-                  id="company-website"
-                  value={companyInfoFormData.website || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, website: e.target.value }))}
-                  placeholder="kienthanhtin.com"
-                />
-              </div>
+              <Label htmlFor="company-website">Website</Label>
+              <Input
+                id="company-website"
+                value={companyInfoFormData.website || ""}
+                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, website: e.target.value }))}
+                placeholder="https://example.com"
+              />
             </div>
-
+            
             <div className="grid gap-2">
-              <Label htmlFor="company-logo">Logo URL</Label>
+              <Label htmlFor="company-logo">Link Logo (URL)</Label>
               <Input
                 id="company-logo"
                 value={companyInfoFormData.logo_url || ""}
                 onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, logo_url: e.target.value }))}
-                placeholder="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
+                placeholder="https://example.com/logo.png"
               />
+              {companyInfoFormData.logo_url && (
+                <div className="mt-2 p-2 border rounded-lg bg-gray-50 flex justify-center">
+                  <img src={companyInfoFormData.logo_url} alt="Logo Preview" className="h-12 object-contain" />
+                </div>
+              )}
             </div>
+            </div>
+
+            
 
             <div className="flex items-center space-x-2">
               <Switch

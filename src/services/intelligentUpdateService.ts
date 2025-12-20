@@ -9,7 +9,7 @@ import { ApplicationFormData } from "@/types/database";
 import { UserPermissions } from "@/hooks/usePermissions";
 import { companyInfoService } from "./companyInfoService";
 import { RealEmailService } from "./realEmailService";
-// import { UnifiedEmailService } from "./unifiedEmailService"; // Unused import
+import { UnifiedEmailService } from "./unifiedEmailService";
 
 export interface UpdateResult {
   success: boolean;
@@ -147,13 +147,13 @@ export class IntelligentUpdateService {
       });
 
       // Send email using RealEmailService
-      const emailResult = await RealEmailService.sendCandidateNotificationEmail(
-        candidateData.email,
-        candidateData.full_name,
-        subject,
-        emailContent,
-        templateCode
-      );
+      const emailResult = await UnifiedEmailService.sendUnifiedEmail({
+        to: candidateData.email,
+        subject: subject,
+        content: emailContent,
+        templateCode: templateCode,
+        useSignature: true
+      });
 
       // Log the email attempt
       await supabase.from('email_logs').insert({
@@ -303,13 +303,13 @@ export class IntelligentUpdateService {
       });
 
       // Send email using RealEmailService
-      const emailResult = await RealEmailService.sendCandidateNotificationEmail(
-        candidateData.email,
-        candidateData.full_name,
-        subject,
-        emailContent,
-        templateCode
-      );
+      const emailResult = await UnifiedEmailService.sendUnifiedEmail({
+        to: candidateData.email,
+        subject: subject,
+        content: emailContent,
+        templateCode: templateCode,
+        useSignature: true
+      });
 
       // Log the email attempt
       await supabase.from('email_logs').insert({
@@ -634,13 +634,13 @@ export class IntelligentUpdateService {
                     template: templateCode
                   });
 
-                  const emailResult = await RealEmailService.sendCandidateNotificationEmail(
-                    candidateData.email,
-                    candidateData.full_name,
-                    subject,
-                    emailContent,
-                    templateCode
-                  );
+                  const emailResult = await UnifiedEmailService.sendUnifiedEmail({
+        to: candidateData.email,
+        subject: subject,
+        content: emailContent,
+        templateCode: templateCode,
+        useSignature: true
+      });
 
                   if (emailResult.success) {
                     emailMessage = ` - Email ${applicationData.status} đã được gửi tới ${candidateData.email}`;
