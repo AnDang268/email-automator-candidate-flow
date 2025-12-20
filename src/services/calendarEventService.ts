@@ -291,10 +291,26 @@ export class CalendarEventService {
         }
       }
 
+      // Sanitize updates to ensure only valid columns are sent
+      const safeUpdates: any = {};
+      const allowedColumns = [
+        'title', 'description', 'event_type',
+        'start_date', 'start_time', 'end_date', 'end_time',
+        'all_day', 'location', 'meeting_link', 'meeting_room_id',
+        'organizer_name', 'organizer_email', 'attendees', 'reminders',
+        'recurrence_rule', 'status', 'google_calendar_id', 'google_calendar_synced'
+      ];
+
+      for (const key of allowedColumns) {
+        if (key in updates) {
+          safeUpdates[key] = (updates as any)[key];
+        }
+      }
+
       // Update event
       const { data: updatedEvent, error: updateError } = await supabase
         .from('calendar_events')
-        .update(updates)
+        .update(safeUpdates)
         .eq('id', eventId)
         .select()
         .single();
