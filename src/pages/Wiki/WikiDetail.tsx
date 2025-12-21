@@ -12,7 +12,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { wikiNotificationReadService } from '@/services/wikiNotificationReadService';
-// Build Verified: 2025-12-21
+// Build Verified: 2025-12-21 (Fix ReferenceError TDZ)
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -62,6 +62,12 @@ const CATEGORY_COLORS: Record<WikiCategory, string> = {
   decision: 'bg-orange-100 text-orange-800 border-orange-200',
   general: 'bg-gray-100 text-gray-800 border-gray-200'
 };
+
+// Helper to detect if we should use Google Docs Viewer/Canvas (Mobile/Android)
+// Moved to top level to avoid recreation on render
+function isMobileView() {
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
 
 // Parse inline content (text with marks)
 function parseInlineContent(content: any[]): string {
@@ -156,211 +162,31 @@ export default function WikiDetail() {
   const { toast } = useToast();
   const { isAdmin, isLoading: permissionsLoading } = useWikiPermissions();
 
+  // --- STATE DECLARATIONS (MOVED TO TOP TO FIX TDZ) ---
   const [post, setPost] = useState<WikiPost | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // State for PDF Viewer
+  // PDF Viewer State
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [pdfDoc, setPdfDoc] = useState<any>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const renderTaskRef = useRef<any>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [pdfPublicUrl, setPdfPublicUrl] = useState<string | null>(null);
 
-  // Helper to detect if we should use Google Docs Viewer/Canvas (Mobile/Android)
-  const isMobileView = () => {
-    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  };
-
-  // Initialize PDF Worker
-  useEffect(() => {
-    const initPdf = async () => {
-      try {
-        // Use dynamic import for worker to avoid build issues
-        // @ts-ignore
-        const { GlobalWorkerOptions } = await import('pdfjs-dist');
-        // @ts-ignore
-        GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
-      } catch (e) {
-        console.error('PDF Worker Init Error', e);
-      }
-    };
-    initPdf();
-  }, []);
-
-  // Load PDF Document
-  useEffect(() => {
-    const loadPdf = async () => {
-      const url = pdfPublicUrl || post?.pdf_url;
-      if (!url) return;
-
-      try {
-        // @ts-ignore
-        const { getDocument } = await import('pdfjs-dist');
-        const loadingTask = getDocument(url);
-        const pdf = await loadingTask.promise;
-        setPdfDoc(pdf);
-        setNumPages(pdf.numPages);
-        setPageNumber(1);
-        setPdfError(null);
-      } catch (error) {
-        console.error('Error loading PDF:', error);
-        setPdfError('Không thể tải tài liệu. Vui lòng thử lại sau.');
-      }
-    };
-
-    if (post) loadPdf();
-  }, [post, pdfPublicUrl]);
-
-  // Render Page
-  useEffect(() => {
-    if (!pdfDoc || !canvasRef.current) return;
-
-    const renderPage = async () => {
-      try {
-        // Cancel previous render if existing
-        if (renderTaskRef.current) {
-          renderTaskRef.current.cancel();
-        }
-
-        const page = await pdfDoc.getPage(pageNumber);
-
-        // Calculate scale to fit width
-        const containerWidth = canvasRef.current?.parentElement?.clientWidth || window.innerWidth;
-        const viewport = page.getViewport({ scale: 1 });
-        const scale = (containerWidth - 32) / viewport.width; // -32 for padding
-        const scaledViewport = page.getViewport({ scale });
-
-        const canvas = canvasRef.current;
-        if (canvas) {
-          const context = canvas.getContext('2d');
-          canvas.height = scaledViewport.height;
-          canvas.width = scaledViewport.width;
-
-          const renderContext = {
-            canvasContext: context!,
-            viewport: scaledViewport,
-          };
-
-          const renderTask = page.render(renderContext);
-          renderTaskRef.current = renderTask;
-          await renderTask.promise;
-        }
-      } catch (error: any) {
-        if (error.name !== 'RenderingCancelledException') {
-          console.error('Render error:', error);
-        }
-      }
-    };
-
-    renderPage();
-  }, [pdfDoc, pageNumber]);
-
+  // Auth & Acknowledgment State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [hasAcknowledged, setHasAcknowledged] = useState(false);
   const [acknowledging, setAcknowledging] = useState(false);
   const [deviceFingerprint, setDeviceFingerprint] = useState<string>('');
   const [clientIP, setClientIP] = useState<string | null>(null);
-  const [pdfPublicUrl, setPdfPublicUrl] = useState<string | null>(null);
   const [existingSignature, setExistingSignature] = useState<string | undefined>(undefined);
 
-  // Debug permissions
-  useEffect(() => {
-    console.log('🔐 Admin permissions:', { isAdmin, permissionsLoading });
-  }, [isAdmin, permissionsLoading]);
+  // Refs
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const renderTaskRef = useRef<any>(null);
 
-  useEffect(() => {
-    checkAuth();
-    // Generate device fingerprint for anonymous tracking
-    setDeviceFingerprint(generateDeviceFingerprint());
-    // Get client IP (async)
-    getClientIP().then(ip => setClientIP(ip));
-
-    if (slug) {
-      loadPost(slug);
-    }
-  }, [slug]);
-
-  // Content protection - disable copy, screenshot, right-click (ONLY for non-admin users)
-  useEffect(() => {
-    // CRITICAL: Don't apply protection if still loading permissions
-    // or if user is admin (full access)
-    if (permissionsLoading || isAdmin) {
-      return; // Skip protection while loading OR for admins
-    }
-
-    const preventCopy = (e: ClipboardEvent) => {
-      e.preventDefault();
-      toast({
-        title: "Không được phép",
-        description: "Nội dung này được bảo vệ, không thể sao chép",
-        variant: "destructive"
-      });
-    };
-
-    const preventRightClick = (e: MouseEvent) => {
-      e.preventDefault();
-      return false;
-    };
-
-    // Combined keyboard event handler for better performance
-    const preventKeyboardActions = (e: KeyboardEvent) => {
-      // Prevent Ctrl+P (Print)
-      if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
-        e.preventDefault();
-        toast({
-          title: "Không được phép",
-          description: "Chức năng in bị vô hiệu hóa",
-          variant: "destructive"
-        });
-        return false;
-      }
-
-      // Prevent PrintScreen, Win+Shift+S, etc. (Screenshot)
-      if (
-        e.key === 'PrintScreen' ||
-        (e.metaKey && e.shiftKey && e.key === 's') ||
-        (e.metaKey && e.shiftKey && e.key === 'S')
-      ) {
-        e.preventDefault();
-        toast({
-          title: "Không được phép",
-          description: "Không thể chụp màn hình nội dung này",
-          variant: "destructive"
-        });
-      }
-    };
-
-    const preventDragDrop = (e: DragEvent) => {
-      e.preventDefault();
-    };
-
-    // Add event listeners (optimized - single keydown listener)
-    document.addEventListener('copy', preventCopy);
-    document.addEventListener('cut', preventCopy);
-    document.addEventListener('contextmenu', preventRightClick);
-    document.addEventListener('keydown', preventKeyboardActions);
-    window.addEventListener('beforeprint', (e) => {
-      e.preventDefault();
-      toast({
-        title: "Không được phép",
-        description: "Chức năng in bị vô hiệu hóa",
-        variant: "destructive"
-      });
-      return false;
-    });
-    document.addEventListener('dragstart', preventDragDrop);
-
-    // Cleanup event listeners
-    return () => {
-      document.removeEventListener('copy', preventCopy);
-      document.removeEventListener('cut', preventCopy);
-      document.removeEventListener('contextmenu', preventRightClick);
-      document.removeEventListener('keydown', preventKeyboardActions);
-      document.removeEventListener('dragstart', preventDragDrop);
-    };
-  }, [toast, isAdmin]);
+  // --- HELPER FUNCTIONS ---
 
   const checkAuth = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -381,52 +207,47 @@ export default function WikiDetail() {
     if (result.success && result.data) {
       setPost(result.data);
 
-      // Convert PDF path to public URL (only if it's a storage path, not already a full URL)
+      // Convert PDF path to public URL
       if (result.data.pdf_url) {
-        // Check if pdf_url is already a full URL
         if (result.data.pdf_url.startsWith('http://') || result.data.pdf_url.startsWith('https://')) {
-          // Already a full URL, encode special characters properly
+          // Already a full URL
           const encodedUrl = result.data.pdf_url.split('/').map((part, index) =>
             index < 3 ? part : encodeURIComponent(decodeURIComponent(part))
           ).join('/');
           setPdfPublicUrl(encodedUrl);
-          console.log('📄 PDF Public URL (direct):', result.data.pdf_url);
-          console.log('📄 PDF Encoded URL:', encodedUrl);
         } else {
-          // It's a storage path, convert to public URL
+          // Storage path
           const { data: urlData } = supabase.storage
             .from('company-documents')
             .getPublicUrl(result.data.pdf_url);
 
           if (urlData?.publicUrl) {
             setPdfPublicUrl(urlData.publicUrl);
-            console.log('📄 PDF Public URL (converted):', urlData.publicUrl);
           } else {
             console.error('❌ Failed to get PDF public URL for:', result.data.pdf_url);
           }
         }
       }
 
-      // Mark post as viewed (async, don't wait)
+      // Mark as viewed
       wikiPostViewsService.markAsViewed(result.data.id);
 
-      // AUTO: Mark notification as read when user opens the page
+      // Mark notification as read
       if (deviceFingerprint) {
         wikiNotificationReadService.markAsRead(result.data.id, deviceFingerprint);
 
-        // Broadcast to other tabs for real-time sync (with proper feature detection)
         if (typeof BroadcastChannel !== 'undefined') {
           try {
             const channel = new BroadcastChannel('wiki-notifications');
             channel.postMessage({ type: 'notification-update' });
             channel.close();
           } catch (error) {
-            // Silently ignore BroadcastChannel errors (extension conflicts, etc.)
+            // Ignore
           }
         }
       }
 
-      // Check if user has acknowledged and get signature (authenticated or anonymous)
+      // Check acknowledgment
       if (isAuthenticated || (clientIP && deviceFingerprint)) {
         const ackDetailsResult = await wikiPortalService.getAcknowledgmentDetails(
           result.data.id,
@@ -449,7 +270,6 @@ export default function WikiDetail() {
   const handleAcknowledge = async (signatureData: string) => {
     if (!post) return;
 
-    // For anonymous users, require IP and fingerprint
     if (!isAuthenticated && (!clientIP || !deviceFingerprint)) {
       toast({
         title: "Không thể xác nhận",
@@ -496,8 +316,6 @@ export default function WikiDetail() {
 
   const handleShare = async () => {
     if (!post) return;
-
-    // Use production domain for sharing
     const baseUrl = 'https://hrflow.kienthanhtin.com';
     const shareUrl = `${baseUrl}/wiki/${slug || post?.id}`;
 
@@ -509,10 +327,9 @@ export default function WikiDetail() {
           url: shareUrl
         });
       } catch (error) {
-        // User cancelled share
+        // Cancelled
       }
     } else {
-      // Fallback: Copy to clipboard
       navigator.clipboard.writeText(shareUrl);
       toast({
         title: "Đã sao chép",
@@ -529,42 +346,34 @@ export default function WikiDetail() {
     });
   };
 
-
   const renderContent = (content: any) => {
     // Recursive function to unwrap nested HTML structures
     const unwrapContent = (data: any, depth = 0): string => {
-      // Prevent infinite loops
       if (depth > 10) {
-        console.error('Max unwrap depth exceeded:', data);
+        console.error('Max unwrap depth exceeded');
         return '';
       }
 
-      // Case 1: Already a plain HTML string
       if (typeof data === 'string') {
-        // Check if it's JSON-encoded
         if (data.trim().startsWith('{"html"') || data.trim().startsWith('{\"html\"')) {
           try {
             const parsed = JSON.parse(data);
             return unwrapContent(parsed, depth + 1);
           } catch {
-            // Not valid JSON, return as-is
             return data;
           }
         }
         return data;
       }
 
-      // Case 2: Object with html property
       if (data && typeof data === 'object' && data.html) {
         return unwrapContent(data.html, depth + 1);
       }
 
-      // Case 3: TipTap/ProseMirror JSON format
       if (data?.type === 'doc' && data?.content) {
         return parseTipTapContent(data.content);
       }
 
-      // Case 4: Block-based content (like Editor.js)
       if (data?.blocks) {
         return data.blocks.map((block: any) => {
           if (block.type === 'paragraph') {
@@ -580,19 +389,11 @@ export default function WikiDetail() {
         }).join('');
       }
 
-      // Case 5: Unknown object structure
-      if (typeof data === 'object') {
-        console.warn('Unknown content format:', data);
-        return '';
-      }
-
       return '';
     };
 
-    // Get HTML content
     const htmlContent = unwrapContent(content);
 
-    // Handle empty content
     if (!htmlContent || htmlContent.trim() === '') {
       return (
         <div className="text-center py-12 text-gray-500">
@@ -602,7 +403,6 @@ export default function WikiDetail() {
       );
     }
 
-    // Sanitize HTML to prevent XSS
     const sanitizedHtml = sanitizeWikiContent(htmlContent);
 
     return (
@@ -610,13 +410,192 @@ export default function WikiDetail() {
         className="prose prose-slate max-w-none prose-img:rounded-lg prose-img:shadow-lg prose-img:max-w-full prose-img:h-auto"
         dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
         style={{
-          /* Fix image display issues */
           '--tw-prose-img-margin-top': '1.5rem',
           '--tw-prose-img-margin-bottom': '1.5rem'
         } as any}
       />
     );
   };
+
+  // --- USE EFFECTS (MOVED TO BOTTOM) ---
+
+  // Initialize PDF Worker
+  useEffect(() => {
+    const initPdf = async () => {
+      try {
+        // @ts-ignore
+        const { GlobalWorkerOptions } = await import('pdfjs-dist');
+        // @ts-ignore
+        GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+      } catch (e) {
+        console.error('PDF Worker Init Error', e);
+      }
+    };
+    initPdf();
+  }, []);
+
+  // Load PDF Document
+  useEffect(() => {
+    const loadPdf = async () => {
+      const url = pdfPublicUrl || post?.pdf_url;
+      if (!url) return;
+
+      try {
+        // @ts-ignore
+        const { getDocument } = await import('pdfjs-dist');
+        const loadingTask = getDocument({
+          url,
+          cMapUrl: 'https://unpkg.com/pdfjs-dist@5.4.149/cmaps/',
+          cMapPacked: true,
+          enableXfa: true,
+        });
+        const pdf = await loadingTask.promise;
+        setPdfDoc(pdf);
+        setNumPages(pdf.numPages);
+        setPageNumber(1);
+        setPdfError(null);
+      } catch (error) {
+        console.error('Error loading PDF:', error);
+        setPdfError('Không thể tải tài liệu. Vui lòng thử lại sau.');
+      }
+    };
+
+    if (post) loadPdf();
+  }, [post, pdfPublicUrl]);
+
+  // Render Page
+  useEffect(() => {
+    if (!pdfDoc || !canvasRef.current) return;
+
+    const renderPage = async () => {
+      try {
+        if (renderTaskRef.current) {
+          renderTaskRef.current.cancel();
+        }
+
+        const page = await pdfDoc.getPage(pageNumber);
+
+        // Calculate scale
+        const containerWidth = canvasRef.current?.parentElement?.clientWidth || window.innerWidth;
+        const viewport = page.getViewport({ scale: 1 });
+        const scale = (containerWidth - 32) / viewport.width;
+        const scaledViewport = page.getViewport({ scale });
+
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const context = canvas.getContext('2d');
+          canvas.height = scaledViewport.height;
+          canvas.width = scaledViewport.width;
+
+          const renderContext = {
+            canvasContext: context!,
+            viewport: scaledViewport,
+          };
+
+          const renderTask = page.render(renderContext);
+          renderTaskRef.current = renderTask;
+          await renderTask.promise;
+        }
+      } catch (error: any) {
+        if (error.name !== 'RenderingCancelledException') {
+          console.error('Render error:', error);
+        }
+      }
+    };
+
+    renderPage();
+  }, [pdfDoc, pageNumber]);
+
+  // Debug permissions
+  useEffect(() => {
+    console.log('🔐 Admin permissions:', { isAdmin, permissionsLoading });
+  }, [isAdmin, permissionsLoading]);
+
+  // Initial Data Load
+  useEffect(() => {
+    checkAuth();
+    setDeviceFingerprint(generateDeviceFingerprint());
+    getClientIP().then(ip => setClientIP(ip));
+
+    if (slug) {
+      loadPost(slug);
+    }
+  }, [slug]);
+
+  // Content Protection
+  useEffect(() => {
+    if (permissionsLoading || isAdmin) {
+      return;
+    }
+
+    const preventCopy = (e: ClipboardEvent) => {
+      e.preventDefault();
+      toast({
+        title: "Không được phép",
+        description: "Nội dung này được bảo vệ, không thể sao chép",
+        variant: "destructive"
+      });
+    };
+
+    const preventRightClick = (e: MouseEvent) => {
+      e.preventDefault();
+      return false;
+    };
+
+    const preventKeyboardActions = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+        e.preventDefault();
+        toast({
+          title: "Không được phép",
+          description: "Chức năng in bị vô hiệu hóa",
+          variant: "destructive"
+        });
+        return false;
+      }
+
+      if (
+        e.key === 'PrintScreen' ||
+        (e.metaKey && e.shiftKey && e.key === 's') ||
+        (e.metaKey && e.shiftKey && e.key === 'S')
+      ) {
+        e.preventDefault();
+        toast({
+          title: "Không được phép",
+          description: "Không thể chụp màn hình nội dung này",
+          variant: "destructive"
+        });
+      }
+    };
+
+    const preventDragDrop = (e: DragEvent) => {
+      e.preventDefault();
+    };
+
+    document.addEventListener('copy', preventCopy);
+    document.addEventListener('cut', preventCopy);
+    document.addEventListener('contextmenu', preventRightClick);
+    document.addEventListener('keydown', preventKeyboardActions);
+    window.addEventListener('beforeprint', (e) => {
+      e.preventDefault();
+      toast({
+        title: "Không được phép",
+        description: "Chức năng in bị vô hiệu hóa",
+        variant: "destructive"
+      });
+      return false;
+    });
+    document.addEventListener('dragstart', preventDragDrop);
+
+    return () => {
+      document.removeEventListener('copy', preventCopy);
+      document.removeEventListener('cut', preventCopy);
+      document.removeEventListener('contextmenu', preventRightClick);
+      document.removeEventListener('keydown', preventKeyboardActions);
+      document.removeEventListener('dragstart', preventDragDrop);
+    };
+  }, [toast, isAdmin, permissionsLoading]);
+
+  // --- RENDER ---
 
   if (loading) {
     return <PageLoading message="Đang tải tài liệu..." />;
@@ -693,7 +672,7 @@ export default function WikiDetail() {
         onCut={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể cut", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
         onPaste={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
         onContextMenu={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Right-click bị vô hiệu hóa", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
-        onSelectStart={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
+        onSelectStart={!isAdmin && !permissionsLoading ? (e: any) => { e.preventDefault(); } : undefined}
         onDragStart={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
         style={!isAdmin && !permissionsLoading ? { userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' } : undefined}
       >
