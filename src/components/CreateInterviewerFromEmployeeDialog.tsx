@@ -16,18 +16,26 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { UserPlus, Loader2 } from 'lucide-react';
+import { UserPlus, Loader2, Check, ChevronsUpDown } from 'lucide-react';
+import { cn } from "@/lib/utils";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 interface Employee {
   id: string;
@@ -49,9 +57,11 @@ export function CreateInterviewerFromEmployeeDialog({
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [departments, setDepartments] = useState<{ id: number; name: string; code: string }[]>([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [interviewerTitle, setInterviewerTitle] = useState('');
+  const [comboboxOpen, setComboboxOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -75,6 +85,15 @@ export function CreateInterviewerFromEmployeeDialog({
     try {
       setLoading(true);
 
+      // Get all departments for mapping
+      const { data: departmentsData } = await supabase
+        .from('departments')
+        .select('id, name, code');
+
+      if (departmentsData) {
+        setDepartments(departmentsData);
+      }
+
       // Get all active employees
       const { data: employeesData, error: employeesError } = await supabase
         .from('employees')
@@ -85,20 +104,34 @@ export function CreateInterviewerFromEmployeeDialog({
       if (employeesError) throw employeesError;
 
       // Get existing interviewers to exclude them
+      // We check by employee_code since employee_id might not be linked in old records
+      // or we check by email if employee_code is missing
       const { data: existingInterviewers, error: interviewersError } = await supabase
         .from('company_contacts')
-        .select('employee_id')
-        .not('employee_id', 'is', null);
+        .select('employee_code, email')
+        .eq('can_be_interviewer', true);
 
       if (interviewersError) throw interviewersError;
 
       // Filter out employees who are already interviewers
-      const existingEmployeeIds = new Set(
-        (existingInterviewers || []).map(i => i.employee_id).filter(Boolean)
+      const existingCodes = new Set(
+        (existingInterviewers || [])
+          .map(i => i.employee_code)
+          .filter(Boolean)
+      );
+
+      const existingEmails = new Set(
+        (existingInterviewers || [])
+          .map(i => i.email)
+          .filter(Boolean)
       );
 
       const eligibleEmployees = (employeesData || []).filter(
-        emp => !existingEmployeeIds.has(emp.id)
+        emp => {
+          const hasCode = emp.employee_code && existingCodes.has(emp.employee_code);
+          const hasEmail = emp.email && existingEmails.has(emp.email);
+          return !hasCode && !hasEmail;
+        }
       );
 
       setEmployees(eligibleEmployees);
@@ -136,17 +169,26 @@ export function CreateInterviewerFromEmployeeDialog({
     try {
       setLoading(true);
 
+      // Find department ID
+      const empDeptName = selectedEmployee.department;
+      const department = departments.find(d =>
+        d.name?.toLowerCase() === empDeptName?.toLowerCase() ||
+        d.code?.toLowerCase() === empDeptName?.toLowerCase()
+      );
+      const departmentId = department?.id;
+
       // Create interviewer in company_contacts
       const { error } = await supabase.from('company_contacts').insert([
         {
-          name: selectedEmployee.full_name,
-          title: interviewerTitle,
+          full_name: selectedEmployee.full_name,
+          position_title: interviewerTitle,
           email: selectedEmployee.email,
           phone: selectedEmployee.phone,
-          department: selectedEmployee.department,
+          department_id: departmentId,
           is_active: true,
-          employee_id: selectedEmployee.id, // Link to employee
-          source: 'FROM_EMPLOYEE', // Track source
+          employee_code: selectedEmployee.employee_code,
+          can_be_interviewer: true, // Mark as interviewer
+          can_send_emails: true, // Allow sending emails
         },
       ]);
 
@@ -199,29 +241,55 @@ export function CreateInterviewerFromEmployeeDialog({
           {/* Employee Selection */}
           <div className="space-y-2">
             <Label htmlFor="employee">Chọn nhân viên *</Label>
-            <Select
-              value={selectedEmployeeId}
-              onValueChange={setSelectedEmployeeId}
-              disabled={loading}
-            >
-              <SelectTrigger id="employee">
-                <SelectValue placeholder="Chọn nhân viên..." />
-              </SelectTrigger>
-              <SelectContent>
-                {employees.length === 0 ? (
-                  <div className="p-4 text-sm text-muted-foreground text-center">
-                    {loading ? 'Đang tải...' : 'Không có nhân viên nào có thể chọn'}
-                  </div>
-                ) : (
-                  employees.map((emp) => (
-                    <SelectItem key={emp.id} value={emp.id}>
-                      {emp.full_name} - {emp.employee_code}
-                      {emp.position && ` (${emp.position})`}
-                    </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>
+            <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={comboboxOpen}
+                  className="w-full justify-between"
+                  disabled={loading}
+                >
+                  {selectedEmployee
+                    ? `${selectedEmployee.full_name} (${selectedEmployee.employee_code})`
+                    : "Tìm kiếm nhân viên..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[450px] p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Tìm theo tên, mã NV, email hoặc bộ phận..." />
+                  <CommandList>
+                    <CommandEmpty>Không tìm thấy nhân viên nào.</CommandEmpty>
+                    <CommandGroup heading="Danh sách nhân viên">
+                      {employees.map((emp) => (
+                        <CommandItem
+                          key={emp.id}
+                          value={`${emp.full_name} ${emp.employee_code} ${emp.email || ''} ${emp.department || ''}`}
+                          onSelect={() => {
+                            setSelectedEmployeeId(emp.id);
+                            setComboboxOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              selectedEmployeeId === emp.id ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          <div className="flex flex-col">
+                            <span>{emp.full_name}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {emp.employee_code} - {emp.position || 'Chưa có chức vụ'}
+                            </span>
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Employee Info Preview */}
