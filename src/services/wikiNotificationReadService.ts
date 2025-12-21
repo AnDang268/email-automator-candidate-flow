@@ -47,6 +47,13 @@ export class WikiNotificationReadService extends BaseService {
     return this.execute(
       async () => {
         const fingerprint = deviceFingerprint || generateDeviceFingerprint();
+
+        // Check if already read to avoid 409 Conflict console errors
+        const isReadResult = await this.isNotificationRead(postId, fingerprint);
+        if (isReadResult.success && isReadResult.data) {
+          return true;
+        }
+
         const { data: user } = await supabase.auth.getUser();
 
         // Direct table insert
@@ -59,11 +66,10 @@ export class WikiNotificationReadService extends BaseService {
             ip_address: null
           });
 
-        // Ignore duplicate key errors (already marked as read)
+        // Ignore duplicate key errors (redundant check but safe)
         if (error) {
           // Check for Postgres unique violation code (23505) or status 409
           if (error.code === '23505' || error.message?.includes('duplicate key') || error.code === '409' || (error as any).status === 409) {
-            // Already read, considered success
             return true;
           }
 
