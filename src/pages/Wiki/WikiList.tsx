@@ -7,6 +7,11 @@
  * - Horizontal category filter
  * - Modern card design with left border
  * - Bottom navigation (mobile)
+ * 
+ * Updates:
+ * - Added Pull-to-Refresh logic (refined)
+ * - Added Version Display in Header (v1.0.2)
+ * - Added Auto-mark as read on click (fix)
  */
 
 import { useState, useEffect } from 'react';
@@ -137,6 +142,69 @@ export default function WikiList() {
       channel.close();
     };
   }, [deviceFingerprint]);
+
+  // Pull to Refresh Logic
+  useEffect(() => {
+    let startY = 0;
+    let refreshThreshold = 80; // Easier to trigger
+    const ptrElement = document.getElementById('ptr-spinner');
+
+    // Robust check for "top of page"
+    const isAtTop = () => window.scrollY <= 5;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (isAtTop()) {
+        startY = e.touches[0].clientY;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      // Only enable pull to refresh if we are at the top
+      if (!isAtTop()) return;
+
+      const y = e.touches[0].clientY;
+      const diff = y - startY;
+
+      if (diff > 0 && ptrElement) {
+        // Visualize pulling
+        if (diff < 200) {
+          // Add resistance
+          ptrElement.style.transform = `translateY(${diff * 0.4}px)`;
+          ptrElement.style.opacity = '1';
+        }
+      }
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (!isAtTop() || !ptrElement) return;
+
+      const y = e.changedTouches[0].clientY;
+      const diff = y - startY;
+
+      if (diff > refreshThreshold) {
+        // Trigger Refresh
+        ptrElement.style.transform = 'translateY(60px)';
+        loadData();
+        setTimeout(() => {
+          ptrElement.style.transform = 'translateY(-100%)';
+        }, 1500);
+      } else {
+        // Reset
+        ptrElement.style.transform = 'translateY(-100%)';
+      }
+    };
+
+    // Attach to window to catch all events
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+    return () => {
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, []);
 
   // Refresh unread notifications when:
   // 1. Navigating back to this page (location.pathname changes)
@@ -338,7 +406,17 @@ export default function WikiList() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50/50 pb-20 md:pb-8 font-sans">
+    <div className="min-h-screen bg-gray-50/50 pb-24 md:pb-8 font-sans relative">
+      {/* Pull to Refresh Spinner */}
+      <div
+        id="ptr-spinner"
+        className="fixed top-0 left-0 right-0 flex justify-center pt-16 transition-transform duration-300 pointer-events-none z-[100] -translate-y-full"
+      >
+        <div className="bg-white p-2 rounded-full shadow-lg border border-gray-100 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-5 w-5 border-2 border-brand-red-600 border-t-transparent"></div>
+        </div>
+      </div>
+
       {/* Gradient Header */}
       <header className="bg-gradient-to-r from-brand-red-600 via-brand-red-600 to-brand-red-700 shadow-sm sticky top-0 z-40">
         <div className="container mx-auto px-4 py-4 md:py-6">
@@ -350,7 +428,7 @@ export default function WikiList() {
               </div>
               <div>
                 <h1 className="text-lg md:text-2xl font-bold text-white flex items-center gap-2 tracking-tight">
-                  Wiki KIEN THANH TIN ✨
+                  Wiki KIEN THANH TIN ✨ <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full font-mono font-normal">v1.0.2</span>
                 </h1>
                 <p className="text-xs md:text-sm text-white/90 font-medium">Chính sách & Quy định nội bộ</p>
               </div>
@@ -440,15 +518,16 @@ export default function WikiList() {
                         <div
                           key={post.id}
                           className={`px-4 py-3 hover:bg-gray-50 border-b last:border-b-0 transition-colors ${isUnread ? 'bg-blue-50/30' : ''}`}
+                          onClick={handleNavigate}
                         >
                           <div className="flex items-start gap-3 w-full">
-                            <div className="relative cursor-pointer mt-0.5" onClick={handleNavigate}>
+                            <div className="relative cursor-pointer mt-0.5">
                               <span className="text-xl flex-shrink-0 block">{post.icon_emoji || '📄'}</span>
                               {isUnread && (
                                 <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-blue-500 rounded-full border-2 border-white ring-1 ring-blue-100"></span>
                               )}
                             </div>
-                            <div className="flex-1 min-w-0 cursor-pointer" onClick={handleNavigate}>
+                            <div className="flex-1 min-w-0">
                               <p className={`text-sm line-clamp-2 mb-0.5 ${isUnread ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>
                                 {post.title}
                               </p>
@@ -605,8 +684,30 @@ export default function WikiList() {
             const colors = CATEGORY_COLORS[post.category];
             const urlParam = post.slug || post.id;
 
+            // Handle Click: Mark Read + Navigate
+            const handlePostClick = async () => {
+              if (isUnread) {
+                // Optimistic update
+                setViewedPostIds(prev => [...prev, post.id]);
+                setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
+
+                // Background sync
+                wikiNotificationReadService.markAsRead(post.id, deviceFingerprint).catch(console.error);
+
+                // Notify other tabs
+                try {
+                  const channel = new BroadcastChannel('wiki-notifications');
+                  channel.postMessage({ type: 'notification-update' });
+                  channel.close();
+                } catch (e) { console.error(e); }
+              }
+
+              // Navigate
+              navigate(`/wiki/${urlParam}`);
+            };
+
             return (
-              <Link key={post.id} to={`/wiki/${urlParam}`} className="block group">
+              <div key={post.id} onClick={handlePostClick} className="block group cursor-pointer">
                 <Card className={`
                   p-4 bg-white border border-gray-100 shadow-sm 
                   hover:shadow-md hover:border-gray-200 hover:-translate-y-0.5
@@ -614,10 +715,13 @@ export default function WikiList() {
                 `}>
                   {isUnread && (
                     <div className="absolute top-0 right-0 p-2">
-                      <span className="flex h-2.5 w-2.5">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span>
-                      </span>
+                      <div className="flex flex-col items-center gap-1">
+                        <span className="flex h-2.5 w-2.5">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span>
+                        </span>
+                        <span className="text-[9px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-full border border-blue-100 uppercase tracking-wider shadow-sm mt-1">Mới</span>
+                      </div>
                     </div>
                   )}
 
@@ -674,9 +778,14 @@ export default function WikiList() {
                     </div>
                   </div>
                 </Card>
-              </Link>
+              </div>
             );
           })}
+        </div>
+
+        {/* Version Footer - Redundant but good for scroll testing */}
+        <div className="mt-8 text-center pb-4 opacity-50">
+          {/* Hidden redundant version */}
         </div>
 
         {/* Pagination */}

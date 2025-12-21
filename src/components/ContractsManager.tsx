@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+
 import {
   Dialog,
   DialogContent,
@@ -41,6 +41,7 @@ import {
   TableBody,
   TableCell,
   TableHeader,
+  TableHead,
   TableRow,
 } from "@/components/ui/table";
 import {
@@ -49,6 +50,13 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Plus,
   Edit,
@@ -303,7 +311,7 @@ export const ContractsManager = () => {
                           variant: "destructive"
                         });
                       }
-                    } catch (error) {
+                    } catch (error: any) {
                       console.error('Database setup failed:', error);
                       toast({
                         title: "Database Setup Error",
@@ -908,22 +916,24 @@ export const ContractsManager = () => {
               onFilterChange={setStatusFilter}
             />
             {/* Additional type filter */}
-            <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-md">
-              <Label htmlFor="type-filter" className="text-sm font-medium whitespace-nowrap">Loại hợp đồng:</Label>
-              <select
-                id="type-filter"
-                title="Contract type"
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="flex-1 p-2 border border-gray-300 rounded-md text-sm bg-white"
-              >
-                <option value="all">Tất cả loại hợp đồng</option>
-                {contractTypeOptions.map(type => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
+            <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-md w-fit">
+              <Label className="text-sm font-medium whitespace-nowrap">Loại hợp đồng:</Label>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-[200px] h-9 bg-white">
+                  <SelectValue placeholder="Chọn loại hợp đồng" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả loại hợp đồng</SelectItem>
+                  {contractTypeOptions.map(type => (
+                    <SelectItem key={type.value} value={type.value}>
+                      <div className="flex items-center gap-2">
+                        <span>{type.icon}</span>
+                        <span>{type.label}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
@@ -975,7 +985,7 @@ export const ContractsManager = () => {
                   {contracts.map((contract) => {
                     const statusInfo = getStatusInfo(contract.status);
                     const typeInfo = getTypeInfo(contract.contract_type);
-                    const daysUntilExpiry = getDaysUntilExpiry(contract.end_date);
+                    const daysUntilExpiry = contract.end_date ? getDaysUntilExpiry(contract.end_date) : 0;
 
                     return (
                       <TableRow key={contract.id}>
@@ -1018,7 +1028,7 @@ export const ContractsManager = () => {
                         <TableCell>
                           <div className="text-sm">
                             <div className="font-medium">
-                              {(contract.contract_value / 1000000).toFixed(0)}M {contract.currency}
+                              {((contract.contract_value || 0) / 1000000).toFixed(0)}M {contract.currency || 'VND'}
                             </div>
                             <div className="text-xs text-muted-foreground">
                               {contract.payment_schedule === 'MONTHLY' && 'Hàng tháng'}
@@ -1031,11 +1041,11 @@ export const ContractsManager = () => {
                           <div className="text-sm">
                             <div className="flex items-center gap-1">
                               <Calendar className="h-3 w-3" />
-                              {new Date(contract.start_date).toLocaleDateString('vi-VN')} -
+                              {contract.start_date ? new Date(contract.start_date).toLocaleDateString('vi-VN') : '-'} -
                             </div>
                             <div className="text-xs">
-                              {new Date(contract.end_date).toLocaleDateString('vi-VN')}
-                              {contract.status === 'ACTIVE' && daysUntilExpiry > 0 && (
+                              {contract.end_date ? new Date(contract.end_date).toLocaleDateString('vi-VN') : '-'}
+                              {contract.end_date && contract.status === 'ACTIVE' && daysUntilExpiry > 0 && (
                                 <div className={`text-xs ${daysUntilExpiry <= 30 ? 'text-red-600' : 'text-muted-foreground'}`}>
                                   {daysUntilExpiry <= 30 ? '⚠️' : '📅'} {daysUntilExpiry} ngày
                                 </div>
