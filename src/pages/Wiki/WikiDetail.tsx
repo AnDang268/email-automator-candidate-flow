@@ -17,13 +17,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { 
-  ArrowLeft, 
-  Calendar, 
-  Eye, 
-  User, 
-  Tag, 
-  FileText, 
+import {
+  ArrowLeft,
+  Calendar,
+  Eye,
+  User,
+  Tag,
+  FileText,
   CheckCircle,
   AlertCircle,
   Share2
@@ -88,7 +88,7 @@ export default function WikiDetail() {
     setDeviceFingerprint(generateDeviceFingerprint());
     // Get client IP (async)
     getClientIP().then(ip => setClientIP(ip));
-    
+
     if (slug) {
       loadPost(slug);
     }
@@ -185,20 +185,20 @@ export default function WikiDetail() {
 
     // Check if identifier is UUID (ID) or text (slug)
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
-    
-    const result = isUUID 
+
+    const result = isUUID
       ? await wikiPortalService.getPostById(identifier)
       : await wikiPortalService.getPostBySlug(identifier);
 
     if (result.success && result.data) {
       setPost(result.data);
-      
+
       // Convert PDF path to public URL (only if it's a storage path, not already a full URL)
       if (result.data.pdf_url) {
         // Check if pdf_url is already a full URL
         if (result.data.pdf_url.startsWith('http://') || result.data.pdf_url.startsWith('https://')) {
           // Already a full URL, encode special characters properly
-          const encodedUrl = result.data.pdf_url.split('/').map((part, index) => 
+          const encodedUrl = result.data.pdf_url.split('/').map((part, index) =>
             index < 3 ? part : encodeURIComponent(decodeURIComponent(part))
           ).join('/');
           setPdfPublicUrl(encodedUrl);
@@ -209,7 +209,7 @@ export default function WikiDetail() {
           const { data: urlData } = supabase.storage
             .from('company-documents')
             .getPublicUrl(result.data.pdf_url);
-          
+
           if (urlData?.publicUrl) {
             setPdfPublicUrl(urlData.publicUrl);
             console.log('📄 PDF Public URL (converted):', urlData.publicUrl);
@@ -218,10 +218,10 @@ export default function WikiDetail() {
           }
         }
       }
-      
+
       // Mark post as viewed (async, don't wait)
       wikiPostViewsService.markAsViewed(result.data.id);
-      
+
       // AUTO: Mark notification as read when user opens the page
       if (deviceFingerprint) {
         wikiNotificationReadService.markAsRead(result.data.id, deviceFingerprint);
@@ -237,7 +237,7 @@ export default function WikiDetail() {
           }
         }
       }
-      
+
       // Check if user has acknowledged and get signature (authenticated or anonymous)
       if (isAuthenticated || (clientIP && deviceFingerprint)) {
         const ackDetailsResult = await wikiPortalService.getAcknowledgmentDetails(
@@ -278,12 +278,12 @@ export default function WikiDetail() {
       post.id,
       !isAuthenticated && clientIP && deviceFingerprint
         ? {
-            ip: clientIP,
-            fingerprint: deviceFingerprint,
-            browser: deviceInfo.browser,
-            os: deviceInfo.os,
-            deviceType: deviceInfo.deviceType
-          }
+          ip: clientIP,
+          fingerprint: deviceFingerprint,
+          browser: deviceInfo.browser,
+          os: deviceInfo.os,
+          deviceType: deviceInfo.deviceType
+        }
         : clientIP ? { ip: clientIP, fingerprint: deviceFingerprint } : undefined,
       signatureData
     );
@@ -310,7 +310,7 @@ export default function WikiDetail() {
     if (!post) return;
 
     const url = window.location.href;
-    
+
     if (navigator.share) {
       try {
         await navigator.share({
@@ -345,38 +345,38 @@ export default function WikiDetail() {
       switch (node.type) {
         case 'paragraph':
           return `<p>${parseInlineContent(node.content)}</p>`;
-        
+
         case 'heading':
           const level = node.attrs?.level || 1;
           return `<h${level}>${parseInlineContent(node.content)}</h${level}>`;
-        
+
         case 'bulletList':
           return `<ul>${parseTipTapContent(node.content)}</ul>`;
-        
+
         case 'orderedList':
           return `<ol>${parseTipTapContent(node.content)}</ol>`;
-        
+
         case 'listItem':
           return `<li>${parseTipTapContent(node.content)}</li>`;
-        
+
         case 'codeBlock':
           const code = parseInlineContent(node.content);
           return `<pre><code>${code}</code></pre>`;
-        
+
         case 'blockquote':
           return `<blockquote>${parseTipTapContent(node.content)}</blockquote>`;
-        
+
         case 'hardBreak':
           return '<br>';
-        
+
         case 'horizontalRule':
           return '<hr>';
-        
+
         case 'image':
           const src = node.attrs?.src || '';
           const alt = node.attrs?.alt || '';
           return `<img src="${src}" alt="${alt}" />`;
-        
+
         default:
           return '';
       }
@@ -386,11 +386,11 @@ export default function WikiDetail() {
   // Parse inline content (text with marks)
   const parseInlineContent = (content: any[]): string => {
     if (!content || !Array.isArray(content)) return '';
-    
+
     return content.map((node: any) => {
       if (node.type === 'text') {
         let text = node.text || '';
-        
+
         // Apply marks (bold, italic, etc.)
         if (node.marks && Array.isArray(node.marks)) {
           node.marks.forEach((mark: any) => {
@@ -417,7 +417,7 @@ export default function WikiDetail() {
             }
           });
         }
-        
+
         return text;
       } else if (node.type === 'hardBreak') {
         return '<br>';
@@ -502,7 +502,7 @@ export default function WikiDetail() {
     const sanitizedHtml = sanitizeWikiContent(htmlContent);
 
     return (
-      <div 
+      <div
         className="prose prose-slate max-w-none prose-img:rounded-lg prose-img:shadow-lg prose-img:max-w-full prose-img:h-auto"
         dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
         style={{
@@ -542,13 +542,6 @@ export default function WikiDetail() {
       <div className="bg-gray-50 border-b">
         <div className="container mx-auto px-4 py-2">
           <div className="flex items-center gap-2 text-sm">
-            <button 
-              onClick={() => navigate('/dashboard')}
-              className="text-gray-600 hover:text-brand-red-600 transition"
-            >
-              Dashboard
-            </button>
-            <span className="text-gray-400">›</span>
             <button
               onClick={() => navigate('/wiki')}
               className="text-gray-600 hover:text-brand-red-600 transition"
@@ -564,7 +557,7 @@ export default function WikiDetail() {
       {/* Header with Back Button */}
       <header className="bg-gradient-to-r from-brand-red-500 via-brand-red-600 to-brand-red-700 shadow-lg sticky top-0 z-10">
         <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
-          <button 
+          <button
             onClick={() => navigate('/wiki')}
             className="flex items-center gap-2 text-white hover:bg-white/20 rounded-lg px-3 sm:px-4 py-2 transition-all duration-200 mb-2 sm:mb-3 text-sm sm:text-base"
           >
@@ -572,7 +565,7 @@ export default function WikiDetail() {
             <span className="font-medium">Quay lại danh sách Wiki</span>
           </button>
           <div className="flex items-center justify-between">
-            
+
             {/* Mobile: Only show share button */}
             <div className="md:hidden w-full flex justify-end">
               <Button variant="outline" onClick={handleShare} size="sm">
@@ -590,7 +583,7 @@ export default function WikiDetail() {
         </div>
       </header>
 
-      <main 
+      <main
         className="container mx-auto px-3 sm:px-4 py-6 sm:py-8 max-w-4xl"
         onCopy={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể copy", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
         onCut={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể cut", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
@@ -639,7 +632,7 @@ export default function WikiDetail() {
                 </div>
 
                 <CardTitle className="text-xl sm:text-2xl md:text-3xl mb-2 sm:mb-3 leading-tight">{post.title}</CardTitle>
-                
+
                 {post.summary && (
                   <CardDescription className="text-sm sm:text-base leading-relaxed whitespace-pre-line">{post.summary}</CardDescription>
                 )}
@@ -690,13 +683,13 @@ export default function WikiDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div 
+              <div
                 className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden relative"
                 onContextMenu={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
                 onCopy={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
                 onCut={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
                 onDragStart={!isAdmin && !permissionsLoading ? (e) => e.preventDefault() : undefined}
-                style={!isAdmin && !permissionsLoading ? { 
+                style={!isAdmin && !permissionsLoading ? {
                   userSelect: 'none',
                   WebkitUserSelect: 'none',
                   WebkitTouchCallout: 'none',
@@ -743,7 +736,7 @@ export default function WikiDetail() {
                   </div>
                 </object>
               </div>
-              
+
               {/* Action buttons - Admin vs Public */}
               {isAdmin && !permissionsLoading ? (
                 <div className="flex gap-2 mt-3 justify-center">
@@ -800,7 +793,7 @@ export default function WikiDetail() {
                   const isExcel = ['xlsx', 'xls', 'csv'].includes(fileExt);
                   const isWord = ['docx', 'doc'].includes(fileExt);
                   const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(fileExt);
-                  
+
                   if (isAdmin) {
                     // Admin: Full download capability
                     return (
