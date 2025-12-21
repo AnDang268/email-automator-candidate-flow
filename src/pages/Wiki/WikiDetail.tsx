@@ -7,7 +7,7 @@
  * - Display acknowledgment UI (authenticated users can acknowledge)
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';

@@ -34,6 +34,7 @@ export interface WikiPost {
   category: WikiCategory;
   tags?: string[];
   icon_emoji?: string;
+  author_name?: string;
 
   // Attachments
   pdf_url?: string;
