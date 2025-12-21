@@ -60,9 +60,16 @@ export class WikiNotificationReadService extends BaseService {
           });
 
         // Ignore duplicate key errors (already marked as read)
-        if (error && !error.message.includes('duplicate key')) {
+        if (error) {
+          // Check for Postgres unique violation code (23505) or status 409
+          if (error.code === '23505' || error.message?.includes('duplicate key') || error.code === '409' || (error as any).status === 409) {
+            // Already read, considered success
+            return true;
+          }
+
           logger.error('Failed to mark notification as read', 'WikiNotificationReadService', {
             error: error.message,
+            code: error.code,
             postId,
             fingerprint
           });
@@ -159,7 +166,7 @@ export class WikiNotificationReadService extends BaseService {
         }
 
         const { data: readData, error: readError } = await readQuery;
-        
+
         if (readError) {
           logger.error('Failed to query notification reads', 'WikiNotificationReadService', {
             error: readError.message,
@@ -172,7 +179,7 @@ export class WikiNotificationReadService extends BaseService {
 
         // Return posts NOT in read list
         const unreadIds = allPostIds.filter(id => !readPostIds.includes(id));
-        
+
         logger.info('Fetched unread notification IDs', 'WikiNotificationReadService', {
           total: allPostIds.length,
           unread: unreadIds.length,
@@ -194,7 +201,7 @@ export class WikiNotificationReadService extends BaseService {
     return this.execute(
       async () => {
         const unreadIdsResult = await this.getUnreadPostIds(deviceFingerprint);
-        
+
         if (!unreadIdsResult.success) {
           throw new Error(unreadIdsResult.error || 'Failed to get unread IDs');
         }
