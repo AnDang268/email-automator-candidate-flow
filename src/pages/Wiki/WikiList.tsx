@@ -427,8 +427,8 @@ export default function WikiList() {
                 <span className="text-xl">📚</span>
               </div>
               <div>
-                <h1 className="text-lg md:text-2xl font-bold text-white flex items-center gap-2 tracking-tight" style={{ color: '#ffffff' }}>
-                  Wiki KIEN THANH TIN ✨ <span className="text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-mono font-bold ml-1 border border-white">v1.0.4</span>
+                <h1 className="text-lg md:text-2xl font-bold !text-white flex items-center gap-2 tracking-tight">
+                  <span style={{ color: '#ffffff' }}>Wiki KIEN THANH TIN</span> ✨ <span className="text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-mono font-bold ml-1 border border-white">v1.0.5</span>
                 </h1>
                 <p className="text-xs md:text-sm text-white/90 font-medium" style={{ color: 'rgba(255, 255, 255, 0.9)' }}>Chính sách & Quy định nội bộ</p>
               </div>
