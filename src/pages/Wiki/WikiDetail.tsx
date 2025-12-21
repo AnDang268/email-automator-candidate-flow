@@ -479,17 +479,27 @@ export default function WikiDetail() {
         const containerWidth = canvasRef.current?.parentElement?.clientWidth || window.innerWidth;
         const viewport = page.getViewport({ scale: 1 });
         const scale = (containerWidth - 32) / viewport.width;
-        const scaledViewport = page.getViewport({ scale });
+
+        // High DPI Support
+        const outputScale = window.devicePixelRatio || 1;
+        const scaledViewport = page.getViewport({ scale: scale });
 
         const canvas = canvasRef.current;
         if (canvas) {
           const context = canvas.getContext('2d');
-          canvas.height = scaledViewport.height;
-          canvas.width = scaledViewport.width;
+
+          // Set dimensions based on outputScale
+          canvas.width = Math.floor(scaledViewport.width * outputScale);
+          canvas.height = Math.floor(scaledViewport.height * outputScale);
+
+          // Maintain visual size via CSS
+          canvas.style.width = Math.floor(scaledViewport.width) + "px";
+          canvas.style.height = Math.floor(scaledViewport.height) + "px";
 
           const renderContext = {
             canvasContext: context!,
             viewport: scaledViewport,
+            transform: [outputScale, 0, 0, outputScale, 0, 0]
           };
 
           const renderTask = page.render(renderContext);

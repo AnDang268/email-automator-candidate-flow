@@ -680,7 +680,7 @@ export default function WikiList() {
         {/* Posts List */}
         <div className="space-y-2">
           {paginatedPosts.map((post) => {
-            const isUnread = !viewedPostIds.includes(post.id);
+            const isUnread = unreadNotificationIds.includes(post.id);
             const colors = CATEGORY_COLORS[post.category];
             const urlParam = post.slug || post.id;
 
