@@ -64,7 +64,7 @@ const CATEGORY_COLORS: Record<WikiCategory, string> = {
 };
 
 // Parse inline content (text with marks)
-const parseInlineContent = (content: any[]): string => {
+function parseInlineContent(content: any[]): string {
   if (!content || !Array.isArray(content)) return '';
 
   return content.map((node: any) => {
@@ -104,10 +104,10 @@ const parseInlineContent = (content: any[]): string => {
     }
     return '';
   }).join('');
-};
+}
 
 // Parse TipTap/ProseMirror JSON to HTML
-const parseTipTapContent = (nodes: any[]): string => {
+function parseTipTapContent(nodes: any[]): string {
   return nodes.map((node: any) => {
     switch (node.type) {
       case 'paragraph':
@@ -148,7 +148,7 @@ const parseTipTapContent = (nodes: any[]): string => {
         return '';
     }
   }).join('');
-};
+}
 
 export default function WikiDetail() {
   const { slug } = useParams<{ slug: string }>();
