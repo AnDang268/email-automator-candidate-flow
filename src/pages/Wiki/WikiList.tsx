@@ -509,6 +509,9 @@ export default function WikiList() {
                       };
 
                       const handleNavigate = () => {
+                        // Clear cache to ensure fresh data on return (update "New" badges)
+                        sessionStorage.removeItem('wiki-cache');
+
                         const urlParam = post.slug || post.id;
                         navigate(`/wiki/${urlParam}`);
                         setShowNotifications(false);
