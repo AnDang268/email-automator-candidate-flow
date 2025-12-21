@@ -33,9 +33,9 @@ export function AssetTableHeader({
   onFilterChange,
 }: AssetTableHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+    <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
       {/* Search Input - Left side */}
-      <div className="flex-1 w-full sm:max-w-none">
+      <div className="flex-1 w-full sm:max-w-none min-w-[280px]">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
