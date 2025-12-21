@@ -424,7 +424,11 @@ export default function WikiAdmin() {
       setFormData({
         title: post.title,
         summary: post.summary || '',
-        content: post.content ? (typeof post.content === 'string' ? post.content : JSON.stringify(post.content)) : '',
+        content: post.content
+          ? (typeof post.content === 'string'
+            ? post.content
+            : (post.content as any).html || JSON.stringify(post.content))
+          : '',
         category: post.category,
         icon_emoji: post.icon_emoji || '📄',
         tags: post.tags || [],
