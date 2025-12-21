@@ -712,23 +712,20 @@ export default function WikiList() {
             return (
               <div key={post.id} onClick={handlePostClick} className="block group cursor-pointer">
                 <Card className={`
-                  p-4 bg-white border border-gray-100 shadow-sm 
+                  border border-gray-100 shadow-sm 
                   hover:shadow-md hover:border-gray-200 hover:-translate-y-0.5
                   transition-all duration-200 rounded-xl relative overflow-hidden
+                  ${isUnread ? 'bg-blue-50/30' : 'bg-white'}
                 `}>
                   {isUnread && (
-                    <div className="absolute top-0 right-0 p-2">
-                      <div className="flex flex-col items-center gap-1">
-                        <span className="flex h-2.5 w-2.5">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span>
-                        </span>
-                        <span className="text-[9px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-full border border-blue-100 uppercase tracking-wider shadow-sm mt-1">Mới</span>
+                    <div className="absolute top-0 right-0 p-0 z-10">
+                      <div className="bg-brand-red-600 text-white text-[9px] font-bold px-2 py-1 rounded-bl-lg shadow-sm">
+                        MỚI
                       </div>
                     </div>
                   )}
 
-                  <div className="flex items-start gap-4">
+                  <div className="flex items-start gap-4 p-4 relative z-0">
                     {/* Icon */}
                     <div className={`
                       flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center text-2xl
