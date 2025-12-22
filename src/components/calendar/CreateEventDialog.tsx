@@ -159,10 +159,21 @@ export default function CreateEventDialog({
 
     try {
       // Validate required fields
-      if (!formData.title || !formData.event_type) {
+      // Validate required fields
+      if (!formData.title) {
         toast({
-          title: 'Lỗi',
-          description: 'Vui lòng điền đầy đủ thông tin bắt buộc',
+          title: 'Thiếu thông tin',
+          description: 'Vui lòng nhập tiêu đề sự kiện',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (!formData.event_type) {
+        toast({
+          title: 'Thiếu thông tin',
+          description: 'Vui lòng chọn loại sự kiện',
           variant: 'destructive',
         });
         setLoading(false);
@@ -264,7 +275,7 @@ export default function CreateEventDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle>{initialEvent?.id ? 'Sửa sự kiện' : 'Tạo sự kiện mới'}</DialogTitle>
             <DialogDescription>

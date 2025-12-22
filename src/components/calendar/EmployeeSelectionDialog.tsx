@@ -70,13 +70,12 @@ export function EmployeeSelectionDialog({
             if (error) throw error;
             setEmployees(data || []);
 
-            // If we wanted to sync existing selection:
-            /*
+            // Sync existing selection from props
             if (selectedEmails.length > 0 && data) {
-              const found = data.filter(e => e.email && selectedEmails.includes(e.email));
-              setCheckedIds(new Set(found.map(e => e.id)));
+                const found = data.filter(e => e.email && selectedEmails.includes(e.email));
+                const newSet = new Set(found.map(e => e.id));
+                setCheckedIds(newSet);
             }
-            */
         } catch (error) {
             console.error('Error loading employees:', error);
         } finally {
@@ -143,17 +142,17 @@ export function EmployeeSelectionDialog({
                 <div className="flex-1 min-h-[300px] border rounded-md overflow-hidden flex flex-col overflow-x-auto">
                     <div className="min-w-[800px] flex flex-col h-full">
                         {/* Header Row */}
-                        <div className="bg-muted/50 p-3 flex items-center border-b text-sm font-bold sticky top-0 z-10">
-                            <div className="w-[50px] flex justify-center">
+                        <div className="bg-muted/50 p-3 grid grid-cols-[50px_1.5fr_1.2fr_150px_100px] gap-2 items-center border-b text-sm font-bold sticky top-0 z-10">
+                            <div className="flex justify-center">
                                 <Checkbox
                                     checked={checkedIds.size > 0 && checkedIds.size === filteredEmployees.length}
                                     onCheckedChange={handleToggleAll}
                                 />
                             </div>
-                            <div className="flex-[1.5] px-2">Nhân viên</div>
-                            <div className="flex-1 px-2">Email</div>
-                            <div className="w-[180px] px-2">Phòng ban</div>
-                            <div className="w-[120px] px-2">Trạng thái</div>
+                            <div className="">Nhân viên</div>
+                            <div className="">Email</div>
+                            <div className="">Phòng ban</div>
+                            <div className="">Trạng thái</div>
                         </div>
 
                         <ScrollArea className="flex-1">
@@ -170,25 +169,25 @@ export function EmployeeSelectionDialog({
                                     {filteredEmployees.map((emp) => (
                                         <div
                                             key={emp.id}
-                                            className="flex items-center p-2 hover:bg-muted/30 cursor-pointer transition-colors"
+                                            className="grid grid-cols-[50px_1.5fr_1.2fr_150px_100px] gap-2 items-center p-2 hover:bg-muted/30 cursor-pointer transition-colors border-b last:border-0"
                                             onClick={() => handleToggle(emp.id)}
                                         >
-                                            <div className="w-[50px] flex justify-center" onClick={(e) => e.stopPropagation()}>
+                                            <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
                                                 <Checkbox
                                                     checked={checkedIds.has(emp.id)}
                                                     onCheckedChange={() => handleToggle(emp.id)}
                                                 />
                                             </div>
-                                            <div className="flex-[1.5] px-2 font-medium truncate" title={emp.full_name}>
+                                            <div className="font-medium truncate" title={emp.full_name}>
                                                 {emp.full_name}
                                             </div>
-                                            <div className="flex-1 px-2 text-sm text-muted-foreground truncate" title={emp.email || ''}>
+                                            <div className="text-sm text-muted-foreground truncate" title={emp.email || ''}>
                                                 {emp.email}
                                             </div>
-                                            <div className="w-[180px] px-2 text-sm truncate">
+                                            <div className="text-sm truncate">
                                                 {emp.department && <Badge variant="outline" className="font-normal">{emp.department}</Badge>}
                                             </div>
-                                            <div className="w-[120px] px-2 text-xs">
+                                            <div className="text-xs">
                                                 <Badge variant="secondary" className="font-normal">{emp.employment_status}</Badge>
                                             </div>
                                         </div>
