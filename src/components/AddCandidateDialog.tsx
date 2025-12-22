@@ -242,7 +242,7 @@ export function AddCandidateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[900px] max-w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[500px] max-h-[95vh] h-[650px] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <User className="h-5 w-5" />
@@ -403,7 +403,7 @@ export function AddCandidateDialog({
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="mt-auto pt-4 border-t">
             <Button
               type="button"
               variant="ghost"

@@ -109,7 +109,7 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
     return (
         <>
             <Dialog open={open} onOpenChange={onOpenChange}>
-                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="sm:max-w-[820px] max-h-[95vh] h-full sm:h-[850px] overflow-hidden flex flex-col">
                     <DialogHeader>
                         <DialogTitle>Gửi Email Thông Báo</DialogTitle>
                         <DialogDescription>
@@ -180,7 +180,7 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
                         </div>
                     </div>
 
-                    <DialogFooter>
+                    <DialogFooter className="mt-auto border-t pt-4">
                         <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
                             Hủy
                         </Button>

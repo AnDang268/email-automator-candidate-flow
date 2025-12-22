@@ -539,7 +539,7 @@ export function CandidateEvaluationDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[820px] max-h-[95vh] h-full sm:h-[850px] overflow-hidden flex flex-col">
           <DialogHeader className="sticky top-0 bg-white z-10 pb-4">
             <DialogTitle className="flex items-center gap-2 text-xl">
               <Star className="h-6 w-6 text-yellow-500" />
@@ -725,7 +725,7 @@ export function CandidateEvaluationDialog({
             </div>
           </div>
 
-          <DialogFooter className="border-t pt-4">
+          <DialogFooter className="border-t pt-4 mt-auto">
             <Button
               variant="outline"
               onClick={() => onOpenChange(false)}
