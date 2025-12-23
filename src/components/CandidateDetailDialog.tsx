@@ -185,11 +185,11 @@ export function CandidateDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-7xl w-[95vw] h-[95vh] flex flex-col p-0 gap-0">
-        <DialogHeader className="p-6 pb-2 border-b shrink-0 bg-white">
+      <DialogContent className="max-w-6xl w-[95vw] h-[95vh] flex flex-col p-0 gap-0 bg-slate-50/50">
+        <DialogHeader className="p-4 px-6 border-b shrink-0 bg-white shadow-sm">
           <div className="flex justify-between items-start">
             <div className="flex items-center gap-4">
-              <Avatar className="h-16 w-16 ring-4 ring-slate-50 shadow-sm">
+              <Avatar className="h-14 w-14 ring-2 ring-slate-100 shadow-sm">
                 <AvatarImage
                   src={`https://api.dicebear.com/7.x/initials/svg?seed=${candidate.full_name}`}
                   alt={candidate.full_name}
@@ -241,8 +241,8 @@ export function CandidateDetailDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 bg-slate-50/50">
-          <div className="p-6 md:p-8 space-y-10 max-w-6xl mx-auto">
+        <ScrollArea className="flex-1">
+          <div className="p-6 space-y-8 max-w-5xl mx-auto">
 
             {/* 1. Contact Info & Application Info */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
