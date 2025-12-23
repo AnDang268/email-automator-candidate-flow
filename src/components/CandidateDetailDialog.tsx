@@ -3,13 +3,12 @@ import { format } from "date-fns";
 import {
    Dialog,
    DialogContent,
-   DialogDescription,
    DialogHeader,
    DialogTitle,
    DialogClose,
 } from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
-import { getCVStatus, getCVButtonText } from "@/utils/cvHelpers";
+import { getCVStatus } from "@/utils/cvHelpers";
 import { Badge } from "@/components/ui/badge";
 
 import { Separator } from "@/components/ui/separator";
@@ -25,16 +24,16 @@ import {
    Heart,
    DollarSign,
    Clock,
-   GraduationCap,
    Award,
    FileText,
    Target,
    X,
 } from "lucide-react";
+
 import { CandidateWithApplication } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
 
-import { CVViewerDialog } from "./CVViewerDialog";
+
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface CandidateDetailDialogProps {
@@ -101,11 +100,10 @@ export function CandidateDetailDialog({
 }: CandidateDetailDialogProps) {
 
    const [profile, setProfile] = useState<CandidateProfile | null>(null);
-   const [loading, setLoading] = useState(false);
    const [showCVViewer, setShowCVViewer] = useState(false);
 
    const fetchProfile = async (candidateId: string, signal?: AbortSignal) => {
-      setLoading(true);
+
 
       try {
          const { data, error } = await supabase
@@ -115,13 +113,13 @@ export function CandidateDetailDialog({
             .maybeSingle();
 
          if (signal?.aborted) {
-            setLoading(false);
+
             return;
          }
 
          if (error && error.code !== "PGRST116") {
             console.error("❌ [CandidateDetailDialog] Database error:", error);
-            setLoading(false);
+
             return;
          }
 
@@ -131,7 +129,7 @@ export function CandidateDetailDialog({
          console.error("❌ [CandidateDetailDialog] Unexpected error:", error);
       } finally {
          if (!signal?.aborted) {
-            setLoading(false);
+
          }
       }
    };
@@ -210,7 +208,7 @@ export function CandidateDetailDialog({
 
             <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
                <ScrollArea className="flex-1 h-full">
-                  <div className="p-6 md:p-8 space-y-10 max-w-[1200px] mx-auto">
+                  <div className="p-6 md:p-8 space-y-12 max-w-[1240px] mx-auto">
 
                      {/* SECTION: BASIC INFO */}
                      <section className="space-y-6">

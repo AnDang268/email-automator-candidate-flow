@@ -5,11 +5,11 @@ import * as z from "zod";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -302,7 +302,7 @@ export function EditCandidateDialog({
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
           <ScrollArea className="flex-1">
-            <div className="p-6 md:p-8 space-y-10 max-w-[1200px] mx-auto">
+            <div className="p-6 md:p-8 space-y-12 max-w-[1240px] mx-auto">
 
               {/* SECTION: BASIC INFO */}
               <section className="space-y-6">
@@ -411,7 +411,7 @@ export function EditCandidateDialog({
                       <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">3</span>
                       Học Vấn
                     </h3>
-                    <Button type="button" size="sm" variant="outline" onClick={addEducation} className="h-9 px-3 gap-2 border-dashed hover:border-blue-500 hover:text-blue-600"><Plus className="h-4 w-4" /> Thêm trường</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={addEducation} className="h-10 px-3 gap-2 border-dashed hover:border-blue-500 hover:text-blue-600"><Plus className="h-4 w-4" /> Thêm trường</Button>
                   </div>
                   <div className="space-y-4">
                     {education.map((edu, idx) => (
@@ -443,7 +443,7 @@ export function EditCandidateDialog({
                       <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">4</span>
                       Chứng Chỉ
                     </h3>
-                    <Button type="button" size="sm" variant="outline" onClick={addCertificate} className="h-9 px-3 gap-2 border-dashed hover:border-orange-500 hover:text-orange-600"><Plus className="h-4 w-4" /> Thêm chứng chỉ</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={addCertificate} className="h-10 px-3 gap-2 border-dashed hover:border-orange-500 hover:text-orange-600"><Plus className="h-4 w-4" /> Thêm chứng chỉ</Button>
                   </div>
                   <div className="space-y-4">
                     {certificates.map((cert, idx) => (
