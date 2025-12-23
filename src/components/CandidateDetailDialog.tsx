@@ -167,13 +167,15 @@ export function CandidateDetailDialog({
 
    // Helper function to render a detail row nicely
    const DetailRow = ({ icon: Icon, label, value, className }: { icon: any, label: string, value: string | React.ReactNode, className?: string }) => (
-      <div className={`flex items-start gap-3 ${className}`}>
+      <div className={`flex items-start gap-2 ${className}`}>
          <div className="mt-0.5 p-1.5 bg-blue-50 text-blue-600 rounded-md shrink-0">
             <Icon className="h-4 w-4" />
          </div>
-         <div>
-            <p className="text-xs text-muted-foreground font-medium mb-0.5">{label}</p>
-            <div className="text-sm font-medium text-slate-800">{value}</div>
+         <div className="flex-1">
+            <p className="text-xs text-slate-500 font-medium mb-1">{label}</p>
+            <div className={`text-sm font-medium ${!value || value === '---' || value === 'Chưa cập nhật - Chưa cập nhật' ? 'text-slate-400 italic' : 'text-slate-900'}`}>
+               {!value || value === '---' || value === 'Chưa cập nhật - Chưa cập nhật' ? 'Chưa cập nhật' : value}
+            </div>
          </div>
       </div>
    );
@@ -181,7 +183,7 @@ export function CandidateDetailDialog({
    return (
       <Dialog open={open} onOpenChange={onOpenChange}>
 
-         <DialogContent className="max-w-[1000px] w-full max-h-[90vh] flex flex-col p-0 gap-0 bg-white shadow-xl rounded-xl">
+         <DialogContent className="max-w-[900px] w-full max-h-[90vh] flex flex-col p-0 gap-0 bg-white shadow-xl rounded-xl">
             <DialogHeader className="p-5 border-b shrink-0 bg-white shadow-sm flex flex-row items-center justify-between space-y-0">
                <div className="flex items-center gap-4">
                   <div className="p-2 bg-blue-600/10 rounded-lg text-blue-700">
@@ -208,18 +210,18 @@ export function CandidateDetailDialog({
 
             <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
                <ScrollArea className="flex-1 h-full">
-                  <div className="p-6 md:p-8 space-y-10 max-w-4xl mx-auto">
+                  <div className="p-6 space-y-10 max-w-4xl mx-auto">
 
                      {/* SECTION: BASIC INFO */}
                      <section className="space-y-6">
                         <div className="flex items-center gap-4">
                            <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">1</span>
+                              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">1</span>
                               Thông Tin Cơ Bản
                            </h3>
                            <Separator className="flex-1 bg-slate-200" />
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                            <DetailRow icon={Mail} label="Email" value={candidate.email} />
                            <DetailRow icon={Phone} label="Số điện thoại" value={candidate.phone || "---"} />
                            <DetailRow icon={MapPin} label="Địa chỉ" value={candidate.address || "---"} />
@@ -233,13 +235,13 @@ export function CandidateDetailDialog({
                      <section className="space-y-6">
                         <div className="flex items-center gap-4">
                            <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">2</span>
+                              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">2</span>
                               Thông Tin Hồ Sơ & Nghề Nghiệp
                            </h3>
                            <Separator className="flex-1 bg-slate-200" />
                         </div>
                         {profile ? (
-                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                               <DetailRow icon={Calendar} label="Ngày sinh" value={formatDate(profile.birthday)} />
                               <DetailRow icon={Globe} label="Quốc tịch" value={profile.nationality || "---"} />
                               <DetailRow icon={Heart} label="Hôn nhân" value={profile.marital_status === 'Single' ? 'Độc thân' : profile.marital_status === 'Married' ? 'Đã kết hôn' : profile.marital_status || "---"} />
@@ -272,7 +274,7 @@ export function CandidateDetailDialog({
                         <section className="space-y-6">
                            <div className="flex items-center gap-4">
                               <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">3</span>
+                                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">3</span>
                                  Học Vấn
                               </h3>
                               <Separator className="flex-1 bg-slate-200" />
@@ -299,7 +301,7 @@ export function CandidateDetailDialog({
                         <section className="space-y-6">
                            <div className="flex items-center gap-4">
                               <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">4</span>
+                                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">4</span>
                                  Chứng Chỉ
                               </h3>
                               <Separator className="flex-1 bg-slate-200" />
@@ -331,7 +333,7 @@ export function CandidateDetailDialog({
                      <section className="space-y-6">
                         <div className="flex items-center gap-4">
                            <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">5</span>
+                              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">5</span>
                               Kỹ Năng Ngôn Ngữ
                            </h3>
                            <Separator className="flex-1 bg-slate-200" />

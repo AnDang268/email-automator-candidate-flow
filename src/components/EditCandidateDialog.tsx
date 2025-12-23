@@ -281,7 +281,7 @@ export function EditCandidateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[1000px] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden bg-white shadow-xl rounded-xl">
+      <DialogContent className="max-w-[900px] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden bg-white shadow-xl rounded-xl">
         <DialogHeader className="p-5 border-b shrink-0 bg-white shadow-sm flex flex-row items-center justify-between space-y-0">
           <div className="flex items-center gap-4">
             <div className="bg-blue-600/10 p-2.5 rounded-lg text-blue-700">
@@ -303,18 +303,18 @@ export function EditCandidateDialog({
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
           <ScrollArea className="flex-1">
-            <div className="p-6 md:p-8 space-y-10 max-w-4xl mx-auto">
+            <div className="p-6 space-y-10 max-w-4xl mx-auto">
 
               {/* SECTION: BASIC INFO */}
               <section className="space-y-6">
                 <div className="flex items-center gap-4">
                   <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">1</span>
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">1</span>
                     Thông Tin Liên Hệ
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="grid gap-2">
                     <Label className="text-sm font-semibold text-slate-700">Họ và tên <span className="text-red-500">*</span></Label>
                     <Input {...form.register("full_name")} className="h-10 bg-slate-50 focus:bg-white transition-all text-base" placeholder="Nhập họ tên..." />
@@ -359,12 +359,12 @@ export function EditCandidateDialog({
               <section className="space-y-6">
                 <div className="flex items-center gap-4">
                   <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">2</span>
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">2</span>
                     Thông Tin Cá Nhân & Nghề Nghiệp
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="grid gap-2">
                     <Label className="text-sm font-semibold text-slate-700">Ngày sinh</Label>
                     <Input type="date" {...form.register("birthday")} className="h-10 text-base" />
@@ -409,7 +409,7 @@ export function EditCandidateDialog({
                 <section className="space-y-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">3</span>
+                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">3</span>
                       Học Vấn
                     </h3>
                     <Button type="button" size="sm" variant="outline" onClick={addEducation} className="h-10 px-3 gap-2 border-dashed hover:border-blue-500 hover:text-blue-600"><Plus className="h-4 w-4" /> Thêm trường</Button>
@@ -441,7 +441,7 @@ export function EditCandidateDialog({
                 <section className="space-y-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">4</span>
+                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">4</span>
                       Chứng Chỉ
                     </h3>
                     <Button type="button" size="sm" variant="outline" onClick={addCertificate} className="h-10 px-3 gap-2 border-dashed hover:border-orange-500 hover:text-orange-600"><Plus className="h-4 w-4" /> Thêm chứng chỉ</Button>
@@ -474,7 +474,7 @@ export function EditCandidateDialog({
               <section className="space-y-6">
                 <div className="flex items-center gap-4">
                   <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">5</span>
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">5</span>
                     Kỹ Năng Ngôn Ngữ
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />
