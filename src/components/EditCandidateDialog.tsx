@@ -281,7 +281,7 @@ export function EditCandidateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[1240px] w-[95vw] h-[95vh] flex flex-col p-0 overflow-hidden bg-slate-50/50">
+      <DialogContent className="max-w-[1000px] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden bg-white shadow-xl rounded-xl">
         <DialogHeader className="p-5 border-b shrink-0 bg-white shadow-sm flex flex-row items-center justify-between space-y-0">
           <div className="flex items-center gap-4">
             <div className="bg-blue-600/10 p-2.5 rounded-lg text-blue-700">
@@ -303,7 +303,7 @@ export function EditCandidateDialog({
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
           <ScrollArea className="flex-1">
-            <div className="p-6 md:p-8 space-y-12 max-w-[1240px] mx-auto">
+            <div className="p-6 md:p-8 space-y-10 max-w-4xl mx-auto">
 
               {/* SECTION: BASIC INFO */}
               <section className="space-y-6">
@@ -314,7 +314,7 @@ export function EditCandidateDialog({
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />
                 </div>
-                <div className="bg-white p-6 md:p-8 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   <div className="grid gap-2">
                     <Label className="text-sm font-semibold text-slate-700">Họ và tên <span className="text-red-500">*</span></Label>
                     <Input {...form.register("full_name")} className="h-10 bg-slate-50 focus:bg-white transition-all text-base" placeholder="Nhập họ tên..." />
@@ -364,7 +364,7 @@ export function EditCandidateDialog({
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />
                 </div>
-                <div className="bg-white p-6 md:p-8 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   <div className="grid gap-2">
                     <Label className="text-sm font-semibold text-slate-700">Ngày sinh</Label>
                     <Input type="date" {...form.register("birthday")} className="h-10 text-base" />
@@ -479,7 +479,7 @@ export function EditCandidateDialog({
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />
                 </div>
-                <div className="bg-white p-6 md:p-8 rounded-xl border shadow-sm">
+                <div>
                   <div className="flex flex-wrap gap-3 mb-6">
                     {Object.entries(languageSkills).map(([lang, lvl]) => (
                       <Badge key={lang} variant="secondary" className="px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center gap-2 text-sm">

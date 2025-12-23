@@ -181,7 +181,7 @@ export function CandidateDetailDialog({
    return (
       <Dialog open={open} onOpenChange={onOpenChange}>
 
-         <DialogContent className="max-w-[1240px] w-[95vw] h-[95vh] flex flex-col p-0 gap-0 bg-slate-50/50">
+         <DialogContent className="max-w-[1000px] w-full max-h-[90vh] flex flex-col p-0 gap-0 bg-white shadow-xl rounded-xl">
             <DialogHeader className="p-5 border-b shrink-0 bg-white shadow-sm flex flex-row items-center justify-between space-y-0">
                <div className="flex items-center gap-4">
                   <div className="p-2 bg-blue-600/10 rounded-lg text-blue-700">
@@ -208,7 +208,7 @@ export function CandidateDetailDialog({
 
             <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
                <ScrollArea className="flex-1 h-full">
-                  <div className="p-6 md:p-8 space-y-12 max-w-[1240px] mx-auto">
+                  <div className="p-6 md:p-8 space-y-10 max-w-4xl mx-auto">
 
                      {/* SECTION: BASIC INFO */}
                      <section className="space-y-6">
@@ -219,7 +219,7 @@ export function CandidateDetailDialog({
                            </h3>
                            <Separator className="flex-1 bg-slate-200" />
                         </div>
-                        <div className="bg-white p-6 md:p-8 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                            <DetailRow icon={Mail} label="Email" value={candidate.email} />
                            <DetailRow icon={Phone} label="Số điện thoại" value={candidate.phone || "---"} />
                            <DetailRow icon={MapPin} label="Địa chỉ" value={candidate.address || "---"} />
@@ -239,7 +239,7 @@ export function CandidateDetailDialog({
                            <Separator className="flex-1 bg-slate-200" />
                         </div>
                         {profile ? (
-                           <div className="bg-white p-6 md:p-8 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                               <DetailRow icon={Calendar} label="Ngày sinh" value={formatDate(profile.birthday)} />
                               <DetailRow icon={Globe} label="Quốc tịch" value={profile.nationality || "---"} />
                               <DetailRow icon={Heart} label="Hôn nhân" value={profile.marital_status === 'Single' ? 'Độc thân' : profile.marital_status === 'Married' ? 'Đã kết hôn' : profile.marital_status || "---"} />
@@ -336,7 +336,7 @@ export function CandidateDetailDialog({
                            </h3>
                            <Separator className="flex-1 bg-slate-200" />
                         </div>
-                        <div className="bg-white p-6 md:p-8 rounded-xl border shadow-sm">
+                        <div>
                            <div className="flex flex-wrap gap-3">
                               {profile && profile.language_skills && typeof profile.language_skills === 'object' ? (
                                  Object.entries(profile.language_skills).map(([lang, lvl]) => (
