@@ -280,223 +280,234 @@ export function EditCandidateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl w-[95vw] h-[95vh] flex flex-col p-0 overflow-hidden bg-slate-50/50">
-        <DialogHeader className="p-4 px-6 border-b shrink-0 bg-white shadow-sm flex flex-row items-center justify-between space-y-0">
-          <div>
-            <DialogTitle className="flex items-center gap-2 text-xl font-bold text-slate-800">
-              <div className="bg-blue-100 p-2 rounded-lg text-blue-600">
-                <User className="h-5 w-5" />
-              </div>
-              Chỉnh Sửa Hồ Sơ Ứng Viên
-            </DialogTitle>
-            <DialogDescription className="mt-1">
-              {candidate.full_name} - {candidate.id.slice(0, 8)}
-            </DialogDescription>
+      <DialogContent className="max-w-[1240px] w-[95vw] h-[95vh] flex flex-col p-0 overflow-hidden bg-slate-50/50">
+        <DialogHeader className="p-5 border-b shrink-0 bg-white shadow-sm flex flex-row items-center justify-between space-y-0">
+          <div className="flex items-center gap-4">
+            <div className="bg-blue-600/10 p-2.5 rounded-lg text-blue-700">
+              <User className="h-6 w-6" />
+            </div>
+            <div>
+              <DialogTitle className="text-xl font-bold text-slate-900 tracking-tight">
+                Chỉnh Sửa Hồ Sơ Ứng Viên
+              </DialogTitle>
+              <DialogDescription className="mt-1 text-sm font-medium text-slate-500">
+                {candidate.full_name} • ID: {candidate.id.slice(0, 8)}
+              </DialogDescription>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)}><X className="h-5 w-5 text-slate-400" /></Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} className="h-10 w-10 hover:bg-slate-100 rounded-full"><X className="h-5 w-5 text-slate-500" /></Button>
           </div>
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
           <ScrollArea className="flex-1">
-            <div className="p-6 md:p-8 space-y-10 max-w-5xl mx-auto">
+            <div className="p-6 md:p-8 space-y-10 max-w-[1200px] mx-auto">
 
               {/* SECTION: BASIC INFO */}
-              <section className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                    1. Thông Tin Liên Hệ
+              <section className="space-y-6">
+                <div className="flex items-center gap-4">
+                  <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">1</span>
+                    Thông Tin Liên Hệ
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />
                 </div>
-                <div className="bg-white p-6 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="bg-white p-6 md:p-8 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   <div className="grid gap-2">
-                    <Label>Họ và tên <span className="text-red-500">*</span></Label>
-                    <Input {...form.register("full_name")} className="bg-slate-50 border-slate-200 focus:bg-white transition-colors" />
+                    <Label className="text-sm font-semibold text-slate-700">Họ và tên <span className="text-red-500">*</span></Label>
+                    <Input {...form.register("full_name")} className="h-10 bg-slate-50 focus:bg-white transition-all text-base" placeholder="Nhập họ tên..." />
                   </div>
                   <div className="grid gap-2">
-                    <Label>Email <span className="text-red-500">*</span></Label>
-                    <Input {...form.register("email")} className="bg-slate-50 border-slate-200 focus:bg-white transition-colors" />
+                    <Label className="text-sm font-semibold text-slate-700">Email <span className="text-red-500">*</span></Label>
+                    <Input {...form.register("email")} className="h-10 bg-slate-50 focus:bg-white transition-all text-base" placeholder="example@email.com" />
                   </div>
                   <div className="grid gap-2">
-                    <Label>Số điện thoại</Label>
-                    <Input {...form.register("phone")} />
+                    <Label className="text-sm font-semibold text-slate-700">Số điện thoại</Label>
+                    <Input {...form.register("phone")} className="h-10 text-base" placeholder="0909..." />
                   </div>
                   <div className="grid gap-2 lg:col-span-2">
-                    <Label>Địa chỉ</Label>
-                    <Input {...form.register("address")} />
+                    <Label className="text-sm font-semibold text-slate-700">Địa chỉ</Label>
+                    <Input {...form.register("address")} className="h-10 text-base" placeholder="Số nhà, đường, quận/huyện..." />
                   </div>
                   <div className="grid gap-2">
-                    <Label>Giới tính</Label>
+                    <Label className="text-sm font-semibold text-slate-700">Giới tính</Label>
                     <Select value={form.watch("gender") || ""} onValueChange={(v) => form.setValue("gender", v)}>
-                      <SelectTrigger><SelectValue placeholder="Chọn" /></SelectTrigger>
-                      <SelectContent>{genderOptions.map(o => <SelectItem key={o.code} value={o.code}>{o.label}</SelectItem>)}</SelectContent>
+                      <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Chọn giới tính" /></SelectTrigger>
+                      <SelectContent>{genderOptions.map(o => <SelectItem key={o.code} value={o.code} className="h-10">{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="grid gap-2">
-                    <Label>Nguồn</Label>
+                    <Label className="text-sm font-semibold text-slate-700">Nguồn ứng tuyển</Label>
                     <Select value={form.watch("source") || ""} onValueChange={(v) => form.setValue("source", v)}>
-                      <SelectTrigger><SelectValue placeholder="Chọn" /></SelectTrigger>
-                      <SelectContent>{sourceOptions.map(o => <SelectItem key={o.code} value={o.code}>{o.label}</SelectItem>)}</SelectContent>
+                      <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Chọn nguồn" /></SelectTrigger>
+                      <SelectContent>{sourceOptions.map(o => <SelectItem key={o.code} value={o.code} className="h-10">{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="grid gap-2">
-                    <Label>Vị trí</Label>
+                    <Label className="text-sm font-semibold text-slate-700">Vị trí ứng tuyển</Label>
                     <Select value={form.watch("position") || ""} onValueChange={(v) => form.setValue("position", v)}>
-                      <SelectTrigger><SelectValue placeholder="Chọn" /></SelectTrigger>
-                      <SelectContent>{positionOptions.map(o => <SelectItem key={o.position_code} value={o.position_name}>{o.position_name}</SelectItem>)}</SelectContent>
+                      <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Chọn vị trí" /></SelectTrigger>
+                      <SelectContent>{positionOptions.map(o => <SelectItem key={o.position_code} value={o.position_name} className="h-10">{o.position_name}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                 </div>
               </section>
 
               {/* SECTION: PERSONAL & CAREER */}
-              <section className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                    2. Thông Tin Cá Nhân & Nghề Nghiệp
+              <section className="space-y-6">
+                <div className="flex items-center gap-4">
+                  <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">2</span>
+                    Thông Tin Cá Nhân & Nghề Nghiệp
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />
                 </div>
-                <div className="bg-white p-6 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="bg-white p-6 md:p-8 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   <div className="grid gap-2">
-                    <Label>Ngày sinh</Label>
-                    <Input type="date" {...form.register("birthday")} />
+                    <Label className="text-sm font-semibold text-slate-700">Ngày sinh</Label>
+                    <Input type="date" {...form.register("birthday")} className="h-10 text-base" />
                   </div>
                   <div className="grid gap-2">
-                    <Label>Quốc tịch</Label>
-                    <Input {...form.register("nationality")} placeholder="Việt Nam" />
+                    <Label className="text-sm font-semibold text-slate-700">Quốc tịch</Label>
+                    <Input {...form.register("nationality")} placeholder="Việt Nam" className="h-10 text-base" />
                   </div>
                   <div className="grid gap-2">
-                    <Label>Hôn nhân</Label>
+                    <Label className="text-sm font-semibold text-slate-700">Hôn nhân</Label>
                     <Select value={form.watch("marital_status") || ""} onValueChange={(v) => form.setValue("marital_status", v)}>
-                      <SelectTrigger><SelectValue placeholder="Chọn" /></SelectTrigger>
+                      <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Chọn tình trạng" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Single">Độc thân</SelectItem>
-                        <SelectItem value="Married">Đã kết hôn</SelectItem>
+                        <SelectItem value="Single" className="h-10">Độc thân</SelectItem>
+                        <SelectItem value="Married" className="h-10">Đã kết hôn</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="grid gap-2">
-                    <Label>Kinh nghiệm (năm)</Label>
-                    <Input type="number" {...form.register("experience_years", { valueAsNumber: true })} />
-                  </div>
-                  <div className="grid gap-2 md:col-span-2 lg:col-span-4">
-                    <Label>Mục tiêu nghề nghiệp</Label>
-                    <Textarea {...form.register("career_objectives")} className="h-24 resize-none" placeholder="Mô tả mục tiêu..." />
+                    <Label className="text-sm font-semibold text-slate-700">Kinh nghiệm (năm)</Label>
+                    <Input type="number" {...form.register("experience_years", { valueAsNumber: true })} className="h-10 text-base" />
                   </div>
 
-                  <div className="grid gap-2"><Label>Cấp độ</Label><Input {...form.register("career_level")} /></div>
-                  <div className="grid gap-2"><Label>Loại công việc</Label><Input {...form.register("job_type")} /></div>
-                  <div className="grid gap-2"><Label>Địa điểm</Label><Input {...form.register("preferred_location")} /></div>
-                  <div className="grid gap-2"><Label>Ngành nghề</Label><Input {...form.register("preferred_industries")} /></div>
-                  <div className="grid gap-2"><Label>Lương min</Label><Input type="number" {...form.register("salary_expectation_low", { valueAsNumber: true })} /></div>
-                  <div className="grid gap-2"><Label>Lương max</Label><Input type="number" {...form.register("salary_expectation_high", { valueAsNumber: true })} /></div>
+                  <div className="grid gap-2"><Label className="text-sm font-semibold text-slate-700">Cấp độ hiện tại</Label><Input {...form.register("career_level")} className="h-10 text-base" /></div>
+                  <div className="grid gap-2"><Label className="text-sm font-semibold text-slate-700">Loại công việc</Label><Input {...form.register("job_type")} className="h-10 text-base" /></div>
+                  <div className="grid gap-2"><Label className="text-sm font-semibold text-slate-700">Địa điểm mong muốn</Label><Input {...form.register("preferred_location")} className="h-10 text-base" /></div>
+                  <div className="grid gap-2"><Label className="text-sm font-semibold text-slate-700">Ngành nghề</Label><Input {...form.register("preferred_industries")} className="h-10 text-base" /></div>
+
+                  <div className="grid gap-2"><Label className="text-sm font-semibold text-slate-700">Lương mong muốn (min)</Label><Input type="number" {...form.register("salary_expectation_low", { valueAsNumber: true })} className="h-10 text-base" /></div>
+                  <div className="grid gap-2"><Label className="text-sm font-semibold text-slate-700">Lương mong muốn (max)</Label><Input type="number" {...form.register("salary_expectation_high", { valueAsNumber: true })} className="h-10 text-base" /></div>
+
+                  <div className="grid gap-2 md:col-span-2 lg:col-span-4 mt-2">
+                    <Label className="text-sm font-semibold text-slate-700">Mục tiêu nghề nghiệp</Label>
+                    <Textarea {...form.register("career_objectives")} className="min-h-[100px] resize-y text-base" placeholder="Mô tả ngắn gọn về mục tiêu nghề nghiệp của ứng viên..." />
+                  </div>
                 </div>
               </section>
 
               {/* SECTION: EDUCATION & CERTS */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <section className="space-y-4">
+                {/* Education */}
+                <section className="space-y-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                      3. Học Vấn
+                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">3</span>
+                      Học Vấn
                     </h3>
-                    <Button type="button" size="sm" variant="outline" onClick={addEducation} className="gap-1 border-dashed"><Plus className="h-3 w-3" /> Thêm</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={addEducation} className="h-9 px-3 gap-2 border-dashed hover:border-blue-500 hover:text-blue-600"><Plus className="h-4 w-4" /> Thêm trường</Button>
                   </div>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {education.map((edu, idx) => (
-                      <Card key={idx} className="relative group overflow-hidden border-slate-200">
-                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500"></div>
-                        <CardContent className="p-4 pl-5 grid gap-3">
+                      <Card key={idx} className="relative group overflow-hidden border-slate-200 hover:border-blue-300 transition-colors shadow-sm">
+                        <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-500"></div>
+                        <CardContent className="p-5 pl-7 grid gap-4">
                           <div className="flex justify-between items-start gap-4">
-                            <div className="grid gap-1 flex-1">
-                              <Label className="text-xs text-muted-foreground">Trường</Label>
-                              <Input value={edu.university} onChange={(e) => updateEducation(idx, 'university', e.target.value)} className="h-8" placeholder="Tên trường..." />
+                            <div className="grid gap-1.5 flex-1">
+                              <Label className="text-xs font-bold text-slate-500 uppercase">Trường đại học / Tổ chức</Label>
+                              <Input value={edu.university} onChange={(e) => updateEducation(idx, 'university', e.target.value)} className="h-10 font-medium text-base" placeholder="Tên trường..." />
                             </div>
-                            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-500 -mt-1 -mr-2" onClick={() => removeEducation(idx)}><X className="h-4 w-4" /></Button>
+                            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50" onClick={() => removeEducation(idx)}><X className="h-5 w-5" /></Button>
                           </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <div><Label className="text-xs text-muted-foreground">Bằng cấp</Label><Input value={edu.degree} onChange={(e) => updateEducation(idx, 'degree', e.target.value)} className="h-8" /></div>
-                            <div><Label className="text-xs text-muted-foreground">Niên khóa</Label><Input value={edu.completion_date} onChange={(e) => updateEducation(idx, 'completion_date', e.target.value)} className="h-8" placeholder="YYYY" /></div>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="grid gap-1.5"><Label className="text-xs font-bold text-slate-500 uppercase">Bằng cấp / Trình độ</Label><Input value={edu.degree} onChange={(e) => updateEducation(idx, 'degree', e.target.value)} className="h-10" /></div>
+                            <div className="grid gap-1.5"><Label className="text-xs font-bold text-slate-500 uppercase">Năm tốt nghiệp</Label><Input value={edu.completion_date} onChange={(e) => updateEducation(idx, 'completion_date', e.target.value)} className="h-10" placeholder="YYYY" /></div>
                           </div>
                         </CardContent>
                       </Card>
                     ))}
-                    {education.length === 0 && <div className="text-center p-6 border-2 border-dashed rounded-xl text-slate-400 text-sm">Chưa có thông tin học vấn</div>}
+                    {education.length === 0 && <div className="text-center p-8 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50 text-slate-400 text-sm">Chưa có thông tin học vấn</div>}
                   </div>
                 </section>
 
-                <section className="space-y-4">
+                {/* Certs */}
+                <section className="space-y-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                      4. Chứng Chỉ
+                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">4</span>
+                      Chứng Chỉ
                     </h3>
-                    <Button type="button" size="sm" variant="outline" onClick={addCertificate} className="gap-1 border-dashed"><Plus className="h-3 w-3" /> Thêm</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={addCertificate} className="h-9 px-3 gap-2 border-dashed hover:border-orange-500 hover:text-orange-600"><Plus className="h-4 w-4" /> Thêm chứng chỉ</Button>
                   </div>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {certificates.map((cert, idx) => (
-                      <Card key={idx} className="relative group overflow-hidden border-slate-200">
-                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-orange-500"></div>
-                        <CardContent className="p-4 pl-5 grid gap-3">
+                      <Card key={idx} className="relative group overflow-hidden border-slate-200 hover:border-orange-300 transition-colors shadow-sm">
+                        <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-orange-500"></div>
+                        <CardContent className="p-5 pl-7 grid gap-4">
                           <div className="flex justify-between items-start gap-4">
-                            <div className="grid gap-1 flex-1">
-                              <Label className="text-xs text-muted-foreground">Tên chứng chỉ</Label>
-                              <Input value={cert.name} onChange={(e) => updateCertificate(idx, 'name', e.target.value)} className="h-8 font-medium" />
+                            <div className="grid gap-1.5 flex-1">
+                              <Label className="text-xs font-bold text-slate-500 uppercase">Tên chứng chỉ</Label>
+                              <Input value={cert.name} onChange={(e) => updateCertificate(idx, 'name', e.target.value)} className="h-10 font-medium text-base" />
                             </div>
-                            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-500 -mt-1 -mr-2" onClick={() => removeCertificate(idx)}><X className="h-4 w-4" /></Button>
+                            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50" onClick={() => removeCertificate(idx)}><X className="h-5 w-5" /></Button>
                           </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <div><Label className="text-xs text-muted-foreground">Nơi cấp</Label><Input value={cert.issuer} onChange={(e) => updateCertificate(idx, 'issuer', e.target.value)} className="h-8" /></div>
-                            <div><Label className="text-xs text-muted-foreground">Ngày cấp</Label><Input value={cert.date} onChange={(e) => updateCertificate(idx, 'date', e.target.value)} className="h-8" /></div>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="grid gap-1.5"><Label className="text-xs font-bold text-slate-500 uppercase">Nơi cấp</Label><Input value={cert.issuer} onChange={(e) => updateCertificate(idx, 'issuer', e.target.value)} className="h-10" /></div>
+                            <div className="grid gap-1.5"><Label className="text-xs font-bold text-slate-500 uppercase">Ngày cấp</Label><Input value={cert.date} onChange={(e) => updateCertificate(idx, 'date', e.target.value)} className="h-10" /></div>
                           </div>
                         </CardContent>
                       </Card>
                     ))}
-                    {certificates.length === 0 && <div className="text-center p-6 border-2 border-dashed rounded-xl text-slate-400 text-sm">Chưa có chứng chỉ</div>}
+                    {certificates.length === 0 && <div className="text-center p-8 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50 text-slate-400 text-sm">Chưa có chứng chỉ</div>}
                   </div>
                 </section>
               </div>
 
               {/* SECTION: SKILLS */}
-              <section className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                    5. Kỹ Năng Ngôn Ngữ
+              <section className="space-y-6">
+                <div className="flex items-center gap-4">
+                  <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-bold mr-2">5</span>
+                    Kỹ Năng Ngôn Ngữ
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />
                 </div>
-                <div className="bg-white p-6 rounded-xl border shadow-sm">
-                  <div className="flex flex-wrap gap-2 mb-6">
+                <div className="bg-white p-6 md:p-8 rounded-xl border shadow-sm">
+                  <div className="flex flex-wrap gap-3 mb-6">
                     {Object.entries(languageSkills).map(([lang, lvl]) => (
-                      <Badge key={lang} variant="secondary" className="px-3 py-1 bg-indigo-50 text-indigo-700 border-indigo-100 flex items-center gap-2">
-                        <span className="font-semibold">{lang}</span> <span className="opacity-70 text-xs">| {lvl}</span>
+                      <Badge key={lang} variant="secondary" className="px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center gap-2 text-sm">
+                        <span className="font-bold">{lang}</span> <span className="text-sm text-indigo-500">| {lvl}</span>
                         <button type="button" onClick={() => {
                           const next = { ...languageSkills }; delete next[lang]; setLanguageSkills(next);
-                        }} className="hover:text-red-500"><X className="h-3 w-3" /></button>
+                        }} className="hover:text-red-500 hover:bg-red-50 rounded-full p-0.5"><X className="h-3.5 w-3.5" /></button>
                       </Badge>
                     ))}
                     {Object.keys(languageSkills).length === 0 && <span className="text-slate-400 text-sm italic">Chưa có kỹ năng</span>}
                   </div>
-                  <div className="flex items-end gap-3 p-4 bg-slate-50 rounded-lg border border-dashed">
-                    <div className="grid gap-1 flex-1">
-                      <Label className="text-xs">Ngôn ngữ</Label>
-                      <Input value={newLanguage.language} onChange={e => setNewLanguage({ ...newLanguage, language: e.target.value })} placeholder="VD: Tiếng Anh" className="h-9 bg-white" />
+                  <div className="flex items-end gap-4 p-5 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+                    <div className="grid gap-1.5 flex-1">
+                      <Label className="text-xs font-bold text-slate-500 uppercase">Ngôn ngữ</Label>
+                      <Input value={newLanguage.language} onChange={e => setNewLanguage({ ...newLanguage, language: e.target.value })} placeholder="VD: Tiếng Anh" className="h-10 bg-white shadow-sm" />
                     </div>
-                    <div className="grid gap-1 w-48">
-                      <Label className="text-xs">Trình độ</Label>
+                    <div className="grid gap-1.5 w-56">
+                      <Label className="text-xs font-bold text-slate-500 uppercase">Trình độ</Label>
                       <Select value={newLanguage.level} onValueChange={v => setNewLanguage({ ...newLanguage, level: v })}>
-                        <SelectTrigger className="h-9 bg-white"><SelectValue placeholder="Chọn" /></SelectTrigger>
+                        <SelectTrigger className="h-10 bg-white shadow-sm"><SelectValue placeholder="Chọn trình độ" /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Basic">Cơ bản</SelectItem>
-                          <SelectItem value="Intermediate">Trung cấp</SelectItem>
-                          <SelectItem value="Advanced">Nâng cao</SelectItem>
-                          <SelectItem value="Native">Bản ngữ</SelectItem>
+                          <SelectItem value="Basic" className="h-10">Cơ bản</SelectItem>
+                          <SelectItem value="Intermediate" className="h-10">Trung cấp</SelectItem>
+                          <SelectItem value="Advanced" className="h-10">Nâng cao</SelectItem>
+                          <SelectItem value="Native" className="h-10">Bản ngữ</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button type="button" onClick={addLanguageSkill} disabled={!newLanguage.language} className="h-9">Thêm</Button>
+                    <Button type="button" onClick={addLanguageSkill} disabled={!newLanguage.language} className="h-10 px-6 font-semibold shadow-sm">Thêm</Button>
                   </div>
                 </div>
               </section>
@@ -504,9 +515,9 @@ export function EditCandidateDialog({
             </div>
           </ScrollArea>
 
-          <DialogFooter className="p-4 border-t bg-white shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="mr-2">Hủy bỏ</Button>
-            <Button type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />} Lưu Hồ Sơ Chi Tiết</Button>
+          <DialogFooter className="p-5 border-t bg-white shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10 flex justify-end gap-4">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="h-10 px-6">Hủy bỏ</Button>
+            <Button type="submit" disabled={isLoading} className="h-10 px-6 bg-blue-600 hover:bg-blue-700">{isLoading ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />} Lưu Hồ Sơ</Button>
           </DialogFooter>
         </form>
       </DialogContent>
