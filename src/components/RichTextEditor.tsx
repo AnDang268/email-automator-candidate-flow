@@ -59,7 +59,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
 interface RichTextEditorProps {
-  content: string;
+  content: string | object | any;
   onChange: (html: string) => void;
   placeholder?: string;
   minHeight?: string;
@@ -102,6 +102,12 @@ export function RichTextEditor({
     content: content || '',
     onUpdate: ({ editor }) => {
       onChange(editor.getHTML());
+    },
+    onCreate: ({ editor }) => {
+      // Sync initial content back to parent as HTML (useful if content was JSON)
+      if (content) {
+        onChange(editor.getHTML());
+      }
     },
     editorProps: {
       attributes: {
@@ -226,15 +232,15 @@ export function RichTextEditor({
     setShowHtmlDialog(false);
   };
 
-  const ToolbarButton = ({ 
-    onClick, 
-    isActive, 
-    icon: Icon, 
-    title 
-  }: { 
-    onClick: () => void; 
-    isActive?: boolean; 
-    icon: any; 
+  const ToolbarButton = ({
+    onClick,
+    isActive,
+    icon: Icon,
+    title
+  }: {
+    onClick: () => void;
+    isActive?: boolean;
+    icon: any;
     title: string;
   }) => (
     <Button
@@ -388,8 +394,8 @@ export function RichTextEditor({
       </div>
 
       {/* Editor Content */}
-      <EditorContent 
-        editor={editor} 
+      <EditorContent
+        editor={editor}
         style={{ minHeight }}
         className="bg-white"
       />
@@ -443,7 +449,7 @@ export function RichTextEditor({
                 disabled={uploadingImage}
               />
             </div>
-            
+
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />

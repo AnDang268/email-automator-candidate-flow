@@ -17,13 +17,12 @@ import { Loader2, Users, Check } from "lucide-react";
 import { EmployeeSelectionDialog } from "@/components/calendar/EmployeeSelectionDialog";
 import { RichTextEditor } from "@/components/RichTextEditor"; // Use RichTextEditor for Intro if possible
 
+import { WikiPost } from "@/services/wikiPortalService";
+
 interface SendWikiEmailDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    post: {
-        id: string;
-        title: string;
-    } | null;
+    post: WikiPost | null;
 }
 
 export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailDialogProps) {
@@ -34,50 +33,33 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
     const [isEmployeeDialogOpen, setIsEmployeeDialogOpen] = useState(false);
 
     const [subject, setSubject] = useState("");
-    const [introText, setIntroText] = useState("");
+    const [introText, setIntroText] = useState<any>(""); // Content can be string (HTML) or JSON object
     const [isDraftLoading, setIsDraftLoading] = useState(false);
     const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
     // UNIQUE KEY for this context: wiki_broadcast_{post_id}
-    // This allows different drafts for different posts, or we could just use 'wiki_broadcast_generic'
-    // Let's use generic for now as per requirement "mẫu chữ ký hoặc form thông báo chuẩn" (standard form saving).
-    // If we want per-post drafts, we'd append post?.id. But user likely wants a template.
-    // Let's stick to a generic draft for "wiki_broadcast" so they can reuse their signature/intro.
     const DRAFT_KEY = 'wiki_broadcast_draft';
 
-    // 1. Load Draft on Open
+    // 1. Initialize Content from Post
+    useEffect(() => {
+        if (open && post) {
+            // User request: Default content should be the post content itself.
+            // If they want to edit, they can edit.
+            // We set the post content (which might be JSON or HTML) as the initial value.
+            // RichTextEditor will handle it and convert to HTML via onChange/onCreate.
+            setIntroText(post.content || "");
+            setSubject(`Thông báo: ${post.title}`);
+        }
+    }, [open, post]);
+
+    /* Previous Draft Logic - Commented out as user requested "Take from announcement"
     useEffect(() => {
         if (open) {
-            const loadDraft = async () => {
-                try {
-                    setIsDraftLoading(true);
-                    const { data: { user } } = await supabase.auth.getUser();
-                    if (!user) return;
-
-                    const { data, error } = await supabase
-                        .from('email_drafts')
-                        .select('subject, content, updated_at')
-                        .eq('user_id', user.id)
-                        .eq('draft_key', DRAFT_KEY)
-                        .maybeSingle();
-
-                    if (error) throw error;
-
-                    if (data) {
-                        if (data.subject) setSubject(data.subject);
-                        if (data.content) setIntroText(data.content);
-                        if (data.updated_at) setLastSaved(new Date(data.updated_at));
-                        console.log("Draft loaded:", data);
-                    }
-                } catch (err) {
-                    console.error("Error loading draft:", err);
-                } finally {
-                    setIsDraftLoading(false);
-                }
-            };
+            const loadDraft = async () => { ... }
             loadDraft();
         }
-    }, [open]);
+    }, [open]); 
+    */
 
     // 2. Auto-Save Draft (Debounced)
     useEffect(() => {
