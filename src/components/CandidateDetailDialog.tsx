@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/dialog";
 import { getCVStatus, getCVButtonText } from "@/utils/cvHelpers";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -22,17 +21,19 @@ import {
   User,
   Heart,
   DollarSign,
-  Target,
   Clock,
   GraduationCap,
   Award,
   Languages,
   FileText,
+  Target,
 } from "lucide-react";
 import { CandidateWithApplication } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
 
 import { CVViewerDialog } from "./CVViewerDialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Label } from "@/components/ui/label";
 
 interface CandidateDetailDialogProps {
   open: boolean;
@@ -92,7 +93,7 @@ interface CandidateProfile {
 
 const statusConfig = {
   PENDING: { color: "bg-gray-100 text-gray-800", label: "Chờ xử lý" },
-  INTERVIEW: { color: "bg-yellow-100 text-yellow-800", label: "Phỏng vấn" },
+  INTERVIEW: { color: "bg-blue-100 text-blue-800", label: "Phỏng vấn" },
   ACCEPT: { color: "bg-green-100 text-green-800", label: "Chấp nhận" },
   REJECT: { color: "bg-red-100 text-red-800", label: "Từ chối" },
 };
@@ -156,7 +157,7 @@ export function CandidateDetailDialog({
   if (!candidate) return null;
 
   const status = candidate.application?.status || "PENDING";
-  const statusInfo = statusConfig[status as keyof typeof statusConfig];
+  const statusInfo = statusConfig[status as keyof typeof statusConfig] || statusConfig.PENDING;
 
   const formatCurrency = (amount?: number) => {
     if (!amount) return "Chưa cập nhật";
@@ -171,608 +172,294 @@ export function CandidateDetailDialog({
     return new Date(dateString).toLocaleDateString("vi-VN");
   };
 
+  // Helper function to render a detail row nicely
+  const DetailRow = ({ icon: Icon, label, value, className }: { icon: any, label: string, value: string | React.ReactNode, className?: string }) => (
+    <div className={`flex items-start gap-3 ${className}`}>
+      <div className="mt-0.5 p-1.5 bg-blue-50 text-blue-600 rounded-md shrink-0">
+        <Icon className="h-4 w-4" />
+      </div>
+      <div>
+        <p className="text-xs text-muted-foreground font-medium mb-0.5">{label}</p>
+        <div className="text-sm font-medium text-slate-800">{value}</div>
+      </div>
+    </div>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[900px] max-w-[95vw]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center space-x-3">
-            <Avatar className="h-12 w-12 ring-2 ring-primary/20">
-              <AvatarImage
-                src={`https://api.dicebear.com/7.x/initials/svg?seed=${candidate.full_name}`}
-                alt={candidate.full_name}
-              />
-              <AvatarFallback className="bg-primary/10 text-primary font-semibold">
-                {candidate.full_name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .slice(0, 2)}
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <h2 className="text-xl font-semibold">{candidate.full_name}</h2>
-              <div className="flex items-center space-x-2 mt-1">
-                <Badge className={statusInfo.color}>{statusInfo.label}</Badge>
-                {candidate.application?.position && (
-                  <Badge variant="outline">
-                    {String(candidate.application.position || "Chưa xác định")}
-                  </Badge>
-                )}
+      <DialogContent className="max-w-7xl w-[95vw] h-[95vh] flex flex-col p-0 gap-0">
+        <DialogHeader className="p-6 pb-2 border-b shrink-0 bg-white">
+          <div className="flex justify-between items-start">
+            <div className="flex items-center gap-4">
+              <Avatar className="h-16 w-16 ring-4 ring-slate-50 shadow-sm">
+                <AvatarImage
+                  src={`https://api.dicebear.com/7.x/initials/svg?seed=${candidate.full_name}`}
+                  alt={candidate.full_name}
+                />
+                <AvatarFallback className="bg-primary/10 text-primary text-xl font-bold">
+                  {candidate.full_name
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")
+                    .slice(0, 2)}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <DialogTitle className="text-2xl font-bold text-slate-900">{candidate.full_name}</DialogTitle>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <Badge className={`${statusInfo.color} font-medium border-0 px-2.5`}>{statusInfo.label}</Badge>
+                  {candidate.application?.position && (
+                    <Badge variant="outline" className="font-normal bg-slate-50">
+                      {String(candidate.application.position)}
+                    </Badge>
+                  )}
+                  <div className="h-1 w-1 rounded-full bg-slate-300 mx-1"></div>
+                  <span className="text-sm text-muted-foreground">ID: {candidate.id.slice(0, 8)}</span>
+                </div>
               </div>
             </div>
-          </DialogTitle>
-          <DialogDescription>
-            Thông tin chi tiết và hồ sơ ứng viên
+
+            <div className="flex gap-3">
+              <Button
+                onClick={() => setShowCVViewer(true)}
+                variant="outline"
+                className={`flex items-center gap-2 shadow-sm transition-all ${getCVStatus(candidate.cv_url).hasCV
+                  ? "bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100 hover:text-purple-800"
+                  : "bg-orange-50 border-orange-200 text-orange-700 hover:bg-orange-100 hover:text-orange-800"
+                  }`}
+              >
+                <FileText className="h-4 w-4" />
+                {getCVButtonText(candidate.cv_url)}
+                {!getCVStatus(candidate.cv_url).hasCV && (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-orange-100 text-[10px] font-bold text-orange-600">
+                    !
+                  </span>
+                )}
+              </Button>
+            </div>
+          </div>
+          <DialogDescription className="mt-2 text-slate-500">
+            Xem chi tiết hồ sơ toàn diện của ứng viên
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex justify-between items-center mb-4">
-          <div className="text-sm text-muted-foreground">
-            Chi tiết thông tin ứng viên
-          </div>
-          <div className="flex gap-2">
-            <Button
-              onClick={() => setShowCVViewer(true)}
-              size="sm"
-              variant="outline"
-              className={`flex items-center gap-2 ${getCVStatus(candidate.cv_url).hasCV
-                ? "hover:bg-purple-50 hover:border-purple-300 hover:text-purple-700"
-                : "hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 border-orange-200"
-                }`}
-            >
-              <FileText className="h-4 w-4" />
-              {getCVButtonText(candidate.cv_url)}
-              {!getCVStatus(candidate.cv_url).hasCV && (
-                <span className="ml-1 px-1.5 py-0.5 text-xs bg-orange-100 text-orange-600 rounded">
-                  !
-                </span>
-              )}
-            </Button>
-          </div>
-        </div>
+        <ScrollArea className="flex-1 bg-slate-50/50">
+          <div className="p-6 md:p-8 space-y-10 max-w-6xl mx-auto">
 
-        <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <User className="h-5 w-5" />
-                <span>Thông tin liên hệ</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="flex items-center space-x-3">
-                  <Mail className="h-4 w-4 text-primary" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Email</p>
-                    <p className="font-medium">{candidate.email}</p>
-                  </div>
+            {/* 1. Contact Info & Application Info */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <section className="space-y-4">
+                <div className="flex items-center gap-3 mb-2">
+                  <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    1. Thông Tin Liên Hệ
+                  </h3>
+                  <Separator className="flex-1" />
+                </div>
+                <div className="bg-white p-5 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-4">
+                  <DetailRow icon={Mail} label="Email" value={candidate.email} />
+                  <DetailRow icon={Phone} label="Điện thoại" value={candidate.phone || "Chưa cập nhật"} />
+                  <DetailRow icon={MapPin} label="Địa chỉ" value={candidate.address || "Chưa cập nhật"} className="md:col-span-2" />
+                  <DetailRow icon={User} label="Giới tính" value={candidate.gender === 'Male' ? 'Nam' : candidate.gender === 'Female' ? 'Nữ' : candidate.gender || "Chưa cập nhật"} />
+                  <DetailRow icon={Globe} label="Nguồn ứng tuyển" value={candidate.source || "Website"} />
                 </div>
 
-                {candidate.phone && (
-                  <div className="flex items-center space-x-3">
-                    <Phone className="h-4 w-4 text-primary" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">
-                        Điện thoại
-                      </p>
-                      <p className="font-medium">
-                        {String(candidate.phone || "Chưa cập nhật")}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {candidate.address && (
-                  <div className="flex items-center space-x-3">
-                    <MapPin className="h-4 w-4 text-primary" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">Địa chỉ</p>
-                      <p className="font-medium">
-                        {String(candidate.address || "Chưa cập nhật")}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {candidate.gender && (
-                  <div className="flex items-center space-x-3">
-                    <User className="h-4 w-4 text-primary" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">
-                        Giới tính
-                      </p>
-                      <p className="font-medium">
-                        {String(candidate.gender || "Chưa cập nhật")}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex items-center space-x-3">
-                  <Calendar className="h-4 w-4 text-primary" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Ngày tạo</p>
-                    <p className="font-medium">
-                      {String(formatDate(candidate.created_at))}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-3">
-                  <Globe className="h-4 w-4 text-primary" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Nguồn</p>
-                    <p className="font-medium">
-                      {String(candidate.source || "Website")}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* CV Status Section */}
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-muted-foreground">
-                  Trạng thái CV
-                </p>
-                <div className="flex items-center gap-2">
-                  {(() => {
-                    const cvStatus = getCVStatus(candidate.cv_url);
-                    return cvStatus.hasCV ? (
-                      <>
-                        <Badge variant={cvStatus.badgeVariant} className={cvStatus.badgeColor}>
-                          <FileText className="h-3 w-3 mr-1" />
-                          {cvStatus.displayText}
-                        </Badge>
-                        <Button
-                          variant="link"
-                          size="sm"
-                          className="p-0 h-auto text-xs text-primary hover:underline"
-                          onClick={() => setShowCVViewer(true)}
-                        >
-                          Xem ngay
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Badge variant={cvStatus.badgeVariant} className={cvStatus.badgeColor}>
-                          <FileText className="h-3 w-3 mr-1" />
-                          {cvStatus.displayText}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          Ứng viên cũ chưa upload CV
-                        </span>
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* Links Section */}
-              {(candidate.linkedin_url || candidate.cv_url) && (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Liên kết
-                  </p>
-                  <div className="flex flex-wrap gap-2">
+                {/* Social Links inside Contact */}
+                {(candidate.linkedin_url || candidate.cv_url) && (
+                  <div className="flex gap-3">
                     {candidate.linkedin_url && (
-                      <a
-                        href={candidate.linkedin_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-primary hover:underline"
-                      >
-                        LinkedIn Profile
+                      <a href={candidate.linkedin_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors">
+                        <Globe className="h-4 w-4" /> LinkedIn Profile
                       </a>
                     )}
                     {candidate.cv_url && (
-                      <a
-                        href={candidate.cv_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-primary hover:underline"
-                      >
-                        CV/Resume
+                      <a href={candidate.cv_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors">
+                        <FileText className="h-4 w-4" /> Link CV Gốc
                       </a>
                     )}
                   </div>
+                )}
+              </section>
+
+              <section className="space-y-4">
+                <div className="flex items-center gap-3 mb-2">
+                  <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    2. Thông Tin Ứng Tuyển
+                  </h3>
+                  <Separator className="flex-1" />
                 </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {candidate.application && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Briefcase className="h-5 w-5" />
-                  <span>Thông tin ứng tuyển</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Vị trí</p>
-                    <p className="font-medium">
-                      {String(
-                        candidate.application?.position || "Chưa xác định",
-                      )}
-                    </p>
-                  </div>
-                  {candidate.application?.department && (
-                    <div>
-                      <p className="text-sm text-muted-foreground">
-                        Phòng ban
-                      </p>
-                      <p className="font-medium">
-                        {String(
-                          candidate.application?.department || "Chưa xác định",
-                        )}
-                      </p>
-                    </div>
-                  )}
-                  <div>
-                    <p className="text-sm text-muted-foreground">
-                      Ngày ứng tuyển
-                    </p>
-                    <p className="font-medium">
-                      {String(formatDate(candidate.application?.applied_date))}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">
-                      Cập nhật cuối
-                    </p>
-                    <p className="font-medium">
-                      {String(
-                        formatDate(candidate.application?.last_action_date),
-                      )}
-                    </p>
-                  </div>
+                <div className="bg-white p-5 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-4">
+                  <DetailRow icon={Briefcase} label="Vị trí ứng tuyển" value={candidate.application?.position || "Chưa xác định"} />
+                  <DetailRow icon={Clock} label="Ngày ứng tuyển" value={formatDate(candidate.application?.applied_date)} />
+                  <DetailRow icon={Target} label="Phòng ban" value={candidate.application?.department || "Chưa xác định"} />
+                  <DetailRow icon={Calendar} label="Cập nhật lần cuối" value={formatDate(candidate.application?.last_action_date)} />
                 </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {profile && (
-            <>
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <Target className="h-5 w-5" />
-                    <span>Thông tin cá nhân</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {profile.birthday && (
-                      <div className="flex items-center space-x-3">
-                        <Calendar className="h-4 w-4 text-primary" />
-                        <div>
-                          <p className="text-sm text-muted-foreground">
-                            Ngày sinh
-                          </p>
-                          <p className="font-medium">
-                            {String(formatDate(profile.birthday))}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    {profile.nationality && (
-                      <div className="flex items-center space-x-3">
-                        <Globe className="h-4 w-4 text-primary" />
-                        <div>
-                          <p className="text-sm text-muted-foreground">
-                            Quốc tịch
-                          </p>
-                          <p className="font-medium">
-                            {String(profile.nationality || "Chưa cập nhật")}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    {profile.marital_status && (
-                      <div className="flex items-center space-x-3">
-                        <Heart className="h-4 w-4 text-primary" />
-                        <div>
-                          <p className="text-sm text-muted-foreground">
-                            Tình trạng hôn nhân
-                          </p>
-                          <p className="font-medium">
-                            {String(
-                              profile.marital_status || "Chưa cập nhật",
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    {profile.experience_years !== undefined && (
-                      <div className="flex items-center space-x-3">
-                        <Clock className="h-4 w-4 text-primary" />
-                        <div>
-                          <p className="text-sm text-muted-foreground">
-                            Kinh nghiệm
-                          </p>
-                          <p className="font-medium">
-                            {String(profile.experience_years || 0)} năm
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {profile.career_objectives && (
-                    <div>
-                      <p className="text-sm text-muted-foreground mb-2">
-                        Mục tiêu nghề nghiệp
-                      </p>
-                      <p className="text-sm bg-muted/50 p-3 rounded">
-                        {String(profile.career_objectives || "Chưa cập nhật")}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <Briefcase className="h-5 w-5" />
-                    <span>Thông tin nghề nghiệp</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {profile.preferred_industries && (
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Ngành ưa thích
-                        </p>
-                        <p className="font-medium">
-                          {String(
-                            profile.preferred_industries || "Chưa cập nhật",
-                          )}
-                        </p>
-                      </div>
-                    )}
-
-                    {profile.preferred_location && (
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Địa điểm làm việc
-                        </p>
-                        <p className="font-medium">
-                          {String(
-                            profile.preferred_location || "Chưa cập nhật",
-                          )}
-                        </p>
-                      </div>
-                    )}
-
-                    {profile.job_type && (
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Loại công việc
-                        </p>
-                        <p className="font-medium">
-                          {String(profile.job_type || "Chưa cập nhật")}
-                        </p>
-                      </div>
-                    )}
-
-                    {profile.career_level && (
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Cấp độ
-                        </p>
-                        <p className="font-medium">
-                          {String(profile.career_level || "Chưa cập nhật")}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {(profile.salary_expectation_low ||
-                    profile.salary_expectation_high) && (
-                      <div className="pt-2 border-t">
-                        <div className="flex items-center space-x-3">
-                          <DollarSign className="h-4 w-4 text-primary" />
-                          <div>
-                            <p className="text-sm text-muted-foreground">
-                              Mức lương mong muốn
-                            </p>
-                            <p className="font-medium">
-                              {String(
-                                formatCurrency(
-                                  profile.salary_expectation_low,
-                                ) || "0",
-                              )}{" "}
-                              -{" "}
-                              {String(
-                                formatCurrency(
-                                  profile.salary_expectation_high,
-                                ) || "0",
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                </CardContent>
-              </Card>
-
-              {/* Education Section */}
-              {profile.education &&
-                Array.isArray(profile.education) &&
-                profile.education.length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center space-x-2">
-                        <GraduationCap className="h-5 w-5" />
-                        <span>Học vấn</span>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {Array.isArray(profile.education) ? (
-                        profile.education.map((edu: Education, index: number) => (
-                          <div
-                            key={index}
-                            className="p-3 bg-muted/50 rounded-lg"
-                          >
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-                              <div>
-                                <p className="font-medium">
-                                  <span className="font-medium">
-                                    {String(edu?.degree || "Bằng cấp")}
-                                  </span>{" "}
-                                  - {String(edu?.major || "Chuyên ngành")}
-                                </p>
-                                <p className="text-sm text-muted-foreground mt-1">
-                                  {String(edu?.university || "Trường học")} (
-                                  {String(
-                                    edu?.completion_date || "Thời gian",
-                                  )}
-                                  )
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          Chưa có thông tin học vấn
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-
-              {/* Certificates Section */}
-              {profile.certs &&
-                Array.isArray(profile.certs) &&
-                profile.certs.length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center space-x-2">
-                        <Award className="h-5 w-5" />
-                        <span>Chứng chỉ</span>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      {Array.isArray(profile.certs) ? (
-                        profile.certs.map((cert: Certificate, index: number) => (
-                          <div
-                            key={index}
-                            className="p-3 bg-muted/50 rounded-lg"
-                          >
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <p className="font-medium">
-                                  {typeof cert === "object" && cert?.name
-                                    ? String(cert.name)
-                                    : typeof cert === "string"
-                                      ? cert
-                                      : "Chứng chỉ"}
-                                </p>
-                                {typeof cert === "object" && (cert?.issuer || cert?.issued_by) && (
-                                  <p className="text-sm text-muted-foreground">
-                                    {String(cert.issuer || cert.issued_by)}
-                                  </p>
-                                )}
-                                {typeof cert === "object" &&
-                                  cert?.description && (
-                                    <p className="text-xs text-muted-foreground mt-1">
-                                      {String(cert.description)}
-                                    </p>
-                                  )}
-                              </div>
-                              {typeof cert === "object" && (cert?.date || cert?.year) && (
-                                <Badge variant="outline">
-                                  {String(cert.date || cert.year)}
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          Chưa có chứng chỉ
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-
-              {/* Language Skills Section */}
-              {profile.language_skills &&
-                (Array.isArray(profile.language_skills) ||
-                  Object.keys(profile.language_skills).length > 0) && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center space-x-2">
-                        <Languages className="h-5 w-5" />
-                        <span>Ngôn ngữ</span>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex flex-wrap gap-2">
-                        {Array.isArray(profile.language_skills) ? (
-                          profile.language_skills.map(
-                            (skill: LanguageSkill, index: number) => (
-                              <Badge
-                                key={index}
-                                variant="secondary"
-                                className="text-sm py-1"
-                              >
-                                {skill.language}
-                                {skill.level && ` - ${skill.level}`}
-                              </Badge>
-                            ),
-                          )
-                        ) : (
-                          Object.entries(profile.language_skills).map(
-                            ([language, level], index) => (
-                              <Badge
-                                key={index}
-                                variant="secondary"
-                                className="text-sm py-1"
-                              >
-                                {language}
-                                {level && ` - ${level}`}
-                              </Badge>
-                            ),
-                          )
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-            </>
-          )}
-
-          {/* Show message if no profile data exists but user is in profile tab */}
-          {!profile && !loading && (
-            <div className="text-center py-8 bg-muted/20 rounded-lg border border-dashed">
-              <p className="text-muted-foreground">
-                Chưa có thông tin hồ sơ chi tiết cho ứng viên này.
-              </p>
+              </section>
             </div>
-          )}
-        </div>
 
-        {showCVViewer && (
-          <CVViewerDialog
-            candidateId={candidate.id}
-            open={showCVViewer}
-            onOpenChange={setShowCVViewer}
-            candidateName={candidate.full_name}
-          />
-        )}
+            {/* 2. Personal & Career Profile */}
+            {profile && (
+              <>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  <section className="space-y-4">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        3. Thông Tin Cá Nhân
+                      </h3>
+                      <Separator className="flex-1" />
+                    </div>
+                    <div className="bg-white p-5 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-4">
+                      <DetailRow icon={Calendar} label="Ngày sinh" value={formatDate(profile.birthday)} />
+                      <DetailRow icon={Globe} label="Quốc tịch" value={profile.nationality || "Chưa cập nhật"} />
+                      <DetailRow icon={Heart} label="Hôn nhân" value={profile.marital_status === 'Single' ? 'Độc thân' : profile.marital_status === 'Married' ? 'Đã kết hôn' : profile.marital_status || "Chưa cập nhật"} />
+                      <DetailRow icon={Clock} label="Kinh nghiệm làm việc" value={`${profile.experience_years || 0} năm`} />
+
+                      {profile.career_objectives && (
+                        <div className="md:col-span-2 mt-2">
+                          <p className="text-xs text-muted-foreground font-medium mb-1 flex items-center gap-1"><Target className="h-3 w-3" /> Mục tiêu nghề nghiệp</p>
+                          <div className="bg-slate-50 p-3 rounded-lg text-sm text-slate-700 italic border">
+                            "{profile.career_objectives}"
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="space-y-4">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        4. Nhu Cầu Nghề Nghiệp
+                      </h3>
+                      <Separator className="flex-1" />
+                    </div>
+                    <div className="bg-white p-5 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-4">
+                      <DetailRow icon={Award} label="Cấp độ hiện tại" value={profile.career_level || "Chưa cập nhật"} />
+                      <DetailRow icon={Briefcase} label="Loại công việc" value={profile.job_type === 'full_time' ? 'Toàn thời gian' : profile.job_type || "Chưa cập nhật"} />
+                      <DetailRow icon={MapPin} label="Địa điểm mong muốn" value={profile.preferred_location || "Chưa cập nhật"} />
+                      <DetailRow icon={Target} label="Ngành nghề" value={profile.preferred_industries || "Chưa cập nhật"} />
+                      <DetailRow
+                        icon={DollarSign}
+                        label="Mức lương mong muốn"
+                        value={`${formatCurrency(profile.salary_expectation_low)} - ${formatCurrency(profile.salary_expectation_high)}`}
+                        className="md:col-span-2"
+                      />
+                    </div>
+                  </section>
+                </div>
+
+                {/* 3. Education & Certs */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  <section className="space-y-4">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        5. Học Vấn
+                      </h3>
+                      <Separator className="flex-1" />
+                    </div>
+                    <div className="bg-white p-5 rounded-xl border shadow-sm space-y-4">
+                      {profile.education && Array.isArray(profile.education) && profile.education.length > 0 ? (
+                        profile.education.map((edu, idx) => (
+                          <div key={idx} className="flex gap-4 p-3 rounded-lg hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
+                            <div className="mt-1 h-10 w-10 flex items-center justify-center rounded-full bg-blue-100 text-blue-600 shrink-0">
+                              <GraduationCap className="h-5 w-5" />
+                            </div>
+                            <div className="flex-1">
+                              <h4 className="font-semibold text-slate-900">{edu.degree || "Bằng cấp"} - {edu.major}</h4>
+                              <p className="text-sm text-slate-600 font-medium">{edu.university}</p>
+                              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Clock className="h-3 w-3" /> Năm tốt nghiệp: {edu.completion_date || "N/A"}</p>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground italic text-center py-4">Chưa có thông tin học vấn</p>
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="space-y-4">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        6. Chứng Chỉ
+                      </h3>
+                      <Separator className="flex-1" />
+                    </div>
+                    <div className="bg-white p-5 rounded-xl border shadow-sm space-y-4">
+                      {profile.certs && Array.isArray(profile.certs) && profile.certs.length > 0 ? (
+                        profile.certs.map((cert, idx) => (
+                          <div key={idx} className="flex gap-4 p-3 rounded-lg hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
+                            <div className="mt-1 h-10 w-10 flex items-center justify-center rounded-full bg-orange-100 text-orange-600 shrink-0">
+                              <Award className="h-5 w-5" />
+                            </div>
+                            <div className="flex-1">
+                              <h4 className="font-semibold text-slate-900">{typeof cert === 'string' ? cert : cert.name}</h4>
+                              {typeof cert === 'object' && (
+                                <>
+                                  <p className="text-sm text-slate-600 font-medium">{cert.issuer || cert.issued_by}</p>
+                                  <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Clock className="h-3 w-3" /> Ngày cấp: {cert.date || cert.year}</p>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground italic text-center py-4">Chưa có chứng chỉ</p>
+                      )}
+                    </div>
+                  </section>
+                </div>
+
+                {/* 4. Skills */}
+                <section className="space-y-4">
+                  <div className="flex items-center gap-3 mb-2">
+                    <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                      7. Kỹ Năng Ngôn Ngữ
+                    </h3>
+                    <Separator className="flex-1" />
+                  </div>
+                  <div className="bg-white p-6 rounded-xl border shadow-sm">
+                    {profile.language_skills ? (
+                      <div className="flex flex-wrap gap-3">
+                        {Array.isArray(profile.language_skills) ? (
+                          profile.language_skills.map((skill, idx) => (
+                            <Badge key={idx} variant="secondary" className="px-3 py-1.5 text-sm bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-100">
+                              <span className="font-semibold">{skill.language}</span>
+                              {skill.level && <span className="ml-1 opacity-75">- {skill.level}</span>}
+                            </Badge>
+                          ))
+                        ) : (
+                          Object.entries(profile.language_skills).map(([lang, lvl], idx) => (
+                            <Badge key={idx} variant="secondary" className="px-3 py-1.5 text-sm bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-100">
+                              <span className="font-semibold">{lang}</span>
+                              {lvl && <span className="ml-1 opacity-75">- {lvl}</span>}
+                            </Badge>
+                          ))
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground italic text-center">Chưa có thông tin kỹ năng</p>
+                    )}
+                  </div>
+                </section>
+
+              </>
+            )}
+
+            {!profile && !loading && (
+              <div className="flex flex-col items-center justify-center p-12 bg-white rounded-xl border border-dashed text-center">
+                <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center mb-4 text-slate-400">
+                  <User className="h-8 w-8" />
+                </div>
+                <h3 className="text-lg font-medium text-slate-900">Chưa có hồ sơ chi tiết</h3>
+                <p className="text-slate-500 max-w-sm mt-1">
+                  Chưa có thông tin chi tiết (học vấn, kinh nghiệm...) cho ứng viên này. Vui lòng cập nhật thêm.
+                </p>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+
+        <div className="p-4 border-t bg-white flex justify-end shrink-0">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Đóng</Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
