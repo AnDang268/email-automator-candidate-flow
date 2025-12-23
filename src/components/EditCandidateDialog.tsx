@@ -327,7 +327,7 @@ export function EditCandidateDialog({
                     <Label className="text-sm font-semibold text-slate-700">Số điện thoại</Label>
                     <Input {...form.register("phone")} className="h-10 text-base" placeholder="0909..." />
                   </div>
-                  <div className="grid gap-2 lg:col-span-2">
+                  <div className="grid gap-2 md:col-span-2">
                     <Label className="text-sm font-semibold text-slate-700">Địa chỉ</Label>
                     <Input {...form.register("address")} className="h-10 text-base" placeholder="Số nhà, đường, quận/huyện..." />
                   </div>
@@ -396,7 +396,7 @@ export function EditCandidateDialog({
                   <div className="grid gap-2"><Label className="text-sm font-semibold text-slate-700">Lương mong muốn (min)</Label><Input type="number" {...form.register("salary_expectation_low", { valueAsNumber: true })} className="h-10 text-base" /></div>
                   <div className="grid gap-2"><Label className="text-sm font-semibold text-slate-700">Lương mong muốn (max)</Label><Input type="number" {...form.register("salary_expectation_high", { valueAsNumber: true })} className="h-10 text-base" /></div>
 
-                  <div className="grid gap-2 md:col-span-2 lg:col-span-4 mt-2">
+                  <div className="grid gap-2 md:col-span-2 mt-2">
                     <Label className="text-sm font-semibold text-slate-700">Mục tiêu nghề nghiệp</Label>
                     <Textarea {...form.register("career_objectives")} className="min-h-[100px] resize-y text-base" placeholder="Mô tả ngắn gọn về mục tiêu nghề nghiệp của ứng viên..." />
                   </div>
