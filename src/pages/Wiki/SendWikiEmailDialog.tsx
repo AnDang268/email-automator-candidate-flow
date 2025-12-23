@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
     Dialog,
     DialogContent,
@@ -34,11 +34,6 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
 
     const [subject, setSubject] = useState("");
     const [introText, setIntroText] = useState<any>(""); // Content can be string (HTML) or JSON object
-    const [isDraftLoading, setIsDraftLoading] = useState(false);
-    const [lastSaved, setLastSaved] = useState<Date | null>(null);
-
-    // UNIQUE KEY for this context: wiki_broadcast_{post_id}
-    const DRAFT_KEY = 'wiki_broadcast_draft';
 
     // 1. Initialize Content from Post
     useEffect(() => {
@@ -61,38 +56,7 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
     }, [open]); 
     */
 
-    // 2. Auto-Save Draft (Debounced)
-    useEffect(() => {
-        if (!open) return; // Don't save if closed (unless we want to save on close, but effect handles changes)
 
-        // Skip saving if empty to avoid overwriting with empty on initial load race condition
-        // But we DO want to save empty if user clears it. 
-        // We rely on isDraftLoading to avoid saving while loading.
-        if (isDraftLoading) return;
-
-        const timer = setTimeout(async () => {
-            try {
-                const { data: { user } } = await supabase.auth.getUser();
-                if (!user) return;
-
-                // Use the RPC helper or direct insert
-                const { error } = await supabase.rpc('save_email_draft', {
-                    p_draft_key: DRAFT_KEY,
-                    p_subject: subject,
-                    p_content: introText,
-                    p_metadata: { targetType, recipientCount: selectedRecipients.length }
-                });
-
-                if (error) throw error;
-
-                setLastSaved(new Date());
-            } catch (err) {
-                console.error("Error saving draft:", err);
-            }
-        }, 2000); // Save after 2 seconds of inactivity
-
-        return () => clearTimeout(timer);
-    }, [subject, introText, open, isDraftLoading]);
 
     const handleSend = async () => {
         if (!post) return;
@@ -170,11 +134,7 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
                     <DialogHeader>
                         <DialogTitle className="flex justify-between items-center">
                             <span>Gửi Email Thông Báo</span>
-                            {lastSaved && (
-                                <span className="text-xs font-normal text-muted-foreground mr-8">
-                                    Đã lưu nháp {lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                </span>
-                            )}
+
                         </DialogTitle>
                         <DialogDescription>
                             Gửi email thông báo cho bài viết: <b>{post?.title}</b>
