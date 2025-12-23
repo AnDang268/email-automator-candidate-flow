@@ -281,7 +281,7 @@ export function EditCandidateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[900px] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden bg-white shadow-xl rounded-xl">
+      <DialogContent className="max-w-[1100px] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden bg-white shadow-xl rounded-xl">
         <DialogHeader className="p-5 border-b shrink-0 bg-white shadow-sm flex flex-row items-center justify-between space-y-0">
           <div className="flex items-center gap-4">
             <div className="bg-blue-600/10 p-2.5 rounded-lg text-blue-700">
