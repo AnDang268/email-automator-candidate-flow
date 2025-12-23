@@ -29,6 +29,7 @@ import {
    Target,
    X,
 } from "lucide-react";
+import { CVViewerDialog } from "./CVViewerDialog";
 
 import { CandidateWithApplication } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
@@ -194,7 +195,11 @@ export function CandidateDetailDialog({
                      <div className="flex items-center gap-2 mt-1">
                         <Badge variant="outline" className="text-slate-500 font-medium border-slate-300 bg-slate-100/50">ID: {candidate.id.slice(0, 8)}</Badge>
                         {hasCV && (
-                           <Badge variant="secondary" className="bg-green-50 text-green-700 border-green-200 gap-1 flex items-center">
+                           <Badge
+                              variant="secondary"
+                              className="bg-green-50 text-green-700 border-green-200 gap-1 flex items-center cursor-pointer hover:bg-green-100 transition-colors"
+                              onClick={() => setShowCVViewer(true)}
+                           >
                               <FileText className="h-3 w-3" /> CV Available
                            </Badge>
                         )}
@@ -370,6 +375,13 @@ export function CandidateDetailDialog({
                )}
             </div>
          </DialogContent>
+
+         <CVViewerDialog
+            open={showCVViewer}
+            onOpenChange={setShowCVViewer}
+            candidateId={candidate.id}
+            candidateName={candidate.full_name}
+         />
       </Dialog>
    );
 }
