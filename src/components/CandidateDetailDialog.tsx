@@ -24,7 +24,6 @@ import {
   Clock,
   GraduationCap,
   Award,
-  Languages,
   FileText,
   Target,
 } from "lucide-react";
@@ -33,7 +32,6 @@ import { supabase } from "@/integrations/supabase/client";
 
 import { CVViewerDialog } from "./CVViewerDialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Label } from "@/components/ui/label";
 
 interface CandidateDetailDialogProps {
   open: boolean;
@@ -461,6 +459,14 @@ export function CandidateDetailDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>Đóng</Button>
         </div>
       </DialogContent>
+      {showCVViewer && (
+        <CVViewerDialog
+          candidateId={candidate.id}
+          open={showCVViewer}
+          onOpenChange={setShowCVViewer}
+          candidateName={candidate.full_name}
+        />
+      )}
     </Dialog>
   );
 }
