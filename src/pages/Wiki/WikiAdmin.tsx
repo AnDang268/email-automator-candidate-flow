@@ -479,9 +479,9 @@ export default function WikiAdmin() {
 
     try {
       // Upload PDF if selected OR handle deletion
-      let pdfUrl = editingPost?.pdf_url;
+      let pdfUrl: string | null | undefined = editingPost?.pdf_url;
       if (deletePdf) {
-        pdfUrl = undefined; // Clear PDF
+        pdfUrl = null; // Clear PDF explicitly
       } else if (pdfFile) {
         const uploadResult = await wikiPortalService.uploadPDF(pdfFile, editingPost?.id);
         if (uploadResult.success && uploadResult.data) {
@@ -498,9 +498,9 @@ export default function WikiAdmin() {
       }
 
       // Upload cover image if selected OR handle deletion
-      let coverImageUrl = editingPost?.cover_image_url;
+      let coverImageUrl: string | null | undefined = editingPost?.cover_image_url;
       if (deleteCoverImage) {
-        coverImageUrl = undefined; // Clear cover image
+        coverImageUrl = null; // Clear cover image explicitly
       } else if (coverImageFile) {
         const uploadResult = await wikiPortalService.uploadCoverImage(coverImageFile, editingPost?.id);
         if (uploadResult.success && uploadResult.data) {
@@ -518,7 +518,7 @@ export default function WikiAdmin() {
 
       // Upload attachments if selected
       let attachmentUrls = (editingPost?.attachment_urls || []).filter(url => !attachmentsToDelete.includes(url));
-      let attachmentPaths = (editingPost?.attachment_paths || []).filter((path, index) => {
+      let attachmentPaths = (editingPost?.attachment_paths || []).filter((_path, index) => {
         const url = editingPost?.attachment_urls?.[index];
         return url && !attachmentsToDelete.includes(url);
       });
@@ -557,8 +557,9 @@ export default function WikiAdmin() {
         expiry_date: formData.expiry_date || undefined,
         pdf_url: pdfUrl,
         cover_image_url: coverImageUrl,
-        attachment_urls: attachmentUrls.length > 0 ? attachmentUrls : undefined,
-        attachment_paths: attachmentPaths.length > 0 ? attachmentPaths : undefined,
+        // Send empty array to clear attachments if none exist
+        attachment_urls: attachmentUrls,
+        attachment_paths: attachmentPaths,
         // Auto-set published_at when is_public = true, preserve existing if already published
         published_at: formData.is_public
           ? (editingPost?.published_at || new Date().toISOString())

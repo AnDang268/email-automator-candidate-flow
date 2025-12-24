@@ -85,11 +85,11 @@ export interface CreateWikiPostInput {
   expiry_date?: string;
   allow_download?: boolean;
   require_acknowledge?: boolean;
-  pdf_url?: string;
-  cover_image_url?: string;
-  published_at?: string;
-  attachment_urls?: string[];
-  attachment_paths?: string[];
+  pdf_url?: string | null;
+  cover_image_url?: string | null;
+  published_at?: string | null;
+  attachment_urls?: string[] | null;
+  attachment_paths?: string[] | null;
 }
 
 export interface WikiPostFilters {
@@ -476,7 +476,7 @@ export class WikiPortalService extends BaseService {
           ? `${postId}/cover_${timestamp}_${sanitizedName}`
           : `covers/${timestamp}_${sanitizedName}`;
 
-        const { data, error } = await supabase.storage
+        const { error } = await supabase.storage
           .from(this.STORAGE_BUCKET)
           .upload(fileName, file, {
             cacheControl: '3600',
@@ -518,7 +518,7 @@ export class WikiPortalService extends BaseService {
             ? `${postId}/attachment_${timestamp}_${sanitizedName}`
             : `attachments/${timestamp}_${sanitizedName}`;
 
-          const { data, error } = await supabase.storage
+          const { error } = await supabase.storage
             .from(this.STORAGE_BUCKET)
             .upload(fileName, file, {
               cacheControl: '3600',
