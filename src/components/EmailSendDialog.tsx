@@ -132,6 +132,22 @@ export function EmailSendDialog({
     return emailTemplates.find(template => template.code === templateCode);
   };
 
+  // 🛡️ Helper helper to safely render any value to string
+  const safeRender = (value: any): string => {
+    if (value === null || value === undefined) return "";
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number') return String(value);
+    if (typeof value === 'object') {
+      if (Object.keys(value).length === 0) return ""; // Recursion safety for empty objects
+      try {
+        return JSON.stringify(value);
+      } catch (e) {
+        return "[Complex Data]";
+      }
+    }
+    return String(value);
+  };
+
   const suggestedTemplate = getStatusBasedTemplate();
   const activeTemplate = emailTemplates.find(t => t.id === selectedTemplateId);
 
@@ -293,8 +309,8 @@ export function EmailSendDialog({
               <div className="p-3 border border-blue-200 bg-blue-50 rounded-md">
                 <div className="text-sm">
                   <Badge variant="secondary" className="mb-2">Đề xuất</Badge>
-                  <div><strong>{String(suggestedTemplate.name || "")}</strong></div>
-                  <div className="text-muted-foreground">{String(suggestedTemplate.subject || "")}</div>
+                  <div><strong>{safeRender(suggestedTemplate.name)}</strong></div>
+                  <div className="text-muted-foreground">{safeRender(suggestedTemplate.subject)}</div>
                 </div>
                 <Button
                   size="sm"
@@ -316,15 +332,15 @@ export function EmailSendDialog({
             >
               <SelectTrigger>
                 <SelectValue placeholder={loadingTemplates ? "Đang tải..." : "Chọn template email"}>
-                  {activeTemplate ? String(activeTemplate.name) : (loadingTemplates ? "Đang tải..." : "Chọn template email")}
+                  {activeTemplate ? safeRender(activeTemplate.name) : (loadingTemplates ? "Đang tải..." : "Chọn template email")}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent className="bg-background border shadow-md z-50">
                 {emailTemplates.map((template) => (
-                  <SelectItem key={template.id} value={template.id} textValue={String(template.name || "")}>
+                  <SelectItem key={template.id} value={template.id} textValue={safeRender(template.name)}>
                     <div>
-                      <div className="font-medium">{String(template.name || "")}</div>
-                      <div className="text-xs text-muted-foreground">{String(template.subject || "")}</div>
+                      <div className="font-medium">{safeRender(template.name)}</div>
+                      <div className="text-xs text-muted-foreground">{safeRender(template.subject)}</div>
                     </div>
                   </SelectItem>
                 ))}
@@ -339,10 +355,10 @@ export function EmailSendDialog({
               <div className="text-sm bg-white p-3 rounded border shadow-sm">
                 <div className="border-b pb-2 mb-2">
                   <span className="font-semibold text-slate-600 mr-2">Tiêu đề:</span>
-                  <span className="text-slate-900">{String(activeTemplate.subject || "")}</span>
+                  <span className="text-slate-900">{safeRender(activeTemplate.subject)}</span>
                 </div>
                 <div className="text-sm text-slate-800 whitespace-pre-wrap h-auto max-h-[300px] overflow-y-auto font-mono text-xs">
-                  {String(activeTemplate.textContent || activeTemplate.htmlContent || "No content")}
+                  {safeRender(activeTemplate.textContent || activeTemplate.htmlContent)}
                 </div>
               </div>
               <p className="text-[10px] text-slate-400 italic text-right">{"* Các biến trong ngoặc {{}} sẽ được tự động thay thế bằng thông tin thật khi gửi."}</p>
