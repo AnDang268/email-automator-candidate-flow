@@ -157,8 +157,8 @@ export function EmailSendDialog({
 
       // Prepare variables with proper gender handling
       const candidateTitle = candidate.gender === 'nam' ? 'Anh' :
-                           candidate.gender === 'nữ' ? 'Chị' :
-                           'Anh/Chị';
+        candidate.gender === 'nữ' ? 'Chị' :
+          'Anh/Chị';
 
       // 🎯 Lấy thông tin công ty và HR từ database động - REQUIRED
       const companyVariablesResult = await companyInfoService.getEmailVariables();
@@ -190,7 +190,7 @@ export function EmailSendDialog({
           new Date(candidate.application.start_date).toLocaleDateString('vi-VN') :
           '',
         department: candidate.application?.department || "N/A",
-        manager: candidate.application?.manager || baseCompanyVariables.hrManagerTitle,
+        manager: candidate.application?.hr_handler || baseCompanyVariables.hrManagerTitle,
 
         // Dynamic company & contact info từ database
         ...baseCompanyVariables,
@@ -277,9 +277,9 @@ export function EmailSendDialog({
                 <div><strong>Trạng thái:</strong>
                   <Badge className="ml-2">
                     {candidate.application?.status === 'PENDING' ? 'Chờ xử lý' :
-                     candidate.application?.status === 'INTERVIEW' ? 'Phỏng vấn' :
-                     candidate.application?.status === 'ACCEPT' ? 'Chấp nhận' :
-                     candidate.application?.status === 'REJECT' ? 'Từ chối' : 'N/A'}
+                      candidate.application?.status === 'INTERVIEW' ? 'Phỏng vấn' :
+                        candidate.application?.status === 'ACCEPT' ? 'Chấp nhận' :
+                          candidate.application?.status === 'REJECT' ? 'Từ chối' : 'N/A'}
                   </Badge>
                 </div>
               </div>
@@ -328,6 +328,27 @@ export function EmailSendDialog({
               </SelectContent>
             </Select>
           </div>
+
+          {/* Email Preview Section */}
+          {selectedTemplateId && (() => {
+            const activeTemplate = emailTemplates.find(t => t.id === selectedTemplateId);
+            if (!activeTemplate) return null;
+            return (
+              <div className="grid gap-2 border rounded-md p-4 bg-slate-50 mt-1">
+                <Label className="text-sm font-semibold text-slate-700">Xem trước nội dung (Preview):</Label>
+                <div className="text-sm bg-white p-3 rounded border shadow-sm">
+                  <div className="border-b pb-2 mb-2">
+                    <span className="font-semibold text-slate-600 mr-2">Tiêu đề:</span>
+                    <span className="text-slate-900">{activeTemplate.subject}</span>
+                  </div>
+                  <div className="text-sm text-slate-800 whitespace-pre-wrap h-auto max-h-[300px] overflow-y-auto font-mono text-xs">
+                    {activeTemplate.textContent || activeTemplate.htmlContent || "No content"}
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-400 italic text-right">* Các biến trong ngoặc {{}} sẽ được tự động thay thế bằng thông tin thật khi gửi.</p>
+              </div>
+            );
+          })()}
 
           <div className="grid gap-2">
             <Label htmlFor="custom-message">Ghi chú thêm (tùy chọn)</Label>
