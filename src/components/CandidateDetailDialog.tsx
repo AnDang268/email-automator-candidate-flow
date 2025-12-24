@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import { CVViewerDialog } from "./CVViewerDialog";
 
-import { CandidateWithApplication } from "@/types/database";
+import { CandidateWithApplication, WorkExperience } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
 
 
@@ -83,7 +83,7 @@ interface CandidateProfile {
    skills?: any;
    technical_skills?: any;
    soft_skills?: any;
-   work_history?: any;
+   work_history?: WorkExperience[];
    work_experience?: any;
    achievements?: any;
    projects?: any;
@@ -273,13 +273,51 @@ export function CandidateDetailDialog({
                         )}
                      </section>
 
+                     {/* SECTION: WORK HISTORY */}
+                     <section className="space-y-6">
+                        <div className="flex items-center gap-4">
+                           <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
+                              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">3</span>
+                              Kinh Nghiệm Làm Việc
+                           </h3>
+                           <Separator className="flex-1 bg-slate-200" />
+                        </div>
+                        <div className="space-y-4">
+                           {profile && profile.work_history && Array.isArray(profile.work_history) && profile.work_history.length > 0 ? (
+                              profile.work_history.map((work, idx) => (
+                                 <Card key={idx} className="relative overflow-hidden border-slate-200 shadow-sm hover:border-indigo-300 transition-colors">
+                                    <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-indigo-500"></div>
+                                    <CardContent className="p-4 grid gap-2">
+                                       <div className="flex justify-between items-start">
+                                          <div>
+                                             <h4 className="text-base font-bold text-slate-800">{work.company || "Tên công ty"}</h4>
+                                             <p className="text-sm text-slate-600 font-medium">{work.position || "Vị trí"}</p>
+                                          </div>
+                                          <Badge variant="outline" className={`${work.is_current ? 'bg-green-50 text-green-700 border-green-200' : 'bg-slate-100 text-slate-600'}`}>
+                                             {work.start_date || "?"} - {work.is_current ? 'Hiện tại' : (work.end_date || "?")}
+                                          </Badge>
+                                       </div>
+                                       {work.description && (
+                                          <div className="mt-2 text-sm text-slate-600 bg-slate-50 p-3 rounded-lg border border-dashed border-slate-200 italic">
+                                             {work.description}
+                                          </div>
+                                       )}
+                                    </CardContent>
+                                 </Card>
+                              ))
+                           ) : (
+                              <div className="p-8 text-center text-slate-500 bg-slate-50 rounded-xl border border-dashed">Chưa có thông tin kinh nghiệm</div>
+                           )}
+                        </div>
+                     </section>
+
                      {/* SECTION: EDUCATION & CERTS */}
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                         {/* Education */}
                         <section className="space-y-4">
                            <div className="flex items-center gap-4">
                               <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                                 <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">3</span>
+                                 <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">4</span>
                                  Học Vấn
                               </h3>
                               <Separator className="flex-1 bg-slate-200" />
@@ -306,7 +344,7 @@ export function CandidateDetailDialog({
                         <section className="space-y-4">
                            <div className="flex items-center gap-4">
                               <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                                 <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">4</span>
+                                 <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">5</span>
                                  Chứng Chỉ
                               </h3>
                               <Separator className="flex-1 bg-slate-200" />
@@ -338,7 +376,7 @@ export function CandidateDetailDialog({
                      <section className="space-y-6">
                         <div className="flex items-center gap-4">
                            <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">5</span>
+                              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">6</span>
                               Kỹ Năng Ngôn Ngữ
                            </h3>
                            <Separator className="flex-1 bg-slate-200" />

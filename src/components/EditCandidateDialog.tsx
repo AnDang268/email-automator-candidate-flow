@@ -26,7 +26,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, User, Plus, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { CandidateWithApplication } from "@/types/database";
+import { CandidateWithApplication, WorkExperience } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
 import { CandidateProfileService } from "@/services/candidateProfileService";
 import { supabase } from "@/integrations/supabase/client";
@@ -92,6 +92,7 @@ export function EditCandidateDialog({
 
   const [education, setEducation] = useState<Education[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [workHistory, setWorkHistory] = useState<WorkExperience[]>([]);
   const [languageSkills, setLanguageSkills] = useState<Record<string, string>>({});
   const [newLanguage, setNewLanguage] = useState({ language: "", level: "" });
 
@@ -166,6 +167,21 @@ export function EditCandidateDialog({
           form.setValue("career_objectives", profile.career_objectives || "");
           form.setValue("salary_expectation_low", profile.salary_expectation_low || 0);
           form.setValue("salary_expectation_high", profile.salary_expectation_high || 0);
+
+          // Handle Work History
+          let workData: WorkExperience[] = [];
+          if (profile.work_history) {
+            try {
+              if (Array.isArray(profile.work_history)) workData = profile.work_history;
+              else if (typeof profile.work_history === 'string') {
+                const parsed = JSON.parse(profile.work_history);
+                workData = Array.isArray(parsed) ? parsed : [];
+              }
+            } catch (e) {
+              console.error("Error parsing work_history", e);
+            }
+          }
+          setWorkHistory(workData);
 
           // Handle Education
           let eduData: Education[] = [];
@@ -242,6 +258,7 @@ export function EditCandidateDialog({
         salary_expectation_high: data.salary_expectation_high,
         education: education.length > 0 ? education as unknown as Record<string, unknown> : undefined,
         certs: certificates.length > 0 ? certificates as unknown as Record<string, unknown> : undefined,
+        work_history: workHistory.length > 0 ? workHistory : undefined,
         language_skills: Object.keys(languageSkills).length > 0 ? languageSkills as Record<string, unknown> : undefined,
       });
 
@@ -268,6 +285,14 @@ export function EditCandidateDialog({
     const updated = [...certificates];
     updated[index] = { ...updated[index], [field]: value };
     setCertificates(updated);
+  };
+
+  const addWorkHistory = () => setWorkHistory([...workHistory, { company: "", position: "", start_date: "", end_date: "", is_current: false, description: "" }]);
+  const removeWorkHistory = (index: number) => setWorkHistory(workHistory.filter((_, i) => i !== index));
+  const updateWorkHistory = (index: number, field: keyof WorkExperience, value: any) => {
+    const updated = [...workHistory];
+    updated[index] = { ...updated[index], [field]: value };
+    setWorkHistory(updated);
   };
 
   const addLanguageSkill = () => {
@@ -403,13 +428,63 @@ export function EditCandidateDialog({
                 </div>
               </section>
 
+              {/* SECTION: WORK HISTORY */}
+              <section className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
+                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">3</span>
+                    Kinh Nghiệm Làm Việc
+                  </h3>
+                  <Button type="button" size="sm" variant="outline" onClick={addWorkHistory} className="h-10 px-3 gap-2 border-dashed hover:border-blue-500 hover:text-blue-600"><Plus className="h-4 w-4" /> Thêm công ty</Button>
+                </div>
+                <div className="space-y-4">
+                  {workHistory.map((work, idx) => (
+                    <Card key={idx} className="relative group overflow-hidden border-slate-200 hover:border-blue-300 transition-colors shadow-sm">
+                      <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-indigo-500"></div>
+                      <CardContent className="p-4 grid gap-4">
+                        <div className="flex justify-between items-start gap-4">
+                          <div className="grid gap-1.5 flex-1">
+                            <Label className="text-xs font-bold text-slate-500 uppercase">Tên công ty</Label>
+                            <Input value={work.company} onChange={(e) => updateWorkHistory(idx, 'company', e.target.value)} className="h-10 font-bold text-base" placeholder="Tên công ty..." />
+                          </div>
+                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50" onClick={() => removeWorkHistory(idx)}><X className="h-5 w-5" /></Button>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="grid gap-1.5">
+                            <Label className="text-xs font-bold text-slate-500 uppercase">Vị trí</Label>
+                            <Input value={work.position} onChange={(e) => updateWorkHistory(idx, 'position', e.target.value)} className="h-10" placeholder="Chức danh..." />
+                          </div>
+                          <div className="grid gap-1.5">
+                            <Label className="text-xs font-bold text-slate-500 uppercase">Thời gian</Label>
+                            <div className="flex gap-2 items-center">
+                              <Input value={work.start_date} onChange={(e) => updateWorkHistory(idx, 'start_date', e.target.value)} className="h-10" placeholder="Từ (YYYY-MM)" />
+                              <span className="text-slate-400">-</span>
+                              <Input value={work.end_date} onChange={(e) => updateWorkHistory(idx, 'end_date', e.target.value)} className="h-10" placeholder="Đến (YYYY-MM)" disabled={work.is_current} />
+                            </div>
+                            <div className="flex items-center gap-2 mt-1">
+                              <input type="checkbox" checked={work.is_current} onChange={(e) => updateWorkHistory(idx, 'is_current', e.target.checked)} id={`current-${idx}`} className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                              <label htmlFor={`current-${idx}`} className="text-sm text-slate-600 select-none cursor-pointer">Hiện tại đang làm việc</label>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="grid gap-1.5">
+                          <Label className="text-xs font-bold text-slate-500 uppercase">Mô tả công việc</Label>
+                          <Textarea value={work.description} onChange={(e) => updateWorkHistory(idx, 'description', e.target.value)} className="min-h-[80px]" placeholder="Mô tả trách nhiệm, thành tích..." />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {workHistory.length === 0 && <div className="text-center p-8 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50 text-slate-400 text-sm">Chưa có kinh nghiệm làm việc</div>}
+                </div>
+              </section>
+
               {/* SECTION: EDUCATION & CERTS */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 {/* Education */}
                 <section className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">3</span>
+                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">4</span>
                       Học Vấn
                     </h3>
                     <Button type="button" size="sm" variant="outline" onClick={addEducation} className="h-10 px-3 gap-2 border-dashed hover:border-blue-500 hover:text-blue-600"><Plus className="h-4 w-4" /> Thêm trường</Button>
@@ -441,7 +516,7 @@ export function EditCandidateDialog({
                 <section className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">4</span>
+                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">5</span>
                       Chứng Chỉ
                     </h3>
                     <Button type="button" size="sm" variant="outline" onClick={addCertificate} className="h-10 px-3 gap-2 border-dashed hover:border-orange-500 hover:text-orange-600"><Plus className="h-4 w-4" /> Thêm chứng chỉ</Button>
@@ -474,7 +549,7 @@ export function EditCandidateDialog({
               <section className="space-y-6">
                 <div className="flex items-center gap-4">
                   <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">5</span>
+                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">6</span>
                     Kỹ Năng Ngôn Ngữ
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />

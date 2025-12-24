@@ -44,11 +44,21 @@ export interface CandidateProfile {
   preferred_location?: string;
   preferred_industries?: string;
   career_objectives?: string;
+  work_history?: WorkExperience[];
   language_skills?: Record<string, unknown>;
   certs?: Record<string, unknown>;
   education?: Record<string, unknown>;
   created_at: string;
   updated_at: string;
+}
+
+export interface WorkExperience {
+  company: string;
+  position: string;
+  start_date: string;
+  end_date?: string;
+  is_current?: boolean;
+  description?: string;
 }
 
 export interface Application {
@@ -223,6 +233,7 @@ export interface CandidateProfileFormData {
   preferred_location?: string;
   preferred_industries?: string;
   career_objectives?: string;
+  work_history?: WorkExperience[];
   language_skills?: Record<string, string | number | boolean>;
   certs?: Record<string, string | number | boolean>;
   education?: Record<string, string | number | boolean>;
