@@ -206,11 +206,7 @@ export function CandidateDetailDialog({
                      </div>
                   </div>
                </div>
-               <div className="flex items-center gap-2">
-                  <DialogClose asChild>
-                     <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full hover:bg-slate-100"><X className="h-5 w-5 text-slate-500" /></Button>
-                  </DialogClose>
-               </div>
+
             </DialogHeader>
 
             <div className="flex-1 overflow-hidden flex flex-col md:flex-row">

@@ -321,9 +321,7 @@ export function EditCandidateDialog({
               </DialogDescription>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} className="h-10 w-10 hover:bg-slate-100 rounded-full"><X className="h-5 w-5 text-slate-500" /></Button>
-          </div>
+
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
