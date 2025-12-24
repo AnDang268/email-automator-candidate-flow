@@ -12,11 +12,11 @@ interface CVViewerDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function CVViewerDialog({ 
+export function CVViewerDialog({
   candidateId,
   candidateName = 'ứng viên',
-  open, 
-  onOpenChange 
+  open,
+  onOpenChange
 }: CVViewerDialogProps) {
   const [cvUrl, setCvUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,7 +26,7 @@ export function CVViewerDialog({
     if (open && candidateId) {
       fetchCVUrl();
     }
-    
+
     // Reset state when dialog closes
     if (!open) {
       setCvUrl(null);
@@ -37,19 +37,19 @@ export function CVViewerDialog({
   const fetchCVUrl = async () => {
     console.log('🔍 [CVViewerDialog] Fetching CV for candidate:', candidateId);
     setLoading(true);
-    
+
     try {
       const { data, error } = await supabase
         .from('candidates')
         .select('cv_url')
         .eq('id', candidateId)
         .single();
-      
+
       if (error) {
         console.error('❌ [CVViewerDialog] Error fetching CV:', error);
         throw error;
       }
-      
+
       console.log('📦 [CVViewerDialog] CV URL:', data?.cv_url || 'null');
       setCvUrl(data?.cv_url || null);
     } catch (error) {
@@ -66,7 +66,7 @@ export function CVViewerDialog({
 
   const handleDownload = () => {
     if (!cvUrl) return;
-    
+
     try {
       const a = document.createElement('a');
       a.href = cvUrl;
@@ -75,7 +75,7 @@ export function CVViewerDialog({
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      
+
       toast({
         title: "Đang tải xuống",
         description: "CV đang được tải xuống..."
@@ -106,7 +106,7 @@ export function CVViewerDialog({
       // Use Google Docs Viewer for reliable iframe embedding
       return `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
     }
-    
+
     // Google Drive special handling
     if (url.includes('drive.google.com')) {
       // Convert Google Drive sharing URL to embedded viewer
@@ -115,85 +115,68 @@ export function CVViewerDialog({
         return `https://drive.google.com/file/d/${fileIdMatch[1]}/preview`;
       }
     }
-    
+
     // Microsoft Office formats via Google Docs viewer
-    if (lowerUrl.endsWith('.docx') || lowerUrl.endsWith('.doc') || 
-        lowerUrl.endsWith('.xlsx') || lowerUrl.endsWith('.pptx')) {
+    if (lowerUrl.endsWith('.docx') || lowerUrl.endsWith('.doc') ||
+      lowerUrl.endsWith('.xlsx') || lowerUrl.endsWith('.pptx')) {
       return `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
     }
-    
+
     // Fallback: try direct access first, then Google Docs viewer
     return url;
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-7xl h-[95vh] flex flex-col p-4">
-        <DialogHeader className="pb-4">
-          <DialogTitle className="flex items-center justify-between">
-            <span className="flex items-center gap-2">
+      <DialogContent className="!max-w-[1100px] h-[90vh] flex flex-col p-0 gap-0">
+        <DialogHeader className="px-6 py-4 border-b flex flex-row items-center justify-between space-y-0">
+          <DialogTitle className="text-xl font-semibold text-slate-800 flex items-center gap-2">
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-600">
               <FileText className="h-5 w-5" />
-              CV {candidateName}
-            </span>
-            <div className="flex gap-2">
-              {cvUrl && !loading && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleOpenNewTab}
-                    className="hover:bg-blue-50"
-                  >
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    Mở tab mới
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleDownload}
-                    className="hover:bg-green-50"
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Tải xuống
-                  </Button>
-                </>
-              )}
             </div>
+            CV: {candidateName}
           </DialogTitle>
+          <div className="flex gap-2 pr-8">
+            {cvUrl && !loading && (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleOpenNewTab}
+                  className="h-9 px-4 gap-2 border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-blue-600"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  Mở tab mới
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleDownload}
+                  className="h-9 px-4 gap-2 border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-green-600"
+                >
+                  <Download className="h-4 w-4" />
+                  Tải xuống
+                </Button>
+              </>
+            )}
+          </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-hidden rounded-lg border bg-muted/10 min-h-[85vh]">
+        <div className="flex-1 bg-slate-50 relative w-full h-full overflow-hidden">
           {loading ? (
             <div className="flex flex-col items-center justify-center h-full gap-4">
-              <Loader2 className="h-12 w-12 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground">Đang tải CV...</p>
+              <Loader2 className="h-10 w-10 animate-spin text-blue-600" />
+              <p className="text-sm text-slate-500 font-medium">Đang tải tài liệu...</p>
             </div>
           ) : cvUrl ? (
-            <div className="w-full h-full relative min-h-[85vh]">
-              <iframe
-                src={getViewerUrl(cvUrl)}
-                className="w-full h-[85vh] border-0"
-                title="CV Preview"
-                sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-downloads"
-                loading="lazy"
-                onLoad={() => {
-                  console.log('✅ [CVViewerDialog] Iframe loaded successfully');
-                }}
-                onError={() => {
-                  console.error('❌ [CVViewerDialog] Iframe failed to load');
-                  toast({
-                    title: "Lỗi tải CV",
-                    description: "Không thể hiển thị CV. Thử mở trong tab mới.",
-                    variant: "destructive"
-                  });
-                }}
-              />
-              {/* Debug info - More prominent */}
-              <div className="absolute bottom-2 left-2 bg-red-600 text-white text-sm px-3 py-2 rounded shadow">
-                <div>Original: {cvUrl?.substring(0, 40)}...</div>
-                <div>Viewer: {getViewerUrl(cvUrl).substring(0, 40)}...</div>
-              </div>
-            </div>
+            <iframe
+              src={getViewerUrl(cvUrl)}
+              className="w-full h-full border-0"
+              title="CV Preview"
+              sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-downloads"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            />
           ) : (
             <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-6">
               <FileText className="h-20 w-20 opacity-20" />
@@ -205,7 +188,7 @@ export function CVViewerDialog({
                     Đây có thể là ứng viên cũ từ trước khi có tính năng lưu trữ CV.
                   </p>
                 </div>
-                
+
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-left">
                   <h4 className="font-medium text-blue-900 mb-2">💡 Gợi ý giải quyết:</h4>
                   <ul className="text-sm text-blue-800 space-y-1">
@@ -217,7 +200,7 @@ export function CVViewerDialog({
 
                 <div className="flex gap-2 justify-center pt-2">
                   <Button
-                    variant="outline" 
+                    variant="outline"
                     size="sm"
                     onClick={() => onOpenChange(false)}
                   >
