@@ -404,12 +404,12 @@ export function EditCandidateDialog({
               </section>
 
               {/* SECTION: EDUCATION & CERTS */}
-              <div className="space-y-12">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 {/* Education */}
-                <section className="space-y-6">
+                <section className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">3</span>
+                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">3</span>
                       Học Vấn
                     </h3>
                     <Button type="button" size="sm" variant="outline" onClick={addEducation} className="h-10 px-3 gap-2 border-dashed hover:border-blue-500 hover:text-blue-600"><Plus className="h-4 w-4" /> Thêm trường</Button>
@@ -417,8 +417,8 @@ export function EditCandidateDialog({
                   <div className="space-y-4">
                     {education.map((edu, idx) => (
                       <Card key={idx} className="relative group overflow-hidden border-slate-200 hover:border-blue-300 transition-colors shadow-sm">
-                        <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-500"></div>
-                        <CardContent className="p-5 pl-7 grid gap-4">
+                        <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-blue-500"></div>
+                        <CardContent className="p-4 grid gap-4">
                           <div className="flex justify-between items-start gap-4">
                             <div className="grid gap-1.5 flex-1">
                               <Label className="text-xs font-bold text-slate-500 uppercase">Trường đại học / Tổ chức</Label>
@@ -438,10 +438,10 @@ export function EditCandidateDialog({
                 </section>
 
                 {/* Certs */}
-                <section className="space-y-6">
+                <section className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">4</span>
+                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">4</span>
                       Chứng Chỉ
                     </h3>
                     <Button type="button" size="sm" variant="outline" onClick={addCertificate} className="h-10 px-3 gap-2 border-dashed hover:border-orange-500 hover:text-orange-600"><Plus className="h-4 w-4" /> Thêm chứng chỉ</Button>
@@ -449,8 +449,8 @@ export function EditCandidateDialog({
                   <div className="space-y-4">
                     {certificates.map((cert, idx) => (
                       <Card key={idx} className="relative group overflow-hidden border-slate-200 hover:border-orange-300 transition-colors shadow-sm">
-                        <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-orange-500"></div>
-                        <CardContent className="p-5 pl-7 grid gap-4">
+                        <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-orange-500"></div>
+                        <CardContent className="p-4 grid gap-4">
                           <div className="flex justify-between items-start gap-4">
                             <div className="grid gap-1.5 flex-1">
                               <Label className="text-xs font-bold text-slate-500 uppercase">Tên chứng chỉ</Label>
@@ -474,7 +474,7 @@ export function EditCandidateDialog({
               <section className="space-y-6">
                 <div className="flex items-center gap-4">
                   <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">5</span>
+                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">5</span>
                     Kỹ Năng Ngôn Ngữ
                   </h3>
                   <Separator className="flex-1 bg-slate-200" />

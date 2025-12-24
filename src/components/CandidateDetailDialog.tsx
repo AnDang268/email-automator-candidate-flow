@@ -274,12 +274,12 @@ export function CandidateDetailDialog({
                      </section>
 
                      {/* SECTION: EDUCATION & CERTS */}
-                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                         {/* Education */}
-                        <section className="space-y-6">
+                        <section className="space-y-4">
                            <div className="flex items-center gap-4">
                               <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">3</span>
+                                 <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">3</span>
                                  Học Vấn
                               </h3>
                               <Separator className="flex-1 bg-slate-200" />
@@ -288,8 +288,8 @@ export function CandidateDetailDialog({
                               {profile && profile.education && Array.isArray(profile.education) && profile.education.length > 0 ? (
                                  profile.education.map((edu, idx) => (
                                     <Card key={idx} className="relative overflow-hidden border-slate-200 shadow-sm hover:border-blue-300 transition-colors">
-                                       <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-500"></div>
-                                       <CardContent className="p-5 pl-7">
+                                       <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-blue-500"></div>
+                                       <CardContent className="p-4">
                                           <h4 className="text-base font-bold text-slate-800">{edu.university || "Trường chưa cập nhật"}</h4>
                                           <p className="text-sm text-slate-600 font-medium mt-1">{edu.degree || "Bằng cấp"} • {edu.major}</p>
                                           <Badge variant="secondary" className="mt-3 bg-slate-100 text-slate-600 font-normal">{edu.completion_date || "N/A"}</Badge>
@@ -303,10 +303,10 @@ export function CandidateDetailDialog({
                         </section>
 
                         {/* Certs */}
-                        <section className="space-y-6">
+                        <section className="space-y-4">
                            <div className="flex items-center gap-4">
                               <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">4</span>
+                                 <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">4</span>
                                  Chứng Chỉ
                               </h3>
                               <Separator className="flex-1 bg-slate-200" />
@@ -315,8 +315,8 @@ export function CandidateDetailDialog({
                               {profile && profile.certs && Array.isArray(profile.certs) && profile.certs.length > 0 ? (
                                  profile.certs.map((cert, idx) => (
                                     <Card key={idx} className="relative overflow-hidden border-slate-200 shadow-sm hover:border-orange-300 transition-colors">
-                                       <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-orange-500"></div>
-                                       <CardContent className="p-5 pl-7">
+                                       <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-orange-500"></div>
+                                       <CardContent className="p-4">
                                           <h4 className="text-base font-bold text-slate-800">{typeof cert === 'string' ? cert : cert.name}</h4>
                                           {typeof cert === 'object' && (
                                              <>
@@ -338,7 +338,7 @@ export function CandidateDetailDialog({
                      <section className="space-y-6">
                         <div className="flex items-center gap-4">
                            <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2 min-w-fit">
-                              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">5</span>
+                              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold mr-2">5</span>
                               Kỹ Năng Ngôn Ngữ
                            </h3>
                            <Separator className="flex-1 bg-slate-200" />
