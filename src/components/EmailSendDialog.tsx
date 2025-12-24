@@ -339,10 +339,10 @@ export function EmailSendDialog({
                 <div className="text-sm bg-white p-3 rounded border shadow-sm">
                   <div className="border-b pb-2 mb-2">
                     <span className="font-semibold text-slate-600 mr-2">Tiêu đề:</span>
-                    <span className="text-slate-900">{activeTemplate.subject}</span>
+                    <span className="text-slate-900">{String(activeTemplate.subject || "")}</span>
                   </div>
                   <div className="text-sm text-slate-800 whitespace-pre-wrap h-auto max-h-[300px] overflow-y-auto font-mono text-xs">
-                    {activeTemplate.textContent || activeTemplate.htmlContent || "No content"}
+                    {String(activeTemplate.textContent || activeTemplate.htmlContent || "No content")}
                   </div>
                 </div>
                 <p className="text-[10px] text-slate-400 italic text-right">* Các biến trong ngoặc {{}} sẽ được tự động thay thế bằng thông tin thật khi gửi.</p>
