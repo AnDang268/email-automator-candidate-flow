@@ -133,6 +133,7 @@ export function EmailSendDialog({
   };
 
   const suggestedTemplate = getStatusBasedTemplate();
+  const activeTemplate = emailTemplates.find(t => t.id === selectedTemplateId);
 
   // 🎯 Send email using UnifiedEmailService for consistent formatting
   const handleSendEmail = async () => {
@@ -148,7 +149,7 @@ export function EmailSendDialog({
     try {
       setIsLoading(true);
 
-      const selectedTemplate = emailTemplates.find(t => t.id === selectedTemplateId);
+      const selectedTemplate = activeTemplate;
       if (!selectedTemplate) {
         throw new Error("Template không tồn tại");
       }
@@ -314,11 +315,13 @@ export function EmailSendDialog({
               disabled={loadingTemplates}
             >
               <SelectTrigger>
-                <SelectValue placeholder={loadingTemplates ? "Đang tải..." : "Chọn template email"} />
+                <SelectValue placeholder={loadingTemplates ? "Đang tải..." : "Chọn template email"}>
+                  {activeTemplate ? String(activeTemplate.name) : (loadingTemplates ? "Đang tải..." : "Chọn template email")}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent className="bg-background border shadow-md z-50">
                 {emailTemplates.map((template) => (
-                  <SelectItem key={template.id} value={template.id}>
+                  <SelectItem key={template.id} value={template.id} textValue={String(template.name || "")}>
                     <div>
                       <div className="font-medium">{String(template.name || "")}</div>
                       <div className="text-xs text-muted-foreground">{String(template.subject || "")}</div>
@@ -330,25 +333,21 @@ export function EmailSendDialog({
           </div>
 
           {/* Email Preview Section */}
-          {selectedTemplateId && (() => {
-            const activeTemplate = emailTemplates.find(t => t.id === selectedTemplateId);
-            if (!activeTemplate) return null;
-            return (
-              <div className="grid gap-2 border rounded-md p-4 bg-slate-50 mt-1">
-                <Label className="text-sm font-semibold text-slate-700">Xem trước nội dung (Preview):</Label>
-                <div className="text-sm bg-white p-3 rounded border shadow-sm">
-                  <div className="border-b pb-2 mb-2">
-                    <span className="font-semibold text-slate-600 mr-2">Tiêu đề:</span>
-                    <span className="text-slate-900">{String(activeTemplate.subject || "")}</span>
-                  </div>
-                  <div className="text-sm text-slate-800 whitespace-pre-wrap h-auto max-h-[300px] overflow-y-auto font-mono text-xs">
-                    {String(activeTemplate.textContent || activeTemplate.htmlContent || "No content")}
-                  </div>
+          {selectedTemplateId && activeTemplate && (
+            <div className="grid gap-2 border rounded-md p-4 bg-slate-50 mt-1">
+              <Label className="text-sm font-semibold text-slate-700">Xem trước nội dung (Preview):</Label>
+              <div className="text-sm bg-white p-3 rounded border shadow-sm">
+                <div className="border-b pb-2 mb-2">
+                  <span className="font-semibold text-slate-600 mr-2">Tiêu đề:</span>
+                  <span className="text-slate-900">{String(activeTemplate.subject || "")}</span>
                 </div>
-                <p className="text-[10px] text-slate-400 italic text-right">* Các biến trong ngoặc {{}} sẽ được tự động thay thế bằng thông tin thật khi gửi.</p>
+                <div className="text-sm text-slate-800 whitespace-pre-wrap h-auto max-h-[300px] overflow-y-auto font-mono text-xs">
+                  {String(activeTemplate.textContent || activeTemplate.htmlContent || "No content")}
+                </div>
               </div>
-            );
-          })()}
+              <p className="text-[10px] text-slate-400 italic text-right">{"* Các biến trong ngoặc {{}} sẽ được tự động thay thế bằng thông tin thật khi gửi."}</p>
+            </div>
+          )}
 
           <div className="grid gap-2">
             <Label htmlFor="custom-message">Ghi chú thêm (tùy chọn)</Label>
