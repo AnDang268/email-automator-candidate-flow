@@ -292,7 +292,7 @@ export function EmailSendDialog({
               <div className="p-3 border border-blue-200 bg-blue-50 rounded-md">
                 <div className="text-sm">
                   <Badge variant="secondary" className="mb-2">Đề xuất</Badge>
-                  <div><strong>{suggestedTemplate.name}</strong></div>
+                  <div><strong>{String(suggestedTemplate.name || "")}</strong></div>
                   <div className="text-muted-foreground">{String(suggestedTemplate.subject || "")}</div>
                 </div>
                 <Button
@@ -320,7 +320,7 @@ export function EmailSendDialog({
                 {emailTemplates.map((template) => (
                   <SelectItem key={template.id} value={template.id}>
                     <div>
-                      <div className="font-medium">{template.name}</div>
+                      <div className="font-medium">{String(template.name || "")}</div>
                       <div className="text-xs text-muted-foreground">{String(template.subject || "")}</div>
                     </div>
                   </SelectItem>
