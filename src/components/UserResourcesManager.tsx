@@ -163,6 +163,11 @@ interface UserResource {
     contract_title?: string;
     contract_number?: string;
   };
+
+  // Dynamic details
+  details?: Record<string, any>;
+  password?: string;
+  access_url?: string;
 }
 
 // Form data interface (Updated for new schema)
@@ -206,6 +211,11 @@ interface FormData {
   annual_cost?: number;
   currency?: string;
   cost_center?: string;
+
+  // Dynamic details
+  details: Record<string, any>;
+  password: string;
+  access_url: string;
 }
 
 const defaultFormData: FormData = {
@@ -230,7 +240,11 @@ const defaultFormData: FormData = {
   handover_to_user_id: '',
   handover_date: '',
   handover_notes: '',
-  notes: ''
+  notes: '',
+
+  details: {},
+  password: '',
+  access_url: ''
 };
 
 // Resource type options
@@ -519,7 +533,6 @@ export const UserResourcesManager = () => {
         }
       }
 
-      setProfiles(profilesData || []);
       setEmployeesList(employeesData || []);
 
       // Load assets
@@ -659,6 +672,67 @@ export const UserResourcesManager = () => {
   };
 
   // Bulk delete handler
+  const handleRecoverResource = async (resource: UserResource) => {
+    if (!confirm(`Xác nhận THU HỒI tài nguyên "${resource.resource_name}" từ nhân viên này?`)) return;
+
+    try {
+      if (!user) {
+        toast({ title: "Lỗi xác thực", description: "Vui lòng đăng nhập lại", variant: "destructive" });
+        return;
+      }
+
+      // 1. Create 'RETURN' Handover Record
+      const { data: handover, error: handoverError } = await supabase
+        .from('asset_handovers')
+        .insert([{
+          employee_id: resource.employee_id, // Ensure this exists or fallback to logic finding employee from user_id if needed
+          created_by: user.id,
+          resources: [{
+            resource_name: resource.resource_name,
+            resource_code: resource.related_asset_id || '', // Placeholder logic
+            quantity: 1,
+            status: 'Returning',
+            notes: 'Thu hồi tài nguyên'
+          }],
+          status: 'PENDING',
+          // Generate unique token
+          token: Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15),
+          type: 'RETURN' // Important
+        }])
+        .select()
+        .single();
+
+      if (handoverError) throw handoverError;
+
+      // 2. Update Resource Status to 'REVOKED' (or INACTIVE, based on business rule)
+      const { error: updateError } = await supabase
+        .from('user_resources')
+        .update({
+          status: 'REVOKED',
+          handover_status: 'COMPLETED', // Use logic if needed
+          notes: resource.notes ? resource.notes + `\n[${new Date().toLocaleDateString()}] Đã thu hồi.` : `[${new Date().toLocaleDateString()}] Đã thu hồi.`
+        })
+        .eq('id', resource.id);
+
+      if (updateError) throw updateError;
+
+      toast({
+        title: "Thu hồi thành công",
+        description: "Đã tạo phiếu thu hồi và cập nhật trạng thái.",
+      });
+
+      loadResources(); // Reload list
+
+    } catch (error) {
+      console.error("Recovery failed:", error);
+      toast({
+        title: "Lỗi thu hồi",
+        description: "Không thể thực hiện thu hồi tài nguyên.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
 
@@ -754,6 +828,7 @@ export const UserResourcesManager = () => {
         username: formData.username?.trim() || null,
         password: formData.password?.trim() || null, // ✅ Save password
         access_url: formData.access_url?.trim() || null,
+        details: formData.details || {}, // ✅ Save dynamic details
         access_level: formData.access_level || null,
         license_key: formData.license_key?.trim() || null,
         allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
@@ -1070,6 +1145,208 @@ export const UserResourcesManager = () => {
     const diffTime = expiry.getTime() - today.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     return diffDays;
+  };
+
+  // Render dynamic fields based on resource type
+  const renderDynamicFields = () => {
+    switch (formData.resource_type) {
+      case 'EMAIL_ACCOUNT':
+        return (
+          <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-blue-50/50 mt-4">
+            <div className="col-span-2 text-sm font-semibold text-blue-700 mb-1">
+              Thông tin Email
+            </div>
+            <div>
+              <Label htmlFor="email_address">Địa chỉ Email</Label>
+              <Input
+                id="email_address"
+                placeholder="example@company.com"
+                value={formData.details?.email_address || formData.resource_name || ''}
+                onChange={(e) => setFormData(prev => ({
+                  ...prev,
+                  resource_name: e.target.value, // Sync with resource name
+                  details: { ...prev.details, email_address: e.target.value }
+                }))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="password_dynamic">Mật khẩu (Khởi tạo)</Label>
+              <div className="relative">
+                <Input
+                  id="password_dynamic"
+                  type="text"
+                  placeholder="Nhập mật khẩu..."
+                  value={formData.password || ''}
+                  onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="provider">Nhà cung cấp</Label>
+              <select
+                id="provider"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                value={formData.details?.provider || 'Google'}
+                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, provider: e.target.value } }))}
+              >
+                <option value="Google">Google Workspace</option>
+                <option value="Outlook">Microsoft 365 / Outlook</option>
+                <option value="Zoho">Zoho Mail</option>
+                <option value="Other">Khác</option>
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="license_type">Loại License</Label>
+              <select
+                id="license_type"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                value={formData.details?.license_type || 'Basic'}
+                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, license_type: e.target.value } }))}
+              >
+                <option value="Basic">Basic / Starter</option>
+                <option value="Business">Business Standard</option>
+                <option value="Enterprise">Enterprise</option>
+              </select>
+            </div>
+          </div>
+        );
+
+      case 'VPN_ACCESS':
+        return (
+          <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-purple-50/50 mt-4">
+            <div className="col-span-2 text-sm font-semibold text-purple-700 mb-1">
+              Thông tin VPN
+            </div>
+            <div className="col-span-2">
+              <Label htmlFor="vpn_host">Server / Host IP</Label>
+              <Input
+                id="vpn_host"
+                placeholder="vpn.company.com / 192.168.1.1"
+                value={formData.access_url || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="vpn_protocol">Giao thức</Label>
+              <select
+                id="vpn_protocol"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                value={formData.details?.protocol || 'OpenVPN'}
+                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, protocol: e.target.value } }))}
+              >
+                <option value="OpenVPN">OpenVPN</option>
+                <option value="WireGuard">WireGuard</option>
+                <option value="L2TP">L2TP/IPsec</option>
+                <option value="SSTP">SSTP</option>
+                <option value="FortiClient">FortiClient</option>
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="vpn_username">Username</Label>
+              <Input
+                id="vpn_username"
+                value={formData.username || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="password_vpn">Password</Label>
+              <Input
+                id="password_vpn"
+                type="text"
+                value={formData.password || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+              />
+            </div>
+          </div>
+        );
+
+      case 'SYSTEM_ACCESS':
+      case 'CLOUD_SERVICE':
+      case 'DATABASE_ACCESS':
+      case 'APPLICATION_ACCESS':
+        return (
+          <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-orange-50/50 mt-4">
+            <div className="col-span-2 text-sm font-semibold text-orange-700 mb-1">
+              Thông tin Truy cập Hệ thống
+            </div>
+            <div className="col-span-2">
+              <Label htmlFor="access_url_sys">Link truy cập (URL)</Label>
+              <Input
+                id="access_url_sys"
+                placeholder="https://..."
+                value={formData.access_url || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="sys_username">Username / Account</Label>
+              <Input
+                id="sys_username"
+                value={formData.username || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="password_sys">Password</Label>
+              <Input
+                id="password_sys"
+                type="text"
+                value={formData.password || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+              />
+            </div>
+            <div className="col-span-2">
+              <Label htmlFor="permissions_sys">Quyền hạn (Role)</Label>
+              <Input
+                id="permissions_sys"
+                placeholder="Admin, Editor, Viewer..."
+                value={formData.details?.role || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, role: e.target.value } }))}
+              />
+            </div>
+          </div>
+        );
+
+      case 'SOFTWARE_LICENSE':
+        return (
+          <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-green-50/50 mt-4">
+            <div className="col-span-2 text-sm font-semibold text-green-700 mb-1">
+              Thông tin License
+            </div>
+            <div className="col-span-2">
+              <Label htmlFor="license_key">License Key / Serial</Label>
+              <Input
+                id="license_key"
+                className="font-mono"
+                placeholder="XXXX-XXXX-XXXX-XXXX"
+                value={formData.details?.license_key || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, license_key: e.target.value } }))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="sw_version">Phiên bản (Version)</Label>
+              <Input
+                id="sw_version"
+                value={formData.details?.version || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, version: e.target.value } }))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="sw_edition">Edition</Label>
+              <Input
+                id="sw_edition"
+                placeholder="Pro, Enterprise..."
+                value={formData.details?.edition || ''}
+                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, edition: e.target.value } }))}
+              />
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
   };
 
   if (loading) {
@@ -1417,6 +1694,19 @@ export const UserResourcesManager = () => {
                                   >
                                     <FileText className="h-4 w-4" />
                                   </Button>
+
+                                  {/* Asset Recovery Button */}
+                                  {resource.status === 'ACTIVE' && can.editUserResource() && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleRecoverResource(resource)}
+                                      title="Thu hồi tài nguyên"
+                                      className="text-orange-600 hover:text-orange-700 hover:bg-orange-50"
+                                    >
+                                      <ArrowRightLeft className="h-4 w-4" />
+                                    </Button>
+                                  )}
                                   {can.editUserResource() && (
                                     <Button
                                       variant="ghost"
@@ -1786,6 +2076,10 @@ export const UserResourcesManager = () => {
                             </option>
                           ))}
                         </select>
+                      </div>
+
+                      <div className="md:col-span-2">
+                        {renderDynamicFields()}
                       </div>
 
                       <div className="md:col-span-2">

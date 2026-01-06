@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { supabase } from '../integrations/supabase/client';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { ExternalLink, Copy, Edit2, Save, X } from 'lucide-react';
+import { ExternalLink, Copy, Edit2, Save, X, Printer } from 'lucide-react';
+import { AssetHandoverPrintTemplate } from './AssetHandoverPrintTemplate';
 
 interface HandoverHistoryDialogProps {
     open: boolean;
@@ -21,6 +22,10 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editForm, setEditForm] = useState({ document_url: '', storage_provider: 'SUPABASE' });
     const [globalDriveUrl, setGlobalDriveUrl] = useState('');
+
+    // Print State
+    const [showPrintDialog, setShowPrintDialog] = useState(false);
+    const [printData, setPrintData] = useState<any>(null);
 
     useEffect(() => {
         if (open) {
@@ -82,6 +87,63 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
             toast.success("Đã cập nhật thông tin lưu trữ");
             setHandovers(prev => prev.map(h => h.id === id ? { ...h, ...editForm } : h));
             setEditingId(null);
+        }
+    };
+
+    const handlePrint = async (item: any, employee: any) => {
+        try {
+            // Fetch deliverer (creator) info
+            let delivererName = 'IT Department';
+            let delivererDept = 'IT';
+
+            if (item.created_by) {
+                const { data: creator } = await supabase
+                    .from('profiles')
+                    .select('full_name, department')
+                    .eq('id', item.created_by)
+                    .single();
+
+                if (creator) {
+                    delivererName = creator.full_name || 'IT Staff';
+                    delivererDept = creator.department || 'IT';
+                }
+            }
+
+            // Map resources
+            // Assuming item.resources is an array of strings or objects. 
+            // If it's pure strings, map to object. If objects, use as is.
+            // Based on user feedback: "Lây các thông tin chi tiết trong userresource điền vào"
+
+            let mappedResources: any[] = [];
+            if (Array.isArray(item.resources)) {
+                mappedResources = item.resources.map((res: any) => {
+                    if (typeof res === 'string') {
+                        return { resource_name: res, quantity: 1, status: 'New' };
+                    }
+                    return {
+                        resource_name: res.resource_name || res.name || 'Unknown Asset',
+                        resource_code: res.resource_code || res.asset_code || '',
+                        status: res.status || 'Good',
+                        quantity: res.quantity || 1,
+                        notes: res.notes || res.handover_notes || '',
+                        warranty_info: res.warranty_info || ''
+                    };
+                });
+            }
+
+            setPrintData({
+                id: item.id,
+                created_at: item.created_at,
+                receiver_name: employee?.full_name || 'N/A',
+                receiver_department: employee?.department || '',
+                deliverer_name: delivererName,
+                deliverer_department: delivererDept,
+                resources: mappedResources
+            });
+            setShowPrintDialog(true);
+        } catch (error) {
+            console.error("Error preparing print data:", error);
+            toast.error("Không thể tạo bản in");
         }
     };
 
@@ -159,6 +221,12 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                                                         Mở <ExternalLink className="h-3 w-3" />
                                                     </a>
                                                 </div>
+                                                <Button
+                                                    variant="ghost" size="sm" className="h-6 mt-1 text-xs text-gray-500 gap-1 w-full justify-start pl-0 hover:text-blue-600"
+                                                    onClick={() => handlePrint(item, employee)}
+                                                >
+                                                    <Printer className="h-3 w-3" /> In Biên bản
+                                                </Button>
                                             </TableCell>
                                             <TableCell>
                                                 {isEditing ? (

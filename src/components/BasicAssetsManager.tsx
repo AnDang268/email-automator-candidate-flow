@@ -65,7 +65,8 @@ import {
   Download,
   Check,
   ChevronsUpDown,
-  Upload
+  Upload,
+  Wrench
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -90,6 +91,8 @@ import { DatabaseSetupService } from "@/services/databaseSetupService";
 import { useResizableColumns } from "@/hooks/useResizableColumns";
 import { ResizableTableHead } from "@/components/ui/resizable-table-head";
 import { AssetImportWizard } from "@/components/AssetImportWizard";
+import { AssetMaintenanceDialog } from "@/components/AssetMaintenanceDialog";
+
 
 
 interface BasicAsset {
@@ -104,8 +107,7 @@ interface BasicAsset {
   condition: 'NEW' | 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR' | 'BROKEN';
   purchase_date?: string;
   purchase_price?: number;
-  purchase_price?: number;
-  // assigned_to?: string; // DEPRECATED in favor of employee_id
+  assigned_to?: string; // Legacy field, kept for UI display if needed
   employee_id?: string;
   manufacturer?: string;
   model?: string;
@@ -228,7 +230,7 @@ export const BasicAssetsManager = () => {
             toast({
               title: "Cảnh báo dữ liệu",
               description: "Bảng nhân viên trống.",
-              variant: "warning"
+              // variant: "warning" - variant 'warning' does not exist
             });
           }
           setEmployees(data);
@@ -244,6 +246,8 @@ export const BasicAssetsManager = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
+  const [selectedAssetForMaintenance, setSelectedAssetForMaintenance] = useState<{ id: string, name: string } | null>(null);
+
 
 
   // Calculate totalPages
@@ -863,6 +867,15 @@ export const BasicAssetsManager = () => {
                                   <Edit className="h-4 w-4" />
                                 </Button>
                               )}
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setSelectedAssetForMaintenance({ id: asset.id, name: asset.asset_name })}
+                                className="min-h-[40px] min-w-[40px]"
+                                title="Lịch sử bảo trì / Sửa chữa"
+                              >
+                                <Wrench className="h-4 w-4" />
+                              </Button>
                               {can.deleteAsset() && (
                                 <AlertDialog>
                                   <Button
@@ -1186,6 +1199,16 @@ export const BasicAssetsManager = () => {
           />
         </DialogContent>
       </Dialog>
+
+      {/* Asset Maintenance Dialog */}
+      {selectedAssetForMaintenance && (
+        <AssetMaintenanceDialog
+          open={!!selectedAssetForMaintenance}
+          onOpenChange={(open) => !open && setSelectedAssetForMaintenance(null)}
+          assetId={selectedAssetForMaintenance.id}
+          assetName={selectedAssetForMaintenance.name}
+        />
+      )}
     </div>
   );
 };
