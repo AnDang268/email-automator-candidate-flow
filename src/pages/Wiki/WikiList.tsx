@@ -626,36 +626,49 @@ export default function WikiList() {
           </Card>
         </div>
 
-        {/* Category Filter (Horizontal Pills) */}
-        <div className="mb-5">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="font-semibold text-gray-900 flex items-center gap-2 text-sm">
-              <span className="w-1 h-4 bg-brand-red-600 rounded-full"></span>
+        {/* Category Filter (Horizontal Scrollable Tabs) */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-gray-900 flex items-center gap-2 text-sm tracking-tight">
+              <span className="w-1 h-4 bg-gray-900 rounded-full"></span>
               Danh mục
             </h3>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide">
+          <div className="flex gap-2.5 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide snap-x">
             <button
               onClick={() => setSelectedCategory('all')}
-              className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all whitespace-nowrap border ${selectedCategory === 'all'
-                ? 'bg-gray-900 text-white border-gray-900 shadow-md'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                }`}
+              className={`
+                snap-start flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 
+                border shadow-sm active:scale-95
+                ${selectedCategory === 'all'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-1 ring-slate-900/10'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+                }
+              `}
             >
-              Tất cả <span className="ml-1 opacity-60 text-xs">({posts.length})</span>
+              Tất cả <span className={`ml-1.5 text-xs ${selectedCategory === 'all' ? 'opacity-70' : 'opacity-50'}`}>
+                {posts.length}
+              </span>
             </button>
             {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(cat => (
               categoryCounts[cat] > 0 && (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all whitespace-nowrap border ${selectedCategory === cat
-                    ? 'bg-gray-900 text-white border-gray-900 shadow-md'
-                    : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                    }`}
+                  className={`
+                    snap-start flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 
+                    border shadow-sm active:scale-95 whitespace-nowrap
+                    ${selectedCategory === cat
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-1 ring-slate-900/10'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+                    }
+                  `}
                 >
-                  {CATEGORY_LABELS[cat]} <span className="ml-1 opacity-60 text-xs">({categoryCounts[cat]})</span>
+                  {CATEGORY_LABELS[cat]}
+                  <span className={`ml-1.5 text-xs ${selectedCategory === cat ? 'opacity-70' : 'opacity-50'}`}>
+                    {categoryCounts[cat]}
+                  </span>
                 </button>
               )
             ))}

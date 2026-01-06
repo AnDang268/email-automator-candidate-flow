@@ -76,7 +76,8 @@ import { AssetTableHeader } from "./ui/asset-table-header";
 // UserResource interface (Updated for new schema)
 interface UserResource {
   id: string;
-  user_id: string;  // ✅ Changed from employee_id
+  user_id?: string;
+  employee_id?: string; // ✅ Added support for employee_id
 
   // Linked resources (NEW)
   related_asset_id?: string | null;
@@ -137,7 +138,8 @@ interface UserResource {
 
 // Form data interface (Updated for new schema)
 interface FormData {
-  user_id: string;  // ✅ Changed from employee_id
+  user_id: string;
+  employee_id: string; // ✅ Added support for employee_id
 
   // Linked resources
   related_asset_id: string;
@@ -163,6 +165,7 @@ interface FormData {
 
 const defaultFormData: FormData = {
   user_id: '',
+  employee_id: '',
   related_asset_id: '',
   related_network_device_id: '',
   related_contract_id: '',
@@ -259,6 +262,7 @@ export const UserResourcesManager = () => {
 
   // Dropdown options state
   const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
+  const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string }>>([]);
   const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string }>>([]);
   const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
   const [contracts, setContracts] = useState<Array<{ id: string; contract_name: string; contract_code: string }>>([]);
@@ -305,46 +309,7 @@ export const UserResourcesManager = () => {
 
       if (error) {
         if (error.message.includes('does not exist') || error.code === 'PGRST204') {
-          console.warn('User resources table does not exist yet. Please run database migrations.');
-          toast({
-            title: "Database chưa được setup",
-            description: (
-              <div className="space-y-2">
-                <p>Bảng user_resources chưa được tạo. Vui lòng setup database.</p>
-                <button
-                  onClick={async () => {
-                    try {
-                      const result = await DatabaseSetupService.setupRequiredTables();
-                      if (result.success) {
-                        toast({
-                          title: "Database setup thành công",
-                          description: "Đã tạo bảng user_resources. Đang tải lại dữ liệu...",
-                        });
-                        setTimeout(() => loadResources(), 1000);
-                      } else {
-                        toast({
-                          title: "Setup thất bại",
-                          description: result.errors.join(', '),
-                          variant: "destructive"
-                        });
-                      }
-                    } catch (error) {
-                      console.error('Database setup failed:', error);
-                      toast({
-                        title: "Database Setup Error",
-                        description: (error instanceof Error ? error.message : String(error)) || "Không thể setup database. Vui lòng liên hệ admin.",
-                        variant: "destructive"
-                      });
-                    }
-                  }}
-                  className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
-                >
-                  Setup Database
-                </button>
-              </div>
-            ),
-            variant: "destructive"
-          });
+          console.warn('User resources table does not exist yet.');
           setResources([]);
           setTotalCount(0);
           return;
@@ -361,21 +326,47 @@ export const UserResourcesManager = () => {
         return;
       }
 
-      // TEMPORARY: Manually join profiles data on client side
-      // TODO: Remove after foreign keys are added and JOINs work
+      // Fetch employee info manually to join
       if (data && data.length > 0) {
+        // Collect all IDs needed for lookup
         const userIds = [...new Set(data.map(r => r.user_id).filter(Boolean))];
-        const { data: profilesData } = await supabase
-          .from('profiles')
-          .select('id, full_name, email, department, position')
-          .in('id', userIds);
+        const employeeIds = [...new Set(data.map(r => r.employee_id).filter(Boolean))];
 
-        const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
+        // Fetch profiles (for user_id)
+        let profilesMap = new Map();
+        if (userIds.length > 0) {
+          const { data: profilesData } = await supabase
+            .from('profiles')
+            .select('id, full_name, email, department, position')
+            .in('id', userIds);
+          profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
+        }
 
-        const enrichedData = data.map(resource => ({
-          ...resource,
-          profiles: resource.user_id ? profilesMap.get(resource.user_id) : undefined
-        }));
+        // Fetch employees (for employee_id)
+        let employeesMap = new Map();
+        if (employeeIds.length > 0) {
+          const { data: employeesData } = await supabase
+            .from('employees')
+            .select('id, full_name, email, department, position')
+            .in('id', employeeIds);
+          employeesMap = new Map(employeesData?.map(e => [e.id, e]) || []);
+        }
+
+        const enrichedData = data.map(resource => {
+          // Prioritize linked employee, then profile
+          let profileData = undefined;
+
+          if (resource.employee_id && employeesMap.has(resource.employee_id)) {
+            profileData = employeesMap.get(resource.employee_id);
+          } else if (resource.user_id && profilesMap.has(resource.user_id)) {
+            profileData = profilesMap.get(resource.user_id);
+          }
+
+          return {
+            ...resource,
+            profiles: profileData
+          };
+        });
 
         setResources(enrichedData);
       } else {
@@ -399,11 +390,40 @@ export const UserResourcesManager = () => {
   // Load dropdown options for form
   const loadDropdownOptions = useCallback(async () => {
     try {
-      // Load profiles
+      // Load profiles (for backward compatibility and system users)
       const { data: profilesData } = await supabase
         .from('profiles')
         .select('id, full_name, email, department')
         .order('full_name');
+
+      // Load employees (Source of truth for all staff)
+      console.log('Fetching employees...');
+      const { data: employeesData, error: empError } = await supabase
+        .from('employees')
+        .select('id, full_name, email, department, employee_code, employment_status')
+        .order('full_name');
+
+      if (empError) {
+        console.error('Error fetching employees:', empError);
+        toast({
+          title: "Lỗi tải nhân viên",
+          description: `Chi tiết: ${empError.message} (Code: ${empError.code})`,
+          variant: "destructive"
+        });
+      } else {
+        console.log('Employees fetched:', employeesData?.length);
+        // TEMPORARY DEBUG: Show count
+        if (!employeesData || employeesData.length === 0) {
+          toast({
+            title: "Debug: Không tìm thấy nhân viên",
+            description: "Query thành công nhưng trả về 0 bản ghi. Hãy kiểm tra lại dữ liệu trong bảng employees.",
+            variant: "warning"
+          });
+        }
+      }
+
+      setProfiles(profilesData || []);
+      setEmployeesList(employeesData || []);
 
       // Load assets
       const { data: assetsData } = await supabase
@@ -427,10 +447,23 @@ export const UserResourcesManager = () => {
       setAssets(assetsData || []);
       setNetworkDevices(networkDevicesData || []);
       setContracts(contractsData || []);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error loading dropdown options:', error);
+      if (error.message?.includes('relation "employees" does not exist') || error.code === '42P01') {
+        toast({
+          title: "Thiếu bảng dữ liệu",
+          description: "Bảng 'employees' chưa được tạo. Vui lòng chạy migration '20251216000002_create_employees_table.sql'",
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Lỗi tải dữ liệu tùy chọn",
+          description: error.message || "Không thể tải danh sách nhân viên/tài sản",
+          variant: "destructive"
+        });
+      }
     }
-  }, []);
+  }, [toast]);
 
   // Load data on component mount
   useEffect(() => {
@@ -588,30 +621,11 @@ export const UserResourcesManager = () => {
       setSaving(true);
 
       // Validate required fields
-      if (!formData.employee_id || !formData.employee_id.trim()) {
+      // Require EITHER employee_id OR user_id (but realistically we prefer employee_id now)
+      if ((!formData.employee_id || !formData.employee_id.trim()) && (!formData.user_id || !formData.user_id.trim())) {
         toast({
           title: "Lỗi nhập liệu",
-          description: "Mã nhân viên là bắt buộc",
-          variant: "destructive"
-        });
-        setSaving(false);
-        return;
-      }
-
-      if (!formData.employee_name || !formData.employee_name.trim()) {
-        toast({
-          title: "Lỗi nhập liệu",
-          description: "Tên nhân viên là bắt buộc",
-          variant: "destructive"
-        });
-        setSaving(false);
-        return;
-      }
-
-      if (!formData.department || !formData.department.trim()) {
-        toast({
-          title: "Lỗi nhập liệu",
-          description: "Phòng ban là bắt buộc",
+          description: "Vui lòng chọn nhân viên",
           variant: "destructive"
         });
         setSaving(false);
@@ -630,38 +644,27 @@ export const UserResourcesManager = () => {
 
       // Prepare resource data with proper transformations
       const resourceData: any = {
-        employee_id: formData.employee_id.trim(),
-        employee_name: formData.employee_name.trim(),
-        department: formData.department.trim(),
-        position: formData.position?.trim() || null,
-        manager_name: formData.manager_name?.trim() || null,
+        employee_id: formData.employee_id?.trim() || null,
+        user_id: formData.user_id?.trim() || null,
+
+        related_asset_id: formData.related_asset_id || null,
+        related_network_device_id: formData.related_network_device_id || null,
+        related_contract_id: formData.related_contract_id || null,
+
         resource_type: formData.resource_type,
         resource_name: formData.resource_name.trim(),
         resource_description: formData.resource_description?.trim() || null,
         username: formData.username?.trim() || null,
-        email_assigned: formData.email_assigned?.trim() || null,
-        access_level: formData.access_level ? formData.access_level.toUpperCase() : null,
-        permissions: Array.isArray(formData.permissions) ? formData.permissions :
-          formData.permissions ? String(formData.permissions).split(',').map((p: string) => p.trim()).filter(Boolean) : [],
-        device_serial: formData.device_serial?.trim() || null,
+        access_url: formData.access_url?.trim() || null,
+        access_level: formData.access_level || null,
         license_key: formData.license_key?.trim() || null,
-        software_version: formData.software_version?.trim() || null,
-        installation_date: formData.installation_date || null,
         allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
         expiry_date: formData.expiry_date || null,
         status: formData.status,
         handover_status: formData.handover_status,
-        handover_to_employee_id: formData.handover_to_employee_id?.trim() || null,
-        handover_to_employee_name: formData.handover_to_employee_name?.trim() || null,
+        handover_to_user_id: formData.handover_to_user_id?.trim() || null,
         handover_date: formData.handover_date || null,
         handover_notes: formData.handover_notes?.trim() || null,
-        it_support_contact: formData.it_support_contact?.trim() || null,
-        documentation_url: formData.documentation_url?.trim() || null,
-        backup_contact: formData.backup_contact?.trim() || null,
-        monthly_cost: formData.monthly_cost ? Number(formData.monthly_cost) : null,
-        annual_cost: formData.annual_cost ? Number(formData.annual_cost) : null,
-        currency: formData.currency || 'VND',
-        cost_center: formData.cost_center?.trim() || null,
         notes: formData.notes?.trim() || null,
       };
 
@@ -746,6 +749,7 @@ export const UserResourcesManager = () => {
       setEditingResource(resource);
       setFormData({
         user_id: resource.user_id || '',
+        employee_id: resource.employee_id || '', // ✅ Load employee_id
         related_asset_id: resource.related_asset_id || '',
         related_network_device_id: resource.related_network_device_id || '',
         related_contract_id: resource.related_contract_id || '',
@@ -770,6 +774,34 @@ export const UserResourcesManager = () => {
       setFormData(defaultFormData);
     }
     setIsDialogOpen(true);
+  };
+
+  // Handlers for Select changes to work with both ID types
+  const handleEmployeeSelect = (value: string) => {
+    // Value will be either an employee_id or a user_id
+    // We check our lists to see which one it is
+
+    // First check employees list
+    const employee = employeesList.find(e => e.id === value);
+    if (employee) {
+      setFormData({
+        ...formData,
+        employee_id: value,
+        user_id: '' // Clear user_id if selecting from employees list
+      });
+      return;
+    }
+
+    // Then check profiles list
+    const profile = profiles.find(p => p.id === value);
+    if (profile) {
+      setFormData({
+        ...formData,
+        user_id: value,
+        employee_id: '' // Clear employee_id if selecting from profiles list
+      });
+      return;
+    }
   };
 
   const handleCloseDialog = () => {
@@ -1389,18 +1421,29 @@ export const UserResourcesManager = () => {
                         <Label htmlFor="user_id">Nhân viên *</Label>
                         <select
                           id="user_id"
-                          title="Select user"
-                          value={formData.user_id}
-                          onChange={(e) => setFormData(prev => ({ ...prev, user_id: e.target.value }))}
+                          title="Select user or employee"
+                          value={formData.employee_id || formData.user_id}
+                          onChange={(e) => handleEmployeeSelect(e.target.value)}
                           className="w-full p-2 border border-gray-300 rounded-md"
                           required
                         >
                           <option value="">Chọn nhân viên...</option>
-                          {profiles.map(profile => (
-                            <option key={profile.id} value={profile.id}>
-                              {profile.full_name} - {profile.department} ({profile.email})
-                            </option>
-                          ))}
+                          <optgroup label="Nhân viên">
+                            {employeesList.map(emp => (
+                              <option key={emp.id} value={emp.id}>
+                                {emp.full_name} {emp.employee_code ? `(${emp.employee_code})` : ''} - {emp.department}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Tài khoản Hệ thống (Chưa liên kết)">
+                            {profiles
+                              .filter(p => !employeesList.some(e => e.email === p.email)) // Basic deduplication by email
+                              .map(profile => (
+                                <option key={profile.id} value={profile.id}>
+                                  {profile.full_name} - {profile.department} ({profile.email})
+                                </option>
+                              ))}
+                          </optgroup>
                         </select>
                       </div>
 

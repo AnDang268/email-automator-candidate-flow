@@ -741,7 +741,15 @@ export default function WikiAdmin() {
   const publicCount = posts.filter(p => p.is_public).length;
   const draftCount = posts.filter(p => !p.is_public).length;
   const featuredCount = posts.filter(p => p.is_featured).length;
+  const draftCount = posts.filter(p => !p.is_public).length;
+  const featuredCount = posts.filter(p => p.is_featured).length;
   const importantCount = posts.filter(p => p.is_important).length;
+
+  // Category counts
+  const categoryCounts = posts.reduce((acc, post) => {
+    acc[post.category] = (acc[post.category] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -825,32 +833,66 @@ export default function WikiAdmin() {
             </Button>
           </div>
 
-          {/* Search & Category/Tag Filters */}
-          <div className="grid md:grid-cols-3 gap-3 mb-4">
+          {/* Modern Category Filter (Horizontal Scrollable Tabs) */}
+          <div className="mb-6">
+            <h3 className="font-medium text-gray-900 text-sm mb-3 flex items-center gap-2">
+              <span className="w-1 h-4 bg-slate-800 rounded-full"></span>
+              Phân loại danh mục
+            </h3>
+            <div className="flex gap-2.5 overflow-x-auto pb-4 -mx-6 px-6 scrollbar-hide snap-x">
+              <button
+                onClick={() => { setSelectedCategory('all'); setCurrentPage(1); }}
+                className={`
+                  snap-start flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 
+                  border shadow-sm active:scale-95
+                  ${selectedCategory === 'all'
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-1 ring-slate-900/10'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+                  }
+                `}
+              >
+                Tất cả <span className={`ml-1.5 text-xs ${selectedCategory === 'all' ? 'opacity-70' : 'opacity-50'}`}>
+                  {posts.length}
+                </span>
+              </button>
+              {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(cat => (
+                categoryCounts[cat] > 0 && (
+                  <button
+                    key={cat}
+                    onClick={() => { setSelectedCategory(cat); setCurrentPage(1); }}
+                    className={`
+                      snap-start flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 
+                      border shadow-sm active:scale-95 whitespace-nowrap
+                      ${selectedCategory === cat
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-1 ring-slate-900/10'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+                      }
+                    `}
+                  >
+                    {CATEGORY_LABELS[cat]}
+                    <span className={`ml-1.5 text-xs ${selectedCategory === cat ? 'opacity-70' : 'opacity-50'}`}>
+                      {categoryCounts[cat]}
+                    </span>
+                  </button>
+                )
+              ))}
+            </div>
+          </div>
+
+          {/* Search & Tag Filters */}
+          <div className="grid md:grid-cols-2 gap-4 mb-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
-                placeholder="Tìm kiếm tiêu đề, tóm tắt, tags..."
+                placeholder="Tìm kiếm tiêu đề, tóm tắt..."
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                className="pl-10"
+                className="pl-10 h-10 border-slate-200 focus:border-slate-400 focus:ring-slate-400"
               />
             </div>
 
-            <Select value={selectedCategory} onValueChange={(v) => { setSelectedCategory(v as WikiCategory | 'all'); setCurrentPage(1); }}>
-              <SelectTrigger>
-                <SelectValue placeholder="Lọc theo danh mục" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tất cả danh mục</SelectItem>
-                {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(cat => (
-                  <SelectItem key={cat} value={cat}>{CATEGORY_LABELS[cat]}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
             <Select value={selectedTag} onValueChange={(v) => { setSelectedTag(v); setCurrentPage(1); }}>
-              <SelectTrigger>
+              <SelectTrigger className="h-10 border-slate-200">
                 <SelectValue placeholder="Lọc theo tag" />
               </SelectTrigger>
               <SelectContent>
