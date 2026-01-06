@@ -1498,7 +1498,7 @@ export const UserResourcesManager = () => {
           <HandoverHistoryDialog
             open={showHandoverHistory}
             onOpenChange={setShowHandoverHistory}
-            employees={employees}
+            employees={employeesList}
           />
 
           {/* Handover Config Dialog */}
