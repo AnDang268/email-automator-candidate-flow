@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { supabase } from '../lib/supabase';
+import { supabase } from '../integrations/supabase/client';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { ExternalLink, Copy, Edit2, Save, X } from 'lucide-react';
