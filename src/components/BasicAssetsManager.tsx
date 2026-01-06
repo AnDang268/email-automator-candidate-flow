@@ -63,7 +63,24 @@ import {
   User,
   RotateCcw,
   Download,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -84,7 +101,9 @@ interface BasicAsset {
   condition: 'NEW' | 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR' | 'BROKEN';
   purchase_date?: string;
   purchase_price?: number;
-  assigned_to?: string;
+  purchase_price?: number;
+  // assigned_to?: string; // DEPRECATED in favor of employee_id
+  employee_id?: string;
   manufacturer?: string;
   model?: string;
   serial_number?: string;
@@ -100,12 +119,12 @@ const defaultFormData: FormData = {
   asset_code: '',
   asset_name: '',
   category: 'OTHER',
-  department: 'IT',
+  department: '',
   status: 'ACTIVE',
   condition: 'GOOD',
   purchase_date: '',
   purchase_price: 0,
-  assigned_to: '',
+  employee_id: '',
   notes: '',
 };
 
@@ -134,10 +153,8 @@ const conditionOptions = [
   { value: 'FAIR', label: 'Fair', color: 'bg-yellow-100 text-yellow-800', icon: '⚡' },
   { value: 'POOR', label: 'Poor', color: 'bg-red-100 text-red-800', icon: '💀' },
 ];
+// Hardcoded departments removed in favor of dynamic fetching
 
-const departmentOptions = [
-  'IT', 'HR', 'SALES', 'MARKETING', 'OPERATIONS', 'FINANCE', 'LEGAL', 'ADMIN'
-];
 
 // Column configurations for resizable table
 const tableColumns = [
@@ -165,6 +182,8 @@ export const BasicAssetsManager = () => {
 
   // State
   const [assets, setAssets] = useState<BasicAsset[]>([]);
+  const [employees, setEmployees] = useState<Array<{ id: string; full_name: string; employee_code: string; department: string; email: string }>>([]);
+  const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -177,6 +196,30 @@ export const BasicAssetsManager = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
+
+  // Load departments from employees table
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('employees')
+          .select('department')
+          .not('department', 'is', null)
+          .order('department');
+
+        if (error) throw error;
+
+        if (data) {
+          const uniqueDepts = Array.from(new Set(data.map(d => d.department).filter(Boolean)));
+          setDepartments(uniqueDepts);
+        }
+      } catch (error) {
+        console.error('Error fetching departments:', error);
+        // Fallback or just empty
+      }
+    };
+    fetchDepartments();
+  }, []);
 
   // Bulk selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -199,7 +242,7 @@ export const BasicAssetsManager = () => {
       // Build query with count
       let query = supabase
         .from('assets')
-        .select('*', { count: 'exact' })
+        .select('*, employee_id', { count: 'exact' })
         .order('created_at', { ascending: false })
         .range(from, to);
 
@@ -297,10 +340,15 @@ export const BasicAssetsManager = () => {
     try {
       setSaving(true);
 
-      const assetData = {
-        ...formData,
+      // Clean payload - removing assigned_to if it exists and ensuring employee_id is handled
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { assigned_to, ...cleanFormData } = formData as any; // Cast to any to destructure dynamic/deprecated props
+
+      const payload = {
+        ...cleanFormData,
         purchase_price: formData.purchase_price ? Number(formData.purchase_price) : null,
         purchase_date: formData.purchase_date || null,
+        employee_id: formData.employee_id || null, // Ensure null if empty string
         updated_at: new Date().toISOString(),
       };
 
@@ -308,7 +356,7 @@ export const BasicAssetsManager = () => {
         // Update existing asset
         const { error } = await supabase
           .from('assets')
-          .update(assetData)
+          .update(payload)
           .eq('id', editingAsset.id);
 
         if (error) throw error;
@@ -322,7 +370,7 @@ export const BasicAssetsManager = () => {
         const { error } = await supabase
           .from('assets')
           .insert([{
-            ...assetData,
+            ...payload,
             created_by: user.id,
             created_at: new Date().toISOString(),
           }]);
@@ -458,7 +506,8 @@ export const BasicAssetsManager = () => {
         condition: asset.condition,
         purchase_date: asset.purchase_date || '',
         purchase_price: asset.purchase_price || 0,
-        assigned_to: asset.assigned_to || '',
+        assigned_to: '', // Removing legacy field
+        employee_id: asset.employee_id || '',
         notes: asset.notes || '',
       });
     } else {
@@ -498,7 +547,7 @@ export const BasicAssetsManager = () => {
       asset.condition || '',
       asset.purchase_price || 0,
       asset.purchase_date || '',
-      `"${asset.assigned_to || ''}"`,
+      `"${asset.employee_id || ''}"`,
       `"${asset.notes || ''}"`
     ].join(','));
 
@@ -927,11 +976,16 @@ export const BasicAssetsManager = () => {
                       className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
                       required
                     >
-                      {departmentOptions.map(dept => (
+                      <option value="">Chọn bộ phận...</option>
+                      {departments.map(dept => (
                         <option key={dept} value={dept}>
                           {dept}
                         </option>
                       ))}
+                      {/* Fallback option if current department is not in list */}
+                      {formData.department && !departments.includes(formData.department) && (
+                        <option value={formData.department}>{formData.department}</option>
+                      )}
                     </select>
                   </div>
                 </div>
@@ -1004,15 +1058,55 @@ export const BasicAssetsManager = () => {
                     />
                   </div>
 
-                  <div className="md:col-span-2">
+                  <div className="md:col-span-2 flex flex-col gap-2">
                     <Label htmlFor="assigned_to">Người được giao</Label>
-                    <Input
-                      id="assigned_to"
-                      value={formData.assigned_to}
-                      onChange={(e) => setFormData(prev => ({ ...prev, assigned_to: e.target.value }))}
-                      placeholder="Tên người sử dụng tài sản"
-                      className="min-h-[44px] md:min-h-[40px]"
-                    />
+                    <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
+                      <PopoverTrigger asChild>
+                        <button
+                          role="combobox"
+                          aria-expanded={openEmployeeCombobox}
+                          className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {formData.employee_id
+                            ? employees.find((e) => e.id === formData.employee_id)?.full_name
+                            : "Chọn nhân viên..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0" align="start">
+                        <Command>
+                          <CommandInput placeholder="Tìm kiếm nhân viên..." />
+                          <CommandList>
+                            <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                            <CommandGroup heading="Danh sách nhân viên">
+                              {employees.map((employee) => (
+                                <CommandItem
+                                  key={employee.id}
+                                  value={`${employee.full_name} ${employee.employee_code} ${employee.email}`}
+                                  onSelect={() => {
+                                    setFormData(prev => ({ ...prev, employee_id: employee.id }));
+                                    setOpenEmployeeCombobox(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      formData.employee_id === employee.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <div className="flex flex-col">
+                                    <span>{employee.full_name}</span>
+                                    <span className="text-xs text-muted-foreground">
+                                      {employee.employee_code} - {employee.email}
+                                    </span>
+                                  </div>
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 </div>
               </TabsContent>

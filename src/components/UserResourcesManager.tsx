@@ -60,7 +60,24 @@ import {
   ArrowRightLeft,
   AlertTriangle,
   CheckCircle,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
+import { cn } from "../lib/utils";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "./ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "./ui/command";
 import { supabase } from "../integrations/supabase/client";
 import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../hooks/useAuth";
@@ -249,6 +266,7 @@ export const UserResourcesManager = () => {
   // Bulk selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
 
   // Import state
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -1419,32 +1437,80 @@ export const UserResourcesManager = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="user_id">Nhân viên *</Label>
-                        <select
-                          id="user_id"
-                          title="Select user or employee"
-                          value={formData.employee_id || formData.user_id}
-                          onChange={(e) => handleEmployeeSelect(e.target.value)}
-                          className="w-full p-2 border border-gray-300 rounded-md"
-                          required
-                        >
-                          <option value="">Chọn nhân viên...</option>
-                          <optgroup label="Nhân viên">
-                            {employeesList.map(emp => (
-                              <option key={emp.id} value={emp.id}>
-                                {emp.full_name} {emp.employee_code ? `(${emp.employee_code})` : ''} - {emp.department}
-                              </option>
-                            ))}
-                          </optgroup>
-                          <optgroup label="Tài khoản Hệ thống (Chưa liên kết)">
-                            {profiles
-                              .filter(p => !employeesList.some(e => e.email === p.email)) // Basic deduplication by email
-                              .map(profile => (
-                                <option key={profile.id} value={profile.id}>
-                                  {profile.full_name} - {profile.department} ({profile.email})
-                                </option>
-                              ))}
-                          </optgroup>
-                        </select>
+                        <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={openEmployeeCombobox}
+                              className="w-full justify-between font-normal"
+                            >
+                              {formData.employee_id
+                                ? employeesList.find((e) => e.id === formData.employee_id)?.full_name || "Chọn nhân viên..."
+                                : formData.user_id
+                                  ? profiles.find((p) => p.id === formData.user_id)?.full_name || "Chọn nhân viên..."
+                                  : "Chọn nhân viên..."}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[400px] p-0" align="start">
+                            <Command>
+                              <CommandInput placeholder="Tìm kiếm nhân viên..." />
+                              <CommandList>
+                                <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                                <CommandGroup heading="Nhân viên">
+                                  {employeesList.map((employee) => (
+                                    <CommandItem
+                                      key={employee.id}
+                                      value={`${employee.full_name} ${employee.employee_code || ''} ${employee.email || ''}`}
+                                      onSelect={() => {
+                                        handleEmployeeSelect(employee.id);
+                                        setOpenEmployeeCombobox(false);
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4",
+                                          formData.employee_id === employee.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                      />
+                                      <div className="flex flex-col">
+                                        <span>{employee.full_name} {employee.employee_code ? `(${employee.employee_code})` : ''}</span>
+                                        <span className="text-xs text-muted-foreground">{employee.department}</span>
+                                      </div>
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                                <CommandSeparator />
+                                <CommandGroup heading="Tài khoản Hệ thống (Chưa liên kết)">
+                                  {profiles
+                                    .filter(p => !employeesList.some(e => e.email === p.email))
+                                    .map((profile) => (
+                                      <CommandItem
+                                        key={profile.id}
+                                        value={`${profile.full_name} ${profile.email}`}
+                                        onSelect={() => {
+                                          handleEmployeeSelect(profile.id);
+                                          setOpenEmployeeCombobox(false);
+                                        }}
+                                      >
+                                        <Check
+                                          className={cn(
+                                            "mr-2 h-4 w-4",
+                                            formData.user_id === profile.id ? "opacity-100" : "opacity-0"
+                                          )}
+                                        />
+                                        <div className="flex flex-col">
+                                          <span>{profile.full_name}</span>
+                                          <span className="text-xs text-muted-foreground">{profile.department} ({profile.email})</span>
+                                        </div>
+                                      </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                       </div>
 
                       <div>
