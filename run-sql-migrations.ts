@@ -53,6 +53,8 @@ async function main() {
   const migrations = [
     'supabase/migrations/20251216000000_add_is_system_user_to_profiles.sql',
     'supabase/migrations/20251216000001_update_handle_new_user_trigger.sql',
+    'supabase/migrations/20260106000001_add_password_to_user_resources.sql',
+    'supabase/migrations/20260107000001_ensure_access_url.sql',
     'supabase/migrations/20260106000007_create_asset_maintenance_logs.sql',
     'supabase/migrations/20260106000008_add_handover_type.sql',
     'supabase/migrations/20260106000009_add_user_resources_details.sql',
