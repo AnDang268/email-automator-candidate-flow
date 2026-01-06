@@ -741,8 +741,6 @@ export default function WikiAdmin() {
   const publicCount = posts.filter(p => p.is_public).length;
   const draftCount = posts.filter(p => !p.is_public).length;
   const featuredCount = posts.filter(p => p.is_featured).length;
-  const draftCount = posts.filter(p => !p.is_public).length;
-  const featuredCount = posts.filter(p => p.is_featured).length;
   const importantCount = posts.filter(p => p.is_important).length;
 
   // Category counts
