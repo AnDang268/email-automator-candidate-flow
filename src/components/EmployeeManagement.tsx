@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw } from 'lucide-react';
+import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { EmployeeImportService, EmployeeData } from '@/services/employeeImportService';
@@ -56,7 +56,11 @@ export function EmployeeManagement() {
   const [itemsPerPage] = useState(20);
 
   // Bulk selection state
+  // Bulk selection state
   const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(new Set());
+
+  // Sorting state
+  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
 
   const { toast } = useToast();
 
@@ -69,8 +73,11 @@ export function EmployeeManagement() {
   }, []);
 
   useEffect(() => {
-    filterEmployees();
-  }, [searchTerm, selectedDepartment, employees]);
+    useEffect(() => {
+      filterEmployees();
+    }, [searchTerm, selectedDepartment, employees, sortConfig]);
+
+  }, [searchTerm, selectedDepartment, employees, sortConfig]);
 
   const loadDepartments = async () => {
     try {
@@ -146,7 +153,7 @@ export function EmployeeManagement() {
   };
 
   const filterEmployees = () => {
-    let filtered = employees;
+    let filtered = [...employees]; // Create a copy
 
     // Filter by search term
     if (searchTerm) {
@@ -162,9 +169,62 @@ export function EmployeeManagement() {
       filtered = filtered.filter(emp => emp.department === selectedDepartment);
     }
 
+    // Apply sorting
+    if (sortConfig) {
+      filtered.sort((a, b) => {
+        // Handle nested properties or special cases if needed, but for now simple property access
+        const key = sortConfig.key as keyof Employee;
+        const aValue = a[key] ?? '';
+        const bValue = b[key] ?? '';
+
+        if (aValue < bValue) {
+          return sortConfig.direction === 'asc' ? -1 : 1;
+        }
+        if (aValue > bValue) {
+          return sortConfig.direction === 'asc' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+
     setFilteredEmployees(filtered);
-    // Reset to page 1 when filter changes
-    setCurrentPage(1);
+    // Only reset page if search or department changes, strict logic might require tracking prev values
+    // For now, keeping simple: checking if total items changed might be better, but this is safe
+  };
+
+  const handleSort = (key: string) => {
+    setSortConfig(current => {
+      if (current?.key === key) {
+        return {
+          key,
+          direction: current.direction === 'asc' ? 'desc' : 'asc'
+        };
+      }
+      return { key, direction: 'asc' };
+    });
+  };
+
+  const renderSortableHeader = (label: string, key: string) => {
+    const isSorted = sortConfig?.key === key;
+    return (
+      <TableHead
+        className="cursor-pointer hover:bg-muted/50 transition-colors"
+        onClick={() => handleSort(key)}
+      >
+        <div className="flex items-center gap-1">
+          {label}
+          {isSorted ? (
+            sortConfig.direction === 'asc' ? (
+              <ArrowUp className="h-4 w-4" />
+            ) : (
+              <ArrowDown className="h-4 w-4" />
+            )
+          ) : (
+            <ArrowUpDown className="h-4 w-4 opacity-0 group-hover:opacity-50" />
+          )}
+        </div>
+      </TableHead>
+    );
   };
 
   // Pagination helper
@@ -526,14 +586,14 @@ export function EmployeeManagement() {
                           }}
                         />
                       </TableHead>
-                      <TableHead>Mã NV</TableHead>
-                      <TableHead>Họ tên</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Điện thoại</TableHead>
-                      <TableHead>Chức vụ</TableHead>
-                      <TableHead>Bộ phận</TableHead>
-                      <TableHead>Trạng thái</TableHead>
-                      <TableHead>Tài khoản</TableHead>
+                      {renderSortableHeader('Mã NV', 'employee_code')}
+                      {renderSortableHeader('Họ tên', 'full_name')}
+                      {renderSortableHeader('Email', 'email')}
+                      {renderSortableHeader('Điện thoại', 'phone')}
+                      {renderSortableHeader('Chức vụ', 'position')}
+                      {renderSortableHeader('Bộ phận', 'department')}
+                      {renderSortableHeader('Trạng thái', 'employment_status')}
+                      {renderSortableHeader('Tài khoản', 'is_system_user')}
                       <TableHead>Thao tác</TableHead>
                     </TableRow>
                   </TableHeader>

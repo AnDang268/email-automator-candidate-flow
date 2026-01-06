@@ -18,6 +18,9 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "./ui/header-action-button";
+import { format } from "date-fns";
+import { HandoverHistoryDialog } from "./HandoverHistoryDialog";
+import { HandoverConfigDialog } from "./HandoverConfigDialog";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
@@ -45,23 +48,22 @@ import {
   TabsTrigger,
 } from "./ui/tabs";
 import {
+  MoreHorizontal,
   Plus,
-  Edit,
   Trash2,
-  Save,
-  X,
   Search,
-  RefreshCw,
   DollarSign,
   Users,
+  Settings, // ✅ Added Settings
+  ChevronDown,
+  ChevronRight,
   Printer,
-  FileText,
+  FileCheck2,
+  Download,
   Upload,
-  ArrowRightLeft,
-  AlertTriangle,
-  CheckCircle,
-  Check,
-  ChevronsUpDown,
+  ExternalLink,
+  Copy,
+  Edit2
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import {
@@ -160,36 +162,54 @@ interface FormData {
 
   // Linked resources
   related_asset_id: string;
+  related_asset_ids: string[]; // ✅ Multi-select support
+
   related_network_device_id: string;
   related_contract_id: string;
 
-  resource_type: string;
+  resource_type: 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
   resource_name: string;
   resource_description: string;
   username: string;
+  password?: string; // ✅ Added password field
   access_url: string;
   access_level: string;
   license_key: string;
   allocated_date: string;
   expiry_date: string;
-  status: string;
-  handover_status: string;
-  handover_to_user_id: string;  // ✅ Changed from handover_to_employee_id
+  status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'REVOKED' | 'PENDING';
+  handover_status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'NA';
+  handover_to_user_id: string;
   handover_date: string;
   handover_notes: string;
   notes: string;
+
+  // Optional fields to fix TS errors if used in UI
+  permissions?: string;
+  it_support_contact?: string;
+  documentation_url?: string;
+  backup_contact?: string;
+  device_serial?: string;
+  software_version?: string;
+  installation_date?: string;
+  monthly_cost?: number; // Changed to number or string based on usage, likely string in Input
+  annual_cost?: number;
+  currency?: string;
+  cost_center?: string;
 }
 
 const defaultFormData: FormData = {
   user_id: '',
   employee_id: '',
   related_asset_id: '',
+  related_asset_ids: [],
   related_network_device_id: '',
   related_contract_id: '',
   resource_type: 'SOFTWARE_LICENSE',
   resource_name: '',
   resource_description: '',
   username: '',
+  password: '', // ✅ Init
   access_url: '',
   access_level: 'read',
   license_key: '',
@@ -266,7 +286,56 @@ export const UserResourcesManager = () => {
   // Bulk selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  /* Handover States */
+  const [showHandoverDialog, setShowHandoverDialog] = useState(false);
+  const [showHandoverHistory, setShowHandoverHistory] = useState(false);
+  const [showHandoverConfig, setShowHandoverConfig] = useState(false);
+  const [handoverLink, setHandoverLink] = useState('');
+
+  const handleCreateHandover = async () => {
+    try {
+      if (selectedIds.size === 0) return;
+
+      const selectedResources = resources.filter(r => selectedIds.has(r.id));
+      if (selectedResources.length === 0) return;
+
+      // Ensure all belong to same employee ? 
+      // Ideally yes, but for flexibility we'll take the first one's employee_id as the primary receiver.
+      const employeeId = selectedResources[0]?.employee_id;
+      if (!employeeId) {
+        toast.error("Tài nguyên chọn không có người sở hữu hợp lệ.");
+        return;
+      }
+
+      // Generate simple token
+      const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+
+      const { data, error } = await supabase
+        .from('asset_handovers')
+        .insert({
+          employee_id: employeeId,
+          created_by: user?.id,
+          resources: selectedResources, // Store snapshot
+          status: 'PENDING',
+          token: token
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      const link = `${window.location.origin}/handover/${token}`;
+      setHandoverLink(link);
+      setShowHandoverDialog(true);
+      toast.success("Đã tạo yêu cầu bàn giao thành công!");
+
+    } catch (error) {
+      console.error('Error creating handover:', error);
+      toast.error('Có lỗi khi tạo yêu cầu bàn giao.');
+    }
+  };
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
+  const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
 
   // Import state
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -673,6 +742,7 @@ export const UserResourcesManager = () => {
         resource_name: formData.resource_name.trim(),
         resource_description: formData.resource_description?.trim() || null,
         username: formData.username?.trim() || null,
+        password: formData.password?.trim() || null, // ✅ Save password
         access_url: formData.access_url?.trim() || null,
         access_level: formData.access_level || null,
         license_key: formData.license_key?.trim() || null,
@@ -1401,9 +1471,54 @@ export const UserResourcesManager = () => {
                 <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
                   Hủy
                 </Button>
+                <Button variant="outline" onClick={() => setShowHandoverHistory(true)} title="Lịch sử bàn giao">
+                  📜 Lịch sử
+                </Button>
+
+                <Button variant="ghost" size="icon" onClick={() => setShowHandoverConfig(true)} title="Cấu hình hệ thống">
+                  <Settings className="h-4 w-4" />
+                </Button>
                 <Button variant="destructive" onClick={handleBulkDelete}>
                   Xóa {selectedIds.size} tài nguyên
                 </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          {/* Handover History Dialog */}
+          <HandoverHistoryDialog
+            open={showHandoverHistory}
+            onOpenChange={setShowHandoverHistory}
+            employees={employees}
+          />
+
+          {/* Handover Config Dialog */}
+          <HandoverConfigDialog
+            open={showHandoverConfig}
+            onOpenChange={setShowHandoverConfig}
+          />
+
+          {/* Handover Link Dialog */}
+          <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>✅ Link Bàn giao đã tạo</DialogTitle>
+                <DialogDescription>
+                  Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex items-center space-x-2 mt-4">
+                <Input value={handoverLink} readOnly />
+                <Button onClick={() => {
+                  navigator.clipboard.writeText(handoverLink);
+                  toast.success("Đã sao chép link!");
+                }} size="icon">
+                  <span className="sr-only">Copy</span>
+                  📋
+                </Button>
+              </div>
+              <DialogFooter>
+                <Button onClick={() => setShowHandoverDialog(false)}>Đóng</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -1515,20 +1630,98 @@ export const UserResourcesManager = () => {
 
                       <div>
                         <Label htmlFor="related_asset_id">Tài sản liên quan (tùy chọn)</Label>
-                        <select
-                          id="related_asset_id"
-                          title="Select related asset"
-                          value={formData.related_asset_id}
-                          onChange={(e) => setFormData(prev => ({ ...prev, related_asset_id: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded-md"
-                        >
-                          <option value="">Không có</option>
-                          {assets.map(asset => (
-                            <option key={asset.id} value={asset.id}>
-                              {asset.asset_name} ({asset.asset_code})
-                            </option>
-                          ))}
-                        </select>
+                        <Popover open={openAssetCombobox} onOpenChange={setOpenAssetCombobox}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={openAssetCombobox}
+                              className="w-full justify-between font-normal h-auto min-h-[40px]"
+                            >
+                              <div className="flex flex-wrap gap-1 items-center">
+                                {formData.related_asset_ids && formData.related_asset_ids.length > 0
+                                  ? formData.related_asset_ids.map(id => {
+                                    const asset = assets.find(a => a.id === id);
+                                    return (
+                                      <Badge key={id} variant="secondary" className="mr-1">
+                                        {asset?.asset_name || id}
+                                      </Badge>
+                                    );
+                                  })
+                                  : formData.related_asset_id
+                                    ? <Badge variant="secondary">{assets.find(a => a.id === formData.related_asset_id)?.asset_name || formData.related_asset_id}</Badge>
+                                    : "Chọn tài sản..."}
+                              </div>
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[400px] p-0" align="start">
+                            <Command>
+                              <CommandInput placeholder="Tìm kiếm tài sản..." />
+                              <CommandList>
+                                <CommandEmpty>Không tìm thấy tài sản.</CommandEmpty>
+                                <CommandGroup heading="Danh sách tài sản">
+                                  <CommandItem
+                                    value="none"
+                                    onSelect={() => {
+                                      setFormData(prev => ({ ...prev, related_asset_id: '', related_asset_ids: [] }));
+                                      setOpenAssetCombobox(false);
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        (!formData.related_asset_ids?.length && !formData.related_asset_id) ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                    Không có
+                                  </CommandItem>
+                                  {assets.map((asset) => {
+                                    const isSelected = formData.related_asset_ids?.includes(asset.id) || formData.related_asset_id === asset.id;
+                                    return (
+                                      <CommandItem
+                                        key={asset.id}
+                                        value={`${asset.asset_name} ${asset.asset_code}`}
+                                        onSelect={() => {
+                                          if (editingResource) {
+                                            // Single select mode for edit
+                                            setFormData(prev => ({ ...prev, related_asset_id: asset.id, related_asset_ids: [] }));
+                                            setOpenAssetCombobox(false);
+                                          } else {
+                                            // Multi select mode for create
+                                            setFormData(prev => {
+                                              const currentIds = prev.related_asset_ids || [];
+                                              const newIds = currentIds.includes(asset.id)
+                                                ? currentIds.filter(id => id !== asset.id)
+                                                : [...currentIds, asset.id];
+                                              return { ...prev, related_asset_ids: newIds, related_asset_id: '' };
+                                            });
+                                          }
+                                        }}
+                                      >
+                                        <Check
+                                          className={cn(
+                                            "mr-2 h-4 w-4",
+                                            isSelected ? "opacity-100" : "opacity-0"
+                                          )}
+                                        />
+                                        <div className="flex flex-col">
+                                          <span>{asset.asset_name}</span>
+                                          <span className="text-xs text-muted-foreground">{asset.asset_code}</span>
+                                        </div>
+                                      </CommandItem>
+                                    );
+                                  })}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        {!editingResource && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            * Có thể chọn nhiều tài sản để tạo nhiều bản ghi cấp phát cùng lúc.
+                          </p>
+                        )}
                       </div>
 
                       <div>
@@ -1650,23 +1843,37 @@ export const UserResourcesManager = () => {
                   <TabsContent value="access" className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="username">Tên đăng nhập</Label>
+                        <Label htmlFor="username">
+                          {formData.resource_type === 'EMAIL_ACCOUNT' ? 'Địa chỉ Email' :
+                            formData.resource_type === 'SYSTEM_ACCESS' ? 'Tên đăng nhập' :
+                              'Tài khoản'}
+                        </Label>
                         <Input
                           id="username"
                           value={formData.username}
                           onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                          placeholder="nguyenvana"
+                          placeholder={formData.resource_type === 'EMAIL_ACCOUNT' ? 'user@company.com' : 'username'}
                         />
                       </div>
 
                       <div>
-                        <Label htmlFor="email_assigned">Email được cấp</Label>
+                        <Label htmlFor="password">Mật khẩu khởi tạo</Label>
                         <Input
-                          id="email_assigned"
-                          type="email"
-                          value={formData.email_assigned}
-                          onChange={(e) => setFormData(prev => ({ ...prev, email_assigned: e.target.value }))}
-                          placeholder="nguyenvana@company.com"
+                          id="password"
+                          type="text"
+                          value={formData.password || ''}
+                          onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                          placeholder="Nhập mật khẩu (nếu có)"
+                        />
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <Label htmlFor="access_url">Link truy cập / URL</Label>
+                        <Input
+                          id="access_url"
+                          value={formData.access_url}
+                          onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
+                          placeholder="https://mail.google.com, \\192.168.1.10..."
                         />
                       </div>
 

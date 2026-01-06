@@ -61,6 +61,7 @@ const EvaluationReport = lazy(() => import("./pages/EvaluationReport"));
 
 // Analytics Dashboard
 const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboard"));
+const HandoverSigningPage = lazy(() => import("./pages/HandoverSigningPage")); // ✅ Added lazy import
 
 // Interview Routing Configuration
 const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateManagement"));
@@ -375,6 +376,16 @@ const App = () => {
                     }
                   />
                   {/* ========== END WIKI ROUTES ========== */}
+
+                  {/* Digital Handover Signing (Public Access via Token) */}
+                  <Route
+                    path="/handover/:token"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang tải trang ký nhận..." />}>
+                        <HandoverSigningPage />
+                      </Suspense>
+                    }
+                  />
 
                   <Route
                     path="/email-config"

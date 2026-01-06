@@ -563,11 +563,12 @@ export const BasicAssetsManager = () => {
       asset.condition || '',
       asset.purchase_price || 0,
       asset.purchase_date || '',
-      `"${asset.employee_id || ''}"`,
+      asset.purchase_date || '',
+      `"${asset.employee_id ? (employees.find(e => e.id === asset.employee_id)?.full_name || '') : ''}"`,
       `"${asset.notes || ''}"`
     ].join(','));
 
-    const csvContent = [csvHeaders, ...csvRows].join('\\n');
+    const csvContent = [csvHeaders, ...csvRows].join('\n');
     const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
