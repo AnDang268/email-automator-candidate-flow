@@ -63,7 +63,16 @@ import {
   Upload,
   ExternalLink,
   Copy,
-  Edit2
+  Edit2,
+  RefreshCw,
+  AlertTriangle,
+  FileText,
+  CheckCircle,
+  X,
+  ArrowRightLeft,
+  Edit,
+  ChevronsUpDown,
+  Check
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import {
@@ -150,8 +159,8 @@ interface UserResource {
   };
 
   contracts?: {
-    contract_name?: string;
-    contract_code?: string;
+    contract_title?: string;
+    contract_number?: string;
   };
 }
 
@@ -352,7 +361,7 @@ export const UserResourcesManager = () => {
   const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string }>>([]);
   const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string }>>([]);
   const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
-  const [contracts, setContracts] = useState<Array<{ id: string; contract_name: string; contract_code: string }>>([]);
+  const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
 
   // Load resources from database with server-side pagination
   const loadResources = useCallback(async () => {
@@ -527,8 +536,8 @@ export const UserResourcesManager = () => {
       // Load contracts
       const { data: contractsData } = await supabase
         .from('contracts')
-        .select('id, contract_name, contract_code')
-        .order('contract_name');
+        .select('id, contract_title, contract_number')
+        .order('contract_title');
 
       setProfiles(profilesData || []);
       setAssets(assetsData || []);
