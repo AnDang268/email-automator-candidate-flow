@@ -65,6 +65,7 @@ import {
   Download,
   Check,
   ChevronsUpDown,
+  Upload
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -88,6 +89,8 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { DatabaseSetupService } from "@/services/databaseSetupService";
 import { useResizableColumns } from "@/hooks/useResizableColumns";
 import { ResizableTableHead } from "@/components/ui/resizable-table-head";
+import { AssetImportWizard } from "@/components/AssetImportWizard";
+
 
 interface BasicAsset {
   id: string;
@@ -240,6 +243,8 @@ export const BasicAssetsManager = () => {
   // Bulk selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  const [showImportDialog, setShowImportDialog] = useState(false);
+
 
   // Calculate totalPages
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -618,6 +623,9 @@ export const BasicAssetsManager = () => {
         <HeaderActionButtonGroup>
           <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
             Làm mới
+          </HeaderActionButton>
+          <HeaderActionButton icon={Upload} onClick={() => setShowImportDialog(true)}>
+            Import
           </HeaderActionButton>
           <HeaderActionButton
             icon={Download}
@@ -1158,6 +1166,24 @@ export const BasicAssetsManager = () => {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+      {/* Import Dialog */}
+      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+        <DialogContent className="sm:max-w-[850px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            {/* Header is handled inside AssetImportWizard */}
+          </DialogHeader>
+          <AssetImportWizard
+            onClose={() => setShowImportDialog(false)}
+            onImportComplete={(result) => {
+              if (result.success) {
+                loadAssets();
+                // Optional: keep dialog open to show success or close it
+                // setShowImportDialog(false); 
+              }
+            }}
+          />
         </DialogContent>
       </Dialog>
     </div>
