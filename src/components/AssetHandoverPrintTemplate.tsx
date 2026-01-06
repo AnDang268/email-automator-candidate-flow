@@ -95,176 +95,172 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                     <div
                         ref={componentRef}
                         className="bg-white p-8 box-border"
-                        style={{ width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif' }} // A4 size
+                        style={{ width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif', fontSize: '12pt' }} // A4 size
                     >
-                        {/* Header Box */}
-                        <div className="border border-black mb-6">
-                            <div className="flex">
-                                {/* Logo Section */}
-                                <div className="w-[20%] border-r border-black p-2 flex flex-col items-center justify-center text-center">
-                                    <img
-                                        src="/lovable-uploads/ktt-logo.png" // Placeholder or try to find actual logo URL if available
-                                        alt="Logo"
-                                        className="h-12 mb-2 object-contain"
-                                        onError={(e) => {
-                                            (e.target as HTMLImageElement).style.display = 'none';
-                                            (e.target as HTMLImageElement).parentElement!.innerHTML += '<span style="color:red; font-weight:bold;">KTT LOGO</span>';
-                                        }}
-                                    />
-                                    <div className="text-red-600 font-bold text-xs uppercase text-center leading-tight">KIẾN THÀNH TÍN</div>
-                                </div>
-
-                                {/* Title Section */}
-                                <div className="w-[50%] border-r border-black">
-                                    <div className="border-b border-black p-2 text-center font-bold uppercase text-sm">
+                        {/* Header Box - Table Structure Match */}
+                        <table className="w-full border-collapse border border-black mb-6">
+                            <tbody>
+                                <tr>
+                                    {/* Logo Col */}
+                                    <td className="border-r border-black p-2 w-[150px] text-center align-middle" rowSpan={3}>
+                                        <div className="flex flex-col items-center justify-center h-full">
+                                            <img
+                                                src="/lovable-uploads/ktt-logo.png"
+                                                alt="Logo"
+                                                className="h-16 mb-2 object-contain" // Larger logo
+                                                onError={(e) => {
+                                                    (e.target as HTMLImageElement).style.display = 'none';
+                                                    (e.target as HTMLImageElement).parentElement!.innerHTML += '<span style="color:red; font-weight:bold; font-size: 14pt;">KTT LOGO</span>';
+                                                }}
+                                            />
+                                            <div className="text-red-600 font-bold text-xs uppercase text-center leading-tight">KIẾN THÀNH TÍN</div>
+                                        </div>
+                                    </td>
+                                    {/* Company Name */}
+                                    <td className="border-b border-r border-black p-2 text-center font-bold uppercase text-sm h-[40px] align-middle">
                                         CTY TNHH KIẾN THÀNH TÍN
-                                    </div>
-                                    <div className="flex items-center justify-center h-[calc(100%-37px)] p-2">
-                                        <h1 className="text-xl font-bold uppercase text-center">{title}</h1>
-                                    </div>
-                                </div>
-
-
-                                {/* Info Section */}
-                                <div className="w-[30%] text-xs">
-                                    <div className="flex border-b border-black">
-                                        <span className="w-[40%] border-r border-black p-1 pl-2">Mã số Tài liệu:</span>
-                                        <span className="w-[60%] p-1 pl-2 font-semibold">KTT-P.NSHC-QT01-F06</span>
-                                    </div>
-                                    <div className="flex border-b border-black">
-                                        <span className="w-[40%] border-r border-black p-1 pl-2">Phiên bản:</span>
-                                        <span className="w-[60%] p-1 pl-2">01</span>
-                                    </div>
-                                    <div className="flex border-b border-black">
-                                        <span className="w-[40%] border-r border-black p-1 pl-2">Ngày hiệu lực:</span>
-                                        <span className="w-[60%] p-1 pl-2">26/12/2025</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="w-[40%] border-r border-black p-1 pl-2">Số trang:</span>
-                                        <span className="w-[60%] p-1 pl-2">01</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                                    </td>
+                                    {/* Right Side Info */}
+                                    <td className="border-b border-black p-0 w-[250px]" rowSpan={3}>
+                                        <table className="w-full h-full text-xs">
+                                            <tbody>
+                                                <tr className="border-b border-black">
+                                                    <td className="border-r border-black p-1 pl-2 w-[40%]">Mã số Tài liệu:</td>
+                                                    <td className="p-1 pl-2 font-semibold">KTT-P.NSHC-QT01-F06</td>
+                                                </tr>
+                                                <tr className="border-b border-black">
+                                                    <td className="border-r border-black p-1 pl-2">Phiên bản:</td>
+                                                    <td className="p-1 pl-2">01</td>
+                                                </tr>
+                                                <tr className="border-b border-black">
+                                                    <td className="border-r border-black p-1 pl-2">Ngày hiệu lực:</td>
+                                                    <td className="p-1 pl-2 font-bold">26/12/2025</td>
+                                                </tr>
+                                                <tr>
+                                                    <td className="border-r border-black p-1 pl-2">Số trang:</td>
+                                                    <td className="p-1 pl-2 font-bold">01</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    {/* Title - Occupies the middle cell, ensuring height */}
+                                    <td className="border-r border-black p-4 text-center font-bold uppercase text-2xl h-[100px] align-middle" rowSpan={2}>
+                                        {title}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
 
                         {/* I/ PARTICIPANTS */}
                         <div className="mb-4">
-                            <h2 className="font-bold uppercase text-sm mb-3">I/ THÀNH PHẦN THAM DỰ:</h2>
-                            <div className="text-sm pl-2 space-y-2">
-                                <div className="flex justify-between">
-                                    <div className="flex-1">
-                                        <span className="font-normal">1/ Bên A - Người bàn giao: </span>
-                                        <span className="font-semibold">{data.deliverer_name}</span>
-                                    </div>
-                                    <div className="w-[30%]">
-                                        <span className="font-normal">Bộ phận: </span>
-                                        <span className="font-semibold">{data.deliverer_department || 'IT/Admin'}</span>
-                                    </div>
+                            <h2 className="font-bold uppercase text-sm mb-4">I/ THÀNH PHẦN THAM DỰ:</h2>
+                            <div className="text-sm pl-0 space-y-4">
+                                {/* Party A */}
+                                <div className="flex items-start">
+                                    <div className="w-[300px]">1/ <span className="underline font-bold">Bên A</span> - Người bàn giao: {data.deliverer_name}</div>
+                                    <div className="flex-1">Bộ phận: {data.deliverer_department}</div>
                                 </div>
-                                <div className="flex justify-between pl-8">
-                                    <div className="flex-1"> - Người bàn giao: .......................................</div>
-                                    <div className="w-[30%]">Bộ phận: ....................</div>
+                                {/* Optional 2nd deliverer line to match screenshot */}
+                                <div className="flex items-start pl-4">
+                                    <div className="w-[300px] pl-[13px]">- Người bàn giao: <span className="inline-block border-b border-dotted border-black min-w-[150px]">&nbsp;</span></div>
+                                    <div className="flex-1">Bộ phận: IT</div>
                                 </div>
 
-                                <div className="flex justify-between mt-3">
-                                    <div className="flex-1">
-                                        <span className="font-normal">2/ Bên B - Người nhận bàn giao: </span>
-                                        <span className="font-semibold">{data.receiver_name}</span>
-                                    </div>
-                                    <div className="w-[30%]">
-                                        <span className="font-normal">Bộ phận: </span>
-                                        <span className="font-semibold">{data.receiver_department || '....................'}</span>
-                                    </div>
+                                {/* Party B */}
+                                <div className="flex items-start mt-4">
+                                    <div className="w-[300px]">2/ <span className="underline font-bold">Bên B</span> - Người nhận bàn giao: {partyBName}</div>
+                                    <div className="flex-1">Bộ phận: {partyBDept}</div>
                                 </div>
 
-                                <div className="mt-3">
-                                    <span className="font-normal">3/ Ngày bàn giao: </span>
-                                    <span className="font-bold">{day}/{month}/{year}</span>
+                                {/* Date */}
+                                <div className="mt-4">
+                                    3/ <span className="underline font-bold">Ngày bàn giao</span>: <span className="font-bold">{day}/{month}/{year}</span>
                                 </div>
                             </div>
                         </div>
 
                         {/* II/ CONTENT */}
                         <div className="mb-6">
-                            <h2 className="font-bold uppercase text-sm mb-3">II/ NỘI DUNG BÀN GIAO:</h2>
-                            <p className="text-sm italic mb-2">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
+                            <h2 className="font-bold uppercase text-sm mb-2">II/ NỘI DUNG BÀN GIAO:</h2>
+                            <p className="text-sm mb-2">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
 
                             <table className="w-full border-collapse border border-black text-sm">
                                 <thead>
                                     <tr>
-                                        <th className="border border-black p-2 w-[50px] text-center bg-gray-50">STT</th>
-                                        <th className="border border-black p-2 text-center bg-gray-50">Tên tài sản</th>
-                                        <th className="border border-black p-2 w-[80px] text-center bg-gray-50">Hiện<br />trạng</th>
-                                        <th className="border border-black p-2 w-[80px] text-center bg-gray-50">Số<br />lượng</th>
-                                        <th className="border border-black p-2 w-[150px] text-center bg-gray-50">Ghi chú</th>
+                                        <th className="border border-black p-2 w-[50px] text-center font-bold">STT</th>
+                                        <th className="border border-black p-2 text-center font-bold">Tên tài sản</th>
+                                        <th className="border border-black p-2 w-[80px] text-center font-bold">Hiện<br />trạng</th>
+                                        <th className="border border-black p-2 w-[80px] text-center font-bold">Số<br />lượng</th>
+                                        <th className="border border-black p-2 w-[150px] text-center font-bold">Ghi chú</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {data.resources && data.resources.length > 0 ? (
                                         data.resources.map((res, index) => (
                                             <tr key={index}>
-                                                <td className="border border-black p-2 text-center">{index + 1}</td>
-                                                <td className="border border-black p-2">
-                                                    <div className="font-semibold">{res.resource_name}</div>
-                                                    {res.resource_code && <div className="text-xs italic">{res.resource_code}</div>}
+                                                <td className="border border-black p-2 text-center h-[40px] align-middle">{index + 1}</td>
+                                                <td className="border border-black p-2 align-middle">
+                                                    <div>{res.resource_name}</div>
                                                 </td>
-                                                <td className="border border-black p-2 text-center text-xs">
-                                                    {res.status || 'Good'}
+                                                <td className="border border-black p-2 text-center align-middle">
+                                                    {res.status || 'New'}
                                                 </td>
-                                                <td className="border border-black p-2 text-center">
-                                                    {res.quantity || String('01').padStart(2, '0')}
+                                                <td className="border border-black p-2 text-center align-middle">
+                                                    {String(res.quantity || '01').padStart(2, '0')}
                                                 </td>
-                                                <td className="border border-black p-2 text-xs">
+                                                <td className="border border-black p-2 text-xs align-middle">
                                                     {res.notes}
-                                                    {res.warranty_info && <div>BH: {res.warranty_info}</div>}
+                                                    {res.warranty_info && <div>{res.warranty_info}</div>}
                                                 </td>
                                             </tr>
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan={5} className="border border-black p-4 text-center italic text-gray-500">
-                                                Không có tài sản nào
-                                            </td>
+                                            <td className="border border-black p-2 text-center">1</td>
+                                            <td className="border border-black p-2"></td>
+                                            <td className="border border-black p-2 text-center">New</td>
+                                            <td className="border border-black p-2 text-center">01</td>
+                                            <td className="border border-black p-2"></td>
                                         </tr>
                                     )}
-                                    {/* Empty rows to fill space if needed */}
-                                    {(!data.resources || data.resources.length < 3) && Array.from({ length: 3 - (data.resources?.length || 0) }).map((_, i) => (
-                                        <tr key={`empty-${i}`}>
-                                            <td className="border border-black p-4">&nbsp;</td>
-                                            <td className="border border-black p-4">&nbsp;</td>
-                                            <td className="border border-black p-4">&nbsp;</td>
-                                            <td className="border border-black p-4">&nbsp;</td>
-                                            <td className="border border-black p-4">&nbsp;</td>
+                                    {/* Fixed empty row for visual balance if needed, as per screenshot showing 2 rows total (1 filled, 1 empty sort of) */}
+                                    {(!data.resources || data.resources.length < 2) && (
+                                        <tr>
+                                            <td className="border border-black p-2 text-center">2</td>
+                                            <td className="border border-black p-2"></td>
+                                            <td className="border border-black p-2 text-center"></td>
+                                            <td className="border border-black p-2 text-center"></td>
+                                            <td className="border border-black p-2"></td>
                                         </tr>
-                                    ))}
+                                    )}
                                 </tbody>
                             </table>
                         </div>
 
                         {/* Footer Notes */}
-                        <div className="mb-12 text-sm text-justify">
+                        <div className="mb-12 text-sm text-justify leading-relaxed">
                             <p className="mb-2">
                                 {isReturn
-                                    ? "Bên B xác nhận đã nhận lại đầy đủ các tài sản / thiết bị nêu trên. Bên A cam kết đã xóa toàn bộ dữ liệu cá nhân (nếu có) trên thiết bị."
+                                    ? "Bên B xác nhận đã nhận lại đầy đủ các tài sản. Bên A cam kết đã xóa dữ liệu cá nhân."
                                     : "Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc."
                                 }
                             </p>
-                            {!isReturn && (
-                                <p className="font-bold">
-                                    Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.
-                                </p>
-                            )}
+                            <p className="font-bold">
+                                Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.
+                            </p>
                         </div>
 
                         {/* Signatures */}
-                        <div className="flex justify-between text-sm uppercase font-bold px-12">
-                            <div className="text-center">
-                                <div className="mb-24">CHỮ KÝ BÊN A <br /> (Người giao)</div>
-                                <div>{partyAName}</div>
+                        <div className="flex justify-between text-base uppercase font-bold px-12 mt-16">
+                            <div className="text-center w-[40%]">
+                                <div className="mb-32">CHỮ KÝ BÊN GIAO</div>
+                                {/* <div>{partyAName}</div> */}
                             </div>
-                            <div className="text-center">
-                                <div className="mb-24">CHỮ KÝ BÊN B <br /> (Người nhận)</div>
-                                <div>{partyBName}</div>
+                            <div className="text-center w-[40%]">
+                                <div className="mb-32">CHỮ KÝ BÊN NHẬN</div>
+                                {/* <div>{partyBName}</div> */}
                             </div>
                         </div>
 

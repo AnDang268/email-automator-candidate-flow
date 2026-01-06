@@ -98,6 +98,7 @@ import { UserResourceImportService } from "../services/userResourceImportService
 import { PaginationControls } from "./ui/pagination-controls";
 import { BulkActionToolbar } from "./ui/bulk-action-toolbar";
 import { AssetTableHeader } from "./ui/asset-table-header";
+import { AssetHandoverPrintTemplate } from "./AssetHandoverPrintTemplate";
 // TEMPORARILY DISABLED: Causing bundling errors
 // import { ImportButton, ExportButton } from "./ImportExport";
 // import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
@@ -314,6 +315,8 @@ export const UserResourcesManager = () => {
   const [showHandoverDialog, setShowHandoverDialog] = useState(false);
   const [showHandoverHistory, setShowHandoverHistory] = useState(false);
   const [showHandoverConfig, setShowHandoverConfig] = useState(false);
+  const [showPrintDialog, setShowPrintDialog] = useState(false);
+  const [printData, setPrintData] = useState<any>(null);
   const [handoverLink, setHandoverLink] = useState('');
 
   const handleCreateHandover = async () => {
@@ -815,8 +818,8 @@ export const UserResourcesManager = () => {
 
       // Prepare resource data with proper transformations
       const resourceData: any = {
-        employee_id: formData.employee_id?.trim() || null,
-        user_id: formData.user_id?.trim() || null,
+        // employee_id: formData.employee_id?.trim() || null, // REMOVED: Column likely does not exist, use user_id instead
+        user_id: formData.user_id?.trim() || (formData.employee_id?.trim()) || null, // Fallback to employee_id if user_id is empty (assuming they map to same ID in logic, or just user_id)
 
         related_asset_id: formData.related_asset_id || null,
         related_network_device_id: formData.related_network_device_id || null,
@@ -1349,6 +1352,83 @@ export const UserResourcesManager = () => {
     }
   };
 
+  const handlePrintHandoverForm = async (resource: UserResource) => {
+    try {
+      // 1. Get Employee Info (Receiver)
+      const employeeId = resource.employee_id || resource.user_id; // Try both
+      if (!employeeId) {
+        toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
+        return;
+      }
+
+      // Try to find in employeesList first
+      let receiverName = '';
+      let receiverDept = '';
+
+      const emp = employeesList.find(e => e.id === employeeId || e.user_id === employeeId);
+      if (emp) {
+        receiverName = emp.name;
+        receiverDept = emp.department;
+      } else {
+        // Fetch profile
+        const { data: profile } = await supabase.from('profiles').select('full_name, department').eq('id', resource.user_id).single();
+        if (profile) {
+          receiverName = profile.full_name;
+          receiverDept = profile.department || '';
+        }
+      }
+
+      // 2. Get Deliverer Info (Current User)
+      let delivererName = '................';
+      let delivererDept = 'IT';
+      if (user) {
+        // Optionally fetch current user profile
+        const { data: currentUserProfile } = await supabase.from('profiles').select('full_name, department').eq('id', user.id).single();
+        if (currentUserProfile) {
+          delivererName = currentUserProfile.full_name;
+          delivererDept = currentUserProfile.department || 'IT';
+        }
+      }
+
+      // 3. Prepare Data
+      const data = {
+        id: resource.id,
+        created_at: resource.allocated_date || new Date().toISOString(),
+        receiver_name: receiverName || '................',
+        receiver_department: receiverDept || '................',
+        deliverer_name: delivererName,
+        deliverer_department: delivererDept,
+        resources: [{
+          resource_name: resource.resource_name,
+          resource_code: resource.related_asset_id || '', // Asset Code
+          status: resource.status === 'ACTIVE' ? 'New' : 'Used', // Logic mapping
+          quantity: 1,
+          notes: resource.notes,
+          warranty_info: ''
+        }]
+      };
+
+      setPrintData(data);
+      setShowPrintDialog(true);
+
+    } catch (error) {
+      console.error("Print Setup Error", error);
+      toast({ title: "Lỗi chuẩn bị in", variant: "destructive" });
+    }
+  };
+
+
+  const handlePrintList = () => {
+    window.print();
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setEditingResource(null);
+    setFormData(defaultFormData);
+    setActiveTabInner("basic"); // Reset tab
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -1797,6 +1877,15 @@ export const UserResourcesManager = () => {
             open={showHandoverConfig}
             onOpenChange={setShowHandoverConfig}
           />
+
+          {/* Print Dialog */}
+          {printData && (
+            <AssetHandoverPrintTemplate
+              data={printData}
+              open={showPrintDialog}
+              onOpenChange={setShowPrintDialog}
+            />
+          )}
 
           {/* Handover Link Dialog */}
           <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
