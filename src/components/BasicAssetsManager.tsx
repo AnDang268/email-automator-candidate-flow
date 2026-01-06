@@ -197,29 +197,45 @@ export const BasicAssetsManager = () => {
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
 
-  // Load departments from employees table
+  // Derived departments list from employees
+  const departments = Array.from(new Set(employees.map(e => e.department).filter(Boolean))).sort();
+
+  // Load employees table
   useEffect(() => {
-    const fetchDepartments = async () => {
+    const fetchEmployees = async () => {
       try {
+        console.log('Fetching employees for assets...');
         const { data, error } = await supabase
           .from('employees')
-          .select('department')
-          .not('department', 'is', null)
-          .order('department');
+          .select('id, full_name, employee_code, department, email')
+          .order('full_name');
 
-        if (error) throw error;
+        if (error) {
+          console.error('Error fetching employees:', error);
+          toast({
+            title: "Lỗi tải nhân viên",
+            description: `Không thể tải danh sách nhân viên: ${error.message}`,
+            variant: "destructive"
+          });
+          return;
+        }
 
         if (data) {
-          const uniqueDepts = Array.from(new Set(data.map(d => d.department).filter(Boolean)));
-          setDepartments(uniqueDepts);
+          if (data.length === 0) {
+            toast({
+              title: "Cảnh báo dữ liệu",
+              description: "Bảng nhân viên trống.",
+              variant: "warning"
+            });
+          }
+          setEmployees(data);
         }
       } catch (error) {
-        console.error('Error fetching departments:', error);
-        // Fallback or just empty
+        console.error('Error fetching employees:', error);
       }
     };
-    fetchDepartments();
-  }, []);
+    fetchEmployees();
+  }, [toast]);
 
   // Bulk selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
