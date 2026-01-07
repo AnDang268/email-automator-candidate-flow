@@ -9,12 +9,13 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { 
-  Upload, Download, FileSpreadsheet, Link2, CheckCircle, 
-  XCircle, AlertTriangle, Loader2, Eye, Settings 
+import {
+  Upload, Download, FileSpreadsheet, Link2, CheckCircle,
+  XCircle, AlertTriangle, Loader2, Eye, Settings
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { AssetImportService, ColumnMapping, ImportResult } from '@/services/assetImportService';
+import { exportToCSV, exportToExcel } from '@/utils/tableExport';
 
 interface AssetImportWizardProps {
   onImportComplete?: (result: ImportResult) => void;
@@ -28,17 +29,17 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState('source');
   const [importService] = useState(new AssetImportService());
-  
+
   // Import source state
   const [importSource, setImportSource] = useState<'file' | 'google_sheets' | 'api'>('file');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [googleSheetsUrl, setGoogleSheetsUrl] = useState('');
-  
+
   // Data preview state
   const [previewData, setPreviewData] = useState<Record<string, unknown>[]>([]);
   const [detectedColumns, setDetectedColumns] = useState<string[]>([]);
   const [columnMapping, setColumnMapping] = useState<ColumnMapping>({});
-  
+
   // Import progress state
   const [isProcessing, setIsProcessing] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
@@ -86,17 +87,17 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
    */
   const analyzeData = useCallback(async () => {
     setIsProcessing(true);
-    
+
     try {
       let data: Record<string, unknown>[] = [];
-      
+
       if (importSource === 'file' && selectedFile) {
         // For demo, we'll use mock data
         data = [
           {
             'Mã tài sản': 'IT001',
             'Tên thiết bị': 'MacBook Pro 16"',
-            'Loại': 'Laptop', 
+            'Loại': 'Laptop',
             'Bộ phận': 'IT',
             'Người dùng': 'Nguyễn Văn A',
             'Ngày mua': '15/01/2024',
@@ -120,23 +121,23 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
           }
         ];
       }
-      
+
       if (data.length > 0) {
         setPreviewData(data.slice(0, 5)); // Show first 5 rows for preview
         setDetectedColumns(Object.keys(data[0]));
-        
+
         // Auto-detect column mapping
         const autoMapping = await importService.detectColumns(data);
         setColumnMapping(autoMapping);
-        
+
         setCurrentStep('mapping');
-        
+
         toast({
           title: "Phân tích dữ liệu thành công",
           description: `Phát hiện ${Object.keys(data[0]).length} cột, ${data.length} dòng dữ liệu`
         });
       }
-      
+
     } catch (error) {
       toast({
         title: "Lỗi phân tích dữ liệu",
@@ -154,10 +155,10 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
   const executeImport = useCallback(async () => {
     setIsProcessing(true);
     setImportProgress(0);
-    
+
     try {
       let result: ImportResult;
-      
+
       if (importSource === 'file' && selectedFile) {
         result = await importService.importFromFile(selectedFile, columnMapping);
       } else if (importSource === 'google_sheets' && googleSheetsUrl) {
@@ -169,16 +170,16 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
       } else {
         throw new Error('Vui lòng chọn nguồn dữ liệu');
       }
-      
+
       setImportResult(result);
       setCurrentStep('result');
-      
+
       if (result.success) {
         toast({
           title: "Import thành công!",
           description: `Đã import ${result.imported_count} tài sản`
         });
-        
+
         onImportComplete?.(result);
       } else {
         toast({
@@ -187,7 +188,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
           variant: "destructive"
         });
       }
-      
+
     } catch (error) {
       toast({
         title: "Lỗi import",
@@ -203,18 +204,18 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
    * Download template files
    */
   const downloadTemplate = useCallback((type: 'excel' | 'csv') => {
-    // Create sample data
+    // Create sample data for template
     const sampleData = [
       {
         'Mã tài sản': 'IT001',
         'Tên thiết bị': 'MacBook Pro 16"',
-        'Loại': 'Laptop',
+        'Loại thiết bị': 'Laptop',
         'Bộ phận': 'IT',
-        'Người dùng': 'Nguyễn Văn A',
+        'Người sử dụng': 'Nguyễn Văn A',
         'Ngày mua': '15/01/2024',
         'Giá mua': '50000000',
         'Nhà cung cấp': 'FPT Shop',
-        'Hãng': 'Apple',
+        'Hãng sản xuất': 'Apple',
         'Model': 'MBP16-2023',
         'Số serial': 'ABC123456789',
         'Bảo hành từ': '15/01/2024',
@@ -226,24 +227,15 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
         'Ghi chú': 'Laptop cho developer'
       }
     ];
-    
+
+    const filename = 'asset_import_template';
+
     if (type === 'csv') {
-      // Generate CSV
-      const headers = Object.keys(sampleData[0]);
-      const csvContent = [
-        headers.join(','),
-        ...sampleData.map(row => headers.map(header => `"${row[header]}"`).join(','))
-      ].join('\n');
-      
-      const blob = new Blob([csvContent], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'asset_import_template.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+      exportToCSV(sampleData, { filename });
+    } else {
+      exportToExcel(sampleData, { filename });
     }
-    
+
     toast({
       title: "Template đã tải xuống",
       description: `File mẫu ${type.toUpperCase()} đã được tải về`
@@ -262,7 +254,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
             Import dữ liệu tài sản từ Excel, CSV hoặc Google Sheets với mapping tự động
           </CardDescription>
         </CardHeader>
-        
+
         <CardContent>
           <Tabs value={currentStep} className="w-full">
             <TabsList className="grid w-full grid-cols-4">
@@ -287,7 +279,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
             {/* Step 1: Source Selection */}
             <TabsContent value="source" className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                
+
                 {/* File Upload */}
                 <Card className={`cursor-pointer transition-all ${importSource === 'file' ? 'ring-2 ring-primary' : ''}`}>
                   <CardHeader onClick={() => setImportSource('file')}>
@@ -366,22 +358,21 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                 </CardHeader>
                 <CardContent>
                   <div className="flex gap-2">
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       size="sm"
                       onClick={() => downloadTemplate('csv')}
                     >
                       <Download className="h-4 w-4 mr-1" />
                       CSV Template
                     </Button>
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       size="sm"
                       onClick={() => downloadTemplate('excel')}
-                      disabled
                     >
                       <Download className="h-4 w-4 mr-1" />
-                      Excel Template (Soon)
+                      Excel Template
                     </Button>
                   </div>
                 </CardContent>
@@ -392,10 +383,10 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                 <Button variant="outline" onClick={onClose}>
                   Hủy
                 </Button>
-                <Button 
+                <Button
                   onClick={analyzeData}
                   disabled={
-                    isProcessing || 
+                    isProcessing ||
                     (importSource === 'file' && !selectedFile) ||
                     (importSource === 'google_sheets' && !googleSheetsUrl) ||
                     importSource === 'api'
@@ -418,7 +409,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
               <Alert>
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
-                  Mapping các cột từ dữ liệu nguồn sang database fields. 
+                  Mapping các cột từ dữ liệu nguồn sang database fields.
                   Các field có dấu ⭐ là bắt buộc.
                 </AlertDescription>
               </Alert>
@@ -553,7 +544,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                         <div className="text-sm text-muted-foreground">Thành công</div>
                       </CardContent>
                     </Card>
-                    
+
                     <Card>
                       <CardContent className="p-4 text-center">
                         <div className="text-2xl font-bold text-red-600">
@@ -562,7 +553,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                         <div className="text-sm text-muted-foreground">Lỗi</div>
                       </CardContent>
                     </Card>
-                    
+
                     <Card>
                       <CardContent className="p-4 text-center">
                         <div className="text-2xl font-bold text-yellow-600">
@@ -571,7 +562,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                         <div className="text-sm text-muted-foreground">Trùng lặp</div>
                       </CardContent>
                     </Card>
-                    
+
                     <Card>
                       <CardContent className="p-4 text-center">
                         <div className="text-2xl font-bold text-blue-600">
