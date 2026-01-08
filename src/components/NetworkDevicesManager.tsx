@@ -12,9 +12,7 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
@@ -27,7 +25,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -51,7 +48,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -68,17 +64,11 @@ import {
   Save,
   X,
   Wifi,
-  Search,
   RefreshCw,
   Eye,
   EyeOff,
   Copy,
-  Router,
-  Globe,
-  Shield,
-  DollarSign,
   MapPin,
-  AlertTriangle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
