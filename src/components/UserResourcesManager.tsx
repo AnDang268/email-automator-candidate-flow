@@ -379,7 +379,7 @@ export const UserResourcesManager = () => {
 
   // Dropdown options state
   const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
-  const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string; job_title?: string }>>([]);
+  const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string; position?: string }>>([]);
   const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string }>>([]);
   const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
   const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
@@ -517,7 +517,7 @@ export const UserResourcesManager = () => {
       console.log('Fetching employees...');
       const { data: employeesData, error: empError } = await supabase
         .from('employees')
-        .select('id, full_name, email, department, employee_code, employment_status, job_title')
+        .select('id, full_name, email, department, employee_code, employment_status, position')
         .order('full_name');
 
       if (empError) {
@@ -1430,7 +1430,7 @@ export const UserResourcesManager = () => {
         employee_code: emp?.employee_code || resource.user_id || resource.employee_id || '',
         employee_name: receiverName || '....................',
         department: receiverDept || '....................',
-        position: emp?.job_title || resource.profiles?.position || '', // Use fetched job_title or profile position
+        position: emp?.position || resource.profiles?.position || '', // Use fetched position or profile position
         manager: '', // Not currently available
         resources: [{
           resource_name: resourceNameDisplay,
