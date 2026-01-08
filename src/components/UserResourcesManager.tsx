@@ -298,6 +298,7 @@ export const UserResourcesManager = () => {
   const [expiryFilter, setExpiryFilter] = useState('all');
   const [activeTab, setActiveTab] = useState<'all' | 'active' | 'expiring' | 'expired' | 'handover'>('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [activeTabInner, setActiveTabInner] = useState("basic");
   const [editingResource, setEditingResource] = useState<UserResource | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
@@ -531,7 +532,7 @@ export const UserResourcesManager = () => {
           toast({
             title: "Debug: Không tìm thấy nhân viên",
             description: "Query thành công nhưng trả về 0 bản ghi. Hãy kiểm tra lại dữ liệu trong bảng employees.",
-            variant: "warning"
+            variant: "destructive"
           });
         }
       }
@@ -980,11 +981,7 @@ export const UserResourcesManager = () => {
     }
   };
 
-  const handleCloseDialog = () => {
-    setIsDialogOpen(false);
-    setEditingResource(null);
-    setFormData(defaultFormData);
-  };
+
 
   // Import handlers
   const handleImportFile = async (file: File) => {
@@ -1036,9 +1033,7 @@ export const UserResourcesManager = () => {
   };
 
   // Print handover form
-  const handlePrintHandoverForm = (resource: UserResource) => {
-    UserResourceImportService.printHandoverForm(resource);
-  };
+
 
   // Print functionality (uses current page resources)
   const handlePrintList = () => {
@@ -1447,9 +1442,7 @@ export const UserResourcesManager = () => {
   };
 
 
-  const handlePrintList = () => {
-    window.print();
-  };
+
 
   const handleCloseDialog = () => {
     setIsDialogOpen(false);
