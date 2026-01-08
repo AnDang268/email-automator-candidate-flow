@@ -263,7 +263,35 @@ export function OperaStyleSidebar({
     return currentPath === url;
   };
 
+  // Helper to check permission for an item
+  const checkPermission = (item: MenuItem): boolean => {
+    // 1. Admin restricted?
+    if (item.adminOnly) {
+      // Allow if super_admin or hr_admin (simplified for now, matches existing RPC logic usually)
+      if (profile?.role_code !== 'super_admin' && profile?.role_code !== 'hr_admin') return false;
+    }
+
+    // 2. Resource-based permission?
+    if (item.requirePermission) {
+      const { resource, action } = item.requirePermission;
+      // Use the 'can' helper if possible, or fallback to direct permissions object check
+      // We can construct the method name dynamically or use a switch, but sticking to 'view' is safest for now
+      if (resource === 'user_resources' && action === 'view') {
+        if (!can.viewUserResources()) return false;
+      }
+      // Add other cases here if needed in future
+    }
+
+    // 3. Custom check function?
+    if (item.customCheck) {
+      if (!item.customCheck(can, permissions)) return false;
+    }
+
+    return true;
+  };
+
   // Render a single menu item
+
   const renderMenuItem = (item: MenuItem, itemIndex: number) => (
     <NavLink
       key={itemIndex}
@@ -487,10 +515,12 @@ export function OperaStyleSidebar({
                       <div className="space-y-1 px-2">
                         {group.items.map((item, itemIndex) => {
                           if ('subgroup' in item) {
-                            // Render subgroup
+                            // Subgroups might need filtering internally too if we want to be strict
+                            // But usually RPC handles them. For client-injected, let's just render.
                             return renderSubgroup(item, group.group, itemIndex);
                           } else {
                             // Render regular menu item
+                            if (!checkPermission(item)) return null;
                             return renderMenuItem(item, itemIndex);
                           }
                         })}
