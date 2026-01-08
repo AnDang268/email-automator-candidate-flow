@@ -18,6 +18,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "./ui/header-action-button";
+import { ResourceHandoverPrintTemplate, ResourceHandoverData } from "./ResourceHandoverPrintTemplate";
 import { format } from "date-fns";
 import { HandoverHistoryDialog } from "./HandoverHistoryDialog";
 import { HandoverConfigDialog } from "./HandoverConfigDialog";
@@ -1413,26 +1414,31 @@ export const UserResourcesManager = () => {
       }
 
       // 4. Prepare Data
-      const data = {
+      const resourceNameDisplay = resource.resource_type === 'EMAIL_ACCOUNT'
+        ? `${resource.resource_name} / Email: ${resource.username || resource.details?.email_address || ''}`
+        : resource.resource_name;
+
+      const printPayload: ResourceHandoverData = {
         id: resource.id,
         created_at: resource.allocated_date || new Date().toISOString(),
-        receiver_name: receiverName || '................',
-        receiver_department: receiverDept || '................',
-        deliverer_name: delivererName,
-        deliverer_department: delivererDept,
+        employee_code: emp?.employee_code || resource.user_id || resource.employee_id || '',
+        employee_name: receiverName || '....................',
+        department: receiverDept || '....................',
+        position: '', // Not currently available in local state
+        manager: '', // Not currently available
         resources: [{
-          resource_name: assetName,
-          resource_code: assetCode,
-          serial_number: assetSerial,
-          model: assetModel,
-          status: resource.status === 'ACTIVE' ? 'New' : 'Used', // Logic mapping
-          quantity: 1,
-          notes: assetNotes,
-          warranty_info: ''
+          resource_name: resourceNameDisplay,
+          resource_type: resource.resource_type,
+          username: resource.username || '',
+          email: resource.details?.email_address || '', // use details
+          device_serial: assetSerial || resource.device_serial || '',
+          license_key: resource.license_key || '',
+          allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
+          expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có'
         }]
       };
 
-      setPrintData(data);
+      setPrintData(printPayload);
       setShowPrintDialog(true);
 
     } catch (error) {
@@ -2652,6 +2658,11 @@ export const UserResourcesManager = () => {
           </Dialog>
         </TabsContent>
       </Tabs>
+      <ResourceHandoverPrintTemplate
+        open={showPrintDialog}
+        onOpenChange={setShowPrintDialog}
+        data={printData}
+      />
     </div>
   );
 };

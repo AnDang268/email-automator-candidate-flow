@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Plus, Wrench, Trash2, Calendar, Pencil } from "lucide-react";
+import { Loader2, Plus, Wrench, Trash2, Calendar } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -67,8 +67,6 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
     const [logs, setLogs] = useState<MaintenanceLog[]>([]);
     const [loading, setLoading] = useState(false);
     const [view, setView] = useState<'list' | 'add'>('list');
-    const [maintenanceTypes, setMaintenanceTypes] = useState<MaintenanceType[]>(defaultMaintenanceTypes);
-    const [editingId, setEditingId] = useState<string | null>(null);
 
     // Form state
     const [formData, setFormData] = useState({
@@ -80,15 +78,13 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
         status: 'COMPLETED'
     });
     const [submitting, setSubmitting] = useState(false);
+    const [editingLogId, setEditingLogId] = useState<string | null>(null);
 
     useEffect(() => {
-        if (open) {
-            if (assetId) {
-                fetchLogs();
-                setView('list');
-                resetForm();
-            }
-            fetchMaintenanceTypes();
+        if (open && assetId) {
+            fetchLogs();
+            setView('list');
+            setEditingLogId(null);
         }
     }, [open, assetId]);
 
@@ -161,17 +157,30 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
     };
 
     const handleEdit = (log: MaintenanceLog) => {
-        setEditingId(log.id);
+        setEditingLogId(log.id);
         setFormData({
             maintenance_date: log.maintenance_date,
             maintenance_type: log.maintenance_type,
-            cost: log.cost ? log.cost.toString() : '',
+            cost: log.cost ? String(log.cost) : '',
             performed_by: log.performed_by || '',
             notes: log.notes || '',
             status: log.status
         });
         setView('add');
     };
+
+    const handleAddNew = () => {
+        setEditingLogId(null);
+        setFormData({
+            maintenance_date: new Date().toISOString().split('T')[0],
+            maintenance_type: 'REPAIR',
+            cost: '',
+            performed_by: '',
+            notes: '',
+            status: 'COMPLETED'
+        });
+        setView('add');
+    }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -192,15 +201,16 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
             };
 
             let error;
-            if (editingId) {
-                // Update existing record
+
+            if (editingLogId) {
+                // Update existing query
                 const { error: updateError } = await supabase
                     .from('asset_maintenance_logs')
                     .update(payload)
-                    .eq('id', editingId);
+                    .eq('id', editingLogId);
                 error = updateError;
             } else {
-                // Insert new record
+                // Insert new query
                 const { error: insertError } = await supabase
                     .from('asset_maintenance_logs')
                     .insert([payload]);
@@ -211,11 +221,11 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
 
             toast({
                 title: "Thành công",
-                description: editingId ? "Đã cập nhật thông tin bảo trì" : "Đã thêm ghi nhận bảo trì mới",
+                description: editingLogId ? "Đã cập nhật ghi nhận bảo trì" : "Đã thêm ghi nhận bảo trì mới",
             });
 
             // Reset form and reload
-            resetForm();
+            handleAddNew(); // Reset to default state
             setView('list');
             fetchLogs();
 
@@ -278,7 +288,7 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                         <div className="flex flex-col h-full gap-4">
                             <div className="flex justify-between items-center">
                                 <h3 className="text-sm font-medium text-muted-foreground">Danh sách ghi nhận</h3>
-                                <Button size="sm" onClick={() => { resetForm(); setView('add'); }}>
+                                <Button size="sm" onClick={handleAddNew}>
                                     <Plus className="h-4 w-4 mr-1" />
                                     Thêm mới
                                 </Button>
@@ -318,7 +328,7 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                                                                 className="h-6 w-6 text-muted-foreground hover:text-primary"
                                                                 onClick={() => handleEdit(log)}
                                                             >
-                                                                <Pencil className="h-4 w-4" />
+                                                                <Wrench className="h-3 w-3" />
                                                             </Button>
                                                             <Button
                                                                 variant="ghost"
@@ -359,8 +369,15 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} className="flex flex-col h-full gap-4">
+                            <div className="flex items-center justify-between pb-2 border-b">
+                                <h3 className="text-sm font-medium">
+                                    {editingLogId ? 'Cập nhật ghi nhận' : 'Thêm ghi nhận mới'}
+                                </h3>
+                            </div>
+
                             <ScrollArea className="flex-1 -mx-1 px-1">
                                 <div className="grid gap-4 py-4">
+                                    {/* Form fields remain same */}
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <Label>Ngày thực hiện</Label>
@@ -441,12 +458,12 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                             </ScrollArea>
 
                             <div className="flex justify-end gap-2 pt-4 border-t">
-                                <Button type="button" variant="outline" onClick={() => { resetForm(); setView('list'); }}>
+                                <Button type="button" variant="outline" onClick={() => setView('list')}>
                                     Hủy
                                 </Button>
                                 <Button type="submit" disabled={submitting}>
                                     {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                                    {editingId ? 'Cập nhật' : 'Lưu ghi nhận'}
+                                    {editingLogId ? 'Cập nhật' : 'Lưu ghi nhận'}
                                 </Button>
                             </div>
                         </form>
