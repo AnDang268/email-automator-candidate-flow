@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
@@ -20,6 +21,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
     const [file, setFile] = useState<File | null>(null);
+    const [isUpdateMode, setIsUpdateMode] = useState(false);
 
     const processFile = async () => {
         if (!file) return;
@@ -30,27 +32,19 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
             const importBatchId = new Date().toISOString();
 
             if (file.name.endsWith('.csv')) {
-                // Parse CSV
                 const text = await file.text();
                 const result = Papa.parse(text, { header: true, skipEmptyLines: true });
                 data = result.data;
             } else if (file.name.match(/\.(xlsx|xls)$/)) {
-                // Parse Excel
                 const buffer = await file.arrayBuffer();
                 const workbook = XLSX.read(buffer);
                 const sheetName = workbook.SheetNames[0];
                 data = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
             }
 
-            if (data.length === 0) {
-                throw new Error("No data found in file");
-            }
+            if (data.length === 0) throw new Error("No data found in file");
 
-            // Map data to table structure
-            // Expected headers: SKU, Tên sản phẩm, Lot, NSX, HSD, ...
-            // We'll try to map common names or use what is available
             const normalizedData = data.map(row => {
-                // Helper to find value case-insensitive
                 const getVal = (keys: string[]) => {
                     for (const k of keys) {
                         const found = Object.keys(row).find(rk => rk.toLowerCase() === k.toLowerCase());
@@ -69,23 +63,76 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     origin: getVal(['origin', 'xuất xứ', 'xuat xu']),
                     unit: getVal(['unit', 'đơn vị', 'dvt']),
                     product_group: getVal(['product_group', 'group', 'nhóm', 'nhom', 'nhóm sản phẩm']),
+                    print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity']) || '0') || 0,
                     import_batch_id: importBatchId
                 };
-            }).filter(item => item.sku); // Filter out rows without SKU
+            }).filter(item => item.sku);
 
-            if (normalizedData.length === 0) {
-                throw new Error("No valid products found. check your column headers.");
+            if (normalizedData.length === 0) throw new Error("No valid products found. Check column headers.");
+
+            if (isUpdateMode) {
+                // Fetch existing products to match
+                // We match by SKU + Lot No (if lot exists) or just SKU? 
+                // Let's assume Unique Key = SKU + Lot No.
+
+                const skus = Array.from(new Set(normalizedData.map(d => d.sku)));
+                const { data: existingItems } = await supabase
+                    .from('printing_products')
+                    .select('id, sku, lot_no')
+                    .in('sku', skus);
+
+                const existingMap = new Map();
+                if (existingItems) {
+                    existingItems.forEach(item => {
+                        const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}`;
+                        existingMap.set(key.toLowerCase(), item.id);
+                    });
+                }
+
+                const toInsert: any[] = [];
+                const toUpdate: any[] = [];
+
+                normalizedData.forEach(item => {
+                    const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}`.toLowerCase();
+                    const existingId = existingMap.get(key);
+
+                    if (existingId) {
+                        toUpdate.push({ ...item, id: existingId });
+                    } else {
+                        toInsert.push(item);
+                    }
+                });
+
+                // Batch Insert
+                if (toInsert.length > 0) {
+                    const batchSize = 100;
+                    for (let i = 0; i < toInsert.length; i += batchSize) {
+                        const { error } = await supabase.from('printing_products').insert(toInsert.slice(i, i + batchSize));
+                        if (error) throw error;
+                    }
+                }
+
+                // Batch Update (Upsert doesn't work well without constraint, so we loop updates or upsert by ID)
+                // UPSERT by ID works!
+                if (toUpdate.length > 0) {
+                    const batchSize = 100;
+                    for (let i = 0; i < toUpdate.length; i += batchSize) {
+                        const { error } = await supabase.from('printing_products').upsert(toUpdate.slice(i, i + batchSize));
+                        if (error) throw error;
+                    }
+                }
+                toast({ title: "Import success", description: `Updated ${toUpdate.length}, Inserted ${toInsert.length} records.` });
+
+            } else {
+                // Normal Insert Mode
+                const batchSize = 100;
+                for (let i = 0; i < normalizedData.length; i += batchSize) {
+                    const { error } = await supabase.from('printing_products').insert(normalizedData.slice(i, i + batchSize));
+                    if (error) throw error;
+                }
+                toast({ title: "Import success", description: `Imported ${normalizedData.length} records.` });
             }
 
-            // Insert in batches of 100
-            const batchSize = 100;
-            for (let i = 0; i < normalizedData.length; i += batchSize) {
-                const batch = normalizedData.slice(i, i + batchSize);
-                const { error } = await supabase.from('printing_products').insert(batch);
-                if (error) throw error;
-            }
-
-            toast({ title: "Import success", description: `Imported ${normalizedData.length} records.` });
             onSuccess();
             onOpenChange(false);
         } catch (error: any) {
@@ -110,10 +157,22 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                         accept=".csv, .xlsx, .xls"
                         onChange={e => setFile(e.target.files?.[0] || null)}
                     />
+
+                    <div className="flex items-center space-x-2">
+                        <Checkbox
+                            id="update-mode"
+                            checked={isUpdateMode}
+                            onCheckedChange={(checked) => setIsUpdateMode(!!checked)}
+                        />
+                        <Label htmlFor="update-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                            Update existing items (Match by SKU + Lot No)
+                        </Label>
+                    </div>
+
                     <div className="flex justify-between items-center text-sm text-gray-500">
                         <div>
                             Supports: .csv, .xlsx, .xls.
-                            <br />Columns detected: SKU/Mã SP/ITEMCODE, Name/Tên SP/ITEMNAME, Lot/LOTNO, NSX, HSD, Group/Nhóm.
+                            <br />Mapping: SKU, Name, Lot, NSX, HSD, Group, <b>Qty</b>.
                         </div>
                         <Button
                             variant="outline"
@@ -125,6 +184,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                                         "Tên sản phẩm": "Sản phẩm mẫu",
                                         "Nhóm": "Nhóm A",
                                         "Lot": "L001",
+                                        "Số lượng": 10,
                                         "NSX": "2024-01-01",
                                         "HSD": "2025-01-01",
                                         "Nhà cung cấp": "NCC Test",
@@ -132,17 +192,9 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                                         "Đơn vị": "Hộp"
                                     }
                                 ]);
-                                // Set column widths
                                 ws['!cols'] = [
-                                    { wch: 15 }, // SKU
-                                    { wch: 30 }, // Name
-                                    { wch: 20 }, // Group
-                                    { wch: 15 }, // Lot
-                                    { wch: 15 }, // NSX
-                                    { wch: 15 }, // HSD
-                                    { wch: 20 }, // Vendor
-                                    { wch: 15 }, // Origin
-                                    { wch: 10 }  // Unit
+                                    { wch: 15 }, { wch: 30 }, { wch: 20 }, { wch: 15 },
+                                    { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 15 }, { wch: 10 }
                                 ];
                                 const wb = XLSX.utils.book_new();
                                 XLSX.utils.book_append_sheet(wb, ws, "Template");
@@ -154,7 +206,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     </div>
                     <Button onClick={processFile} disabled={!file || loading} className="w-full">
                         {loading && <Loader2 className="animate-spin w-4 h-4 mr-2" />}
-                        Import
+                        {isUpdateMode ? 'Import & Update' : 'Import New'}
                     </Button>
                 </div>
             </DialogContent>

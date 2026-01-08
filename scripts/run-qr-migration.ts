@@ -46,7 +46,8 @@ const MIGRATION_FILES = [
     'supabase/migrations/20260109000000_create_print_label_queue.sql',
     'supabase/migrations/20260109010000_create_printing_products.sql',
     'supabase/migrations/20260109030000_add_group_to_printing_products.sql',
-    'supabase/migrations/20260109040000_add_status_to_printing_products.sql'
+    'supabase/migrations/20260109040000_add_status_to_printing_products.sql',
+    'supabase/migrations/20260109050000_add_print_qty_to_printing_products.sql'
 ];
 
 async function runMigration() {
