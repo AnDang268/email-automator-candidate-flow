@@ -126,7 +126,7 @@ const defaultFormData: FormData = {
   notes: '',
 };
 
-const deviceTypeOptions = [
+const defaultDeviceTypeOptions = [
   { value: 'ROUTER', label: 'Router', icon: '📶' },
   { value: 'SWITCH', label: 'Switch', icon: '🔀' },
   { value: 'ACCESS_POINT', label: 'Access Point', icon: '📡' },
@@ -191,6 +191,7 @@ export const NetworkDevicesManager = () => {
   });
 
   // State
+  const [deviceTypeOptions, setDeviceTypeOptions] = useState(defaultDeviceTypeOptions);
   const [devices, setDevices] = useState<NetworkDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -213,10 +214,36 @@ export const NetworkDevicesManager = () => {
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
 
   // Load devices on mount
+  // Load devices and categories on mount
   useEffect(() => {
     loadDevices();
+    fetchAppCategories();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Remove loadDevices dependency to avoid infinite loop
+  }, []);
+
+  const fetchAppCategories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('app_categories')
+        .select('code, name, icon')
+        .eq('type', 'NETWORK')
+        .order('sort_order');
+
+      if (error) {
+        console.warn("Could not fetch app_categories for network", error);
+        return;
+      }
+
+      if (data && data.length > 0) {
+        const options = data.map(c => ({
+          value: c.code,
+          label: c.name,
+          icon: c.icon || '🔌'
+        }));
+        setDeviceTypeOptions(options);
+      }
+    } catch (e) { console.error(e) }
+  };
 
   // Load devices from database with server-side pagination
   const loadDevices = useCallback(async () => {
