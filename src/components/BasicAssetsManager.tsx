@@ -133,7 +133,7 @@ const defaultFormData: FormData = {
   notes: '',
 };
 
-const categoryOptions = [
+const defaultCategoryOptions = [
   { value: 'COMPUTER', label: 'Computer', icon: '💻' },
   { value: 'SERVER', label: 'Server', icon: '🖥️' },
   { value: 'MOBILE', label: 'Mobile Device', icon: '📱' },
@@ -188,6 +188,7 @@ export const BasicAssetsManager = () => {
   // State
   const [assets, setAssets] = useState<BasicAsset[]>([]);
   const [employees, setEmployees] = useState<Array<{ id: string; full_name: string; employee_code: string; department: string; email: string }>>([]);
+  const [categoryOptions, setCategoryOptions] = useState(defaultCategoryOptions);
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -205,7 +206,7 @@ export const BasicAssetsManager = () => {
   // Derived departments list from employees
   const departments = Array.from(new Set(employees.map(e => e.department).filter(Boolean))).sort();
 
-  // Load employees table
+  // Load employees table and categories
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
@@ -230,7 +231,6 @@ export const BasicAssetsManager = () => {
             toast({
               title: "Cảnh báo dữ liệu",
               description: "Bảng nhân viên trống.",
-              // variant: "warning" - variant 'warning' does not exist
             });
           }
           setEmployees(data);
@@ -239,7 +239,34 @@ export const BasicAssetsManager = () => {
         console.error('Error fetching employees:', error);
       }
     };
+
+    const fetchAppCategories = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('app_categories')
+          .select('code, name, icon')
+          .eq('type', 'ASSET')
+          .order('sort_order');
+
+        if (error) {
+          console.warn("Could not fetch app_categories for assets", error);
+          return;
+        }
+
+        if (data && data.length > 0) {
+          const options = data.map(c => ({
+            value: c.code,
+            label: c.name,
+            icon: c.icon || '📦'
+          }));
+          // Keep default/fallback if fetch fails? No, replace if success
+          setCategoryOptions(options);
+        }
+      } catch (e) { console.error(e) }
+    };
+
     fetchEmployees();
+    fetchAppCategories();
   }, [toast]);
 
   // Bulk selection state

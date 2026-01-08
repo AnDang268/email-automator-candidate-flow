@@ -98,14 +98,26 @@ class ContractConfigService {
   static async getContractTypes(): Promise<ContractTypeOption[]> {
     try {
       const { data, error } = await supabase
-        .from('contract_types')
+        .from('app_categories')
         .select('*')
+        .eq('type', 'CONTRACT')
         .eq('active', true)
         .order('sort_order', { ascending: true });
 
       if (error) throw error;
 
-      return data || this.getDefaultContractTypes();
+      if (data) {
+        return data.map((item: any) => ({
+          value: item.code,
+          label: item.name,
+          icon: item.icon || '📄',
+          color: item.color || 'bg-gray-100 text-gray-800',
+          active: item.active,
+          sort_order: item.sort_order
+        }));
+      }
+
+      return this.getDefaultContractTypes();
     } catch (error) {
       console.warn('Using default contract types:', error);
       return this.getDefaultContractTypes();
@@ -449,7 +461,7 @@ Hệ thống quản lý hợp đồng
   }
 
   // ============= CURRENCIES =============
-  static async getCurrencies(): Promise<{code: string; name: string; symbol: string}[]> {
+  static async getCurrencies(): Promise<{ code: string; name: string; symbol: string }[]> {
     try {
       const { data, error } = await supabase
         .from('currencies')
@@ -466,7 +478,7 @@ Hệ thống quản lý hợp đồng
     }
   }
 
-  private static getDefaultCurrencies(): {code: string; name: string; symbol: string}[] {
+  private static getDefaultCurrencies(): { code: string; name: string; symbol: string }[] {
     return [
       { code: 'VND', name: 'Vietnamese Dong', symbol: '₫' },
       { code: 'USD', name: 'US Dollar', symbol: '$' },

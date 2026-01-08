@@ -11,10 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Plus, Wrench, Trash2, Calendar } from "lucide-react";
+import { Loader2, Plus, Wrench, Trash2, Calendar, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -38,7 +37,15 @@ interface MaintenanceLog {
     created_at: string;
 }
 
-const maintenanceTypes = [
+interface MaintenanceType {
+    value: string;
+    label: string;
+    color: string;
+}
+
+// Default fallback in case DB fetch fails
+const defaultMaintenanceTypes: MaintenanceType[] = [
+    { value: 'WARRANTY', label: 'Bảo hành', color: 'bg-purple-100 text-purple-800' },
     { value: 'REPAIR', label: 'Sửa chữa', color: 'bg-red-100 text-red-800' },
     { value: 'MAINTENANCE', label: 'Bảo trì định kỳ', color: 'bg-blue-100 text-blue-800' },
     { value: 'UPGRADE', label: 'Nâng cấp', color: 'bg-green-100 text-green-800' },
@@ -60,6 +67,8 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
     const [logs, setLogs] = useState<MaintenanceLog[]>([]);
     const [loading, setLoading] = useState(false);
     const [view, setView] = useState<'list' | 'add'>('list');
+    const [maintenanceTypes, setMaintenanceTypes] = useState<MaintenanceType[]>(defaultMaintenanceTypes);
+    const [editingId, setEditingId] = useState<string | null>(null);
 
     // Form state
     const [formData, setFormData] = useState({
@@ -73,11 +82,52 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
-        if (open && assetId) {
-            fetchLogs();
-            setView('list');
+        if (open) {
+            if (assetId) {
+                fetchLogs();
+                setView('list');
+                resetForm();
+            }
+            fetchMaintenanceTypes();
         }
     }, [open, assetId]);
+
+    const resetForm = () => {
+        setFormData({
+            maintenance_date: new Date().toISOString().split('T')[0],
+            maintenance_type: 'REPAIR',
+            cost: '',
+            performed_by: '',
+            notes: '',
+            status: 'COMPLETED'
+        });
+        setEditingId(null);
+    };
+
+    const fetchMaintenanceTypes = async () => {
+        try {
+            const { data, error } = await supabase
+                .from('app_config')
+                .select('value')
+                .eq('key', 'maintenance_types_list')
+                .maybeSingle();
+
+            if (error) {
+                console.warn('Error fetching maintenance types:', error);
+                return;
+            }
+
+            if (data?.value && typeof data.value === 'object' && 'types' in data.value) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const types = (data.value as any).types as MaintenanceType[];
+                if (Array.isArray(types)) {
+                    setMaintenanceTypes(types);
+                }
+            }
+        } catch (error) {
+            console.error('Error parsing maintenance types:', error);
+        }
+    };
 
     const fetchLogs = async () => {
         try {
@@ -110,6 +160,19 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
         }
     };
 
+    const handleEdit = (log: MaintenanceLog) => {
+        setEditingId(log.id);
+        setFormData({
+            maintenance_date: log.maintenance_date,
+            maintenance_type: log.maintenance_type,
+            cost: log.cost ? log.cost.toString() : '',
+            performed_by: log.performed_by || '',
+            notes: log.notes || '',
+            status: log.status
+        });
+        setView('add');
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!user) return;
@@ -128,31 +191,36 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                 created_by: user.id
             };
 
-            const { error } = await supabase
-                .from('asset_maintenance_logs')
-                .insert([payload]);
+            let error;
+            if (editingId) {
+                // Update existing record
+                const { error: updateError } = await supabase
+                    .from('asset_maintenance_logs')
+                    .update(payload)
+                    .eq('id', editingId);
+                error = updateError;
+            } else {
+                // Insert new record
+                const { error: insertError } = await supabase
+                    .from('asset_maintenance_logs')
+                    .insert([payload]);
+                error = insertError;
+            }
 
             if (error) throw error;
 
             toast({
                 title: "Thành công",
-                description: "Đã thêm ghi nhận bảo trì mới",
+                description: editingId ? "Đã cập nhật thông tin bảo trì" : "Đã thêm ghi nhận bảo trì mới",
             });
 
             // Reset form and reload
-            setFormData({
-                maintenance_date: new Date().toISOString().split('T')[0],
-                maintenance_type: 'REPAIR',
-                cost: '',
-                performed_by: '',
-                notes: '',
-                status: 'COMPLETED'
-            });
+            resetForm();
             setView('list');
             fetchLogs();
 
         } catch (error) {
-            console.error('Error adding maintenance log:', error);
+            console.error('Error saving maintenance log:', error);
             toast({
                 title: "Lỗi",
                 description: "Không thể lưu ghi nhận bảo trì",
@@ -210,7 +278,7 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                         <div className="flex flex-col h-full gap-4">
                             <div className="flex justify-between items-center">
                                 <h3 className="text-sm font-medium text-muted-foreground">Danh sách ghi nhận</h3>
-                                <Button size="sm" onClick={() => setView('add')}>
+                                <Button size="sm" onClick={() => { resetForm(); setView('add'); }}>
                                     <Plus className="h-4 w-4 mr-1" />
                                     Thêm mới
                                 </Button>
@@ -243,9 +311,24 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                                                             </span>
                                                         </div>
 
-                                                        <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => handleDelete(log.id)}>
-                                                            <Trash2 className="h-4 w-4" />
-                                                        </Button>
+                                                        <div className="flex gap-1">
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-6 w-6 text-muted-foreground hover:text-primary"
+                                                                onClick={() => handleEdit(log)}
+                                                            >
+                                                                <Pencil className="h-4 w-4" />
+                                                            </Button>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                                                onClick={() => handleDelete(log.id)}
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </div>
                                                     </div>
 
                                                     <div className="grid grid-cols-2 gap-4 text-sm mt-2">
@@ -358,12 +441,12 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                             </ScrollArea>
 
                             <div className="flex justify-end gap-2 pt-4 border-t">
-                                <Button type="button" variant="outline" onClick={() => setView('list')}>
+                                <Button type="button" variant="outline" onClick={() => { resetForm(); setView('list'); }}>
                                     Hủy
                                 </Button>
                                 <Button type="submit" disabled={submitting}>
                                     {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                                    Lưu ghi nhận
+                                    {editingId ? 'Cập nhật' : 'Lưu ghi nhận'}
                                 </Button>
                             </div>
                         </form>
@@ -373,3 +456,4 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
         </Dialog>
     );
 };
+

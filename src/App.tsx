@@ -44,6 +44,7 @@ const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
 
 // Asset Management Pages
 const AssetManagement = lazy(() => import("./pages/AssetManagement"));
+const AssetMaintenanceReport = lazy(() => import("./pages/AssetMaintenanceReport"));
 const ContractManagement = lazy(() => import("./pages/ContractManagement"));
 const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
 const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
@@ -664,6 +665,18 @@ const App = () => {
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài sản..." />}>
                             <AssetManagement />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/reports/asset-maintenance"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải báo cáo bảo trì..." />}>
+                            <AssetMaintenanceReport />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>
