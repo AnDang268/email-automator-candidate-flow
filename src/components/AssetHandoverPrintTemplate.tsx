@@ -158,27 +158,38 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                         {/* I/ PARTICIPANTS */}
                         <div className="mb-4">
                             <h2 className="font-bold uppercase text-sm mb-4">I/ THÀNH PHẦN THAM DỰ:</h2>
-                            <div className="text-sm pl-0 space-y-4">
+
+                            <div className="grid grid-cols-[30px_1fr] gap-y-4 text-sm">
                                 {/* Party A */}
-                                <div className="flex items-start">
-                                    <div className="w-[300px]">1/ <span className="underline font-bold">Bên A</span> - Người bàn giao: {data.deliverer_name}</div>
-                                    <div className="flex-1">Bộ phận: {data.deliverer_department}</div>
-                                </div>
-                                {/* Optional 2nd deliverer line to match screenshot */}
-                                <div className="flex items-start pl-4">
-                                    <div className="w-[300px] pl-[13px]">- Người bàn giao: <span className="inline-block border-b border-dotted border-black min-w-[150px]">&nbsp;</span></div>
-                                    <div className="flex-1">Bộ phận: IT</div>
+                                <div className="font-bold">1/</div>
+                                <div>
+                                    <div className="flex justify-between items-baseline mb-1">
+                                        <div>
+                                            <span className="underline font-bold">Bên A</span> - Người bàn giao: {partyAName}
+                                        </div>
+                                        <div>Bộ phận: {partyADept || 'HCNS/IT'}</div>
+                                    </div>
+                                    <div className="flex justify-between items-baseline pl-4">
+                                        <div>
+                                            - Người bàn giao: <span className="inline-block border-b border-dotted border-black min-w-[150px]">&nbsp;</span>
+                                        </div>
+                                        <div>Bộ phận: ....................</div>
+                                    </div>
                                 </div>
 
                                 {/* Party B */}
-                                <div className="flex items-start mt-4">
-                                    <div className="w-[300px]">2/ <span className="underline font-bold">Bên B</span> - Người nhận bàn giao: {partyBName}</div>
-                                    <div className="flex-1">Bộ phận: {partyBDept}</div>
+                                <div className="font-bold">2/</div>
+                                <div className="flex justify-between items-baseline">
+                                    <div>
+                                        <span className="underline font-bold">Bên B</span> - Người nhận bàn giao: {partyBName}
+                                    </div>
+                                    <div>Bộ phận: {partyBDept}</div>
                                 </div>
 
                                 {/* Date */}
-                                <div className="mt-4">
-                                    3/ <span className="underline font-bold">Ngày bàn giao</span>: <span className="font-bold">{day}/{month}/{year}</span>
+                                <div className="font-bold">3/</div>
+                                <div>
+                                    <span className="underline font-bold">Ngày bàn giao</span>: <span className="font-bold">{day}/{month}/{year}</span>
                                 </div>
                             </div>
                         </div>
@@ -186,63 +197,52 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                         {/* II/ CONTENT */}
                         <div className="mb-6">
                             <h2 className="font-bold uppercase text-sm mb-2">II/ NỘI DUNG BÀN GIAO:</h2>
-                            <p className="text-sm mb-2">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
+                            <p className="text-sm mb-2 italic">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
 
                             <table className="w-full border-collapse border border-black text-sm">
                                 <thead>
                                     <tr>
-                                        <th className="border border-black p-2 w-[50px] text-center font-bold">STT</th>
-                                        <th className="border border-black p-2 text-center font-bold">Tên tài sản</th>
-                                        <th className="border border-black p-2 w-[80px] text-center font-bold">Hiện<br />trạng</th>
-                                        <th className="border border-black p-2 w-[80px] text-center font-bold">Số<br />lượng</th>
-                                        <th className="border border-black p-2 w-[150px] text-center font-bold">Ghi chú</th>
+                                        <th className="border border-black p-2 w-[50px] text-center font-bold bg-gray-100">STT</th>
+                                        <th className="border border-black p-2 text-left font-bold bg-gray-100">Tên tài sản / Thông tin chi tiết</th>
+                                        <th className="border border-black p-2 w-[80px] text-center font-bold bg-gray-100">Hiện trạng</th>
+                                        <th className="border border-black p-2 w-[80px] text-center font-bold bg-gray-100">Số lượng</th>
+                                        <th className="border border-black p-2 w-[150px] text-center font-bold bg-gray-100">Ghi chú</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {data.resources && data.resources.length > 0 ? (
-                                        data.resources.map((res, index) => (
+                                        data.resources.map((res: any, index: number) => (
                                             <tr key={index}>
-                                                <td className="border border-black p-2 text-center h-[40px] align-middle">{index + 1}</td>
-                                                <td className="border border-black p-2 align-middle">
-                                                    <div className="font-semibold">{res.resource_name}</div>
-                                                    <div className="text-xs space-y-0.5 mt-1">
-                                                        {res.resource_code && <div>Mã: {res.resource_code}</div>}
-                                                        {res.model && <div>Model: {res.model}</div>}
-                                                        {res.serial_number && <div>SN: {res.serial_number}</div>}
+                                                <td className="border border-black p-2 text-center align-top h-[40px]">{index + 1}</td>
+                                                <td className="border border-black p-2 align-top">
+                                                    <div className="font-bold text-base mb-1">{res.resource_name}</div>
+                                                    <div className="space-y-1 text-xs">
+                                                        {res.email && <div>- Email: {res.email}</div>}
+                                                        {res.username && <div>- User: {res.username}</div>}
+                                                        {res.password && <div>- Pass: {res.password}</div>}
+                                                        {res.device_serial && <div>- S/N: {res.device_serial}</div>}
+                                                        {res.license_key && <div>- Key: {res.license_key}</div>}
+                                                        {res.version && <div>- Ver: {res.version}</div>}
                                                     </div>
                                                 </td>
                                                 <td className="border border-black p-2 text-center align-middle">
-                                                    {res.status || 'New'}
+                                                    {res.status === 'ACTIVE' || res.status === 'USED' ? 'Used' : 'New'}
                                                 </td>
                                                 <td className="border border-black p-2 text-center align-middle">
-                                                    {String(res.quantity || '01').padStart(2, '0')}
+                                                    {String(res.quantity || 1).padStart(2, '0')}
                                                 </td>
-                                                <td className="border border-black p-2 text-xs align-middle">
+                                                <td className="border border-black p-2 text-center align-middle">
                                                     {res.notes}
-                                                    {res.warranty_info && <div>{res.warranty_info}</div>}
                                                 </td>
                                             </tr>
                                         ))
                                     ) : (
                                         <tr>
-                                            <td className="border border-black p-2 text-center">1</td>
-                                            <td className="border border-black p-2"></td>
-                                            <td className="border border-black p-2 text-center">New</td>
-                                            <td className="border border-black p-2 text-center">01</td>
-                                            <td className="border border-black p-2"></td>
-                                        </tr>
-                                    )}
-                                    {/* Fixed empty row for visual balance if needed, as per screenshot showing 2 rows total (1 filled, 1 empty sort of) */}
-                                    {(!data.resources || data.resources.length < 2) && (
-                                        <tr>
-                                            <td className="border border-black p-2 text-center">2</td>
-                                            <td className="border border-black p-2"></td>
-                                            <td className="border border-black p-2 text-center"></td>
-                                            <td className="border border-black p-2 text-center"></td>
-                                            <td className="border border-black p-2"></td>
+                                            <td colSpan={5} className="border border-black p-4 text-center">Không có dữ liệu</td>
                                         </tr>
                                     )}
                                 </tbody>
+
                             </table>
                         </div>
 
@@ -274,6 +274,6 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                     </div>
                 </div>
             </div>
-        </div>
+        </div >
     );
 };

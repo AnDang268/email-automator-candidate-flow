@@ -60,9 +60,9 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                 };
 
                 return {
-                    sku: getVal(['sku', 'mã sản phẩm', 'ma san pham', 'product_code', 'code']),
-                    product_name: getVal(['product_name', 'tên sản phẩm', 'ten san pham', 'name']),
-                    lot_no: getVal(['lot_no', 'lot', 'số lô', 'so lo']),
+                    sku: getVal(['sku', 'mã sản phẩm', 'ma san pham', 'product_code', 'code', 'itemcode', 'item_code']),
+                    product_name: getVal(['product_name', 'tên sản phẩm', 'ten san pham', 'name', 'itemname', 'item_name']),
+                    lot_no: getVal(['lot_no', 'lot', 'số lô', 'so lo', 'lotno']),
                     production_date: getVal(['production_date', 'nsx', 'ngày sản xuất']),
                     expiry_date: getVal(['expiry_date', 'hsd', 'hạn sử dụng']),
                     vendor: getVal(['vendor', 'nhà cung cấp', 'nha cung cap']),
@@ -71,7 +71,11 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     product_group: getVal(['product_group', 'group', 'nhóm', 'nhom', 'nhóm sản phẩm']),
                     import_batch_id: importBatchId
                 };
-            });
+            }).filter(item => item.sku); // Filter out rows without SKU
+
+            if (normalizedData.length === 0) {
+                throw new Error("No valid products found. check your column headers.");
+            }
 
             // Insert in batches of 100
             const batchSize = 100;
@@ -106,9 +110,35 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                         accept=".csv, .xlsx, .xls"
                         onChange={e => setFile(e.target.files?.[0] || null)}
                     />
-                    <div className="text-sm text-gray-500">
-                        Supports: .csv, .xlsx, .xls.
-                        <br />Columns detected: SKU/Mã SP, Name/Tên SP, Lot, NSX, HSD, Group/Nhóm.
+                    <div className="flex justify-between items-center text-sm text-gray-500">
+                        <div>
+                            Supports: .csv, .xlsx, .xls.
+                            <br />Columns detected: SKU/Mã SP/ITEMCODE, Name/Tên SP/ITEMNAME, Lot/LOTNO, NSX, HSD, Group/Nhóm.
+                        </div>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                const ws = XLSX.utils.json_to_sheet([
+                                    {
+                                        "SKU": "SP001",
+                                        "Tên sản phẩm": "Sản phẩm mẫu",
+                                        "Nhóm": "Nhóm A",
+                                        "Lot": "L001",
+                                        "NSX": "2024-01-01",
+                                        "HSD": "2025-01-01",
+                                        "Nhà cung cấp": "NCC Test",
+                                        "Xuất xứ": "Vietnam",
+                                        "Đơn vị": "Hộp"
+                                    }
+                                ]);
+                                const wb = XLSX.utils.book_new();
+                                XLSX.utils.book_append_sheet(wb, ws, "Template");
+                                XLSX.writeFile(wb, "import_template.xlsx");
+                            }}
+                        >
+                            Download Template
+                        </Button>
                     </div>
                     <Button onClick={processFile} disabled={!file || loading} className="w-full">
                         {loading && <Loader2 className="animate-spin w-4 h-4 mr-2" />}
