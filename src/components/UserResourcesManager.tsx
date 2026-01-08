@@ -112,6 +112,7 @@ interface UserResource {
 
   // Linked resources (NEW)
   related_asset_id?: string | null;
+  related_asset_ids?: string[]; // ✅ Added support for array
   related_network_device_id?: string | null;
   related_contract_id?: string | null;
 
@@ -378,7 +379,7 @@ export const UserResourcesManager = () => {
 
   // Dropdown options state
   const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
-  const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string }>>([]);
+  const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string; job_title?: string }>>([]);
   const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string }>>([]);
   const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
   const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
@@ -516,7 +517,7 @@ export const UserResourcesManager = () => {
       console.log('Fetching employees...');
       const { data: employeesData, error: empError } = await supabase
         .from('employees')
-        .select('id, full_name, email, department, employee_code, employment_status')
+        .select('id, full_name, email, department, employee_code, employment_status, job_title')
         .order('full_name');
 
       if (empError) {
@@ -926,15 +927,19 @@ export const UserResourcesManager = () => {
     if (resource) {
       setEditingResource(resource);
       setFormData({
+        ...defaultFormData, // Ensure all default fields are present
         user_id: resource.user_id || '',
-        employee_id: resource.employee_id || '', // ✅ Load employee_id
+        employee_id: resource.employee_id || '',
         related_asset_id: resource.related_asset_id || '',
+        // If resource has related_asset_ids (array), use it. If not, default to []
+        related_asset_ids: (resource as any).related_asset_ids || [],
         related_network_device_id: resource.related_network_device_id || '',
         related_contract_id: resource.related_contract_id || '',
         resource_type: resource.resource_type || 'SOFTWARE_LICENSE',
         resource_name: resource.resource_name || '',
         resource_description: resource.resource_description || '',
         username: resource.username || '',
+        password: '', // Don't load password for security/editing by default unless needed
         access_url: resource.access_url || '',
         access_level: resource.access_level || 'read',
         license_key: resource.license_key || '',
@@ -945,7 +950,8 @@ export const UserResourcesManager = () => {
         handover_to_user_id: resource.handover_to_user_id || '',
         handover_date: resource.handover_date || '',
         handover_notes: resource.handover_notes || '',
-        notes: resource.notes || ''
+        notes: resource.notes || '',
+        details: resource.details || {}
       });
     } else {
       setEditingResource(null);
@@ -1363,7 +1369,7 @@ export const UserResourcesManager = () => {
 
       const emp = employeesList.find(e => e.id === employeeId || e.user_id === employeeId);
       if (emp) {
-        receiverName = emp.name;
+        receiverName = emp.full_name; // Fix: use full_name not name (type error check)
         receiverDept = emp.department;
       } else {
         // Fetch profile
@@ -1424,7 +1430,7 @@ export const UserResourcesManager = () => {
         employee_code: emp?.employee_code || resource.user_id || resource.employee_id || '',
         employee_name: receiverName || '....................',
         department: receiverDept || '....................',
-        position: '', // Not currently available in local state
+        position: emp?.job_title || resource.profiles?.position || '', // Use fetched job_title or profile position
         manager: '', // Not currently available
         resources: [{
           resource_name: resourceNameDisplay,
@@ -2183,7 +2189,7 @@ export const UserResourcesManager = () => {
                           id="resource_type"
                           title="Resource type"
                           value={formData.resource_type}
-                          onChange={(e) => setFormData(prev => ({ ...prev, resource_type: e.target.value }))}
+                          onChange={(e) => setFormData(prev => ({ ...prev, resource_type: e.target.value as any }))}
                           className="w-full p-2 border border-gray-300 rounded-md"
                           required
                         >
@@ -2248,7 +2254,7 @@ export const UserResourcesManager = () => {
                           id="status"
                           title="Resource status"
                           value={formData.status}
-                          onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value }))}
+                          onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value as any }))}
                           className="w-full p-2 border border-gray-300 rounded-md"
                         >
                           {statusOptions.map(option => (
@@ -2322,7 +2328,7 @@ export const UserResourcesManager = () => {
                           value={Array.isArray(formData.permissions) ? formData.permissions.join(', ') : formData.permissions}
                           onChange={(e) => setFormData(prev => ({
                             ...prev,
-                            permissions: e.target.value.split(',').map(p => p.trim()).filter(Boolean)
+                            permissions: e.target.value // Store as string, it's typed as string optional in FormData
                           }))}
                           placeholder="read_reports, write_documents, admin_users (phân cách bằng dấu phẩy)"
                         />
@@ -2413,7 +2419,7 @@ export const UserResourcesManager = () => {
                           id="handover_status"
                           title="Resource status"
                           value={formData.handover_status}
-                          onChange={(e) => setFormData(prev => ({ ...prev, handover_status: e.target.value }))}
+                          onChange={(e) => setFormData(prev => ({ ...prev, handover_status: e.target.value as any }))}
                           className="w-full p-2 border border-gray-300 rounded-md"
                         >
                           {handoverStatusOptions.map(option => (
@@ -2475,7 +2481,7 @@ export const UserResourcesManager = () => {
                           min="0"
                           step="0.01"
                           value={formData.monthly_cost}
-                          onChange={(e) => setFormData(prev => ({ ...prev, monthly_cost: e.target.value }))}
+                          onChange={(e) => setFormData(prev => ({ ...prev, monthly_cost: parseFloat(e.target.value) || 0 }))}
                           placeholder="500000"
                         />
                       </div>
@@ -2488,7 +2494,7 @@ export const UserResourcesManager = () => {
                           min="0"
                           step="0.01"
                           value={formData.annual_cost}
-                          onChange={(e) => setFormData(prev => ({ ...prev, annual_cost: e.target.value }))}
+                          onChange={(e) => setFormData(prev => ({ ...prev, annual_cost: parseFloat(e.target.value) || 0 }))}
                           placeholder="6000000"
                         />
                       </div>

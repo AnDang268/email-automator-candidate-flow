@@ -88,43 +88,6 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
         }
     }, [open, assetId]);
 
-    const resetForm = () => {
-        setFormData({
-            maintenance_date: new Date().toISOString().split('T')[0],
-            maintenance_type: 'REPAIR',
-            cost: '',
-            performed_by: '',
-            notes: '',
-            status: 'COMPLETED'
-        });
-        setEditingId(null);
-    };
-
-    const fetchMaintenanceTypes = async () => {
-        try {
-            const { data, error } = await supabase
-                .from('app_config')
-                .select('value')
-                .eq('key', 'maintenance_types_list')
-                .maybeSingle();
-
-            if (error) {
-                console.warn('Error fetching maintenance types:', error);
-                return;
-            }
-
-            if (data?.value && typeof data.value === 'object' && 'types' in data.value) {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const types = (data.value as any).types as MaintenanceType[];
-                if (Array.isArray(types)) {
-                    setMaintenanceTypes(types);
-                }
-            }
-        } catch (error) {
-            console.error('Error parsing maintenance types:', error);
-        }
-    };
-
     const fetchLogs = async () => {
         try {
             setLoading(true);
@@ -267,7 +230,7 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
     }
 
     const getTypeLabel = (type: string) => {
-        return maintenanceTypes.find(t => t.value === type) || { label: type, color: 'bg-gray-100' };
+        return defaultMaintenanceTypes.find(t => t.value === type) || { label: type, color: 'bg-gray-100' };
     };
 
     return (
@@ -398,7 +361,7 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {maintenanceTypes.map(t => (
+                                                    {defaultMaintenanceTypes.map(t => (
                                                         <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
                                                     ))}
                                                 </SelectContent>
