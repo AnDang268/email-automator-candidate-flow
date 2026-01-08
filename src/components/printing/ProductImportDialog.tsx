@@ -132,6 +132,18 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                                         "Đơn vị": "Hộp"
                                     }
                                 ]);
+                                // Set column widths
+                                ws['!cols'] = [
+                                    { wch: 15 }, // SKU
+                                    { wch: 30 }, // Name
+                                    { wch: 20 }, // Group
+                                    { wch: 15 }, // Lot
+                                    { wch: 15 }, // NSX
+                                    { wch: 15 }, // HSD
+                                    { wch: 20 }, // Vendor
+                                    { wch: 15 }, // Origin
+                                    { wch: 10 }  // Unit
+                                ];
                                 const wb = XLSX.utils.book_new();
                                 XLSX.utils.book_append_sheet(wb, ws, "Template");
                                 XLSX.writeFile(wb, "import_template.xlsx");
