@@ -146,48 +146,71 @@ export default function HandoverSigningPage() {
                     <h2 className="text-2xl font-bold text-center mb-8 uppercase">Biên bản Bàn giao Tài sản</h2>
 
                     {/* Participants */}
-                    <div className="mb-6 space-y-2">
-                        <h3 className="font-bold uppercase border-b border-gray-400 pb-1 mb-2">I. Thành phần tham dự</h3>
-                        <div className="flex justify-between">
-                            <span>1/ Bên A - Người bàn giao: <span className="inline-block w-48 border-b border-dotted border-gray-400">IT Support</span></span>
-                            <span>Bộ phận: IT</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>2/ Bên B - Người nhận bàn giao: <b>{receiverName}</b></span>
-                            <span>Bộ phận: {department}</span>
-                        </div>
-                        <div className="mt-2 text-right italic text-sm">
-                            Ngày lập: {new Date(handoverData.created_at).toLocaleDateString('vi-VN')}
+                    <div className="mb-6">
+                        <h3 className="font-bold uppercase border-b border-gray-400 pb-1 mb-4">I. Thành phần tham dự</h3>
+
+                        <div className="grid grid-cols-[30px_1fr] gap-y-2 mb-2">
+                            <span className="font-bold">1/</span>
+                            <div className="flex justify-between items-baseline">
+                                <span>
+                                    <b>Bên A - Người bàn giao:</b> <span className="inline-block w-48 border-b border-dotted border-gray-400 text-center">IT Support</span>
+                                </span>
+                                <span>Bộ phận: <b>HCNS/IT</b></span>
+                            </div>
+
+                            <span className="font-bold">2/</span>
+                            <div className="flex justify-between items-baseline">
+                                <span>
+                                    <b>Bên B - Người nhận bàn giao:</b> <b>{receiverName} ({handoverData.employees?.employee_code})</b>
+                                </span>
+                                <span>Bộ phận: <b>{department}</b></span>
+                            </div>
+
+                            <span className="font-bold">3/</span>
+                            <div>
+                                <b>Ngày bàn giao:</b> {new Date(handoverData.created_at).toLocaleDateString('vi-VN')}
+                            </div>
                         </div>
                     </div>
 
                     {/* Content */}
                     <div className="mb-6">
                         <h3 className="font-bold uppercase border-b border-gray-400 pb-1 mb-4">II. Nội dung bàn giao</h3>
-                        <p className="mb-2">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
+                        <p className="mb-4 italic">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
 
                         <table className="w-full border-collapse border border-black text-sm">
                             <thead>
                                 <tr>
-                                    <th className="border border-black p-2 bg-gray-100">STT</th>
-                                    <th className="border border-black p-2 bg-gray-100">Tên tài sản / Tài khoản</th>
-                                    <th className="border border-black p-2 bg-gray-100">Loại</th>
-                                    <th className="border border-black p-2 bg-gray-100">SL</th>
-                                    <th className="border border-black p-2 bg-gray-100">Ghi chú</th>
+                                    <th className="border border-black p-2 bg-gray-100 w-12 text-center">STT</th>
+                                    <th className="border border-black p-2 bg-gray-100 text-left">Tên tài sản / Thông tin chi tiết</th>
+                                    <th className="border border-black p-2 bg-gray-100 w-24 text-center">Hiện trạng</th>
+                                    <th className="border border-black p-2 bg-gray-100 w-20 text-center">Số lượng</th>
+                                    <th className="border border-black p-2 bg-gray-100 text-center">Ghi chú</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {resources.map((item: any, index: number) => (
                                     <tr key={index}>
-                                        <td className="border border-black p-2 text-center">{index + 1}</td>
-                                        <td className="border border-black p-2">
-                                            <div className="font-bold">{item.resource_name}</div>
-                                            {item.username && <div className="text-xs">User: {item.username}</div>}
+                                        <td className="border border-black p-2 text-center align-top">{index + 1}</td>
+                                        <td className="border border-black p-2 align-top">
+                                            <div className="font-bold text-base mb-1">{item.resource_name}</div>
+                                            <div className="space-y-1 text-gray-700">
+                                                {item.email && <div>- Email: {item.email}</div>}
+                                                {item.username && <div>- User: {item.username}</div>}
+                                                {item.password && <div>- Pass: {item.password}</div>}
+                                                {item.device_serial && <div>- S/N: {item.device_serial}</div>}
+                                                {item.license_key && <div>- Key: {item.license_key}</div>}
+                                                {item.version && <div>- Ver: {item.version}</div>}
+                                            </div>
                                         </td>
-                                        <td className="border border-black p-2 text-center">{item.resource_type}</td>
-                                        <td className="border border-black p-2 text-center">01</td>
-                                        <td className="border border-black p-2">
-                                            {item.password ? '******' : item.resource_description}
+                                        <td className="border border-black p-2 text-center align-middle">
+                                            {item.status === 'ACTIVE' || item.status === 'USED' ? 'Used' : 'New'}
+                                        </td>
+                                        <td className="border border-black p-2 text-center align-middle">
+                                            {item.quantity ? String(item.quantity).padStart(2, '0') : '01'}
+                                        </td>
+                                        <td className="border border-black p-2 align-middle text-center">
+                                            {item.notes}
                                         </td>
                                     </tr>
                                 ))}

@@ -64,6 +64,8 @@ const EvaluationReport = lazy(() => import("./pages/EvaluationReport"));
 // Analytics Dashboard
 const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboard"));
 const HandoverSigningPage = lazy(() => import("./pages/HandoverSigningPage")); // ✅ Added lazy import
+const LabelPrintingPage = lazy(() => import("./pages/LabelPrintingPage")); // ✅ QR Label Printing
+const BulkQrPrintingPage = lazy(() => import("./pages/BulkQrPrintingPage")); // ✅ Bulk QR Printing
 
 // Interview Routing Configuration
 const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateManagement"));
@@ -392,6 +394,34 @@ const App = () => {
                       <Suspense fallback={<PageLoading message="Đang tải trang ký nhận..." />}>
                         <HandoverSigningPage />
                       </Suspense>
+                    }
+                  />
+
+                  {/* QR Label Printing */}
+                  <Route
+                    path="/printing"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải trang in tem..." />}>
+                            <LabelPrintingPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  {/* Bulk QR Printing */}
+                  <Route
+                    path="/bulk-printing"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải trang in hàng loạt..." />}>
+                            <BulkQrPrintingPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
                     }
                   />
 

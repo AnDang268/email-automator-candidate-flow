@@ -7,6 +7,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useNavigate } from "react-router-dom"; // Added useNavigate
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   Card,
@@ -293,6 +294,7 @@ const accessLevelOptions = [
 export const UserResourcesManager = () => {
   const { toast } = useToast();
   const { user } = useAuth();
+  const navigate = useNavigate(); // Initialize navigate
   const { can } = usePermissions();
 
   // State management
@@ -743,6 +745,38 @@ export const UserResourcesManager = () => {
       toast({
         title: "Lỗi thu hồi",
         description: "Không thể thực hiện thu hồi tài nguyên.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkAddToPrintQueue = async () => {
+    if (selectedIds.size === 0) return;
+
+    try {
+      const selectedResources = resources.filter(r => selectedIds.has(r.id));
+      const queueItems = selectedResources.map(r => ({
+        product_code: r.related_asset_id || r.id.substring(0, 8), // Fallback
+        product_name: r.resource_name,
+        lot_no: '', // Not applicable for general resources, or maybe map from details
+        print_qty: typeof r.quantity === 'number' ? r.quantity : 1, // Fix: Ensure number
+        vendor_name: '',
+        status: 'PENDING'
+      }));
+
+      const { error } = await supabase.from('print_label_queue').insert(queueItems);
+      if (error) throw error;
+
+      toast({
+        title: "Đã thêm vào hàng đợi in",
+        description: `Đã thêm ${queueItems.length} mục vào hàng đợi.`,
+      });
+
+      setSelectedIds(new Set()); // Clear selection
+    } catch (e: any) {
+      toast({
+        title: "Lỗi thêm vào hàng đợi",
+        description: e.message,
         variant: "destructive"
       });
     }
@@ -1601,6 +1635,12 @@ export const UserResourcesManager = () => {
 
           <HeaderActionButton
             icon={Printer}
+            onClick={() => navigate('/printing')} // Updated to navigate
+          >
+            In Tem QR
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={FileText} // Changed icon since Printer is used for QR
             onClick={handlePrintList}
           >
             In Danh Sách
@@ -1780,7 +1820,7 @@ export const UserResourcesManager = () => {
             </CardHeader>
             <CardContent className="p-0">
               {can.deleteUserResource() && (
-                <div className="bg-slate-50/50 border-b px-4 py-2">
+                <div className="bg-slate-50/50 border-b px-4 py-2 flex flex-wrap gap-2 justify-between items-center">
                   <BulkActionToolbar
                     selectedCount={selectedIds.size}
                     totalCount={filteredResourcesByExpiry.length}
@@ -1789,6 +1829,12 @@ export const UserResourcesManager = () => {
                     onBulkDelete={() => setShowBulkDeleteDialog(true)}
                     itemName="tài nguyên"
                   />
+                  {selectedIds.size > 0 && (
+                    <Button size="sm" variant="secondary" onClick={handleBulkAddToPrintQueue}>
+                      <Printer className="w-4 h-4 mr-2" />
+                      Thêm vào hàng đợi in ({selectedIds.size})
+                    </Button>
+                  )}
                 </div>
               )}
               <div className="overflow-visible">

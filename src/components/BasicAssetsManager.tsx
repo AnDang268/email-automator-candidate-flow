@@ -196,6 +196,7 @@ export const BasicAssetsManager = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all'); // Added category filter
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<BasicAsset | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
@@ -306,6 +307,11 @@ export const BasicAssetsManager = () => {
         query = query.eq('status', statusFilter);
       }
 
+      // Apply category filter
+      if (categoryFilter && categoryFilter !== 'all') {
+        query = query.eq('category', categoryFilter);
+      }
+
       if (searchTerm) {
         query = query.or(`asset_name.ilike.%${searchTerm}%,asset_code.ilike.%${searchTerm}%,department.ilike.%${searchTerm}%`);
       }
@@ -375,7 +381,7 @@ export const BasicAssetsManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, searchTerm, toast]);
+  }, [currentPage, pageSize, statusFilter, categoryFilter, searchTerm, toast]);
 
   useEffect(() => {
     loadAssets();
@@ -385,7 +391,7 @@ export const BasicAssetsManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set()); // Clear selection on filter change
-  }, [searchTerm, statusFilter]);
+  }, [searchTerm, statusFilter, categoryFilter]);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -695,6 +701,19 @@ export const BasicAssetsManager = () => {
               activeFilter={statusFilter}
               onFilterChange={setStatusFilter}
             />
+            {/* Added Category Filter */}
+            <div className="mt-4 flex gap-2">
+              <select
+                className="h-9 w-[150px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+              >
+                <option value="all">Tất cả danh mục</option>
+                {categoryOptions.map(opt => (
+                  <option key={opt.value} value={opt.value}>{opt.icon} {opt.label}</option>
+                ))}
+              </select>
+            </div>
           </div>
           <div className="flex items-center justify-between text-sm text-muted-foreground">
             <div className="flex items-center gap-2">

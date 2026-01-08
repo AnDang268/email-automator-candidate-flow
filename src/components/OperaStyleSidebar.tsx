@@ -1,15 +1,14 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useLocation, useSearchParams, NavLink } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, UserPermissions } from "@/hooks/usePermissions";
-import { useWikiPermissions } from "@/hooks/useWikiPermissions";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
-  UserCog, ChevronDown, ChevronRight, BookOpen, LucideIcon
+  UserCog, ChevronDown, ChevronRight, BookOpen, LucideIcon, Printer // Added Printer
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +62,7 @@ const getIconComponent = (iconName: string): LucideIcon => {
     BarChart3, Settings, Award, UserPlus, FileText,
     Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package,
     ScrollText, Wifi, TestTube2, Star, Calendar,
-    UserCog, BookOpen
+    UserCog, BookOpen, Printer // Added Printer
   };
   return iconMap[iconName] || Settings; // Default to Settings icon if not found
 };
@@ -93,11 +92,9 @@ export function OperaStyleSidebar({
   const [searchParams] = useSearchParams();
   const { profile, signOut } = useAuth();
   const { can, permissions } = usePermissions();
-  const wikiPermissions = useWikiPermissions();
   const { toast } = useToast();
 
   const currentPath = location.pathname;
-  const userRoleCode = profile?.role_code; // Extract role_code for super_admin bypass
 
   // Load menu configuration from database
   useEffect(() => {
@@ -139,6 +136,30 @@ export function OperaStyleSidebar({
             }))
           }));
 
+          // Manually inject "Tiện ích" group for Bulk Printing
+          const utilityGroup: MenuGroup = {
+            group: "Tiện ích",
+            collapsible: true, // Allow collapsing
+            defaultCollapsed: false,
+            items: [
+              {
+                title: "Tiện ích in QR",
+                url: "/bulk-printing",
+                icon: Printer,
+                description: "In tem QR hàng loạt",
+                adminOnly: false,
+                color: "text-purple-600",
+                requirePermission: {
+                  resource: 'user_resources',
+                  action: 'view'
+                }
+              }
+            ]
+          };
+
+          // Add to menu (at the end or beginning? Let's add at the end)
+          transformedMenu.push(utilityGroup);
+
           setMenuConfig(transformedMenu);
         }
 
@@ -176,7 +197,7 @@ export function OperaStyleSidebar({
         }
         group.items.forEach((item) => {
           if ('subgroup' in item && item.collapsible) {
-            const key = `${group.group}::${item.subgroup}`;
+            const key = `${group.group}::${item.subgroup} `;
             initialState[key] = item.defaultCollapsed ?? false;
           }
         });
@@ -291,7 +312,7 @@ export function OperaStyleSidebar({
 
   // Render a subgroup
   const renderSubgroup = (subgroup: MenuSubgroup, groupName: string, subgroupIndex: number) => {
-    const subgroupKey = `${groupName}::${subgroup.subgroup}`;
+    const subgroupKey = `${groupName}::${subgroup.subgroup} `;
     const isCollapsed = collapsedState[subgroupKey] ?? false;
     // No filtering needed - RPC already filtered menu items based on permissions
 
@@ -330,7 +351,7 @@ export function OperaStyleSidebar({
   return (
     <>
       {/* Sidebar */}
-      <div 
+      <div
         className={cn(
           "fixed left-0 top-0 h-screen bg-white border-r border-gray-200 shadow-lg transition-all duration-300 z-50 flex flex-col",
           // Desktop behavior
@@ -388,7 +409,7 @@ export function OperaStyleSidebar({
           >
             {isExpanded ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
-          
+
           {/* Mobile close button */}
           {isMobileMenuOpen && (
             <Button
@@ -400,7 +421,7 @@ export function OperaStyleSidebar({
               <X className="h-5 w-5" />
             </Button>
           )}
-          
+
           {(isExpanded || isMobileMenuOpen) && (
             <div className="ml-3 flex items-center space-x-2">
               <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-red-600 rounded-lg flex items-center justify-center">
@@ -423,61 +444,61 @@ export function OperaStyleSidebar({
             </div>
           ) : (
             <>
-          {menuConfig.map((group, groupIndex) => {
-            // No filtering needed - RPC already filtered menu items based on permissions
-            if (!group.items || group.items.length === 0) return null;
+              {menuConfig.map((group, groupIndex) => {
+                // No filtering needed - RPC already filtered menu items based on permissions
+                if (!group.items || group.items.length === 0) return null;
 
-            const groupKey = group.group;
-            const isGroupCollapsed = group.collapsible ? (collapsedState[groupKey] ?? false) : false;
+                const groupKey = group.group;
+                const isGroupCollapsed = group.collapsible ? (collapsedState[groupKey] ?? false) : false;
 
-            return (
-              <div key={groupIndex} className="mb-4">
-                {/* Group header */}
-                <div className="px-4 py-2">
-                  {group.collapsible && (isExpanded || isMobileMenuOpen) ? (
-                    <button
-                      onClick={() => toggleCollapsed(groupKey)}
-                      className="w-full flex items-center gap-2 text-sm font-semibold text-gray-600 tracking-wide hover:text-gray-700 transition-colors"
-                    >
-                      {isGroupCollapsed ? (
-                        <ChevronRight className="h-3 w-3" />
+                return (
+                  <div key={groupIndex} className="mb-4">
+                    {/* Group header */}
+                    <div className="px-4 py-2">
+                      {group.collapsible && (isExpanded || isMobileMenuOpen) ? (
+                        <button
+                          onClick={() => toggleCollapsed(groupKey)}
+                          className="w-full flex items-center gap-2 text-sm font-semibold text-gray-600 tracking-wide hover:text-gray-700 transition-colors"
+                        >
+                          {isGroupCollapsed ? (
+                            <ChevronRight className="h-3 w-3" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3" />
+                          )}
+                          <span>{group.group}</span>
+                        </button>
                       ) : (
-                        <ChevronDown className="h-3 w-3" />
+                        <>
+                          <h3 className={cn(
+                            "text-sm font-semibold text-gray-600 tracking-wide",
+                            isExpanded || isMobileMenuOpen ? "block" : "sr-only"
+                          )}>
+                            {group.group}
+                          </h3>
+                          {!isExpanded && !isMobileMenuOpen && (
+                            <div className="w-full h-px bg-gray-200 my-2" />
+                          )}
+                        </>
                       )}
-                      <span>{group.group}</span>
-                    </button>
-                  ) : (
-                    <>
-                      <h3 className={cn(
-                        "text-sm font-semibold text-gray-600 tracking-wide",
-                        isExpanded || isMobileMenuOpen ? "block" : "sr-only"
-                      )}>
-                        {group.group}
-                      </h3>
-                      {!isExpanded && !isMobileMenuOpen && (
-                        <div className="w-full h-px bg-gray-200 my-2" />
-                      )}
-                    </>
-                  )}
-                </div>
+                    </div>
 
-                {/* Group items */}
-                {!isGroupCollapsed && (
-                  <div className="space-y-1 px-2">
-                    {group.items.map((item, itemIndex) => {
-                      if ('subgroup' in item) {
-                        // Render subgroup
-                        return renderSubgroup(item, group.group, itemIndex);
-                      } else {
-                        // Render regular menu item
-                        return renderMenuItem(item, itemIndex);
-                      }
-                    })}
+                    {/* Group items */}
+                    {!isGroupCollapsed && (
+                      <div className="space-y-1 px-2">
+                        {group.items.map((item, itemIndex) => {
+                          if ('subgroup' in item) {
+                            // Render subgroup
+                            return renderSubgroup(item, group.group, itemIndex);
+                          } else {
+                            // Render regular menu item
+                            return renderMenuItem(item, itemIndex);
+                          }
+                        })}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                );
+              })}
             </>
           )}
         </div>
@@ -495,16 +516,16 @@ export function OperaStyleSidebar({
                     {profile?.full_name || "Người dùng"}
                   </p>
                   <p className="text-xs text-gray-500 truncate">
-                    {profile?.role_code === 'super_admin' ? '👑 Super Admin' : 
-                     profile?.role_code === 'hr_admin' ? '🛡️ HR Admin' : 
-                     profile?.role_code === 'hr_manager' ? '👨‍💼 HR Manager' : 
-                     profile?.role_code === 'hr_staff' ? '👥 HR Staff' : '👀 Viewer'}
+                    {profile?.role_code === 'super_admin' ? '👑 Super Admin' :
+                      profile?.role_code === 'hr_admin' ? '🛡️ HR Admin' :
+                        profile?.role_code === 'hr_manager' ? '👨‍💼 HR Manager' :
+                          profile?.role_code === 'hr_staff' ? '👥 HR Staff' : '👀 Viewer'}
                   </p>
                 </div>
               </div>
-              
+
               <Button
-                variant="ghost" 
+                variant="ghost"
                 onClick={handleSignOut}
                 className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700"
               >
