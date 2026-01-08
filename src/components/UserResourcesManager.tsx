@@ -1390,7 +1390,34 @@ export const UserResourcesManager = () => {
         }
       }
 
-      // 3. Prepare Data
+      // 3. Fetch Asset Details if linked
+      let assetCode = resource.related_asset_id || '';
+      let assetName = resource.resource_name;
+      let assetSerial = '';
+      let assetModel = '';
+      let assetNotes = resource.notes || '';
+
+      if (resource.related_asset_id && resource.related_asset_id.length > 20) { // Assuming UUID length check or similar
+        // It's a UUID, so we fetch the real asset
+        const { data: assetData } = await supabase
+          .from('assets')
+          .select('asset_code, asset_name, serial_number, model, notes')
+          .eq('id', resource.related_asset_id)
+          .single();
+
+        if (assetData) {
+          assetCode = assetData.asset_code;
+          assetName = assetData.asset_name || resource.resource_name;
+          assetSerial = assetData.serial_number || '';
+          assetModel = assetData.model || '';
+          // Append asset notes if they exist and are different
+          if (assetData.notes && assetData.notes !== resource.notes) {
+            assetNotes = assetNotes ? `${assetNotes}. ${assetData.notes}` : assetData.notes;
+          }
+        }
+      }
+
+      // 4. Prepare Data
       const data = {
         id: resource.id,
         created_at: resource.allocated_date || new Date().toISOString(),
@@ -1399,11 +1426,13 @@ export const UserResourcesManager = () => {
         deliverer_name: delivererName,
         deliverer_department: delivererDept,
         resources: [{
-          resource_name: resource.resource_name,
-          resource_code: resource.related_asset_id || '', // Asset Code
+          resource_name: assetName,
+          resource_code: assetCode,
+          serial_number: assetSerial,
+          model: assetModel,
           status: resource.status === 'ACTIVE' ? 'New' : 'Used', // Logic mapping
           quantity: 1,
-          notes: resource.notes,
+          notes: assetNotes,
           warranty_info: ''
         }]
       };

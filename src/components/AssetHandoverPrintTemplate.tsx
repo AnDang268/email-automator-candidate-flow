@@ -10,6 +10,8 @@ interface HandoverResource {
     quantity?: number;
     notes?: string;
     warranty_info?: string;
+    model?: string;
+    serial_number?: string;
 }
 
 interface HandoverData {
@@ -202,7 +204,12 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                                             <tr key={index}>
                                                 <td className="border border-black p-2 text-center h-[40px] align-middle">{index + 1}</td>
                                                 <td className="border border-black p-2 align-middle">
-                                                    <div>{res.resource_name}</div>
+                                                    <div className="font-semibold">{res.resource_name}</div>
+                                                    <div className="text-xs space-y-0.5 mt-1">
+                                                        {res.resource_code && <div>Mã: {res.resource_code}</div>}
+                                                        {res.model && <div>Model: {res.model}</div>}
+                                                        {res.serial_number && <div>SN: {res.serial_number}</div>}
+                                                    </div>
                                                 </td>
                                                 <td className="border border-black p-2 text-center align-middle">
                                                     {res.status || 'New'}
