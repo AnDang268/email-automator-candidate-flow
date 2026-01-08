@@ -29,6 +29,8 @@ export interface ResourceHandoverData {
         email: string;           // ""
         device_serial?: string;  // ""
         license_key?: string;    // ""
+        version?: string;
+        edition?: string;
         allocated_date: string;  // "6/1/2026"
         expiry_date: string;     // "Không có"
     }[];
@@ -113,6 +115,8 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                         <InfoRow label="Email được cấp" value={res.email} />
                                         <InfoRow label="Serial thiết bị" value={res.device_serial} />
                                         <InfoRow label="License Key" value={res.license_key} />
+                                        <InfoRow label="Phiên bản" value={res.version} />
+                                        <InfoRow label="Edition" value={res.edition} />
                                         <InfoRow label="Ngày cấp phát" value={res.allocated_date} />
                                         <InfoRow label="Ngày hết hạn" value={res.expiry_date} />
                                     </div>

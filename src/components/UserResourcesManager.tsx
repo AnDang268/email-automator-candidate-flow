@@ -824,6 +824,11 @@ export const UserResourcesManager = () => {
         // employee_id: formData.employee_id?.trim() || null, // REMOVED: Column likely does not exist, use user_id instead
         user_id: formData.user_id?.trim() || (formData.employee_id?.trim()) || null, // Fallback to employee_id if user_id is empty (assuming they map to same ID in logic, or just user_id)
 
+        // ✅ AUTO-POPULATE ESSENTIAL FIELDS TO PREVENT 409/VALIDATION ERRORS
+        employee_id: formData.employee_id?.trim() || null,
+        employee_name: '', // Will be populated below
+        department: '',    // Will be populated below
+
         related_asset_id: formData.related_asset_id || null,
         related_network_device_id: formData.related_network_device_id || null,
         related_contract_id: formData.related_contract_id || null,
@@ -846,6 +851,30 @@ export const UserResourcesManager = () => {
         handover_notes: formData.handover_notes?.trim() || null,
         notes: formData.notes?.trim() || null,
       };
+
+      // 🔍 Find detailed info to populate redundant columns (employee_name, department)
+      if (resourceData.employee_id) {
+        const emp = employeesList.find(e => e.id === resourceData.employee_id);
+        if (emp) {
+          resourceData.employee_name = emp.full_name;
+          resourceData.department = emp.department;
+          // Also try to link user_id if we have it?
+          // resourceData.user_id = emp.user_id; // If available
+        }
+      }
+
+      // Fallback: Check profiles if employee_id lookup failed (or used user_id)
+      if ((!resourceData.employee_name || !resourceData.department) && resourceData.user_id) {
+        const prof = profiles.find(p => p.id === resourceData.user_id);
+        if (prof) {
+          resourceData.employee_name = resourceData.employee_name || prof.full_name;
+          resourceData.department = resourceData.department || prof.department;
+        }
+      }
+
+      // Final fallback for NOT NULL columns
+      if (!resourceData.employee_name) resourceData.employee_name = "Unknown Employee";
+      if (!resourceData.department) resourceData.department = "Unknown";
 
       if (editingResource) {
         // For update, also set updated_by
@@ -1367,7 +1396,7 @@ export const UserResourcesManager = () => {
       let receiverName = '';
       let receiverDept = '';
 
-      const emp = employeesList.find(e => e.id === employeeId || e.user_id === employeeId);
+      const emp = employeesList.find(e => e.id === employeeId || (e as any).user_id === employeeId);
       if (emp) {
         receiverName = emp.full_name; // Fix: use full_name not name (type error check)
         receiverDept = emp.department;
@@ -1439,6 +1468,8 @@ export const UserResourcesManager = () => {
           email: resource.details?.email_address || '', // use details
           device_serial: assetSerial || resource.device_serial || '',
           license_key: resource.license_key || '',
+          version: resource.details?.version || '',
+          edition: resource.details?.edition || '',
           allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
           expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có'
         }]
