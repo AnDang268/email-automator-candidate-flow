@@ -1,0 +1,169 @@
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2 } from "lucide-react";
+
+interface ProductFormDialogProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    productToEdit?: any; // If null, create mode
+    onSuccess: () => void;
+}
+
+export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess }: ProductFormDialogProps) {
+    const { toast } = useToast();
+    const [loading, setLoading] = useState(false);
+    const [formData, setFormData] = useState({
+        sku: "",
+        product_name: "",
+        product_group: "",
+        lot_no: "",
+        expiry_date: "",
+        production_date: "",
+        vendor: "",
+        origin: "",
+        unit: ""
+    });
+
+    useEffect(() => {
+        if (productToEdit) {
+            setFormData({
+                sku: productToEdit.sku || "",
+                product_name: productToEdit.product_name || "",
+                product_group: productToEdit.product_group || "",
+                lot_no: productToEdit.lot_no || "",
+                expiry_date: productToEdit.expiry_date || "",
+                production_date: productToEdit.production_date || "",
+                vendor: productToEdit.vendor || "",
+                origin: productToEdit.origin || "",
+                unit: productToEdit.unit || ""
+            });
+        } else {
+            // Reset
+            setFormData({
+                sku: "",
+                product_name: "",
+                product_group: "",
+                lot_no: "",
+                expiry_date: "",
+                production_date: "",
+                vendor: "",
+                origin: "",
+                unit: ""
+            });
+        }
+    }, [productToEdit, open]);
+
+    const handleChange = (field: string, value: string) => {
+        setFormData(prev => ({ ...prev, [field]: value }));
+    };
+
+    const handleSubmit = async () => {
+        if (!formData.sku || !formData.product_name) {
+            toast({ title: "Validation Error", description: "SKU and Product Name are required", variant: "destructive" });
+            return;
+        }
+
+        setLoading(true);
+        try {
+            if (productToEdit) {
+                // Update
+                const { error } = await supabase
+                    .from('printing_products')
+                    .update({
+                        ...formData,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', productToEdit.id);
+                if (error) throw error;
+                toast({ title: "Product updated successfully" });
+            } else {
+                // Create
+                const { error } = await supabase
+                    .from('printing_products')
+                    .insert({
+                        ...formData,
+                        status: 'pending', // Default status
+                        print_qty: 0
+                    });
+                if (error) throw error;
+                toast({ title: "Product created successfully" });
+            }
+            onSuccess();
+            onOpenChange(false);
+        } catch (e: any) {
+            console.error(e);
+            toast({ title: "Error", description: e.message, variant: "destructive" });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-xl">
+                <DialogHeader>
+                    <DialogTitle>{productToEdit ? "Edit Product" : "Create New Product"}</DialogTitle>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>SKU *</Label>
+                            <Input value={formData.sku} onChange={(e) => handleChange('sku', e.target.value)} placeholder="Product Code" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Group (Nhóm)</Label>
+                            <Input value={formData.product_group} onChange={(e) => handleChange('product_group', e.target.value)} placeholder="Category/Group" />
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Product Name *</Label>
+                        <Input value={formData.product_name} onChange={(e) => handleChange('product_name', e.target.value)} placeholder="Full Product Name" />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Lot No</Label>
+                            <Input value={formData.lot_no} onChange={(e) => handleChange('lot_no', e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Expiry Date (HSD)</Label>
+                            <Input value={formData.expiry_date} onChange={(e) => handleChange('expiry_date', e.target.value)} placeholder="YYYY-MM-DD or Text" />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                            <Label>Production Date</Label>
+                            <Input value={formData.production_date} onChange={(e) => handleChange('production_date', e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Unit</Label>
+                            <Input value={formData.unit} onChange={(e) => handleChange('unit', e.target.value)} placeholder="Pcs, Box..." />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Origin</Label>
+                            <Input value={formData.origin} onChange={(e) => handleChange('origin', e.target.value)} />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Vendor</Label>
+                        <Input value={formData.vendor} onChange={(e) => handleChange('vendor', e.target.value)} />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button onClick={handleSubmit} disabled={loading}>
+                        {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                        {productToEdit ? "Save Changes" : "Create Product"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

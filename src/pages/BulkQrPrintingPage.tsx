@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ProductImportDialog } from "@/components/printing/ProductImportDialog";
 import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
 import { supabase } from "@/integrations/supabase/client";
-import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw } from "lucide-react";
+import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw, Plus, Pencil, FileSpreadsheet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { jsPDF } from "jspdf";
@@ -20,6 +19,8 @@ import QRCode from "qrcode";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Navigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
+import ExcelJS from 'exceljs';
 
 interface QRConfig {
     contentFields: string[];
@@ -66,6 +67,20 @@ export default function BulkQrPrintingPage() {
         paperWidth: '105mm'
     });
 
+    // CRUD State
+    const [showProductForm, setShowProductForm] = useState(false);
+    const [editingProduct, setEditingProduct] = useState<any>(null); // For edit mode
+
+    const handleEditProduct = (product: any) => {
+        setEditingProduct(product);
+        setShowProductForm(true);
+    };
+
+    const handleCreateProduct = () => {
+        setEditingProduct(null);
+        setShowProductForm(true);
+    };
+
     // Load unique groups
     const loadGroups = async () => {
         const { data } = await supabase.from('printing_products').select('product_group');
@@ -86,9 +101,6 @@ export default function BulkQrPrintingPage() {
 
             // Status Filter
             if (activeTab === 'pending') {
-                // If column doesn't exist, this might fail or return all. 
-                // We assume migration ran or we handle it gracefully.
-                // Should we query where status is null OR 'pending'?
                 query = query.or('status.eq.pending,status.is.null');
             } else {
                 query = query.eq('status', 'printed');
@@ -129,14 +141,9 @@ export default function BulkQrPrintingPage() {
 
     const handleDeleteAll = async () => {
         if (!confirm("Are you sure you want to delete ALL products in this view?")) return;
-        // Delete based on current filter context is dangerous, let's keep it simple: Delete Selected or Clear All (really all?)
-        // The original logic was Delete All (everything). 
-        // User might expect "Clear All" to clear only displayed. 
-        // Let's stick to "Delete Selected" and maybe "Delete All Pending"
 
         let query = supabase.from('printing_products').delete();
 
-        // Safety: only delete what matches current tab to be safe?
         if (activeTab === 'pending') {
             query = query.or('status.eq.pending,status.is.null');
         } else {
@@ -167,24 +174,39 @@ export default function BulkQrPrintingPage() {
         }
     };
 
+    // Helper to get items to print
+    const getItemsToProcess = () => {
+        let items: any[] = [];
+        if (selectedRows.length > 0) {
+            items = products
+                .filter(p => selectedRows.includes(p.id))
+                .map(p => ({
+                    ...p,
+                    print_qty: (p.print_qty && p.print_qty > 0) ? p.print_qty : 1
+                }));
+        } else {
+            items = products.filter(p => (p.print_qty || 0) > 0);
+        }
+        return items;
+    };
+
     // Print functionality
     const handlePrint = async () => {
-        const toPrint = products.filter(p => (p.print_qty || 0) > 0);
+        const toPrint = getItemsToProcess();
+
         if (toPrint.length === 0) {
-            toast({ title: "Enter quantity for at least one product", variant: "destructive" });
+            if (selectedRows.length > 0) {
+                toast({ title: "Selected items not found on current page", variant: "destructive" });
+            } else {
+                toast({ title: "Select items (qty=1) or enter quantity", variant: "destructive" });
+            }
             return;
         }
 
         setSelectedProducts(toPrint);
 
-        // Wait for render
         setTimeout(async () => {
             window.print();
-
-            // Post-print: Mark as printed
-            // We assume print was successful if user didn't cancel. 
-            // In web, we can't easily know strictly. We can ask or just do it.
-            // User requirement: "in xong dòng nào rồi thì ẩn dòng đó qua tab đã in"
 
             if (activeTab === 'pending') {
                 const printedIds = toPrint.map(p => p.id);
@@ -195,9 +217,9 @@ export default function BulkQrPrintingPage() {
                         .in('id', printedIds);
 
                     toast({ title: "Items marked as printed" });
-                    // Refresh
                     loadProducts();
                     setSelectedProducts([]);
+                    setSelectedRows([]);
                 } catch (e) {
                     console.error("Failed to update status", e);
                 }
@@ -205,67 +227,243 @@ export default function BulkQrPrintingPage() {
         }, 500);
     };
 
+    // Helper: Load font
+    const loadFont = async (doc: jsPDF) => {
+        try {
+            // Using a CDN that supports CORS or a public font
+            const fontUrl = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.66/fonts/Roboto/Roboto-Regular.ttf';
+            const response = await fetch(fontUrl);
+            const blob = await response.blob();
+            const reader = new FileReader();
+
+            return new Promise<void>((resolve) => {
+                reader.onloadend = () => {
+                    const base64data = (reader.result as string).split(',')[1];
+                    doc.addFileToVFS('Roboto-Regular.ttf', base64data);
+                    doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
+                    doc.setFont('Roboto');
+                    resolve();
+                };
+                reader.readAsDataURL(blob);
+            });
+        } catch (error) {
+            console.error("Failed to load custom font", error);
+            // Fallback to default
+        }
+    };
+
     // PDF Export Logic
     const handleDownloadPdf = async () => {
-        const toPrint = products.filter(p => (p.print_qty || 0) > 0);
+        const toPrint = getItemsToProcess();
+
         if (toPrint.length === 0) {
-            toast({ title: "Enter quantity for at least one product", variant: "destructive" });
+            if (selectedRows.length > 0) {
+                toast({ title: "Selected items not found on current page", variant: "destructive" });
+            } else {
+                toast({ title: "Select items or enter quantity", variant: "destructive" });
+            }
             return;
         }
 
+        // 1. Determine Paper Size & Layout
+        let format: string | number[] = 'a4';
+        let orientation: 'p' | 'l' = 'p';
+        let pageWidth = 210; // mm (A4 default)
+
+        const paperWidthRaw = qrConfig.paperWidth.toLowerCase();
+
+        if (paperWidthRaw.includes('105')) {
+            // Treat as 105mm Roll (assuming landscape segments)
+            // But typical XPrinter behavior is continuous or label-height pages.
+            // Let's stick to the user's previous working logic for 105mm but dynamic.
+            format = [105, qrConfig.labelHeight];
+            orientation = 'l'; // Width is 105, Height is labelHeight?? wait.
+            // new jsPDF([width, height])
+            // If 105mm wide roll: Width=105.
+            // If label height=50.
+            // Page size should be [105, 50] ??
+            // JS PDF: [width, height] if orientation is 'p'.
+            // Let's use explicit dimensions:
+            format = [105, qrConfig.labelHeight];
+            orientation = 'p'; // User wants width 105.
+            pageWidth = 105;
+        } else if (paperWidthRaw.includes('a4')) {
+            format = 'a4';
+            orientation = 'p';
+            pageWidth = 210;
+        } else {
+            // Try to parse number
+            const w = parseInt(paperWidthRaw) || 105;
+            format = [w, qrConfig.labelHeight];
+            orientation = 'p';
+            pageWidth = w;
+        }
+
         const doc = new jsPDF({
-            orientation: 'landscape',
+            orientation: orientation,
             unit: 'mm',
-            format: [qrConfig.labelHeight, 105]
+            format: format
         });
 
-        // Loop through items
+        // Load Font for Vietnamese support
+        await loadFont(doc);
+
+        const labelWidth = 50;
+        const labelHeight = qrConfig.labelHeight;
+        const marginX = 2; // Gap between labels
+
+        // Calculate columns
+        const cols = Math.floor((pageWidth - 2) / (labelWidth + marginX));
+        // e.g. 105mm -> 2 cols (50+50+gap)
+        // A4 (210mm) -> 4 cols
+
+        // Calculate rows per page (for A4)
+        // If Roll/Custom Height (format is [w, h]), rows = 1.
+        let rowsPerPage = 1;
+        if (paperWidthRaw.includes('a4')) {
+            rowsPerPage = Math.floor(290 / labelHeight);
+        }
+
+        const itemsPerPage = cols * rowsPerPage;
+
+        // Flatten items
         let flatItems = toPrint.flatMap(p => Array(p.print_qty || 1).fill(p));
 
-        // Chunk into pairs (2 per row)
-        for (let i = 0; i < flatItems.length; i += 2) {
-            if (i > 0) doc.addPage([105, qrConfig.labelHeight], 'landscape'); // Add new page
+        for (let i = 0; i < flatItems.length; i++) {
+            const item = flatItems[i];
 
-            const item1 = flatItems[i];
-            const item2 = flatItems[i + 1];
-
-            // Render Item 1 (Left)
-            await renderLabelOnPdf(doc, item1, 1.5, 0);
-
-            // Render Item 2 (Right)
-            if (item2) {
-                await renderLabelOnPdf(doc, item2, 53.5, 0);
+            // New Page Check
+            if (i > 0 && i % itemsPerPage === 0) {
+                doc.addPage(format, orientation);
             }
+
+            const activeIndexOnPage = i % itemsPerPage;
+            const row = Math.floor(activeIndexOnPage / cols);
+            const col = activeIndexOnPage % cols;
+
+            const x = 2 + (col * (labelWidth + marginX));
+            const y = 0 + (row * labelHeight); // Relative to top of page
+
+            await renderLabelOnPdf(doc, item, x, y);
         }
 
         doc.save("qr_labels_bulk.pdf");
         toast({ title: "PDF Downloaded" });
 
-        // Mark as printed?
+        // Mark as printed
         if (activeTab === 'pending') {
             const printedIds = toPrint.map(p => p.id);
             await supabase.from('printing_products').update({ status: 'printed' }).in('id', printedIds);
             loadProducts();
+            setSelectedRows([]);
         }
     };
 
     const renderLabelOnPdf = async (doc: jsPDF, item: any, x: number, y: number) => {
-        // QR Data
-        const qrData = qrConfig.contentFields.map(f => item[f] || '').join(qrConfig.separator);
+        const qrData = (qrConfig.contentFields || ['sku']).map(f => item[f] ? String(item[f]) : '').join(qrConfig.separator);
         const qrDataUrl = await QRCode.toDataURL(qrData, { margin: 0, width: 150 });
 
-        // Apply margins
-        const contentY = y + qrConfig.marginTop;
+        const contentY = y + (qrConfig.marginTop || 0);
 
-        // QR Image
+        // QR Image - Centered in 50mm width? or Left aligned?
+        // Original code: x + 7.5 (approx center if width 50)
+        // 50mm width. QR 35mm. Margin (50-35)/2 = 7.5. Correct.
         doc.addImage(qrDataUrl, 'PNG', x + 7.5, contentY + 2, 35, 35);
 
         // Text
         doc.setFontSize(8);
-        doc.setFont("helvetica", "bold");
-        const distplayText = (qrConfig.displayFields || ['product_name']).map(f => item[f] || '').filter(Boolean).join(' - ');
+        // doc.setFont("helvetica", "bold"); // Removing this to keep the Custom Font active
+
+        const distplayText = (qrConfig.displayFields || ['product_name'])
+            .map(f => item[f] ? String(item[f]) : '')
+            .filter(Boolean)
+            .join(' - ');
+
         const splitText = doc.splitTextToSize(distplayText || '', 48);
         doc.text(splitText, x + 25, contentY + 42, { align: 'center', maxWidth: 48 });
+    };
+
+
+    const handleExportExcel = async () => {
+        const items = getItemsToProcess();
+        if (items.length === 0) {
+            toast({ title: "No items to export", variant: "destructive" });
+            return;
+        }
+
+        toast({ title: "Generating Excel...", description: "This may take a moment for many items." });
+
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Products');
+
+        // Define Columns
+        worksheet.columns = [
+            { header: 'QR Code', key: 'qr', width: 15 },
+            { header: 'SKU', key: 'sku', width: 20 },
+            { header: 'Product Name', key: 'name', width: 40 },
+            { header: 'Group', key: 'group', width: 15 },
+            { header: 'Lot No', key: 'lot', width: 15 },
+            { header: 'Expiry', key: 'exp', width: 15 },
+            { header: 'Qty', key: 'qty', width: 10 },
+            { header: 'Status', key: 'status', width: 10 },
+        ];
+
+        // Add Data & Images
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const rowNumber = i + 2; // Header is row 1
+
+            // Add Text Data
+            const row = worksheet.getRow(rowNumber);
+            row.values = {
+                sku: item.sku,
+                name: item.product_name,
+                group: item.product_group,
+                lot: item.lot_no,
+                exp: item.expiry_date,
+                qty: item.print_qty || 1,
+                status: item.status
+            };
+
+            // Generate QR Image
+            const qrData = (qrConfig.contentFields || ['sku']).map(f => item[f] ? String(item[f]) : '').join(qrConfig.separator);
+            try {
+                // Generate high-res QR for excel
+                const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 100 });
+
+                // Add to workbook
+                const imageId = workbook.addImage({
+                    base64: qrUrl,
+                    extension: 'png',
+                });
+
+                // Add to sheet
+                worksheet.addImage(imageId, {
+                    tl: { col: 0, row: rowNumber - 1 }, // col 0 = A, row 0-indexed
+                    ext: { width: 100, height: 100 }
+                });
+
+                // Adjust row height to fit image
+                row.height = 80;
+
+            } catch (error) {
+                console.error("QR Generation failed for excel", error);
+            }
+        }
+
+        // Write to buffer and download
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+        // Create download link
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `products_qr_export_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+
+        toast({ title: "Excel Exported", description: "File contains embedded QR codes." });
     };
 
     const updateQty = (id: string, qty: number) => {
@@ -277,6 +475,9 @@ export default function BulkQrPrintingPage() {
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-3xl font-bold">Bulk QR Printing</h1>
                 <div className="flex gap-2">
+                    <Button onClick={handleCreateProduct} className="bg-green-600 hover:bg-green-700">
+                        <Plus className="w-4 h-4 mr-2" /> Add New
+                    </Button>
                     <Button variant="outline" onClick={() => setShowQrSettings(true)}>
                         <Settings className="w-4 h-4 mr-2" /> QR Settings
                     </Button>
@@ -296,14 +497,14 @@ export default function BulkQrPrintingPage() {
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, searchTerm, setSearchTerm, loadProducts)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleDeleteAll, handleDeleteSelected, activeTab)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct)}
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, searchTerm, setSearchTerm, loadProducts)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleDeleteAll, handleDeleteSelected, activeTab)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct)}
                 </TabsContent>
             </Tabs>
 
@@ -314,6 +515,16 @@ export default function BulkQrPrintingPage() {
                     setPage(1);
                     loadProducts();
                     loadGroups();
+                }}
+            />
+
+            <ProductFormDialog
+                open={showProductForm}
+                onOpenChange={setShowProductForm}
+                productToEdit={editingProduct}
+                onSuccess={() => {
+                    loadProducts();
+                    loadGroups(); // In case group changed/added
                 }}
             />
 
@@ -333,7 +544,7 @@ export default function BulkQrPrintingPage() {
                     </DialogHeader>
                     <div className="space-y-4 py-2">
                         <div className="space-y-2">
-                            <Label>QR Content Fields</Label>
+                            <Label>QR Content Fields (Order Matters)</Label>
                             <div className="flex gap-4">
                                 {['sku', 'lot_no', 'product_name', 'expiry_date'].map(field => (
                                     <div key={field} className="flex items-center space-x-2">
@@ -352,6 +563,9 @@ export default function BulkQrPrintingPage() {
                                         <Label htmlFor={`field-${field}`}>{field.toUpperCase()}</Label>
                                     </div>
                                 ))}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                                Check uncheck to reorder content.
                             </div>
                         </div>
 
@@ -486,9 +700,11 @@ function renderTable(
     updateQty: (id: string, qty: number) => void,
     handlePrint: () => void,
     handleDownloadPdf: () => void,
+    handleExportExcel: () => void,
     handleDeleteAll: () => void,
     handleDeleteSelected: () => void,
-    activeTab: string
+    activeTab: string,
+    handleEditProduct: (product: any) => void
 ) {
     return (
         <Card>
@@ -500,6 +716,9 @@ function renderTable(
                     </Button>
                     <Button onClick={handleDownloadPdf} size="sm" variant="outline">
                         <FileDown className="w-4 h-4 mr-2" /> PDF
+                    </Button>
+                    <Button onClick={handleExportExcel} size="sm" variant="outline" className="text-green-600 border-green-600 hover:bg-green-50">
+                        <FileSpreadsheet className="w-4 h-4 mr-2" /> Excel
                     </Button>
                     <Button variant="destructive" size="sm" onClick={handleDeleteSelected} disabled={selectedRows.length === 0}>
                         <Trash2 className="w-4 h-4 mr-2" /> Del Selected
@@ -527,6 +746,7 @@ function renderTable(
                                         checked={products.length > 0 && selectedRows.length === products.length}
                                     />
                                 </TableHead>
+                                <TableHead className="w-[40px]"></TableHead>
                                 <TableHead>SKU</TableHead>
                                 <TableHead>Product Name</TableHead>
                                 <TableHead>Group</TableHead>
@@ -538,11 +758,11 @@ function renderTable(
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-8">Loading...</TableCell>
+                                    <TableCell colSpan={8} className="text-center py-8">Loading...</TableCell>
                                 </TableRow>
                             ) : products.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-8 text-gray-500">No products found.</TableCell>
+                                    <TableCell colSpan={8} className="text-center py-8 text-gray-500">No products found.</TableCell>
                                 </TableRow>
                             ) : (
                                 products.map((product) => (
@@ -559,6 +779,11 @@ function renderTable(
                                                     }
                                                 }}
                                             />
+                                        </TableCell>
+                                        <TableCell>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditProduct(product)}>
+                                                <Pencil className="w-3 h-3 text-gray-500" />
+                                            </Button>
                                         </TableCell>
                                         <TableCell className="font-medium">{product.sku}</TableCell>
                                         <TableCell>
@@ -583,7 +808,6 @@ function renderTable(
                                         </TableCell>
                                         <TableCell className="text-xs text-gray-500">
                                             <div>Exp: {product.expiry_date}</div>
-                                            {/* <div>Imp: {new Date(product.created_at).toLocaleDateString()}</div> */}
                                         </TableCell>
                                     </TableRow>
                                 ))
