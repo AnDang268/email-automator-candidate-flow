@@ -58,8 +58,15 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 
     if (!open || !data) return null;
 
+    // Default Metadata constants (Can be moved to props later)
+    const DOC_CODE = "KTT-P.NSHC-QT01-F06";
+    const DOC_VERSION = "01";
+    const DOC_EFFECTIVE_DATE = "26/12/2025";
+    const DOC_PAGES = "01";
+
     const dateObj = new Date(data.created_at);
     const dateStr = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`;
+    const nextYear = dateObj.getFullYear() + 1;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
@@ -75,67 +82,169 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                 <div className="flex justify-center bg-gray-100 p-8 overflow-auto">
                     <div
                         ref={componentRef}
-                        className="bg-white p-12 box-border"
-                        style={{ width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif', fontSize: '12pt', lineHeight: '1.5' }}
+                        className="bg-white p-8 box-border"
+                        style={{
+                            width: '210mm',
+                            minHeight: '297mm',
+                            fontFamily: 'Times New Roman, serif',
+                            fontSize: '12pt',
+                            lineHeight: '1.3'
+                        }}
                     >
-                        {/* HEADER */}
-                        <div className="text-center mb-8">
-                            <h1 className="font-bold text-xl uppercase mb-1">BIÊN BẢN BÀN GIAO TÀI NGUYÊN</h1>
-                            <div className="text-sm uppercase mb-2">HANDOVER DOCUMENT FOR IT RESOURCES</div>
-                            <div className="text-sm italic mb-4">Số: RSC-{year}-{data.id.substring(0, 4)}</div>
-                            <div className="w-full border-b-2 border-black mb-4"></div>
+                        {/* ISO HEADER TABLE */}
+                        <table className="w-full border-collapse border border-black mb-6">
+                            <tbody>
+                                <tr>
+                                    {/* LOGO & COMPANY */}
+                                    <td className="border border-black p-2 w-[30%] align-middle text-center">
+                                        <div className="flex flex-col items-center justify-center h-full">
+                                            {/* Placeholder Logo - User to replace src */}
+                                            {/* If we have a local asset we could use it, but for now text/svg */}
+                                            <div className="mb-2">
+                                                <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-red-600">
+                                                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                                                </svg>
+                                            </div>
+                                            <div className="font-bold text-red-600 text-sm uppercase">Kiến Thành Tín</div>
+                                        </div>
+                                    </td>
 
-                            <div className="text-right italic">
-                                Ngày lập: {dateStr}
-                            </div>
-                        </div>
+                                    {/* TITLE */}
+                                    <td className="border border-black p-2 w-[40%] align-middle text-center">
+                                        <h1 className="font-bold text-lg uppercase">BIÊN BẢN BÀN GIAO TÀI SẢN</h1>
+                                    </td>
 
-                        {/* SECTION I */}
-                        <div className="mb-8">
-                            <h2 className="font-bold uppercase text-base mb-4 border-b border-gray-400 pb-1">I. THÔNG TIN NHÂN VIÊN HIỆN TẠI</h2>
-                            <div className="space-y-3">
-                                <InfoRow label="Mã nhân viên" value={data.employee_code} />
-                                <InfoRow label="Họ và tên" value={data.employee_name} />
-                                <InfoRow label="Phòng ban" value={data.department} />
-                                <InfoRow label="Chức vụ" value={data.position || '............................................................'} />
-                                <InfoRow label="Quản lý trực tiếp" value={data.manager || '............................................................'} />
-                            </div>
-                        </div>
+                                    {/* METADATA */}
+                                    <td className="border border-black p-0 w-[30%] align-top">
+                                        <table className="w-full h-full border-collapse">
+                                            <tbody>
+                                                <tr>
+                                                    <td className="border-b border-black p-1 text-xs px-2 font-bold w-[40%]">Mã số Tài liệu:</td>
+                                                    <td className="border-b border-black p-1 text-xs px-2">{DOC_CODE}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td className="border-b border-black p-1 text-xs px-2 font-bold">Phiên bản:</td>
+                                                    <td className="border-b border-black p-1 text-xs px-2">{DOC_VERSION}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td className="border-b border-black p-1 text-xs px-2 font-bold">Ngày hiệu lực:</td>
+                                                    <td className="border-b border-black p-1 text-xs px-2">{DOC_EFFECTIVE_DATE}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td className="p-1 text-xs px-2 font-bold">Số trang:</td>
+                                                    <td className="p-1 text-xs px-2">{DOC_PAGES}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
 
-                        {/* SECTION II */}
-                        <div className="mb-8">
-                            <h2 className="font-bold uppercase text-base mb-4 border-b border-gray-400 pb-1">II. THÔNG TIN TÀI NGUYÊN BÀN GIAO</h2>
+                        {/* SECTION I: PARTICIPANTS */}
+                        <div className="mb-6">
+                            <h3 className="font-bold uppercase mb-3">I. THÀNH PHẦN THAM DỰ:</h3>
 
-                            {data.resources.map((res, idx) => (
-                                <div key={idx} className="mb-8 border-b border-dotted border-gray-300 pb-4 last:border-0">
-                                    <div className="space-y-3">
-                                        <InfoRow label="Tên tài nguyên" value={res.resource_name} isMultiLine={true} />
-                                        <InfoRow label="Loại tài nguyên" value={res.resource_type} />
-                                        <InfoRow label="Tên đăng nhập" value={res.username} />
-                                        <InfoRow label="Email được cấp" value={res.email} />
-                                        <InfoRow label="Serial thiết bị" value={res.device_serial} />
-                                        <InfoRow label="License Key" value={res.license_key} />
-                                        <InfoRow label="Phiên bản" value={res.version} />
-                                        <InfoRow label="Edition" value={res.edition} />
-                                        <InfoRow label="Ngày cấp phát" value={res.allocated_date} />
-                                        <InfoRow label="Ngày hết hạn" value={res.expiry_date} />
-                                    </div>
+                            {/* Party A (Deliverer) - Assuming IT/HR/Manager */}
+                            <div className="mb-3 pl-4">
+                                <div className="flex gap-2 mb-2">
+                                    <span className="font-bold underline decoration-dotted">1/ Bên A - Người bàn giao:</span>
+                                    <span>{data.manager || '...........................................'}</span>
+                                    <span className="ml-auto">Bộ phận: {data.department === 'IT' ? 'IT' : 'HCNS/IT'}</span>
                                 </div>
-                            ))}
+                                <div className="flex gap-2">
+                                    <span className="invisible font-bold underline decoration-dotted">1/ </span>
+                                    <span>- Người bàn giao: ...........................................</span>
+                                    <span className="ml-auto">Bộ phận: ....................</span>
+                                </div>
+                            </div>
+
+                            {/* Party B (Receiver) - The Employee */}
+                            <div className="mb-3 pl-4">
+                                <div className="flex gap-2">
+                                    <span className="font-bold underline decoration-dotted">2/ Bên B - Người nhận bàn giao:</span>
+                                    <span>{data.employee_name} ({data.employee_code})</span>
+                                    <span className="ml-auto">Bộ phận: {data.department}</span>
+                                </div>
+                            </div>
+
+                            {/* Date */}
+                            <div className="pl-4">
+                                <div className="flex gap-2">
+                                    <span className="font-bold underline decoration-dotted">3/ Ngày bàn giao:</span>
+                                    <span>{dateStr}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* SECTION II: CONTENT */}
+                        <div className="mb-6">
+                            <h3 className="font-bold uppercase mb-3">II. NỘI DUNG BÀN GIAO:</h3>
+                            <p className="mb-2 italic">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
+
+                            <table className="w-full border-collapse border border-black text-center">
+                                <thead>
+                                    <tr className="bg-gray-50">
+                                        <th className="border border-black p-2 w-[10%]">STT</th>
+                                        <th className="border border-black p-2 w-[40%]">Tên tài sản</th>
+                                        <th className="border border-black p-2 w-[15%]">Hiện trạng</th>
+                                        <th className="border border-black p-2 w-[15%]">Số lượng</th>
+                                        <th className="border border-black p-2 w-[20%]">Ghi chú</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data.resources.length > 0 ? (
+                                        data.resources.map((res, index) => (
+                                            <tr key={index}>
+                                                <td className="border border-black p-2">{index + 1}</td>
+                                                <td className="border border-black p-2 text-left">
+                                                    <div className="font-bold">{res.resource_name}</div>
+                                                    {res.resource_type === 'SOFTWARE_LICENSE' && (
+                                                        <div className="text-xs mt-1">
+                                                            {res.license_key && <div>License: {res.license_key}</div>}
+                                                            {res.username && <div>User: {res.username}</div>}
+                                                            {res.version && <div>Ver: {res.version}</div>}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td className="border border-black p-2">New/Used</td>
+                                                <td className="border border-black p-2">01</td>
+                                                <td className="border border-black p-2 text-xs text-left">
+                                                    {res.expiry_date && res.expiry_date !== 'Không có' ? `Hết hạn: ${res.expiry_date}` : ''}
+                                                </td>
+                                            </tr>
+                                        ))
+                                    ) : (
+                                        <tr>
+                                            <td colSpan={5} className="border border-black p-4 text-center">Không có dữ liệu</td>
+                                        </tr>
+                                    )}
+                                    {/* Empty rows filler if needed, but dynamic is better */}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* FOOTER NOTES */}
+                        <div className="mb-8">
+                            <p className="mb-2 text-justify">
+                                Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc.
+                            </p>
+                            <p className="font-bold text-justify">
+                                Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.
+                            </p>
                         </div>
 
                         {/* SIGNATURES */}
-                        <div className="grid grid-cols-2 gap-8 mt-16 text-center">
-                            <div>
-                                <div className="font-bold uppercase mb-16">ĐẠI DIỆN BỘ PHẬN IT</div>
-                                {/* <div>(Ký, ghi rõ họ tên)</div> */}
+                        <div className="flex justify-between mt-12 px-8">
+                            <div className="text-center">
+                                <div className="font-bold uppercase mb-20">CHỮ KÝ BÊN GIAO</div>
+                                <div>..........................................</div>
                             </div>
-                            <div>
-                                <div className="font-bold uppercase mb-16">NHÂN VIÊN NHẬN BÀN GIAO</div>
-                                <div>{data.employee_name}</div>
+                            <div className="text-center">
+                                <div className="font-bold uppercase mb-20">CHỮ KÝ BÊN NHẬN</div>
+                                <div className="font-bold">{data.employee_name}</div>
                             </div>
                         </div>
-
                     </div>
                 </div>
             </div>

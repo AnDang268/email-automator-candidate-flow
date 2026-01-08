@@ -794,6 +794,33 @@ export const UserResourcesManager = () => {
     }
   };
 
+  const handleAssetSelect = (assetId: string) => {
+    if (editingResource) {
+      // Single select mode for edit
+      setFormData(prev => ({ ...prev, related_asset_id: assetId, related_asset_ids: [] }));
+    } else {
+      // Multi select mode for create
+      setFormData(prev => {
+        const currentIds = prev.related_asset_ids || [];
+        const exists = currentIds.includes(assetId);
+        let newIds;
+        if (exists) {
+          newIds = currentIds.filter(id => id !== assetId);
+        } else {
+          newIds = [...currentIds, assetId];
+        }
+
+        // Also update the 'main' related_asset_id as the last selected one for backward compatibility or simple logic
+        const lastSelected = newIds.length > 0 ? newIds[newIds.length - 1] : '';
+        return {
+          ...prev,
+          related_asset_ids: newIds,
+          related_asset_id: lastSelected
+        };
+      });
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -857,6 +884,10 @@ export const UserResourcesManager = () => {
         handover_date: formData.handover_date || null,
         handover_notes: formData.handover_notes?.trim() || null,
         notes: formData.notes?.trim() || null,
+
+        // Cost fields
+        monthly_cost: formData.monthly_cost || 0,
+        cost_center: formData.cost_center?.trim() || null,
       };
 
       // 🔍 Find detailed info to populate redundant columns (employee_name, department)
@@ -2089,7 +2120,13 @@ export const UserResourcesManager = () => {
                         </Popover>
                       </div>
 
-                      <div>
+                      </div>
+
+                      </div>
+
+                      {/* Asset & Quantity Row */}
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="md:col-span-3">
                         <Label htmlFor="related_asset_id">Tài sản liên quan (tùy chọn)</Label>
                         <Popover open={openAssetCombobox} onOpenChange={setOpenAssetCombobox}>
                           <PopoverTrigger asChild>
@@ -2144,14 +2181,62 @@ export const UserResourcesManager = () => {
                                         key={asset.id}
                                         value={`${asset.asset_name} ${asset.asset_code}`}
                                         onSelect={() => {
-                                          if (editingResource) {
-                                            // Single select mode for edit
-                                            setFormData(prev => ({ ...prev, related_asset_id: asset.id, related_asset_ids: [] }));
+                                            handleAssetSelect(asset.id);
                                             setOpenAssetCombobox(false);
-                                          } else {
-                                            // Multi select mode for create
-                                            setFormData(prev => {
-                                              const currentIds = prev.related_asset_ids || [];
+                                        }}
+                                      >
+                                        <Check
+                                          className={cn(
+                                            "mr-2 h-4 w-4",
+                                            isSelected ? "opacity-100" : "opacity-0"
+                                          )}
+                                        />
+                                        <div className="flex flex-col">
+                                            <span>{asset.asset_name} ({asset.asset_code})</span>
+                                            <span className="text-xs text-muted-foreground">
+                                                Tồn: {asset.quantity || 1} | Đã dùng: {asset.quantity_allocated || 0}
+                                            </span>
+                                        </div>
+                                      </CommandItem>
+                                    );
+                                  })}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        </div>
+                        
+                        <div className="md:col-span-1">
+                          <Label htmlFor="quantity">Số lượng *</Label>
+                          <div className="relative">
+                            <Input
+                              id="quantity"
+                              type="number"
+                              min="1"
+                              value={formData.quantity}
+                              onChange={(e) => {
+                                const q = parseInt(e.target.value) || 1;
+                                setFormData(prev => ({
+                                  ...prev,
+                                  quantity: q,
+                                  monthly_cost: (prev.unit_monthly_cost || 0) * q
+                                }));
+                              }}
+                              className="min-h-[40px]"
+                              required
+                            />
+                             {formData.related_asset_id && (
+                                <div className="absolute -top-6 right-0 text-xs text-muted-foreground">
+                                   Kho: {(() => {
+                                      const asset = assets.find(a => a.id === formData.related_asset_id);
+                                      return asset ? (asset.quantity || 1) - (asset.quantity_allocated || 0) : '-';
+                                   })()}
+                                </div>
+                             )}
+                          </div>
+                      </div>
+                      </div>
                                               const newIds = currentIds.includes(asset.id)
                                                 ? currentIds.filter(id => id !== asset.id)
                                                 : [...currentIds, asset.id];
@@ -2252,78 +2337,58 @@ export const UserResourcesManager = () => {
                           placeholder="Adobe Creative Suite, Office 365, MacBook Pro..."
                           required
                         />
-                      </div>
 
-                      <div>
-                        <Label htmlFor="quantity">Số lượng *</Label>
-                        <Input
-                          id="quantity"
-                          type="number"
-                          min="1"
-                          value={formData.quantity}
-                          onChange={(e) => {
-                            const q = parseInt(e.target.value) || 1;
-                            setFormData(prev => ({
-                              ...prev,
-                              quantity: q,
-                              monthly_cost: (prev.unit_monthly_cost || 0) * q
-                            }));
-                          }}
-                          className="min-h-[44px] md:min-h-[40px]"
-                          required
-                        />
-                      </div>
 
-                      <div className="md:col-span-2">
-                        <Label htmlFor="resource_description">Mô tả chi tiết</Label>
-                        <Textarea
-                          id="resource_description"
-                          value={formData.resource_description}
-                          onChange={(e) => setFormData(prev => ({ ...prev, resource_description: e.target.value }))}
-                          rows={3}
-                          placeholder="Mô tả chi tiết về tài nguyên được cấp phát..."
-                        />
-                      </div>
+                        <div className="md:col-span-2">
+                          <Label htmlFor="resource_description">Mô tả chi tiết</Label>
+                          <Textarea
+                            id="resource_description"
+                            value={formData.resource_description}
+                            onChange={(e) => setFormData(prev => ({ ...prev, resource_description: e.target.value }))}
+                            rows={3}
+                            placeholder="Mô tả chi tiết về tài nguyên được cấp phát..."
+                          />
+                        </div>
 
-                      <div>
-                        <Label htmlFor="allocated_date">Ngày cấp phát *</Label>
-                        <Input
-                          id="allocated_date"
-                          type="date"
-                          value={formData.allocated_date}
-                          onChange={(e) => setFormData(prev => ({ ...prev, allocated_date: e.target.value }))}
-                          required
-                        />
-                      </div>
+                        <div>
+                          <Label htmlFor="allocated_date">Ngày cấp phát *</Label>
+                          <Input
+                            id="allocated_date"
+                            type="date"
+                            value={formData.allocated_date}
+                            onChange={(e) => setFormData(prev => ({ ...prev, allocated_date: e.target.value }))}
+                            required
+                          />
+                        </div>
 
-                      <div>
-                        <Label htmlFor="expiry_date">Ngày hết hạn</Label>
-                        <Input
-                          id="expiry_date"
-                          type="date"
-                          value={formData.expiry_date}
-                          onChange={(e) => setFormData(prev => ({ ...prev, expiry_date: e.target.value }))}
-                        />
-                      </div>
+                        <div>
+                          <Label htmlFor="expiry_date">Ngày hết hạn</Label>
+                          <Input
+                            id="expiry_date"
+                            type="date"
+                            value={formData.expiry_date}
+                            onChange={(e) => setFormData(prev => ({ ...prev, expiry_date: e.target.value }))}
+                          />
+                        </div>
 
-                      <div>
-                        <Label htmlFor="status">Trạng thái</Label>
-                        <select
-                          id="status"
-                          title="Resource status"
-                          value={formData.status}
-                          onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value as any }))}
-                          className="w-full p-2 border border-gray-300 rounded-md"
-                        >
-                          {statusOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.icon} {option.label}
-                            </option>
-                          ))}
-                        </select>
+                        <div>
+                          <Label htmlFor="status">Trạng thái</Label>
+                          <select
+                            id="status"
+                            title="Resource status"
+                            value={formData.status}
+                            onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value as any }))}
+                            className="w-full p-2 border border-gray-300 rounded-md"
+                          >
+                            {statusOptions.map(option => (
+                              <option key={option.value} value={option.value}>
+                                {option.icon} {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
-                    </div>
-                  </TabsContent>
+                  </TabsContent >
 
                   <TabsContent value="access" className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2616,139 +2681,139 @@ export const UserResourcesManager = () => {
                       </div>
                     </div>
                   </TabsContent>
-                </Tabs>
+                </Tabs >
 
-                <DialogFooter className="mt-6">
-                  <Button type="button" variant="outline" onClick={handleCloseDialog}>
-                    <X className="h-4 w-4 mr-2" />
-                    Hủy
-                  </Button>
-                  <Button type="submit" disabled={saving}>
-                    {saving ? (
-                      <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                    ) : (
-                      <Save className="h-4 w-4 mr-2" />
-                    )}
-                    {editingResource ? 'Cập nhật' : 'Tạo mới'}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+  <DialogFooter className="mt-6">
+    <Button type="button" variant="outline" onClick={handleCloseDialog}>
+      <X className="h-4 w-4 mr-2" />
+      Hủy
+    </Button>
+    <Button type="submit" disabled={saving}>
+      {saving ? (
+        <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+      ) : (
+        <Save className="h-4 w-4 mr-2" />
+      )}
+      {editingResource ? 'Cập nhật' : 'Tạo mới'}
+    </Button>
+  </DialogFooter>
+              </form >
+            </DialogContent >
+          </Dialog >
 
-          {/* Import Dialog */}
-          <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>📤 Import Tài nguyên từ CSV</DialogTitle>
-                <DialogDescription>
-                  Upload file CSV chứa thông tin tài nguyên người dùng
-                </DialogDescription>
-              </DialogHeader>
+  {/* Import Dialog */ }
+  < Dialog open = { showImportDialog } onOpenChange = { setShowImportDialog } >
+    <DialogContent className="max-w-md">
+      <DialogHeader>
+        <DialogTitle>📤 Import Tài nguyên từ CSV</DialogTitle>
+        <DialogDescription>
+          Upload file CSV chứa thông tin tài nguyên người dùng
+        </DialogDescription>
+      </DialogHeader>
 
-              <div className="space-y-4">
-                {!importStats && (
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="csv-file">Chọn file CSV</Label>
-                      <Input
-                        id="csv-file"
-                        type="file"
-                        accept=".csv"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            setImportFile(file);
-                          }
-                        }}
-                      />
-                      <div className="text-xs text-muted-foreground mt-1">
-                        File CSV với cấu trúc: user_id, resource_type, resource_name, username, access_url, access_level, license_key, allocated_date, expiry_date, status, handover_status, handover_to_user_id, handover_date, handover_notes, notes
-                      </div>
-                    </div>
-
-                    {importFile && (
-                      <div className="p-3 bg-muted rounded-lg">
-                        <div className="text-sm font-medium">File được chọn:</div>
-                        <div className="text-sm text-muted-foreground">{importFile.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {(importFile.size / 1024).toFixed(1)} KB
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                      <div className="text-sm font-medium text-blue-800 mb-2">💡 Hướng dẫn:</div>
-                      <ul className="text-xs text-blue-700 space-y-1">
-                        <li>• Tải mẫu CSV từ button "Mẫu CSV" ở header</li>
-                        <li>• Điền thông tin theo đúng format cột</li>
-                        <li>• resource_type: EMAIL_ACCOUNT, SYSTEM_ACCESS, SOFTWARE_LICENSE, VPN_ACCESS, CLOUD_SERVICE, DATABASE_ACCESS, APPLICATION_ACCESS, OTHER</li>
-                        <li>• status: ACTIVE, INACTIVE, EXPIRED, REVOKED, PENDING</li>
-                        <li>• access_level: read, write, admin, full, limited</li>
-                        <li>• handover_status: NOT_STARTED, IN_PROGRESS, COMPLETED, NA</li>
-                      </ul>
-                    </div>
-                  </div>
-                )}
-
-                {importStats && (
-                  <div className="space-y-3">
-                    <div className={`p-3 rounded-lg ${importStats.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border`}>
-                      <div className="font-medium text-sm">
-                        {importStats.success ? '✅ Import thành công' : '❌ Import thất bại'}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        Đã import: {importStats.imported} tài nguyên
-                      </div>
-                    </div>
-                    {importStats.errors.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="font-medium text-sm">Lỗi:</div>
-                        <div className="max-h-32 overflow-y-auto space-y-1">
-                          {importStats.errors.map((error, index) => (
-                            <div key={index} className="text-xs text-red-600 bg-red-50 p-2 rounded">
-                              {error}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
+      <div className="space-y-4">
+        {!importStats && (
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="csv-file">Chọn file CSV</Label>
+              <Input
+                id="csv-file"
+                type="file"
+                accept=".csv"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setImportFile(file);
+                  }
+                }}
+              />
+              <div className="text-xs text-muted-foreground mt-1">
+                File CSV với cấu trúc: user_id, resource_type, resource_name, username, access_url, access_level, license_key, allocated_date, expiry_date, status, handover_status, handover_to_user_id, handover_date, handover_notes, notes
               </div>
+            </div>
 
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={handleCloseImportDialog}>
-                  {importStats ? 'Đóng' : 'Hủy'}
-                </Button>
-                {!importStats && importFile && (
-                  <Button
-                    onClick={() => handleImportFile(importFile)}
-                    disabled={importing}
-                  >
-                    {importing ? (
-                      <>
-                        <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                        Đang import...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="h-4 w-4 mr-2" />
-                        Import
-                      </>
-                    )}
-                  </Button>
-                )}
+            {importFile && (
+              <div className="p-3 bg-muted rounded-lg">
+                <div className="text-sm font-medium">File được chọn:</div>
+                <div className="text-sm text-muted-foreground">{importFile.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {(importFile.size / 1024).toFixed(1)} KB
+                </div>
               </div>
-            </DialogContent>
-          </Dialog>
-        </TabsContent>
-      </Tabs>
-      <ResourceHandoverPrintTemplate
-        open={showPrintDialog}
-        onOpenChange={setShowPrintDialog}
-        data={printData}
-      />
-    </div>
+            )}
+
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="text-sm font-medium text-blue-800 mb-2">💡 Hướng dẫn:</div>
+              <ul className="text-xs text-blue-700 space-y-1">
+                <li>• Tải mẫu CSV từ button "Mẫu CSV" ở header</li>
+                <li>• Điền thông tin theo đúng format cột</li>
+                <li>• resource_type: EMAIL_ACCOUNT, SYSTEM_ACCESS, SOFTWARE_LICENSE, VPN_ACCESS, CLOUD_SERVICE, DATABASE_ACCESS, APPLICATION_ACCESS, OTHER</li>
+                <li>• status: ACTIVE, INACTIVE, EXPIRED, REVOKED, PENDING</li>
+                <li>• access_level: read, write, admin, full, limited</li>
+                <li>• handover_status: NOT_STARTED, IN_PROGRESS, COMPLETED, NA</li>
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {importStats && (
+          <div className="space-y-3">
+            <div className={`p-3 rounded-lg ${importStats.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border`}>
+              <div className="font-medium text-sm">
+                {importStats.success ? '✅ Import thành công' : '❌ Import thất bại'}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                Đã import: {importStats.imported} tài nguyên
+              </div>
+            </div>
+            {importStats.errors.length > 0 && (
+              <div className="space-y-2">
+                <div className="font-medium text-sm">Lỗi:</div>
+                <div className="max-h-32 overflow-y-auto space-y-1">
+                  {importStats.errors.map((error, index) => (
+                    <div key={index} className="text-xs text-red-600 bg-red-50 p-2 rounded">
+                      {error}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={handleCloseImportDialog}>
+          {importStats ? 'Đóng' : 'Hủy'}
+        </Button>
+        {!importStats && importFile && (
+          <Button
+            onClick={() => handleImportFile(importFile)}
+            disabled={importing}
+          >
+            {importing ? (
+              <>
+                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                Đang import...
+              </>
+            ) : (
+              <>
+                <Upload className="h-4 w-4 mr-2" />
+                Import
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+    </DialogContent>
+          </Dialog >
+        </TabsContent >
+      </Tabs >
+  <ResourceHandoverPrintTemplate
+    open={showPrintDialog}
+    onOpenChange={setShowPrintDialog}
+    data={printData}
+  />
+    </div >
   );
 };
