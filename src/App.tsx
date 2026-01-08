@@ -45,6 +45,7 @@ const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
 // Asset Management Pages
 const AssetManagement = lazy(() => import("./pages/AssetManagement"));
 const AssetMaintenanceReport = lazy(() => import("./pages/AssetMaintenanceReport"));
+const InventoryReport = lazy(() => import("./pages/InventoryReport"));
 const ContractManagement = lazy(() => import("./pages/ContractManagement"));
 const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
 const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
@@ -264,15 +265,21 @@ const App = () => {
         return;
       }
       // Suppress other benign errors
-      if (event.message && event.message.includes('selectNode')) {
+      if (event.message && (event.message.includes('selectNode') || event.message.includes('message channel closed'))) {
         event.preventDefault();
-        console.warn('⚠️ Suppressed Range.selectNode error (likely from browser)');
+        console.warn('⚠️ Suppressed benign error (likely from browser/extension)');
         return;
       }
     };
 
     // Global unhandled rejection handler
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      // Suppress Chrome Extension errors
+      if (event.reason?.message?.includes('message channel closed')) {
+        event.preventDefault();
+        return;
+      }
+
       // Log but don't crash on API errors
       if (event.reason?.status === 400) {
         event.preventDefault();
@@ -677,6 +684,18 @@ const App = () => {
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải báo cáo bảo trì..." />}>
                             <AssetMaintenanceReport />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/reports/inventory"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải báo cáo tồn kho..." />}>
+                            <InventoryReport />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>

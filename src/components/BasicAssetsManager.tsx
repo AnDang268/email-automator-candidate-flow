@@ -115,6 +115,8 @@ interface BasicAsset {
   created_at: string;
   updated_at: string;
   created_by?: string;
+  quantity?: number;
+  quantity_allocated?: number;
 }
 
 type FormData = Omit<BasicAsset, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
@@ -130,6 +132,7 @@ const defaultFormData: FormData = {
   purchase_price: 0,
   employee_id: '',
   notes: '',
+  quantity: 1,
 };
 
 const defaultCategoryOptions = [
@@ -169,6 +172,7 @@ const tableColumns = [
   { key: 'department', minWidth: 100, defaultWidth: 130 },
   { key: 'status', minWidth: 120, defaultWidth: 150 },
   { key: 'condition', minWidth: 100, defaultWidth: 130 },
+  { key: 'quantity', minWidth: 100, defaultWidth: 120 },
   { key: 'price', minWidth: 120, defaultWidth: 150 },
   { key: 'actions', minWidth: 120, defaultWidth: 150 },
 ];
@@ -560,6 +564,7 @@ export const BasicAssetsManager = () => {
         assigned_to: '', // Removing legacy field
         employee_id: asset.employee_id || '',
         notes: asset.notes || '',
+        quantity: asset.quantity || 1,
       });
     } else {
       setEditingAsset(null);
@@ -781,6 +786,15 @@ export const BasicAssetsManager = () => {
                       Tình trạng
                     </ResizableTableHead>
                     <ResizableTableHead
+                      columnKey="quantity"
+                      width={columnWidths.quantity}
+                      minWidth={100}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'quantity'}
+                    >
+                      Số lượng
+                    </ResizableTableHead>
+                    <ResizableTableHead
                       columnKey="price"
                       width={columnWidths.price}
                       minWidth={120}
@@ -865,6 +879,16 @@ export const BasicAssetsManager = () => {
                             <Badge className={`${conditionInfo.color} truncate`}>
                               {conditionInfo.icon} {conditionInfo.label}
                             </Badge>
+                          </TableCell>
+                          <TableCell style={{ width: `${columnWidths.quantity}px` }}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{asset.quantity || 1}</span>
+                              {asset.quantity_allocated && asset.quantity_allocated > 0 ? (
+                                <span className="text-xs text-muted-foreground">
+                                  Đã dùng: {asset.quantity_allocated}
+                                </span>
+                              ) : null}
+                            </div>
                           </TableCell>
                           <TableCell style={{ width: `${columnWidths.price}px` }}>
                             <div className="text-sm truncate">
@@ -1093,6 +1117,22 @@ export const BasicAssetsManager = () => {
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="quantity">Số lượng (Tổng) *</Label>
+                    <Input
+                      id="quantity"
+                      type="number"
+                      min="1"
+                      value={formData.quantity}
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
+                        quantity: parseInt(e.target.value) || 1
+                      }))}
+                      className="min-h-[44px] md:min-h-[40px]"
+                      required
+                    />
                   </div>
 
                   <div>

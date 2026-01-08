@@ -171,6 +171,7 @@ interface UserResource {
   details?: Record<string, any>;
   password?: string;
   access_url?: string;
+  quantity?: number;
 }
 
 // Form data interface (Updated for new schema)
@@ -219,6 +220,8 @@ interface FormData {
   details: Record<string, any>;
   password: string;
   access_url: string;
+  quantity: number;
+  unit_monthly_cost?: number; // Helper for UI calculation
 }
 
 const defaultFormData: FormData = {
@@ -247,7 +250,9 @@ const defaultFormData: FormData = {
 
   details: {},
   password: '',
-  access_url: ''
+  access_url: '',
+  quantity: 1,
+  unit_monthly_cost: 0
 };
 
 // Resource type options
@@ -832,6 +837,8 @@ export const UserResourcesManager = () => {
         related_asset_id: formData.related_asset_id || null,
         related_network_device_id: formData.related_network_device_id || null,
         related_contract_id: formData.related_contract_id || null,
+
+        quantity: formData.quantity || 1, // ✅ Save quantity
 
         resource_type: formData.resource_type,
         resource_name: formData.resource_name.trim(),
@@ -2247,6 +2254,26 @@ export const UserResourcesManager = () => {
                         />
                       </div>
 
+                      <div>
+                        <Label htmlFor="quantity">Số lượng *</Label>
+                        <Input
+                          id="quantity"
+                          type="number"
+                          min="1"
+                          value={formData.quantity}
+                          onChange={(e) => {
+                            const q = parseInt(e.target.value) || 1;
+                            setFormData(prev => ({
+                              ...prev,
+                              quantity: q,
+                              monthly_cost: (prev.unit_monthly_cost || 0) * q
+                            }));
+                          }}
+                          className="min-h-[44px] md:min-h-[40px]"
+                          required
+                        />
+                      </div>
+
                       <div className="md:col-span-2">
                         <Label htmlFor="resource_description">Mô tả chi tiết</Label>
                         <Textarea
@@ -2505,15 +2532,37 @@ export const UserResourcesManager = () => {
                   <TabsContent value="cost" className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="monthly_cost">Chi phí hàng tháng</Label>
+                        <Label htmlFor="unit_monthly_cost">Đơn giá (tháng) / Tài nguyên</Label>
+                        <Input
+                          id="unit_monthly_cost"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="0"
+                          value={formData.unit_monthly_cost || ''}
+                          onChange={(e) => {
+                            const unit = parseFloat(e.target.value) || 0;
+                            setFormData(prev => ({
+                              ...prev,
+                              unit_monthly_cost: unit,
+                              monthly_cost: unit * (prev.quantity || 1)
+                            }));
+                          }}
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">Nhập đơn giá để tự động tính tổng chi phí.</p>
+                      </div>
+
+                      <div>
+                        <Label htmlFor="monthly_cost">Tổng Chi phí / Tháng (Tính toán)</Label>
                         <Input
                           id="monthly_cost"
                           type="number"
                           min="0"
                           step="0.01"
                           value={formData.monthly_cost}
-                          onChange={(e) => setFormData(prev => ({ ...prev, monthly_cost: parseFloat(e.target.value) || 0 }))}
-                          placeholder="500000"
+                          readOnly
+                          className="bg-slate-50"
+                          placeholder="0"
                         />
                       </div>
 
