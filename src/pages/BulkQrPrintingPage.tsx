@@ -295,7 +295,7 @@ export default function BulkQrPrintingPage() {
 
     useEffect(() => {
         if (isAuthorized) loadProducts();
-    }, [isAuthorized, page, searchTerm, selectedGroup, activeTab]);
+    }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, activeTab]);
 
     const handleDeleteAll = async () => {
         if (!confirm("Are you sure you want to delete ALL products in this view?")) return;

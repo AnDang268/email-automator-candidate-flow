@@ -63,7 +63,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     origin: getVal(['origin', 'xuất xứ', 'xuat xu']),
                     unit: getVal(['unit', 'đơn vị', 'dvt']),
                     product_group: getVal(['product_group', 'group', 'nhóm', 'nhom', 'nhóm sản phẩm']),
-                    print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity', 'số lượng in', 'sl in']) || '0') || 0,
+                    print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity', 'số lượng in', 'sl in', 'số lượng (in tem)', 'so luong (in tem)']) || '0') || 0,
                     stock_qty: parseInt(getVal(['stock_qty', 'stock', 'tồn kho', 'ton kho', 'sl tồn', 'so luong ton']) || '0') || 0,
                     import_batch_id: importBatchId
                 };
