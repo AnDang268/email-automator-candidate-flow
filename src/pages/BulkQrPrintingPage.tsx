@@ -642,8 +642,8 @@ export default function BulkQrPrintingPage() {
                 });
 
                 // Postion Image
-                // Dynamic Size: Label - 15mm padding
-                const qrSizeMm = Math.min(labelWidth, labelHeight) - 15;
+                // Dynamic Size: 60% of Label dimensions to leave room for text
+                const qrSizeMm = Math.min(labelWidth, labelHeight) * 0.6;
                 const qrSizePx = qrSizeMm * 3.78; // mm to px
 
                 // Center horizontally: (LabelWidth - QrWidth) / 2
@@ -652,7 +652,7 @@ export default function BulkQrPrintingPage() {
                 const colPad = (1 - (qrSizeMm / labelWidth)) / 2;
 
                 worksheet.addImage(imageId, {
-                    tl: { col: colIdx + colPad, row: rowIdx + 0.1 } as any,
+                    tl: { col: colIdx + colPad, row: rowIdx + 0.05 } as any,
                     ext: { width: qrSizePx, height: qrSizePx },
                     editAs: 'oneCell'
                 });
