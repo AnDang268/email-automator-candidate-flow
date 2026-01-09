@@ -935,7 +935,8 @@ export const UserResourcesManager = () => {
         };
 
         const data: any = {
-          user_id: formData.user_id?.trim() || (formData.employee_id?.trim()) || null,
+          user_id: formData.user_id?.trim() || null,
+          employee_id: formData.employee_id?.trim() || null, // Explicitly map employee_id
           related_asset_id: assetId || formData.related_asset_id || null,
           related_network_device_id: formData.related_network_device_id || null,
           related_contract_id: formData.related_contract_id || null,

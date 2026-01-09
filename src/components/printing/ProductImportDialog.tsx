@@ -87,7 +87,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity', 'số lượng in', 'sl in', 'số lượng (in tem)', 'so luong (in tem)', 'sl (in tem)', 'số lượng in tem']) || '0') || 0,
                     stock_qty: parseInt(getVal(['stock_qty', 'stock', 'tồn kho', 'ton kho', 'sl tồn', 'so luong ton', 'kho']) || '0') || 0,
                     import_batch_id: importBatchId,
-                    note: sheetName
+                    note: getVal(['note', 'ghi chú', 'ghi chu', 'notes']) || sheetName // Use column value, fallback to sheet name
                 };
             }).filter(item => item.sku);
 
@@ -201,7 +201,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     <div className="flex justify-between items-center text-sm text-gray-500">
                         <div>
                             Supports: .csv, .xlsx, .xls.
-                            <br />Mapping: SKU, Name, Lot, <b>Kho (Warehouse)</b>, Group, <b>Qty (Print)</b>, <b>Stock (Tồn)</b>.
+                            <br />Mapping: SKU, Name, Lot, <b>Kho (Warehouse)</b>, Group, <b>Qty (Print)</b>, <b>Stock (Tồn)</b>, <b>Ghi chú</b>.
                         </div>
                         <Button
                             variant="outline"
@@ -220,12 +220,13 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                                         "HSD": "2025-01-01",
                                         "Nhà cung cấp": "NCC Test",
                                         "Xuất xứ": "Vietnam",
-                                        "Đơn vị": "Hộp"
+                                        "Đơn vị": "Hộp",
+                                        "Ghi chú": "Ghi chú mẫu"
                                     }
                                 ]);
                                 ws['!cols'] = [
                                     { wch: 15 }, { wch: 30 }, { wch: 20 }, { wch: 15 },
-                                    { wch: 15 }, { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 15 }, { wch: 10 }
+                                    { wch: 15 }, { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 15 }, { wch: 10 }, { wch: 20 }
                                 ];
                                 const wb = XLSX.utils.book_new();
                                 XLSX.utils.book_append_sheet(wb, ws, "Template");

@@ -184,6 +184,9 @@ export default function BulkQrPrintingPage() {
     const [selectedNote, setSelectedNote] = useState<string>("ALL");
     const [notes, setNotes] = useState<string[]>([]);
 
+    // Quantity Filter
+    const [zeroQtyFilter, setZeroQtyFilter] = useState<string>("ALL"); // ALL, print_0, stock_0
+
 
     const [selectedWarehouse, setSelectedWarehouse] = useState<string>("ALL");
     const [warehouses, setWarehouses] = useState<string[]>([]);
@@ -227,37 +230,55 @@ export default function BulkQrPrintingPage() {
         setShowProductForm(true);
     };
 
-    const loadGroups = async () => {
-        const { data } = await supabase.from('printing_products').select('product_group');
-        if (data) {
-            const groups = Array.from(new Set(data.map(p => p.product_group).filter(Boolean)));
-            setProductGroups(groups as string[]);
-        }
+    const loadFilters = async () => {
+        // ALWAYS use manual fallback (paginated) to ensure we get ALL values without relying on RPC migration
+        await loadFiltersManualFallback();
     };
 
-    const loadLots = async () => {
-        const { data } = await supabase.from('printing_products').select('lot_no');
-        if (data) {
-            const lots = Array.from(new Set(data.map(p => p.lot_no).filter(Boolean)));
-            setLotNos(lots as string[]);
+    // Helper to fetch all distinct values with pagination (Fallsafe for large datasets without RPC)
+    const fetchDistinctValues = async (column: string) => {
+        let allValues: string[] = [];
+        let from = 0;
+        const step = 1000;
+        let hasMore = true;
+
+        while (hasMore) {
+            const { data, error } = await supabase
+                .from('printing_products')
+                .select(column)
+                .range(from, from + step - 1);
+
+            if (error) {
+                console.warn(`Failed to fetch ${column}`, error);
+                break;
+            }
+
+            if (data && data.length > 0) {
+                const values = data.map((item: any) => item[column]).filter(Boolean);
+                allValues = [...allValues, ...values];
+
+                if (data.length < step) hasMore = false;
+                else from += step;
+            } else {
+                hasMore = false;
+            }
         }
+        return Array.from(new Set(allValues)).sort();
     };
 
-    const loadWarehouses = async () => {
-        const { data } = await supabase.from('printing_products').select('warehouse');
-        if (data) {
-            const whs = Array.from(new Set(data.map(p => p.warehouse).filter(Boolean)));
-            setWarehouses(whs as string[]);
-        }
-    };
+    const loadFiltersManualFallback = async () => {
+        // Fallback: Fetch all data in chunks to ensure we don't miss any values due to 1000 limit
+        const [groups, lots, whs, ns] = await Promise.all([
+            fetchDistinctValues('product_group'),
+            fetchDistinctValues('lot_no'),
+            fetchDistinctValues('warehouse'),
+            fetchDistinctValues('note')
+        ]);
 
-    const loadNotes = async () => {
-        const { data } = await supabase.from('printing_products').select('note').neq('note', null);
-        if (data) {
-            // Unique notes
-            const ns = Array.from(new Set(data.map(d => d.note).filter(Boolean)));
-            setNotes(ns as string[]);
-        }
+        setProductGroups(groups);
+        setLotNos(lots);
+        setWarehouses(whs);
+        setNotes(ns);
     };
 
     // Load products
@@ -274,6 +295,14 @@ export default function BulkQrPrintingPage() {
                 query = query.or('status.eq.pending,status.is.null');
             } else {
                 query = query.eq('status', 'printed');
+            }
+
+            // Zero Qty Filter
+            if (zeroQtyFilter === 'print_0') {
+                query = query.eq('print_qty', 0);
+            } else if (zeroQtyFilter === 'stock_0') {
+                // Stock can be null or 0
+                query = query.or('stock_qty.eq.0,stock_qty.is.null');
             }
 
             // Search
@@ -308,8 +337,8 @@ export default function BulkQrPrintingPage() {
             setProducts(data || []);
             setTotalCount(count || 0);
         } catch (e: any) {
-            console.error(e);
-            toast({ title: "Error loading products", description: e.message, variant: "destructive" });
+            console.error("Load Products Error:", e);
+            toast({ title: "Error loading products", description: e.message || "Unknown error", variant: "destructive" });
         } finally {
             setLoading(false);
         }
@@ -317,10 +346,11 @@ export default function BulkQrPrintingPage() {
 
     useEffect(() => {
         if (isAuthorized) {
-            loadGroups();
-            loadLots();
-            loadWarehouses();
-            loadNotes();
+            loadFilters();
+            // loadGroups();  <-- Removed individual calls
+            // loadLots();
+            // loadWarehouses();
+            // loadNotes();
         }
     }, [isAuthorized]);
 
@@ -1014,9 +1044,7 @@ export default function BulkQrPrintingPage() {
                 onSuccess={() => {
                     setPage(1);
                     loadProducts();
-                    loadGroups();
-                    loadWarehouses();
-                    loadNotes();
+                    loadFilters();
                 }}
             />
 
@@ -1027,8 +1055,7 @@ export default function BulkQrPrintingPage() {
                 onSuccess={() => {
                     loadProducts();
                     loadProducts();
-                    loadGroups(); // In case group changed/added
-                    loadWarehouses();
+                    loadFilters(); // In case group changed/added
                 }}
             />
 
