@@ -63,7 +63,6 @@ export default function BulkQrPrintingPage() {
 
     useEffect(() => {
         if (isAuthorized) {
-            loadGroups();
             loadTemplates();
         }
     }, [isAuthorized]);
@@ -374,6 +373,11 @@ export default function BulkQrPrintingPage() {
                 label_width: qrConfig.labelWidth || 50,
                 label_height: qrConfig.labelHeight,
                 paper_width: qrConfig.paperWidth,
+                margin_top: qrConfig.marginTop,
+                margin_bottom: qrConfig.marginBottom,
+                separator: qrConfig.separator,
+                content_fields: qrConfig.contentFields,
+                display_fields: qrConfig.displayFields,
                 is_system: false
             });
             if (error) throw error;
@@ -1080,13 +1084,21 @@ export default function BulkQrPrintingPage() {
                             <div className="flex gap-2">
                                 <Select value={selectedTemplateId} onValueChange={(val) => {
                                     setSelectedTemplateId(val);
+                                    if (val === 'custom') return;
+
                                     const t = allTemplates.find(p => p.id === val);
-                                    if (t && val !== 'custom') {
+                                    if (t) {
                                         setQrConfig(prev => ({
                                             ...prev,
                                             labelWidth: t.labelWidth,
                                             labelHeight: t.labelHeight,
-                                            paperWidth: t.paperWidth
+                                            paperWidth: t.paperWidth,
+                                            // Load extended config if available
+                                            marginTop: t.margin_top ?? 0,
+                                            marginBottom: t.margin_bottom ?? 0,
+                                            separator: t.separator ?? '|',
+                                            contentFields: t.content_fields && t.content_fields.length > 0 ? t.content_fields : ['sku', 'lot_no'],
+                                            displayFields: t.display_fields && t.display_fields.length > 0 ? t.display_fields : ['product_name']
                                         }));
                                     }
                                 }}>
