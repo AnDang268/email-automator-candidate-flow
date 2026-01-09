@@ -474,6 +474,7 @@ export default function BulkQrPrintingPage() {
             { header: 'Lot No', key: 'lot', width: 15 },
             { header: 'Expiry', key: 'exp', width: 15 },
             { header: 'Qty', key: 'qty', width: 10 },
+            { header: 'Stock', key: 'stock', width: 10 },
             { header: 'Status', key: 'status', width: 10 },
         ];
 
@@ -491,6 +492,7 @@ export default function BulkQrPrintingPage() {
                 lot: item.lot_no,
                 exp: item.expiry_date,
                 qty: item.print_qty || 1,
+                stock: item.stock_qty || 0,
                 status: item.status
             };
 
@@ -657,8 +659,8 @@ export default function BulkQrPrintingPage() {
                     <div className="space-y-4 py-2">
                         <div className="space-y-2">
                             <Label>QR Content Fields (Order Matters)</Label>
-                            <div className="flex gap-4">
-                                {['sku', 'lot_no', 'product_name', 'expiry_date'].map(field => (
+                            <div className="flex gap-4 flex-wrap">
+                                {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
                                     <div key={field} className="flex items-center space-x-2">
                                         <Checkbox
                                             id={`field-${field}`}
@@ -684,8 +686,8 @@ export default function BulkQrPrintingPage() {
                         {/* Display Content Section */}
                         <div className="space-y-2">
                             <Label>Label Display Fields (Shown below QR)</Label>
-                            <div className="flex gap-4">
-                                {['sku', 'lot_no', 'product_name', 'expiry_date'].map(field => (
+                            <div className="flex gap-4 flex-wrap">
+                                {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
                                     <div key={`disp-${field}`} className="flex items-center space-x-2">
                                         <Checkbox
                                             id={`disp-${field}`}
@@ -888,6 +890,7 @@ function renderTable(
                                 <TableHead>Product Name</TableHead>
                                 <TableHead>Group</TableHead>
                                 <TableHead>Lot No</TableHead>
+                                <TableHead>Stock</TableHead>
                                 <TableHead>Print Qty</TableHead>
                                 <TableHead>Info</TableHead>
                             </TableRow>
@@ -934,6 +937,7 @@ function renderTable(
                                             )}
                                         </TableCell>
                                         <TableCell>{product.lot_no}</TableCell>
+                                        <TableCell>{product.stock_qty || 0}</TableCell>
                                         <TableCell>
                                             <Input
                                                 type="number"

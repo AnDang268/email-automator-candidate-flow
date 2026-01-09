@@ -63,7 +63,8 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     origin: getVal(['origin', 'xuất xứ', 'xuat xu']),
                     unit: getVal(['unit', 'đơn vị', 'dvt']),
                     product_group: getVal(['product_group', 'group', 'nhóm', 'nhom', 'nhóm sản phẩm']),
-                    print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity']) || '0') || 0,
+                    print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity', 'số lượng in', 'sl in']) || '0') || 0,
+                    stock_qty: parseInt(getVal(['stock_qty', 'stock', 'tồn kho', 'ton kho', 'sl tồn', 'so luong ton']) || '0') || 0,
                     import_batch_id: importBatchId
                 };
             }).filter(item => item.sku);
@@ -172,7 +173,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     <div className="flex justify-between items-center text-sm text-gray-500">
                         <div>
                             Supports: .csv, .xlsx, .xls.
-                            <br />Mapping: SKU, Name, Lot, NSX, HSD, Group, <b>Qty</b>.
+                            <br />Mapping: SKU, Name, Lot, Group, <b>Qty (Print)</b>, <b>Stock (Tồn)</b>.
                         </div>
                         <Button
                             variant="outline"
@@ -184,7 +185,8 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                                         "Tên sản phẩm": "Sản phẩm mẫu",
                                         "Nhóm": "Nhóm A",
                                         "Lot": "L001",
-                                        "Số lượng": 10,
+                                        "Số lượng (In tem)": 10,
+                                        "Tồn kho": 100,
                                         "NSX": "2024-01-01",
                                         "HSD": "2025-01-01",
                                         "Nhà cung cấp": "NCC Test",
@@ -194,7 +196,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                                 ]);
                                 ws['!cols'] = [
                                     { wch: 15 }, { wch: 30 }, { wch: 20 }, { wch: 15 },
-                                    { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 15 }, { wch: 10 }
+                                    { wch: 15 }, { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 15 }, { wch: 10 }
                                 ];
                                 const wb = XLSX.utils.book_new();
                                 XLSX.utils.book_append_sheet(wb, ws, "Template");

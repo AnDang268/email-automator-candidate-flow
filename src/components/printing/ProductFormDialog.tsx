@@ -26,8 +26,10 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
         production_date: "",
         vendor: "",
         origin: "",
-        unit: ""
+        unit: "",
+        stock_qty: 0
     });
+
 
     useEffect(() => {
         if (productToEdit) {
@@ -40,7 +42,8 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                 production_date: productToEdit.production_date || "",
                 vendor: productToEdit.vendor || "",
                 origin: productToEdit.origin || "",
-                unit: productToEdit.unit || ""
+                unit: productToEdit.unit || "",
+                stock_qty: productToEdit.stock_qty || 0
             });
         } else {
             // Reset
@@ -53,7 +56,8 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                 production_date: "",
                 vendor: "",
                 origin: "",
-                unit: ""
+                unit: "",
+                stock_qty: 0
             });
         }
     }, [productToEdit, open]);
@@ -141,6 +145,14 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                         <div className="space-y-2">
                             <Label>Production Date</Label>
                             <Input value={formData.production_date} onChange={(e) => handleChange('production_date', e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Stock Qty</Label>
+                            <Input
+                                type="number"
+                                value={formData.stock_qty}
+                                onChange={(e) => setFormData(prev => ({ ...prev, stock_qty: parseInt(e.target.value) || 0 }))}
+                            />
                         </div>
                         <div className="space-y-2">
                             <Label>Unit</Label>
