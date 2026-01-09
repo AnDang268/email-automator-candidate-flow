@@ -52,6 +52,7 @@ export default function BulkQrPrintingPage() {
     const [customTemplates, setCustomTemplates] = useState<any[]>([]);
     const [templateName, setTemplateName] = useState("");
     const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+    const [selectedTemplateId, setSelectedTemplateId] = useState("custom");
 
     useEffect(() => {
         if (isAuthorized) {
@@ -245,7 +246,9 @@ export default function BulkQrPrintingPage() {
             if (error) throw error;
             toast({ title: "Template Saved" });
             setTemplateName("");
-            loadTemplates();
+            await loadTemplates();
+            // Select the new template (it should be the first one now due to order by desc)
+            // But we need the ID. Since we didn't return data, we can just reload.
         } catch (e: any) {
             toast({ title: "Save Failed", description: e.message, variant: "destructive" });
         } finally {
@@ -740,9 +743,10 @@ export default function BulkQrPrintingPage() {
                         <div className="space-y-2 pb-2 border-b">
                             <Label>Quick Template (Mẫu in sẵn)</Label>
                             <div className="flex gap-2">
-                                <Select onValueChange={(val) => {
+                                <Select value={selectedTemplateId} onValueChange={(val) => {
+                                    setSelectedTemplateId(val);
                                     const t = allTemplates.find(p => p.id === val);
-                                    if (t) {
+                                    if (t && val !== 'custom') {
                                         setQrConfig(prev => ({
                                             ...prev,
                                             labelWidth: t.labelWidth,
@@ -849,7 +853,10 @@ export default function BulkQrPrintingPage() {
                                 <Input
                                     type="number"
                                     value={qrConfig.labelWidth || 50}
-                                    onChange={e => setQrConfig({ ...qrConfig, labelWidth: Number(e.target.value) })}
+                                    onChange={e => {
+                                        setQrConfig({ ...qrConfig, labelWidth: Number(e.target.value) });
+                                        setSelectedTemplateId('custom');
+                                    }}
                                 />
                             </div>
                             <div className="space-y-2">
@@ -857,7 +864,10 @@ export default function BulkQrPrintingPage() {
                                 <Input
                                     type="number"
                                     value={qrConfig.labelHeight}
-                                    onChange={e => setQrConfig({ ...qrConfig, labelHeight: Number(e.target.value) })}
+                                    onChange={e => {
+                                        setQrConfig({ ...qrConfig, labelHeight: Number(e.target.value) });
+                                        setSelectedTemplateId('custom');
+                                    }}
                                 />
                             </div>
                         </div>
@@ -866,7 +876,10 @@ export default function BulkQrPrintingPage() {
                                 <Label>Paper Width (e.g. 105mm, A4)</Label>
                                 <Input
                                     value={qrConfig.paperWidth}
-                                    onChange={e => setQrConfig({ ...qrConfig, paperWidth: e.target.value })}
+                                    onChange={e => {
+                                        setQrConfig({ ...qrConfig, paperWidth: e.target.value });
+                                        setSelectedTemplateId('custom');
+                                    }}
                                 />
                             </div>
                         </div>
