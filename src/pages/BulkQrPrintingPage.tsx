@@ -412,7 +412,12 @@ export default function BulkQrPrintingPage() {
         labelWidth: t.label_width,
         labelHeight: t.label_height,
         paperWidth: t.paper_width,
-        is_system: t.is_system
+        is_system: t.is_system,
+        margin_top: t.margin_top,
+        margin_bottom: t.margin_bottom,
+        separator: t.separator,
+        content_fields: t.content_fields,
+        display_fields: t.display_fields
     }))];
 
     useEffect(() => {
