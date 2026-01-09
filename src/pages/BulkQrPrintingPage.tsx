@@ -469,8 +469,16 @@ export default function BulkQrPrintingPage() {
         }
 
         const itemsPerPage = cols * rowsPerPage;
-        const qrSize = Math.min(labelWidth - 4, labelHeight - 15); // Dynamic QR size
-        const fontSize = Math.min(8, labelWidth / 6); // Dynamic font size
+
+        // Auto-scale QR and Font based on label height
+        // For small labels (22mm), we need to be very compact.
+        const isSmallLabel = labelHeight < 25;
+        const qrSize = isSmallLabel ? labelHeight - 8 : Math.min(labelWidth - 4, labelHeight - 15);
+        const fontSize = isSmallLabel ? 7 : Math.min(9, labelWidth / 5);
+
+        // Calculate starting X to center the grid on the page
+        const contentWidth = (cols * labelWidth) + ((cols - 1) * marginX);
+        const startX = Math.max(0, (pageWidth - contentWidth) / 2);
 
         // Flatten items
         let flatItems = toPrint.flatMap(p => Array(p.print_qty || 1).fill(p));
@@ -487,8 +495,8 @@ export default function BulkQrPrintingPage() {
             const row = Math.floor(activeIndexOnPage / cols);
             const col = activeIndexOnPage % cols;
 
-            const x = 2 + (col * (labelWidth + marginX));
-            const y = 0 + (row * labelHeight); // Relative to top of page
+            const x = startX + (col * (labelWidth + marginX));
+            const y = 2 + (row * labelHeight); // Add 2mm top buffer relative to page start
 
             await renderLabelOnPdf(doc, item, x, y, labelWidth, qrSize, fontSize);
         }
@@ -512,27 +520,32 @@ export default function BulkQrPrintingPage() {
         const contentY = y + (qrConfig.marginTop || 0);
 
         // Center QR horizontally in the label
-        // w is label width. qrSize is image size.
-        // x + (w - qrSize)/2
         const qrX = x + (w - qrSize) / 2;
 
-        doc.addImage(qrDataUrl, 'PNG', qrX, contentY + 2, qrSize, qrSize);
+        // Draw QR (Reduce top pad from +2 to +1)
+        doc.addImage(qrDataUrl, 'PNG', qrX, contentY + 1, qrSize, qrSize);
 
         // Text
         doc.setFontSize(fontSize);
+        doc.setTextColor(0, 0, 0);
 
-        const distplayText = (qrConfig.displayFields || ['product_name'])
-            .map(f => item[f] ? String(item[f]) : '')
-            .filter(Boolean)
-            .join(' - ');
+        // Adjust text Y position based on QR size (compact)
+        let textY = contentY + qrSize + fontSize / 2 + 1;
 
-        const textY = contentY + qrSize + 4;
+        const displayFields = qrConfig.displayFields || ['product_name'];
+        if (displayFields.length > 0) {
+            displayFields.forEach(field => {
+                let text = item[field] ? String(item[field]) : '';
+                // Truncate text approximately
+                const maxChars = Math.floor(w / (fontSize / 3));
+                if (text.length > maxChars) text = text.substring(0, maxChars) + '...';
 
-        // Center text
-        // doc.text(text, x + w/2, y, { align: 'center' }) works if we calculate manually?
-        // jsPDF splitTextToSize uses maxWidth.
-        const splitText = doc.splitTextToSize(distplayText || '', w - 2);
-        doc.text(splitText, x + (w / 2), textY, { align: 'center', maxWidth: w - 2 });
+                doc.text(text, x + w / 2, textY, { align: 'center' });
+                // Move down for next line (compact spacing)
+                textY += fontSize / 2 + 1;
+            });
+        }
+
     };
 
 
