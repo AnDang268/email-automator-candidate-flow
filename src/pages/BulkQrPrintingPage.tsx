@@ -175,6 +175,8 @@ export default function BulkQrPrintingPage() {
 
     const [selectedWarehouse, setSelectedWarehouse] = useState<string>("ALL");
     const [warehouses, setWarehouses] = useState<string[]>([]);
+    const [fromDate, setFromDate] = useState<string>("");
+    const [toDate, setToDate] = useState<string>("");
 
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [selectedRows, setSelectedRows] = useState<string[]>([]); // Array of IDs
@@ -262,6 +264,12 @@ export default function BulkQrPrintingPage() {
             }
             if (selectedWarehouse && selectedWarehouse !== 'ALL') {
                 query = query.eq('warehouse', selectedWarehouse);
+            }
+            if (fromDate) {
+                query = query.gte('created_at', fromDate);
+            }
+            if (toDate) {
+                query = query.lte('created_at', toDate + 'T23:59:59');
             }
 
             // Pagination
@@ -958,14 +966,14 @@ export default function BulkQrPrintingPage() {
 
                 <TabsContent value="pending" className="mt-4">
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate)}
                     {/* Table */}
                     {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData)}
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate)}
                     {/* Table */}
                     {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData)}
                 </TabsContent>
@@ -1219,7 +1227,11 @@ function renderFilters(
     setSelectedWarehouse: (v: string) => void,
     searchTerm: string,
     setSearchTerm: (v: string) => void,
-    onRefresh: () => void
+    onRefresh: () => void,
+    fromDate: string,
+    setFromDate: (v: string) => void,
+    toDate: string,
+    setToDate: (v: string) => void
 ) {
     return (
         <Card className="mb-4">
@@ -1263,6 +1275,21 @@ function renderFilters(
                             ))}
                         </SelectContent>
                     </Select>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Input
+                        type="date"
+                        value={fromDate}
+                        onChange={(e) => setFromDate(e.target.value)}
+                        className="w-[140px]"
+                    />
+                    <span className="text-gray-400">-</span>
+                    <Input
+                        type="date"
+                        value={toDate}
+                        onChange={(e) => setToDate(e.target.value)}
+                        className="w-[140px]"
+                    />
                 </div>
                 <div className="flex-1 relative max-w-md">
                     <Search className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
@@ -1354,6 +1381,7 @@ function renderTable(
                                 <TableHead>Group</TableHead>
                                 <TableHead>Lot No</TableHead>
                                 <TableHead>Warehouse</TableHead>
+                                <TableHead>Import Date</TableHead>
                                 <TableHead>Stock</TableHead>
                                 <TableHead>Print Qty</TableHead>
                                 <TableHead>Info</TableHead>
@@ -1403,6 +1431,9 @@ function renderTable(
                                         <TableCell>{product.lot_no}</TableCell>
                                         <TableCell>
                                             {product.warehouse && <Badge variant="secondary" className="text-xs">{product.warehouse}</Badge>}
+                                        </TableCell>
+                                        <TableCell className="text-xs text-gray-500">
+                                            {product.created_at ? new Date(product.created_at).toLocaleString('vi-VN') : '-'}
                                         </TableCell>
                                         <TableCell>{product.stock_qty || 0}</TableCell>
                                         <TableCell>
