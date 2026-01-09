@@ -636,10 +636,11 @@ export default function BulkQrPrintingPage() {
                 });
 
                 // Position Image
-                // Center it inside the cell, leaving room for text at bottom.
+                // Use 'ext' to preserve aspect ratio (square QR)
+                // Center roughly: Offset 0.2 col units
                 worksheet.addImage(imageId, {
-                    tl: { col: colIdx + 0.15, row: rowIdx + 0.1 } as any,
-                    br: { col: colIdx + 0.85, row: rowIdx + 0.75 } as any,
+                    tl: { col: colIdx + 0.2, row: rowIdx + 0.1 } as any,
+                    ext: { width: 120, height: 120 },
                     editAs: 'oneCell'
                 });
 
