@@ -453,10 +453,11 @@ export default function BulkQrPrintingPage() {
 
         const labelWidth = qrConfig.labelWidth || 50;
         const labelHeight = qrConfig.labelHeight;
-        const marginX = 2; // Gap between labels
+        const marginX = 1; // Reduces gap to 1mm to fit 3-up templates
 
         // Calculate columns
-        const cols = Math.floor((pageWidth - 2) / (labelWidth + marginX));
+        // Use full pageWidth tolerance, subtract minimal safe margin (1mm total)
+        const cols = Math.floor((pageWidth - 1) / (labelWidth + marginX));
         // e.g. 105mm -> 2 cols (50+50+gap)
         // A4 (210mm) -> 4 cols
 
