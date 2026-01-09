@@ -71,12 +71,18 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
 
             if (normalizedData.length === 0) throw new Error("No valid products found. Check column headers.");
 
-            if (isUpdateMode) {
-                // Fetch existing products to match
-                // We match by SKU + Lot No (if lot exists) or just SKU? 
-                // Let's assume Unique Key = SKU + Lot No.
+            // Deduplicate input data (Last one wins or Sum Qty?)
+            // We'll use Last One Wins to avoid "ON CONFLICT" errors with duplicates in batch.
+            const uniqueMap = new Map();
+            normalizedData.forEach(item => {
+                const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}`.toLowerCase();
+                uniqueMap.set(key, item);
+            });
+            const uniqueData = Array.from(uniqueMap.values());
 
-                const skus = Array.from(new Set(normalizedData.map(d => d.sku)));
+            // Use uniqueData instead of normalizedData from here on
+            if (isUpdateMode) {
+                const skus = Array.from(new Set(uniqueData.map(d => d.sku)));
                 const { data: existingItems } = await supabase
                     .from('printing_products')
                     .select('id, sku, lot_no')
@@ -93,7 +99,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                 const toInsert: any[] = [];
                 const toUpdate: any[] = [];
 
-                normalizedData.forEach(item => {
+                uniqueData.forEach(item => {
                     const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}`.toLowerCase();
                     const existingId = existingMap.get(key);
 
@@ -127,11 +133,11 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
             } else {
                 // Normal Insert Mode
                 const batchSize = 100;
-                for (let i = 0; i < normalizedData.length; i += batchSize) {
-                    const { error } = await supabase.from('printing_products').insert(normalizedData.slice(i, i + batchSize));
+                for (let i = 0; i < uniqueData.length; i += batchSize) {
+                    const { error } = await supabase.from('printing_products').insert(uniqueData.slice(i, i + batchSize));
                     if (error) throw error;
                 }
-                toast({ title: "Import success", description: `Imported ${normalizedData.length} records.` });
+                toast({ title: "Import success", description: `Imported ${uniqueData.length} records.` });
             }
 
             onSuccess();
