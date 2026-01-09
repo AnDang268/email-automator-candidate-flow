@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ProductImportDialog } from "@/components/printing/ProductImportDialog";
 import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
 import { supabase } from "@/integrations/supabase/client";
-import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw, Plus, Pencil, FileSpreadsheet, Lock, Unlock, Key } from "lucide-react";
+import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw, Plus, Pencil, FileSpreadsheet, Lock, Key } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { PaginationControls } from "@/components/ui/pagination-controls";
@@ -28,12 +28,21 @@ interface QRConfig {
     marginTop: number;
     marginBottom: number;
     labelHeight: number;
+    labelWidth: number;
     paperWidth: string;
 }
 
+const PRESET_TEMPLATES = [
+    { id: 'custom', name: 'Custom Size', labelWidth: 50, labelHeight: 50, paperWidth: '105mm' },
+    { id: '1up-50x50', name: '1 Tem 50x50mm (Standard)', labelWidth: 50, labelHeight: 50, paperWidth: '105mm' },
+    { id: '2up-35x22', name: '2 Tem 35x22mm (Shop/Tạp hóa)', labelWidth: 35, labelHeight: 22, paperWidth: '75mm' }, // ~72-75mm roll
+    { id: '2up-50x30', name: '2 Tem 50x30mm (Vận chuyển)', labelWidth: 50, labelHeight: 30, paperWidth: '105mm' },
+    { id: '3up-35x22', name: '3 Tem 35x22mm (Siêu thị)', labelWidth: 35, labelHeight: 22, paperWidth: '110mm' }, // ~105-110mm roll
+];
+
 export default function BulkQrPrintingPage() {
     const { toast } = useToast();
-    const { user, profile } = useAuth();
+    const { user } = useAuth();
 
     // Portal Auth State
     const [isAuthorized, setIsAuthorized] = useState(false);
@@ -133,6 +142,7 @@ export default function BulkQrPrintingPage() {
         marginTop: 0,
         marginBottom: 0,
         labelHeight: 50,
+        labelWidth: 50,
         paperWidth: '105mm'
     });
 
@@ -377,7 +387,7 @@ export default function BulkQrPrintingPage() {
         // Load Font for Vietnamese support
         await loadFont(doc);
 
-        const labelWidth = 50;
+        const labelWidth = qrConfig.labelWidth || 50;
         const labelHeight = qrConfig.labelHeight;
         const marginX = 2; // Gap between labels
 
@@ -394,6 +404,8 @@ export default function BulkQrPrintingPage() {
         }
 
         const itemsPerPage = cols * rowsPerPage;
+        const qrSize = Math.min(labelWidth - 4, labelHeight - 15); // Dynamic QR size
+        const fontSize = Math.min(8, labelWidth / 6); // Dynamic font size
 
         // Flatten items
         let flatItems = toPrint.flatMap(p => Array(p.print_qty || 1).fill(p));
@@ -413,7 +425,7 @@ export default function BulkQrPrintingPage() {
             const x = 2 + (col * (labelWidth + marginX));
             const y = 0 + (row * labelHeight); // Relative to top of page
 
-            await renderLabelOnPdf(doc, item, x, y);
+            await renderLabelOnPdf(doc, item, x, y, labelWidth, qrSize, fontSize);
         }
 
         doc.save("qr_labels_bulk.pdf");
@@ -428,28 +440,34 @@ export default function BulkQrPrintingPage() {
         }
     };
 
-    const renderLabelOnPdf = async (doc: jsPDF, item: any, x: number, y: number) => {
+    const renderLabelOnPdf = async (doc: jsPDF, item: any, x: number, y: number, w: number, qrSize: number, fontSize: number) => {
         const qrData = (qrConfig.contentFields || ['sku']).map(f => item[f] ? String(item[f]) : '').join(qrConfig.separator);
         const qrDataUrl = await QRCode.toDataURL(qrData, { margin: 0, width: 150 });
 
         const contentY = y + (qrConfig.marginTop || 0);
 
-        // QR Image - Centered in 50mm width? or Left aligned?
-        // Original code: x + 7.5 (approx center if width 50)
-        // 50mm width. QR 35mm. Margin (50-35)/2 = 7.5. Correct.
-        doc.addImage(qrDataUrl, 'PNG', x + 7.5, contentY + 2, 35, 35);
+        // Center QR horizontally in the label
+        // w is label width. qrSize is image size.
+        // x + (w - qrSize)/2
+        const qrX = x + (w - qrSize) / 2;
+
+        doc.addImage(qrDataUrl, 'PNG', qrX, contentY + 2, qrSize, qrSize);
 
         // Text
-        doc.setFontSize(8);
-        // doc.setFont("helvetica", "bold"); // Removing this to keep the Custom Font active
+        doc.setFontSize(fontSize);
 
         const distplayText = (qrConfig.displayFields || ['product_name'])
             .map(f => item[f] ? String(item[f]) : '')
             .filter(Boolean)
             .join(' - ');
 
-        const splitText = doc.splitTextToSize(distplayText || '', 48);
-        doc.text(splitText, x + 25, contentY + 42, { align: 'center', maxWidth: 48 });
+        const textY = contentY + qrSize + 4;
+
+        // Center text
+        // doc.text(text, x + w/2, y, { align: 'center' }) works if we calculate manually?
+        // jsPDF splitTextToSize uses maxWidth.
+        const splitText = doc.splitTextToSize(distplayText || '', w - 2);
+        doc.text(splitText, x + (w / 2), textY, { align: 'center', maxWidth: w - 2 });
     };
 
 
@@ -657,6 +675,31 @@ export default function BulkQrPrintingPage() {
                         <DialogTitle>QR Code & Layout Settings</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-2">
+                        {/* Preset Templates */}
+                        <div className="space-y-2 pb-2 border-b">
+                            <Label>Quick Template (Mẫu in sẵn)</Label>
+                            <Select onValueChange={(val) => {
+                                const t = PRESET_TEMPLATES.find(p => p.id === val);
+                                if (t) {
+                                    setQrConfig(prev => ({
+                                        ...prev,
+                                        labelWidth: t.labelWidth,
+                                        labelHeight: t.labelHeight,
+                                        paperWidth: t.paperWidth
+                                    }));
+                                }
+                            }}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a template..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {PRESET_TEMPLATES.map(t => (
+                                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
                         <div className="space-y-2">
                             <Label>QR Content Fields (Order Matters)</Label>
                             <div className="flex gap-4 flex-wrap">
@@ -713,6 +756,14 @@ export default function BulkQrPrintingPage() {
                                 <Input
                                     value={qrConfig.separator}
                                     onChange={e => setQrConfig({ ...qrConfig, separator: e.target.value })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Label Width (mm)</Label>
+                                <Input
+                                    type="number"
+                                    value={qrConfig.labelWidth || 50}
+                                    onChange={e => setQrConfig({ ...qrConfig, labelWidth: Number(e.target.value) })}
                                 />
                             </div>
                             <div className="space-y-2">
