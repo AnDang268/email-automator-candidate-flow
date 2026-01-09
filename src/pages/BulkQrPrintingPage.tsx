@@ -134,6 +134,9 @@ export default function BulkQrPrintingPage() {
     const [selectedGroup, setSelectedGroup] = useState<string>("ALL");
     const [productGroups, setProductGroups] = useState<string[]>([]);
 
+    const [selectedLot, setSelectedLot] = useState<string>("ALL");
+    const [lotNos, setLotNos] = useState<string[]>([]);
+
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [selectedRows, setSelectedRows] = useState<string[]>([]); // Array of IDs
     const [page, setPage] = useState(1);
@@ -167,12 +170,19 @@ export default function BulkQrPrintingPage() {
         setShowProductForm(true);
     };
 
-    // Load unique groups
     const loadGroups = async () => {
         const { data } = await supabase.from('printing_products').select('product_group');
         if (data) {
             const groups = Array.from(new Set(data.map(p => p.product_group).filter(Boolean)));
             setProductGroups(groups as string[]);
+        }
+    };
+
+    const loadLots = async () => {
+        const { data } = await supabase.from('printing_products').select('lot_no');
+        if (data) {
+            const lots = Array.from(new Set(data.map(p => p.lot_no).filter(Boolean)));
+            setLotNos(lots as string[]);
         }
     };
 
@@ -197,9 +207,11 @@ export default function BulkQrPrintingPage() {
                 query = query.or(`product_name.ilike.%${searchTerm}%,sku.ilike.%${searchTerm}%`);
             }
 
-            // Group Filter
             if (selectedGroup && selectedGroup !== 'ALL') {
                 query = query.eq('product_group', selectedGroup);
+            }
+            if (selectedLot && selectedLot !== 'ALL') {
+                query = query.eq('lot_no', selectedLot);
             }
 
             // Pagination
@@ -218,7 +230,10 @@ export default function BulkQrPrintingPage() {
     };
 
     useEffect(() => {
-        if (isAuthorized) loadGroups();
+        if (isAuthorized) {
+            loadGroups();
+            loadLots();
+        }
     }, [isAuthorized]);
 
     // Load templates
@@ -623,8 +638,8 @@ export default function BulkQrPrintingPage() {
                 // Position Image
                 // Center it inside the cell, leaving room for text at bottom.
                 worksheet.addImage(imageId, {
-                    tl: { col: colIdx + 0.15, row: rowIdx + 0.1 },
-                    br: { col: colIdx + 0.85, row: rowIdx + 0.75 },
+                    tl: { col: colIdx + 0.15, row: rowIdx + 0.1 } as any,
+                    br: { col: colIdx + 0.85, row: rowIdx + 0.75 } as any,
                     editAs: 'oneCell'
                 });
 
@@ -745,14 +760,14 @@ export default function BulkQrPrintingPage() {
 
                 <TabsContent value="pending" className="mt-4">
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, searchTerm, setSearchTerm, loadProducts)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, searchTerm, setSearchTerm, loadProducts)}
                     {/* Table */}
                     {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct)}
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, searchTerm, setSearchTerm, loadProducts)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, searchTerm, setSearchTerm, loadProducts)}
                     {/* Table */}
                     {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct)}
                 </TabsContent>
@@ -994,6 +1009,9 @@ function renderFilters(
     groups: string[],
     selectedGroup: string,
     setSelectedGroup: (v: string) => void,
+    lots: string[],
+    selectedLot: string,
+    setSelectedLot: (v: string) => void,
     searchTerm: string,
     setSearchTerm: (v: string) => void,
     onRefresh: () => void
@@ -1010,6 +1028,19 @@ function renderFilters(
                             <SelectItem value="ALL">All Groups</SelectItem>
                             {groups.map(g => (
                                 <SelectItem key={g} value={g}>{g}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="w-[200px]">
+                    <Select value={selectedLot} onValueChange={setSelectedLot}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select Lot No" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="ALL">All Lots</SelectItem>
+                            {lots.map(l => (
+                                <SelectItem key={l} value={l}>{l}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
