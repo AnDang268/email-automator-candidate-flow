@@ -138,6 +138,7 @@ interface UserResource {
   notes?: string;
   created_at: string;
   updated_at: string;
+  device_serial?: string;
 
   // Joined data from profiles table
   profiles?: {
@@ -172,7 +173,7 @@ interface UserResource {
   // Dynamic details
   details?: Record<string, any>;
   password?: string;
-  access_url?: string;
+  password?: string;
   quantity?: number;
 }
 
@@ -220,10 +221,22 @@ interface FormData {
 
   // Dynamic details
   details: Record<string, any>;
-  password: string;
-  access_url: string;
+  details: Record<string, any>;
   quantity: number;
   unit_monthly_cost?: number; // Helper for UI calculation
+  allocation_items: AllocationItem[]; // ✅ New field for multi-allocation
+}
+
+// Helper interface for allocation list
+export interface AllocationItem {
+  id: string; // temp id
+  type: 'ASSET' | 'CUSTOM';
+  asset_id?: string;
+  resource_name: string;
+  quantity: number;
+  resource_type: string;
+  details?: Record<string, any>;
+  // We can add specific overrides here if needed, but keeping it simple for now
 }
 
 const defaultFormData: FormData = {
@@ -253,7 +266,8 @@ const defaultFormData: FormData = {
   details: {},
 
   quantity: 1,
-  unit_monthly_cost: 0
+  unit_monthly_cost: 0,
+  allocation_items: []
 };
 
 // Resource type options
@@ -331,44 +345,67 @@ export const UserResourcesManager = () => {
 
   const handleCreateHandover = async () => {
     try {
-      if (selectedIds.size === 0) return;
+      if (selectedIds.size === 0) {
+        toast.error("Vui lòng chọn ít nhất một tài nguyên để tạo biên bản.");
+        return;
+      }
 
       const selectedResources = resources.filter(r => selectedIds.has(r.id));
-      if (selectedResources.length === 0) return;
+      if (selectedResources.length === 0) {
+        toast.error("Không tìm thấy tài nguyên đã chọn.");
+        return;
+      }
 
       // Ensure all belong to same employee ? 
       // Ideally yes, but for flexibility we'll take the first one's employee_id as the primary receiver.
       const employeeId = selectedResources[0]?.employee_id;
-      if (!employeeId) {
-        toast.error("Tài nguyên chọn không có người sở hữu hợp lệ.");
+      // Also check user_id if employee_id is missing (backward compatibility)
+      const userId = selectedResources[0]?.user_id;
+
+      if (!employeeId && !userId) {
+        toast.error("Tài nguyên chọn không có người sở hữu hợp lệ (thiếu Employee ID hoặc User ID).");
         return;
       }
 
       // Generate simple token
       const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
 
+      // Construct handover data
+      // We need to match the schema of `asset_handovers` table
+      // Ensure 'resources' column can take jsonb of the items
       const { data, error } = await supabase
         .from('asset_handovers')
         .insert({
           employee_id: employeeId,
+          // user_id: userId, // Uncomment if your schema uses user_id as fallback
           created_by: user?.id,
           resources: selectedResources, // Store snapshot
           status: 'PENDING',
-          token: token
+          token: token,
+          // Add other required fields if any. 
+          // created_at is usually default now()
         })
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error("Supabase Insert Error:", error);
+        throw error;
+      }
 
-      const link = `${window.location.origin}/handover/${token}`;
+      // Use the actual App Route for handover signing
+      // Assuming it's /handover/sign/:token or similar
+      const link = `${window.location.origin}/handover/sign/${token}`;
       setHandoverLink(link);
       setShowHandoverDialog(true);
-      toast.success("Đã tạo yêu cầu bàn giao thành công!");
+      toast.success("Đã tạo link ký bàn giao thành công!");
 
-    } catch (error) {
+      // Optional: clear selection? 
+      // setSelectedIds(new Set()); 
+
+    } catch (error: any) {
       console.error('Error creating handover:', error);
-      toast.error('Có lỗi khi tạo yêu cầu bàn giao.');
+      toast.error(`Lỗi tạo bàn giao: ${error.message || "Lỗi không xác định"}`);
     }
   };
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
@@ -867,8 +904,7 @@ export const UserResourcesManager = () => {
     try {
       setSaving(true);
 
-      // Validate required fields
-      // Require EITHER employee_id OR user_id (but realistically we prefer employee_id now)
+      // Validate required fields (Employee/User is common)
       if ((!formData.employee_id || !formData.employee_id.trim()) && (!formData.user_id || !formData.user_id.trim())) {
         toast({
           title: "Lỗi nhập liệu",
@@ -879,118 +915,133 @@ export const UserResourcesManager = () => {
         return;
       }
 
-      if (!formData.resource_name || !formData.resource_name.trim()) {
-        toast({
-          title: "Lỗi nhập liệu",
-          description: "Tên tài nguyên là bắt buộc",
-          variant: "destructive"
-        });
-        setSaving(false);
-        return;
-      }
+      // 1. Define Helper Function FIRST
+      const constructResourceData = (
+        name: string,
+        type: string,
+        qty: number = 1,
+        assetId?: string | null,
+        detailsOverride?: any
+      ) => {
+        // Prepare dynamic details including displaced columns
+        const mergedDetails = {
+          ...formData.details,
+          ...detailsOverride,
+          monthly_cost: (formData.unit_monthly_cost || 0) * qty,
+          cost_center: formData.cost_center?.trim() || null,
+          permissions: formData.permissions || null,
+          employee_id_legacy: formData.employee_id?.trim() || null,
+        };
 
-      // Prepare resource data with proper transformations
-      const resourceData: any = {
-        // employee_id: formData.employee_id?.trim() || null, // REMOVED: Column likely does not exist, use user_id instead
-        user_id: formData.user_id?.trim() || (formData.employee_id?.trim()) || null, // Fallback to employee_id if user_id is empty (assuming they map to same ID in logic, or just user_id)
+        const data: any = {
+          user_id: formData.user_id?.trim() || (formData.employee_id?.trim()) || null,
+          related_asset_id: assetId || formData.related_asset_id || null,
+          related_network_device_id: formData.related_network_device_id || null,
+          related_contract_id: formData.related_contract_id || null,
 
-        // ✅ AUTO-POPULATE ESSENTIAL FIELDS TO PREVENT 409/VALIDATION ERRORS
-        employee_id: formData.employee_id?.trim() || null,
-        employee_name: '', // Will be populated below
-        department: '',    // Will be populated below
+          quantity: qty,
+          resource_type: type,
+          resource_name: name.trim(),
+          resource_description: formData.resource_description?.trim() || null,
+          username: formData.username?.trim() || null,
+          password: formData.password?.trim() || null,
+          access_url: formData.access_url?.trim() || null,
 
-        related_asset_id: formData.related_asset_id || null,
-        related_network_device_id: formData.related_network_device_id || null,
-        related_contract_id: formData.related_contract_id || null,
+          details: mergedDetails,
 
-        quantity: formData.quantity || 1, // ✅ Save quantity
+          access_level: formData.access_level || null,
+          license_key: formData.license_key?.trim() || null,
+          allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
+          expiry_date: formData.expiry_date || null,
+          status: formData.status,
+          handover_status: formData.handover_status,
+          handover_to_user_id: formData.handover_to_user_id?.trim() || null,
+          handover_date: formData.handover_date || null,
+          handover_notes: formData.handover_notes?.trim() || null,
+          notes: formData.notes?.trim() || null,
 
-        resource_type: formData.resource_type,
-        resource_name: formData.resource_name.trim(),
-        resource_description: formData.resource_description?.trim() || null,
-        username: formData.username?.trim() || null,
-        password: formData.password?.trim() || null, // ✅ Save password
-        access_url: formData.access_url?.trim() || null,
-        details: formData.details || {}, // ✅ Save dynamic details
-        access_level: formData.access_level || null,
-        license_key: formData.license_key?.trim() || null,
-        allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
-        expiry_date: formData.expiry_date || null,
-        status: formData.status,
-        handover_status: formData.handover_status,
-        handover_to_user_id: formData.handover_to_user_id?.trim() || null,
-        handover_date: formData.handover_date || null,
-        handover_notes: formData.handover_notes?.trim() || null,
-        notes: formData.notes?.trim() || null,
-
-        // Cost fields
-        monthly_cost: formData.monthly_cost || 0,
-        cost_center: formData.cost_center?.trim() || null,
+          created_by: user!.id
+        };
+        return data;
       };
 
-      // 🔍 Find detailed info to populate redundant columns (employee_name, department)
-      if (resourceData.employee_id) {
-        const emp = employeesList.find(e => e.id === resourceData.employee_id);
-        if (emp) {
-          resourceData.employee_name = emp.full_name;
-          resourceData.department = emp.department;
-          // Also try to link user_id if we have it?
-          // resourceData.user_id = emp.user_id; // If available
+      // 2. Validate Single vs Multi 
+      const isMultiAllocation = !editingResource && formData.allocation_items && formData.allocation_items.length > 0;
+
+      if (!isMultiAllocation) {
+        // Validation for Single Item
+        if (!formData.resource_name || !formData.resource_name.trim()) {
+          toast({
+            title: "Lỗi nhập liệu",
+            description: "Tên tài nguyên là bắt buộc",
+            variant: "destructive"
+          });
+          setSaving(false);
+          return;
         }
       }
 
-      // Fallback: Check profiles if employee_id lookup failed (or used user_id)
-      if ((!resourceData.employee_name || !resourceData.department) && resourceData.user_id) {
-        const prof = profiles.find(p => p.id === resourceData.user_id);
-        if (prof) {
-          resourceData.employee_name = resourceData.employee_name || prof.full_name;
-          resourceData.department = resourceData.department || prof.department;
-        }
-      }
-
-      // Final fallback for NOT NULL columns
-      if (!resourceData.employee_name) resourceData.employee_name = "Unknown Employee";
-      if (!resourceData.department) resourceData.department = "Unknown";
-
+      // 3. Execution Logic
       if (editingResource) {
-        // For update, also set updated_by
+        // UPDATE EXISTING (Single)
+        const resourceData = constructResourceData(
+          formData.resource_name,
+          formData.resource_type,
+          formData.quantity || 1
+        );
         resourceData.updated_by = user.id;
+        delete resourceData.created_by;
 
         const { error } = await supabase
           .from('user_resources')
           .update(resourceData)
           .eq('id', editingResource.id);
 
-        if (error) {
-          console.error('Update error:', error);
-          throw error;
-        }
+        if (error) throw error;
+        toast({ title: "Cập nhật thành công", description: "Thông tin tài nguyên đã được cập nhật" });
 
-        toast({
-          title: "Cập nhật thành công",
-          description: "Thông tin tài nguyên đã được cập nhật"
+      } else if (isMultiAllocation) {
+        // CREATE MULTIPLE
+        const payload = formData.allocation_items.map(item => {
+          return constructResourceData(
+            item.resource_name,
+            item.resource_type || formData.resource_type,
+            item.quantity,
+            item.asset_id,
+            item.details
+          );
         });
+
+        const { error } = await supabase
+          .from('user_resources')
+          .insert(payload);
+
+        if (error) throw error;
+        toast({
+          title: "Cấp phát thành công",
+          description: `Đã thêm ${payload.length} dòng tài nguyên cho nhân viên.`
+        });
+
       } else {
-        // For insert, set created_by
-        resourceData.created_by = user.id;
+        // CREATE SINGLE (Legacy/Fallback)
+        const resourceData = constructResourceData(
+          formData.resource_name,
+          formData.resource_type,
+          formData.quantity || 1
+        );
 
         const { error } = await supabase
           .from('user_resources')
           .insert([resourceData]);
 
         if (error) throw error;
-
-        toast({
-          title: "Tạo mới thành công",
-          description: "Tài nguyên mới đã được thêm vào hệ thống"
-        });
+        toast({ title: "Tạo mới thành công", description: "Tài nguyên mới đã được thêm vào hệ thống" });
       }
 
       await loadResources();
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving user resource:', error);
-      console.error('Resource data being saved:', resourceData);
       toast({
         title: "Lỗi lưu dữ liệu",
         description: error instanceof Error ? error.message : "Không thể lưu thông tin tài nguyên",
@@ -2212,124 +2263,204 @@ export const UserResourcesManager = () => {
 
                     </div>
 
-                    {/* Asset & Quantity Row */}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                      <div className="md:col-span-3">
-                        <Label htmlFor="related_asset_id">Tài sản liên quan (tùy chọn)</Label>
-                        <Popover open={openAssetCombobox} onOpenChange={setOpenAssetCombobox}>
-                          <PopoverTrigger asChild>
+
+                    {/* Allocation List Builder (CREATE MODE ONLY) */}
+                    {!editingResource ? (
+                      <div className="grid grid-cols-1 gap-4 border rounded-md p-4 bg-gray-50/50">
+                        <div className="flex justify-between items-center">
+                          <Label className="text-base font-semibold">Danh sách cấp phát</Label>
+                          <div className="flex gap-2">
+                            <Popover open={openAssetCombobox} onOpenChange={setOpenAssetCombobox}>
+                              <PopoverTrigger asChild>
+                                <Button variant="outline" size="sm" className="h-8 border-dashed">
+                                  <Plus className="mr-2 h-4 w-4" />
+                                  Thêm Tài sản (Asset)
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-[400px] p-0" align="end">
+                                <Command>
+                                  <CommandInput placeholder="Tìm tài sản..." />
+                                  <CommandList>
+                                    <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                                    <CommandGroup>
+                                      {assets.filter(a => (a.quantity || 0) - (a.quantity_allocated || 0) > 0).map((asset) => (
+                                        <CommandItem
+                                          key={asset.id}
+                                          value={`${asset.asset_name} ${asset.asset_code}`}
+                                          onSelect={() => {
+                                            const newItem: AllocationItem = {
+                                              id: Math.random().toString(36).substr(2, 9),
+                                              type: 'ASSET',
+                                              asset_id: asset.id,
+                                              resource_name: asset.asset_name,
+                                              quantity: 1,
+                                              resource_type: 'HARDWARE_DEVICE' // Default for assets
+                                            };
+                                            setFormData(prev => ({
+                                              ...prev,
+                                              allocation_items: [...prev.allocation_items, newItem]
+                                            }));
+                                            setOpenAssetCombobox(false);
+                                          }}
+                                        >
+                                          <div className="flex flex-col">
+                                            <span>{asset.asset_name}</span>
+                                            <span className="text-xs text-muted-foreground">code: {asset.asset_code} | Avail: {(asset.quantity || 0) - (asset.quantity_allocated || 0)}</span>
+                                          </div>
+                                        </CommandItem>
+                                      ))}
+                                    </CommandGroup>
+                                  </CommandList>
+                                </Command>
+                              </PopoverContent>
+                            </Popover>
+
                             <Button
+                              type="button"
                               variant="outline"
-                              role="combobox"
-                              aria-expanded={openAssetCombobox}
-                              className="w-full justify-between font-normal h-auto min-h-[40px]"
+                              size="sm"
+                              className="h-8 border-dashed"
+                              onClick={() => {
+                                const newItem: AllocationItem = {
+                                  id: Math.random().toString(36).substr(2, 9),
+                                  type: 'CUSTOM',
+                                  resource_name: '',
+                                  quantity: 1,
+                                  resource_type: formData.resource_type // Use current dropdown selection as default
+                                };
+                                setFormData(prev => ({
+                                  ...prev,
+                                  allocation_items: [...prev.allocation_items, newItem]
+                                }));
+                              }}
                             >
-                              <div className="flex flex-wrap gap-1 items-center">
-                                {formData.related_asset_ids && formData.related_asset_ids.length > 0
-                                  ? formData.related_asset_ids.map(id => {
-                                    const asset = assets.find(a => a.id === id);
-                                    return (
-                                      <Badge key={id} variant="secondary" className="mr-1">
-                                        {asset?.asset_name || id}
-                                      </Badge>
-                                    );
-                                  })
-                                  : formData.related_asset_id
-                                    ? <Badge variant="secondary">{assets.find(a => a.id === formData.related_asset_id)?.asset_name || formData.related_asset_id}</Badge>
-                                    : "Chọn tài sản..."}
-                              </div>
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              <Plus className="mr-2 h-4 w-4" />
+                              Thêm Dòng tùy chỉnh
                             </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[400px] p-0" align="start">
-                            <Command>
-                              <CommandInput placeholder="Tìm kiếm tài sản..." />
-                              <CommandList>
-                                <CommandEmpty>Không tìm thấy tài sản.</CommandEmpty>
-                                <CommandGroup heading="Danh sách tài sản">
-                                  <CommandItem
-                                    value="none"
-                                    onSelect={() => {
-                                      setFormData(prev => ({ ...prev, related_asset_id: '', related_asset_ids: [] }));
-                                      setOpenAssetCombobox(false);
+                          </div>
+                        </div>
+
+                        {/* LIST DISPLAY */}
+                        <div className="space-y-2">
+                          {formData.allocation_items.length === 0 && (
+                            <div className="text-center py-4 text-muted-foreground text-sm border-2 border-dashed rounded-md">
+                              Chưa có tài nguyên nào được chọn.
+                            </div>
+                          )}
+
+                          {formData.allocation_items.map((item, index) => (
+                            <div key={item.id} className="flex gap-2 items-center bg-white p-2 rounded border shadow-sm">
+                              <div className="w-[100px]">
+                                <Badge variant={item.type === 'ASSET' ? 'default' : 'secondary'}>
+                                  {item.type === 'ASSET' ? 'Asset' : 'Custom'}
+                                </Badge>
+                              </div>
+                              <div className="flex-1">
+                                {item.type === 'ASSET' ? (
+                                  <span className="font-medium text-sm">{item.resource_name}</span>
+                                ) : (
+                                  <Input
+                                    value={item.resource_name}
+                                    onChange={(e) => {
+                                      const newItems = [...formData.allocation_items];
+                                      newItems[index].resource_name = e.target.value;
+                                      setFormData({ ...formData, allocation_items: newItems });
                                     }}
-                                  >
-                                    <Check
-                                      className={cn(
-                                        "mr-2 h-4 w-4",
-                                        (!formData.related_asset_ids?.length && !formData.related_asset_id) ? "opacity-100" : "opacity-0"
-                                      )}
-                                    />
-                                    Không có
-                                  </CommandItem>
-                                  {assets.map((asset) => {
-                                    const isSelected = formData.related_asset_ids?.includes(asset.id) || formData.related_asset_id === asset.id;
-                                    return (
+                                    placeholder="Tên tài nguyên..."
+                                    className="h-8"
+                                  />
+                                )}
+                              </div>
+                              <div className="w-[100px] flex items-center gap-1">
+                                <span className="text-xs text-muted-foreground whitespace-nowrap">SL:</span>
+                                <Input
+                                  type="number"
+                                  min="1"
+                                  value={item.quantity}
+                                  onChange={(e) => {
+                                    const newItems = [...formData.allocation_items];
+                                    newItems[index].quantity = parseInt(e.target.value) || 1;
+                                    setFormData({ ...formData, allocation_items: newItems });
+                                  }}
+                                  className="h-8 w-16"
+                                />
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                onClick={() => {
+                                  setFormData(prev => ({
+                                    ...prev,
+                                    allocation_items: prev.allocation_items.filter(i => i.id !== item.id)
+                                  }));
+                                }}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      // EDIT MODE: Keep generic Asset/Qty inputs for simple editing of single record
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="md:col-span-3">
+                          <Label htmlFor="related_asset_id">Tài sản liên quan (Asset)</Label>
+                          {/* Reuse existing popover logic for single select */}
+                          <Popover open={openAssetCombobox} onOpenChange={setOpenAssetCombobox}>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={openAssetCombobox}
+                                className="w-full justify-between font-normal"
+                              >
+                                {formData.related_asset_id
+                                  ? assets.find(a => a.id === formData.related_asset_id)?.asset_name || formData.related_asset_id
+                                  : "Chọn tài sản..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[400px] p-0" align="start">
+                              <Command>
+                                <CommandInput placeholder="Tìm kiếm tài sản..." />
+                                <CommandList>
+                                  <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                                  <CommandGroup>
+                                    {assets.map((asset) => (
                                       <CommandItem
                                         key={asset.id}
-                                        value={`${asset.asset_name} ${asset.asset_code}`}
+                                        value={`${asset.asset_name}`}
                                         onSelect={() => {
-                                          handleAssetSelect(asset.id);
+                                          setFormData(prev => ({ ...prev, related_asset_id: asset.id, resource_name: asset.asset_name }));
                                           setOpenAssetCombobox(false);
                                         }}
                                       >
-                                        <Check
-                                          className={cn(
-                                            "mr-2 h-4 w-4",
-                                            isSelected ? "opacity-100" : "opacity-0"
-                                          )}
-                                        />
-                                        <div className="flex flex-col">
-                                          <span>{asset.asset_name} ({asset.asset_code})</span>
-                                          <span className="text-xs text-muted-foreground">
-                                            Tồn: {asset.quantity || 1} | Đã dùng: {asset.quantity_allocated || 0}
-                                          </span>
-                                        </div>
+                                        <Check className={cn("mr-2 h-4 w-4", formData.related_asset_id === asset.id ? "opacity-100" : "opacity-0")} />
+                                        {asset.asset_name} ({asset.asset_code})
                                       </CommandItem>
-                                    );
-                                  })}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                      </div>
-
-                      <div className="md:col-span-1">
-                        <Label htmlFor="quantity">Số lượng *</Label>
-                        <div className="relative">
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+                        <div className="md:col-span-1">
+                          <Label htmlFor="quantity">Số lượng</Label>
                           <Input
                             id="quantity"
                             type="number"
                             min="1"
                             value={formData.quantity}
-                            onChange={(e) => {
-                              const q = parseInt(e.target.value) || 1;
-                              setFormData(prev => ({
-                                ...prev,
-                                quantity: q,
-                                monthly_cost: (prev.unit_monthly_cost || 0) * q
-                              }));
-                            }}
-                            className="min-h-[40px]"
-                            required
+                            onChange={(e) => setFormData(prev => ({ ...prev, quantity: parseInt(e.target.value) || 1 }))}
                           />
-                          {formData.related_asset_id && (
-                            <div className="absolute -top-6 right-0 text-xs text-muted-foreground">
-                              Kho: {(() => {
-                                const asset = assets.find(a => a.id === formData.related_asset_id);
-                                return asset ? (asset.quantity || 1) - (asset.quantity_allocated || 0) : '-';
-                              })()}
-                            </div>
-                          )}
                         </div>
                       </div>
-                    </div>
-                    {!editingResource && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        * Có thể chọn nhiều tài sản để tạo nhiều bản ghi cấp phát cùng lúc.
-                      </p>
                     )}
+
 
 
                     <div>

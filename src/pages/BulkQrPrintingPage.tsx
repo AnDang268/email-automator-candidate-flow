@@ -181,6 +181,10 @@ export default function BulkQrPrintingPage() {
     const [selectedLot, setSelectedLot] = useState<string>("ALL");
     const [lotNos, setLotNos] = useState<string[]>([]);
 
+    const [selectedNote, setSelectedNote] = useState<string>("ALL");
+    const [notes, setNotes] = useState<string[]>([]);
+
+
     const [selectedWarehouse, setSelectedWarehouse] = useState<string>("ALL");
     const [warehouses, setWarehouses] = useState<string[]>([]);
     const [fromDate, setFromDate] = useState<string>(() => {
@@ -247,6 +251,15 @@ export default function BulkQrPrintingPage() {
         }
     };
 
+    const loadNotes = async () => {
+        const { data } = await supabase.from('printing_products').select('note').neq('note', null);
+        if (data) {
+            // Unique notes
+            const ns = Array.from(new Set(data.map(d => d.note).filter(Boolean)));
+            setNotes(ns as string[]);
+        }
+    };
+
     // Load products
     const loadProducts = async () => {
         setLoading(true);
@@ -277,6 +290,9 @@ export default function BulkQrPrintingPage() {
             if (selectedWarehouse && selectedWarehouse !== 'ALL') {
                 query = query.eq('warehouse', selectedWarehouse);
             }
+            if (selectedNote && selectedNote !== 'ALL') {
+                query = query.eq('note', selectedNote);
+            }
             if (fromDate) {
                 query = query.gte('created_at', fromDate);
             }
@@ -304,6 +320,7 @@ export default function BulkQrPrintingPage() {
             loadGroups();
             loadLots();
             loadWarehouses();
+            loadNotes();
         }
     }, [isAuthorized]);
 
@@ -366,7 +383,7 @@ export default function BulkQrPrintingPage() {
 
     useEffect(() => {
         if (isAuthorized) loadProducts();
-    }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, selectedWarehouse, activeTab]);
+    }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, selectedWarehouse, activeTab, fromDate, toDate, selectedNote]);
 
     const handleDeleteAll = async () => {
         if (!confirm("Are you sure you want to delete ALL products in this view?")) return;
@@ -978,14 +995,14 @@ export default function BulkQrPrintingPage() {
 
                 <TabsContent value="pending" className="mt-4">
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
                     {/* Table */}
                     {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData)}
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
                     {/* Table */}
                     {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData)}
                 </TabsContent>
@@ -996,10 +1013,10 @@ export default function BulkQrPrintingPage() {
                 onOpenChange={setShowImport}
                 onSuccess={() => {
                     setPage(1);
-                    setPage(1);
                     loadProducts();
                     loadGroups();
                     loadWarehouses();
+                    loadNotes();
                 }}
             />
 
@@ -1243,7 +1260,10 @@ function renderFilters(
     fromDate: string,
     setFromDate: (v: string) => void,
     toDate: string,
-    setToDate: (v: string) => void
+    setToDate: (v: string) => void,
+    notes: string[],
+    selectedNote: string,
+    setSelectedNote: (v: string) => void
 ) {
     return (
         <Card className="mb-4">
@@ -1284,6 +1304,19 @@ function renderFilters(
                             <SelectItem value="ALL">All Lots</SelectItem>
                             {lots.map(l => (
                                 <SelectItem key={l} value={l}>{l}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="w-[200px]">
+                    <Select value={selectedNote} onValueChange={setSelectedNote}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select Sheet" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="ALL">All Sheets</SelectItem>
+                            {notes.map(n => (
+                                <SelectItem key={n} value={n}>{n}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
@@ -1340,10 +1373,23 @@ function renderTable(
     canDelete: boolean,
     handleExportData: () => void
 ) {
+    const selectedItems = products.filter(p => selectedRows.includes(p.id));
+    const totalSelectedStock = selectedItems.reduce((sum, p) => sum + (Number(p.stock_qty) || 0), 0);
+    const totalSelectedPrint = selectedItems.reduce((sum, p) => sum + (Number(p.print_qty) || 0), 0);
+
     return (
         <Card>
             <CardHeader className="flex flex-row justify-between items-center">
-                <CardTitle>{activeTab === 'pending' ? 'Pending Items' : 'Printed History'} ({totalCount})</CardTitle>
+                <CardTitle className="flex items-center gap-4">
+                    <span>{activeTab === 'pending' ? 'Pending Items' : 'Printed History'} ({totalCount})</span>
+                    {selectedRows.length > 0 && (
+                        <span className="text-sm font-normal text-muted-foreground flex gap-4 border-l pl-4">
+                            <span>Selected: <span className="font-semibold text-foreground">{selectedRows.length}</span></span>
+                            <span>Stock: <span className="font-semibold text-foreground">{totalSelectedStock}</span></span>
+                            <span>Print Qty: <span className="font-semibold text-foreground">{totalSelectedPrint}</span></span>
+                        </span>
+                    )}
+                </CardTitle>
                 <div className="flex gap-2">
                     <Button onClick={handlePrint} size="sm" className="bg-blue-600 hover:bg-blue-700">
                         <Printer className="w-4 h-4 mr-2" /> Print Selected
@@ -1393,6 +1439,7 @@ function renderTable(
                                 <TableHead>Group</TableHead>
                                 <TableHead>Lot No</TableHead>
                                 <TableHead>Warehouse</TableHead>
+                                <TableHead>Note / Sheet</TableHead>
                                 <TableHead>Import Date</TableHead>
                                 <TableHead>Stock</TableHead>
                                 <TableHead>Print Qty</TableHead>
@@ -1443,6 +1490,9 @@ function renderTable(
                                         <TableCell>{product.lot_no}</TableCell>
                                         <TableCell>
                                             {product.warehouse && <Badge variant="secondary" className="text-xs">{product.warehouse}</Badge>}
+                                        </TableCell>
+                                        <TableCell className="text-xs text-gray-500 max-w-[150px] truncate" title={product.note}>
+                                            {product.note}
                                         </TableCell>
                                         <TableCell className="text-xs text-gray-500">
                                             {product.created_at ? new Date(product.created_at).toLocaleString('vi-VN') : '-'}

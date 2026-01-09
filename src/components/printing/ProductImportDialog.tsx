@@ -28,23 +28,27 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
         setLoading(true);
 
         try {
-            let data: any[] = [];
+            let rawDataWithContext: any[] = [];
             const importBatchId = new Date().toISOString();
 
             if (file.name.endsWith('.csv')) {
                 const text = await file.text();
                 const result = Papa.parse(text, { header: true, skipEmptyLines: true });
-                data = result.data;
+                rawDataWithContext = result.data.map((r: any) => ({ ...r, _sheetName: 'CSV' }));
             } else if (file.name.match(/\.(xlsx|xls)$/)) {
                 const buffer = await file.arrayBuffer();
                 const workbook = XLSX.read(buffer);
-                const sheetName = workbook.SheetNames[0];
-                data = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+                workbook.SheetNames.forEach(sheetName => {
+                    const sheetData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+                    // Add sheetName to each row for context
+                    const sheetRows = sheetData.map((r: any) => ({ ...r, _sheetName: sheetName }));
+                    rawDataWithContext.push(...sheetRows);
+                });
             }
 
-            if (data.length === 0) throw new Error("No data found in file");
+            if (rawDataWithContext.length === 0) throw new Error("No data found in file");
 
-            const normalizedData = data.map(row => {
+            const normalizedData = rawDataWithContext.map(row => {
                 const normalize = (s: string) => s.toLowerCase().trim().replace(/\s+/g, ' ');
                 const getVal = (keys: string[]) => {
                     for (const k of keys) {
@@ -54,11 +58,26 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     return null;
                 };
 
+                const sheetName = row._sheetName || '';
+
+                // Smart Inference from Sheet Name (Vietnamese analysis)
+                // "66A trước 01.10" -> Lot: "66A trước 01.10", Warehouse: "66A"
+                // "B trước 01.10" -> Lot: "B trước 01.10", Warehouse: "KHO B"
+                let lotVal = getVal(['lot_no', 'lot', 'số lô', 'so lo', 'lotno']);
+                // if (!lotVal && sheetName) lotVal = sheetName; // Fallback REMOVED per user request
+
+                let whVal = getVal(['warehouse', 'kho', 'kho hàng', 'kho hang', 'wh']);
+                if (!whVal && sheetName) {
+                    const sn = sheetName.toUpperCase();
+                    if (sn.includes('66A')) whVal = '66A';
+                    else if (sn.includes('KHO B') || sn.startsWith('B ') || sn.startsWith('B_')) whVal = 'KHO B';
+                }
+
                 return {
                     sku: getVal(['sku', 'mã sản phẩm', 'ma san pham', 'product_code', 'code', 'itemcode', 'item_code']),
                     product_name: getVal(['product_name', 'tên sản phẩm', 'ten san pham', 'name', 'itemname', 'item_name']),
-                    lot_no: getVal(['lot_no', 'lot', 'số lô', 'so lo', 'lotno']),
-                    warehouse: getVal(['warehouse', 'kho', 'kho hàng', 'kho hang', 'wh']),
+                    lot_no: lotVal,
+                    warehouse: whVal,
                     production_date: getVal(['production_date', 'nsx', 'ngày sản xuất']),
                     expiry_date: getVal(['expiry_date', 'hsd', 'hạn sử dụng']),
                     vendor: getVal(['vendor', 'nhà cung cấp', 'nha cung cap']),
@@ -67,7 +86,8 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     product_group: getVal(['product_group', 'group', 'nhóm', 'nhom', 'nhóm sản phẩm']),
                     print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity', 'số lượng in', 'sl in', 'số lượng (in tem)', 'so luong (in tem)', 'sl (in tem)', 'số lượng in tem']) || '0') || 0,
                     stock_qty: parseInt(getVal(['stock_qty', 'stock', 'tồn kho', 'ton kho', 'sl tồn', 'so luong ton', 'kho']) || '0') || 0,
-                    import_batch_id: importBatchId
+                    import_batch_id: importBatchId,
+                    note: sheetName
                 };
             }).filter(item => item.sku);
 
