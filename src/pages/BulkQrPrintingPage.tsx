@@ -665,7 +665,32 @@ export default function BulkQrPrintingPage() {
         <div className="container mx-auto py-8">
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-3xl font-bold">Bulk QR Printing</h1>
-                <div className="flex gap-2">
+                <div className="flex gap-2 justify-end">
+                    {/* Template Selector on Toolbar */}
+                    <div className="w-[200px]">
+                        <Select value={selectedTemplateId} onValueChange={(val) => {
+                            setSelectedTemplateId(val);
+                            const t = allTemplates.find(p => p.id === val);
+                            if (t && val !== 'custom') {
+                                setQrConfig(prev => ({
+                                    ...prev,
+                                    labelWidth: t.labelWidth,
+                                    labelHeight: t.labelHeight,
+                                    paperWidth: t.paperWidth
+                                }));
+                            }
+                        }}>
+                            <SelectTrigger className="h-9">
+                                <SelectValue placeholder="Select Template" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {allTemplates.map(t => (
+                                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
                     {user && (
                         <Button variant="outline" onClick={() => setShowPasswordChange(true)} className="border-orange-500 text-orange-600 hover:bg-orange-50">
                             <Key className="w-4 h-4 mr-2" /> Portal Code
