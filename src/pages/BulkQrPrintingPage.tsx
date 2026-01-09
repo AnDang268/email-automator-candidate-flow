@@ -556,65 +556,80 @@ export default function BulkQrPrintingPage() {
             return;
         }
 
-        toast({ title: "Generating Excel...", description: "This may take a moment for many items." });
+        toast({ title: "Generating Excel...", description: "Creating visual grid layout (Print Preview)..." });
 
         const workbook = new ExcelJS.Workbook();
-        const worksheet = workbook.addWorksheet('Products');
+        const worksheet = workbook.addWorksheet('Print Layout');
 
-        // Define Columns
-        worksheet.columns = [
-            { header: 'QR Code', key: 'qr', width: 15 },
-            { header: 'SKU', key: 'sku', width: 20 },
-            { header: 'Product Name', key: 'name', width: 40 },
-            { header: 'Group', key: 'group', width: 15 },
-            { header: 'Lot No', key: 'lot', width: 15 },
-            { header: 'Expiry', key: 'exp', width: 15 },
-            { header: 'Qty', key: 'qty', width: 10 },
-            { header: 'Stock', key: 'stock', width: 10 },
-            { header: 'Status', key: 'status', width: 10 },
-        ];
+        // Reuse PDF layout logic for dimensions
+        const paperWidthRaw = qrConfig.paperWidth.toLowerCase();
+        let pageWidth = 210;
+        if (paperWidthRaw.includes('105')) pageWidth = 105;
+        else if (paperWidthRaw.includes('a4')) pageWidth = 210;
+        else pageWidth = parseInt(paperWidthRaw) || 105;
 
-        // Add Data & Images
-        for (let i = 0; i < items.length; i++) {
-            const item = items[i];
-            const rowNumber = i + 2; // Header is row 1
+        const labelWidth = qrConfig.labelWidth || 50;
+        const labelHeight = qrConfig.labelHeight || 50;
+        const marginX = 1;
 
-            // Add Text Data
-            const row = worksheet.getRow(rowNumber);
-            row.values = {
-                sku: item.sku,
-                name: item.product_name,
-                group: item.product_group,
-                lot: item.lot_no,
-                exp: item.expiry_date,
-                qty: item.print_qty || 1,
-                stock: item.stock_qty || 0,
-                status: item.status
-            };
+        // Calculate columns (same as PDF)
+        const cols = Math.floor((pageWidth - 1) / (labelWidth + marginX));
 
-            // Generate QR Image
+        // Flatten items based on quantity
+        const flatItems = items.flatMap(p => Array(p.print_qty || 1).fill(p));
+
+        // Set Excel Column Widths (Approximation: 1mm ~ 0.55 Excel Column Units)
+        // Adjust dependent on default font size (usually 11).
+        // 50mm * 0.55 = 27.5 units
+        const colWidth = labelWidth * 0.55;
+        for (let c = 0; c < cols; c++) {
+            worksheet.getColumn(c + 1).width = colWidth;
+        }
+
+        // Process items
+        for (let i = 0; i < flatItems.length; i++) {
+            const item = flatItems[i];
+            const rowIdx = Math.floor(i / cols); // 0-indexed row
+            const colIdx = i % cols; // 0-indexed col
+
+            // ExcelJS rows/cols are 1-indexed
+            const row = worksheet.getRow(rowIdx + 1);
+            const cell = row.getCell(colIdx + 1);
+
+            // Set Row Height (1mm ≈ 2.835 points)
+            row.height = labelHeight * 2.83;
+
+            // 1. Add Text Content
+            const displayFields = qrConfig.displayFields || ['product_name'];
+            const text = displayFields
+                .map(f => item[f] ? String(item[f]) : '')
+                .filter(Boolean)
+                .join('\n');
+
+            cell.value = text;
+            cell.alignment = { vertical: 'bottom', horizontal: 'center', wrapText: true };
+
+            // 2. Add QR Image
             const qrData = (qrConfig.contentFields || ['sku']).map(f => item[f] ? String(item[f]) : '').join(qrConfig.separator);
             try {
-                // Generate high-res QR for excel
-                const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 100 });
+                // Generate high-res QR
+                const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 250 });
 
-                // Add to workbook
                 const imageId = workbook.addImage({
                     base64: qrUrl,
                     extension: 'png',
                 });
 
-                // Add to sheet
+                // Position Image
+                // Center it inside the cell, leaving room for text at bottom.
                 worksheet.addImage(imageId, {
-                    tl: { col: 0, row: rowNumber - 1 }, // col 0 = A, row 0-indexed
-                    ext: { width: 100, height: 100 }
+                    tl: { col: colIdx + 0.15, row: rowIdx + 0.1 },
+                    br: { col: colIdx + 0.85, row: rowIdx + 0.75 },
+                    editAs: 'oneCell'
                 });
 
-                // Adjust row height to fit image
-                row.height = 80;
-
             } catch (error) {
-                console.error("QR Generation failed for excel", error);
+                console.error("QR Gen Error", error);
             }
         }
 
@@ -626,11 +641,11 @@ export default function BulkQrPrintingPage() {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `products_qr_export_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.download = `print_layout_${flatItems.length}_labels_${new Date().toISOString().slice(0, 10)}.xlsx`;
         a.click();
         window.URL.revokeObjectURL(url);
 
-        toast({ title: "Excel Exported", description: "File contains embedded QR codes." });
+        toast({ title: "Layout Excel Exported", description: `Exported ${flatItems.length} labels in a ${cols}-column grid.` });
     };
 
     const updateQty = (id: string, qty: number) => {
