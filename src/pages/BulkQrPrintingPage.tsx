@@ -619,8 +619,8 @@ export default function BulkQrPrintingPage() {
 
         // Canvas for rendering
         const canvas = document.createElement('canvas');
-        // Scale for high quality (e.g. 4px per mm)
-        const scale = 4;
+        // Scale for high quality (12px per mm ~ 300dpi)
+        const scale = 12;
         const canvasW = labelWidth * scale;
         const canvasH = labelHeight * scale;
         canvas.width = canvasW;
@@ -649,59 +649,60 @@ export default function BulkQrPrintingPage() {
             // 2. QR Code
             const qrData = (qrConfig.contentFields || ['sku']).map(f => item[f] ? String(item[f]) : '').join(qrConfig.separator);
             try {
-                const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 250 });
+                const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 800 }); // Higher res QR source
                 const qrImg = await loadImage(qrUrl);
 
-                // QR Size: 60% of Height
-                const qrSize = Math.min(canvasW, canvasH) * 0.6;
+                // QR Size: 55% of Height
+                const qrSize = Math.min(canvasW, canvasH) * 0.55;
                 const qrX = (canvasW - qrSize) / 2;
                 const qrY = canvasH * 0.05; // 5% padding top
 
+                // Disable smoothing for sharp QR
+                ctx.imageSmoothingEnabled = false;
                 ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
 
                 // 3. Text
                 const displayFields = qrConfig.displayFields || ['product_name'];
                 if (displayFields.length > 0) {
+                    ctx.imageSmoothingEnabled = true; // Enable for text
                     ctx.fillStyle = '#000000';
                     ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
 
-                    // Font config
-                    const fontSize = Math.min(9, labelWidth / 5) * scale * 1.33; // pt to px approx
-                    ctx.font = `${fontSize}px Arial`;
+                    // Font config - Bold, scaled correctly
+                    // 1pt = 0.3528mm
+                    const baseFontSizePt = Math.min(9, labelWidth / 5);
+                    const fontSizePx = baseFontSizePt * 0.3528 * scale;
+                    ctx.font = `bold ${fontSizePx}px Arial`;
 
-                    let textY = qrY + qrSize + fontSize;
+                    let textY = qrY + qrSize + (fontSizePx * 0.5); // Gap matches half line height
 
                     displayFields.forEach(field => {
                         let text = item[field] ? String(item[field]) : '';
-                        // Truncate logic (approx per char width)
-                        // Average char width ~ fontSize / 2
-                        const maxChars = Math.floor(canvasW / (fontSize / 2));
+                        // Truncate logic
+                        // Average char width ~ fontSizePx / 2
+                        const maxChars = Math.floor(canvasW / (fontSizePx / 1.8));
                         if (text.length > maxChars) text = text.substring(0, maxChars) + '...';
 
                         ctx.fillText(text, canvasW / 2, textY);
-                        textY += fontSize * 1.2;
+                        textY += fontSizePx * 1.2; // Line spacing
                     });
                 }
 
                 // 4. Add Composite Image to Excel
-                const finalImageUrl = canvas.toDataURL('image/png');
+                const finalImageUrl = canvas.toDataURL('image/png', 1.0); // Highest quality
                 const imageId = workbook.addImage({
                     base64: finalImageUrl,
                     extension: 'png',
                 });
 
                 worksheet.addImage(imageId, {
-                    tl: { col: colIdx + 0.05, row: rowIdx + 0.05 } as any,
-                    ext: { width: canvasW / scale * 2.8, height: canvasH / scale * 2.8 }, // Map back to roughly pt/px units?
-                    // ExcelJS 'ext' uses pixels.
-                    // If we want it to fit the cell exactly:
-                    // We can use 'br' again safely because aspect ratio of Image MATCHES aspect ratio of Cell (if cell set correctly)
-                    // OR just use 'ext' with calculated pixel size (mm * 3.78)
-                    // labelWidth * 3.78
-                    ext: { width: labelWidth * 3.78, height: labelHeight * 3.78 },
+                    tl: { col: colIdx, row: rowIdx } as any, // Top-Left of cell
+                    ext: { width: labelWidth * 3.78, height: labelHeight * 3.78 }, // Exact physical size in pixels (96 DPI assumption by ExcelJS?)
+                    // Note: ExcelJS 'ext' assumes 96 DPI (1 inch = 96px).
+                    // 50mm = 1.9685 inches = 189px.
                     editAs: 'oneCell'
                 });
-
 
             } catch (error) {
                 console.error("Label Gen Error", error);
