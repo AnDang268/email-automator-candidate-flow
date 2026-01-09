@@ -105,43 +105,7 @@ export default function BulkQrPrintingPage() {
         }
     };
 
-    if (checkingAuth) {
-        return <div className="flex h-screen items-center justify-center">Loading...</div>;
-    }
 
-    if (!isAuthorized) {
-        return (
-            <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-                <Card className="w-full max-w-md">
-                    <CardHeader className="text-center">
-                        <div className="mx-auto bg-blue-100 w-12 h-12 rounded-full flex items-center justify-center mb-4">
-                            <Lock className="w-6 h-6 text-blue-600" />
-                        </div>
-                        <CardTitle className="text-2xl">Bulk Printing Portal</CardTitle>
-                        <p className="text-sm text-muted-foreground mt-2">Enter access code to continue</p>
-                    </CardHeader>
-                    <CardContent>
-                        <form onSubmit={handlePortalLogin} className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="code">Access Code</Label>
-                                <Input
-                                    id="code"
-                                    type="password"
-                                    placeholder="Enter code..."
-                                    value={portalCode}
-                                    onChange={e => setPortalCode(e.target.value)}
-                                    className="text-center text-lg tracking-widest"
-                                />
-                            </div>
-                            <Button type="submit" className="w-full" disabled={authLoading}>
-                                {authLoading ? "Verifying..." : "Access Portal"}
-                            </Button>
-                        </form>
-                    </CardContent>
-                </Card>
-            </div>
-        );
-    }
 
 
 
@@ -237,12 +201,12 @@ export default function BulkQrPrintingPage() {
     };
 
     useEffect(() => {
-        loadGroups();
-    }, []);
+        if (isAuthorized) loadGroups();
+    }, [isAuthorized]);
 
     useEffect(() => {
-        loadProducts();
-    }, [page, searchTerm, selectedGroup, activeTab]);
+        if (isAuthorized) loadProducts();
+    }, [isAuthorized, page, searchTerm, selectedGroup, activeTab]);
 
     const handleDeleteAll = async () => {
         if (!confirm("Are you sure you want to delete ALL products in this view?")) return;
@@ -574,6 +538,44 @@ export default function BulkQrPrintingPage() {
     const updateQty = (id: string, qty: number) => {
         setProducts(prev => prev.map(p => p.id === id ? { ...p, print_qty: qty } : p));
     };
+
+    if (checkingAuth) {
+        return <div className="flex h-screen items-center justify-center">Loading...</div>;
+    }
+
+    if (!isAuthorized) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
+                <Card className="w-full max-w-md">
+                    <CardHeader className="text-center">
+                        <div className="mx-auto bg-blue-100 w-12 h-12 rounded-full flex items-center justify-center mb-4">
+                            <Lock className="w-6 h-6 text-blue-600" />
+                        </div>
+                        <CardTitle className="text-2xl">Bulk Printing Portal</CardTitle>
+                        <p className="text-sm text-muted-foreground mt-2">Enter access code to continue</p>
+                    </CardHeader>
+                    <CardContent>
+                        <form onSubmit={handlePortalLogin} className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="code">Access Code</Label>
+                                <Input
+                                    id="code"
+                                    type="password"
+                                    placeholder="Enter code..."
+                                    value={portalCode}
+                                    onChange={e => setPortalCode(e.target.value)}
+                                    className="text-center text-lg tracking-widest"
+                                />
+                            </div>
+                            <Button type="submit" className="w-full" disabled={authLoading}>
+                                {authLoading ? "Verifying..." : "Access Portal"}
+                            </Button>
+                        </form>
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
 
     return (
         <div className="container mx-auto py-8">
