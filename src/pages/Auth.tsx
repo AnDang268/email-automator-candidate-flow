@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Eye, EyeOff } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import {
   Card,
@@ -21,6 +22,8 @@ import { AuthEmailService } from "@/services/authEmailService";
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -28,7 +31,7 @@ const Auth = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, loading: authLoading } = useAuth();
-  
+
   // Get redirect URL from location state or default to HR dashboard
   // If user came from wiki (public), redirect back to wiki
   // Otherwise, redirect to main dashboard
@@ -354,16 +357,29 @@ const Auth = () => {
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="signin-password" className="text-sm font-medium">Mật khẩu</Label>
-                          <Input
-                            id="signin-password"
-                            type="password"
-                            autoComplete="current-password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                            className="h-12 text-base"
-                            placeholder="••••••••"
-                          />
+                          <div className="relative">
+                            <Input
+                              id="signin-password"
+                              type={showPassword ? "text" : "password"}
+                              autoComplete="current-password"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              required
+                              className="h-12 text-base pr-10"
+                              placeholder="••••••••"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-5 w-5" />
+                              ) : (
+                                <Eye className="h-5 w-5" />
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </div>
                       <Button
@@ -423,19 +439,32 @@ const Auth = () => {
                           <Label htmlFor="signup-password" className="text-sm font-medium">
                             Mật khẩu (tối thiểu 8 ký tự)
                           </Label>
-                          <Input
-                            id="signup-password"
-                            type="password"
-                            autoComplete="new-password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                            minLength={8}
-                            pattern="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$"
-                            title="Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số"
-                            className="h-12 text-base"
-                            placeholder="••••••••"
-                          />
+                          <div className="relative">
+                            <Input
+                              id="signup-password"
+                              type={showSignupPassword ? "text" : "password"}
+                              autoComplete="new-password"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              required
+                              minLength={8}
+                              pattern="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$"
+                              title="Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số"
+                              className="h-12 text-base pr-10"
+                              placeholder="••••••••"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowSignupPassword(!showSignupPassword)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                            >
+                              {showSignupPassword ? (
+                                <EyeOff className="h-5 w-5" />
+                              ) : (
+                                <Eye className="h-5 w-5" />
+                              )}
+                            </button>
+                          </div>
                           <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
                             <p className="font-medium mb-2">Yêu cầu mật khẩu mạnh:</p>
                             <ul className="space-y-1">

@@ -146,6 +146,7 @@ interface UserResource {
     email?: string;
     department?: string;
     position?: string;
+    employee_code?: string;
   };
 
   // Joined handover user
@@ -512,7 +513,7 @@ export const UserResourcesManager = () => {
         if (employeeIds.length > 0) {
           const { data: employeesData } = await supabase
             .from('employees')
-            .select('id, full_name, email, department, position')
+            .select('id, full_name, email, department, position, employee_code')
             .in('id', employeeIds);
           employeesMap = new Map(employeesData?.map(e => [e.id, e]) || []);
         }
