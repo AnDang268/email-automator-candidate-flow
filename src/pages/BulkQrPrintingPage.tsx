@@ -32,13 +32,7 @@ interface QRConfig {
     paperWidth: string;
 }
 
-const PRESET_TEMPLATES = [
-    { id: 'custom', name: 'Custom Size', labelWidth: 50, labelHeight: 50, paperWidth: '105mm' },
-    { id: '1up-50x50', name: '1 Tem 50x50mm (Standard)', labelWidth: 50, labelHeight: 50, paperWidth: '105mm' },
-    { id: '2up-35x22', name: '2 Tem 35x22mm (Shop/Tạp hóa)', labelWidth: 35, labelHeight: 22, paperWidth: '75mm' }, // ~72-75mm roll
-    { id: '2up-50x30', name: '2 Tem 50x30mm (Vận chuyển)', labelWidth: 50, labelHeight: 30, paperWidth: '105mm' },
-    { id: '3up-35x22', name: '3 Tem 35x22mm (Siêu thị)', labelWidth: 35, labelHeight: 22, paperWidth: '110mm' }, // ~105-110mm roll
-];
+const CUSTOM_TEMPLATE_UI = { id: 'custom', name: 'Custom Size', labelWidth: 50, labelHeight: 50, paperWidth: '105mm', is_system: true };
 
 export default function BulkQrPrintingPage() {
     const { toast } = useToast();
@@ -245,7 +239,8 @@ export default function BulkQrPrintingPage() {
                 name: templateName,
                 label_width: qrConfig.labelWidth || 50,
                 label_height: qrConfig.labelHeight,
-                paper_width: qrConfig.paperWidth
+                paper_width: qrConfig.paperWidth,
+                is_system: false
             });
             if (error) throw error;
             toast({ title: "Template Saved" });
@@ -271,13 +266,13 @@ export default function BulkQrPrintingPage() {
     };
 
     // Combine templates
-    const allTemplates = [...PRESET_TEMPLATES, ...customTemplates.map(t => ({
+    const allTemplates = [CUSTOM_TEMPLATE_UI, ...customTemplates.map(t => ({
         id: t.id,
         name: t.name,
         labelWidth: t.label_width,
         labelHeight: t.label_height,
         paperWidth: t.paper_width,
-        isCustom: true
+        is_system: t.is_system
     }))];
 
     useEffect(() => {
@@ -764,7 +759,7 @@ export default function BulkQrPrintingPage() {
                                             <SelectItem key={t.id} value={t.id}>
                                                 <div className="flex justify-between w-full items-center">
                                                     <span>{t.name}</span>
-                                                    {t.isCustom && (
+                                                    {!t.is_system && (
                                                         <Trash2
                                                             className="w-4 h-4 text-red-500 ml-2 cursor-pointer hover:bg-red-100 rounded"
                                                             onClick={(e) => handleDeleteTemplate(t.id, e)}
