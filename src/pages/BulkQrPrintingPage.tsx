@@ -54,6 +54,18 @@ export default function BulkQrPrintingPage() {
     const [showPasswordChange, setShowPasswordChange] = useState(false);
     const [newPortalCode, setNewPortalCode] = useState("");
 
+    // Templates State
+    const [customTemplates, setCustomTemplates] = useState<any[]>([]);
+    const [templateName, setTemplateName] = useState("");
+    const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+
+    useEffect(() => {
+        if (isAuthorized) {
+            loadGroups();
+            loadTemplates();
+        }
+    }, [isAuthorized]);
+
     useEffect(() => {
         // Auto-authorize if logged in user
         if (user) {
@@ -213,6 +225,60 @@ export default function BulkQrPrintingPage() {
     useEffect(() => {
         if (isAuthorized) loadGroups();
     }, [isAuthorized]);
+
+    // Load templates
+    const loadTemplates = async () => {
+        const { data } = await supabase.from('printing_templates').select('*').order('created_at', { ascending: false });
+        if (data) {
+            setCustomTemplates(data);
+        }
+    };
+
+    const handleSaveTemplate = async () => {
+        if (!templateName) {
+            toast({ title: "Error", description: "Enter template name", variant: "destructive" });
+            return;
+        }
+        setIsSavingTemplate(true);
+        try {
+            const { error } = await supabase.from('printing_templates').insert({
+                name: templateName,
+                label_width: qrConfig.labelWidth || 50,
+                label_height: qrConfig.labelHeight,
+                paper_width: qrConfig.paperWidth
+            });
+            if (error) throw error;
+            toast({ title: "Template Saved" });
+            setTemplateName("");
+            loadTemplates();
+        } catch (e: any) {
+            toast({ title: "Save Failed", description: e.message, variant: "destructive" });
+        } finally {
+            setIsSavingTemplate(false);
+        }
+    };
+
+    const handleDeleteTemplate = async (id: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!confirm("Delete this template?")) return;
+        const { error } = await supabase.from('printing_templates').delete().eq('id', id);
+        if (error) {
+            toast({ title: "Delete Failed", variant: "destructive" });
+        } else {
+            toast({ title: "Template Deleted" });
+            loadTemplates();
+        }
+    };
+
+    // Combine templates
+    const allTemplates = [...PRESET_TEMPLATES, ...customTemplates.map(t => ({
+        id: t.id,
+        name: t.name,
+        labelWidth: t.label_width,
+        labelHeight: t.label_height,
+        paperWidth: t.paper_width,
+        isCustom: true
+    }))];
 
     useEffect(() => {
         if (isAuthorized) loadProducts();
@@ -678,26 +744,51 @@ export default function BulkQrPrintingPage() {
                         {/* Preset Templates */}
                         <div className="space-y-2 pb-2 border-b">
                             <Label>Quick Template (Mẫu in sẵn)</Label>
-                            <Select onValueChange={(val) => {
-                                const t = PRESET_TEMPLATES.find(p => p.id === val);
-                                if (t) {
-                                    setQrConfig(prev => ({
-                                        ...prev,
-                                        labelWidth: t.labelWidth,
-                                        labelHeight: t.labelHeight,
-                                        paperWidth: t.paperWidth
-                                    }));
-                                }
-                            }}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a template..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {PRESET_TEMPLATES.map(t => (
-                                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <div className="flex gap-2">
+                                <Select onValueChange={(val) => {
+                                    const t = allTemplates.find(p => p.id === val);
+                                    if (t) {
+                                        setQrConfig(prev => ({
+                                            ...prev,
+                                            labelWidth: t.labelWidth,
+                                            labelHeight: t.labelHeight,
+                                            paperWidth: t.paperWidth
+                                        }));
+                                    }
+                                }}>
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue placeholder="Select a template..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {allTemplates.map(t => (
+                                            <SelectItem key={t.id} value={t.id}>
+                                                <div className="flex justify-between w-full items-center">
+                                                    <span>{t.name}</span>
+                                                    {t.isCustom && (
+                                                        <Trash2
+                                                            className="w-4 h-4 text-red-500 ml-2 cursor-pointer hover:bg-red-100 rounded"
+                                                            onClick={(e) => handleDeleteTemplate(t.id, e)}
+                                                        />
+                                                    )}
+                                                </div>
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            {/* Save New Template */}
+                            <div className="flex gap-2 mt-2">
+                                <Input
+                                    placeholder="New template name..."
+                                    value={templateName}
+                                    onChange={(e) => setTemplateName(e.target.value)}
+                                    className="h-8"
+                                />
+                                <Button onClick={handleSaveTemplate} disabled={isSavingTemplate} size="sm" className="h-8">
+                                    {isSavingTemplate ? "Saving..." : "Save"}
+                                </Button>
+                            </div>
                         </div>
 
                         <div className="space-y-2">
