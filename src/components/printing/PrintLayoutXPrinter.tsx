@@ -39,7 +39,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
     const containerWidth = config.paperWidth === 'A4' ? '210mm' : config.paperWidth;
 
     return (
-        <div className="hidden print:block absolute inset-0 bg-white z-[99999]" style={{ width: '100%', minHeight: '100vh', left: 0, top: 0 }}>
+        <div id="print-area" className="hidden print:block absolute inset-0 bg-white z-[99999]" style={{ width: '100%', minHeight: '100vh', left: 0, top: 0 }}>
             {isThermal && (
                 <style>{`
                     @media print {
@@ -47,9 +47,17 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                             size: ${config.paperWidth} auto;
                             margin: 0;
                         }
-                        body {
-                            margin: 0;
-                            padding: 0;
+                        body * {
+                            visibility: hidden;
+                        }
+                        #print-area, #print-area * {
+                            visibility: visible;
+                        }
+                        #print-area {
+                            position: absolute;
+                            left: 0;
+                            top: 0;
+                            width: 100%;
                         }
                     }
                 `}</style>
@@ -60,6 +68,18 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                         @page {
                             size: A4;
                             margin: 5mm;
+                        }
+                        body * {
+                            visibility: hidden;
+                        }
+                        #print-area, #print-area * {
+                            visibility: visible;
+                        }
+                        #print-area {
+                            position: absolute;
+                            left: 0;
+                            top: 0;
+                            width: 100%;
                         }
                     }
                 `}</style>

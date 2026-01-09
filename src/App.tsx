@@ -230,6 +230,24 @@ const RootRoute = () => {
   );
 };
 
+const BulkQrRoute = () => {
+  const { user } = useAuth();
+  return (
+    <Suspense fallback={<PageLoading message="Đang tải trang in hàng loạt..." />}>
+      {user ? (
+        <AppLayout>
+          <BulkQrPrintingPage />
+        </AppLayout>
+      ) : (
+        <div className="min-h-screen bg-white">
+          <BulkQrPrintingPage />
+        </div>
+      )}
+    </Suspense>
+  );
+};
+
+
 const App = () => {
   // Run AI migration and start scheduled email worker on app startup
   useEffect(() => {
@@ -411,18 +429,10 @@ const App = () => {
                     }
                   />
 
-                  {/* Bulk QR Printing */}
+                  {/* Bulk QR Printing (Public Access with Smart Layout) */}
                   <Route
                     path="/bulk-printing"
-                    element={
-                      <ProtectedRoute>
-                        <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải trang in hàng loạt..." />}>
-                            <BulkQrPrintingPage />
-                          </Suspense>
-                        </AppLayout>
-                      </ProtectedRoute>
-                    }
+                    element={<BulkQrRoute />}
                   />
 
                   <Route

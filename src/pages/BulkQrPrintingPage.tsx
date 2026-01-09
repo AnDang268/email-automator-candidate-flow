@@ -11,13 +11,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ProductImportDialog } from "@/components/printing/ProductImportDialog";
 import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
 import { supabase } from "@/integrations/supabase/client";
-import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw, Plus, Pencil, FileSpreadsheet } from "lucide-react";
+import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw, Plus, Pencil, FileSpreadsheet, Lock, Unlock, Key } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { jsPDF } from "jspdf";
 import QRCode from "qrcode";
-import { usePermissions } from "@/hooks/usePermissions";
-import { Navigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
 import ExcelJS from 'exceljs';
@@ -34,12 +33,118 @@ interface QRConfig {
 
 export default function BulkQrPrintingPage() {
     const { toast } = useToast();
-    const { can } = usePermissions();
+    const { user, profile } = useAuth();
 
-    // Permission Check
-    if (!can.viewUserResources()) {
-        return <Navigate to="/" replace />;
+    // Portal Auth State
+    const [isAuthorized, setIsAuthorized] = useState(false);
+    const [checkingAuth, setCheckingAuth] = useState(true);
+    const [portalCode, setPortalCode] = useState("");
+    const [authLoading, setAuthLoading] = useState(false);
+
+    // Portal Settings
+    const [showPasswordChange, setShowPasswordChange] = useState(false);
+    const [newPortalCode, setNewPortalCode] = useState("");
+
+    useEffect(() => {
+        // Auto-authorize if logged in user
+        if (user) {
+            setIsAuthorized(true);
+            setCheckingAuth(false);
+            return;
+        }
+
+        // Check session for public users
+        const sessionAuth = sessionStorage.getItem('print_portal_authorized');
+        if (sessionAuth === 'true') {
+            setIsAuthorized(true);
+        }
+        setCheckingAuth(false);
+    }, [user]);
+
+    const handlePortalLogin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setAuthLoading(true);
+        try {
+            const { data, error } = await supabase.rpc('verify_print_portal_code', { input_code: portalCode });
+
+            if (error) throw error;
+
+            if (data === true) {
+                setIsAuthorized(true);
+                sessionStorage.setItem('print_portal_authorized', 'true');
+                toast({ title: "Authorized", description: "Welcome to Bulk Printing Portal" });
+            } else {
+                toast({ title: "Access Denied", description: "Incorrect Portal Code", variant: "destructive" });
+            }
+        } catch (err) {
+            console.error(err);
+            toast({ title: "Error", description: "Verification failed", variant: "destructive" });
+        } finally {
+            setAuthLoading(false);
+        }
+    };
+
+    const handleChangePortalCode = async () => {
+        if (!newPortalCode) {
+            toast({ title: "Error", description: "Code cannot be empty", variant: "destructive" });
+            return;
+        }
+        try {
+            const { error } = await supabase
+                .from('system_settings')
+                .update({ value: newPortalCode })
+                .eq('key', 'print_portal_password');
+
+            if (error) throw error;
+
+            toast({ title: "Success", description: "Portal Access Code updated" });
+            setShowPasswordChange(false);
+            setNewPortalCode("");
+        } catch (err: any) {
+            toast({ title: "Error", description: err.message, variant: "destructive" });
+        }
+    };
+
+    if (checkingAuth) {
+        return <div className="flex h-screen items-center justify-center">Loading...</div>;
     }
+
+    if (!isAuthorized) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
+                <Card className="w-full max-w-md">
+                    <CardHeader className="text-center">
+                        <div className="mx-auto bg-blue-100 w-12 h-12 rounded-full flex items-center justify-center mb-4">
+                            <Lock className="w-6 h-6 text-blue-600" />
+                        </div>
+                        <CardTitle className="text-2xl">Bulk Printing Portal</CardTitle>
+                        <p className="text-sm text-muted-foreground mt-2">Enter access code to continue</p>
+                    </CardHeader>
+                    <CardContent>
+                        <form onSubmit={handlePortalLogin} className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="code">Access Code</Label>
+                                <Input
+                                    id="code"
+                                    type="password"
+                                    placeholder="Enter code..."
+                                    value={portalCode}
+                                    onChange={e => setPortalCode(e.target.value)}
+                                    className="text-center text-lg tracking-widest"
+                                />
+                            </div>
+                            <Button type="submit" className="w-full" disabled={authLoading}>
+                                {authLoading ? "Verifying..." : "Access Portal"}
+                            </Button>
+                        </form>
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
+
+
+
 
     const [activeTab, setActiveTab] = useState("pending"); // pending | printed
     const [products, setProducts] = useState<any[]>([]);
@@ -475,6 +580,11 @@ export default function BulkQrPrintingPage() {
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-3xl font-bold">Bulk QR Printing</h1>
                 <div className="flex gap-2">
+                    {user && (
+                        <Button variant="outline" onClick={() => setShowPasswordChange(true)} className="border-orange-500 text-orange-600 hover:bg-orange-50">
+                            <Key className="w-4 h-4 mr-2" /> Portal Code
+                        </Button>
+                    )}
                     <Button onClick={handleCreateProduct} className="bg-green-600 hover:bg-green-700">
                         <Plus className="w-4 h-4 mr-2" /> Add New
                     </Button>
@@ -640,6 +750,31 @@ export default function BulkQrPrintingPage() {
                     </div>
                     <DialogFooter>
                         <Button onClick={() => setShowQrSettings(false)}>Done</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Password Change Dialog (Admin) */}
+            <Dialog open={showPasswordChange} onOpenChange={setShowPasswordChange}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Change Portal Access Code</DialogTitle>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <Label>New Portal Code</Label>
+                        <Input
+                            value={newPortalCode}
+                            onChange={(e) => setNewPortalCode(e.target.value)}
+                            placeholder="Enter new code..."
+                            type="text"
+                        />
+                        <p className="text-xs text-muted-foreground mt-2">
+                            This code will be required for public users to access this page.
+                        </p>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowPasswordChange(false)}>Cancel</Button>
+                        <Button onClick={handleChangePortalCode}>Update Code</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

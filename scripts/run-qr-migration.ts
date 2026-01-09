@@ -47,7 +47,9 @@ const MIGRATION_FILES = [
     'supabase/migrations/20260109010000_create_printing_products.sql',
     'supabase/migrations/20260109030000_add_group_to_printing_products.sql',
     'supabase/migrations/20260109040000_add_status_to_printing_products.sql',
-    'supabase/migrations/20260109050000_add_print_qty_to_printing_products.sql'
+    'supabase/migrations/20260109050000_add_print_qty_to_printing_products.sql',
+    'supabase/migrations/20260109060000_enable_public_printing_access.sql',
+    'supabase/migrations/20260109070000_add_print_portal_password.sql'
 ];
 
 async function runMigration() {
