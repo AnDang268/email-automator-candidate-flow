@@ -13,6 +13,7 @@ import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
 import { supabase } from "@/integrations/supabase/client";
 import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw, Plus, Pencil, FileSpreadsheet, Lock, Key } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { jsPDF } from "jspdf";
@@ -37,6 +38,7 @@ const CUSTOM_TEMPLATE_UI = { id: 'custom', name: 'Custom Size', labelWidth: 50, 
 export default function BulkQrPrintingPage() {
     const { toast } = useToast();
     const { user } = useAuth();
+    const { can } = usePermissions();
 
     // Portal Auth State
     const [isAuthorized, setIsAuthorized] = useState(false);
@@ -99,6 +101,40 @@ export default function BulkQrPrintingPage() {
             setAuthLoading(false);
         }
     };
+
+    const handlePortalLogout = () => {
+        setIsAuthorized(false);
+        sessionStorage.removeItem('print_portal_authorized');
+        toast({ title: "Logged Out", description: "You have exited the Print Portal." });
+    };
+
+    // Auto-Logout 30 mins
+    useEffect(() => {
+        if (!isAuthorized) return;
+        if (user) return; // Don't auto-logout system users (admin)
+
+        const TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+        let timeout: NodeJS.Timeout;
+
+        const resetTimer = () => {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                handlePortalLogout();
+                toast({ title: "Session Timeout", description: "Auto-logged out due to inactivity (30m).", variant: "default" });
+            }, TIMEOUT_MS);
+        };
+
+        // Events to monitor
+        const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+        events.forEach(e => window.addEventListener(e, resetTimer));
+
+        resetTimer(); // Start initially
+
+        return () => {
+            clearTimeout(timeout);
+            events.forEach(e => window.removeEventListener(e, resetTimer));
+        };
+    }, [isAuthorized, user]);
 
     const handleChangePortalCode = async () => {
         if (!newPortalCode) {
@@ -891,15 +927,19 @@ export default function BulkQrPrintingPage() {
                         </Select>
                     </div>
 
-                    {user && (
+                    {user ? (
                         <Button variant="outline" onClick={() => setShowPasswordChange(true)} className="border-orange-500 text-orange-600 hover:bg-orange-50">
                             <Key className="w-4 h-4 mr-2" /> Portal Code
+                        </Button>
+                    ) : (
+                        <Button variant="outline" onClick={handlePortalLogout} className="text-red-500 hover:bg-red-50">
+                            Sign Out
                         </Button>
                     )}
                     <Button onClick={handleCreateProduct} className="bg-green-600 hover:bg-green-700">
                         <Plus className="w-4 h-4 mr-2" /> Add New
                     </Button>
-                    {!!user && (
+                    {can.check('bulk_printing.edit') && (
                         <Button variant="outline" onClick={() => setShowQrSettings(true)}>
                             <Settings className="w-4 h-4 mr-2" /> QR Settings
                         </Button>
@@ -920,14 +960,14 @@ export default function BulkQrPrintingPage() {
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, !!user, handleExportData)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData)}
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, !!user, handleExportData)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData)}
                 </TabsContent>
             </Tabs>
 
@@ -1258,7 +1298,7 @@ function renderTable(
     handleDeleteSelected: () => void,
     activeTab: string,
     handleEditProduct: (product: any) => void,
-    isAdmin: boolean,
+    canDelete: boolean,
     handleExportData: () => void
 ) {
     return (
@@ -1278,7 +1318,7 @@ function renderTable(
                     <Button onClick={handleExportData} size="sm" variant="outline" className="text-teal-600 border-teal-600 hover:bg-teal-50">
                         <FileDown className="w-4 h-4 mr-2" /> Data
                     </Button>
-                    {isAdmin && (
+                    {canDelete && (
                         <>
                             <Button variant="destructive" size="sm" onClick={handleDeleteSelected} disabled={selectedRows.length === 0}>
                                 <Trash2 className="w-4 h-4 mr-2" /> Del Selected

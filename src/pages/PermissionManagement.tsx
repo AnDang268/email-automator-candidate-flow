@@ -124,7 +124,7 @@ const PermissionManagement = () => {
       const roleResult = await supabase
         .from("roles")
         .select("id, code, name, role_code, role_name, description, permissions, is_active, created_at, updated_at");
-      
+
       const rolesData = roleResult.data;
       const rolesError = roleResult.error;
 
@@ -138,14 +138,14 @@ const PermissionManagement = () => {
         console.warn("🔧 Using fallback roles due to database issue:", rolesError);
         // Enhanced fallback roles with comprehensive structure
         const fallbackRoles = [
-          { 
-            id: '1', 
-            code: 'super_admin', 
-            name: 'Super Admin', 
-            role_code: 'super_admin', 
-            role_name: 'Super Admin', 
-            description: 'Toàn quyền hệ thống', 
-            is_active: true, 
+          {
+            id: '1',
+            code: 'super_admin',
+            name: 'Super Admin',
+            role_code: 'super_admin',
+            role_name: 'Super Admin',
+            description: 'Toàn quyền hệ thống',
+            is_active: true,
             permissions: {
               candidates: { view: true, add: true, edit: true, delete: true },
               applications: { view: true, add: true, edit: true, delete: true },
@@ -155,16 +155,16 @@ const PermissionManagement = () => {
               talent_pool: { view: true, add: true, edit: true, delete: true },
               system: { view: true, add: true, edit: true, delete: true },
               vote_show: { view: true, add: true, edit: true, delete: true }
-            } 
+            }
           },
-          { 
-            id: '2', 
-            code: 'hr_admin', 
-            name: 'HR Admin', 
-            role_code: 'hr_admin', 
-            role_name: 'HR Admin', 
-            description: 'Quản trị HR', 
-            is_active: true, 
+          {
+            id: '2',
+            code: 'hr_admin',
+            name: 'HR Admin',
+            role_code: 'hr_admin',
+            role_name: 'HR Admin',
+            description: 'Quản trị HR',
+            is_active: true,
             permissions: {
               candidates: { view: true, add: true, edit: true, delete: false },
               applications: { view: true, add: true, edit: true, delete: false },
@@ -176,14 +176,14 @@ const PermissionManagement = () => {
               vote_show: { view: true, add: true, edit: true, delete: false }
             }
           },
-          { 
-            id: '3', 
-            code: 'hr_staff', 
-            name: 'HR Staff', 
-            role_code: 'hr_staff', 
-            role_name: 'HR Staff', 
-            description: 'Nhân viên HR', 
-            is_active: true, 
+          {
+            id: '3',
+            code: 'hr_staff',
+            name: 'HR Staff',
+            role_code: 'hr_staff',
+            role_name: 'HR Staff',
+            description: 'Nhân viên HR',
+            is_active: true,
             permissions: {
               candidates: { view: true, add: true, edit: true, delete: false },
               applications: { view: true, add: true, edit: true, delete: false },
@@ -195,14 +195,14 @@ const PermissionManagement = () => {
               vote_show: { view: true, add: false, edit: false, delete: false }
             }
           },
-          { 
-            id: '4', 
-            code: 'user', 
-            name: 'User', 
-            role_code: 'user', 
-            role_name: 'User', 
-            description: 'Người dùng cơ bản', 
-            is_active: true, 
+          {
+            id: '4',
+            code: 'user',
+            name: 'User',
+            role_code: 'user',
+            role_name: 'User',
+            description: 'Người dùng cơ bản',
+            is_active: true,
             permissions: {
               candidates: { view: true, add: false, edit: false, delete: false },
               applications: { view: true, add: false, edit: false, delete: false },
@@ -224,16 +224,16 @@ const PermissionManagement = () => {
       }
 
       // Get the final roles data (either from DB or fallback)
-      const finalRolesData = rolesError ? 
+      const finalRolesData = rolesError ?
         [
-          { 
-            id: '1', 
-            code: 'super_admin', 
-            name: 'Super Admin', 
-            role_code: 'super_admin', 
-            role_name: 'Super Admin', 
-            description: 'Full system access', 
-            is_active: true, 
+          {
+            id: '1',
+            code: 'super_admin',
+            name: 'Super Admin',
+            role_code: 'super_admin',
+            role_name: 'Super Admin',
+            description: 'Full system access',
+            is_active: true,
             permissions: {
               candidates: { view: true, add: true, edit: true, delete: true },
               applications: { view: true, add: true, edit: true, delete: true },
@@ -246,14 +246,14 @@ const PermissionManagement = () => {
               analytics: { view: true, add: true, edit: true, delete: true }
             }
           },
-          { 
-            id: '2', 
-            code: 'hr_admin', 
-            name: 'HR Admin', 
-            role_code: 'hr_admin', 
-            role_name: 'HR Admin', 
-            description: 'HR administration', 
-            is_active: true, 
+          {
+            id: '2',
+            code: 'hr_admin',
+            name: 'HR Admin',
+            role_code: 'hr_admin',
+            role_name: 'HR Admin',
+            description: 'HR administration',
+            is_active: true,
             permissions: {
               candidates: { view: true, add: true, edit: true, delete: true },
               applications: { view: true, add: true, edit: true, delete: false },
@@ -266,19 +266,19 @@ const PermissionManagement = () => {
               analytics: { view: true, add: false, edit: false, delete: false }
             }
           }
-        ] : 
+        ] :
         (rolesData || []);
 
       // Combine users with role data - handle different column names
       const usersWithRoles = (usersData || []).map((user) => {
-        const matchingRole = finalRolesData.find((role) => 
+        const matchingRole = finalRolesData.find((role) =>
           (role.role_code && role.role_code === user.role_code) ||
           (role.code && role.code === user.role_code) ||
           role.code === user.role_code
         );
-        
+
         console.log(`👤 User ${user.email}: role_code="${user.role_code}", matched role:`, matchingRole?.name || 'No match');
-        
+
         return {
           ...user,
           role: matchingRole,
@@ -374,11 +374,11 @@ const PermissionManagement = () => {
   const saveRole = async () => {
     try {
       console.log("🔄 saveRole called with:", newRoleData);
-      
+
       if (!newRoleData.role_code || !newRoleData.role_name) {
-        console.log("❌ Validation failed:", { 
-          role_code: newRoleData.role_code, 
-          role_name: newRoleData.role_name 
+        console.log("❌ Validation failed:", {
+          role_code: newRoleData.role_code,
+          role_name: newRoleData.role_name
         });
         toast({
           title: "Lỗi",
@@ -467,10 +467,10 @@ const PermissionManagement = () => {
   );
 
   const getRoleBadge = (roleCode: string) => {
-    const role = roles.find((r) => 
+    const role = roles.find((r) =>
       r.role_code === roleCode
     );
-    
+
     const badgeClasses = {
       super_admin: "bg-purple-100 text-purple-800",
       hr_admin: "bg-blue-100 text-blue-800",
@@ -523,12 +523,12 @@ const PermissionManagement = () => {
     const resourcePermissions = permissions?.[resource as keyof UserPermissions];
     const isChecked = Boolean(resourcePermissions?.[action as keyof Permission]);
 
-    console.log(`🔍 PermissionSwitch ${resource}.${action}:`, { 
-      permissions, 
-      resourcePermissions, 
+    console.log(`🔍 PermissionSwitch ${resource}.${action}:`, {
+      permissions,
+      resourcePermissions,
       isChecked,
       action,
-      resource 
+      resource
     });
 
     return (
@@ -658,6 +658,7 @@ const PermissionManagement = () => {
     calendar: { label: "Lịch", icon: "📅" },
     routing_templates: { label: "Routing Templates", icon: "🔀" },
     master_data: { label: "Danh mục", icon: "🗂️" },
+    bulk_printing: { label: "In Tem QR", icon: "🖨️" },
     google_sheets: { label: "Google Sheets", icon: "📑" },
     excel_import: { label: "Excel Import", icon: "📥" },
     migrations: { label: "Migrations", icon: "🔄" },
@@ -691,14 +692,14 @@ const PermissionManagement = () => {
       setLoading(true);
       const health = await PermissionSystemHealthChecker.checkHealth();
       const report = PermissionSystemHealthChecker.formatHealthReport(health);
-      
+
       console.log("Permission System Health Report:", report);
-      
+
       toast({
         title: "Chẩn đoán hoàn thành",
         description: "Kiểm tra console để xem báo cáo chi tiết",
       });
-      
+
       if (health.issues.length > 0) {
         toast({
           title: `Phát hiện ${health.issues.length} vấn đề`,
@@ -727,13 +728,13 @@ const PermissionManagement = () => {
     try {
       setLoading(true);
       const result = await PermissionSystemHealthChecker.fixPermissionSystem();
-      
+
       if (result.success) {
         toast({
           title: "Sửa chữa thành công",
           description: result.message,
         });
-        
+
         // Refresh data after fixing
         fetchData();
       } else {
@@ -775,7 +776,7 @@ const PermissionManagement = () => {
             Quản lý roles và permissions của người dùng trong hệ thống
           </p>
         </div>
-        
+
         {isAdmin && (
           <div className="flex gap-2">
             <Button
@@ -919,152 +920,152 @@ const PermissionManagement = () => {
                       Thêm Role Mới
                     </Button>
                   </DialogTrigger>
-                <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle>
-                      {selectedRole ? "Chỉnh sửa Role" : "Thêm Role mới"}
-                    </DialogTitle>
-                    <DialogDescription>
-                      Cấu hình chi tiết permissions cho role
-                    </DialogDescription>
-                  </DialogHeader>
-
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="role_code">Mã Role</Label>
-                        <Input
-                          id="role_code"
-                          value={newRoleData.role_code || ""}
-                          onChange={(e) =>
-                            setNewRoleData({
-                              ...newRoleData,
-                              role_code: e.target.value,
-                            })
-                          }
-                          placeholder="e.g., hr_staff"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="role_name">Tên Role</Label>
-                        <Input
-                          id="role_name"
-                          value={newRoleData.role_name || ""}
-                          onChange={(e) =>
-                            setNewRoleData({
-                              ...newRoleData,
-                              role_name: e.target.value,
-                            })
-                          }
-                          placeholder="e.g., HR Staff"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="description">Mô tả</Label>
-                      <Textarea
-                        id="description"
-                        value={newRoleData.description || ""}
-                        onChange={(e) =>
-                          setNewRoleData({
-                            ...newRoleData,
-                            description: e.target.value,
-                          })
-                        }
-                        placeholder="Mô tả role và quyền hạn"
-                      />
-                    </div>
+                  <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>
+                        {selectedRole ? "Chỉnh sửa Role" : "Thêm Role mới"}
+                      </DialogTitle>
+                      <DialogDescription>
+                        Cấu hình chi tiết permissions cho role
+                      </DialogDescription>
+                    </DialogHeader>
 
                     <div className="space-y-4">
-                      <h4 className="font-semibold">Permissions ({ALL_PERMISSION_CATEGORIES.length} nhóm quyền)</h4>
-                      <div className="grid gap-3 max-h-[400px] overflow-y-auto pr-2">
-                        {ALL_PERMISSION_CATEGORIES.map((category) => {
-                          const allEnabled = areAllActionsEnabled(category.key, newRoleData.permissions as UserPermissions || null);
-                          const anyEnabled = isAnyActionEnabled(category.key, newRoleData.permissions as UserPermissions || null);
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="role_code">Mã Role</Label>
+                          <Input
+                            id="role_code"
+                            value={newRoleData.role_code || ""}
+                            onChange={(e) =>
+                              setNewRoleData({
+                                ...newRoleData,
+                                role_code: e.target.value,
+                              })
+                            }
+                            placeholder="e.g., hr_staff"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="role_name">Tên Role</Label>
+                          <Input
+                            id="role_name"
+                            value={newRoleData.role_name || ""}
+                            onChange={(e) =>
+                              setNewRoleData({
+                                ...newRoleData,
+                                role_name: e.target.value,
+                              })
+                            }
+                            placeholder="e.g., HR Staff"
+                          />
+                        </div>
+                      </div>
 
-                          return (
-                            <Card key={category.key} className="border-l-4 border-l-primary/30">
-                              <CardHeader className="pb-2 py-3">
-                                <div className="flex items-center justify-between">
-                                  <CardTitle className="text-sm flex items-center gap-2">
-                                    <span>{category.icon}</span>
-                                    <span>{category.label}</span>
-                                    <span className="text-xs text-muted-foreground">({category.key})</span>
-                                  </CardTitle>
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs text-gray-600">Chọn tất cả:</span>
-                                    <input
-                                      type="checkbox"
-                                      className="w-4 h-4 rounded cursor-pointer"
-                                      title={allEnabled ? "Bỏ chọn tất cả" : "Chọn tất cả"}
-                                      checked={allEnabled}
-                                      ref={(input) => {
-                                        if (input) {
-                                          input.indeterminate = anyEnabled && !allEnabled;
-                                        }
-                                      }}
-                                      onChange={() => toggleAllCategoryPermissions(category.key)}
-                                    />
-                                  </div>
-                                </div>
-                              </CardHeader>
-                              <CardContent className="py-2">
-                                <div className="grid grid-cols-4 gap-3">
-                                  {["view", "add", "edit", "delete"].map(
-                                    (action) => (
-                                      <div
-                                        key={action}
-                                        className="flex items-center space-x-2"
-                                      >
-                                        <PermissionSwitch
-                                          resource={category.key}
-                                          action={action}
-                                          permissions={
-                                            newRoleData.permissions as UserPermissions || null
+                      <div>
+                        <Label htmlFor="description">Mô tả</Label>
+                        <Textarea
+                          id="description"
+                          value={newRoleData.description || ""}
+                          onChange={(e) =>
+                            setNewRoleData({
+                              ...newRoleData,
+                              description: e.target.value,
+                            })
+                          }
+                          placeholder="Mô tả role và quyền hạn"
+                        />
+                      </div>
+
+                      <div className="space-y-4">
+                        <h4 className="font-semibold">Permissions ({ALL_PERMISSION_CATEGORIES.length} nhóm quyền)</h4>
+                        <div className="grid gap-3 max-h-[400px] overflow-y-auto pr-2">
+                          {ALL_PERMISSION_CATEGORIES.map((category) => {
+                            const allEnabled = areAllActionsEnabled(category.key, newRoleData.permissions as UserPermissions || null);
+                            const anyEnabled = isAnyActionEnabled(category.key, newRoleData.permissions as UserPermissions || null);
+
+                            return (
+                              <Card key={category.key} className="border-l-4 border-l-primary/30">
+                                <CardHeader className="pb-2 py-3">
+                                  <div className="flex items-center justify-between">
+                                    <CardTitle className="text-sm flex items-center gap-2">
+                                      <span>{category.icon}</span>
+                                      <span>{category.label}</span>
+                                      <span className="text-xs text-muted-foreground">({category.key})</span>
+                                    </CardTitle>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs text-gray-600">Chọn tất cả:</span>
+                                      <input
+                                        type="checkbox"
+                                        className="w-4 h-4 rounded cursor-pointer"
+                                        title={allEnabled ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+                                        checked={allEnabled}
+                                        ref={(input) => {
+                                          if (input) {
+                                            input.indeterminate = anyEnabled && !allEnabled;
                                           }
-                                          onChange={handlePermissionChange}
-                                        />
-                                        <Label
-                                          htmlFor={`${category.key}_${action}`}
-                                          className="text-xs capitalize"
+                                        }}
+                                        onChange={() => toggleAllCategoryPermissions(category.key)}
+                                      />
+                                    </div>
+                                  </div>
+                                </CardHeader>
+                                <CardContent className="py-2">
+                                  <div className="grid grid-cols-4 gap-3">
+                                    {["view", "add", "edit", "delete"].map(
+                                      (action) => (
+                                        <div
+                                          key={action}
+                                          className="flex items-center space-x-2"
                                         >
-                                          {action}
-                                        </Label>
-                                      </div>
-                                    ),
-                                  )}
-                                </div>
-                              </CardContent>
-                            </Card>
-                          );
-                        })}
+                                          <PermissionSwitch
+                                            resource={category.key}
+                                            action={action}
+                                            permissions={
+                                              newRoleData.permissions as UserPermissions || null
+                                            }
+                                            onChange={handlePermissionChange}
+                                          />
+                                          <Label
+                                            htmlFor={`${category.key}_${action}`}
+                                            className="text-xs capitalize"
+                                          >
+                                            {action}
+                                          </Label>
+                                        </div>
+                                      ),
+                                    )}
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end space-x-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            console.log("🔄 Cancel button clicked");
+                            setIsEditRoleDialogOpen(false);
+                          }}
+                        >
+                          Hủy
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            console.log("🔄 Save button clicked");
+                            saveRole();
+                          }}
+                        >
+                          <Save className="h-4 w-4 mr-2" />
+                          Lưu
+                        </Button>
                       </div>
                     </div>
-
-                    <div className="flex justify-end space-x-2">
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          console.log("🔄 Cancel button clicked");
-                          setIsEditRoleDialogOpen(false);
-                        }}
-                      >
-                        Hủy
-                      </Button>
-                      <Button 
-                        onClick={() => {
-                          console.log("🔄 Save button clicked");
-                          saveRole();
-                        }}
-                      >
-                        <Save className="h-4 w-4 mr-2" />
-                        Lưu
-                      </Button>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
+                  </DialogContent>
+                </Dialog>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-end">

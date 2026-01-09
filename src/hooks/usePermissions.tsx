@@ -113,6 +113,7 @@ export interface UserPermissions {
   routing_templates?: Permission;
   // Additional admin resource types
   master_data?: Permission;
+  bulk_printing?: Permission;
 }
 
 export interface Role {
@@ -137,7 +138,7 @@ export const usePermissions = () => {
   const createDefaultPermissions = useCallback((roleCode: string | undefined): UserPermissions => {
     const isAdmin = roleCode === 'super_admin' || roleCode === 'hr_admin' || roleCode === 'admin';
     const isStaff = roleCode === 'hr_staff';
-    
+
     return {
       candidates: {
         // Module-level (backward compatible)
@@ -322,6 +323,12 @@ export const usePermissions = () => {
       routing_templates: {
         view: false, // Must be explicitly enabled in database
         add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+      },
+      bulk_printing: {
+        view: isAdmin || isStaff,
+        add: isAdmin || isStaff,
         edit: isAdmin,
         delete: isAdmin,
       },
@@ -521,253 +528,253 @@ export const usePermissions = () => {
       const shouldBypassPermissions = isSuperAdmin && !isUsingCustomPermissions;
 
       return {
-      // Candidates
-      viewCandidates: () => shouldBypassPermissions || permissions?.candidates?.view || false,
-      addCandidate: () => shouldBypassPermissions || permissions?.candidates?.add || false,
-      editCandidate: () => shouldBypassPermissions || permissions?.candidates?.edit || false,
-      deleteCandidate: () => shouldBypassPermissions || permissions?.candidates?.delete || false,
-      exportCandidates: () => shouldBypassPermissions || permissions?.candidates?.export || false,
-      importCandidates: () => shouldBypassPermissions || permissions?.candidates?.import || false,
+        // Candidates
+        viewCandidates: () => shouldBypassPermissions || permissions?.candidates?.view || false,
+        addCandidate: () => shouldBypassPermissions || permissions?.candidates?.add || false,
+        editCandidate: () => shouldBypassPermissions || permissions?.candidates?.edit || false,
+        deleteCandidate: () => shouldBypassPermissions || permissions?.candidates?.delete || false,
+        exportCandidates: () => shouldBypassPermissions || permissions?.candidates?.export || false,
+        importCandidates: () => shouldBypassPermissions || permissions?.candidates?.import || false,
 
-      // Candidates - Scheduled Emails (nested)
-      viewScheduledEmails: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.view || false,
-      addScheduledEmail: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.add || false,
-      editScheduledEmail: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.edit || false,
-      deleteScheduledEmail: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.delete || false,
+        // Candidates - Scheduled Emails (nested)
+        viewScheduledEmails: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.view || false,
+        addScheduledEmail: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.add || false,
+        editScheduledEmail: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.edit || false,
+        deleteScheduledEmail: () => shouldBypassPermissions || permissions?.candidates?.scheduled_emails?.delete || false,
 
-      // Applications
-      viewApplications: () => shouldBypassPermissions || permissions?.applications?.view || false,
-      addApplication: () => shouldBypassPermissions || permissions?.applications?.add || false,
-      editApplication: () => shouldBypassPermissions || permissions?.applications?.edit || false,
-      deleteApplication: () => shouldBypassPermissions || permissions?.applications?.delete || false,
-      changeStatus: () => shouldBypassPermissions || permissions?.applications?.status_change || false,
+        // Applications
+        viewApplications: () => shouldBypassPermissions || permissions?.applications?.view || false,
+        addApplication: () => shouldBypassPermissions || permissions?.applications?.add || false,
+        editApplication: () => shouldBypassPermissions || permissions?.applications?.edit || false,
+        deleteApplication: () => shouldBypassPermissions || permissions?.applications?.delete || false,
+        changeStatus: () => shouldBypassPermissions || permissions?.applications?.status_change || false,
 
-      // Users
-      viewUsers: () => shouldBypassPermissions || permissions?.users?.view || false,
-      addUser: () => shouldBypassPermissions || permissions?.users?.add || false,
-      editUser: () => shouldBypassPermissions || permissions?.users?.edit || false,
-      deleteUser: () => shouldBypassPermissions || permissions?.users?.delete || false,
-      changeRole: () => shouldBypassPermissions || permissions?.users?.role_change || false,
+        // Users
+        viewUsers: () => shouldBypassPermissions || permissions?.users?.view || false,
+        addUser: () => shouldBypassPermissions || permissions?.users?.add || false,
+        editUser: () => shouldBypassPermissions || permissions?.users?.edit || false,
+        deleteUser: () => shouldBypassPermissions || permissions?.users?.delete || false,
+        changeRole: () => shouldBypassPermissions || permissions?.users?.role_change || false,
 
-      // Employees
-      viewEmployees: () => shouldBypassPermissions || permissions?.employees?.view || false,
-      addEmployee: () => shouldBypassPermissions || permissions?.employees?.add || false,
-      editEmployee: () => shouldBypassPermissions || permissions?.employees?.edit || false,
-      deleteEmployee: () => shouldBypassPermissions || permissions?.employees?.delete || false,
-      exportEmployees: () => shouldBypassPermissions || permissions?.employees?.export || false,
-      importEmployees: () => shouldBypassPermissions || permissions?.employees?.import || false,
+        // Employees
+        viewEmployees: () => shouldBypassPermissions || permissions?.employees?.view || false,
+        addEmployee: () => shouldBypassPermissions || permissions?.employees?.add || false,
+        editEmployee: () => shouldBypassPermissions || permissions?.employees?.edit || false,
+        deleteEmployee: () => shouldBypassPermissions || permissions?.employees?.delete || false,
+        exportEmployees: () => shouldBypassPermissions || permissions?.employees?.export || false,
+        importEmployees: () => shouldBypassPermissions || permissions?.employees?.import || false,
 
-      // Email Templates
-      viewEmailTemplates: () => shouldBypassPermissions || permissions?.email_templates?.view || false,
-      addEmailTemplate: () => shouldBypassPermissions || permissions?.email_templates?.add || false,
-      editEmailTemplate: () => shouldBypassPermissions || permissions?.email_templates?.edit || false,
-      deleteEmailTemplate: () => shouldBypassPermissions || permissions?.email_templates?.delete || false,
+        // Email Templates
+        viewEmailTemplates: () => shouldBypassPermissions || permissions?.email_templates?.view || false,
+        addEmailTemplate: () => shouldBypassPermissions || permissions?.email_templates?.add || false,
+        editEmailTemplate: () => shouldBypassPermissions || permissions?.email_templates?.edit || false,
+        deleteEmailTemplate: () => shouldBypassPermissions || permissions?.email_templates?.delete || false,
 
-      // Email Logs
-      viewEmailLogs: () => shouldBypassPermissions || permissions?.email_logs?.view || false,
+        // Email Logs
+        viewEmailLogs: () => shouldBypassPermissions || permissions?.email_logs?.view || false,
 
-      // Reports
-      viewReports: () => shouldBypassPermissions || permissions?.reports?.view || false,
-      exportReports: () => shouldBypassPermissions || permissions?.reports?.export || false,
+        // Reports
+        viewReports: () => shouldBypassPermissions || permissions?.reports?.view || false,
+        exportReports: () => shouldBypassPermissions || permissions?.reports?.export || false,
 
-      // Talent Pool
-      viewTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.view || false,
-      addToTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.add || false,
-      editTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.edit || false,
-      deleteFromTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.delete || false,
+        // Talent Pool
+        viewTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.view || false,
+        addToTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.add || false,
+        editTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.edit || false,
+        deleteFromTalentPool: () => shouldBypassPermissions || permissions?.talent_pool?.delete || false,
 
-      // System
-      systemBackup: () => shouldBypassPermissions || permissions?.system?.backup || false,
-      systemSettings: () => shouldBypassPermissions || permissions?.system?.settings || false,
-      viewWorkflow: () => shouldBypassPermissions || permissions?.system?.view || false,
+        // System
+        systemBackup: () => shouldBypassPermissions || permissions?.system?.backup || false,
+        systemSettings: () => shouldBypassPermissions || permissions?.system?.settings || false,
+        viewWorkflow: () => shouldBypassPermissions || permissions?.system?.view || false,
 
-      // Special checks (with smart bypass)
-      editAcceptedApplication: () => {
-        return shouldBypassPermissions || permissions?.applications?.edit || false;
-      },
+        // Special checks (with smart bypass)
+        editAcceptedApplication: () => {
+          return shouldBypassPermissions || permissions?.applications?.edit || false;
+        },
 
-      accessAdminFeatures: () => {
-        // Use smart bypass for admin access
-        if (shouldBypassPermissions) return true;
+        accessAdminFeatures: () => {
+          // Use smart bypass for admin access
+          if (shouldBypassPermissions) return true;
 
-        // Otherwise check role-based access (for non-super-admin users)
-        const role_code = profile?.role_code;
-        const role = profile?.role;
-        return role_code === "hr_admin" ||
-               role === "admin" ||
-               role === "hr_admin";
-      },
+          // Otherwise check role-based access (for non-super-admin users)
+          const role_code = profile?.role_code;
+          const role = profile?.role;
+          return role_code === "hr_admin" ||
+            role === "admin" ||
+            role === "hr_admin";
+        },
 
-      // Vote Show specific permissions (with smart bypass)
-      canAccessVoteShow: () => shouldBypassPermissions || permissions?.vote_show?.view || false,
+        // Vote Show specific permissions (with smart bypass)
+        canAccessVoteShow: () => shouldBypassPermissions || permissions?.vote_show?.view || false,
 
-      canManageVoteShow: () => shouldBypassPermissions || permissions?.vote_show?.edit || permissions?.vote_show?.add || false,
+        canManageVoteShow: () => shouldBypassPermissions || permissions?.vote_show?.edit || permissions?.vote_show?.add || false,
 
-      // Vote Show specific permission methods (backward compatible with smart bypass)
-      canViewVoteShow: () => shouldBypassPermissions || permissions?.vote_show?.view || false,
-      canAddVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.add || false,
-      canEditVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.edit || false,
-      canDeleteVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.delete || false,
+        // Vote Show specific permission methods (backward compatible with smart bypass)
+        canViewVoteShow: () => shouldBypassPermissions || permissions?.vote_show?.view || false,
+        canAddVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.add || false,
+        canEditVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.edit || false,
+        canDeleteVoteContent: () => shouldBypassPermissions || permissions?.vote_show?.delete || false,
 
-      // Dynamic permission checker with smart bypass
-      // Usage: can.check('vote_show.dashboard.view')
-      //        can.check('vote_show.admin.judges.add')
-      //        can.check('assets.list.view')
-      check: (path: string): boolean => {
-        // Super admin bypass (only if using default permissions)
-        if (shouldBypassPermissions) return true;
+        // Dynamic permission checker with smart bypass
+        // Usage: can.check('vote_show.dashboard.view')
+        //        can.check('vote_show.admin.judges.add')
+        //        can.check('assets.list.view')
+        check: (path: string): boolean => {
+          // Super admin bypass (only if using default permissions)
+          if (shouldBypassPermissions) return true;
 
-        if (!permissions) return false;
+          if (!permissions) return false;
 
-        const parts = path.split('.');
-        let current: any = permissions;
+          const parts = path.split('.');
+          let current: any = permissions;
 
-        for (const part of parts) {
-          if (current === undefined || current === null) return false;
-          current = current[part];
-        }
+          for (const part of parts) {
+            if (current === undefined || current === null) return false;
+            current = current[part];
+          }
 
-        return typeof current === 'boolean' ? current : false;
-      },
+          return typeof current === 'boolean' ? current : false;
+        },
 
-      // Consistency checks for UI elements
-      canAccessUserManagement: () => {
-        return (
-          can.viewUsers() || can.addUser() || can.editUser() || can.changeRole()
-        );
-      },
+        // Consistency checks for UI elements
+        canAccessUserManagement: () => {
+          return (
+            can.viewUsers() || can.addUser() || can.editUser() || can.changeRole()
+          );
+        },
 
-      canAccessPermissionManagement: () => {
-        return can.accessAdminFeatures() && can.viewUsers();
-      },
+        canAccessPermissionManagement: () => {
+          return can.accessAdminFeatures() && can.viewUsers();
+        },
 
-      canAccessEmailManagement: () => {
-        return can.viewEmailTemplates() || can.viewEmailLogs();
-      },
+        canAccessEmailManagement: () => {
+          return can.viewEmailTemplates() || can.viewEmailLogs();
+        },
 
-      // Tab visibility checks for Dashboard
-      canAccessTalentPoolTab: () => can.viewTalentPool(),
-      canAccessWorkflowTab: () => can.viewWorkflow(),
-      canAccessEmailLogsTab: () => can.viewEmailLogs(),
-      canAccessTemplatesTab: () => can.viewEmailTemplates(),
-      canAccessAutomationTab: () => can.viewEmailAutomation(),
+        // Tab visibility checks for Dashboard
+        canAccessTalentPoolTab: () => can.viewTalentPool(),
+        canAccessWorkflowTab: () => can.viewWorkflow(),
+        canAccessEmailLogsTab: () => can.viewEmailLogs(),
+        canAccessTemplatesTab: () => can.viewEmailTemplates(),
+        canAccessAutomationTab: () => can.viewEmailAutomation(),
 
-      // Action permission shortcuts
-      canCreateApplication: () => can.addApplication(),
-      canEditAnyApplication: () => can.editApplication(),
-      canDeleteAnyCandidate: () => can.deleteCandidate(),
-      canExportData: () => can.exportCandidates() || can.exportReports(),
-      canImportData: () => can.importCandidates(),
+        // Action permission shortcuts
+        canCreateApplication: () => can.addApplication(),
+        canEditAnyApplication: () => can.editApplication(),
+        canDeleteAnyCandidate: () => can.deleteCandidate(),
+        canExportData: () => can.exportCandidates() || can.exportReports(),
+        canImportData: () => can.importCandidates(),
 
-      // Multi-screen consistency helpers
-      canManageUser: (userId: string) => {
-        // Users can't manage themselves unless they're super admin
-        if (profile?.id === userId && profile?.role_code !== "super_admin") {
-          return false;
-        }
-        return can.editUser() || can.changeRole();
-      },
+        // Multi-screen consistency helpers
+        canManageUser: (userId: string) => {
+          // Users can't manage themselves unless they're super admin
+          if (profile?.id === userId && profile?.role_code !== "super_admin") {
+            return false;
+          }
+          return can.editUser() || can.changeRole();
+        },
 
-      canToggleUserStatus: (userId: string) => {
-        if (profile?.id === userId && profile?.role_code !== "super_admin") {
-          return false;
-        }
-        return can.editUser();
-      },
+        canToggleUserStatus: (userId: string) => {
+          if (profile?.id === userId && profile?.role_code !== "super_admin") {
+            return false;
+          }
+          return can.editUser();
+        },
 
-      // Email Automation - Scheduled
-      viewEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.view || false,
-      addEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.add || false,
-      editEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.edit || false,
-      deleteEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.delete || false,
+        // Email Automation - Scheduled
+        viewEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.view || false,
+        addEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.add || false,
+        editEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.edit || false,
+        deleteEmailAutomation: () => shouldBypassPermissions || permissions?.email_automation?.scheduled?.delete || false,
 
-      // Email Automation - Worker Settings
-      viewEmailAutomationWorker: () => shouldBypassPermissions || permissions?.email_automation?.worker?.view || false,
-      editEmailAutomationWorker: () => shouldBypassPermissions || permissions?.email_automation?.worker?.edit || false,
+        // Email Automation - Worker Settings
+        viewEmailAutomationWorker: () => shouldBypassPermissions || permissions?.email_automation?.worker?.view || false,
+        editEmailAutomationWorker: () => shouldBypassPermissions || permissions?.email_automation?.worker?.edit || false,
 
-      // Assets
-      viewAssets: () => shouldBypassPermissions || permissions?.assets?.view || false,
-      addAsset: () => shouldBypassPermissions || permissions?.assets?.add || false,
-      editAsset: () => shouldBypassPermissions || permissions?.assets?.edit || false,
-      deleteAsset: () => shouldBypassPermissions || permissions?.assets?.delete || false,
-      exportAssets: () => shouldBypassPermissions || permissions?.assets?.export || false,
+        // Assets
+        viewAssets: () => shouldBypassPermissions || permissions?.assets?.view || false,
+        addAsset: () => shouldBypassPermissions || permissions?.assets?.add || false,
+        editAsset: () => shouldBypassPermissions || permissions?.assets?.edit || false,
+        deleteAsset: () => shouldBypassPermissions || permissions?.assets?.delete || false,
+        exportAssets: () => shouldBypassPermissions || permissions?.assets?.export || false,
 
-      // Contracts
-      viewContracts: () => shouldBypassPermissions || permissions?.contracts?.view || false,
-      addContract: () => shouldBypassPermissions || permissions?.contracts?.add || false,
-      editContract: () => shouldBypassPermissions || permissions?.contracts?.edit || false,
-      deleteContract: () => shouldBypassPermissions || permissions?.contracts?.delete || false,
-      exportContracts: () => shouldBypassPermissions || permissions?.contracts?.export || false,
+        // Contracts
+        viewContracts: () => shouldBypassPermissions || permissions?.contracts?.view || false,
+        addContract: () => shouldBypassPermissions || permissions?.contracts?.add || false,
+        editContract: () => shouldBypassPermissions || permissions?.contracts?.edit || false,
+        deleteContract: () => shouldBypassPermissions || permissions?.contracts?.delete || false,
+        exportContracts: () => shouldBypassPermissions || permissions?.contracts?.export || false,
 
-      // Network
-      viewNetwork: () => shouldBypassPermissions || permissions?.network?.view || false,
-      addNetwork: () => shouldBypassPermissions || permissions?.network?.add || false,
-      editNetwork: () => shouldBypassPermissions || permissions?.network?.edit || false,
-      deleteNetwork: () => shouldBypassPermissions || permissions?.network?.delete || false,
+        // Network
+        viewNetwork: () => shouldBypassPermissions || permissions?.network?.view || false,
+        addNetwork: () => shouldBypassPermissions || permissions?.network?.add || false,
+        editNetwork: () => shouldBypassPermissions || permissions?.network?.edit || false,
+        deleteNetwork: () => shouldBypassPermissions || permissions?.network?.delete || false,
 
-      // User Resources
-      viewUserResources: () => shouldBypassPermissions || permissions?.user_resources?.view || false,
-      addUserResource: () => shouldBypassPermissions || permissions?.user_resources?.add || false,
-      editUserResource: () => shouldBypassPermissions || permissions?.user_resources?.edit || false,
-      deleteUserResource: () => shouldBypassPermissions || permissions?.user_resources?.delete || false,
+        // User Resources
+        viewUserResources: () => shouldBypassPermissions || permissions?.user_resources?.view || false,
+        addUserResource: () => shouldBypassPermissions || permissions?.user_resources?.add || false,
+        editUserResource: () => shouldBypassPermissions || permissions?.user_resources?.edit || false,
+        deleteUserResource: () => shouldBypassPermissions || permissions?.user_resources?.delete || false,
 
-      // Analytics
-      viewAnalytics: () => shouldBypassPermissions || permissions?.analytics?.view || false,
-      exportAnalytics: () => shouldBypassPermissions || permissions?.analytics?.export || false,
+        // Analytics
+        viewAnalytics: () => shouldBypassPermissions || permissions?.analytics?.view || false,
+        exportAnalytics: () => shouldBypassPermissions || permissions?.analytics?.export || false,
 
-      // Evaluation
-      viewEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.view || false,
-      addEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.add || false,
-      editEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.edit || false,
-      deleteEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.delete || false,
-      exportEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.export || false,
+        // Evaluation
+        viewEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.view || false,
+        addEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.add || false,
+        editEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.edit || false,
+        deleteEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.delete || false,
+        exportEvaluation: () => shouldBypassPermissions || permissions?.evaluation?.export || false,
 
-      // Calendar
-      viewCalendar: () => shouldBypassPermissions || permissions?.calendar?.view || false,
-      addCalendarEvent: () => shouldBypassPermissions || permissions?.calendar?.add || false,
-      editCalendarEvent: () => shouldBypassPermissions || permissions?.calendar?.edit || false,
-      deleteCalendarEvent: () => shouldBypassPermissions || permissions?.calendar?.delete || false,
+        // Calendar
+        viewCalendar: () => shouldBypassPermissions || permissions?.calendar?.view || false,
+        addCalendarEvent: () => shouldBypassPermissions || permissions?.calendar?.add || false,
+        editCalendarEvent: () => shouldBypassPermissions || permissions?.calendar?.edit || false,
+        deleteCalendarEvent: () => shouldBypassPermissions || permissions?.calendar?.delete || false,
 
-      // Routing Templates
-      viewRoutingTemplates: () => shouldBypassPermissions || permissions?.routing_templates?.view || false,
-      addRoutingTemplate: () => shouldBypassPermissions || permissions?.routing_templates?.add || false,
-      editRoutingTemplate: () => shouldBypassPermissions || permissions?.routing_templates?.edit || false,
-      deleteRoutingTemplate: () => shouldBypassPermissions || permissions?.routing_templates?.delete || false,
+        // Routing Templates
+        viewRoutingTemplates: () => shouldBypassPermissions || permissions?.routing_templates?.view || false,
+        addRoutingTemplate: () => shouldBypassPermissions || permissions?.routing_templates?.add || false,
+        editRoutingTemplate: () => shouldBypassPermissions || permissions?.routing_templates?.edit || false,
+        deleteRoutingTemplate: () => shouldBypassPermissions || permissions?.routing_templates?.delete || false,
 
-      // Access checks for new screens
-      canAccessEmailAutomation: () => can.viewEmailAutomation(),
-      canAccessAssets: () => can.viewAssets(),
-      canAccessContracts: () => can.viewContracts(),
-      canAccessNetwork: () => can.viewNetwork(),
-      canAccessUserResources: () => can.viewUserResources(),
-      canAccessAnalytics: () => can.viewAnalytics(),
-      canAccessEvaluation: () => can.viewEvaluation(),
-      canAccessCalendar: () => can.viewCalendar(),
-      canAccessRoutingTemplates: () => can.viewRoutingTemplates(),
+        // Access checks for new screens
+        canAccessEmailAutomation: () => can.viewEmailAutomation(),
+        canAccessAssets: () => can.viewAssets(),
+        canAccessContracts: () => can.viewContracts(),
+        canAccessNetwork: () => can.viewNetwork(),
+        canAccessUserResources: () => can.viewUserResources(),
+        canAccessAnalytics: () => can.viewAnalytics(),
+        canAccessEvaluation: () => can.viewEvaluation(),
+        canAccessCalendar: () => can.viewCalendar(),
+        canAccessRoutingTemplates: () => can.viewRoutingTemplates(),
 
-      // Master Data
-      viewMasterData: () => shouldBypassPermissions || permissions?.master_data?.view || false,
-      addMasterData: () => shouldBypassPermissions || permissions?.master_data?.add || false,
-      editMasterData: () => shouldBypassPermissions || permissions?.master_data?.edit || false,
-      deleteMasterData: () => shouldBypassPermissions || permissions?.master_data?.delete || false,
+        // Master Data
+        viewMasterData: () => shouldBypassPermissions || permissions?.master_data?.view || false,
+        addMasterData: () => shouldBypassPermissions || permissions?.master_data?.add || false,
+        editMasterData: () => shouldBypassPermissions || permissions?.master_data?.edit || false,
+        deleteMasterData: () => shouldBypassPermissions || permissions?.master_data?.delete || false,
 
-      // Migrations
-      viewMigrations: () => shouldBypassPermissions || permissions?.migrations?.view || false,
-      runMigrations: () => shouldBypassPermissions || permissions?.migrations?.edit || false,
+        // Migrations
+        viewMigrations: () => shouldBypassPermissions || permissions?.migrations?.view || false,
+        runMigrations: () => shouldBypassPermissions || permissions?.migrations?.edit || false,
 
-      // System Debug
-      viewSystemDebug: () => shouldBypassPermissions || permissions?.system_debug?.view || false,
+        // System Debug
+        viewSystemDebug: () => shouldBypassPermissions || permissions?.system_debug?.view || false,
 
-      // Wiki permissions
-      viewWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,  // Public access by default
-      canAccessWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,
-      canAccessWikiAdmin: () => shouldBypassPermissions || permissions?.wiki?.edit || permissions?.company_wiki?.edit || false,
+        // Wiki permissions
+        viewWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,  // Public access by default
+        canAccessWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,
+        canAccessWikiAdmin: () => shouldBypassPermissions || permissions?.wiki?.edit || permissions?.company_wiki?.edit || false,
 
-      // Additional access checks
-      canAccessMasterData: () => can.viewMasterData(),
-      canAccessMigrations: () => can.viewMigrations(),
-      canAccessSystemDebug: () => can.viewSystemDebug(),
-    };
+        // Additional access checks
+        canAccessMasterData: () => can.viewMasterData(),
+        canAccessMigrations: () => can.viewMigrations(),
+        canAccessSystemDebug: () => can.viewSystemDebug(),
+      };
     },
     [permissions, profile, isUsingCustomPermissions],
   );
@@ -814,6 +821,8 @@ export const getPermissionCategories = (): string[] => {
     'calendar',
     'routing_templates',
     'master_data',
+    'bulk_printing',
+    'google_sheets',
     'migrations',
     'system_debug',
   ];
