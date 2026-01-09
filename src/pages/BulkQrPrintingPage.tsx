@@ -593,13 +593,19 @@ export default function BulkQrPrintingPage() {
         // Flatten items based on quantity
         const flatItems = items.flatMap(p => Array(p.print_qty || 1).fill(p));
 
-        // Set Excel Column Widths (Approximation: 1mm ~ 0.55 Excel Column Units)
-        // Adjust dependent on default font size (usually 11).
-        // 50mm * 0.55 = 27.5 units
-        const colWidth = labelWidth * 0.55;
+        // Set Excel Column Widths (Approximation for Calibri 11)
+        // 1mm ~ 0.46 Excel Column Units
+        const colWidth = labelWidth * 0.46;
         for (let c = 0; c < cols; c++) {
             worksheet.getColumn(c + 1).width = colWidth;
         }
+
+        // Set Print Margins (Narrow)
+        worksheet.pageSetup.margins = {
+            left: 0.2, right: 0.2,
+            top: 0.2, bottom: 0.2,
+            header: 0, footer: 0
+        };
 
         // Process items
         for (let i = 0; i < flatItems.length; i++) {
@@ -635,12 +641,19 @@ export default function BulkQrPrintingPage() {
                     extension: 'png',
                 });
 
-                // Position Image
-                // Use 'ext' to preserve aspect ratio (square QR)
-                // Center roughly: Offset 0.2 col units
+                // Postion Image
+                // Dynamic Size: Label - 15mm padding
+                const qrSizeMm = Math.min(labelWidth, labelHeight) - 15;
+                const qrSizePx = qrSizeMm * 3.78; // mm to px
+
+                // Center horizontally: (LabelWidth - QrWidth) / 2
+                // In Column Units: (LabelWidth - QrSizeMm) * 0.46 / 2 ?? 
+                // Simplified: Just center in cell using offsets.
+                const colPad = (1 - (qrSizeMm / labelWidth)) / 2;
+
                 worksheet.addImage(imageId, {
-                    tl: { col: colIdx + 0.2, row: rowIdx + 0.1 } as any,
-                    ext: { width: 120, height: 120 },
+                    tl: { col: colIdx + colPad, row: rowIdx + 0.1 } as any,
+                    ext: { width: qrSizePx, height: qrSizePx },
                     editAs: 'oneCell'
                 });
 
