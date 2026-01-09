@@ -607,58 +607,104 @@ export default function BulkQrPrintingPage() {
             header: 0, footer: 0
         };
 
+        // Helper to load image
+        const loadImage = (src: string): Promise<HTMLImageElement> => {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        };
+
+        // Canvas for rendering
+        const canvas = document.createElement('canvas');
+        // Scale for high quality (e.g. 4px per mm)
+        const scale = 4;
+        const canvasW = labelWidth * scale;
+        const canvasH = labelHeight * scale;
+        canvas.width = canvasW;
+        canvas.height = canvasH;
+        const ctx = canvas.getContext('2d');
+
+        if (!ctx) {
+            toast({ title: "Canvas Error", description: "Browser does not support canvas", variant: "destructive" });
+            return;
+        }
+
         // Process items
         for (let i = 0; i < flatItems.length; i++) {
             const item = flatItems[i];
             const rowIdx = Math.floor(i / cols); // 0-indexed row
             const colIdx = i % cols; // 0-indexed col
 
-            // ExcelJS rows/cols are 1-indexed
             const row = worksheet.getRow(rowIdx + 1);
-            const cell = row.getCell(colIdx + 1);
+            row.height = labelHeight * 2.83; // Set Height (1-time per row technically, but safe to repeat)
 
-            // Set Row Height (1mm ≈ 2.835 points)
-            row.height = labelHeight * 2.83;
+            // Render Label to Canvas
+            // 1. Background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvasW, canvasH);
 
-            // 1. Add Text Content
-            const displayFields = qrConfig.displayFields || ['product_name'];
-            const text = displayFields
-                .map(f => item[f] ? String(item[f]) : '')
-                .filter(Boolean)
-                .join('\n');
-
-            cell.value = text;
-            cell.alignment = { vertical: 'bottom', horizontal: 'center', wrapText: true };
-
-            // 2. Add QR Image
+            // 2. QR Code
             const qrData = (qrConfig.contentFields || ['sku']).map(f => item[f] ? String(item[f]) : '').join(qrConfig.separator);
             try {
-                // Generate high-res QR
                 const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 250 });
+                const qrImg = await loadImage(qrUrl);
 
+                // QR Size: 60% of Height
+                const qrSize = Math.min(canvasW, canvasH) * 0.6;
+                const qrX = (canvasW - qrSize) / 2;
+                const qrY = canvasH * 0.05; // 5% padding top
+
+                ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+                // 3. Text
+                const displayFields = qrConfig.displayFields || ['product_name'];
+                if (displayFields.length > 0) {
+                    ctx.fillStyle = '#000000';
+                    ctx.textAlign = 'center';
+
+                    // Font config
+                    const fontSize = Math.min(9, labelWidth / 5) * scale * 1.33; // pt to px approx
+                    ctx.font = `${fontSize}px Arial`;
+
+                    let textY = qrY + qrSize + fontSize;
+
+                    displayFields.forEach(field => {
+                        let text = item[field] ? String(item[field]) : '';
+                        // Truncate logic (approx per char width)
+                        // Average char width ~ fontSize / 2
+                        const maxChars = Math.floor(canvasW / (fontSize / 2));
+                        if (text.length > maxChars) text = text.substring(0, maxChars) + '...';
+
+                        ctx.fillText(text, canvasW / 2, textY);
+                        textY += fontSize * 1.2;
+                    });
+                }
+
+                // 4. Add Composite Image to Excel
+                const finalImageUrl = canvas.toDataURL('image/png');
                 const imageId = workbook.addImage({
-                    base64: qrUrl,
+                    base64: finalImageUrl,
                     extension: 'png',
                 });
 
-                // Postion Image
-                // Dynamic Size: 60% of Label dimensions to leave room for text
-                const qrSizeMm = Math.min(labelWidth, labelHeight) * 0.6;
-                const qrSizePx = qrSizeMm * 3.78; // mm to px
-
-                // Center horizontally: (LabelWidth - QrWidth) / 2
-                // In Column Units: (LabelWidth - QrSizeMm) * 0.46 / 2 ?? 
-                // Simplified: Just center in cell using offsets.
-                const colPad = (1 - (qrSizeMm / labelWidth)) / 2;
-
                 worksheet.addImage(imageId, {
-                    tl: { col: colIdx + colPad, row: rowIdx + 0.05 } as any,
-                    ext: { width: qrSizePx, height: qrSizePx },
+                    tl: { col: colIdx + 0.05, row: rowIdx + 0.05 } as any,
+                    ext: { width: canvasW / scale * 2.8, height: canvasH / scale * 2.8 }, // Map back to roughly pt/px units?
+                    // ExcelJS 'ext' uses pixels.
+                    // If we want it to fit the cell exactly:
+                    // We can use 'br' again safely because aspect ratio of Image MATCHES aspect ratio of Cell (if cell set correctly)
+                    // OR just use 'ext' with calculated pixel size (mm * 3.78)
+                    // labelWidth * 3.78
+                    ext: { width: labelWidth * 3.78, height: labelHeight * 3.78 },
                     editAs: 'oneCell'
                 });
 
+
             } catch (error) {
-                console.error("QR Gen Error", error);
+                console.error("Label Gen Error", error);
             }
         }
 
