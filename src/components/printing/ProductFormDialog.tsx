@@ -27,6 +27,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
         vendor: "",
         origin: "",
         unit: "",
+        warehouse: "KHO 1", // Default to KHO 1 or empty
         stock_qty: 0
     });
 
@@ -43,6 +44,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                 vendor: productToEdit.vendor || "",
                 origin: productToEdit.origin || "",
                 unit: productToEdit.unit || "",
+                warehouse: productToEdit.warehouse || "",
                 stock_qty: productToEdit.stock_qty || 0
             });
         } else {
@@ -57,6 +59,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                 vendor: "",
                 origin: "",
                 unit: "",
+                warehouse: "KHO 1",
                 stock_qty: 0
             });
         }
@@ -136,9 +139,13 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                             <Input value={formData.lot_no} onChange={(e) => handleChange('lot_no', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                            <Label>Expiry Date (HSD)</Label>
                             <Input value={formData.expiry_date} onChange={(e) => handleChange('expiry_date', e.target.value)} placeholder="YYYY-MM-DD or Text" />
                         </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Warehouse (Kho)</Label>
+                        <Input value={formData.warehouse} onChange={(e) => handleChange('warehouse', e.target.value)} placeholder="e.g. KHO 1" />
                     </div>
 
                     <div className="grid grid-cols-3 gap-4">

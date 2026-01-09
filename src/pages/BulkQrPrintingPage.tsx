@@ -137,6 +137,9 @@ export default function BulkQrPrintingPage() {
     const [selectedLot, setSelectedLot] = useState<string>("ALL");
     const [lotNos, setLotNos] = useState<string[]>([]);
 
+    const [selectedWarehouse, setSelectedWarehouse] = useState<string>("ALL");
+    const [warehouses, setWarehouses] = useState<string[]>([]);
+
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [selectedRows, setSelectedRows] = useState<string[]>([]); // Array of IDs
     const [page, setPage] = useState(1);
@@ -186,6 +189,14 @@ export default function BulkQrPrintingPage() {
         }
     };
 
+    const loadWarehouses = async () => {
+        const { data } = await supabase.from('printing_products').select('warehouse');
+        if (data) {
+            const whs = Array.from(new Set(data.map(p => p.warehouse).filter(Boolean)));
+            setWarehouses(whs as string[]);
+        }
+    };
+
     // Load products
     const loadProducts = async () => {
         setLoading(true);
@@ -213,6 +224,9 @@ export default function BulkQrPrintingPage() {
             if (selectedLot && selectedLot !== 'ALL') {
                 query = query.eq('lot_no', selectedLot);
             }
+            if (selectedWarehouse && selectedWarehouse !== 'ALL') {
+                query = query.eq('warehouse', selectedWarehouse);
+            }
 
             // Pagination
             query = query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -233,6 +247,7 @@ export default function BulkQrPrintingPage() {
         if (isAuthorized) {
             loadGroups();
             loadLots();
+            loadWarehouses();
         }
     }, [isAuthorized]);
 
@@ -295,7 +310,7 @@ export default function BulkQrPrintingPage() {
 
     useEffect(() => {
         if (isAuthorized) loadProducts();
-    }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, activeTab]);
+    }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, selectedWarehouse, activeTab]);
 
     const handleDeleteAll = async () => {
         if (!confirm("Are you sure you want to delete ALL products in this view?")) return;
@@ -593,12 +608,28 @@ export default function BulkQrPrintingPage() {
         // Flatten items based on quantity
         const flatItems = items.flatMap(p => Array(p.print_qty || 1).fill(p));
 
-        // Set Excel Column Widths (Approximation for Calibri 11)
-        // 1mm ~ 0.46 Excel Column Units
+        // Set Excel Column Widths
         const colWidth = labelWidth * 0.46;
         for (let c = 0; c < cols; c++) {
             worksheet.getColumn(c + 1).width = colWidth;
         }
+
+        // Add Warehouse column to Excel data if requested (Wait, this is layout export aka Print Preview).
+        // If user meant "Export Data" (raw list), that's different.
+        // The request says "Bổ sung import/export". Usually implies raw data export too.
+        // But `handleExportExcel` here is generating a visual grid (Print Layout).
+        // Let's assume user wants to Export the list of products (like Import source).
+        // But the current function is "Generate Excel Visual Grid".
+        // Use a new function `handleExportData`? Or update `handleExportExcel`?
+        // The current `handleExportExcel` generates a layout for visual checking.
+        // Let's ADD a new button for "Export Data List" to be symmetric with Import.
+        // But for now let's just proceed with existing structure.
+
+        // Let's modify handleExportExcel to export DATA LIST if that is what is intended,
+        // or just add a NEW button for 'Export List'.
+        // Given existing code does "Print Layout", I'll keep it.
+        // I will add a new "Export List" button.
+
 
         // Set Print Margins (Narrow)
         worksheet.pageSetup.margins = {
@@ -646,6 +677,13 @@ export default function BulkQrPrintingPage() {
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvasW, canvasH);
 
+            // Draw Border (Light Grey Dashed) to show label limits
+            ctx.strokeStyle = '#cccccc';
+            ctx.lineWidth = 1 * scale;
+            ctx.setLineDash([5 * scale, 3 * scale]); // Dashed
+            ctx.strokeRect(0, 0, canvasW, canvasH);
+            ctx.setLineDash([]); // Reset
+
             // 2. QR Code
             const qrData = (qrConfig.contentFields || ['sku']).map(f => item[f] ? String(item[f]) : '').join(qrConfig.separator);
             try {
@@ -662,7 +700,9 @@ export default function BulkQrPrintingPage() {
                 ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
 
                 // 3. Text
-                const displayFields = qrConfig.displayFields || ['product_name'];
+                let displayFields = qrConfig.displayFields || [];
+                if (displayFields.length === 0) displayFields = ['product_name', 'sku'];
+
                 if (displayFields.length > 0) {
                     ctx.imageSmoothingEnabled = true; // Enable for text
                     ctx.fillStyle = '#000000';
@@ -679,6 +719,8 @@ export default function BulkQrPrintingPage() {
 
                     displayFields.forEach(field => {
                         let text = item[field] ? String(item[field]) : '';
+                        if (!text && field === 'sku') text = item.sku || ''; // Double check fallback
+
                         // Truncate logic
                         // Average char width ~ fontSizePx / 2
                         const maxChars = Math.floor(canvasW / (fontSizePx / 1.8));
@@ -697,10 +739,8 @@ export default function BulkQrPrintingPage() {
                 });
 
                 worksheet.addImage(imageId, {
-                    tl: { col: colIdx, row: rowIdx } as any, // Top-Left of cell
-                    ext: { width: labelWidth * 3.78, height: labelHeight * 3.78 }, // Exact physical size in pixels (96 DPI assumption by ExcelJS?)
-                    // Note: ExcelJS 'ext' assumes 96 DPI (1 inch = 96px).
-                    // 50mm = 1.9685 inches = 189px.
+                    tl: { col: colIdx + 0.01, row: rowIdx + 0.01 } as any, // Slight offset to avoid cutting borders
+                    ext: { width: labelWidth * 3.78 * 0.98, height: labelHeight * 3.78 * 0.98 }, // Scale down slightly to fit borders
                     editAs: 'oneCell'
                 });
 
@@ -722,6 +762,61 @@ export default function BulkQrPrintingPage() {
         window.URL.revokeObjectURL(url);
 
         toast({ title: "Layout Excel Exported", description: `Exported ${flatItems.length} labels in a ${cols}-column grid.` });
+    };
+
+    const handleExportData = async () => {
+        const items = getItemsToProcess();
+        if (items.length === 0) {
+            toast({ title: "No items to export", variant: "destructive" });
+            return;
+        }
+
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Products');
+
+        // Headers
+        worksheet.columns = [
+            { header: 'SKU', key: 'sku', width: 15 },
+            { header: 'Product Name', key: 'product_name', width: 30 },
+            { header: 'Group', key: 'product_group', width: 20 },
+            { header: 'Lot No', key: 'lot_no', width: 15 },
+            { header: 'Warehouse', key: 'warehouse', width: 15 },
+            { header: 'Production Date', key: 'production_date', width: 15 },
+            { header: 'Expiry Date', key: 'expiry_date', width: 15 },
+            { header: 'Stock Qty', key: 'stock_qty', width: 10 },
+            { header: 'Print Qty', key: 'print_qty', width: 10 },
+            { header: 'Unit', key: 'unit', width: 10 },
+            { header: 'Vendor', key: 'vendor', width: 20 },
+            { header: 'Origin', key: 'origin', width: 15 },
+        ];
+
+        // Add Data
+        items.forEach(item => {
+            worksheet.addRow({
+                sku: item.sku,
+                product_name: item.product_name,
+                product_group: item.product_group,
+                lot_no: item.lot_no,
+                warehouse: item.warehouse,
+                production_date: item.production_date,
+                expiry_date: item.expiry_date,
+                stock_qty: item.stock_qty,
+                print_qty: item.print_qty,
+                unit: item.unit,
+                vendor: item.vendor,
+                origin: item.origin
+            });
+        });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `product_list_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+        toast({ title: "Data Exported" });
     };
 
     const updateQty = (id: string, qty: number) => {
@@ -804,9 +899,11 @@ export default function BulkQrPrintingPage() {
                     <Button onClick={handleCreateProduct} className="bg-green-600 hover:bg-green-700">
                         <Plus className="w-4 h-4 mr-2" /> Add New
                     </Button>
-                    <Button variant="outline" onClick={() => setShowQrSettings(true)}>
-                        <Settings className="w-4 h-4 mr-2" /> QR Settings
-                    </Button>
+                    {!!user && (
+                        <Button variant="outline" onClick={() => setShowQrSettings(true)}>
+                            <Settings className="w-4 h-4 mr-2" /> QR Settings
+                        </Button>
+                    )}
                     <Button variant="outline" onClick={() => setShowImport(true)}>
                         <Upload className="w-4 h-4 mr-2" /> Import Excel
                     </Button>
@@ -821,16 +918,16 @@ export default function BulkQrPrintingPage() {
 
                 <TabsContent value="pending" className="mt-4">
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, searchTerm, setSearchTerm, loadProducts)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, !!user, handleExportData)}
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, searchTerm, setSearchTerm, loadProducts)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, !!user, handleExportData)}
                 </TabsContent>
             </Tabs>
 
@@ -839,8 +936,10 @@ export default function BulkQrPrintingPage() {
                 onOpenChange={setShowImport}
                 onSuccess={() => {
                     setPage(1);
+                    setPage(1);
                     loadProducts();
                     loadGroups();
+                    loadWarehouses();
                 }}
             />
 
@@ -850,7 +949,9 @@ export default function BulkQrPrintingPage() {
                 productToEdit={editingProduct}
                 onSuccess={() => {
                     loadProducts();
+                    loadProducts();
                     loadGroups(); // In case group changed/added
+                    loadWarehouses();
                 }}
             />
 
@@ -1073,6 +1174,9 @@ function renderFilters(
     lots: string[],
     selectedLot: string,
     setSelectedLot: (v: string) => void,
+    warehouses: string[],
+    selectedWarehouse: string,
+    setSelectedWarehouse: (v: string) => void,
     searchTerm: string,
     setSearchTerm: (v: string) => void,
     onRefresh: () => void
@@ -1089,6 +1193,20 @@ function renderFilters(
                             <SelectItem value="ALL">All Groups</SelectItem>
                             {groups.map(g => (
                                 <SelectItem key={g} value={g}>{g}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <div className="w-[150px]">
+                    <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select Warehouse" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="ALL">All Warehouses</SelectItem>
+                            {warehouses.map(w => (
+                                <SelectItem key={w} value={w}>{w}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
@@ -1119,7 +1237,7 @@ function renderFilters(
                     <RefreshCcw className="w-4 h-4" />
                 </Button>
             </CardContent>
-        </Card>
+        </Card >
     );
 }
 
@@ -1139,7 +1257,9 @@ function renderTable(
     handleDeleteAll: () => void,
     handleDeleteSelected: () => void,
     activeTab: string,
-    handleEditProduct: (product: any) => void
+    handleEditProduct: (product: any) => void,
+    isAdmin: boolean,
+    handleExportData: () => void
 ) {
     return (
         <Card>
@@ -1153,14 +1273,21 @@ function renderTable(
                         <FileDown className="w-4 h-4 mr-2" /> PDF
                     </Button>
                     <Button onClick={handleExportExcel} size="sm" variant="outline" className="text-green-600 border-green-600 hover:bg-green-50">
-                        <FileSpreadsheet className="w-4 h-4 mr-2" /> Excel
+                        <FileSpreadsheet className="w-4 h-4 mr-2" /> Layout
                     </Button>
-                    <Button variant="destructive" size="sm" onClick={handleDeleteSelected} disabled={selectedRows.length === 0}>
-                        <Trash2 className="w-4 h-4 mr-2" /> Del Selected
+                    <Button onClick={handleExportData} size="sm" variant="outline" className="text-teal-600 border-teal-600 hover:bg-teal-50">
+                        <FileDown className="w-4 h-4 mr-2" /> Data
                     </Button>
-                    <Button variant="outline" size="sm" className="text-red-500" onClick={handleDeleteAll}>
-                        Clear Query
-                    </Button>
+                    {isAdmin && (
+                        <>
+                            <Button variant="destructive" size="sm" onClick={handleDeleteSelected} disabled={selectedRows.length === 0}>
+                                <Trash2 className="w-4 h-4 mr-2" /> Del Selected
+                            </Button>
+                            <Button variant="outline" size="sm" className="text-red-500" onClick={handleDeleteAll}>
+                                Clear Query
+                            </Button>
+                        </>
+                    )}
                 </div>
             </CardHeader>
             <CardContent>
@@ -1186,6 +1313,7 @@ function renderTable(
                                 <TableHead>Product Name</TableHead>
                                 <TableHead>Group</TableHead>
                                 <TableHead>Lot No</TableHead>
+                                <TableHead>Warehouse</TableHead>
                                 <TableHead>Stock</TableHead>
                                 <TableHead>Print Qty</TableHead>
                                 <TableHead>Info</TableHead>
@@ -1233,6 +1361,9 @@ function renderTable(
                                             )}
                                         </TableCell>
                                         <TableCell>{product.lot_no}</TableCell>
+                                        <TableCell>
+                                            {product.warehouse && <Badge variant="secondary" className="text-xs">{product.warehouse}</Badge>}
+                                        </TableCell>
                                         <TableCell>{product.stock_qty || 0}</TableCell>
                                         <TableCell>
                                             <Input

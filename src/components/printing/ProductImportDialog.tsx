@@ -58,6 +58,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     sku: getVal(['sku', 'mã sản phẩm', 'ma san pham', 'product_code', 'code', 'itemcode', 'item_code']),
                     product_name: getVal(['product_name', 'tên sản phẩm', 'ten san pham', 'name', 'itemname', 'item_name']),
                     lot_no: getVal(['lot_no', 'lot', 'số lô', 'so lo', 'lotno']),
+                    warehouse: getVal(['warehouse', 'kho', 'kho hàng', 'kho hang', 'wh']),
                     production_date: getVal(['production_date', 'nsx', 'ngày sản xuất']),
                     expiry_date: getVal(['expiry_date', 'hsd', 'hạn sử dụng']),
                     vendor: getVal(['vendor', 'nhà cung cấp', 'nha cung cap']),
@@ -76,7 +77,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
             // We'll use Last One Wins to avoid "ON CONFLICT" errors with duplicates in batch.
             const uniqueMap = new Map();
             normalizedData.forEach(item => {
-                const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}`.toLowerCase();
+                const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}|${item.warehouse?.trim() || ''}`.toLowerCase();
                 uniqueMap.set(key, item);
             });
             const uniqueData = Array.from(uniqueMap.values());
@@ -86,13 +87,13 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                 const skus = Array.from(new Set(uniqueData.map(d => d.sku)));
                 const { data: existingItems } = await supabase
                     .from('printing_products')
-                    .select('id, sku, lot_no')
+                    .select('id, sku, lot_no, warehouse')
                     .in('sku', skus);
 
                 const existingMap = new Map();
                 if (existingItems) {
                     existingItems.forEach(item => {
-                        const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}`;
+                        const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}|${item.warehouse?.trim() || ''}`;
                         existingMap.set(key.toLowerCase(), item.id);
                     });
                 }
@@ -101,7 +102,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                 const toUpdate: any[] = [];
 
                 uniqueData.forEach(item => {
-                    const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}`.toLowerCase();
+                    const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}|${item.warehouse?.trim() || ''}`.toLowerCase();
                     const existingId = existingMap.get(key);
 
                     if (existingId) {
@@ -180,7 +181,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     <div className="flex justify-between items-center text-sm text-gray-500">
                         <div>
                             Supports: .csv, .xlsx, .xls.
-                            <br />Mapping: SKU, Name, Lot, Group, <b>Qty (Print)</b>, <b>Stock (Tồn)</b>.
+                            <br />Mapping: SKU, Name, Lot, <b>Kho (Warehouse)</b>, Group, <b>Qty (Print)</b>, <b>Stock (Tồn)</b>.
                         </div>
                         <Button
                             variant="outline"
@@ -194,6 +195,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                                         "Lot": "L001",
                                         "Số lượng (In tem)": 10,
                                         "Tồn kho": 100,
+                                        "Kho": "KHO 1",
                                         "NSX": "2024-01-01",
                                         "HSD": "2025-01-01",
                                         "Nhà cung cấp": "NCC Test",
