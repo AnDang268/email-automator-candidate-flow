@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +39,11 @@ export default function BulkQrPrintingPage() {
     const { toast } = useToast();
     const { user } = useAuth();
     const { can } = usePermissions();
+    const userRef = useRef(user);
+
+    useEffect(() => {
+        userRef.current = user;
+    }, [user]);
 
     // Portal Auth State
     const [isAuthorized, setIsAuthorized] = useState(false);
@@ -111,7 +116,7 @@ export default function BulkQrPrintingPage() {
     // Auto-Logout 30 mins
     useEffect(() => {
         if (!isAuthorized) return;
-        if (user) return; // Don't auto-logout system users (admin)
+        if (user) return; // Don't auto-logout system users (admin) - Initial check
 
         const TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
         let timeout: NodeJS.Timeout;
@@ -119,6 +124,9 @@ export default function BulkQrPrintingPage() {
         const resetTimer = () => {
             clearTimeout(timeout);
             timeout = setTimeout(() => {
+                // Double check if user logged in during the interval using ref
+                if (userRef.current) return;
+
                 handlePortalLogout();
                 toast({ title: "Session Timeout", description: "Auto-logged out due to inactivity (30m).", variant: "default" });
             }, TIMEOUT_MS);
@@ -175,8 +183,12 @@ export default function BulkQrPrintingPage() {
 
     const [selectedWarehouse, setSelectedWarehouse] = useState<string>("ALL");
     const [warehouses, setWarehouses] = useState<string[]>([]);
-    const [fromDate, setFromDate] = useState<string>("");
-    const [toDate, setToDate] = useState<string>("");
+    const [fromDate, setFromDate] = useState<string>(() => {
+        const d = new Date();
+        d.setDate(d.getDate() - 30);
+        return d.toISOString().split('T')[0];
+    });
+    const [toDate, setToDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
 
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [selectedRows, setSelectedRows] = useState<string[]>([]); // Array of IDs
