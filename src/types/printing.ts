@@ -17,6 +17,9 @@ export interface Product {
     status: string | null;
     import_idx: number | null;
     created_at: string | null;
+    production_date?: string | null;
+    vendor?: string | null;
+    origin?: string | null;
 }
 
 export type ColumnFilterState = {

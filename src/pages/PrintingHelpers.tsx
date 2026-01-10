@@ -16,29 +16,49 @@ import { FilterValue } from "@/components/ui/column-filter";
 
 // Re-export helper types if needed locally, or just use from @/types/printing
 
-export const renderFilters = (
-    productGroups: string[],
-    selectedGroup: string,
-    setSelectedGroup: (val: string) => void,
-    lotNos: string[],
-    selectedLot: string,
-    setSelectedLot: (val: string) => void,
-    warehouses: string[],
-    selectedWarehouse: string,
-    setSelectedWarehouse: (val: string) => void,
-    searchTerm: string,
-    setSearchTerm: (val: string) => void,
-    loadProducts: () => void,
-    fromDate: Date | undefined,
-    setFromDate: (date: Date | undefined) => void,
-    toDate: Date | undefined,
-    setToDate: (date: Date | undefined) => void,
-    notes: string[],
-    selectedNote: string,
-    setSelectedNote: (val: string) => void,
-    stockFilter?: string, // 'all', 'in_stock', 'low_stock', 'out_of_stock'
-    setStockFilter?: (val: string) => void
-) => {
+interface PrintingFiltersProps {
+    productGroups: string[];
+    selectedGroup: string;
+    setSelectedGroup: (val: string) => void;
+    lotNos: string[];
+    selectedLot: string;
+    setSelectedLot: (val: string) => void;
+    warehouses: string[];
+    selectedWarehouse: string;
+    setSelectedWarehouse: (val: string) => void;
+    searchTerm: string;
+    setSearchTerm: (val: string) => void;
+    handleApplyFilter: () => void;
+    fromDate?: string;
+    setFromDate?: (date: string) => void;
+    toDate?: string;
+    setToDate?: (date: string) => void;
+    notes: string[];
+    selectedNote: string;
+    setSelectedNote: (val: string) => void;
+    stockFilter?: string;
+    setStockFilter?: (val: string) => void;
+}
+
+export const PrintingFilters: React.FC<PrintingFiltersProps> = ({
+    productGroups,
+    selectedGroup,
+    setSelectedGroup,
+    lotNos,
+    selectedLot,
+    setSelectedLot,
+    warehouses,
+    selectedWarehouse,
+    setSelectedWarehouse,
+    searchTerm,
+    setSearchTerm,
+    handleApplyFilter,
+    notes,
+    selectedNote,
+    setSelectedNote,
+    stockFilter,
+    setStockFilter
+}) => {
     return (
         <div className="bg-white p-4 rounded border shadow-sm mb-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
@@ -52,7 +72,7 @@ export const renderFilters = (
                             onChange={(e) => setSearchTerm(e.target.value)}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
-                                    loadProducts();
+                                    handleApplyFilter();
                                 }
                             }}
                         />
@@ -68,7 +88,7 @@ export const renderFilters = (
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Groups</SelectItem>
-                            {productGroups.map(g => (
+                            {productGroups.filter(x => x && x.trim() !== "").map(g => (
                                 <SelectItem key={g} value={g}>{g}</SelectItem>
                             ))}
                         </SelectContent>
@@ -83,7 +103,7 @@ export const renderFilters = (
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Warehouses</SelectItem>
-                            {warehouses.map(w => (
+                            {warehouses.filter(x => x && x.trim() !== "").map(w => (
                                 <SelectItem key={w} value={w}>{w}</SelectItem>
                             ))}
                         </SelectContent>
@@ -98,7 +118,7 @@ export const renderFilters = (
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Lots</SelectItem>
-                            {lotNos.map(l => (
+                            {lotNos.filter(x => x && x.trim() !== "").map(l => (
                                 <SelectItem key={l} value={l}>{l}</SelectItem>
                             ))}
                         </SelectContent>
@@ -113,7 +133,7 @@ export const renderFilters = (
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Notes</SelectItem>
-                            {notes.map(n => (
+                            {notes.filter(x => x && x.trim() !== "").map(n => (
                                 <SelectItem key={n} value={n}>{n}</SelectItem>
                             ))}
                         </SelectContent>
@@ -139,7 +159,7 @@ export const renderFilters = (
 
                 {/* Action Button */}
                 <div className="flex justify-end lg:col-start-6">
-                    <Button onClick={loadProducts} variant="default" className="bg-blue-600 hover:bg-blue-700 w-full">
+                    <Button onClick={handleApplyFilter} variant="default" className="bg-blue-600 hover:bg-blue-700 w-full">
                         Apply Filters
                     </Button>
                 </div>
@@ -148,31 +168,57 @@ export const renderFilters = (
     );
 };
 
-export const renderTable = (
-    products: Product[],
-    loading: boolean,
-    totalCount: number,
-    page: number,
-    setPage: (p: number) => void,
-    PAGE_SIZE: number,
-    selectedItems: Map<string, Product>,
-    setSelectedItems: (items: Map<string, Product>) => void,
-    updateQty: (id: string, qty: number) => void,
-    handlePrint: () => void,
-    handleDownloadPdf: () => void,
-    handleExportExcel: () => void,
-    handleMoveToPending: () => void,
-    handleDeleteAll: () => void,
-    handleDeleteSelected: () => void,
-    activeTab: string,
-    handleEditProduct: (p: Product) => void,
-    canDelete: boolean,
-    columnFilters: Record<string, FilterValue | null>,
-    setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, FilterValue | null>>>,
-    sortColumn: keyof Product,
-    sortDirection: 'asc' | 'desc',
-    onSort: (column: keyof Product) => void
-) => {
+interface PrintingTableProps {
+    products: Product[];
+    loading: boolean;
+    totalCount: number;
+    page: number;
+    setPage: (p: number) => void;
+    PAGE_SIZE: number;
+    selectedItems: Map<string, Product>;
+    setSelectedItems: (items: Map<string, Product>) => void;
+    updateQty: (id: string, qty: number) => void;
+    handlePrint: () => void;
+    handleDownloadPdf: () => void;
+    handleExportExcel: () => void;
+    handleMoveToPending: () => void;
+    handleDeleteAll: () => void;
+    handleDeleteSelected: () => void;
+    activeTab: string;
+    handleEditProduct: (p: Product) => void;
+    canDelete: boolean;
+    columnFilters: Record<string, FilterValue | null>;
+    setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, FilterValue | null>>>;
+    sortColumn: keyof Product;
+    sortDirection: 'asc' | 'desc';
+    onSort: (column: keyof Product) => void;
+}
+
+export const PrintingTable: React.FC<PrintingTableProps> = ({
+    products,
+    loading,
+    totalCount,
+    page,
+    setPage,
+    PAGE_SIZE,
+    selectedItems,
+    setSelectedItems,
+    updateQty,
+    handlePrint,
+    handleDownloadPdf,
+    handleExportExcel,
+    handleMoveToPending,
+    handleDeleteAll,
+    handleDeleteSelected,
+    activeTab,
+    handleEditProduct,
+    canDelete,
+    columnFilters,
+    setColumnFilters,
+    sortColumn,
+    sortDirection,
+    onSort
+}) => {
 
     // Helpers used inside renderTable logic
     const toggleSelectAll = (checked: boolean) => {

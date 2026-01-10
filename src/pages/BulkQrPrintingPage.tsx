@@ -25,7 +25,7 @@ import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
 import ExcelJS from 'exceljs';
 import { ColumnFilter, FilterValue } from "@/components/ui/column-filter";
 
-import { renderFilters, renderTable } from "./PrintingHelpers";
+import { PrintingFilters, PrintingTable } from "./PrintingHelpers";
 import { Product, ColumnFilterState } from "@/types/printing";
 
 interface QRConfig {
@@ -54,6 +54,7 @@ const CUSTOM_TEMPLATE_UI = {
 };
 
 export default function BulkQrPrintingPage() {
+    const navigate = useNavigate();
     const { toast } = useToast();
     const { user } = useAuth();
     const { can } = usePermissions();
@@ -1082,15 +1083,61 @@ export default function BulkQrPrintingPage() {
                 </TabsList>
 
                 <TabsContent value="pending" className="mt-4">
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, handleApplyFilter, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote, zeroQtyFilter, setZeroQtyFilter)}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn as keyof Product, sortDirection, (col) => {
-                        if (sortColumn === col) {
-                            setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
-                        } else {
-                            setSortColumn(col);
-                            setSortDirection('asc');
-                        }
-                    })}
+                    <PrintingFilters
+                        productGroups={productGroups}
+                        selectedGroup={selectedGroup}
+                        setSelectedGroup={setSelectedGroup}
+                        lotNos={lotNos}
+                        selectedLot={selectedLot}
+                        setSelectedLot={setSelectedLot}
+                        warehouses={warehouses}
+                        selectedWarehouse={selectedWarehouse}
+                        setSelectedWarehouse={setSelectedWarehouse}
+                        searchTerm={searchTerm}
+                        setSearchTerm={setSearchTerm}
+                        handleApplyFilter={handleApplyFilter}
+                        fromDate={typeof fromDate === 'string' ? undefined : fromDate}
+                        setFromDate={setFromDate}
+                        toDate={typeof toDate === 'string' ? undefined : toDate}
+                        setToDate={setToDate}
+                        notes={notes}
+                        selectedNote={selectedNote}
+                        setSelectedNote={setSelectedNote}
+                        stockFilter={zeroQtyFilter}
+                        setStockFilter={setZeroQtyFilter}
+                    />
+                    <PrintingTable
+                        products={products}
+                        loading={loading}
+                        totalCount={totalCount}
+                        page={page}
+                        setPage={setPage}
+                        PAGE_SIZE={PAGE_SIZE}
+                        selectedItems={selectedItems}
+                        setSelectedItems={setSelectedItems}
+                        updateQty={updateQty}
+                        handlePrint={handlePrint}
+                        handleDownloadPdf={handleDownloadPdf}
+                        handleExportExcel={handleExportExcel}
+                        handleMoveToPending={handleMoveToPending}
+                        handleDeleteAll={handleDeleteAll}
+                        handleDeleteSelected={handleDeleteSelected}
+                        activeTab={activeTab}
+                        handleEditProduct={handleEditProduct}
+                        canDelete={can.check('bulk_printing.delete')}
+                        columnFilters={columnFilters}
+                        setColumnFilters={setColumnFilters}
+                        sortColumn={sortColumn as keyof Product}
+                        sortDirection={sortDirection}
+                        onSort={(col) => {
+                            if (sortColumn === col) {
+                                setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                            } else {
+                                setSortColumn(col);
+                                setSortDirection('asc');
+                            }
+                        }}
+                    />
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
@@ -1116,18 +1163,63 @@ export default function BulkQrPrintingPage() {
                     </div>
 
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, handleApplyFilter, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
+                    <PrintingFilters
+                        productGroups={productGroups}
+                        selectedGroup={selectedGroup}
+                        setSelectedGroup={setSelectedGroup}
+                        lotNos={lotNos}
+                        selectedLot={selectedLot}
+                        setSelectedLot={setSelectedLot}
+                        warehouses={warehouses}
+                        selectedWarehouse={selectedWarehouse}
+                        setSelectedWarehouse={setSelectedWarehouse}
+                        searchTerm={searchTerm}
+                        setSearchTerm={setSearchTerm}
+                        handleApplyFilter={handleApplyFilter}
+                        fromDate={fromDate}
+                        setFromDate={setFromDate}
+                        toDate={toDate}
+                        setToDate={setToDate}
+                        notes={notes}
+                        selectedNote={selectedNote}
+                        setSelectedNote={setSelectedNote}
+                    // No stock filter for printed history
+                    />
 
                     {/* Table or Batch List */}
                     {viewMode === 'list' ? (
-                        renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn as keyof Product, sortDirection, (col) => {
-                            if (sortColumn === col) {
-                                setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
-                            } else {
-                                setSortColumn(col);
-                                setSortDirection('asc');
-                            }
-                        })
+                        <PrintingTable
+                            products={products}
+                            loading={loading}
+                            totalCount={totalCount}
+                            page={page}
+                            setPage={setPage}
+                            PAGE_SIZE={PAGE_SIZE}
+                            selectedItems={selectedItems}
+                            setSelectedItems={setSelectedItems}
+                            updateQty={updateQty}
+                            handlePrint={handlePrint}
+                            handleDownloadPdf={handleDownloadPdf}
+                            handleExportExcel={handleExportExcel}
+                            handleMoveToPending={handleMoveToPending}
+                            handleDeleteAll={handleDeleteAll}
+                            handleDeleteSelected={handleDeleteSelected}
+                            activeTab={activeTab}
+                            handleEditProduct={handleEditProduct}
+                            canDelete={can.check('bulk_printing.delete')}
+                            columnFilters={columnFilters}
+                            setColumnFilters={setColumnFilters}
+                            sortColumn={sortColumn as keyof Product}
+                            sortDirection={sortDirection}
+                            onSort={(col) => {
+                                if (sortColumn === col) {
+                                    setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                                } else {
+                                    setSortColumn(col);
+                                    setSortDirection('asc');
+                                }
+                            }}
+                        />
                     ) : (
                         <div className="space-y-4">
                             {(() => {
