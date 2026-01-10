@@ -20,7 +20,7 @@ import { jsPDF } from "jspdf";
 import QRCode from "qrcode";
 import { Badge } from "@/components/ui/badge";
 import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
-import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
+
 import ExcelJS from 'exceljs';
 import { ColumnFilter, FilterValue } from "@/components/ui/column-filter";
 
@@ -35,7 +35,19 @@ interface QRConfig {
     paperWidth: string;
 }
 
-const CUSTOM_TEMPLATE_UI = { id: 'custom', name: 'Custom Size', labelWidth: 50, labelHeight: 50, paperWidth: '105mm', is_system: true };
+const CUSTOM_TEMPLATE_UI = {
+    id: 'custom',
+    name: 'Custom Size',
+    labelWidth: 50,
+    labelHeight: 50,
+    paperWidth: '105mm',
+    is_system: true,
+    margin_top: 0,
+    margin_bottom: 0,
+    separator: '|',
+    content_fields: [] as string[],
+    display_fields: [] as string[]
+};
 
 export default function BulkQrPrintingPage() {
     const { toast } = useToast();
@@ -205,18 +217,33 @@ export default function BulkQrPrintingPage() {
     const [totalCount, setTotalCount] = useState(0);
     const PAGE_SIZE = 50;
 
-    // QR Settings
+    // QR Settings - Load from LocalStorage if available
     const [showQrSettings, setShowQrSettings] = useState(false);
-    const [qrConfig, setQrConfig] = useState<QRConfig>({
-        contentFields: ['sku', 'lot_no'],
-        displayFields: ['product_name'],
-        separator: '|',
-        marginTop: 0,
-        marginBottom: 0,
-        labelHeight: 50,
-        labelWidth: 50,
-        paperWidth: '105mm'
+    const [qrConfig, setQrConfig] = useState<QRConfig>(() => {
+        const saved = localStorage.getItem('qr_config_v2');
+        if (saved) {
+            try {
+                return JSON.parse(saved);
+            } catch (e) {
+                console.error("Failed to parse saved config", e);
+            }
+        }
+        return {
+            contentFields: ['sku', 'lot_no'],
+            displayFields: ['product_name'],
+            separator: '|',
+            marginTop: 0,
+            marginBottom: 0,
+            labelHeight: 50,
+            labelWidth: 50,
+            paperWidth: '105mm'
+        };
     });
+
+    // Save to LocalStorage on change
+    useEffect(() => {
+        localStorage.setItem('qr_config_v2', JSON.stringify(qrConfig));
+    }, [qrConfig]);
 
     // CRUD State
     const [showProductForm, setShowProductForm] = useState(false);
@@ -404,14 +431,49 @@ export default function BulkQrPrintingPage() {
             toast({ title: "Template Saved" });
             setTemplateName("");
             await loadTemplates();
-            // Select the new template (it should be the first one now due to order by desc)
-            // But we need the ID. Since we didn't return data, we can just reload.
         } catch (e: any) {
             toast({ title: "Save Failed", description: e.message, variant: "destructive" });
         } finally {
             setIsSavingTemplate(false);
         }
     };
+
+    const handleUpdateTemplate = async () => {
+        if (!selectedTemplateId || selectedTemplateId === 'custom') return;
+
+        // Check if system - ALLOWED by user request
+        // const tmpl = allTemplates.find(t => t.id === selectedTemplateId);
+        // if (tmpl?.is_system) {
+        //      toast({ title: "System Template", description: "Cannot update system templates. Save as new instead.", variant: "destructive" });
+        //      return;
+        // }
+        // Fetch name for confirmation
+        const tmpl = allTemplates.find(t => t.id === selectedTemplateId);
+
+        if (!confirm(`Update template "${tmpl?.name}" with current settings?`)) return;
+
+        setIsSavingTemplate(true);
+        try {
+            const { error } = await supabase.from('printing_templates').update({
+                label_width: qrConfig.labelWidth || 50,
+                label_height: qrConfig.labelHeight,
+                paper_width: qrConfig.paperWidth,
+                margin_top: qrConfig.marginTop,
+                margin_bottom: qrConfig.marginBottom,
+                separator: qrConfig.separator,
+                content_fields: qrConfig.contentFields,
+                display_fields: qrConfig.displayFields
+            }).eq('id', selectedTemplateId);
+
+            if (error) throw error;
+            toast({ title: "Template Updated" });
+            await loadTemplates();
+        } catch (e: any) {
+            toast({ title: "Update Failed", description: e.message, variant: "destructive" });
+        } finally {
+            setIsSavingTemplate(false);
+        }
+    }
 
     const handleDeleteTemplate = async (id: string, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -1160,6 +1222,21 @@ export default function BulkQrPrintingPage() {
                                     {isSavingTemplate ? "Saving..." : "Save"}
                                 </Button>
                             </div>
+
+                            {/* Update Button for Existing Templates (All types allowed) */}
+                            {selectedTemplateId !== 'custom' && selectedTemplateId && (
+                                <div className="flex justify-end pt-2">
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={handleUpdateTemplate}
+                                        disabled={isSavingTemplate}
+                                        className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100"
+                                    >
+                                        {isSavingTemplate ? "Updating..." : "Update Current Template"}
+                                    </Button>
+                                </div>
+                            )}
                         </div>
 
                         <div className="space-y-2">
