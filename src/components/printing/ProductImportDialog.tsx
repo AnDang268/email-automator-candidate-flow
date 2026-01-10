@@ -68,8 +68,9 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
             if (rawDataWithContext.length === 0) throw new Error("No data found in file");
 
             const importBatchId = new Date().toISOString();
+            const baseIdx = Date.now() * 10000;
 
-            const normalizedData = rawDataWithContext.map(row => {
+            const normalizedData = rawDataWithContext.map((row, index) => {
                 const normalize = (s: string) => s ? s.toLowerCase().trim().replace(/\s+/g, ' ') : '';
                 const getVal = (keys: string[]) => {
                     for (const k of keys) {
@@ -103,7 +104,8 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity', 'số lượng in', 'sl in', 'số lượng (in tem)', 'so luong (in tem)', 'sl (in tem)', 'số lượng in tem']) || '0') || 0,
                     stock_qty: parseInt(getVal(['stock_qty', 'stock', 'tồn kho', 'ton kho', 'sl tồn', 'so luong ton', 'kho']) || '0') || 0,
                     import_batch_id: importBatchId,
-                    note: getVal(['note', 'ghi chú', 'ghi chu', 'notes']) || sheetName
+                    note: getVal(['note', 'ghi chú', 'ghi chu', 'notes']) || sheetName,
+                    import_idx: baseIdx + index
                 };
             });
 

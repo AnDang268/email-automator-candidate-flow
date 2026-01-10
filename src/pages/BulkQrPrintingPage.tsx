@@ -76,8 +76,8 @@ export default function BulkQrPrintingPage() {
     const [selectedTemplateId, setSelectedTemplateId] = useState("custom");
 
     // Sorting State
-    const [sortColumn, setSortColumn] = useState<string>('created_at');
-    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+    const [sortColumn, setSortColumn] = useState<string>('import_idx');
+    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
     // View Mode (List vs Batch History)
     const [viewMode, setViewMode] = useState<'list' | 'batch'>('list');
@@ -1535,7 +1535,11 @@ const renderTable = (
                             <TableHead className="w-[50px] text-center">
                                 <Checkbox checked={allSelected} onCheckedChange={toggleSelectAll} />
                             </TableHead>
-                            <TableHead className="w-[80px]">No.</TableHead>
+                            <TableHead className="w-[80px]" onClick={() => onSort('import_idx')}>
+                                <div className="flex items-center cursor-pointer hover:bg-slate-100 p-1 rounded">
+                                    No. {renderSortIcon('import_idx')}
+                                </div>
+                            </TableHead>
                             <TableHead className="min-w-[120px]">{renderHeader("SKU", "sku")}</TableHead>
                             <TableHead className="min-w-[200px]">{renderHeader("Product Name", "product_name")}</TableHead>
                             <TableHead className="min-w-[120px]">{renderHeader("Group", "product_group")}</TableHead>
