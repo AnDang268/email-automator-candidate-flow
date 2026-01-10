@@ -1297,12 +1297,99 @@ export default function BulkQrPrintingPage() {
                 <Dialog open={showQrSettings} onOpenChange={setShowQrSettings}>
                     <DialogContent>
                         <DialogHeader><DialogTitle>QR Code & Layout Settings</DialogTitle></DialogHeader>
-                        {/* 
                         <div className="space-y-4 py-2">
-                             ... (Content commented out for debugging) ...
+                            <div className="space-y-2 pb-2 border-b">
+                                <Label>Quick Template (Mẫu in sẵn)</Label>
+                                <div className="flex gap-2">
+                                    <Select value={selectedTemplateId} onValueChange={(val) => {
+                                        setSelectedTemplateId(val);
+                                        if (val === 'custom') return;
+                                        const t = allTemplates.find(p => p.id === val);
+                                        if (t) {
+                                            setQrConfig(prev => ({
+                                                ...prev,
+                                                labelWidth: t.labelWidth,
+                                                labelHeight: t.labelHeight,
+                                                paperWidth: t.paperWidth,
+                                                marginTop: t.margin_top ?? 0,
+                                                marginBottom: t.margin_bottom ?? 0,
+                                                separator: t.separator ?? '|',
+                                                contentFields: t.content_fields && t.content_fields.length > 0 ? t.content_fields : ['sku', 'lot_no'],
+                                                displayFields: t.display_fields && t.display_fields.length > 0 ? t.display_fields : ['product_name']
+                                            }));
+                                        }
+                                    }}>
+                                        <SelectTrigger className="w-full"><SelectValue placeholder="Select a template..." /></SelectTrigger>
+                                        <SelectContent>
+                                            {allTemplates.map(t => (
+                                                <SelectItem key={t.id} value={t.id}>
+                                                    <div className="flex justify-between w-full items-center">
+                                                        <span>{t.name}</span>
+                                                        {!t.is_system && (
+                                                            <Trash2 className="w-4 h-4 text-red-500 ml-2 cursor-pointer hover:bg-red-100 rounded" onClick={(e) => handleDeleteTemplate(t.id, e)} />
+                                                        )}
+                                                    </div>
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="flex gap-2 mt-2">
+                                    <Input placeholder="New template name..." value={templateName} onChange={(e) => setTemplateName(e.target.value)} className="h-8" />
+                                    <Button onClick={handleSaveTemplate} disabled={isSavingTemplate} size="sm" className="h-8">{isSavingTemplate ? "Saving..." : "Save"}</Button>
+                                </div>
+                                {selectedTemplateId !== 'custom' && selectedTemplateId && (
+                                    <div className="flex justify-end pt-2">
+                                        <Button variant="secondary" size="sm" onClick={handleUpdateTemplate} disabled={isSavingTemplate} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100">{isSavingTemplate ? "Updating..." : "Update Current Template"}</Button>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="space-y-2">
+                                <Label>QR Content Fields (Order Matters)</Label>
+                                <div className="flex gap-4 flex-wrap">
+                                    {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
+                                        <div key={field} className="flex items-center space-x-2">
+                                            <Checkbox id={`field-${field}`} checked={qrConfig.contentFields.includes(field)} onCheckedChange={(checked) => {
+                                                setQrConfig(prev => ({
+                                                    ...prev,
+                                                    contentFields: checked ? [...prev.contentFields, field] : prev.contentFields.filter(f => f !== field)
+                                                }));
+                                            }} />
+                                            <Label htmlFor={`field-${field}`}>{field.toUpperCase()}</Label>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Label Display Fields (Shown below QR)</Label>
+                                <div className="flex gap-4 flex-wrap">
+                                    {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
+                                        <div key={`disp-${field}`} className="flex items-center space-x-2">
+                                            <Checkbox id={`disp-${field}`} checked={qrConfig.displayFields?.includes(field)} onCheckedChange={(checked) => {
+                                                setQrConfig(prev => ({
+                                                    ...prev,
+                                                    displayFields: checked ? [...(prev.displayFields || []), field] : (prev.displayFields || []).filter(f => f !== field)
+                                                }));
+                                            }} />
+                                            <Label htmlFor={`disp-${field}`}>{field.toUpperCase()}</Label>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2"><Label>Separator</Label><Input value={qrConfig.separator} onChange={e => setQrConfig({ ...qrConfig, separator: e.target.value })} /></div>
+                                <div className="space-y-2"><Label>Label Width (mm)</Label><Input type="number" value={qrConfig.labelWidth || 50} onChange={e => { setQrConfig({ ...qrConfig, labelWidth: Number(e.target.value) }); setSelectedTemplateId('custom'); }} /></div>
+                                <div className="space-y-2"><Label>Label Height (mm)</Label><Input type="number" value={qrConfig.labelHeight} onChange={e => { setQrConfig({ ...qrConfig, labelHeight: Number(e.target.value) }); setSelectedTemplateId('custom'); }} /></div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2"><Label>Paper Width</Label><Input value={qrConfig.paperWidth} onChange={e => { setQrConfig({ ...qrConfig, paperWidth: e.target.value }); setSelectedTemplateId('custom'); }} /></div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2"><Label>Margin Top</Label><Input type="number" value={qrConfig.marginTop} onChange={e => setQrConfig({ ...qrConfig, marginTop: Number(e.target.value) })} /></div>
+                                <div className="space-y-2"><Label>Margin Bottom</Label><Input type="number" value={qrConfig.marginBottom} onChange={e => setQrConfig({ ...qrConfig, marginBottom: Number(e.target.value) })} /></div>
+                            </div>
                         </div>
                         <DialogFooter><Button onClick={() => setShowQrSettings(false)}>Done</Button></DialogFooter>
-                        */}
                     </DialogContent>
                 </Dialog>
 
@@ -1321,10 +1408,8 @@ export default function BulkQrPrintingPage() {
                     </DialogContent>
                 </Dialog>
             </div>
-        </div >
+        </div>
     );
-
-        const _parserReset = true;
 
         function renderFilters(
             productGroups: string[],
