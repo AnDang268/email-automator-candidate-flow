@@ -28,7 +28,12 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
         origin: "",
         unit: "",
         warehouse: "KHO 1", // Default to KHO 1 or empty
-        stock_qty: 0
+        stock_qty: 0,
+        po_number: "",
+        packaging_spec: "",
+        weight: "",
+        serial_no: "",
+        note: ""
     });
 
 
@@ -45,7 +50,12 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                 origin: productToEdit.origin || "",
                 unit: productToEdit.unit || "",
                 warehouse: productToEdit.warehouse || "",
-                stock_qty: productToEdit.stock_qty || 0
+                stock_qty: productToEdit.stock_qty || 0,
+                po_number: productToEdit.po_number || "",
+                packaging_spec: productToEdit.packaging_spec || "",
+                weight: productToEdit.weight || "",
+                serial_no: productToEdit.serial_no || "",
+                note: productToEdit.note || ""
             });
         } else {
             // Reset
@@ -60,7 +70,12 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                 origin: "",
                 unit: "",
                 warehouse: "KHO 1",
-                stock_qty: 0
+                stock_qty: 0,
+                po_number: "",
+                packaging_spec: "",
+                weight: "",
+                serial_no: "",
+                note: ""
             });
         }
     }, [productToEdit, open]);
@@ -174,6 +189,34 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                         <Label>Vendor</Label>
                         <Input value={formData.vendor} onChange={(e) => handleChange('vendor', e.target.value)} />
                     </div>
+
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>PO Number</Label>
+                            <Input value={formData.po_number} onChange={(e) => handleChange('po_number', e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Packaging Spec</Label>
+                            <Input value={formData.packaging_spec} onChange={(e) => handleChange('packaging_spec', e.target.value)} />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label>Weight</Label>
+                            <Input value={formData.weight} onChange={(e) => handleChange('weight', e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Serial No</Label>
+                            <Input value={formData.serial_no} onChange={(e) => handleChange('serial_no', e.target.value)} />
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Note / Sheet</Label>
+                        <Input value={formData.note} onChange={(e) => handleChange('note', e.target.value)} />
+                    </div>
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -183,6 +226,6 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                     </Button>
                 </DialogFooter>
             </DialogContent>
-        </Dialog>
+        </Dialog >
     );
 }
