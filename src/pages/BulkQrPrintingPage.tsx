@@ -262,9 +262,40 @@ export default function BulkQrPrintingPage() {
         setShowProductForm(true);
     };
 
+    const loadFiltersRpc = async () => {
+        try {
+            const { data, error } = await supabase.rpc('get_printing_table_filters');
+            if (error) {
+                console.warn("RPC loadFilters failed, trying fallback...", error);
+                return false;
+            }
+            if (data) {
+                const filters = data as any;
+                // Check if we got valid arrays, otherwise use fallback
+                if (!Array.isArray(filters.product_groups) || !Array.isArray(filters.lots)) {
+                    return false;
+                }
+
+                setProductGroups(filters.product_groups.map(String));
+                setLotNos(filters.lots.map(String));
+                setWarehouses(filters.warehouses.map(String));
+                setNotes(filters.notes.map(String));
+                return true;
+            }
+            return false;
+        } catch (e) {
+            console.error("RPC Error", e);
+            return false;
+        }
+    };
+
     const loadFilters = async () => {
-        // ALWAYS use manual fallback (paginated) to ensure we get ALL values without relying on RPC migration
-        await loadFiltersManualFallback();
+        // Try RPC first for performance
+        const success = await loadFiltersRpc();
+        if (!success) {
+            // Fallback (paginated) to ensure we get ALL values if RPC fails
+            await loadFiltersManualFallback();
+        }
     };
 
     // Helper to fetch all distinct values with pagination (Robust & Logged)
@@ -277,10 +308,11 @@ export default function BulkQrPrintingPage() {
         // console.log(`Fetching distinct values for ${column}...`);
 
         while (hasMore) {
+            // Order by ID for stable pagination
             const { data, error } = await supabase
                 .from('printing_products')
-                .select(column)
-                .order('created_at', { ascending: false })
+                .select(`${column}, id`)
+                .order('id', { ascending: true })
                 .range(from, from + step - 1);
 
             if (error) {
@@ -707,7 +739,7 @@ export default function BulkQrPrintingPage() {
         const contentWidth = (cols * labelWidth) + ((cols - 1) * marginX);
         const startX = Math.max(0, (pageWidth - contentWidth) / 2);
 
-        let flatItems = toPrint.flatMap(p => Array(p.print_qty || 1).fill(p));
+        const flatItems = toPrint.flatMap(p => Array(p.print_qty || 1).fill(p));
 
         for (let i = 0; i < flatItems.length; i++) {
             const item = flatItems[i];
@@ -769,7 +801,7 @@ export default function BulkQrPrintingPage() {
         }
         displayFields.forEach(field => {
             if (field === 'product_name' || field === 'lot_no') return;
-            let text = item[field] ? String(item[field]) : '';
+            const text = item[field] ? String(item[field]) : '';
             if (!text) return;
             doc.setFont(undefined as any, 'normal');
             doc.text(text, x + w / 2, textY, { align: 'center' });
@@ -859,7 +891,7 @@ export default function BulkQrPrintingPage() {
                     let textY = qrY + effectiveQrSize + (fontSizePx * 0.9);
                     const wrapText = (text: string, maxWidth: number) => {
                         const words = text.split(' ');
-                        let lines = [];
+                        const lines = [];
                         let currentLine = words[0];
                         for (let i = 1; i < words.length; i++) {
                             const word = words[i];
