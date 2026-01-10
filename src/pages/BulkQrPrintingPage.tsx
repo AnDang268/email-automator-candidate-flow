@@ -415,8 +415,11 @@ export default function BulkQrPrintingPage() {
     };
 
     const handleApplyFilter = () => {
-        setPage(1);
-        loadProducts();
+        if (page === 1) {
+            loadProducts();
+        } else {
+            setPage(1);
+        }
     };
 
     useEffect(() => {
