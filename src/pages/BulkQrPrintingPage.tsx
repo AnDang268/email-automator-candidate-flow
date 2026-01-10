@@ -767,32 +767,70 @@ export default function BulkQrPrintingPage() {
 
         const contentY = y + (qrConfig.marginTop || 0);
 
-        // Center QR horizontally in the label
-        const qrX = x + (w - qrSize) / 2;
+        // Resize QR for better text fit (50% of label height max)
+        // If label is 50mm, QR is 25mm. Text area is 25mm.
+        const effectiveQrSize = Math.min(qrSize, w * 0.8, (qrConfig.labelHeight || 50) * 0.55);
 
-        // Draw QR (Reduce top pad from +2 to +1)
-        doc.addImage(qrDataUrl, 'PNG', qrX, contentY + 1, qrSize, qrSize);
+        // Center QR horizontally
+        const qrX = x + (w - effectiveQrSize) / 2;
 
-        // Text
-        doc.setFontSize(fontSize);
+        // Draw QR
+        doc.addImage(qrDataUrl, 'PNG', qrX, contentY + 1, effectiveQrSize, effectiveQrSize);
+
+        // Text Section
+        doc.setFontSize(fontSize); // Base font size
         doc.setTextColor(0, 0, 0);
 
-        // Adjust text Y position based on QR size (compact)
-        let textY = contentY + qrSize + fontSize / 2 + 1;
+        let textY = contentY + effectiveQrSize + 3; // Start text 3mm below QR
+        const maxWidth = w - 2; // 1mm padding each side
 
         const displayFields = qrConfig.displayFields || ['product_name'];
-        if (displayFields.length > 0) {
-            displayFields.forEach(field => {
-                let text = item[field] ? String(item[field]) : '';
-                // Truncate text approximately
-                const maxChars = Math.floor(w / (fontSize / 3));
-                if (text.length > maxChars) text = text.substring(0, maxChars) + '...';
 
-                doc.text(text, x + w / 2, textY, { align: 'center' });
-                // Move down for next line (compact spacing)
-                textY += fontSize / 2 + 1;
+        // Special Handling for Product Name + Lot No layout request
+        const hasProductName = displayFields.includes('product_name');
+        const hasLotNo = displayFields.includes('lot_no');
+
+        // 1. Render Product Name (Wrap if needed)
+        if (hasProductName) {
+            const pName = item.product_name ? String(item.product_name) : '';
+            doc.setFont('Roboto', 'normal'); // Bold looks better usually but normal requested? User said "Tên SP"
+            doc.setFont(undefined as any, 'bold'); // Make title bold
+
+            // Split text to fit width
+            const lines = doc.splitTextToSize(pName, maxWidth);
+
+            // Limit to 2 lines to prevent overflow
+            const linesToPrint = lines.length > 2 ? [lines[0], lines.length > 1 ? lines[1].slice(0, -3) + "..." : "..."] : lines;
+
+            linesToPrint.forEach((line: string) => {
+                doc.text(line, x + w / 2, textY, { align: 'center' });
+                textY += (fontSize / 2.8) + 1; // Line height
             });
         }
+
+        // 2. Render Lot No (Always new line)
+        if (hasLotNo) {
+            const lot = item.lot_no ? String(item.lot_no) : '';
+            if (lot) {
+                doc.setFont(undefined as any, 'normal'); // Reset to normal or keep bold? User image shows bold-ish.
+                // Let's keep it clean.
+                // textY += 0.5; // Small gap
+                doc.text(lot, x + w / 2, textY, { align: 'center' });
+                textY += (fontSize / 2.8) + 1;
+            }
+        }
+
+        // 3. Render Other fields (that are NOT product_name or lot_no)
+        displayFields.forEach(field => {
+            if (field === 'product_name' || field === 'lot_no') return;
+
+            let text = item[field] ? String(item[field]) : '';
+            if (!text) return;
+
+            doc.setFont(undefined as any, 'normal');
+            doc.text(text, x + w / 2, textY, { align: 'center' });
+            textY += (fontSize / 2.8) + 1;
+        });
 
     };
 
@@ -905,47 +943,111 @@ export default function BulkQrPrintingPage() {
             // 2. QR Code
             const qrData = (qrConfig.contentFields || ['sku']).map(f => item[f] ? String(item[f]) : '').join(qrConfig.separator);
             try {
-                const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 800 }); // Higher res QR source
+                const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 800 });
                 const qrImg = await loadImage(qrUrl);
 
-                // QR Size: 55% of Height
-                const qrSize = Math.min(canvasW, canvasH) * 0.55;
-                const qrX = (canvasW - qrSize) / 2;
+                // QR Size: 55% of Height max
+                const effectiveQrSize = Math.min(canvasW, canvasH) * 0.55;
+                const qrX = (canvasW - effectiveQrSize) / 2;
                 const qrY = canvasH * 0.05; // 5% padding top
 
                 // Disable smoothing for sharp QR
                 ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+                ctx.drawImage(qrImg, qrX, qrY, effectiveQrSize, effectiveQrSize);
 
                 // 3. Text
                 let displayFields = qrConfig.displayFields || [];
                 if (displayFields.length === 0) displayFields = ['product_name', 'sku'];
 
                 if (displayFields.length > 0) {
-                    ctx.imageSmoothingEnabled = true; // Enable for text
+                    ctx.imageSmoothingEnabled = true;
                     ctx.fillStyle = '#000000';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'top';
 
-                    // Font config - Bold, scaled correctly
-                    // 1pt = 0.3528mm
                     const baseFontSizePt = Math.min(9, labelWidth / 5);
                     const fontSizePx = baseFontSizePt * 0.3528 * scale;
-                    ctx.font = `bold ${fontSizePx}px Arial`;
 
-                    let textY = qrY + qrSize + (fontSizePx * 0.5); // Gap matches half line height
+                    let textY = qrY + effectiveQrSize + (fontSizePx * 0.5);
 
+                    // Helper for text wrapping
+                    const wrapText = (text: string, maxWidth: number) => {
+                        const words = text.split(' ');
+                        let lines = [];
+                        let currentLine = words[0];
+
+                        for (let i = 1; i < words.length; i++) {
+                            const word = words[i];
+                            const width = ctx.measureText(currentLine + " " + word).width;
+                            if (width < maxWidth) {
+                                currentLine += " " + word;
+                            } else {
+                                lines.push(currentLine);
+                                currentLine = word;
+                            }
+                        }
+                        lines.push(currentLine);
+                        return lines;
+                    };
+
+                    const maxWidth = canvasW * 0.95;
+
+                    const hasProductName = displayFields.includes('product_name');
+                    const hasLotNo = displayFields.includes('lot_no');
+
+                    // 1. Product Name
+                    if (hasProductName) {
+                        const pName = item.product_name ? String(item.product_name) : '';
+                        ctx.font = `bold ${fontSizePx}px Arial`;
+
+                        // Smart Wrap
+                        // Check fit first
+                        if (ctx.measureText(pName).width <= maxWidth) {
+                            ctx.fillText(pName, canvasW / 2, textY);
+                            textY += fontSizePx * 1.2;
+                        } else {
+                            // Wrap
+                            const lines = wrapText(pName, maxWidth);
+                            // Limit 2 lines
+                            const linesToPrint = lines.slice(0, 2);
+                            if (lines.length > 2) linesToPrint[1] += "...";
+
+                            linesToPrint.forEach(line => {
+                                ctx.fillText(line, canvasW / 2, textY);
+                                textY += fontSizePx * 1.2;
+                            });
+                        }
+                    }
+
+                    // 2. Lot No
+                    if (hasLotNo) {
+                        const lot = item.lot_no ? String(item.lot_no) : '';
+                        if (lot) {
+                            ctx.font = `normal ${fontSizePx}px Arial`;
+                            ctx.fillText(lot, canvasW / 2, textY);
+                            textY += fontSizePx * 1.2;
+                        }
+                    }
+
+                    // 3. Others
                     displayFields.forEach(field => {
-                        let text = item[field] ? String(item[field]) : '';
-                        if (!text && field === 'sku') text = item.sku || ''; // Double check fallback
+                        if (field === 'product_name' || field === 'lot_no') return;
 
-                        // Truncate logic
-                        // Average char width ~ fontSizePx / 2
-                        const maxChars = Math.floor(canvasW / (fontSizePx / 1.8));
-                        if (text.length > maxChars) text = text.substring(0, maxChars) + '...';
+                        let text = item[field] ? String(item[field]) : '';
+                        if (!text) return;
+
+                        ctx.font = `normal ${fontSizePx}px Arial`;
+
+                        // Simple truncate for others
+                        if (ctx.measureText(text).width > maxWidth) {
+                            // rough truncate
+                            const avgChar = fontSizePx / 2;
+                            const maxC = Math.floor(maxWidth / avgChar);
+                            text = text.substring(0, maxC) + "...";
+                        }
 
                         ctx.fillText(text, canvasW / 2, textY);
-                        textY += fontSizePx * 1.2; // Line spacing
+                        textY += fontSizePx * 1.2;
                     });
                 }
 
