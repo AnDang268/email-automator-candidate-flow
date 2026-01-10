@@ -23,6 +23,7 @@ import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
 
 import ExcelJS from 'exceljs';
 import { ColumnFilter, FilterValue } from "@/components/ui/column-filter";
+import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 
 interface QRConfig {
     contentFields: string[];
@@ -74,6 +75,10 @@ export default function BulkQrPrintingPage() {
     const [templateName, setTemplateName] = useState("");
     const [isSavingTemplate, setIsSavingTemplate] = useState(false);
     const [selectedTemplateId, setSelectedTemplateId] = useState("custom");
+
+    // Sorting State
+    const [sortColumn, setSortColumn] = useState<string>('created_at');
+    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
     useEffect(() => {
         if (isAuthorized) {
@@ -316,8 +321,16 @@ export default function BulkQrPrintingPage() {
         try {
             let query = supabase
                 .from('printing_products')
-                .select('*', { count: 'exact' })
-                .order('created_at', { ascending: false });
+                .select('*', { count: 'exact' });
+
+            // Apply Sorting
+            if (sortColumn) {
+                query = query.order(sortColumn, { ascending: sortDirection === 'asc' });
+            }
+            // Secondary sort by created_at desc if not already sorting by it
+            if (sortColumn !== 'created_at') {
+                query = query.order('created_at', { ascending: false });
+            }
 
             // Status Filter
             if (activeTab === 'pending') {
@@ -504,7 +517,7 @@ export default function BulkQrPrintingPage() {
 
     useEffect(() => {
         if (isAuthorized) loadProducts();
-    }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, selectedWarehouse, activeTab, fromDate, toDate, selectedNote, columnFilters]);
+    }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, selectedWarehouse, activeTab, fromDate, toDate, selectedNote, columnFilters, sortColumn, sortDirection]);
 
     const handleDeleteAll = async () => {
         if (!confirm("Are you sure you want to delete ALL products in this view?")) return;
@@ -521,6 +534,7 @@ export default function BulkQrPrintingPage() {
 
         if (error) toast({ title: "Delete failed", variant: "destructive" });
         else {
+            // Recalculate or simple reload
             toast({ title: "Products deleted" });
             loadProducts();
             setSelectedRows([]);
@@ -1250,14 +1264,28 @@ export default function BulkQrPrintingPage() {
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters, sortColumn, sortDirection, (col) => {
+                        if (sortColumn === col) {
+                            setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                        } else {
+                            setSortColumn(col);
+                            setSortDirection('asc');
+                        }
+                    })}
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters, sortColumn, sortDirection, (col) => {
+                        if (sortColumn === col) {
+                            setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                        } else {
+                            setSortColumn(col);
+                            setSortDirection('asc');
+                        }
+                    })}
                 </TabsContent>
             </Tabs>
 
@@ -1647,7 +1675,10 @@ function renderTable(
     canDelete: boolean,
     handleExportData: () => void,
     columnFilters: Record<string, FilterValue | null>,
-    setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, FilterValue | null>>>
+    setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, FilterValue | null>>>,
+    sortColumn: string,
+    sortDirection: 'asc' | 'desc',
+    onSort: (column: string) => void
 ) {
     const selectedItems = products.filter(p => selectedRows.includes(p.id));
     const totalSelectedStock = selectedItems.reduce((sum, p) => sum + (Number(p.stock_qty) || 0), 0);
@@ -1724,6 +1755,15 @@ function renderTable(
                                             setPage(1);
                                         }}
                                     />
+                                    <div
+                                        className="flex items-center gap-1 cursor-pointer hover:text-blue-600 mt-1 justify-center"
+                                        onClick={() => onSort('sku')}
+                                    >
+                                        <span className="text-xs font-semibold">Sort</span>
+                                        {sortColumn === 'sku' ? (
+                                            sortDirection === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
+                                        ) : <ArrowUpDown className="w-3 h-3 text-gray-400" />}
+                                    </div>
                                 </TableHead>
                                 <TableHead>
                                     <ColumnFilter
@@ -1734,8 +1774,35 @@ function renderTable(
                                             setPage(1);
                                         }}
                                     />
+                                    <div
+                                        className="flex items-center gap-1 cursor-pointer hover:text-blue-600 mt-1 justify-center"
+                                        onClick={() => onSort('product_name')}
+                                    >
+                                        <span className="text-xs font-semibold">Sort</span>
+                                        {sortColumn === 'product_name' ? (
+                                            sortDirection === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
+                                        ) : <ArrowUpDown className="w-3 h-3 text-gray-400" />}
+                                    </div>
                                 </TableHead>
-                                <TableHead>Group</TableHead>
+                                <TableHead>
+                                    <ColumnFilter
+                                        title="Group"
+                                        activeFilter={columnFilters['product_group']}
+                                        onApply={(filter) => {
+                                            setColumnFilters(prev => ({ ...prev, product_group: filter }));
+                                            setPage(1);
+                                        }}
+                                    />
+                                    <div
+                                        className="flex items-center gap-1 cursor-pointer hover:text-blue-600 mt-1 justify-center"
+                                        onClick={() => onSort('product_group')}
+                                    >
+                                        <span className="text-xs font-semibold">Sort</span>
+                                        {sortColumn === 'product_group' ? (
+                                            sortDirection === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
+                                        ) : <ArrowUpDown className="w-3 h-3 text-gray-400" />}
+                                    </div>
+                                </TableHead>
                                 <TableHead>
                                     <ColumnFilter
                                         title="Lot No"
