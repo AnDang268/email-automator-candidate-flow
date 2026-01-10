@@ -27,7 +27,8 @@ import {
   Edit,
   AlertTriangle,
   FileText,
-  Star
+  Star,
+  Target // Import Target
 } from "lucide-react";
 // import { CandidateProfileService } from "@/services/candidateProfileService";
 import { supabase } from "@/integrations/supabase/client";
@@ -537,7 +538,7 @@ export function CandidateProfileOverviewDialog({
           }
           `
         }} />
-        </div>
+      </div>
 
         {/* Evaluation Dialog */}
         {showEvaluationDialog && (
@@ -548,3 +549,8 @@ export function CandidateProfileOverviewDialog({
             candidateName={candidate.full_name}
             defaultStage={evaluationStage}
           />
+        )}
+    </div>,
+    document.body
+  );
+}

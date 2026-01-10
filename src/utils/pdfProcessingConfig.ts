@@ -148,7 +148,7 @@ export class PDFProcessingConfig {
     if (!text || text.trim().length < threshold.minCharacters) {
       return {
         isValid: false,
-        error: method === 'ocrProcessing' 
+        error: method === 'ocrProcessing'
           ? this.getErrorMessage('OCR_LOW_CONFIDENCE')
           : this.getErrorMessage('INSUFFICIENT_TEXT')
       };
