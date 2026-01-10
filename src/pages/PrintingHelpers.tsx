@@ -323,7 +323,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                         <FileDown className="w-4 h-4 mr-2" /> Export Data
                     </Button>
                     <Button variant="outline" onClick={handlePreviewExcel} title="Download print layout preview">
-                        <FileSpreadsheet className="w-4 h-4 mr-2" /> Preview Layout
+                        <FileSpreadsheet className="w-4 h-4 mr-2" /> Preview Layout Check
                     </Button>
                 </div>
             </div>
@@ -372,7 +372,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                     </TableCell>
                                     <TableCell className="text-muted-foreground text-xs" title={`Page: ${page}, Idx: ${index}`}>
                                         {(page - 1) * PAGE_SIZE + index + 1}
-                                        {/* Debug: {product.import_idx} */}
+                                        <span className='text-[8px] text-gray-300 ml-1'>(idx:{index})</span>
                                     </TableCell>
                                     <TableCell className="font-medium font-mono text-xs">{product.sku}</TableCell>
                                     <TableCell>
