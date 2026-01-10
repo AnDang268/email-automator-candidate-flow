@@ -276,10 +276,15 @@ export default function BulkQrPrintingPage() {
                     return false;
                 }
 
-                setProductGroups(filters.product_groups.map(String));
-                setLotNos(filters.lots.map(String));
-                setWarehouses(filters.warehouses.map(String));
-                setNotes(filters.notes.map(String));
+                const clean = (arr: any[]) => arr
+                    .filter(i => i !== null && i !== undefined && i !== '')
+                    .map(String)
+                    .filter(s => s.trim().length > 0);
+
+                setProductGroups(clean(filters.product_groups));
+                setLotNos(clean(filters.lots));
+                setWarehouses(clean(filters.warehouses));
+                setNotes(clean(filters.notes));
                 return true;
             }
             return false;
