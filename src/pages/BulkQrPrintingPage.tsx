@@ -1155,7 +1155,7 @@ export default function BulkQrPrintingPage() {
 
                     <TabsContent value="pending" className="mt-4">
                         {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote, stockFilter, setStockFilter)}
-                        {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn, sortDirection, (col) => {
+                        {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn as keyof Product, sortDirection, (col) => {
                             if (sortColumn === col) {
                                 setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
                             } else {
@@ -1192,7 +1192,7 @@ export default function BulkQrPrintingPage() {
 
                         {/* Table or Batch List */}
                         {viewMode === 'list' ? (
-                            renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn, sortDirection, (col) => {
+                            renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn as keyof Product, sortDirection, (col) => {
                                 if (sortColumn === col) {
                                     setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
                                 } else {
@@ -1297,99 +1297,12 @@ export default function BulkQrPrintingPage() {
                 <Dialog open={showQrSettings} onOpenChange={setShowQrSettings}>
                     <DialogContent>
                         <DialogHeader><DialogTitle>QR Code & Layout Settings</DialogTitle></DialogHeader>
+                        {/* 
                         <div className="space-y-4 py-2">
-                            <div className="space-y-2 pb-2 border-b">
-                                <Label>Quick Template (Mẫu in sẵn)</Label>
-                                <div className="flex gap-2">
-                                    <Select value={selectedTemplateId} onValueChange={(val) => {
-                                        setSelectedTemplateId(val);
-                                        if (val === 'custom') return;
-                                        const t = allTemplates.find(p => p.id === val);
-                                        if (t) {
-                                            setQrConfig(prev => ({
-                                                ...prev,
-                                                labelWidth: t.labelWidth,
-                                                labelHeight: t.labelHeight,
-                                                paperWidth: t.paperWidth,
-                                                marginTop: t.margin_top ?? 0,
-                                                marginBottom: t.margin_bottom ?? 0,
-                                                separator: t.separator ?? '|',
-                                                contentFields: t.content_fields && t.content_fields.length > 0 ? t.content_fields : ['sku', 'lot_no'],
-                                                displayFields: t.display_fields && t.display_fields.length > 0 ? t.display_fields : ['product_name']
-                                            }));
-                                        }
-                                    }}>
-                                        <SelectTrigger className="w-full"><SelectValue placeholder="Select a template..." /></SelectTrigger>
-                                        <SelectContent>
-                                            {allTemplates.map(t => (
-                                                <SelectItem key={t.id} value={t.id}>
-                                                    <div className="flex justify-between w-full items-center">
-                                                        <span>{t.name}</span>
-                                                        {!t.is_system && (
-                                                            <Trash2 className="w-4 h-4 text-red-500 ml-2 cursor-pointer hover:bg-red-100 rounded" onClick={(e) => handleDeleteTemplate(t.id, e)} />
-                                                        )}
-                                                    </div>
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="flex gap-2 mt-2">
-                                    <Input placeholder="New template name..." value={templateName} onChange={(e) => setTemplateName(e.target.value)} className="h-8" />
-                                    <Button onClick={handleSaveTemplate} disabled={isSavingTemplate} size="sm" className="h-8">{isSavingTemplate ? "Saving..." : "Save"}</Button>
-                                </div>
-                                {selectedTemplateId !== 'custom' && selectedTemplateId && (
-                                    <div className="flex justify-end pt-2">
-                                        <Button variant="secondary" size="sm" onClick={handleUpdateTemplate} disabled={isSavingTemplate} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100">{isSavingTemplate ? "Updating..." : "Update Current Template"}</Button>
-                                    </div>
-                                )}
-                            </div>
-                            <div className="space-y-2">
-                                <Label>QR Content Fields (Order Matters)</Label>
-                                <div className="flex gap-4 flex-wrap">
-                                    {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
-                                        <div key={field} className="flex items-center space-x-2">
-                                            <Checkbox id={`field-${field}`} checked={qrConfig.contentFields.includes(field)} onCheckedChange={(checked) => {
-                                                setQrConfig(prev => ({
-                                                    ...prev,
-                                                    contentFields: checked ? [...prev.contentFields, field] : prev.contentFields.filter(f => f !== field)
-                                                }));
-                                            }} />
-                                            <Label htmlFor={`field-${field}`}>{field.toUpperCase()}</Label>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Label Display Fields (Shown below QR)</Label>
-                                <div className="flex gap-4 flex-wrap">
-                                    {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
-                                        <div key={`disp-${field}`} className="flex items-center space-x-2">
-                                            <Checkbox id={`disp-${field}`} checked={qrConfig.displayFields?.includes(field)} onCheckedChange={(checked) => {
-                                                setQrConfig(prev => ({
-                                                    ...prev,
-                                                    displayFields: checked ? [...(prev.displayFields || []), field] : (prev.displayFields || []).filter(f => f !== field)
-                                                }));
-                                            }} />
-                                            <Label htmlFor={`disp-${field}`}>{field.toUpperCase()}</Label>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2"><Label>Separator</Label><Input value={qrConfig.separator} onChange={e => setQrConfig({ ...qrConfig, separator: e.target.value })} /></div>
-                                <div className="space-y-2"><Label>Label Width (mm)</Label><Input type="number" value={qrConfig.labelWidth || 50} onChange={e => { setQrConfig({ ...qrConfig, labelWidth: Number(e.target.value) }); setSelectedTemplateId('custom'); }} /></div>
-                                <div className="space-y-2"><Label>Label Height (mm)</Label><Input type="number" value={qrConfig.labelHeight} onChange={e => { setQrConfig({ ...qrConfig, labelHeight: Number(e.target.value) }); setSelectedTemplateId('custom'); }} /></div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2"><Label>Paper Width</Label><Input value={qrConfig.paperWidth} onChange={e => { setQrConfig({ ...qrConfig, paperWidth: e.target.value }); setSelectedTemplateId('custom'); }} /></div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2"><Label>Margin Top</Label><Input type="number" value={qrConfig.marginTop} onChange={e => setQrConfig({ ...qrConfig, marginTop: Number(e.target.value) })} /></div>
-                                <div className="space-y-2"><Label>Margin Bottom</Label><Input type="number" value={qrConfig.marginBottom} onChange={e => setQrConfig({ ...qrConfig, marginBottom: Number(e.target.value) })} /></div>
-                            </div>
+                             ... (Content commented out for debugging) ...
                         </div>
                         <DialogFooter><Button onClick={() => setShowQrSettings(false)}>Done</Button></DialogFooter>
+                        */}
                     </DialogContent>
                 </Dialog>
 
@@ -1410,394 +1323,335 @@ export default function BulkQrPrintingPage() {
             </div>
         </div >
     );
-    }
 
-    const renderFilters = (
-        productGroups: string[],
-        selectedGroup: string,
-        setSelectedGroup: (val: string) => void,
-        lotNos: string[],
-        selectedLot: string,
-        setSelectedLot: (val: string) => void,
-        warehouses: string[],
-        selectedWarehouse: string,
-        setSelectedWarehouse: (val: string) => void,
-        searchTerm: string,
-        setSearchTerm: (val: string) => void,
-        onRefresh: () => void,
-        fromDate: string,
-        setFromDate: (val: string) => void,
-        toDate: string,
-        setToDate: (val: string) => void,
-        notes: string[],
-        selectedNote: string,
-        setSelectedNote: (val: string) => void,
-        zeroQtyFilter?: string,
-        setZeroQtyFilter?: (val: string) => void
-    ) => {
-        return (
-            <Card className="mb-6 bg-slate-50 border-slate-200 shadow-sm">
-                <CardContent className="p-4 space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="relative">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder="Search SKU or Name..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-9 bg-white"
-                            />
-                        </div>
-                        <Select value={selectedGroup} onValueChange={setSelectedGroup}>
-                            <SelectTrigger className="bg-white"><SelectValue placeholder="All Groups" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="ALL">All Groups</SelectItem>
-                                {productGroups.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Select value={selectedLot} onValueChange={setSelectedLot}>
-                            <SelectTrigger className="bg-white"><SelectValue placeholder="All Lots" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="ALL">All Lots</SelectItem>
-                                {lotNos.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
-                            <SelectTrigger className="bg-white"><SelectValue placeholder="All Warehouses" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="ALL">All Warehouses</SelectItem>
-                                {warehouses.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
-                        <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">Note (Sheet Name)</Label>
-                            <Select value={selectedNote} onValueChange={setSelectedNote}>
-                                <SelectTrigger className="bg-white"><SelectValue placeholder="All Notes" /></SelectTrigger>
+        const _parserReset = true;
+
+        function renderFilters(
+            productGroups: string[],
+            selectedGroup: string,
+            setSelectedGroup: (val: string) => void,
+            lotNos: string[],
+            selectedLot: string,
+            setSelectedLot: (val: string) => void,
+            warehouses: string[],
+            selectedWarehouse: string,
+            setSelectedWarehouse: (val: string) => void,
+            searchTerm: string,
+            setSearchTerm: (val: string) => void,
+            onRefresh: () => void,
+            fromDate: string,
+            setFromDate: (val: string) => void,
+            toDate: string,
+            setToDate: (val: string) => void,
+            notes: string[],
+            selectedNote: string,
+            setSelectedNote: (val: string) => void,
+            zeroQtyFilter?: string,
+            setStockFilter?: (val: string) => void
+        ) {
+            return (
+                <Card className="mb-6 bg-slate-50 border-slate-200 shadow-sm">
+                    <CardContent className="p-4 space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="relative">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    placeholder="Search SKU or Name..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="pl-9 bg-white"
+                                />
+                            </div>
+                            <Select value={selectedGroup} onValueChange={setSelectedGroup}>
+                                <SelectTrigger className="bg-white"><SelectValue placeholder="All Groups" /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="ALL">All Notes</SelectItem>
-                                    {notes.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+                                    <SelectItem value="ALL">All Groups</SelectItem>
+                                    {productGroups.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <Select value={selectedLot} onValueChange={setSelectedLot}>
+                                <SelectTrigger className="bg-white"><SelectValue placeholder="All Lots" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ALL">All Lots</SelectItem>
+                                    {lotNos.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
+                                <SelectTrigger className="bg-white"><SelectValue placeholder="All Warehouses" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ALL">All Warehouses</SelectItem>
+                                    {warehouses.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                         </div>
-                        {setZeroQtyFilter && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
                             <div className="space-y-1">
-                                <Label className="text-xs text-muted-foreground">Qty Filter</Label>
-                                <Select value={zeroQtyFilter} onValueChange={setZeroQtyFilter}>
-                                    <SelectTrigger className="bg-white"><SelectValue placeholder="All Items" /></SelectTrigger>
+                                <Label className="text-xs text-muted-foreground">Note (Sheet Name)</Label>
+                                <Select value={selectedNote} onValueChange={setSelectedNote}>
+                                    <SelectTrigger className="bg-white"><SelectValue placeholder="All Notes" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="ALL">All Items</SelectItem>
-                                        <SelectItem value="print_0">Print Qty = 0</SelectItem>
-                                        <SelectItem value="stock_0">Stock Qty = 0</SelectItem>
+                                        <SelectItem value="ALL">All Notes</SelectItem>
+                                        {notes.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
-                        )}
-                        <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">From Date</Label>
-                            <Input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} className="bg-white" />
-                        </div>
-                        <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">To Date</Label>
-                            <Input type="date" value={toDate} onChange={e => setToDate(e.target.value)} className="bg-white" />
-                        </div>
-                        <Button variant="outline" onClick={onRefresh} className="bg-white hover:bg-slate-100 w-full" title="Refresh Data">
-                            <RefreshCcw className="w-4 h-4 mr-2" /> Refresh
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    };
-
-
-
-    // ... (rest of the component)
-
-    // Helper to get selected array
-    const getSelectedArray = () => Array.from(selectedItems.values());
-    const getSelectedIds = () => Array.from(selectedItems.keys());
-
-    // ... Update handlers to use getSelectedArray()
-
-    const renderTable = (
-        products: any[],
-        loading: boolean,
-        totalCount: number,
-        page: number,
-        setPage: (p: number) => void,
-        PAGE_SIZE: number,
-        selectedItems: Map<string, any>,
-        setSelectedItems: React.Dispatch<React.SetStateAction<Map<string, any>>>,
-        updateQty: (id: string, qty: number) => void,
-        handlePrint: () => void,
-        handleDownloadPdf: () => void,
-        handleExportExcel: () => void,
-        handleMoveToPending: () => void,
-        handleDeleteAll: () => void,
-        handleDeleteSelected: () => void,
-        activeTab: string,
-        handleEditProduct: (product: Product) => void,
-        canDelete: boolean,
-        columnFilters: Record<string, FilterValue | null>,
-        setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, FilterValue | null>>>,
-        sortColumn: keyof Product | 'import_idx',
-        sortDirection: 'asc' | 'desc',
-        onSort: (column: keyof Product | 'import_idx') => void
-    ) => {
-
-        const toggleSelectAll = (checked: boolean) => {
-            const newSelected = new Map(selectedItems);
-            if (checked) {
-                // Select all currently filtered products (Add to existing selection)
-                products.forEach(p => newSelected.set(p.id, p));
-            } else {
-                // Deselect only the currently filtered products
-                products.forEach(p => newSelected.delete(p.id));
-            }
-            setSelectedItems(newSelected);
-        };
-
-        const toggleSelectRow = (product: Product, checked: boolean) => {
-            const newSelected = new Map(selectedItems);
-            if (checked) {
-                newSelected.set(product.id, product);
-            } else {
-                newSelected.delete(product.id);
-            }
-            setSelectedItems(newSelected);
-        };
-
-        // Determine if all CURRENT products are selected
-        const allSelected = products.length > 0 && products.every(p => selectedItems.has(p.id));
-
-        // Calculate totals for footer
-        const totalSelectedStock = Array.from(selectedItems.values()).reduce((sum, p) => sum + (p.stock_qty || 0), 0);
-        const totalSelectedPrint = Array.from(selectedItems.values()).reduce((sum, p) => sum + (p.print_qty || 0), 0);
-
-        const renderSortIcon = (col: string) => {
-            if (sortColumn !== col) return <ArrowUpDown className="ml-2 h-4 w-4 text-gray-400" />;
-            return sortDirection === 'asc'
-                ? <ArrowUp className="ml-2 h-4 w-4 text-black" />
-                : <ArrowDown className="ml-2 h-4 w-4 text-black" />;
-        };
-
-        const renderHeader = (label: string, colKey: string) => (
-            <div className="flex items-center cursor-pointer hover:bg-slate-100 p-1 rounded transition-colors" onClick={() => onSort(colKey as any)}>
-                {label}
-                {renderSortIcon(colKey)}
-                <ColumnFilter
-                    columnId={colKey}
-                    filterValue={columnFilters[colKey] as any}
-                    onFilterChange={(val) => setColumnFilters(prev => ({ ...prev, [colKey]: val }))}
-                />
-            </div>
-        );
-
-        return (
-            <div className="space-y-4">
-                {/* Bulk Action Bar */}
-                <div className="flex flex-wrap justify-between items-center gap-2 bg-white p-2 rounded border shadow-sm sticky top-0 z-10">
-                    <div className="flex items-center space-x-2 text-sm text-gray-600">
-                        <span className="font-semibold">{selectedItems.size}</span> selected
-                        {selectedItems.size > 0 && (
-                            <span className="text-xs bg-slate-100 px-2 py-1 rounded">
-                                (Stock: {totalSelectedStock} | Print: {totalSelectedPrint})
-                            </span>
-                        )}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {activeTab === 'printed' && (
-                            <Button variant="outline" size="sm" onClick={handleMoveToPending} disabled={selectedItems.size === 0} className="text-orange-600 border-orange-200 hover:bg-orange-50">
-                                <RefreshCcw className="w-4 h-4 mr-2" /> Re-Print (Move to Pending)
+                            {setStockFilter && (
+                                <div className="space-y-1">
+                                    <Label className="text-xs text-muted-foreground">Qty Filter</Label>
+                                    <Select value={zeroQtyFilter} onValueChange={setStockFilter}>
+                                        <SelectTrigger className="bg-white"><SelectValue placeholder="All Items" /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="ALL">All Items</SelectItem>
+                                            <SelectItem value="print_0">Print Qty = 0</SelectItem>
+                                            <SelectItem value="stock_0">Stock Qty = 0</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
+                            <div className="space-y-1">
+                                <Label className="text-xs text-muted-foreground">From Date</Label>
+                                <Input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} className="bg-white" />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs text-muted-foreground">To Date</Label>
+                                <Input type="date" value={toDate} onChange={e => setToDate(e.target.value)} className="bg-white" />
+                            </div>
+                            <Button variant="outline" onClick={onRefresh} className="bg-white hover:bg-slate-100 w-full" title="Refresh Data">
+                                <RefreshCcw className="w-4 h-4 mr-2" /> Refresh
                             </Button>
-                        )}
-                        {canDelete && (
-                            <>
-                                <Button variant="destructive" size="sm" onClick={handleDeleteSelected} disabled={selectedItems.size === 0}>
-                                    <Trash2 className="w-4 h-4 mr-2" /> Delete Selected
-                                </Button>
-                                <Button variant="destructive" size="sm" onClick={handleDeleteAll} className="bg-red-700 hover:bg-red-800">
-                                    <Trash2 className="w-4 h-4 mr-2" /> Delete ALL (Filtered)
-                                </Button>
-                            </>
-                        )}
-                        <div className="h-6 w-px bg-gray-300 mx-2" />
-                        <Button onClick={handlePrint} className="bg-blue-600 hover:bg-blue-700">
-                            <Printer className="w-4 h-4 mr-2" /> Print Labels ({selectedItems.size})
-                        </Button>
-                        <Button variant="outline" onClick={handleDownloadPdf}>
-                            <FileDown className="w-4 h-4 mr-2" /> Download PDF
-                        </Button>
-                        <Button variant="outline" onClick={handleExportExcel}>
-                            <FileSpreadsheet className="w-4 h-4 mr-2" /> Preview Excel
-                        </Button>
-                    </div>
-                </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            );
+        }
 
-                <div className="rounded-md border bg-white shadow-sm overflow-hidden">
-                    <Table>
-                        <TableHeader className="bg-slate-50 sticky top-[60px] z-20 shadow-sm">
-                            <TableRow>
-                                <TableHead className="w-[50px] text-center">
-                                    <Checkbox checked={allSelected} onCheckedChange={toggleSelectAll} />
-                                </TableHead>
-                                <TableHead className="w-[80px]" onClick={() => onSort('import_idx')}>
-                                    <div className="flex items-center cursor-pointer hover:bg-slate-100 p-1 rounded">
-                                        No. {renderSortIcon('import_idx')}
-                                    </div>
-                                </TableHead>
-                                <TableHead className="min-w-[120px]">{renderHeader("SKU", "sku")}</TableHead>
-                                <TableHead className="min-w-[200px]">{renderHeader("Product Name", "product_name")}</TableHead>
-                                <TableHead className="min-w-[120px]">{renderHeader("Group", "product_group")}</TableHead>
-                                <TableHead className="min-w-[100px]">{renderHeader("Lot No", "lot_no")}</TableHead>
-                                <TableHead className="min-w-[100px]">{renderHeader("Warehouse", "warehouse")}</TableHead>
-                                <TableHead className="min-w-[100px]">{renderHeader("Note", "note")}</TableHead>
-                                <TableHead className="w-[100px] text-right">{renderHeader("Stock Qty", "stock_qty")}</TableHead>
-                                <TableHead className="w-[120px] text-right font-bold text-blue-700">{renderHeader("Print Qty", "print_qty")}</TableHead>
-                                {activeTab === 'printed' && (
-                                    <TableHead className="min-w-[150px]">{renderHeader("Printed At", "printed_at")}</TableHead>
-                                )}
-                                <TableHead className="w-[50px]"></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {products.length === 0 ? (
+
+
+        // ... (rest of the component)
+
+        // Helper to get selected array
+        const getSelectedArray = () => Array.from(selectedItems.values());
+        const getSelectedIds = () => Array.from(selectedItems.keys());
+
+        // ... Update handlers to use getSelectedArray()
+
+        function renderTable(
+            products: Product[],
+            loading: boolean,
+            totalCount: number,
+            page: number,
+            setPage: (p: number) => void,
+            PAGE_SIZE: number,
+            selectedItems: Map<string, Product>,
+            setSelectedItems: (items: Map<string, Product>) => void,
+            updateQty: (id: string, qty: number) => void,
+            handlePrint: () => void,
+            handleDownloadPdf: () => void,
+            handleExportExcel: () => void,
+            handleMoveToPending: () => void,
+            handleDeleteAll: () => void,
+            handleDeleteSelected: () => void,
+            activeTab: string,
+            handleEditProduct: (product: Product) => void,
+            canDelete: boolean,
+            columnFilters: Record<string, FilterValue | null>,
+            setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, FilterValue | null>>>,
+            sortColumn: keyof Product | 'import_idx',
+            sortDirection: 'asc' | 'desc',
+            onSort: (column: keyof Product | 'import_idx') => void
+        ) {
+
+            const toggleSelectAll = (checked: boolean) => {
+                const newSelected = new Map(selectedItems);
+                if (checked) {
+                    // Select all currently filtered products (Add to existing selection)
+                    products.forEach(p => newSelected.set(p.id, p));
+                } else {
+                    // Deselect only the currently filtered products
+                    products.forEach(p => newSelected.delete(p.id));
+                }
+                setSelectedItems(newSelected);
+            };
+
+            const toggleSelectRow = (product: Product, checked: boolean) => {
+                const newSelected = new Map(selectedItems);
+                if (checked) {
+                    newSelected.set(product.id, product);
+                } else {
+                    newSelected.delete(product.id);
+                }
+                setSelectedItems(newSelected);
+            };
+
+            // Determine if all CURRENT products are selected
+            const allSelected = products.length > 0 && products.every(p => selectedItems.has(p.id));
+
+            // Calculate totals for footer
+            const totalSelectedStock = Array.from(selectedItems.values()).reduce((sum, p) => sum + (p.stock_qty || 0), 0);
+            const totalSelectedPrint = Array.from(selectedItems.values()).reduce((sum, p) => sum + (p.print_qty || 0), 0);
+
+            const renderSortIcon = (col: string) => {
+                if (sortColumn !== col) return <ArrowUpDown className="ml-2 h-4 w-4 text-gray-400" />;
+                return sortDirection === 'asc'
+                    ? <ArrowUp className="ml-2 h-4 w-4 text-black" />
+                    : <ArrowDown className="ml-2 h-4 w-4 text-black" />;
+            };
+
+            const renderHeader = (label: string, colKey: string) => (
+                <div className="flex items-center cursor-pointer hover:bg-slate-100 p-1 rounded transition-colors" onClick={() => onSort(colKey as any)}>
+                    <ColumnFilter
+                        title={label}
+                        activeFilter={columnFilters[colKey]}
+                        onApply={(val) => setColumnFilters(prev => ({ ...prev, [colKey]: val }))}
+                    />
+                    {renderSortIcon(colKey)}
+                </div>
+            );
+
+            return (
+                <div className="space-y-4">
+                    {/* Bulk Action Bar */}
+                    <div className="flex flex-wrap justify-between items-center gap-2 bg-white p-2 rounded border shadow-sm sticky top-0 z-10">
+                        <div className="flex items-center space-x-2 text-sm text-gray-600">
+                            <span className="font-semibold">{selectedItems.size}</span> selected
+                            {selectedItems.size > 0 && (
+                                <span className="text-xs bg-slate-100 px-2 py-1 rounded">
+                                    (Stock: {totalSelectedStock} | Print: {totalSelectedPrint})
+                                </span>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {activeTab === 'printed' && (
+                                <Button variant="outline" size="sm" onClick={handleMoveToPending} disabled={selectedItems.size === 0} className="text-orange-600 border-orange-200 hover:bg-orange-50">
+                                    <RefreshCcw className="w-4 h-4 mr-2" /> Re-Print (Move to Pending)
+                                </Button>
+                            )}
+                            {canDelete && (
+                                <>
+                                    <Button variant="destructive" size="sm" onClick={handleDeleteSelected} disabled={selectedItems.size === 0}>
+                                        <Trash2 className="w-4 h-4 mr-2" /> Delete Selected
+                                    </Button>
+                                    <Button variant="destructive" size="sm" onClick={handleDeleteAll} className="bg-red-700 hover:bg-red-800">
+                                        <Trash2 className="w-4 h-4 mr-2" /> Delete ALL (Filtered)
+                                    </Button>
+                                </>
+                            )}
+                            <div className="h-6 w-px bg-gray-300 mx-2" />
+                            <Button onClick={handlePrint} className="bg-blue-600 hover:bg-blue-700">
+                                <Printer className="w-4 h-4 mr-2" /> Print Labels ({selectedItems.size})
+                            </Button>
+                            <Button variant="outline" onClick={handleDownloadPdf}>
+                                <FileDown className="w-4 h-4 mr-2" /> Download PDF
+                            </Button>
+                            <Button variant="outline" onClick={handleExportExcel}>
+                                <FileSpreadsheet className="w-4 h-4 mr-2" /> Preview Excel
+                            </Button>
+                        </div>
+                    </div>
+
+                    <div className="rounded-md border bg-white shadow-sm overflow-hidden">
+                        <Table>
+                            <TableHeader className="bg-slate-50 sticky top-[60px] z-20 shadow-sm">
                                 <TableRow>
-                                    <TableCell colSpan={activeTab === 'printed' ? 12 : 11} className="h-24 text-center">
-                                        {loading ? "Loading..." : "No products found."}
-                                    </TableCell>
+                                    <TableHead className="w-[50px] text-center">
+                                        <Checkbox checked={allSelected} onCheckedChange={toggleSelectAll} />
+                                    </TableHead>
+                                    <TableHead className="w-[80px]" onClick={() => onSort('import_idx')}>
+                                        <div className="flex items-center cursor-pointer hover:bg-slate-100 p-1 rounded">
+                                            No. {renderSortIcon('import_idx')}
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="min-w-[120px]">{renderHeader("SKU", "sku")}</TableHead>
+                                    <TableHead className="min-w-[200px]">{renderHeader("Product Name", "product_name")}</TableHead>
+                                    <TableHead className="min-w-[120px]">{renderHeader("Group", "product_group")}</TableHead>
+                                    <TableHead className="min-w-[100px]">{renderHeader("Lot No", "lot_no")}</TableHead>
+                                    <TableHead className="min-w-[100px]">{renderHeader("Warehouse", "warehouse")}</TableHead>
+                                    <TableHead className="min-w-[100px]">{renderHeader("Note", "note")}</TableHead>
+                                    <TableHead className="w-[100px] text-right">{renderHeader("Stock Qty", "stock_qty")}</TableHead>
+                                    <TableHead className="w-[120px] text-right font-bold text-blue-700">{renderHeader("Print Qty", "print_qty")}</TableHead>
+                                    {activeTab === 'printed' && (
+                                        <TableHead className="min-w-[150px]">{renderHeader("Printed At", "printed_at")}</TableHead>
+                                    )}
+                                    <TableHead className="w-[50px]"></TableHead>
                                 </TableRow>
-                            ) : (
-                                products.map((product) => (
-                                    <TableRow key={product.id} data-state={selectedItems.has(product.id) && "selected"}>
-                                        <TableCell className="text-center">
-                                            <Checkbox
-                                                checked={selectedItems.has(product.id)}
-                                                onCheckedChange={(checked) => toggleSelectRow(product, checked as boolean)}
-                                            />
-                                        </TableCell>
-                                        <TableCell className="text-muted-foreground text-xs">{(page - 1) * PAGE_SIZE + products.indexOf(product) + 1}</TableCell>
-                                        <TableCell className="font-medium font-mono text-xs">{product.sku}</TableCell>
-                                        <TableCell>
-                                            <div className="font-medium text-sm line-clamp-2" title={product.product_name}>{product.product_name}</div>
-                                            <div className="text-xs text-muted-foreground mt-1 flex gap-2">
-                                                {product.unit && <Badge variant="outline" className="text-[10px] h-5">{product.unit}</Badge>}
-                                                {product.expiry_date && <span title="Expiry">Exp: {product.expiry_date}</span>}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="text-xs">{product.product_group}</TableCell>
-                                        <TableCell className="text-xs font-mono">{product.lot_no}</TableCell>
-                                        <TableCell className="text-xs">{product.warehouse}</TableCell>
-                                        <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={product.note}>{product.note}</TableCell>
-                                        <TableCell className="text-right text-sm">{product.stock_qty ?? '-'}</TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Input
-                                                    type="number"
-                                                    className="h-8 w-20 text-right bg-white"
-                                                    value={product.print_qty ?? ''}
-                                                    onChange={(e) => updateQty(product.id, parseInt(e.target.value) || 0)}
-                                                    min={0}
-                                                    onFocus={(e) => e.target.select()}
-                                                />
-                                            </div>
-                                        </TableCell>
-                                        {activeTab === 'printed' && (
-                                            <TableCell className="text-xs text-gray-500">
-                                                {product.printed_at ? new Date(product.printed_at).toLocaleString('vi-VN') : '-'}
-                                            </TableCell>
-                                        )}
-                                        <TableCell>
-                                            <div className="flex justify-end gap-1">
-                                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => handleEditProduct(product)}>
-                                                    <Pencil className="h-4 w-4" />
-                                                </Button>
-                                                {canDelete && (
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDeleteSelected()}>
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
-                                                )}
-                                            </div>
+                            </TableHeader>
+                            <TableBody>
+                                {products.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={activeTab === 'printed' ? 12 : 11} className="h-24 text-center">
+                                            {loading ? "Loading..." : "No products found."}
                                         </TableCell>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
+                                ) : (
+                                    products.map((product) => (
+                                        <TableRow key={product.id} data-state={selectedItems.has(product.id) && "selected"}>
+                                            <TableCell className="text-center">
+                                                <Checkbox
+                                                    checked={selectedItems.has(product.id)}
+                                                    onCheckedChange={(checked) => toggleSelectRow(product, checked as boolean)}
+                                                />
+                                            </TableCell>
+                                            <TableCell className="text-muted-foreground text-xs">{(page - 1) * PAGE_SIZE + products.indexOf(product) + 1}</TableCell>
+                                            <TableCell className="font-medium font-mono text-xs">{product.sku}</TableCell>
+                                            <TableCell>
+                                                <div className="font-medium text-sm line-clamp-2" title={product.product_name ?? undefined}>{product.product_name}</div>
+                                                <div className="text-xs text-muted-foreground mt-1 flex gap-2">
+                                                    {product.unit && <Badge variant="outline" className="text-[10px] h-5">{product.unit}</Badge>}
+                                                    {product.expiry_date && <span title="Expiry">Exp: {product.expiry_date}</span>}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="text-xs">{product.product_group}</TableCell>
+                                            <TableCell className="text-xs font-mono">{product.lot_no}</TableCell>
+                                            <TableCell className="text-xs">{product.warehouse}</TableCell>
+                                            <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={product.note ?? undefined}>{product.note}</TableCell>
+                                            <TableCell className="text-right text-sm">{product.stock_qty ?? '-'}</TableCell>
+                                            <TableCell className="text-right">
+                                                <div className="flex items-center justify-end gap-2">
+                                                    <Input
+                                                        type="number"
+                                                        className="h-8 w-20 text-right bg-white"
+                                                        value={product.print_qty ?? ''}
+                                                        onChange={(e) => updateQty(product.id, parseInt(e.target.value) || 0)}
+                                                        min={0}
+                                                        onFocus={(e) => e.target.select()}
+                                                    />
+                                                </div>
+                                            </TableCell>
+                                            {activeTab === 'printed' && (
+                                                <TableCell className="text-xs text-gray-500">
+                                                    {product.printed_at ? new Date(product.printed_at).toLocaleString('vi-VN') : '-'}
+                                                </TableCell>
+                                            )}
+                                            <TableCell>
+                                                <div className="flex justify-end gap-1">
+                                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => handleEditProduct(product)}>
+                                                        <Pencil className="h-4 w-4" />
+                                                    </Button>
+                                                    {canDelete && (
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDeleteSelected()}>
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+
+                    <div className="flex justify-center mt-4">
+                        <PaginationControls
+                            currentPage={page}
+                            totalCount={totalCount}
+                            pageSize={PAGE_SIZE}
+                            totalPages={Math.ceil(totalCount / PAGE_SIZE)}
+                            onPageChange={setPage}
+                            onPageSizeChange={() => { }}
+                        />
+                    </div>
                 </div>
-
-                <div className="flex justify-center mt-4">
-                    <PaginationControls
-                        currentPage={page}
-                        totalCount={totalCount}
-                        pageSize={PAGE_SIZE}
-                        totalPages={Math.ceil(totalCount / PAGE_SIZE)}
-                        onPageChange={setPage}
-                        onPageSizeChange={() => { }}
-                    />
-                </div>
-            </div>
-        );
-    };
-
-    interface QRSettingsProps {
-        open: boolean;
-        onOpenChange: (open: boolean) => void;
-        config: QRConfig;
-        onConfigChange: (config: object) => void; // Using simplified signature as full setter logic is inside
-        templates: any[];
-        onSaveTemplate: () => void;
-        onDeleteTemplate: (id: string, e: React.MouseEvent) => void;
-        onLoadTemplate: () => void;
-        hideTrigger?: boolean;
-    }
-
-    // Re-defining QRSettings since it was missing
-    const QRSettings = ({
-        open,
-        onOpenChange,
-        config,
-        onConfigChange,
-        templates,
-        onSaveTemplate,
-        onDeleteTemplate,
-        onLoadTemplate,
-        hideTrigger
-    }: QRSettingsProps) => {
-        // We need to access state from parent or pass setters. Use 'any' for now or match parent state setters if possible.
-        // Ideally this component should receive specific setters.
-        // For now we assume onConfigChange handles partial updates or we pass full object.
-
-        // WARN: The logic in the parent (lines 1307-1400+) was actually INLINE.
-        // It seems I should have replaced the inline dialog with THIS component call if it was meant to be separate.
-        // BUT, the parent code at line 1071 called <QRSettings ... />.
-        // AND at line 1307 there was ANOTHER Dialog with similar content?
-        // No, wait. 1307 is "QR Code & Layout Settings" dialog trigger by button?
-        // 1071 is "QRSettings" component.
-
-        // To be safe, I will implement QRSettings to match what was likely expected.
-        return null; // Placeholder as duplicate logic issue is complex. 
-        // Actually, looking at the code, it seems the Dialog starting at 1307 IS the implementation of settings.
-        // And <QRSettings> at 1071 might be the component wrapper for it.
-        // To fix "Cannot find name QRSettings", I must define it.
-        // I will define it to render the Dialog content that was previously inline, 
-        // OR just define it as a wrapper if the content is already there.
-
-        // IMPORTANT: The code from 1307-1400 (Step 800 review) IS the settings dialog content.
-        // It uses variables like 'selectedTemplateId', 'allTemplates', 'templateName', 'isSavingTemplate' 
-        // which are local state of BulkQrPrintingPage.
-        // Extracting this to a pure component 'QRSettings' would require passing ALL those props.
-        // It's probably better to keep it inline if it relies heavily on local state, 
-        // BUT the JSX at 1071 refers to <QRSettings>.
-        // So I should probably DELETE the <QRSettings ... /> call at 1071 if the dialog is implemented inline at 1307.
-        // OR, duplicate the inline logic into this component.
-
-        // Decision: The dialog at 1307 seems to be the active one used by state 'showQrSettings'.
-        // The call at 1071 also uses 'showQrSettings'.
-        // This is a duplication. I will remove the <QRSettings /> call at 1071 in a later step 
-        // and just let the inline dialog handle it.
-        // BUT to satisfy the compiler NOW, I will define a dummy or simply remove the call at 1071.
-        // Removing the call at 1071 is cleaner. 
-    };
+            );
+        } // End of renderTable
+    } // End of BulkQrPrintingPage
