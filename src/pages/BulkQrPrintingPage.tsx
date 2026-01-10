@@ -1129,10 +1129,10 @@ export default function BulkQrPrintingPage() {
 
                 <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); setSelectedItems(new Map()); }} className="w-full">
                     <TabsList className="w-full justify-start border-b rounded-none h-auto p-0 bg-transparent mb-6">
-                        <TabsTrigger value="pending" className="rounded-t-md border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50/50 px-6 py-3">
+                        <TabsTrigger value="pending" className="rounded-t-md border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50 px-6 py-3">
                             Pending Print
                         </TabsTrigger>
-                        <TabsTrigger value="printed" className="rounded-t-md border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50/50 px-6 py-3">
+                        <TabsTrigger value="printed" className="rounded-t-md border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50 px-6 py-3">
                             Printed History
                         </TabsTrigger>
                     </TabsList>
@@ -1155,7 +1155,7 @@ export default function BulkQrPrintingPage() {
                                 <Button
                                     variant={viewMode === 'list' ? 'default' : 'ghost'}
                                     size="sm"
-                                    className={viewMode === 'list' ? 'bg-white text-black shadow-sm' : 'text-gray-600 hover:text-black hover:bg-white/50'}
+                                    className={viewMode === 'list' ? 'bg-white text-black shadow-sm' : 'text-gray-600 hover:text-black hover:bg-slate-50'}
                                     onClick={() => setViewMode('list')}
                                 >
                                     <LayoutList className="w-4 h-4 mr-2" /> List
@@ -1163,7 +1163,7 @@ export default function BulkQrPrintingPage() {
                                 <Button
                                     variant={viewMode === 'batch' ? 'default' : 'ghost'}
                                     size="sm"
-                                    className={viewMode === 'batch' ? 'bg-white text-black shadow-sm' : 'text-gray-600 hover:text-black hover:bg-white/50'}
+                                    className={viewMode === 'batch' ? 'bg-white text-black shadow-sm' : 'text-gray-600 hover:text-black hover:bg-slate-50'}
                                     onClick={() => setViewMode('batch')}
                                 >
                                     <History className="w-4 h-4 mr-2" /> History (Batch)
@@ -1392,7 +1392,7 @@ export default function BulkQrPrintingPage() {
                     </DialogContent>
                 </Dialog>
             </div>
-        </div>
+        </div >
     );
 
     } // End of BulkQrPrintingPage
