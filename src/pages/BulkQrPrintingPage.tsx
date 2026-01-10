@@ -414,6 +414,15 @@ export default function BulkQrPrintingPage() {
         }
     };
 
+    const handleApplyFilter = () => {
+        setPage(1);
+        loadProducts();
+    };
+
+    useEffect(() => {
+        loadProducts();
+    }, [page]);
+
     useEffect(() => {
         if (isAuthorized) {
             loadFilters();
@@ -1032,7 +1041,7 @@ export default function BulkQrPrintingPage() {
                 </TabsList>
 
                 <TabsContent value="pending" className="mt-4">
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote, zeroQtyFilter, setZeroQtyFilter)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, handleApplyFilter, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote, zeroQtyFilter, setZeroQtyFilter)}
                     {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn as keyof Product, sortDirection, (col) => {
                         if (sortColumn === col) {
                             setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
@@ -1066,7 +1075,7 @@ export default function BulkQrPrintingPage() {
                     </div>
 
                     {/* Filter Bar */}
-                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, handleApplyFilter, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
 
                     {/* Table or Batch List */}
                     {viewMode === 'list' ? (
