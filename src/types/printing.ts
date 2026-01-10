@@ -1,0 +1,36 @@
+
+import { FilterValue } from "@/components/ui/column-filter";
+
+export interface Product {
+    id: string;
+    sku: string | null;
+    product_name: string | null;
+    product_group: string | null;
+    lot_no: string | null;
+    warehouse: string | null;
+    note: string | null;
+    stock_qty: number | null;
+    print_qty: number | null;
+    printed_at: string | null;
+    unit: string | null;
+    expiry_date: string | null;
+    status: string | null;
+    import_idx: number | null;
+    created_at: string | null;
+}
+
+export type ColumnFilterState = {
+    id: string;
+    value: unknown;
+} | Record<string, FilterValue | null>;
+
+export interface QRConfig {
+    contentFields: string[];
+    displayFields: string[];
+    separator: string;
+    marginTop: number;
+    marginBottom: number;
+    labelHeight: number;
+    labelWidth: number;
+    paperWidth: string;
+}
