@@ -347,7 +347,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                             <TableHead className="w-[100px]">{renderHeader("Warehouse", "warehouse")}</TableHead>
                             <TableHead className="w-[100px]">{renderHeader("Note", "note")}</TableHead>
                             <TableHead className="w-[100px] text-right">{renderHeader("Stock", "stock_qty")}</TableHead>
-                            <TableHead className="w-[120px] text-right font-bold text-blue-700">{renderHeader("Print Qty", "print_qty")}</TableHead>
+                            <TableHead className="w-[120px] text-right">{renderHeader("Print Qty", "print_qty")}</TableHead>
                             {activeTab === 'printed' && (
                                 <TableHead className="w-[150px]">{renderHeader("Printed At", "printed_at")}</TableHead>
                             )}
