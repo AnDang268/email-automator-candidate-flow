@@ -38,6 +38,7 @@ interface PrintingFiltersProps {
     setSelectedNote: (val: string) => void;
     stockFilter?: string;
     setStockFilter?: (val: string) => void;
+    onClear: () => void;
 }
 
 export const PrintingFilters: React.FC<PrintingFiltersProps> = ({
@@ -53,11 +54,16 @@ export const PrintingFilters: React.FC<PrintingFiltersProps> = ({
     searchTerm,
     setSearchTerm,
     handleApplyFilter,
+    fromDate,
+    setFromDate,
+    toDate,
+    setToDate,
     notes,
     selectedNote,
     setSelectedNote,
     stockFilter,
-    setStockFilter
+    setStockFilter,
+    onClear
 }) => {
     return (
         <div className="bg-white p-4 rounded border shadow-sm mb-4">
@@ -158,7 +164,15 @@ export const PrintingFilters: React.FC<PrintingFiltersProps> = ({
                 )}
 
                 {/* Action Button */}
-                <div className="flex justify-end lg:col-start-6">
+                <div className="flex justify-end gap-2 lg:col-start-6">
+                    <Button
+                        onClick={onClear}
+                        variant="outline"
+                        className="w-full text-red-600 border-red-200 hover:bg-red-50"
+                        title="Reset all search and filter conditions"
+                    >
+                        <RefreshCcw className="w-4 h-4 mr-2" /> Clear
+                    </Button>
                     <Button onClick={handleApplyFilter} variant="default" className="bg-blue-600 hover:bg-blue-700 w-full">
                         Apply Filters
                     </Button>
@@ -292,7 +306,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                 <Trash2 className="w-4 h-4 mr-2" /> Delete Selected
                             </Button>
                             <Button variant="destructive" size="sm" onClick={handleDeleteAll} className="bg-red-700 hover:bg-red-800">
-                                <Trash2 className="w-4 h-4 mr-2" /> Delete ALL (Filtered)
+                                <Trash2 className="w-4 h-4 mr-2" /> Delete Database (Caution!)
                             </Button>
                         </>
                     )}

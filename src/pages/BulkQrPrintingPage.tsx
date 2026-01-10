@@ -564,7 +564,7 @@ export default function BulkQrPrintingPage() {
     }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, selectedWarehouse, activeTab, fromDate, toDate, selectedNote, columnFilters, sortColumn, sortDirection]);
 
     const handleDeleteAll = async () => {
-        if (!confirm("Are you sure you want to delete ALL products in this view?")) return;
+        if (!confirm("DANGER: This will delete ALL products matching the current View (Pending or Printed) from the database.\n\nAre you sure you want to proceed?")) return;
         let query = supabase.from('printing_products').delete();
         if (activeTab === 'pending') {
             query = query.or('status.eq.pending,status.is.null');
@@ -576,8 +576,20 @@ export default function BulkQrPrintingPage() {
         else {
             toast({ title: "Products deleted" });
             loadProducts();
-            setSelectedRows([]);
+            setSelectedItems(new Map());
         }
+    };
+
+    const handleClearFilters = () => {
+        setSearchTerm('');
+        setSelectedGroup('all');
+        setSelectedLot('all');
+        setSelectedWarehouse('all');
+        setSelectedNote('all');
+        setFromDate('');
+        setToDate('');
+        setZeroQtyFilter('all');
+        toast({ title: "Filters cleared", description: "All search criteria have been reset." });
     };
 
     const handleDeleteSelected = async () => {
@@ -1105,6 +1117,7 @@ export default function BulkQrPrintingPage() {
                         setSelectedNote={setSelectedNote}
                         stockFilter={zeroQtyFilter}
                         setStockFilter={setZeroQtyFilter}
+                        onClear={handleClearFilters}
                     />
                     <PrintingTable
                         products={products}
@@ -1183,6 +1196,7 @@ export default function BulkQrPrintingPage() {
                         notes={notes}
                         selectedNote={selectedNote}
                         setSelectedNote={setSelectedNote}
+                        onClear={handleClearFilters}
                     // No stock filter for printed history
                     />
 

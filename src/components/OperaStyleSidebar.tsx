@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useSearchParams, NavLink } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, UserPermissions } from "@/hooks/usePermissions";
@@ -8,7 +8,7 @@ import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
-  UserCog, ChevronDown, ChevronRight, BookOpen, LucideIcon, Printer // Added Printer
+  UserCog, ChevronDown, ChevronRight, BookOpen, LucideIcon, Printer, Scan // Added Printer, Scan
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

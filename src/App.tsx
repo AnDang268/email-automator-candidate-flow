@@ -66,6 +66,7 @@ const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboard"));
 const HandoverSigningPage = lazy(() => import("./pages/HandoverSigningPage")); // ✅ Added lazy import
 const LabelPrintingPage = lazy(() => import("./pages/LabelPrintingPage")); // ✅ QR Label Printing
 const BulkQrPrintingPage = lazy(() => import("./pages/BulkQrPrintingPage")); // ✅ Bulk QR Printing
+const MobileScannerPage = lazy(() => import("./pages/MobileScannerPage")); // ✅ Mobile Scanner
 
 // Interview Routing Configuration
 const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateManagement"));
@@ -433,6 +434,14 @@ const App = () => {
                   <Route
                     path="/bulk-printing"
                     element={<BulkQrRoute />}
+                  />
+                  <Route
+                    path="/mobile-scanner"
+                    element={
+                      <ProtectedRoute>
+                        <MobileScannerPage />
+                      </ProtectedRoute>
+                    }
                   />
 
                   <Route
