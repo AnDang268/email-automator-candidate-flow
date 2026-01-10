@@ -541,6 +541,30 @@ export default function BulkQrPrintingPage() {
         }
     };
 
+    const handleMoveToPending = async () => {
+        if (selectedRows.length === 0) {
+            toast({ title: "Select items to move", variant: "destructive" });
+            return;
+        }
+
+        if (!confirm(`Move ${selectedRows.length} items back to Pending?`)) return;
+
+        try {
+            const { error } = await supabase
+                .from('printing_products')
+                .update({ status: 'pending' })
+                .in('id', selectedRows);
+
+            if (error) throw error;
+
+            toast({ title: "Moved to Pending" });
+            loadProducts();
+            setSelectedRows([]);
+        } catch (e: any) {
+            toast({ title: "Failed to move", description: e.message, variant: "destructive" });
+        }
+    };
+
     // Helper to get items to print
     const getItemsToProcess = () => {
         let items: any[] = [];
@@ -1118,14 +1142,14 @@ export default function BulkQrPrintingPage() {
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters)}
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters)}
                 </TabsContent>
             </Tabs>
 
@@ -1507,6 +1531,7 @@ function renderTable(
     handlePrint: () => void,
     handleDownloadPdf: () => void,
     handleExportExcel: () => void,
+    handleMoveToPending: () => void,
     handleDeleteAll: () => void,
     handleDeleteSelected: () => void,
     activeTab: string,
@@ -1546,6 +1571,11 @@ function renderTable(
                     <Button onClick={handleExportData} size="sm" variant="outline" className="text-teal-600 border-teal-600 hover:bg-teal-50">
                         <FileDown className="w-4 h-4 mr-2" /> Data
                     </Button>
+                    {activeTab === 'printed' && (
+                        <Button onClick={handleMoveToPending} size="sm" variant="outline" className="text-orange-600 border-orange-600 hover:bg-orange-50">
+                            <RefreshCcw className="w-4 h-4 mr-2" /> Revert
+                        </Button>
+                    )}
                     {canDelete && (
                         <>
                             <Button variant="destructive" size="sm" onClick={handleDeleteSelected} disabled={selectedRows.length === 0}>
