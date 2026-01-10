@@ -792,7 +792,10 @@ export default function BulkQrPrintingPage() {
 
         // 1. Render Product Name (Wrap if needed)
         if (hasProductName) {
-            const pName = item.product_name ? String(item.product_name) : '';
+            let pName = item.product_name ? String(item.product_name) : '';
+            // Clean up trailing dash if user data has it (legacy "Name - Lot" format)
+            pName = pName.replace(/\s*-\s*$/, '');
+
             doc.setFont('Roboto', 'normal'); // Bold looks better usually but normal requested? User said "Tên SP"
             doc.setFont(undefined as any, 'bold'); // Make title bold
 
@@ -997,7 +1000,10 @@ export default function BulkQrPrintingPage() {
 
                     // 1. Product Name
                     if (hasProductName) {
-                        const pName = item.product_name ? String(item.product_name) : '';
+                        let pName = item.product_name ? String(item.product_name) : '';
+                        // Clean up trailing dash
+                        pName = pName.replace(/\s*-\s*$/, '');
+
                         ctx.font = `bold ${fontSizePx}px Arial`;
 
                         // Smart Wrap
