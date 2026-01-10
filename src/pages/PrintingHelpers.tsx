@@ -370,15 +370,15 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                             onCheckedChange={(checked) => toggleSelectRow(product, checked as boolean)}
                                         />
                                     </TableCell>
-                                    <TableCell className="text-muted-foreground text-xs" title={`Page: ${page}, Idx: ${index}`}>
+                                    <TableCell className="text-muted-foreground text-xs" title={`Page: ${page}, Idx: ${index}, ID: ${product.id}`}>
                                         {(page - 1) * PAGE_SIZE + index + 1}
-                                        <span className='text-[8px] text-gray-300 ml-1'>(idx:{index})</span>
+                                        <span className='text-[8px] text-gray-300 ml-1'>(i:{index})</span>
                                     </TableCell>
                                     <TableCell className="font-medium font-mono text-xs">{product.sku}</TableCell>
                                     <TableCell>
-                                        <div className="font-medium text-sm line-clamp-2" title={product.product_name ?? undefined}>{product.product_name}</div>
-                                        <div className="text-xs text-muted-foreground mt-1 flex gap-2">
-                                            {product.unit && <Badge variant="outline" className="text-[10px] h-5">{product.unit}</Badge>}
+                                        <div className="font-medium text-xs line-clamp-2" title={product.product_name ?? undefined}>{product.product_name}</div>
+                                        <div className="text-[10px] text-muted-foreground mt-1 flex gap-2">
+                                            {product.unit && <Badge variant="outline" className="text-[10px] h-4 px-1">{product.unit}</Badge>}
                                             {product.expiry_date && <span title="Expiry">Exp: {product.expiry_date}</span>}
                                         </div>
                                     </TableCell>
@@ -386,12 +386,12 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                     <TableCell className="text-xs font-mono">{product.lot_no}</TableCell>
                                     <TableCell className="text-xs">{product.warehouse}</TableCell>
                                     <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={product.note ?? undefined}>{product.note}</TableCell>
-                                    <TableCell className="text-right text-sm">{product.stock_qty ?? '-'}</TableCell>
+                                    <TableCell className="text-right text-xs font-medium">{product.stock_qty ?? '-'}</TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex items-center justify-end gap-2">
                                             <Input
                                                 type="number"
-                                                className="h-8 w-20 text-right bg-white"
+                                                className="h-7 w-16 text-right text-xs bg-white"
                                                 value={product.print_qty ?? ''}
                                                 onChange={(e) => updateQty(product.id, parseInt(e.target.value) || 0)}
                                                 min={0}
