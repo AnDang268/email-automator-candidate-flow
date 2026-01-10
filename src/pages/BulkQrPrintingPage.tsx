@@ -1402,6 +1402,7 @@ export default function BulkQrPrintingPage() {
                     setPage(1);
                     loadProducts();
                     loadFilters();
+                    setSelectedItems(new Map());
                 }}
             />
             <ProductFormDialog
@@ -1410,8 +1411,8 @@ export default function BulkQrPrintingPage() {
                 productToEdit={editingProduct}
                 onSuccess={() => {
                     loadProducts();
-                    loadProducts();
                     loadFilters();
+                    setSelectedItems(new Map()); // Clear selection to prevent stale data
                 }}
             />
 
