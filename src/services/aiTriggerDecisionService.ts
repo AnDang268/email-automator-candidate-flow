@@ -6,6 +6,7 @@
  */
 
 import { aiMappingConfigService } from '@/services/aiMappingConfigService';
+import { OCRConfigCompatibilityService } from '@/services/ocrConfigCompatibilityService';
 import type { AIMappingConfig } from '@/types/aiMappingConfig';
 
 interface AITriggerContext {
@@ -254,6 +255,11 @@ export class AITriggerDecisionService {
       const configResult = await aiMappingConfigService.getActiveConfig();
       const mappingConfig = configResult.data;
 
+      // Get OCR config status
+      const ocrProviders = await OCRConfigCompatibilityService.getProviders();
+      const activeOCRProviders = ocrProviders.filter(p => p.enabled).sort((a, b) => a.priority - b.priority);
+      const activeOCRProvider = activeOCRProviders.length > 0 ? activeOCRProviders[0] : null;
+
       return {
         ai: {
           enabled: !!activeProvider?.enabled && !!activeProvider.apiKey,
@@ -262,8 +268,8 @@ export class AITriggerDecisionService {
           prompts_count: activePrompts.length
         },
         ocr: {
-          enabled: false, // TODO: Implement OCR config check if needed
-          provider: null
+          enabled: !!activeOCRProvider,
+          provider: activeOCRProvider ? activeOCRProvider.display_name : null
         },
         mapping: {
           enabled: !!mappingConfig?.enabled,
