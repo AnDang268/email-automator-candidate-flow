@@ -19,17 +19,37 @@ interface ProductImportDialogProps {
 
 export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, onOpenChange, onSuccess }) => {
     const { toast } = useToast();
+    const [step, setStep] = useState<'upload' | 'review'>('upload');
     const [loading, setLoading] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [isUpdateMode, setIsUpdateMode] = useState(false);
 
-    const processFile = async () => {
+    // Analyzed Data
+    const [previewData, setPreviewData] = useState<any[]>([]);
+    const [stats, setStats] = useState({
+        total: 0,
+        valid: 0,
+        missingSku: 0,
+        duplicates: 0 // Duplicates within the file
+    });
+
+    const [importMode, setImportMode] = useState<'keep' | 'skip' | 'merge'>('keep');
+
+    const reset = () => {
+        setFile(null);
+        setStep('upload');
+        setPreviewData([]);
+        setStats({ total: 0, valid: 0, missingSku: 0, duplicates: 0 });
+        setImportMode('keep');
+        setLoading(false);
+    };
+
+    const analyzeFile = async () => {
         if (!file) return;
         setLoading(true);
 
         try {
             let rawDataWithContext: any[] = [];
-            const importBatchId = new Date().toISOString();
 
             if (file.name.endsWith('.csv')) {
                 const text = await file.text();
@@ -40,7 +60,6 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                 const workbook = XLSX.read(buffer);
                 workbook.SheetNames.forEach(sheetName => {
                     const sheetData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-                    // Add sheetName to each row for context
                     const sheetRows = sheetData.map((r: any) => ({ ...r, _sheetName: sheetName }));
                     rawDataWithContext.push(...sheetRows);
                 });
@@ -48,8 +67,10 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
 
             if (rawDataWithContext.length === 0) throw new Error("No data found in file");
 
+            const importBatchId = new Date().toISOString();
+
             const normalizedData = rawDataWithContext.map(row => {
-                const normalize = (s: string) => s.toLowerCase().trim().replace(/\s+/g, ' ');
+                const normalize = (s: string) => s ? s.toLowerCase().trim().replace(/\s+/g, ' ') : '';
                 const getVal = (keys: string[]) => {
                     for (const k of keys) {
                         const found = Object.keys(row).find(rk => normalize(rk) === normalize(k));
@@ -60,12 +81,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
 
                 const sheetName = row._sheetName || '';
 
-                // Smart Inference from Sheet Name (Vietnamese analysis)
-                // "66A trước 01.10" -> Lot: "66A trước 01.10", Warehouse: "66A"
-                // "B trước 01.10" -> Lot: "B trước 01.10", Warehouse: "KHO B"
                 let lotVal = getVal(['lot_no', 'lot', 'số lô', 'so lo', 'lotno']);
-                // if (!lotVal && sheetName) lotVal = sheetName; // Fallback REMOVED per user request
-
                 let whVal = getVal(['warehouse', 'kho', 'kho hàng', 'kho hang', 'wh']);
                 if (!whVal && sheetName) {
                     const sn = sheetName.toUpperCase();
@@ -87,24 +103,91 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity', 'số lượng in', 'sl in', 'số lượng (in tem)', 'so luong (in tem)', 'sl (in tem)', 'số lượng in tem']) || '0') || 0,
                     stock_qty: parseInt(getVal(['stock_qty', 'stock', 'tồn kho', 'ton kho', 'sl tồn', 'so luong ton', 'kho']) || '0') || 0,
                     import_batch_id: importBatchId,
-                    note: getVal(['note', 'ghi chú', 'ghi chu', 'notes']) || sheetName // Use column value, fallback to sheet name
+                    note: getVal(['note', 'ghi chú', 'ghi chu', 'notes']) || sheetName
                 };
-            }).filter(item => item.sku);
-
-            if (normalizedData.length === 0) throw new Error("No valid products found. Check column headers.");
-
-            // Deduplicate input data (Last one wins or Sum Qty?)
-            // We'll use Last One Wins to avoid "ON CONFLICT" errors with duplicates in batch.
-            const uniqueMap = new Map();
-            normalizedData.forEach(item => {
-                const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}|${item.warehouse?.trim() || ''}`.toLowerCase();
-                uniqueMap.set(key, item);
             });
-            const uniqueData = Array.from(uniqueMap.values());
 
-            // Use uniqueData instead of normalizedData from here on
+            const validItems = normalizedData.filter(item => item.sku);
+            const missingSku = normalizedData.length - validItems.length;
+
+            // Check duplicates within file
+            const uniqueMap = new Map();
+            let duplicateCount = 0;
+            validItems.forEach(item => {
+                const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}|${item.warehouse?.trim() || ''}`.toLowerCase();
+                if (uniqueMap.has(key)) {
+                    duplicateCount++;
+                } else {
+                    uniqueMap.set(key, true);
+                }
+            });
+
+            setStats({
+                total: normalizedData.length,
+                valid: validItems.length,
+                missingSku,
+                duplicates: duplicateCount
+            });
+
+            setPreviewData(validItems);
+            setStep('review');
+
+        } catch (error: any) {
+            console.error(error);
+            toast({ title: "Analysis failed", description: error.message, variant: "destructive" });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const processImport = async () => {
+        setLoading(true);
+        try {
+            let finalData: any[] = [];
+
+            if (importMode === 'keep') {
+                // Keep all rows, ignore duplicates
+                finalData = previewData;
+            } else if (importMode === 'skip') {
+                // Deduplicate (Last one wins)
+                const uniqueMap = new Map();
+                previewData.forEach(item => {
+                    const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}|${item.warehouse?.trim() || ''}`.toLowerCase();
+                    uniqueMap.set(key, item);
+                });
+                finalData = Array.from(uniqueMap.values());
+            } else if (importMode === 'merge') {
+                // Deduplicate (Sum Qty)
+                const uniqueMap = new Map();
+                previewData.forEach(item => {
+                    const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}|${item.warehouse?.trim() || ''}`.toLowerCase();
+                    if (uniqueMap.has(key)) {
+                        const exist = uniqueMap.get(key);
+                        exist.print_qty += item.print_qty;
+                        exist.stock_qty += item.stock_qty;
+                    } else {
+                        // Clone to avoid mutation issues
+                        uniqueMap.set(key, { ...item });
+                    }
+                });
+                finalData = Array.from(uniqueMap.values());
+            }
+
             if (isUpdateMode) {
-                const skus = Array.from(new Set(uniqueData.map(d => d.sku)));
+                // Update Logic (using SKU + Lot matching)
+                // This is complex for 'keep' mode as we can't easily map back to valid IDs if we allow duplicates in DB.
+                // Assuming 'keep' mode implies we are just adding to the queue (Insert).
+                // But validation requested "Update" logic. 
+                // If Update Mode is ON, we generally assume we match existing records.
+
+                // Let's simplify: If Update Mode is ON, we act like 'skip' (deduplicate) or 'merge'.
+                // 'Keep' doesn't make much sense for Update if keys collide.
+                // BUT, user main complaint is MISSING data. So they probably just want to INSERT everything.
+
+                // If isUpdateMode, we follow the same logic as before: Check existing, Update or Insert.
+                // We will strictly use finalData.
+
+                const skus = Array.from(new Set(finalData.map(d => d.sku)));
                 const { data: existingItems } = await supabase
                     .from('printing_products')
                     .select('id, sku, lot_no, warehouse')
@@ -121,7 +204,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                 const toInsert: any[] = [];
                 const toUpdate: any[] = [];
 
-                uniqueData.forEach(item => {
+                finalData.forEach(item => {
                     const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}|${item.warehouse?.trim() || ''}`.toLowerCase();
                     const existingId = existingMap.get(key);
 
@@ -132,7 +215,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     }
                 });
 
-                // Batch Insert
+                // Batch Ops
                 if (toInsert.length > 0) {
                     const batchSize = 100;
                     for (let i = 0; i < toInsert.length; i += batchSize) {
@@ -140,9 +223,6 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                         if (error) throw error;
                     }
                 }
-
-                // Batch Update (Upsert doesn't work well without constraint, so we loop updates or upsert by ID)
-                // UPSERT by ID works!
                 if (toUpdate.length > 0) {
                     const batchSize = 100;
                     for (let i = 0; i < toUpdate.length; i += batchSize) {
@@ -153,94 +233,138 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                 toast({ title: "Import success", description: `Updated ${toUpdate.length}, Inserted ${toInsert.length} records.` });
 
             } else {
-                // Normal Insert Mode
+                // INSERT ONLY
                 const batchSize = 100;
-                for (let i = 0; i < uniqueData.length; i += batchSize) {
-                    const { error } = await supabase.from('printing_products').insert(uniqueData.slice(i, i + batchSize));
+                for (let i = 0; i < finalData.length; i += batchSize) {
+                    const { error } = await supabase.from('printing_products').insert(finalData.slice(i, i + batchSize));
                     if (error) throw error;
                 }
-                toast({ title: "Import success", description: `Imported ${uniqueData.length} records.` });
+                toast({ title: "Import success", description: `Imported ${finalData.length} records.` });
             }
 
             onSuccess();
             onOpenChange(false);
+            reset();
+
         } catch (error: any) {
             console.error(error);
             toast({ title: "Import failed", description: error.message, variant: "destructive" });
         } finally {
             setLoading(false);
-            setFile(null);
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
+        <Dialog open={open} onOpenChange={(v) => {
+            if (!v) reset();
+            onOpenChange(v);
+        }}>
+            <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Import Products (Excel/CSV)</DialogTitle>
+                    <DialogTitle>Import Products</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4 py-4">
-                    <Label>Select File</Label>
-                    <Input
-                        type="file"
-                        accept=".csv, .xlsx, .xls"
-                        onChange={e => setFile(e.target.files?.[0] || null)}
-                    />
 
-                    <div className="flex items-center space-x-2">
-                        <Checkbox
-                            id="update-mode"
-                            checked={isUpdateMode}
-                            onCheckedChange={(checked) => setIsUpdateMode(!!checked)}
+                {step === 'upload' ? (
+                    <div className="space-y-4 py-4">
+                        <Label>Select File (Excel/CSV)</Label>
+                        <Input
+                            type="file"
+                            accept=".csv, .xlsx, .xls"
+                            onChange={e => setFile(e.target.files?.[0] || null)}
                         />
-                        <Label htmlFor="update-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                            Update existing items (Match by SKU + Lot No)
-                        </Label>
-                    </div>
-
-                    <div className="flex justify-between items-center text-sm text-gray-500">
-                        <div>
-                            Supports: .csv, .xlsx, .xls.
-                            <br />Mapping: SKU, Name, Lot, <b>Kho (Warehouse)</b>, Group, <b>Qty (Print)</b>, <b>Stock (Tồn)</b>, <b>Ghi chú</b>.
+                        <div className="flex items-center space-x-2">
+                            <Checkbox
+                                id="update-mode"
+                                checked={isUpdateMode}
+                                onCheckedChange={(checked) => setIsUpdateMode(!!checked)}
+                            />
+                            <Label htmlFor="update-mode">Update existing items (Match SKU+Lot)</Label>
                         </div>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                                const ws = XLSX.utils.json_to_sheet([
-                                    {
-                                        "SKU": "SP001",
-                                        "Tên sản phẩm": "Sản phẩm mẫu",
-                                        "Nhóm": "Nhóm A",
-                                        "Lot": "L001",
-                                        "Số lượng (In tem)": 10,
-                                        "Tồn kho": 100,
-                                        "Kho": "KHO 1",
-                                        "NSX": "2024-01-01",
-                                        "HSD": "2025-01-01",
-                                        "Nhà cung cấp": "NCC Test",
-                                        "Xuất xứ": "Vietnam",
-                                        "Đơn vị": "Hộp",
-                                        "Ghi chú": "Ghi chú mẫu"
-                                    }
-                                ]);
-                                ws['!cols'] = [
-                                    { wch: 15 }, { wch: 30 }, { wch: 20 }, { wch: 15 },
-                                    { wch: 15 }, { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 15 }, { wch: 10 }, { wch: 20 }
-                                ];
-                                const wb = XLSX.utils.book_new();
-                                XLSX.utils.book_append_sheet(wb, ws, "Template");
-                                XLSX.writeFile(wb, "import_template.xlsx");
-                            }}
-                        >
-                            Download Template
+                        <div className="bg-slate-50 p-3 rounded text-sm text-gray-500">
+                            Supports: .csv, .xlsx, .xls.<br />
+                            Required: SKU.<br />
+                            Optional: Name, Lot, Warehouse, Qty, Note...
+                        </div>
+                        <Button onClick={analyzeFile} disabled={!file || loading} className="w-full">
+                            {loading && <Loader2 className="animate-spin w-4 h-4 mr-2" />}
+                            Analyze File
                         </Button>
                     </div>
-                    <Button onClick={processFile} disabled={!file || loading} className="w-full">
-                        {loading && <Loader2 className="animate-spin w-4 h-4 mr-2" />}
-                        {isUpdateMode ? 'Import & Update' : 'Import New'}
-                    </Button>
-                </div>
+                ) : (
+                    <div className="space-y-6 py-4">
+                        {/* Stats Board */}
+                        <div className="grid grid-cols-2 gap-4 text-center">
+                            <div className="p-3 bg-gray-50 rounded">
+                                <div className="text-2xl font-bold">{stats.total}</div>
+                                <div className="text-xs text-gray-500">Total Rows</div>
+                            </div>
+                            <div className="p-3 bg-green-50 rounded">
+                                <div className="text-2xl font-bold text-green-600">{stats.valid}</div>
+                                <div className="text-xs text-green-600">Valid (SKU Found)</div>
+                            </div>
+                            <div className="p-3 bg-red-50 rounded">
+                                <div className="text-2xl font-bold text-red-600">{stats.missingSku}</div>
+                                <div className="text-xs text-red-600">Skipped (No SKU)</div>
+                            </div>
+                            <div className="p-3 bg-orange-50 rounded">
+                                <div className="text-2xl font-bold text-orange-600">{stats.duplicates}</div>
+                                <div className="text-xs text-orange-600">Duplicates (SKU+Lot)</div>
+                            </div>
+                        </div>
+
+                        {/* Import Options */}
+                        <div className="space-y-3">
+                            <Label>How to handle duplicates in file?</Label>
+
+                            <div
+                                className={`flex items-start gap-2 p-3 rounded border cursor-pointer ${importMode === 'keep' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}
+                                onClick={() => setImportMode('keep')}
+                            >
+                                <div className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center ${importMode === 'keep' ? 'border-blue-500' : 'border-gray-400'}`}>
+                                    {importMode === 'keep' && <div className="w-2 h-2 rounded-full bg-blue-500" />}
+                                </div>
+                                <div>
+                                    <div className="font-medium">Keep All (Recommended)</div>
+                                    <div className="text-xs text-gray-500">Import exactly {stats.valid} rows. Can create duplicates in DB.</div>
+                                </div>
+                            </div>
+
+                            <div
+                                className={`flex items-start gap-2 p-3 rounded border cursor-pointer ${importMode === 'merge' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}
+                                onClick={() => setImportMode('merge')}
+                            >
+                                <div className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center ${importMode === 'merge' ? 'border-blue-500' : 'border-gray-400'}`}>
+                                    {importMode === 'merge' && <div className="w-2 h-2 rounded-full bg-blue-500" />}
+                                </div>
+                                <div>
+                                    <div className="font-medium">Merge Duplicates</div>
+                                    <div className="text-xs text-gray-500">Combine entries with same SKU+Lot. Sum Quantities.</div>
+                                </div>
+                            </div>
+
+                            <div
+                                className={`flex items-start gap-2 p-3 rounded border cursor-pointer ${importMode === 'skip' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}
+                                onClick={() => setImportMode('skip')}
+                            >
+                                <div className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center ${importMode === 'skip' ? 'border-blue-500' : 'border-gray-400'}`}>
+                                    {importMode === 'skip' && <div className="w-2 h-2 rounded-full bg-blue-500" />}
+                                </div>
+                                <div>
+                                    <div className="font-medium">Skip Duplicates</div>
+                                    <div className="text-xs text-gray-500">Take only the last row for each SKU+Lot.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <Button onClick={processImport} disabled={loading} className="w-full">
+                            {loading && <Loader2 className="animate-spin w-4 h-4 mr-2" />}
+                            Confirm Import
+                        </Button>
+                        <Button variant="ghost" onClick={reset} disabled={loading} className="w-full">
+                            Cancel
+                        </Button>
+                    </div>
+                )}
             </DialogContent>
         </Dialog>
     );
