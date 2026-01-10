@@ -153,6 +153,18 @@ export function OperaStyleSidebar({
                   resource: 'user_resources',
                   action: 'view'
                 }
+              },
+              {
+                title: "Mobile Scanner",
+                url: "/mobile-scanner",
+                icon: Scan,
+                description: "Quét & Kiểm tra QR",
+                adminOnly: false,
+                color: "text-blue-600",
+                requirePermission: {
+                  resource: 'user_resources',
+                  action: 'view'
+                }
               }
             ]
           };

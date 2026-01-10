@@ -329,110 +329,120 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
             </div>
 
             <div className="rounded-md border bg-white shadow-sm overflow-hidden">
-                <Table>
-                    <TableHeader className="bg-slate-50 sticky top-[60px] z-20 shadow-sm">
-                        <TableRow>
-                            <TableHead className="w-[50px] text-center">
-                                <Checkbox checked={allSelected} onCheckedChange={(c) => toggleSelectAll(!!c)} />
-                            </TableHead>
-                            <TableHead className="w-[80px]" onClick={() => onSort('import_idx')}>
-                                <div className="flex items-center cursor-pointer hover:bg-slate-100 p-1 rounded">
-                                    No. {renderSortIcon('import_idx')}
-                                </div>
-                            </TableHead>
-                            <TableHead className="min-w-[120px]">{renderHeader("SKU", "sku")}</TableHead>
-                            <TableHead className="min-w-[200px]">{renderHeader("Product Name", "product_name")}</TableHead>
-                            <TableHead className="min-w-[120px]">{renderHeader("Group", "product_group")}</TableHead>
-                            <TableHead className="min-w-[100px]">{renderHeader("Lot No", "lot_no")}</TableHead>
-                            <TableHead className="min-w-[100px]">{renderHeader("Warehouse", "warehouse")}</TableHead>
-                            <TableHead className="min-w-[100px]">{renderHeader("Note", "note")}</TableHead>
-                            <TableHead className="w-[100px] text-right">{renderHeader("Stock Qty", "stock_qty")}</TableHead>
-                            <TableHead className="w-[120px] text-right font-bold text-blue-700">{renderHeader("Print Qty", "print_qty")}</TableHead>
-                            {activeTab === 'printed' && (
-                                <TableHead className="min-w-[150px]">{renderHeader("Printed At", "printed_at")}</TableHead>
-                            )}
-                            <TableHead className="w-[50px]"></TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {products.length === 0 ? (
+                <div className="rounded-md border bg-white shadow-sm overflow-hidden">
+                    <Table>
+                        <TableHeader className="bg-slate-100 sticky top-0 z-20 shadow-sm">
                             <TableRow>
-                                <TableCell colSpan={activeTab === 'printed' ? 12 : 11} className="h-24 text-center">
-                                    {loading ? "Loading..." : "No products found."}
-                                </TableCell>
+                                <TableHead className="w-[50px] text-center">
+                                    <Checkbox checked={allSelected} onCheckedChange={(c) => toggleSelectAll(!!c)} />
+                                </TableHead>
+                                <TableHead className="w-[80px]" onClick={() => onSort('import_idx')}>
+                                    <div className="flex items-center cursor-pointer hover:bg-slate-200 p-1 rounded font-semibold text-gray-700">
+                                        No. {renderSortIcon('import_idx')}
+                                    </div>
+                                </TableHead>
+                                <TableHead className="w-[150px]">{renderHeader("SKU", "sku")}</TableHead>
+                                <TableHead className="min-w-[250px]">{renderHeader("Product Name", "product_name")}</TableHead>
+                                <TableHead className="w-[120px]">{renderHeader("Group", "product_group")}</TableHead>
+                                <TableHead className="w-[100px]">{renderHeader("Lot No", "lot_no")}</TableHead>
+                                <TableHead className="w-[100px]">{renderHeader("Warehouse", "warehouse")}</TableHead>
+                                <TableHead className="w-[100px]">{renderHeader("Note", "note")}</TableHead>
+                                <TableHead className="w-[100px] text-right">{renderHeader("Stock", "stock_qty")}</TableHead>
+                                <TableHead className="w-[120px] text-right font-bold text-blue-700">{renderHeader("Print Qty", "print_qty")}</TableHead>
+                                {activeTab === 'printed' && (
+                                    <TableHead className="w-[150px]">{renderHeader("Printed At", "printed_at")}</TableHead>
+                                )}
+                                <TableHead className="w-[80px]"></TableHead>
                             </TableRow>
-                        ) : (
-                            products.map((product, index) => (
-                                <TableRow key={product.id} data-state={selectedItems.has(product.id) && "selected"}>
-                                    <TableCell className="text-center">
-                                        <Checkbox
-                                            checked={selectedItems.has(product.id)}
-                                            onCheckedChange={(checked) => toggleSelectRow(product, checked as boolean)}
-                                        />
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground text-xs" title={`Page: ${page}, Idx: ${index}, ID: ${product.id}`}>
-                                        {(page - 1) * PAGE_SIZE + index + 1}
-                                        <span className='text-[8px] text-gray-300 ml-1'>(i:{index})</span>
-                                    </TableCell>
-                                    <TableCell className="font-medium font-mono text-xs">{product.sku}</TableCell>
-                                    <TableCell>
-                                        <div className="font-medium text-xs line-clamp-2" title={product.product_name ?? undefined}>{product.product_name}</div>
-                                        <div className="text-[10px] text-muted-foreground mt-1 flex gap-2">
-                                            {product.unit && <Badge variant="outline" className="text-[10px] h-4 px-1">{product.unit}</Badge>}
-                                            {product.expiry_date && <span title="Expiry">Exp: {product.expiry_date}</span>}
-                                        </div>
-                                    </TableCell>
-                                    <TableCell className="text-xs">{product.product_group}</TableCell>
-                                    <TableCell className="text-xs font-mono">{product.lot_no}</TableCell>
-                                    <TableCell className="text-xs">{product.warehouse}</TableCell>
-                                    <TableCell className="text-xs text-muted-foreground max-w-[100px] truncate" title={product.note ?? undefined}>{product.note}</TableCell>
-                                    <TableCell className="text-right text-xs font-medium">{product.stock_qty ?? '-'}</TableCell>
-                                    <TableCell className="text-right">
-                                        <div className="flex items-center justify-end gap-2">
-                                            <Input
-                                                type="number"
-                                                className="h-7 w-16 text-right text-xs bg-white"
-                                                value={product.print_qty ?? ''}
-                                                onChange={(e) => updateQty(product.id, parseInt(e.target.value) || 0)}
-                                                min={0}
-                                                onFocus={(e) => e.target.select()}
-                                            />
-                                        </div>
-                                    </TableCell>
-                                    {activeTab === 'printed' && (
-                                        <TableCell className="text-xs text-gray-500">
-                                            {product.printed_at ? new Date(product.printed_at).toLocaleString('vi-VN') : '-'}
-                                        </TableCell>
-                                    )}
-                                    <TableCell>
-                                        <div className="flex justify-end gap-1">
-                                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => handleEditProduct(product)}>
-                                                <Pencil className="h-4 w-4" />
-                                            </Button>
-                                            {canDelete && (
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDeleteSelected()}>
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            )}
-                                        </div>
+                        </TableHeader>
+                        <TableBody>
+                            {products.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={activeTab === 'printed' ? 12 : 11} className="h-24 text-center text-gray-500">
+                                        {loading ? "Loading..." : "No products found."}
                                     </TableCell>
                                 </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+                            ) : (
+                                products.map((product, index) => (
+                                    <TableRow key={product.id} data-state={selectedItems.has(product.id) && "selected"} className="hover:bg-slate-50">
+                                        <TableCell className="text-center">
+                                            <Checkbox
+                                                checked={selectedItems.has(product.id)}
+                                                onCheckedChange={(checked) => toggleSelectRow(product, checked as boolean)}
+                                            />
+                                        </TableCell>
+                                        <TableCell className="text-gray-500 text-sm" title={`Page: ${page}, Idx: ${index}, ID: ${product.id}`}>
+                                            {(page - 1) * PAGE_SIZE + index + 1}
+                                            <span className='text-[10px] text-gray-300 ml-1'>({index})</span>
+                                        </TableCell>
+                                        <TableCell className="font-medium text-sm">{product.sku}</TableCell>
+                                        <TableCell>
+                                            <div className="font-medium text-sm" title={product.product_name ?? undefined}>{product.product_name}</div>
+                                            <div className="text-xs text-gray-500 mt-1 flex gap-2">
+                                                {product.unit && <Badge variant="secondary" className="text-[10px] h-5 px-1 font-normal bg-gray-100 text-gray-600">{product.unit}</Badge>}
+                                                {product.expiry_date && <span title="Expiry">Exp: {product.expiry_date}</span>}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-sm">{product.product_group}</TableCell>
+                                        <TableCell className="text-sm">{product.lot_no}</TableCell>
+                                        <TableCell className="text-sm">{product.warehouse}</TableCell>
+                                        <TableCell className="text-sm">
+                                            <div className="flex items-center gap-1">
+                                                <span title={product.note ?? undefined} className="truncate max-w-[80px]">{product.note}</span>
+                                                {product.note === 'Mobile Scan' && (
+                                                    <Badge variant="outline" className="text-[9px] h-4 px-1 bg-blue-50 text-blue-600 border-blue-200 whitespace-nowrap">
+                                                        Scanned
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-right text-sm font-medium">{product.stock_qty ?? '-'}</TableCell>
+                                        <TableCell className="text-right">
+                                            <div className="flex items-center justify-end gap-2">
+                                                <Input
+                                                    type="number"
+                                                    className="h-8 w-20 text-right text-sm"
+                                                    value={product.print_qty ?? ''}
+                                                    onChange={(e) => updateQty(product.id, parseInt(e.target.value) || 0)}
+                                                    min={0}
+                                                    onFocus={(e) => e.target.select()}
+                                                />
+                                            </div>
+                                        </TableCell>
+                                        {activeTab === 'printed' && (
+                                            <TableCell className="text-sm text-gray-500">
+                                                {product.printed_at ? new Date(product.printed_at).toLocaleString('vi-VN') : '-'}
+                                            </TableCell>
+                                        )}
+                                        <TableCell>
+                                            <div className="flex justify-end gap-1">
+                                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-slate-200" onClick={() => handleEditProduct(product)}>
+                                                    <Pencil className="h-4 w-4 text-blue-600" />
+                                                </Button>
+                                                {canDelete && (
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-red-100" onClick={() => handleDeleteSelected()}>
+                                                        <Trash2 className="h-4 w-4 text-red-600" />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
 
-            <div className="flex justify-center mt-4">
-                <PaginationControls
-                    currentPage={page}
-                    totalCount={totalCount}
-                    pageSize={PAGE_SIZE}
-                    totalPages={Math.ceil(totalCount / PAGE_SIZE)}
-                    onPageChange={setPage}
-                    onPageSizeChange={() => { }}
-                />
+                <div className="flex justify-center mt-4">
+                    <PaginationControls
+                        currentPage={page}
+                        totalCount={totalCount}
+                        pageSize={PAGE_SIZE}
+                        totalPages={Math.ceil(totalCount / PAGE_SIZE)}
+                        onPageChange={setPage}
+                        onPageSizeChange={() => { }}
+                    />
+                </div>
             </div>
-        </div>
-    );
+            );
 };

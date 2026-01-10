@@ -145,7 +145,8 @@ export default function MobileScannerPage() {
             production_date: finalData.production_date,
             expiry_date: finalData.expiry_date,
             // Meta
-            status: 'scanned',
+            note: 'Mobile Scan', // Explicit classification
+            status: 'pending',   // Ensure it shows in Pending tab
             updated_at: new Date().toISOString()
         };
 
