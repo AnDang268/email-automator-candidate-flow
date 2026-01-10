@@ -210,12 +210,8 @@ export default function BulkQrPrintingPage() {
 
     const [selectedWarehouse, setSelectedWarehouse] = useState<string>("all");
     const [warehouses, setWarehouses] = useState<string[]>([]);
-    const [fromDate, setFromDate] = useState<string>(() => {
-        const d = new Date();
-        d.setDate(d.getDate() - 30);
-        return d.toISOString().split('T')[0];
-    });
-    const [toDate, setToDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+    const [fromDate, setFromDate] = useState<string>("");
+    const [toDate, setToDate] = useState<string>("");
 
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [selectedRows, setSelectedRows] = useState<string[]>([]); // Array of IDs
@@ -284,6 +280,7 @@ export default function BulkQrPrintingPage() {
             const { data, error } = await supabase
                 .from('printing_products')
                 .select(column)
+                .order('created_at', { ascending: false })
                 .range(from, from + step - 1);
 
             if (error) {

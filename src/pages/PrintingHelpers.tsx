@@ -40,8 +40,9 @@ export const renderFilters = (
     setStockFilter?: (val: string) => void
 ) => {
     return (
-        <div className="bg-white p-4 rounded border shadow-sm mb-4 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-4 rounded border shadow-sm mb-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+                {/* Search */}
                 <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700">Search</label>
                     <div className="relative">
@@ -58,6 +59,7 @@ export const renderFilters = (
                     </div>
                 </div>
 
+                {/* Filters */}
                 <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700">Product Group</label>
                     <Select value={selectedGroup} onValueChange={setSelectedGroup}>
@@ -102,11 +104,7 @@ export const renderFilters = (
                         </SelectContent>
                     </Select>
                 </div>
-            </div>
 
-            {/* Advanced Filters Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t">
-                {/* Note Filter */}
                 <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700">Note (Sheet)</label>
                     <Select value={selectedNote} onValueChange={setSelectedNote}>
@@ -138,12 +136,13 @@ export const renderFilters = (
                         </Select>
                     </div>
                 )}
-            </div>
 
-            <div className="flex justify-end pt-2">
-                <Button onClick={loadProducts} variant="default" className="bg-blue-600 hover:bg-blue-700">
-                    Apply Filters
-                </Button>
+                {/* Action Button */}
+                <div className="flex justify-end lg:col-start-6">
+                    <Button onClick={loadProducts} variant="default" className="bg-blue-600 hover:bg-blue-700 w-full">
+                        Apply Filters
+                    </Button>
+                </div>
             </div>
         </div>
     );
