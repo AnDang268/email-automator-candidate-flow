@@ -781,7 +781,7 @@ export default function BulkQrPrintingPage() {
         doc.setFontSize(fontSize); // Base font size
         doc.setTextColor(0, 0, 0);
 
-        let textY = contentY + effectiveQrSize + 3; // Start text 3mm below QR
+        let textY = contentY + effectiveQrSize + 3; // Start text 3mm below QR (Safe fit)
         const maxWidth = w - 2; // 1mm padding each side
 
         const displayFields = qrConfig.displayFields || ['product_name'];
@@ -815,7 +815,7 @@ export default function BulkQrPrintingPage() {
         if (hasLotNo) {
             const lot = item.lot_no ? String(item.lot_no) : '';
             if (lot) {
-                doc.setFont(undefined as any, 'normal'); // Reset to normal or keep bold? User image shows bold-ish.
+                doc.setFont(undefined as any, 'bold'); // Reset to normal or keep bold? User image shows bold-ish.
                 // Let's keep it clean.
                 // textY += 0.5; // Small gap
                 doc.text(lot, x + w / 2, textY, { align: 'center' });
@@ -971,7 +971,7 @@ export default function BulkQrPrintingPage() {
                     const baseFontSizePt = Math.min(9, labelWidth / 5);
                     const fontSizePx = baseFontSizePt * 0.3528 * scale;
 
-                    let textY = qrY + effectiveQrSize + (fontSizePx * 0.5);
+                    let textY = qrY + effectiveQrSize + (fontSizePx * 0.9); // Keep canvas logic
 
                     // Helper for text wrapping
                     const wrapText = (text: string, maxWidth: number) => {
@@ -1029,7 +1029,7 @@ export default function BulkQrPrintingPage() {
                     if (hasLotNo) {
                         const lot = item.lot_no ? String(item.lot_no) : '';
                         if (lot) {
-                            ctx.font = `normal ${fontSizePx}px Arial`;
+                            ctx.font = `bold ${fontSizePx}px Arial`; // Updated to bold
                             ctx.fillText(lot, canvasW / 2, textY);
                             textY += fontSizePx * 1.2;
                         }

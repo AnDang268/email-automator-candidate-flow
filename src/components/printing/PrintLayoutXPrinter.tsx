@@ -129,7 +129,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                             className="print-item"
                         >
                             {/* QR Area: Centered */}
-                            <div className="flex-none flex items-center justify-center w-full mb-[2px]">
+                            <div className="flex-none flex items-center justify-center w-full" style={{ marginBottom: '3mm' }}>
                                 <QRCodeSVG
                                     value={qrValue}
                                     size={120}
@@ -146,7 +146,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                     </div>
                                 )}
                                 {hasLotNo && (
-                                    <div className="text-[10px] leading-tight mt-[1px] w-full">
+                                    <div className="font-bold text-[10px] leading-tight mt-[1px] w-full">
                                         {item.lot_no}
                                     </div>
                                 )}
