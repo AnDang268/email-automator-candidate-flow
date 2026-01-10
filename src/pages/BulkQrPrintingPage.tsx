@@ -908,10 +908,10 @@ export default function BulkQrPrintingPage() {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `print_layout_${flatItems.length}_labels_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.download = `product_list_${new Date().toISOString().slice(0, 10)}.xlsx`;
         a.click();
         window.URL.revokeObjectURL(url);
-        toast({ title: "Layout Excel Exported" });
+        toast({ title: "Data Exported" });
     };
 
     const handleExportData = async () => {
@@ -978,421 +978,300 @@ export default function BulkQrPrintingPage() {
     };
 
     if (checkingAuth) {
-        // Handlers using persistent selection
-        const handlePrint = () => {
-            const itemsToPrint = getSelectedArray();
-            if (itemsToPrint.length === 0) return;
-            // Sort by import_idx to ensure print order matches Excel
-            itemsToPrint.sort((a, b) => (a.import_idx ?? 0) - (b.import_idx ?? 0));
-            setProductsToPrint(itemsToPrint);
-            setShowPrintPreview(true);
-        };
+         return <div className="p-10 flex justify-center">Checking Authorization...</div>;
+    }
 
-        const handleDownloadPdf = () => {
-            const items = getSelectedArray();
-            if (items.length === 0) return;
-            // Sort by import_idx
-            items.sort((a, b) => (a.import_idx ?? 0) - (b.import_idx ?? 0));
-            setProductsToPrint(items);
-            generatePdf(items);
-        };
-
-        const handleExportExcel = () => {
-            const items = getSelectedArray();
-            if (items.length === 0) return;
-            console.log("Exporting Excel not fully implemented for selected items yet");
-            // Reuse the generic export logic but filter for selected? 
-            // For now just preview
-        };
-
-        const handleDeleteSelected = async () => {
-            const ids = getSelectedIds();
-            if (ids.length === 0) return;
-
-            if (!confirm(`Are you sure you want to delete ${ids.length} items?`)) return;
-
-            try {
-                const { error } = await supabase
-                    .from('printing_products')
-                    .delete()
-                    .in('id', ids);
-
-                if (error) throw error;
-
-                toast({ title: "Deleted successfully" });
-                loadProducts();
-                loadFilters();
-                setSelectedItems(new Map()); // Clear selection after delete
-            } catch (error: any) {
-                toast({ title: "Error", description: error.message, variant: "destructive" });
-            }
-        };
-
-        const handleMoveToPending = async () => {
-            const ids = getSelectedIds();
-            if (ids.length === 0) return;
-
-            try {
-                const { error } = await supabase
-                    .from('printing_products')
-                    .update({ status: 'pending', printed_at: null })
-                    .in('id', ids);
-
-                if (error) throw error;
-
-                toast({ title: "Moved to Pending" });
-                loadProducts();
-                setSelectedItems(new Map());
-            } catch (error: any) {
-                toast({ title: "Error", description: error.message, variant: "destructive" });
-            }
-        };
-
-        // ...
-
-        return (
-            <div className="container mx-auto py-6 max-w-[1400px]">
-                {/* ... Dialogs ... */}
-                <ProductImportDialog
-                    open={showImport}
-                    onOpenChange={setShowImport}
-                    onSuccess={() => {
-                        setPage(1);
-                        loadProducts();
-                        loadFilters();
-                    }}
-                />
-
-                <ProductFormDialog
-                    open={showProductForm}
-                    onOpenChange={setShowProductForm}
-                    product={editingProduct}
-                    onSuccess={() => {
-                        loadProducts();
-                        setEditingProduct(null);
-                    }}
-                />
-
-                <PrintLayoutXPrinter
-                    products={productsToPrint}
-                    onClose={() => setShowPrintPreview(false)}
-                    settings={qrConfig}
-                    open={showPrintPreview}
-                />
-
-
-
-                <Dialog open={showPasswordChange} onOpenChange={setShowPasswordChange}>
-                    <DialogContent>
-                        <DialogHeader><DialogTitle>Change Portal Password</DialogTitle></DialogHeader>
-                        <div className="py-4">
-                            <Label>New Access Code</Label>
-                            <Input
-                                value={newPortalCode}
-                                onChange={(e) => setNewPortalCode(e.target.value)}
-                                placeholder="Enter new code"
-                                type="text"
-                            />
-                            <p className="text-xs text-muted-foreground mt-2">Required for public access.</p>
-                        </div>
-                        <DialogFooter>
-                            <Button variant="outline" onClick={() => setShowPasswordChange(false)}>Cancel</Button>
-                            <Button onClick={handleChangePortalCode}>Update Code</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                    <div>
-                        <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Bulk QR Printing</h1>
-                        <p className="text-gray-500 mt-1">Manage and print QR codes for production.</p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" onClick={() => setShowQrSettings(true)} className="bg-white shadow-sm hover:bg-slate-50">
-                            <Settings className="w-4 h-4 mr-2" /> QR Settings
-                        </Button>
-                        <Button variant="outline" onClick={() => setShowPortalLogin(true)} className="bg-white shadow-sm hover:bg-slate-50">
-                            <Key className="w-4 h-4 mr-2" /> Portal Code
-                        </Button>
-                        <Button variant="outline" onClick={handleExportData} className="bg-white text-green-700 border-green-200 hover:bg-green-50 shadow-sm">
-                            <FileSpreadsheet className="w-4 h-4 mr-2" /> Export Data
-                        </Button>
-                        <Button onClick={() => setShowImport(true)} className="bg-indigo-600 hover:bg-indigo-700 shadow-sm">
-                            <Upload className="w-4 h-4 mr-2" /> Import Excel
-                        </Button>
-                        <Button onClick={() => { setEditingProduct(undefined); setShowProductForm(true); }} className="bg-slate-900 hover:bg-slate-800 shadow-sm">
-                            <Plus className="w-4 h-4 mr-2" /> Add Product
-                        </Button>
-                    </div>
+    return (
+        <div className="container mx-auto py-6 max-w-[1400px]">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Bulk QR Printing</h1>
+                    <p className="text-gray-500 mt-1">Manage and print QR codes for production.</p>
                 </div>
 
-                <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); setSelectedItems(new Map()); }} className="w-full">
-                    <TabsList className="w-full justify-start border-b rounded-none h-auto p-0 bg-transparent mb-6">
-                        <TabsTrigger value="pending" className="rounded-t-md border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50 px-6 py-3">
-                            Pending Print
-                        </TabsTrigger>
-                        <TabsTrigger value="printed" className="rounded-t-md border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50 px-6 py-3">
-                            Printed History
-                        </TabsTrigger>
-                    </TabsList>
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" onClick={() => setShowQrSettings(true)} className="bg-white shadow-sm hover:bg-slate-50">
+                        <Settings className="w-4 h-4 mr-2" /> QR Settings
+                    </Button>
+                    <Button variant="outline" onClick={() => setShowPasswordChange(true)} className="bg-white shadow-sm hover:bg-slate-50">
+                        <Key className="w-4 h-4 mr-2" /> Portal Code
+                    </Button>
+                    <Button variant="outline" onClick={handleExportData} className="bg-white text-green-700 border-green-200 hover:bg-green-50 shadow-sm">
+                        <FileSpreadsheet className="w-4 h-4 mr-2" /> Export Data
+                    </Button>
+                    <Button onClick={() => setShowImport(true)} className="bg-indigo-600 hover:bg-indigo-700 shadow-sm">
+                        <Upload className="w-4 h-4 mr-2" /> Import Excel
+                    </Button>
+                    <Button onClick={() => { setEditingProduct(undefined); setShowProductForm(true); }} className="bg-slate-900 hover:bg-slate-800 shadow-sm">
+                        <Plus className="w-4 h-4 mr-2" /> Add Product
+                    </Button>
+                </div>
+            </div>
 
-                    <TabsContent value="pending" className="mt-4">
-                        {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote, stockFilter, setStockFilter)}
-                        {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn as keyof Product, sortDirection, (col) => {
+            <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); setSelectedItems(new Map()); }} className="w-full">
+                <TabsList className="w-full justify-start border-b rounded-none h-auto p-0 bg-transparent mb-6">
+                    <TabsTrigger value="pending" className="rounded-t-md border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50 px-6 py-3">
+                        Pending Print
+                    </TabsTrigger>
+                    <TabsTrigger value="printed" className="rounded-t-md border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50 px-6 py-3">
+                        Printed History
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="pending" className="mt-4">
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote, zeroQtyFilter, setZeroQtyFilter)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn as keyof Product, sortDirection, (col) => {
+                        if (sortColumn === col) {
+                            setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                        } else {
+                            setSortColumn(col);
+                            setSortDirection('asc');
+                        }
+                    })}
+                </TabsContent>
+
+                <TabsContent value="printed" className="mt-4">
+                    <div className="flex justify-end mb-2">
+                        <div className="flex items-center space-x-2 bg-slate-100 p-1 rounded-md">
+                            <Button
+                                variant={viewMode === 'list' ? 'default' : 'ghost'}
+                                size="sm"
+                                className={viewMode === 'list' ? 'bg-white text-black shadow-sm' : 'text-gray-600 hover:text-black hover:bg-slate-50'}
+                                onClick={() => setViewMode('list')}
+                            >
+                                <LayoutList className="w-4 h-4 mr-2" /> List
+                            </Button>
+                            <Button
+                                variant={viewMode === 'batch' ? 'default' : 'ghost'}
+                                size="sm"
+                                className={viewMode === 'batch' ? 'bg-white text-black shadow-sm' : 'text-gray-600 hover:text-black hover:bg-slate-50'}
+                                onClick={() => setViewMode('batch')}
+                            >
+                                <History className="w-4 h-4 mr-2" /> History (Batch)
+                            </Button>
+                        </div>
+                    </div>
+
+                    {/* Filter Bar */}
+                    {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
+
+                    {/* Table or Batch List */}
+                    {viewMode === 'list' ? (
+                        renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn as keyof Product, sortDirection, (col) => {
                             if (sortColumn === col) {
                                 setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
                             } else {
                                 setSortColumn(col);
                                 setSortDirection('asc');
                             }
-                        })}
-                    </TabsContent>
+                        })
+                    ) : (
+                        <div className="space-y-4">
+                            {(() => {
+                                // Group by printed_at (Batch)
+                                const batches: Record<string, any[]> = {};
+                                products.forEach(p => {
+                                    const timeKey = p.printed_at || 'Unknown';
+                                    if (!batches[timeKey]) batches[timeKey] = [];
+                                    batches[timeKey].push(p);
+                                });
 
-                    <TabsContent value="printed" className="mt-4">
-                        <div className="flex justify-end mb-2">
-                            <div className="flex items-center space-x-2 bg-slate-100 p-1 rounded-md">
-                                <Button
-                                    variant={viewMode === 'list' ? 'default' : 'ghost'}
-                                    size="sm"
-                                    className={viewMode === 'list' ? 'bg-white text-black shadow-sm' : 'text-gray-600 hover:text-black hover:bg-slate-50'}
-                                    onClick={() => setViewMode('list')}
-                                >
-                                    <LayoutList className="w-4 h-4 mr-2" /> List
-                                </Button>
-                                <Button
-                                    variant={viewMode === 'batch' ? 'default' : 'ghost'}
-                                    size="sm"
-                                    className={viewMode === 'batch' ? 'bg-white text-black shadow-sm' : 'text-gray-600 hover:text-black hover:bg-slate-50'}
-                                    onClick={() => setViewMode('batch')}
-                                >
-                                    <History className="w-4 h-4 mr-2" /> History (Batch)
-                                </Button>
-                            </div>
-                        </div>
+                                // Sort batches by time desc
+                                const sortedTimes = Object.keys(batches).sort((a, b) => {
+                                    if (a === 'Unknown') return 1;
+                                    if (b === 'Unknown') return -1;
+                                    return new Date(b).getTime() - new Date(a).getTime();
+                                });
 
-                        {/* Filter Bar */}
-                        {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
-
-                        {/* Table or Batch List */}
-                        {viewMode === 'list' ? (
-                            renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedItems, setSelectedItems, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleMoveToPending, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), columnFilters, setColumnFilters, sortColumn as keyof Product, sortDirection, (col) => {
-                                if (sortColumn === col) {
-                                    setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
-                                } else {
-                                    setSortColumn(col);
-                                    setSortDirection('asc');
+                                if (sortedTimes.length === 0) {
+                                    return <div className="text-center py-8 text-gray-500">No print history found.</div>
                                 }
-                            })
-                        ) : (
-                            <div className="space-y-4">
-                                {(() => {
-                                    // Group by printed_at (Batch)
-                                    const batches: Record<string, any[]> = {};
-                                    products.forEach(p => {
-                                        const timeKey = p.printed_at || 'Unknown';
-                                        if (!batches[timeKey]) batches[timeKey] = [];
-                                        batches[timeKey].push(p);
-                                    });
 
-                                    // Sort batches by time desc
-                                    const sortedTimes = Object.keys(batches).sort((a, b) => {
-                                        if (a === 'Unknown') return 1;
-                                        if (b === 'Unknown') return -1;
-                                        return new Date(b).getTime() - new Date(a).getTime();
-                                    });
+                                return sortedTimes.map(time => {
+                                    const batchItems = batches[time];
+                                    const totalQty = batchItems.reduce((sum, p) => sum + (p.print_qty || 0), 0);
 
-                                    if (sortedTimes.length === 0) {
-                                        return <div className="text-center py-8 text-gray-500">No print history found.</div>
-                                    }
-
-                                    return sortedTimes.map(time => {
-                                        const batchItems = batches[time];
-                                        const totalQty = batchItems.reduce((sum, p) => sum + (p.print_qty || 0), 0);
-
-                                        return (
-                                            <Card key={time}>
-                                                <CardHeader className="bg-slate-50 py-3">
-                                                    <div className="flex justify-between items-center">
-                                                        <div className="flex items-center gap-4">
-                                                            <div className="flex items-center gap-2 text-blue-700 font-semibold">
-                                                                <Calendar className="w-4 h-4" />
-                                                                {time !== 'Unknown' ? new Date(time).toLocaleDateString('vi-VN') : 'Unknown Date'}
-                                                            </div>
-                                                            <div className="flex items-center gap-2 text-blue-600 font-medium">
-                                                                <Clock className="w-4 h-4" />
-                                                                {time !== 'Unknown' ? new Date(time).toLocaleTimeString('vi-VN') : '--:--'}
-                                                            </div>
+                                    return (
+                                        <Card key={time}>
+                                            <CardHeader className="bg-slate-50 py-3">
+                                                <div className="flex justify-between items-center">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="flex items-center gap-2 text-blue-700 font-semibold">
+                                                            <Calendar className="w-4 h-4" />
+                                                            {time !== 'Unknown' ? new Date(time).toLocaleDateString('vi-VN') : 'Unknown Date'}
                                                         </div>
-                                                        <div className="text-sm text-gray-600">
-                                                            Items: <span className="font-bold text-gray-900">{batchItems.length}</span> |
-                                                            Total Qty: <span className="font-bold text-gray-900">{totalQty}</span>
+                                                        <div className="flex items-center gap-2 text-blue-600 font-medium">
+                                                            <Clock className="w-4 h-4" />
+                                                            {time !== 'Unknown' ? new Date(time).toLocaleTimeString('vi-VN') : '--:--'}
                                                         </div>
                                                     </div>
-                                                </CardHeader>
-                                                <CardContent className="pt-4">
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                                                        {batchItems.map((item: any) => (
-                                                            <div key={item.id} className="text-sm border rounded p-2 flex justify-between items-center hover:bg-slate-50">
-                                                                <div>
-                                                                    <div className="font-medium">{item.product_name}</div>
-                                                                    <div className="text-xs text-gray-500">{item.sku}</div>
-                                                                </div>
-                                                                <Badge variant="secondary">x{item.print_qty}</Badge>
+                                                    <div className="text-sm text-gray-600">
+                                                        Items: <span className="font-bold text-gray-900">{batchItems.length}</span> |
+                                                        Total Qty: <span className="font-bold text-gray-900">{totalQty}</span>
+                                                    </div>
+                                                </div>
+                                            </CardHeader>
+                                            <CardContent className="pt-4">
+                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                                                    {batchItems.map((item: any) => (
+                                                        <div key={item.id} className="text-sm border rounded p-2 flex justify-between items-center hover:bg-slate-50">
+                                                            <div>
+                                                                <div className="font-medium">{item.product_name}</div>
+                                                                <div className="text-xs text-gray-500">{item.sku}</div>
                                                             </div>
-                                                        ))}</div>
-                                                </CardContent>
-                                            </Card>
-                                        );
-                                    });
-                                })()}
+                                                            <Badge variant="secondary">x{item.print_qty}</Badge>
+                                                        </div>
+                                                    ))}</div>
+                                            </CardContent>
+                                        </Card>
+                                    );
+                                });
+                            })()}
+                        </div>
+                    )}
+                </TabsContent>
+            </Tabs>
+
+            <ProductImportDialog
+                open={showImport}
+                onOpenChange={setShowImport}
+                onSuccess={() => {
+                    setPage(1);
+                    loadProducts();
+                    loadFilters();
+                }}
+            />
+            <ProductFormDialog
+                open={showProductForm}
+                onOpenChange={setShowProductForm}
+                productToEdit={editingProduct}
+                onSuccess={() => {
+                    loadProducts();
+                    loadProducts();
+                    loadFilters();
+                }}
+            />
+
+            {selectedProducts.length > 0 && (
+                <PrintLayoutXPrinter
+                    products={selectedProducts}
+                    qrConfig={qrConfig}
+                />
+            )}
+
+            <Dialog open={showQrSettings} onOpenChange={setShowQrSettings}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>QR Code & Layout Settings</DialogTitle></DialogHeader>
+                    <div className="space-y-4 py-2">
+                        <div className="space-y-2 pb-2 border-b">
+                            <Label>Quick Template (Mẫu in sẵn)</Label>
+                            <div className="flex gap-2">
+                                <Select value={selectedTemplateId} onValueChange={(val) => {
+                                    setSelectedTemplateId(val);
+                                    if (val === 'custom') return;
+                                    const t = allTemplates.find(p => p.id === val);
+                                    if (t) {
+                                        setQrConfig(prev => ({
+                                            ...prev,
+                                            labelWidth: t.labelWidth,
+                                            labelHeight: t.labelHeight,
+                                            paperWidth: t.paperWidth,
+                                            marginTop: t.margin_top ?? 0,
+                                            marginBottom: t.margin_bottom ?? 0,
+                                            separator: t.separator ?? '|',
+                                            contentFields: t.content_fields && t.content_fields.length > 0 ? t.content_fields : ['sku', 'lot_no'],
+                                            displayFields: t.display_fields && t.display_fields.length > 0 ? t.display_fields : ['product_name']
+                                        }));
+                                    }
+                                }}>
+                                    <SelectTrigger className="w-full"><SelectValue placeholder="Select a template..." /></SelectTrigger>
+                                    <SelectContent>
+                                        {allTemplates.map(t => (
+                                            <SelectItem key={t.id} value={t.id}>
+                                                <div className="flex justify-between w-full items-center">
+                                                    <span>{t.name}</span>
+                                                    {!t.is_system && (
+                                                        <Trash2 className="w-4 h-4 text-red-500 ml-2 cursor-pointer hover:bg-red-100 rounded" onClick={(e) => handleDeleteTemplate(t.id, e)} />
+                                                    )}
+                                                </div>
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
-                        )}
-                    </TabsContent>
-                </Tabs>
-
-                <ProductImportDialog
-                    open={showImport}
-                    onOpenChange={setShowImport}
-                    onSuccess={() => {
-                        setPage(1);
-                        loadProducts();
-                        loadFilters();
-                    }}
-                />
-                <ProductFormDialog
-                    open={showProductForm}
-                    onOpenChange={setShowProductForm}
-                    productToEdit={editingProduct}
-                    onSuccess={() => {
-                        loadProducts();
-                        loadProducts();
-                        loadFilters();
-                    }}
-                />
-
-                {selectedProducts.length > 0 && (
-                    <PrintLayoutXPrinter
-                        products={selectedProducts}
-                        qrConfig={qrConfig}
-                    />
-                )}
-
-                <Dialog open={showQrSettings} onOpenChange={setShowQrSettings}>
-                    <DialogContent>
-                        <DialogHeader><DialogTitle>QR Code & Layout Settings</DialogTitle></DialogHeader>
-                        <div className="space-y-4 py-2">
-                            <div className="space-y-2 pb-2 border-b">
-                                <Label>Quick Template (Mẫu in sẵn)</Label>
-                                <div className="flex gap-2">
-                                    <Select value={selectedTemplateId} onValueChange={(val) => {
-                                        setSelectedTemplateId(val);
-                                        if (val === 'custom') return;
-                                        const t = allTemplates.find(p => p.id === val);
-                                        if (t) {
+                            <div className="flex gap-2 mt-2">
+                                <Input placeholder="New template name..." value={templateName} onChange={(e) => setTemplateName(e.target.value)} className="h-8" />
+                                <Button onClick={handleSaveTemplate} disabled={isSavingTemplate} size="sm" className="h-8">{isSavingTemplate ? "Saving..." : "Save"}</Button>
+                            </div>
+                            {selectedTemplateId !== 'custom' && selectedTemplateId && (
+                                <div className="flex justify-end pt-2">
+                                    <Button variant="secondary" size="sm" onClick={handleUpdateTemplate} disabled={isSavingTemplate} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100">{isSavingTemplate ? "Updating..." : "Update Current Template"}</Button>
+                                </div>
+                            )}
+                        </div>
+                        <div className="space-y-2">
+                            <Label>QR Content Fields (Order Matters)</Label>
+                            <div className="flex gap-4 flex-wrap">
+                                {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
+                                    <div key={field} className="flex items-center space-x-2">
+                                        <Checkbox id={`field-${field}`} checked={qrConfig.contentFields.includes(field)} onCheckedChange={(checked) => {
                                             setQrConfig(prev => ({
                                                 ...prev,
-                                                labelWidth: t.labelWidth,
-                                                labelHeight: t.labelHeight,
-                                                paperWidth: t.paperWidth,
-                                                marginTop: t.margin_top ?? 0,
-                                                marginBottom: t.margin_bottom ?? 0,
-                                                separator: t.separator ?? '|',
-                                                contentFields: t.content_fields && t.content_fields.length > 0 ? t.content_fields : ['sku', 'lot_no'],
-                                                displayFields: t.display_fields && t.display_fields.length > 0 ? t.display_fields : ['product_name']
+                                                contentFields: checked ? [...prev.contentFields, field] : prev.contentFields.filter(f => f !== field)
                                             }));
-                                        }
-                                    }}>
-                                        <SelectTrigger className="w-full"><SelectValue placeholder="Select a template..." /></SelectTrigger>
-                                        <SelectContent>
-                                            {allTemplates.map(t => (
-                                                <SelectItem key={t.id} value={t.id}>
-                                                    <div className="flex justify-between w-full items-center">
-                                                        <span>{t.name}</span>
-                                                        {!t.is_system && (
-                                                            <Trash2 className="w-4 h-4 text-red-500 ml-2 cursor-pointer hover:bg-red-100 rounded" onClick={(e) => handleDeleteTemplate(t.id, e)} />
-                                                        )}
-                                                    </div>
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="flex gap-2 mt-2">
-                                    <Input placeholder="New template name..." value={templateName} onChange={(e) => setTemplateName(e.target.value)} className="h-8" />
-                                    <Button onClick={handleSaveTemplate} disabled={isSavingTemplate} size="sm" className="h-8">{isSavingTemplate ? "Saving..." : "Save"}</Button>
-                                </div>
-                                {selectedTemplateId !== 'custom' && selectedTemplateId && (
-                                    <div className="flex justify-end pt-2">
-                                        <Button variant="secondary" size="sm" onClick={handleUpdateTemplate} disabled={isSavingTemplate} className="w-full text-blue-600 bg-blue-50 hover:bg-blue-100">{isSavingTemplate ? "Updating..." : "Update Current Template"}</Button>
+                                        }} />
+                                        <Label htmlFor={`field-${field}`}>{field.toUpperCase()}</Label>
                                     </div>
-                                )}
-                            </div>
-                            <div className="space-y-2">
-                                <Label>QR Content Fields (Order Matters)</Label>
-                                <div className="flex gap-4 flex-wrap">
-                                    {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
-                                        <div key={field} className="flex items-center space-x-2">
-                                            <Checkbox id={`field-${field}`} checked={qrConfig.contentFields.includes(field)} onCheckedChange={(checked) => {
-                                                setQrConfig(prev => ({
-                                                    ...prev,
-                                                    contentFields: checked ? [...prev.contentFields, field] : prev.contentFields.filter(f => f !== field)
-                                                }));
-                                            }} />
-                                            <Label htmlFor={`field-${field}`}>{field.toUpperCase()}</Label>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Label Display Fields (Shown below QR)</Label>
-                                <div className="flex gap-4 flex-wrap">
-                                    {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
-                                        <div key={`disp-${field}`} className="flex items-center space-x-2">
-                                            <Checkbox id={`disp-${field}`} checked={qrConfig.displayFields?.includes(field)} onCheckedChange={(checked) => {
-                                                setQrConfig(prev => ({
-                                                    ...prev,
-                                                    displayFields: checked ? [...(prev.displayFields || []), field] : (prev.displayFields || []).filter(f => f !== field)
-                                                }));
-                                            }} />
-                                            <Label htmlFor={`disp-${field}`}>{field.toUpperCase()}</Label>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2"><Label>Separator</Label><Input value={qrConfig.separator} onChange={e => setQrConfig({ ...qrConfig, separator: e.target.value })} /></div>
-                                <div className="space-y-2"><Label>Label Width (mm)</Label><Input type="number" value={qrConfig.labelWidth || 50} onChange={e => { setQrConfig({ ...qrConfig, labelWidth: Number(e.target.value) }); setSelectedTemplateId('custom'); }} /></div>
-                                <div className="space-y-2"><Label>Label Height (mm)</Label><Input type="number" value={qrConfig.labelHeight} onChange={e => { setQrConfig({ ...qrConfig, labelHeight: Number(e.target.value) }); setSelectedTemplateId('custom'); }} /></div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2"><Label>Paper Width</Label><Input value={qrConfig.paperWidth} onChange={e => { setQrConfig({ ...qrConfig, paperWidth: e.target.value }); setSelectedTemplateId('custom'); }} /></div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2"><Label>Margin Top</Label><Input type="number" value={qrConfig.marginTop} onChange={e => setQrConfig({ ...qrConfig, marginTop: Number(e.target.value) })} /></div>
-                                <div className="space-y-2"><Label>Margin Bottom</Label><Input type="number" value={qrConfig.marginBottom} onChange={e => setQrConfig({ ...qrConfig, marginBottom: Number(e.target.value) })} /></div>
+                                ))}
                             </div>
                         </div>
-                        <DialogFooter><Button onClick={() => setShowQrSettings(false)}>Done</Button></DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                        <div className="space-y-2">
+                            <Label>Label Display Fields (Shown below QR)</Label>
+                            <div className="flex gap-4 flex-wrap">
+                                {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
+                                    <div key={`disp-${field}`} className="flex items-center space-x-2">
+                                        <Checkbox id={`disp-${field}`} checked={qrConfig.displayFields?.includes(field)} onCheckedChange={(checked) => {
+                                            setQrConfig(prev => ({
+                                                ...prev,
+                                                displayFields: checked ? [...(prev.displayFields || []), field] : (prev.displayFields || []).filter(f => f !== field)
+                                            }));
+                                        }} />
+                                        <Label htmlFor={`disp-${field}`}>{field.toUpperCase()}</Label>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2"><Label>Separator</Label><Input value={qrConfig.separator} onChange={e => setQrConfig({ ...qrConfig, separator: e.target.value })} /></div>
+                            <div className="space-y-2"><Label>Label Width (mm)</Label><Input type="number" value={qrConfig.labelWidth || 50} onChange={e => { setQrConfig({ ...qrConfig, labelWidth: Number(e.target.value) }); setSelectedTemplateId('custom'); }} /></div>
+                            <div className="space-y-2"><Label>Label Height (mm)</Label><Input type="number" value={qrConfig.labelHeight} onChange={e => { setQrConfig({ ...qrConfig, labelHeight: Number(e.target.value) }); setSelectedTemplateId('custom'); }} /></div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2"><Label>Paper Width</Label><Input value={qrConfig.paperWidth} onChange={e => { setQrConfig({ ...qrConfig, paperWidth: e.target.value }); setSelectedTemplateId('custom'); }} /></div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2"><Label>Margin Top</Label><Input type="number" value={qrConfig.marginTop} onChange={e => setQrConfig({ ...qrConfig, marginTop: Number(e.target.value) })} /></div>
+                            <div className="space-y-2"><Label>Margin Bottom</Label><Input type="number" value={qrConfig.marginBottom} onChange={e => setQrConfig({ ...qrConfig, marginBottom: Number(e.target.value) })} /></div>
+                        </div>
+                    </div>
+                    <DialogFooter><Button onClick={() => setShowQrSettings(false)}>Done</Button></DialogFooter>
+                </DialogContent>
+            </Dialog>
 
-                <Dialog open={showPasswordChange} onOpenChange={setShowPasswordChange}>
-                    <DialogContent>
-                        <DialogHeader><DialogTitle>Change Portal Access Code</DialogTitle></DialogHeader>
-                        <div className="py-4">
-                            <Label>New Portal Code</Label>
-                            <Input value={newPortalCode} onChange={(e) => setNewPortalCode(e.target.value)} placeholder="Enter new code..." type="text" />
-                            <p className="text-xs text-muted-foreground mt-2">Required for public access.</p>
-                        </div>
-                        <DialogFooter>
-                            <Button variant="outline" onClick={() => setShowPasswordChange(false)}>Cancel</Button>
-                            <Button onClick={handleChangePortalCode}>Update Code</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-            </div>
-        </div >
+            <Dialog open={showPasswordChange} onOpenChange={setShowPasswordChange}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Change Portal Access Code</DialogTitle></DialogHeader>
+                    <div className="py-4">
+                        <Label>New Portal Code</Label>
+                        <Input value={newPortalCode} onChange={(e) => setNewPortalCode(e.target.value)} placeholder="Enter new code..." type="text" />
+                        <p className="text-xs text-muted-foreground mt-2">Required for public access.</p>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowPasswordChange(false)}>Cancel</Button>
+                        <Button onClick={handleChangePortalCode}>Update Code</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
     );
-
-    } // End of BulkQrPrintingPage
+}
