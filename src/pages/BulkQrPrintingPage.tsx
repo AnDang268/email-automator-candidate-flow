@@ -1411,6 +1411,9 @@ export default function BulkQrPrintingPage() {
         </div>
     );
 
+    } // End of BulkQrPrintingPage
+
+
         function renderFilters(
             productGroups: string[],
             selectedGroup: string,
@@ -1739,4 +1742,3 @@ export default function BulkQrPrintingPage() {
                 </div>
             );
         } // End of renderTable
-    } // End of BulkQrPrintingPage
