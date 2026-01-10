@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ProductImportDialog } from "@/components/printing/ProductImportDialog";
 import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
 import { supabase } from "@/integrations/supabase/client";
-import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw, Plus, Pencil, FileSpreadsheet, Lock, Key, LayoutList, History, Calendar, Clock, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw, Plus, Pencil, FileSpreadsheet, Lock, Key, LayoutList, History, Calendar, Clock, ArrowUp, ArrowDown, ArrowUpDown, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
@@ -1041,9 +1042,14 @@ export default function BulkQrPrintingPage() {
     return (
         <div className="container mx-auto py-6 max-w-[1400px]">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Bulk QR Printing</h1>
-                    <p className="text-gray-500 mt-1">Manage and print QR codes for production.</p>
+                <div className="flex items-center gap-4">
+                    <Button variant="outline" size="icon" onClick={() => navigate('/')} className="bg-white border-slate-200">
+                        <ArrowLeft className="w-4 h-4" />
+                    </Button>
+                    <div>
+                        <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Bulk QR Printing</h1>
+                        <p className="text-gray-500 mt-1">Manage and print QR codes for production.</p>
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
