@@ -422,9 +422,26 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                                 <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-red-100" onClick={() => handleDeleteSelected()}>
                                                     <Trash2 className="h-4 w-4 text-red-600" />
                                                 </Button>
-                        onPageSizeChange={() => { }}
-                    />
+                                            )}
                                         </div>
-                                    </div>
-                                    );
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
+
+            <div className="flex justify-center mt-4">
+                <PaginationControls
+                    currentPage={page}
+                    totalCount={totalCount}
+                    pageSize={PAGE_SIZE}
+                    totalPages={Math.ceil(totalCount / PAGE_SIZE)}
+                    onPageChange={setPage}
+                    onPageSizeChange={() => { }}
+                />
+            </div>
+        </div>
+    );
 };
