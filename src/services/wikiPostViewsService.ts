@@ -116,7 +116,7 @@ export class WikiPostViewsService extends BaseService {
           return []; // Anonymous users have no history
         }
 
-        let query = supabase
+        const query = supabase
           .from('user_wiki_views')
           .select('post_id')
           .eq('user_id', user.id);
