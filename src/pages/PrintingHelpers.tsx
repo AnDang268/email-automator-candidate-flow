@@ -330,7 +330,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
 
             <div className="rounded-md border bg-white shadow-sm overflow-hidden">
                 <Table>
-                    <TableHeader className="bg-slate-100 sticky top-0 z-20 shadow-sm">
+                    <TableHeader className="bg-slate-100 shadow-sm">
                         <TableRow>
                             <TableHead className="w-[50px] text-center">
                                 <Checkbox checked={allSelected} onCheckedChange={(c) => toggleSelectAll(!!c)} />
