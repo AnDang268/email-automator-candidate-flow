@@ -91,9 +91,16 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                     // Build QR Value
                     const qrValue = config.contentFields.map(field => item[field] || '').join(config.separator);
 
-                    // Build Display Text
-                    // Join multiple fields with space or newline? Space is safer for auto-wrap.
-                    const displayText = config.displayFields.map(field => item[field]).filter(Boolean).join(' - ');
+                    // Logic to separate fields like in BulkQrPrintingPage
+                    const displayFields = config.displayFields;
+                    const hasProductName = displayFields.includes('product_name');
+                    const hasLotNo = displayFields.includes('lot_no');
+
+                    let productName = '';
+                    if (hasProductName) {
+                        productName = item.product_name ? String(item.product_name) : '';
+                        productName = productName.replace(/\s*[-–—]\s*$/, ''); // Clean trailing dash
+                    }
 
                     // Padding logic
                     const paddingTop = `${2 + config.marginTop}mm`;
@@ -105,7 +112,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                             style={{
                                 width: '50mm',
                                 height: `${config.labelHeight}mm`,
-                                border: '1px dotted #ccc', // Dev only, maybe make transparent or configurable
+                                border: '1px dotted #ccc',
                                 paddingLeft: '2mm',
                                 paddingRight: '2mm',
                                 paddingTop,
@@ -114,35 +121,45 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                 display: 'flex',
                                 flexDirection: 'column',
                                 alignItems: 'center',
-                                justifyContent: 'space-between',
+                                justifyContent: 'start', // Align start to stack from top
                                 pageBreakInside: 'avoid',
                                 overflow: 'hidden',
                                 position: 'relative'
                             }}
                             className="print-item"
                         >
-                            {/* QR Area: Centered, occupying available space */}
-                            <div className="flex-1 flex items-center justify-center w-full" style={{ minHeight: 0 }}>
+                            {/* QR Area: Centered */}
+                            <div className="flex-none flex items-center justify-center w-full mb-[2px]">
                                 <QRCodeSVG
                                     value={qrValue}
-                                    size={120} // Just a base size, SVG scales but we control container
-                                    style={{ width: '30mm', height: '30mm' }} // Fixed visual size for consistency
+                                    size={120}
+                                    style={{ width: '28mm', height: '28mm' }} // Slightly smaller to fit text
                                     level="M"
                                 />
                             </div>
 
-                            {/* Display Text at bottom - Fixed Height to prevent shift */}
-                            <div
-                                className="text-center font-bold text-xs leading-tight w-full flex items-center justify-center"
-                                style={{
-                                    height: '12mm',
-                                    overflow: 'hidden',
-                                    marginTop: '1mm'
-                                }}
-                            >
-                                <span className="line-clamp-3">
-                                    {displayText}
-                                </span>
+                            {/* Text Area */}
+                            <div className="flex flex-col w-full items-center text-center">
+                                {hasProductName && (
+                                    <div className="font-bold text-[11px] leading-tight line-clamp-2 break-words w-full">
+                                        {productName}
+                                    </div>
+                                )}
+                                {hasLotNo && (
+                                    <div className="text-[10px] leading-tight mt-[1px] w-full">
+                                        {item.lot_no}
+                                    </div>
+                                )}
+                                {displayFields.map(field => {
+                                    if (field === 'product_name' || field === 'lot_no') return null;
+                                    const val = item[field];
+                                    if (!val) return null;
+                                    return (
+                                        <div key={field} className="text-[9px] leading-tight w-full truncate">
+                                            {val}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     );
