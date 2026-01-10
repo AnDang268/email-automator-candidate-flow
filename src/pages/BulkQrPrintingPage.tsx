@@ -561,16 +561,22 @@ export default function BulkQrPrintingPage() {
 
     // Helper to get items to print
     const getItemsToProcess = () => {
-        let items: any[] = [];
+        let items: Product[] = [];
         if (selectedItems.size > 0) {
-            items = Array.from(selectedItems.values()).map(p => ({
-                ...p,
-                print_qty: (p.print_qty && p.print_qty > 0) ? p.print_qty : 1
-            }));
+            items = Array.from(selectedItems.values());
         } else {
             items = products.filter(p => (p.print_qty || 0) > 0);
         }
-        return items;
+
+        // STRICT REQUIREMENT: Always print in Excel order (import_idx)
+        return items.map(p => ({
+            ...p,
+            print_qty: (p.print_qty && p.print_qty > 0) ? p.print_qty : 1
+        })).sort((a, b) => {
+            const idxA = a.import_idx ?? Infinity;
+            const idxB = b.import_idx ?? Infinity;
+            return idxA - idxB;
+        });
     };
 
     // Print functionality
@@ -978,7 +984,7 @@ export default function BulkQrPrintingPage() {
     };
 
     if (checkingAuth) {
-         return <div className="p-10 flex justify-center">Checking Authorization...</div>;
+        return <div className="p-10 flex justify-center">Checking Authorization...</div>;
     }
 
     return (
