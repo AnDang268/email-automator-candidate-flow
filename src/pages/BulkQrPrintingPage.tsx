@@ -20,7 +20,9 @@ import { jsPDF } from "jspdf";
 import QRCode from "qrcode";
 import { Badge } from "@/components/ui/badge";
 import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
+import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
 import ExcelJS from 'exceljs';
+import { ColumnFilter, FilterValue } from "@/components/ui/column-filter";
 
 interface QRConfig {
     contentFields: string[];
@@ -198,6 +200,7 @@ export default function BulkQrPrintingPage() {
 
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [selectedRows, setSelectedRows] = useState<string[]>([]); // Array of IDs
+    const [columnFilters, setColumnFilters] = useState<Record<string, FilterValue | null>>({});
     const [page, setPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
     const PAGE_SIZE = 50;
@@ -328,6 +331,23 @@ export default function BulkQrPrintingPage() {
                 query = query.lte('created_at', toDate + 'T23:59:59');
             }
 
+            // Column Filters
+            Object.entries(columnFilters).forEach(([key, filter]) => {
+                if (!filter) return;
+                const { value, operator } = filter;
+                if (!value && operator !== 'is') return;
+
+                switch (operator) {
+                    case 'eq': query = query.eq(key, value); break;
+                    case 'neq': query = query.neq(key, value); break;
+                    case 'gt': query = query.gt(key, value); break;
+                    case 'gte': query = query.gte(key, value); break;
+                    case 'lt': query = query.lt(key, value); break;
+                    case 'lte': query = query.lte(key, value); break;
+                    case 'ilike': query = query.ilike(key, `%${value}%`); break;
+                }
+            });
+
             // Pagination
             query = query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
@@ -422,7 +442,7 @@ export default function BulkQrPrintingPage() {
 
     useEffect(() => {
         if (isAuthorized) loadProducts();
-    }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, selectedWarehouse, activeTab, fromDate, toDate, selectedNote]);
+    }, [isAuthorized, page, searchTerm, selectedGroup, selectedLot, selectedWarehouse, activeTab, fromDate, toDate, selectedNote, columnFilters]);
 
     const handleDeleteAll = async () => {
         if (!confirm("Are you sure you want to delete ALL products in this view?")) return;
@@ -1036,14 +1056,14 @@ export default function BulkQrPrintingPage() {
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters)}
                 </TabsContent>
 
                 <TabsContent value="printed" className="mt-4">
                     {/* Filter Bar */}
                     {renderFilters(productGroups, selectedGroup, setSelectedGroup, lotNos, selectedLot, setSelectedLot, warehouses, selectedWarehouse, setSelectedWarehouse, searchTerm, setSearchTerm, loadProducts, fromDate, setFromDate, toDate, setToDate, notes, selectedNote, setSelectedNote)}
                     {/* Table */}
-                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData)}
+                    {renderTable(products, loading, totalCount, page, setPage, PAGE_SIZE, selectedRows, setSelectedRows, updateQty, handlePrint, handleDownloadPdf, handleExportExcel, handleDeleteAll, handleDeleteSelected, activeTab, handleEditProduct, can.check('bulk_printing.delete'), handleExportData, columnFilters, setColumnFilters)}
                 </TabsContent>
             </Tabs>
 
@@ -1415,7 +1435,9 @@ function renderTable(
     activeTab: string,
     handleEditProduct: (product: any) => void,
     canDelete: boolean,
-    handleExportData: () => void
+    handleExportData: () => void,
+    columnFilters: Record<string, FilterValue | null>,
+    setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, FilterValue | null>>>
 ) {
     const selectedItems = products.filter(p => selectedRows.includes(p.id));
     const totalSelectedStock = selectedItems.reduce((sum, p) => sum + (Number(p.stock_qty) || 0), 0);
@@ -1478,15 +1500,62 @@ function renderTable(
                                     />
                                 </TableHead>
                                 <TableHead className="w-[40px]"></TableHead>
-                                <TableHead>SKU</TableHead>
-                                <TableHead>Product Name</TableHead>
+                                <TableHead>
+                                    <ColumnFilter
+                                        title="SKU"
+                                        activeFilter={columnFilters['sku']}
+                                        onApply={(filter) => {
+                                            setColumnFilters(prev => ({ ...prev, sku: filter }));
+                                            setPage(1);
+                                        }}
+                                    />
+                                </TableHead>
+                                <TableHead>
+                                    <ColumnFilter
+                                        title="Product Name"
+                                        activeFilter={columnFilters['product_name']}
+                                        onApply={(filter) => {
+                                            setColumnFilters(prev => ({ ...prev, product_name: filter }));
+                                            setPage(1);
+                                        }}
+                                    />
+                                </TableHead>
                                 <TableHead>Group</TableHead>
-                                <TableHead>Lot No</TableHead>
+                                <TableHead>
+                                    <ColumnFilter
+                                        title="Lot No"
+                                        activeFilter={columnFilters['lot_no']}
+                                        onApply={(filter) => {
+                                            setColumnFilters(prev => ({ ...prev, lot_no: filter }));
+                                            setPage(1);
+                                        }}
+                                    />
+                                </TableHead>
                                 <TableHead>Warehouse</TableHead>
                                 <TableHead>Note / Sheet</TableHead>
                                 <TableHead>Import Date</TableHead>
-                                <TableHead>Stock</TableHead>
-                                <TableHead>Print Qty</TableHead>
+                                <TableHead>
+                                    <ColumnFilter
+                                        title="Stock"
+                                        type="number"
+                                        activeFilter={columnFilters['stock_qty']}
+                                        onApply={(filter) => {
+                                            setColumnFilters(prev => ({ ...prev, stock_qty: filter }));
+                                            setPage(1);
+                                        }}
+                                    />
+                                </TableHead>
+                                <TableHead>
+                                    <ColumnFilter
+                                        title="Print Qty"
+                                        type="number"
+                                        activeFilter={columnFilters['print_qty']}
+                                        onApply={(filter) => {
+                                            setColumnFilters(prev => ({ ...prev, print_qty: filter }));
+                                            setPage(1);
+                                        }}
+                                    />
+                                </TableHead>
                                 <TableHead>Info</TableHead>
                             </TableRow>
                         </TableHeader>
