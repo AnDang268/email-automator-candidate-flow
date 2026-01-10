@@ -124,28 +124,58 @@ export default function MobileScannerPage() {
         }
     };
 
-    const handleConfirmComparison = (finalData: any) => {
-        // finalData could be the System Product OR the Extracted Data
+    const handleConfirmComparison = async (finalData: any) => {
+        // finalData includes merged fields from System + Scan
         setShowComparison(false);
 
-        // Normalize to Product type for the preview component
-        const productToPrint: Product = {
-            id: finalData.id || 'temp-id', // Use temp ID for new items
-            sku: finalData.sku || 'N/A',
-            product_name: finalData.product_name || 'Unknown Product',
-            lot_no: finalData.lot_no || 'N/A',
+        // Normalize
+        const productToSave: Partial<Product> = {
+            sku: finalData.sku,
+            product_name: finalData.product_name,
+            lot_no: finalData.lot_no,
             stock_qty: finalData.stock_qty || finalData.quantity || 0,
-            unit: finalData.unit || 'Unit',
-            category: finalData.category || 'General',
-            warehouse: finalData.warehouse || 'Default',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
+            unit: finalData.unit,
+            // Trade Fields
+            po_number: finalData.po_number,
+            packaging_spec: finalData.packaging_spec,
+            weight: finalData.weight,
+            serial_no: finalData.serial_no,
+            vendor: finalData.vendor,
+            origin: finalData.origin,
+            production_date: finalData.production_date,
+            expiry_date: finalData.expiry_date,
+            // Meta
             status: 'scanned',
-            // Pass through any other matching fields
-            ...finalData
+            updated_at: new Date().toISOString()
         };
 
-        setScannedProduct(productToPrint);
+        // If it's a new product (no ID) or we are creating a copy for printing
+        // In this flow, we usually just UPSERT into printing_products so it appears in the Bulk list
+        try {
+            const { data, error } = await supabase
+                .from('printing_products')
+                .upsert({
+                    sku: productToSave.sku,
+                    lot_no: productToSave.lot_no, // match key
+                    warehouse: finalData.warehouse || 'Default', // required composite key often
+                    ...productToSave,
+                    // If no ID, let Supabase gen one. If ID exists (from systemProduct), it updates.
+                    ...(finalData.id ? { id: finalData.id } : {})
+                })
+                .select()
+                .single();
+
+            if (error) throw error;
+
+            toast({ title: "Saved to Bulk List", description: "Product added to print queue." });
+            setScannedProduct(data as Product);
+
+        } catch (e: any) {
+            console.error("Failed to save product", e);
+            toast({ title: "Save failed", description: e.message, variant: "destructive" });
+            // Fallback to local state just for immediate printing if save fails
+            setScannedProduct({ ...productToSave, id: 'temp' } as Product);
+        }
     };
 
     const handlePrint = async () => {

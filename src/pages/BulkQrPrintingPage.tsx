@@ -1,43 +1,53 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ProductImportDialog } from "@/components/printing/ProductImportDialog";
-import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
+import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Printer, Upload, Trash2, Search, Settings, FileDown, RefreshCcw, Plus, Pencil, FileSpreadsheet, Lock, Key, LayoutList, History, Calendar, Clock, ArrowUp, ArrowDown, ArrowUpDown, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useToast } from "@/hooks/use-toast";
-import { PaginationControls } from "@/components/ui/pagination-controls";
-import { jsPDF } from "jspdf";
-import QRCode from "qrcode";
-import { Badge } from "@/components/ui/badge";
-import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
 
-import ExcelJS from 'exceljs';
+// UI Components
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { ColumnFilter, FilterValue } from "@/components/ui/column-filter";
 
-import { PrintingFilters, PrintingTable } from "./PrintingHelpers";
-import { Product, ColumnFilterState } from "@/types/printing";
+// Icons
+import {
+    Trash2, Plus, LayoutList, History, Search, FileDown, Printer,
+    RefreshCcw, Pencil, FileSpreadsheet, Lock, Key, Calendar, Clock,
+    ArrowUp, ArrowDown, ArrowUpDown, ArrowLeft, Upload, Settings
+} from "lucide-react";
 
-interface QRConfig {
-    contentFields: string[];
-    displayFields: string[];
-    separator: string;
-    marginTop: number;
-    marginBottom: number;
-    labelHeight: number;
-    labelWidth: number;
-    paperWidth: string;
-}
+// Libs
+import jsPDF from 'jspdf';
+import ExcelJS from 'exceljs';
+import QRCode from "qrcode";
+
+// Components & Types
+import { ProductImportDialog } from "@/components/printing/ProductImportDialog";
+import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
+import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
+import { PrintingFilters, PrintingTable } from "./PrintingHelpers";
+import { Product, QRConfig, ColumnFilterState } from "@/types/printing";
 
 const CUSTOM_TEMPLATE_UI = {
     id: 'custom',
@@ -220,7 +230,7 @@ export default function BulkQrPrintingPage() {
     const [columnFilters, setColumnFilters] = useState<Record<string, FilterValue | null>>({});
     const [page, setPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
-    const PAGE_SIZE = 50;
+    const PAGE_SIZE = 100;
 
     // QR Settings - Load from LocalStorage if available
     const [showQrSettings, setShowQrSettings] = useState(false);
@@ -658,19 +668,28 @@ export default function BulkQrPrintingPage() {
         setSelectedProducts(toPrint);
         setTimeout(async () => {
             window.print();
-            const printedIds = toPrint.map(p => p.id);
-            try {
-                await supabase.from('printing_products').update({
-                    status: 'printed',
-                    printed_at: new Date().toISOString()
-                }).in('id', printedIds);
-                toast({ title: "Items marked as printed" });
-                loadProducts();
-                setSelectedProducts([]);
-                setSelectedItems(new Map());
-            } catch (e) {
-                console.error("Failed to update status", e);
-            }
+
+            // Ask user if print was successful to avoid accidental status update on Cancel
+            // Delay slightly to ensure print dialog is closed or focused
+            setTimeout(async () => {
+                if (confirm("Did the labels print successfully? Click OK to mark them as Printed.")) {
+                    const printedIds = toPrint.map(p => p.id);
+                    try {
+                        await supabase.from('printing_products').update({
+                            status: 'printed',
+                            printed_at: new Date().toISOString()
+                        }).in('id', printedIds);
+                        toast({ title: "Items marked as printed" });
+                        loadProducts();
+                        setSelectedProducts([]);
+                        setSelectedItems(new Map());
+                    } catch (e) {
+                        console.error("Failed to update status", e);
+                    }
+                } else {
+                    setSelectedProducts([]); // Clear print view but keep selection
+                }
+            }, 500);
         }, 500);
     };
 
@@ -1381,7 +1400,7 @@ export default function BulkQrPrintingPage() {
                         <div className="space-y-2">
                             <Label>QR Content Fields (Order Matters)</Label>
                             <div className="flex gap-4 flex-wrap">
-                                {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
+                                {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date', 'production_date', 'vendor', 'origin', 'unit', 'po_number', 'packaging_spec', 'weight', 'serial_no', 'note'].map(field => (
                                     <div key={field} className="flex items-center space-x-2">
                                         <Checkbox id={`field-${field}`} checked={qrConfig.contentFields.includes(field)} onCheckedChange={(checked) => {
                                             setQrConfig(prev => ({
@@ -1397,7 +1416,7 @@ export default function BulkQrPrintingPage() {
                         <div className="space-y-2">
                             <Label>Label Display Fields (Shown below QR)</Label>
                             <div className="flex gap-4 flex-wrap">
-                                {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date'].map(field => (
+                                {['sku', 'lot_no', 'product_name', 'stock_qty', 'expiry_date', 'production_date', 'vendor', 'origin', 'unit', 'po_number', 'packaging_spec', 'weight', 'serial_no', 'note'].map(field => (
                                     <div key={`disp-${field}`} className="flex items-center space-x-2">
                                         <Checkbox id={`disp-${field}`} checked={qrConfig.displayFields?.includes(field)} onCheckedChange={(checked) => {
                                             setQrConfig(prev => ({

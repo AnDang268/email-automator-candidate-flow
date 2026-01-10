@@ -365,7 +365,10 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                             onCheckedChange={(checked) => toggleSelectRow(product, checked as boolean)}
                                         />
                                     </TableCell>
-                                    <TableCell className="text-muted-foreground text-xs">{(page - 1) * PAGE_SIZE + index + 1}</TableCell>
+                                    <TableCell className="text-muted-foreground text-xs" title={`Page: ${page}, Idx: ${index}`}>
+                                        {(page - 1) * PAGE_SIZE + index + 1}
+                                        {/* Debug: {product.import_idx} */}
+                                    </TableCell>
                                     <TableCell className="font-medium font-mono text-xs">{product.sku}</TableCell>
                                     <TableCell>
                                         <div className="font-medium text-sm line-clamp-2" title={product.product_name ?? undefined}>{product.product_name}</div>

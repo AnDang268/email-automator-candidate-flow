@@ -20,6 +20,11 @@ export interface Product {
     production_date?: string | null;
     vendor?: string | null;
     origin?: string | null;
+    // New Trade Fields
+    po_number?: string | null;
+    packaging_spec?: string | null;
+    weight?: string | null;
+    serial_no?: string | null;
 }
 
 export type ColumnFilterState = {
