@@ -196,19 +196,19 @@ export default function BulkQrPrintingPage() {
     const [loading, setLoading] = useState(false);
     const [showImport, setShowImport] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
-    const [selectedGroup, setSelectedGroup] = useState<string>("ALL");
+    const [selectedGroup, setSelectedGroup] = useState<string>("all");
     const [productGroups, setProductGroups] = useState<string[]>([]);
 
-    const [selectedLot, setSelectedLot] = useState<string>("ALL");
+    const [selectedLot, setSelectedLot] = useState<string>("all");
     const [lotNos, setLotNos] = useState<string[]>([]);
 
-    const [selectedNote, setSelectedNote] = useState<string>("ALL");
+    const [selectedNote, setSelectedNote] = useState<string>("all");
     const [notes, setNotes] = useState<string[]>([]);
 
     // Quantity Filter
-    const [zeroQtyFilter, setZeroQtyFilter] = useState<string>("ALL"); // ALL, print_0, stock_0
+    const [zeroQtyFilter, setZeroQtyFilter] = useState<string>("all"); // all, print_0, stock_0
 
-    const [selectedWarehouse, setSelectedWarehouse] = useState<string>("ALL");
+    const [selectedWarehouse, setSelectedWarehouse] = useState<string>("all");
     const [warehouses, setWarehouses] = useState<string[]>([]);
     const [fromDate, setFromDate] = useState<string>(() => {
         const d = new Date();
@@ -271,12 +271,14 @@ export default function BulkQrPrintingPage() {
         await loadFiltersManualFallback();
     };
 
-    // Helper to fetch all distinct values with pagination (Fallsafe for large datasets without RPC)
+    // Helper to fetch all distinct values with pagination (Robust & Logged)
     const fetchDistinctValues = async (column: string) => {
-        let allValues: string[] = [];
+        let allValues: any[] = [];
         let from = 0;
         const step = 1000;
         let hasMore = true;
+
+        // console.log(`Fetching distinct values for ${column}...`);
 
         while (hasMore) {
             const { data, error } = await supabase
@@ -285,12 +287,18 @@ export default function BulkQrPrintingPage() {
                 .range(from, from + step - 1);
 
             if (error) {
-                console.warn(`Failed to fetch ${column}`, error);
+                console.error(`Failed to fetch ${column}`, error);
                 break;
             }
 
             if (data && data.length > 0) {
-                const values = data.map((item: any) => item[column]).filter(Boolean);
+                // Robust extraction: Handle potentially nested objects or different casing (though Postgres is lowercase)
+                const values = data.map((item: any) => {
+                    const val = item[column];
+                    if (val === null || val === undefined || val === '') return null;
+                    return String(val).trim();
+                }).filter(Boolean);
+
                 allValues = [...allValues, ...values];
 
                 if (data.length < step) hasMore = false;
@@ -299,7 +307,9 @@ export default function BulkQrPrintingPage() {
                 hasMore = false;
             }
         }
-        return Array.from(new Set(allValues)).sort();
+        const uniqueValues = Array.from(new Set(allValues)).sort();
+        console.log(`Fetched ${uniqueValues.length} distinct values for ${column}`, uniqueValues);
+        return uniqueValues;
     };
 
     const loadFiltersManualFallback = async () => {
@@ -354,16 +364,16 @@ export default function BulkQrPrintingPage() {
                 query = query.or(`product_name.ilike.%${searchTerm}%,sku.ilike.%${searchTerm}%`);
             }
 
-            if (selectedGroup && selectedGroup !== 'ALL') {
+            if (selectedGroup && selectedGroup !== 'all') {
                 query = query.eq('product_group', selectedGroup);
             }
-            if (selectedLot && selectedLot !== 'ALL') {
+            if (selectedLot && selectedLot !== 'all') {
                 query = query.eq('lot_no', selectedLot);
             }
-            if (selectedWarehouse && selectedWarehouse !== 'ALL') {
+            if (selectedWarehouse && selectedWarehouse !== 'all') {
                 query = query.eq('warehouse', selectedWarehouse);
             }
-            if (selectedNote && selectedNote !== 'ALL') {
+            if (selectedNote && selectedNote !== 'all') {
                 query = query.eq('note', selectedNote);
             }
             if (fromDate) {
