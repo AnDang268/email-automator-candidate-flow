@@ -195,6 +195,7 @@ interface PrintingTableProps {
     handlePrint: () => void;
     handleDownloadPdf: () => void;
     handleExportExcel: () => void;
+    handlePreviewExcel: () => void;
     handleMoveToPending: () => void;
     handleDeleteAll: () => void;
     handleDeleteSelected: () => void;
@@ -221,6 +222,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
     handlePrint,
     handleDownloadPdf,
     handleExportExcel,
+    handlePreviewExcel,
     handleMoveToPending,
     handleDeleteAll,
     handleDeleteSelected,
@@ -317,8 +319,11 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                     <Button variant="outline" onClick={handleDownloadPdf}>
                         <FileDown className="w-4 h-4 mr-2" /> Download PDF
                     </Button>
-                    <Button variant="outline" onClick={handleExportExcel}>
-                        <FileSpreadsheet className="w-4 h-4 mr-2" /> Preview Excel
+                    <Button variant="outline" onClick={handleExportExcel} title="Download raw data list">
+                        <FileDown className="w-4 h-4 mr-2" /> Export Data
+                    </Button>
+                    <Button variant="outline" onClick={handlePreviewExcel} title="Download print layout preview">
+                        <FileSpreadsheet className="w-4 h-4 mr-2" /> Preview Layout
                     </Button>
                 </div>
             </div>

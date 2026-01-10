@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+import { Loader2, FileDown } from "lucide-react";
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 
@@ -42,6 +42,37 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
         setStats({ total: 0, valid: 0, missingSku: 0, duplicates: 0 });
         setImportMode('keep');
         setLoading(false);
+    };
+
+    const downloadSample = () => {
+        const headers = [
+            'SKU', 'Product Name', 'Lot No', 'Warehouse', 'Stock Qty', 'Print Qty', 'Unit', 'Note',
+            'Production Date', 'Expiry Date', 'Vendor', 'Origin', 'PO Number', 'Packaging Spec', 'Weight', 'Serial No'
+        ];
+        const sampleData = [
+            {
+                SKU: 'SAMPLE-SKU-01',
+                'Product Name': 'Sample Product',
+                'Lot No': 'LOT202301',
+                'Warehouse': 'Kho B',
+                'Stock Qty': 100,
+                'Print Qty': 10,
+                'Unit': 'Box',
+                'Note': 'Sample Note',
+                'Production Date': '2023-01-01',
+                'Expiry Date': '2024-01-01',
+                'Vendor': 'Vendor A',
+                'Origin': 'Vietnam',
+                'PO Number': 'PO-12345',
+                'Packaging Spec': '10kg/box',
+                'Weight': '10kg',
+                'Serial No': 'SN-001'
+            }
+        ];
+        const ws = XLSX.utils.json_to_sheet(sampleData, { header: headers });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Template");
+        XLSX.writeFile(wb, "Print_Portal_Import_Template.xlsx");
     };
 
     const analyzeFile = async () => {
@@ -285,12 +316,17 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                         <div className="bg-slate-50 p-3 rounded text-sm text-gray-500">
                             Supports: .csv, .xlsx, .xls.<br />
                             Required: SKU.<br />
-                            Optional: Name, Lot, Warehouse, Qty, Note...
+                            Optional: Name, Lot, Warehouse, Qty, Note, Production Date, Vendor, PO Number, Serial No...
                         </div>
-                        <Button onClick={analyzeFile} disabled={!file || loading} className="w-full">
-                            {loading && <Loader2 className="animate-spin w-4 h-4 mr-2" />}
-                            Analyze File
-                        </Button>
+                        <div className="flex gap-2">
+                            <Button onClick={analyzeFile} disabled={!file || loading} className="flex-1">
+                                {loading && <Loader2 className="animate-spin w-4 h-4 mr-2" />}
+                                Analyze File
+                            </Button>
+                            <Button variant="outline" onClick={downloadSample} title="Download Excel template">
+                                <FileDown className="w-4 h-4" />
+                            </Button>
+                        </div>
                     </div>
                 ) : (
                     <div className="space-y-6 py-4">

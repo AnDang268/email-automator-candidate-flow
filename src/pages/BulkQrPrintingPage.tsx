@@ -848,6 +848,79 @@ export default function BulkQrPrintingPage() {
             toast({ title: "No items to export", variant: "destructive" });
             return;
         }
+
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Data Export');
+
+        // Define Columns
+        worksheet.columns = [
+            { header: 'ID', key: 'id', width: 36 },
+            { header: 'SKU', key: 'sku', width: 15 },
+            { header: 'Product Name', key: 'product_name', width: 30 },
+            { header: 'Lot No', key: 'lot_no', width: 15 },
+            { header: 'Warehouse', key: 'warehouse', width: 10 },
+            { header: 'Stock Qty', key: 'stock_qty', width: 10 },
+            { header: 'Print Qty', key: 'print_qty', width: 10 },
+            { header: 'Unit', key: 'unit', width: 10 },
+            { header: 'Note', key: 'note', width: 20 },
+            { header: 'Production Date', key: 'production_date', width: 15 },
+            { header: 'Expiry Date', key: 'expiry_date', width: 15 },
+            { header: 'Vendor', key: 'vendor', width: 15 },
+            { header: 'Origin', key: 'origin', width: 15 },
+            { header: 'PO Number', key: 'po_number', width: 15 },
+            { header: 'Packaging Spec', key: 'packaging_spec', width: 20 },
+            { header: 'Weight', key: 'weight', width: 10 },
+            { header: 'Serial No', key: 'serial_no', width: 15 },
+            { header: 'Status', key: 'status', width: 10 },
+            { header: 'Import Index', key: 'import_idx', width: 10 },
+            { header: 'Created At', key: 'created_at', width: 20 },
+            { header: 'Printed At', key: 'printed_at', width: 20 },
+        ];
+
+        // Add Data
+        items.forEach(item => {
+            worksheet.addRow({
+                id: item.id,
+                sku: item.sku,
+                product_name: item.product_name,
+                lot_no: item.lot_no,
+                warehouse: item.warehouse,
+                stock_qty: item.stock_qty,
+                print_qty: item.print_qty,
+                unit: item.unit,
+                note: item.note,
+                production_date: item.production_date,
+                expiry_date: item.expiry_date,
+                vendor: item.vendor,
+                origin: item.origin,
+                po_number: item.po_number,
+                packaging_spec: item.packaging_spec,
+                weight: item.weight,
+                serial_no: item.serial_no,
+                status: item.status,
+                import_idx: item.import_idx,
+                created_at: item.created_at,
+                printed_at: item.printed_at
+            });
+        });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `bulk_print_data_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+        toast({ title: "Data Exported", description: `Exported ${items.length} rows.` });
+    };
+
+    const handlePreviewExcel = async () => {
+        const items = getItemsToProcess();
+        if (items.length === 0) {
+            toast({ title: "No items to export", variant: "destructive" });
+            return;
+        }
         toast({ title: "Generating Excel...", description: "Creating visual grid layout (Print Preview)..." });
 
         const workbook = new ExcelJS.Workbook();
@@ -1151,6 +1224,7 @@ export default function BulkQrPrintingPage() {
                         handlePrint={handlePrint}
                         handleDownloadPdf={handleDownloadPdf}
                         handleExportExcel={handleExportExcel}
+                        handlePreviewExcel={handlePreviewExcel}
                         handleMoveToPending={handleMoveToPending}
                         handleDeleteAll={handleDeleteAll}
                         handleDeleteSelected={handleDeleteSelected}
@@ -1234,6 +1308,7 @@ export default function BulkQrPrintingPage() {
                             handlePrint={handlePrint}
                             handleDownloadPdf={handleDownloadPdf}
                             handleExportExcel={handleExportExcel}
+                            handlePreviewExcel={handlePreviewExcel}
                             handleMoveToPending={handleMoveToPending}
                             handleDeleteAll={handleDeleteAll}
                             handleDeleteSelected={handleDeleteSelected}
