@@ -73,10 +73,7 @@ export function EmployeeManagement() {
   }, []);
 
   useEffect(() => {
-    useEffect(() => {
-      filterEmployees();
-    }, [searchTerm, selectedDepartment, employees, sortConfig]);
-
+    filterEmployees();
   }, [searchTerm, selectedDepartment, employees, sortConfig]);
 
   const loadDepartments = async () => {
