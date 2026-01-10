@@ -330,28 +330,28 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
 
             <div className="rounded-md border bg-white shadow-sm overflow-hidden">
                 <Table>
-                    <TableHeader className="bg-slate-100 shadow-sm">
+                    <TableHeader className="bg-slate-50 sticky top-0 z-20 shadow-sm">
                         <TableRow>
-                            <TableHead className="w-[50px] text-center">
+                            <TableHead className="w-[40px] text-center p-2">
                                 <Checkbox checked={allSelected} onCheckedChange={(c) => toggleSelectAll(!!c)} />
                             </TableHead>
-                            <TableHead className="w-[80px]" onClick={() => onSort('import_idx')}>
-                                <div className="flex items-center cursor-pointer hover:bg-slate-200 p-1 rounded font-semibold text-gray-700">
+                            <TableHead className="w-[60px] text-center p-2" onClick={() => onSort('import_idx')}>
+                                <div className="flex items-center justify-center cursor-pointer hover:bg-slate-200 p-1 rounded font-semibold text-gray-700">
                                     No. {renderSortIcon('import_idx')}
                                 </div>
                             </TableHead>
-                            <TableHead className="w-[150px]">{renderHeader("SKU", "sku")}</TableHead>
-                            <TableHead className="min-w-[250px]">{renderHeader("Product Name", "product_name")}</TableHead>
-                            <TableHead className="w-[120px]">{renderHeader("Group", "product_group")}</TableHead>
-                            <TableHead className="w-[100px]">{renderHeader("Lot No", "lot_no")}</TableHead>
-                            <TableHead className="w-[100px]">{renderHeader("Warehouse", "warehouse")}</TableHead>
-                            <TableHead className="w-[100px]">{renderHeader("Note", "note")}</TableHead>
-                            <TableHead className="w-[100px] text-right">{renderHeader("Stock", "stock_qty")}</TableHead>
-                            <TableHead className="w-[120px] text-right">{renderHeader("Print Qty", "print_qty")}</TableHead>
+                            <TableHead className="w-[120px] p-2">{renderHeader("SKU", "sku")}</TableHead>
+                            <TableHead className="min-w-[200px] p-2">{renderHeader("Product Name", "product_name")}</TableHead>
+                            <TableHead className="w-[120px] p-2">{renderHeader("Group", "product_group")}</TableHead>
+                            <TableHead className="w-[100px] p-2">{renderHeader("Lot No", "lot_no")}</TableHead>
+                            <TableHead className="w-[100px] p-2">{renderHeader("Warehouse", "warehouse")}</TableHead>
+                            <TableHead className="min-w-[100px] p-2">{renderHeader("Note", "note")}</TableHead>
+                            <TableHead className="w-[80px] text-right p-2">{renderHeader("Stock", "stock_qty")}</TableHead>
+                            <TableHead className="w-[100px] text-right p-2">{renderHeader("Print Qty", "print_qty")}</TableHead>
                             {activeTab === 'printed' && (
-                                <TableHead className="w-[150px]">{renderHeader("Printed At", "printed_at")}</TableHead>
+                                <TableHead className="w-[120px] p-2">{renderHeader("Printed At", "printed_at")}</TableHead>
                             )}
-                            <TableHead className="w-[80px]"></TableHead>
+                            <TableHead className="w-[60px] p-2"></TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -363,44 +363,43 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                             </TableRow>
                         ) : (
                             products.map((product, index) => (
-                                <TableRow key={product.id} data-state={selectedItems.has(product.id) && "selected"} className="hover:bg-slate-50">
-                                    <TableCell className="text-center">
+                                <TableRow key={product.id} data-state={selectedItems.has(product.id) && "selected"} className="hover:bg-slate-50 h-10">
+                                    <TableCell className="text-center p-2">
                                         <Checkbox
                                             checked={selectedItems.has(product.id)}
                                             onCheckedChange={(checked) => toggleSelectRow(product, checked as boolean)}
                                         />
                                     </TableCell>
-                                    <TableCell className="text-gray-500 text-sm" title={`Page: ${page}, Idx: ${index}, ID: ${product.id}`}>
+                                    <TableCell className="text-gray-500 text-sm text-center p-2">
                                         {(page - 1) * PAGE_SIZE + index + 1}
-                                        <span className='text-[10px] text-gray-300 ml-1'>({index})</span>
                                     </TableCell>
-                                    <TableCell className="font-medium text-sm">{product.sku}</TableCell>
-                                    <TableCell>
-                                        <div className="font-medium text-sm" title={product.product_name ?? undefined}>{product.product_name}</div>
-                                        <div className="text-xs text-gray-500 mt-1 flex gap-2">
-                                            {product.unit && <Badge variant="secondary" className="text-[10px] h-5 px-1 font-normal bg-gray-100 text-gray-600">{product.unit}</Badge>}
+                                    <TableCell className="font-medium text-sm p-2">{product.sku}</TableCell>
+                                    <TableCell className="p-2">
+                                        <div className="font-medium text-sm line-clamp-2" title={product.product_name ?? undefined}>{product.product_name}</div>
+                                        <div className="text-xs text-gray-500 mt-0.5 flex gap-2">
+                                            {product.unit && <Badge variant="secondary" className="text-[10px] h-4 px-1 font-normal bg-gray-100 text-gray-600">{product.unit}</Badge>}
                                             {product.expiry_date && <span title="Expiry">Exp: {product.expiry_date}</span>}
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-sm">{product.product_group}</TableCell>
-                                    <TableCell className="text-sm">{product.lot_no}</TableCell>
-                                    <TableCell className="text-sm">{product.warehouse}</TableCell>
-                                    <TableCell className="text-sm">
+                                    <TableCell className="text-sm p-2">{product.product_group}</TableCell>
+                                    <TableCell className="text-sm p-2">{product.lot_no}</TableCell>
+                                    <TableCell className="text-sm p-2">{product.warehouse}</TableCell>
+                                    <TableCell className="text-sm p-2">
                                         <div className="flex items-center gap-1">
-                                            <span title={product.note ?? undefined} className="truncate max-w-[100px]">{product.note}</span>
+                                            <span title={product.note ?? undefined} className="truncate max-w-[150px]">{product.note}</span>
                                             {product.note === 'Mobile Scan' && (
                                                 <Badge variant="outline" className="text-[9px] h-4 px-1 bg-blue-50 text-blue-600 border-blue-200 whitespace-nowrap">
-                                                    Scanned
+                                                    Scan
                                                 </Badge>
                                             )}
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-right text-sm font-medium">{product.stock_qty ?? '-'}</TableCell>
-                                    <TableCell className="text-right">
-                                        <div className="flex items-center justify-end gap-2">
+                                    <TableCell className="text-right text-sm font-medium p-2">{product.stock_qty ?? '-'}</TableCell>
+                                    <TableCell className="text-right p-2">
+                                        <div className="flex items-center justify-end">
                                             <Input
                                                 type="number"
-                                                className="h-8 w-20 text-right text-sm"
+                                                className="h-8 w-16 text-right text-sm px-2"
                                                 value={product.print_qty ?? ''}
                                                 onChange={(e) => updateQty(product.id, parseInt(e.target.value) || 0)}
                                                 min={0}
@@ -409,11 +408,11 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                         </div>
                                     </TableCell>
                                     {activeTab === 'printed' && (
-                                        <TableCell className="text-sm text-gray-500">
+                                        <TableCell className="text-sm text-gray-500 p-2">
                                             {product.printed_at ? new Date(product.printed_at).toLocaleString('vi-VN') : '-'}
                                         </TableCell>
                                     )}
-                                    <TableCell>
+                                    <TableCell className="p-2 text-right">
                                         <div className="flex justify-end gap-1">
                                             <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-slate-200" onClick={() => handleEditProduct(product)}>
                                                 <Pencil className="h-4 w-4 text-blue-600" />
