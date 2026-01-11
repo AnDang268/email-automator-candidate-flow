@@ -150,7 +150,7 @@ export function OperaStyleSidebar({
                 adminOnly: false,
                 color: "text-purple-600",
                 requirePermission: {
-                  resource: 'user_resources',
+                  resource: 'bulk_printing',
                   action: 'view'
                 }
               },
@@ -162,7 +162,7 @@ export function OperaStyleSidebar({
                 adminOnly: false,
                 color: "text-blue-600",
                 requirePermission: {
-                  resource: 'user_resources',
+                  resource: 'bulk_printing',
                   action: 'view'
                 }
               }
