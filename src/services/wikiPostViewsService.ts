@@ -309,8 +309,7 @@ export class WikiPostViewsService extends BaseService {
     return this.execute(
       async () => {
         const { data, error } = await supabase
-          .from('wiki_post_analytics')
-          .select('*')
+          .rpc('get_wiki_post_analytics')
           .eq('post_id', postId)
           .single();
 
@@ -330,8 +329,7 @@ export class WikiPostViewsService extends BaseService {
     return this.execute(
       async () => {
         const { data, error } = await supabase
-          .from('wiki_post_analytics')
-          .select('*')
+          .rpc('get_wiki_post_analytics')
           .order('total_views', { ascending: false });
 
         if (error) throw error;
