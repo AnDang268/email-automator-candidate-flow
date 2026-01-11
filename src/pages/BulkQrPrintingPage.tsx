@@ -323,7 +323,7 @@ export default function BulkQrPrintingPage() {
     const [columnFilters, setColumnFilters] = useState<Record<string, FilterValue | null>>({});
     const [page, setPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
-    const PAGE_SIZE = 100;
+    const [pageSize, setPageSize] = useState(100);
 
     // QR Settings - Load from LocalStorage if available
     const [showQrSettings, setShowQrSettings] = useState(false);
@@ -377,6 +377,15 @@ export default function BulkQrPrintingPage() {
             if (data) {
                 const filters = data as any;
                 // Check if we got valid arrays, otherwise use fallback
+                // Also check if they are suspiciously empty (all empty) while we likely have data
+                // If all main filters are empty, assume RPC is stale/broken and force fallback
+                const isEmpty = (arr: any[]) => !Array.isArray(arr) || arr.length === 0;
+
+                if (isEmpty(filters.product_groups) && isEmpty(filters.lots) && isEmpty(filters.warehouses) && isEmpty(filters.notes)) {
+                    console.warn("RPC returned empty filters, using fallback");
+                    return false;
+                }
+
                 if (!Array.isArray(filters.product_groups) || !Array.isArray(filters.lots)) {
                     return false;
                 }
@@ -558,7 +567,7 @@ export default function BulkQrPrintingPage() {
             });
 
             // Pagination
-            query = query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+            query = query.range((page - 1) * pageSize, page * pageSize - 1);
 
             // Attach Signal
             const { data, error, count } = await query.abortSignal(controller.signal);
@@ -573,13 +582,19 @@ export default function BulkQrPrintingPage() {
 
             setProducts(data || []);
             setTotalCount(count || 0);
+            setProducts(data || []);
+            setTotalCount(count || 0);
         } catch (e: any) {
-            if (e.name === 'AbortError' || e.code === 20) {
+            if (e.name === 'AbortError' || e.code === 20 || e.message === 'The user aborted a request.') {
                 // Ignore abort errors
                 return;
             }
             console.error("Load Products Error:", e);
-            toast({ title: "Error loading products", description: e.message || "Unknown error", variant: "destructive" });
+            toast({
+                title: "Error loading products",
+                description: `Code: ${e.code} | Msg: ${e.message} | Details: ${e.details || ''}`,
+                variant: "destructive"
+            });
         } finally {
             if (abortControllerRef.current === controller) {
                 setLoading(false);
@@ -602,10 +617,9 @@ export default function BulkQrPrintingPage() {
     }, [page, selectedGroup, selectedLot, selectedWarehouse, activeTab, fromDate, toDate, selectedNote, columnFilters, sortColumn, sortDirection]);
 
     useEffect(() => {
-        if (isAuthorized) {
-            loadFilters();
-        }
-    }, [isAuthorized]);
+        // ALWAYS load filters to populate dropdowns, regardless of auth
+        loadFilters();
+    }, []);
 
     // ... loadTemplates ...
 
@@ -1395,6 +1409,8 @@ export default function BulkQrPrintingPage() {
                                     setSortDirection('asc');
                                 }
                             }}
+                            pageSize={pageSize}
+                            setPageSize={setPageSize}
                         />
                     ) : (
                         <div className="space-y-4">
