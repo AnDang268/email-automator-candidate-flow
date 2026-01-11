@@ -192,10 +192,12 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [editRoleDialog, setEditRoleDialog] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [editRoleForm, setEditRoleForm] = useState({
+    code: '',
     name: '',
     description: '',
     role_group_id: '',
   });
+  const [isCreatingRole, setIsCreatingRole] = useState(false);
   const [editRolePermissions, setEditRolePermissions] = useState<Record<string, Record<string, boolean>>>({});
 
   // State for collapsible sections in dialog
@@ -825,99 +827,138 @@ const EnhancedPermissionManagement: React.FC = () => {
   };
 
   // Open edit role dialog
-  const openEditRoleDialog = (role: Role) => {
-    console.log('🔍 Opening edit dialog for role:', role.code);
-    console.log('📦 Role permissions from database:', JSON.stringify(role.permissions, null, 2));
-
+  const openEditRoleDialog = (role?: Role) => {
     // Reset collapsed state and tab
-    setCollapsedBasicModules(new Set(basicCategories.map(cat => cat.key))); // Start collapsed
-    setCollapsedGranularModules(new Set(Object.keys(granularPermissionStructure))); // Start collapsed
-    setEditDialogTab("info"); // Start on info tab
+    setCollapsedBasicModules(new Set(basicCategories.map(cat => cat.key)));
+    setCollapsedGranularModules(new Set(Object.keys(granularPermissionStructure)));
+    setEditDialogTab("info");
 
-    setEditingRole(role);
-    setEditRoleForm({
-      name: role.name,
-      description: role.description,
-      role_group_id: role.role_group_id || '',
-    });
+    if (role) {
+      // EDIT MODE
+      console.log('🔍 Opening edit dialog for role:', role.code);
+      setEditingRole(role);
+      setIsCreatingRole(false);
+      setEditRoleForm({
+        code: role.code,
+        name: role.name,
+        description: role.description,
+        role_group_id: role.role_group_id || '',
+      });
 
-    // CRITICAL FIX: Preserve ALL existing permissions (including ALL nested granular ones)
-    // Deep clone the entire permissions object to avoid reference issues
-    const perms: Record<string, any> = JSON.parse(JSON.stringify(role.permissions || {}));
+      // Prepare permissions (clone existing)
+      const perms: Record<string, any> = JSON.parse(JSON.stringify(role.permissions || {}));
 
-    // Only initialize basic categories if they don't exist
-    // This preserves all granular permissions (candidates.scheduled_emails.view, etc.)
-    permissionCategories.forEach(cat => {
-      // Only create empty structure for basic modules (not granular ones)
-      if (!granularPermissionStructure[cat.key]) {
-        // This is a basic module - ensure it has the 4 basic actions
-        if (!perms[cat.key] || typeof perms[cat.key] !== 'object') {
-          perms[cat.key] = {};
+      // Initialize basic structures if missing
+      permissionCategories.forEach(cat => {
+        if (!granularPermissionStructure[cat.key]) {
+          if (!perms[cat.key] || typeof perms[cat.key] !== 'object') {
+            perms[cat.key] = {};
+          }
         }
-        // Only set default values if they don't already exist
-        if (perms[cat.key].view === undefined) perms[cat.key].view = false;
-        if (perms[cat.key].add === undefined) perms[cat.key].add = false;
-        if (perms[cat.key].edit === undefined) perms[cat.key].edit = false;
-        if (perms[cat.key].delete === undefined) perms[cat.key].delete = false;
-      }
-      // For granular modules, don't touch the structure - preserve everything
-    });
+      });
 
-    console.log('✅ Final permissions for UI (preserving all granular):', JSON.stringify(perms, null, 2));
-    setEditRolePermissions(perms);
+      setEditRolePermissions(perms);
+    } else {
+      // CREATE MODE
+      console.log('✨ Opening create role dialog');
+      setEditingRole(null);
+      setIsCreatingRole(true);
+      setEditRoleForm({
+        code: '',
+        name: '',
+        description: '',
+        role_group_id: '',
+      });
+      setEditRolePermissions({});
+    }
+
     setEditRoleDialog(true);
   };
 
-  // Save edited role
+  // Check if role code exists
+  const checkRoleCodeExists = (code: string) => {
+    return roles.some(r => r.code === code);
+  };
+
+  // Save edited/new role
   const saveEditedRole = async () => {
-    if (!editingRole) return;
+    // Validation
+    if (!editRoleForm.name.trim()) {
+      toast({ title: "Lỗi", description: "Vui lòng nhập tên Role", variant: "destructive" });
+      return;
+    }
+
+    if (isCreatingRole) {
+      if (!editRoleForm.code.trim()) {
+        toast({ title: "Lỗi", description: "Vui lòng nhập mã Role (Code)", variant: "destructive" });
+        return;
+      }
+      if (checkRoleCodeExists(editRoleForm.code)) {
+        toast({ title: "Lỗi", description: "Mã Role đã tồn tại, vui lòng chọn mã khác", variant: "destructive" });
+        return;
+      }
+    }
 
     try {
-      console.log('💾 Saving role:', editingRole.code);
-      console.log('📦 Permissions being saved:', JSON.stringify(editRolePermissions, null, 2));
+      const targetRoleCode = isCreatingRole ? editRoleForm.code : editingRole?.code;
+      if (!targetRoleCode) return;
 
-      // Update basic role info
-      const { error: roleUpdateError } = await supabase
-        .from('roles')
-        .update({
-          name: editRoleForm.name,
-          description: editRoleForm.description,
-          role_group_id: editRoleForm.role_group_id || null,
-        })
-        .eq('code', editingRole.code);
+      console.log('💾 Saving role:', targetRoleCode);
 
-      if (roleUpdateError) throw roleUpdateError;
+      if (isCreatingRole) {
+        // INSERT new role
+        const { error: insertError } = await supabase
+          .from('roles')
+          .insert({
+            code: editRoleForm.code,
+            name: editRoleForm.name,
+            description: editRoleForm.description,
+            role_group_id: editRoleForm.role_group_id || null,
+            color: '#6366f1', // Default indigo
+          });
 
-      // CRITICAL: Save ALL permissions (basic + granular) via RPC
-      // The editRolePermissions state contains both basic permissions and granular nested ones
+        if (insertError) throw insertError;
+        toast({ title: "Thành công", description: `Đã tạo role mới: ${targetRoleCode}` });
+      } else {
+        // UPDATE existing role
+        const { error: updateError } = await supabase
+          .from('roles')
+          .update({
+            name: editRoleForm.name,
+            description: editRoleForm.description,
+            role_group_id: editRoleForm.role_group_id || null,
+          })
+          .eq('code', targetRoleCode);
+
+        if (updateError) throw updateError;
+        toast({ title: "Thành công", description: "Đã cập nhật thông tin role" });
+      }
+
+      // Save permissions (for both Create and Update)
       const { data: rpcResult, error: rpcError } = await supabase
         .rpc('update_role_permissions', {
-          p_role_code: editingRole.code,
-          p_permissions: editRolePermissions, // This includes ALL nested structures
+          p_role_code: targetRoleCode,
+          p_permissions: editRolePermissions,
         });
 
       if (rpcError) {
         console.error('❌ Failed to update permissions:', rpcError);
+        // If creating, we might warn that role was created but perms failed
+        if (isCreatingRole) {
+          toast({ title: "Cảnh báo", description: "Đã tạo Role nhưng lỗi cập nhật phân quyền", variant: "destructive" });
+        }
         throw rpcError;
       }
 
-      const permCount = rpcResult?.[0]?.count || 0;
-
-      console.log(`✅ Successfully saved ${permCount} permissions for role ${editingRole.code}`);
-
-      toast({
-        title: "Thành công",
-        description: `Đã cập nhật role với ${permCount} quyền`,
-      });
-
       setEditRoleDialog(false);
       setEditingRole(null);
-      fetchData(); // Reload to verify permissions were saved
+      setIsCreatingRole(false);
+      fetchData();
     } catch (error) {
-      console.error('❌ Error updating role:', error);
+      console.error('❌ Error saving role:', error);
       toast({
         title: "Lỗi",
-        description: "Không thể cập nhật role",
+        description: isCreatingRole ? "Không thể tạo role mới" : "Không thể cập nhật role",
         variant: "destructive",
       });
     }
@@ -1360,8 +1401,12 @@ const EnhancedPermissionManagement: React.FC = () => {
         {/* Roles Tab */}
         <TabsContent value="roles">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Danh sách Roles & Quyền</CardTitle>
+              <Button onClick={() => openEditRoleDialog()} size="sm" className="bg-primary text-primary-foreground">
+                <Plus className="w-4 h-4 mr-2" />
+                Tạo Role Mới
+              </Button>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
@@ -1731,11 +1776,11 @@ const EnhancedPermissionManagement: React.FC = () => {
         <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Shield className="w-5 h-5" />
-              Chỉnh sửa Role: {editingRole?.code}
+              {isCreatingRole ? <Plus className="w-5 h-5" /> : <Shield className="w-5 h-5" />}
+              {isCreatingRole ? "Tạo Role Mới" : `Chỉnh sửa Role: ${editingRole?.code}`}
             </DialogTitle>
             <DialogDescription>
-              Cập nhật thông tin và phân quyền cho role này
+              {isCreatingRole ? "Tạo role mới và thiết lập phân quyền" : "Cập nhật thông tin và phân quyền cho role này"}
             </DialogDescription>
           </DialogHeader>
 
@@ -1760,12 +1805,31 @@ const EnhancedPermissionManagement: React.FC = () => {
             <TabsContent value="info" className="mt-0 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>Tên Role</Label>
+                  <Label>Mã Role (Code) <span className="text-red-500">*</span></Label>
+                  <input
+                    type="text"
+                    className={`w-full mt-1 px-3 py-2 border rounded-md ${!isCreatingRole ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}`}
+                    value={editRoleForm.code}
+                    onChange={(e) => {
+                      // Only allow creating snake_case codes
+                      if (isCreatingRole) {
+                        const val = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+                        setEditRoleForm({ ...editRoleForm, code: val });
+                      }
+                    }}
+                    placeholder="e.g. printing_staff"
+                    disabled={!isCreatingRole}
+                  />
+                  {isCreatingRole && <p className="text-xs text-gray-500 mt-1">Mã role là duy nhất, dùng ký tự thường và gạch dưới.</p>}
+                </div>
+                <div>
+                  <Label>Tên hiển thị <span className="text-red-500">*</span></Label>
                   <input
                     type="text"
                     className="w-full mt-1 px-3 py-2 border rounded-md"
                     value={editRoleForm.name}
                     onChange={(e) => setEditRoleForm({ ...editRoleForm, name: e.target.value })}
+                    placeholder="e.g. Nhân viên In ấn"
                   />
                 </div>
                 <div>
