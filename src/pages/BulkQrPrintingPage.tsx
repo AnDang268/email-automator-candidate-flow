@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,14 +27,12 @@ import {
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PaginationControls } from "@/components/ui/pagination-controls";
-import { ColumnFilter, FilterValue } from "@/components/ui/column-filter";
 
 // Icons
 import {
-    Trash2, Plus, LayoutList, History, Search, FileDown, Printer,
-    RefreshCcw, Pencil, FileSpreadsheet, Lock, Key, Calendar, Clock,
-    ArrowUp, ArrowDown, ArrowUpDown, ArrowLeft, Upload, Settings
+    Trash2, Plus, LayoutList, History, Search,
+    FileSpreadsheet, Key, Calendar, Clock,
+    ArrowLeft, Upload, Settings
 } from "lucide-react";
 
 // Libs
@@ -47,7 +45,7 @@ import { ProductImportDialog } from "@/components/printing/ProductImportDialog";
 import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
 import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
 import { PrintingFilters, PrintingTable } from "./PrintingHelpers";
-import { Product, QRConfig, ColumnFilterState } from "@/types/printing";
+import { Product, QRConfig } from "@/types/printing";
 
 const CUSTOM_TEMPLATE_UI = {
     id: 'custom',
@@ -78,7 +76,6 @@ export default function BulkQrPrintingPage() {
     const [isAuthorized, setIsAuthorized] = useState(false);
     const [checkingAuth, setCheckingAuth] = useState(true);
     const [portalCode, setPortalCode] = useState("");
-    const [authLoading, setAuthLoading] = useState(false);
 
     // Portal Settings
     const [showPasswordChange, setShowPasswordChange] = useState(false);
@@ -121,29 +118,6 @@ export default function BulkQrPrintingPage() {
         }
         setCheckingAuth(false);
     }, [user]);
-
-    const handlePortalLogin = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setAuthLoading(true);
-        try {
-            const { data, error } = await supabase.rpc('verify_print_portal_code', { input_code: portalCode });
-
-            if (error) throw error;
-
-            if (data === true) {
-                setIsAuthorized(true);
-                sessionStorage.setItem('print_portal_authorized', 'true');
-                toast({ title: "Authorized", description: "Welcome to Bulk Printing Portal" });
-            } else {
-                toast({ title: "Access Denied", description: "Incorrect Portal Code", variant: "destructive" });
-            }
-        } catch (err) {
-            console.error(err);
-            toast({ title: "Error", description: "Verification failed", variant: "destructive" });
-        } finally {
-            setAuthLoading(false);
-        }
-    };
 
     const handlePortalLogout = () => {
         setIsAuthorized(false);
@@ -1074,16 +1048,19 @@ export default function BulkQrPrintingPage() {
             });
         };
         const canvas = document.createElement('canvas');
-        const scale = 12;
+        const scale = 3; // Reduced scale from 12->3 for performance
         const canvasW = labelWidth * scale;
         const canvasH = labelHeight * scale;
         canvas.width = canvasW;
         canvas.height = canvasH;
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', { alpha: false }); // Optimize for no alpha
         if (!ctx) {
             toast({ title: "Canvas Error", variant: "destructive" });
             return;
         }
+
+        // Cache for generated images
+        const imageCache = new Map<string, number>();
 
         for (let i = 0; i < flatItems.length; i++) {
             const item = flatItems[i];
@@ -1091,114 +1068,132 @@ export default function BulkQrPrintingPage() {
             const colIdx = i % cols;
             const row = worksheet.getRow(rowIdx + 1);
             row.height = labelHeight * 2.83;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvasW, canvasH);
-            ctx.strokeStyle = '#cccccc';
-            ctx.lineWidth = 1 * scale;
-            ctx.setLineDash([5 * scale, 3 * scale]);
-            ctx.strokeRect(0, 0, canvasW, canvasH);
-            ctx.setLineDash([]);
 
+            // Generate Unique Key for Cache (Content + Config)
             const qrData = (qrConfig.contentFields || ['sku']).map(f => item[f] ? String(item[f]) : '').join(qrConfig.separator);
-            try {
-                const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 800 });
-                const qrImg = await loadImage(qrUrl);
-                const effectiveQrSize = Math.min(canvasW, canvasH) * 0.55;
-                const qrX = (canvasW - effectiveQrSize) / 2;
-                const qrY = canvasH * 0.05;
-                ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(qrImg, qrX, qrY, effectiveQrSize, effectiveQrSize);
+            let displayFields = qrConfig.displayFields || [];
+            if (displayFields.length === 0) displayFields = ['product_name', 'sku'];
 
-                let displayFields = qrConfig.displayFields || [];
-                if (displayFields.length === 0) displayFields = ['product_name', 'sku'];
-                if (displayFields.length > 0) {
-                    ctx.imageSmoothingEnabled = true;
-                    ctx.fillStyle = '#000000';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'top';
-                    const baseFontSizePt = Math.min(9, labelWidth / 5);
-                    const fontSizePx = baseFontSizePt * 0.3528 * scale;
-                    let textY = qrY + effectiveQrSize + (fontSizePx * 0.9);
-                    const wrapText = (text: string, maxWidth: number) => {
-                        const words = text.split(' ');
-                        const lines = [];
-                        let currentLine = words[0];
-                        for (let i = 1; i < words.length; i++) {
-                            const word = words[i];
-                            const width = ctx.measureText(currentLine + " " + word).width;
-                            if (width < maxWidth) {
-                                currentLine += " " + word;
+            // Create a signature of the visual content
+            const visualKey = qrData + "||" + displayFields.map(f => item[f]).join("|") + "||" + JSON.stringify(qrConfig);
+
+            let imageId: number;
+
+            if (imageCache.has(visualKey)) {
+                // CACHE HIT: Reuse existing image
+                imageId = imageCache.get(visualKey)!;
+            } else {
+                // CACHE MISS: Generate new image
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvasW, canvasH);
+                ctx.strokeStyle = '#cccccc';
+                ctx.lineWidth = 1 * scale;
+                ctx.setLineDash([5 * scale, 3 * scale]);
+                ctx.strokeRect(0, 0, canvasW, canvasH);
+                ctx.setLineDash([]);
+
+                try {
+                    const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 600 });
+                    const qrImg = await loadImage(qrUrl);
+                    const effectiveQrSize = Math.min(canvasW, canvasH) * 0.55;
+                    const qrX = (canvasW - effectiveQrSize) / 2;
+                    const qrY = canvasH * 0.05;
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.drawImage(qrImg, qrX, qrY, effectiveQrSize, effectiveQrSize);
+
+                    if (displayFields.length > 0) {
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.fillStyle = '#000000';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'top';
+                        const baseFontSizePt = Math.min(9, labelWidth / 5);
+                        const fontSizePx = baseFontSizePt * 0.3528 * scale;
+                        let textY = qrY + effectiveQrSize + (fontSizePx * 0.9);
+                        const wrapText = (text: string, maxWidth: number) => {
+                            const words = text.split(' ');
+                            const lines = [];
+                            let currentLine = words[0];
+                            for (let i = 1; i < words.length; i++) {
+                                const word = words[i];
+                                const width = ctx.measureText(currentLine + " " + word).width;
+                                if (width < maxWidth) {
+                                    currentLine += " " + word;
+                                } else {
+                                    lines.push(currentLine);
+                                    currentLine = word;
+                                }
+                            }
+                            lines.push(currentLine);
+                            return lines;
+                        };
+                        const maxWidth = canvasW * 0.95;
+                        const hasProductName = displayFields.includes('product_name');
+                        const hasLotNo = displayFields.includes('lot_no');
+
+                        if (hasProductName) {
+                            let pName = item.product_name ? String(item.product_name) : '';
+                            pName = pName.replace(/\s*-\s*$/, '');
+                            ctx.font = `bold ${fontSizePx}px Arial`;
+                            if (ctx.measureText(pName).width <= maxWidth) {
+                                ctx.fillText(pName, canvasW / 2, textY);
+                                textY += fontSizePx * 1.2;
                             } else {
-                                lines.push(currentLine);
-                                currentLine = word;
+                                const lines = wrapText(pName, maxWidth);
+                                const linesToPrint = lines.slice(0, 2);
+                                if (lines.length > 2) linesToPrint[1] += "...";
+                                linesToPrint.forEach(line => {
+                                    ctx.fillText(line, canvasW / 2, textY);
+                                    textY += fontSizePx * 1.2;
+                                });
                             }
                         }
-                        lines.push(currentLine);
-                        return lines;
-                    };
-                    const maxWidth = canvasW * 0.95;
-                    const hasProductName = displayFields.includes('product_name');
-                    const hasLotNo = displayFields.includes('lot_no');
-
-                    if (hasProductName) {
-                        let pName = item.product_name ? String(item.product_name) : '';
-                        pName = pName.replace(/\s*-\s*$/, '');
-                        ctx.font = `bold ${fontSizePx}px Arial`;
-                        if (ctx.measureText(pName).width <= maxWidth) {
-                            ctx.fillText(pName, canvasW / 2, textY);
-                            textY += fontSizePx * 1.2;
-                        } else {
-                            const lines = wrapText(pName, maxWidth);
-                            const linesToPrint = lines.slice(0, 2);
-                            if (lines.length > 2) linesToPrint[1] += "...";
-                            linesToPrint.forEach(line => {
-                                ctx.fillText(line, canvasW / 2, textY);
+                        if (hasLotNo) {
+                            const lot = item.lot_no ? String(item.lot_no) : '';
+                            if (lot) {
+                                ctx.font = `bold ${fontSizePx}px Arial`;
+                                ctx.fillText(lot, canvasW / 2, textY);
                                 textY += fontSizePx * 1.2;
-                            });
+                            }
                         }
-                    }
-                    if (hasLotNo) {
-                        const lot = item.lot_no ? String(item.lot_no) : '';
-                        if (lot) {
-                            ctx.font = `bold ${fontSizePx}px Arial`;
-                            ctx.fillText(lot, canvasW / 2, textY);
+                        displayFields.forEach(field => {
+                            if (field === 'product_name' || field === 'lot_no') return;
+                            let text = item[field] ? String(item[field]) : '';
+                            if (!text) return;
+                            ctx.font = `normal ${fontSizePx}px Arial`;
+                            if (ctx.measureText(text).width > maxWidth) {
+                                const avgChar = fontSizePx / 2;
+                                const maxC = Math.floor(maxWidth / avgChar);
+                                text = text.substring(0, maxC) + "...";
+                            }
+                            ctx.fillText(text, canvasW / 2, textY);
                             textY += fontSizePx * 1.2;
-                        }
+                        });
                     }
-                    displayFields.forEach(field => {
-                        if (field === 'product_name' || field === 'lot_no') return;
-                        let text = item[field] ? String(item[field]) : '';
-                        if (!text) return;
-                        ctx.font = `normal ${fontSizePx}px Arial`;
-                        if (ctx.measureText(text).width > maxWidth) {
-                            const avgChar = fontSizePx / 2;
-                            const maxC = Math.floor(maxWidth / avgChar);
-                            text = text.substring(0, maxC) + "...";
-                        }
-                        ctx.fillText(text, canvasW / 2, textY);
-                        textY += fontSizePx * 1.2;
-                    });
+                    const finalImageUrl = canvas.toDataURL('image/png', 0.8); // JPEG-like compression for smaller size
+                    imageId = workbook.addImage({ base64: finalImageUrl, extension: 'png' });
+                    imageCache.set(visualKey, imageId);
+                } catch (error) {
+                    console.error("Label Gen Error", error);
+                    continue;
                 }
-                const finalImageUrl = canvas.toDataURL('image/png', 1.0);
-                const imageId = workbook.addImage({ base64: finalImageUrl, extension: 'png' });
-                worksheet.addImage(imageId, {
-                    tl: { col: colIdx + 0.01, row: rowIdx + 0.01 } as any,
-                    ext: { width: labelWidth * 3.78 * 0.98, height: labelHeight * 3.78 * 0.98 },
-                    editAs: 'oneCell'
-                });
-            } catch (error) {
-                console.error("Label Gen Error", error);
             }
+
+            // Always add the image to current cell (reusing ID if cached)
+            worksheet.addImage(imageId, {
+                tl: { col: colIdx + 0.01, row: rowIdx + 0.01 } as any,
+                ext: { width: labelWidth * 3.78 * 0.98, height: labelHeight * 3.78 * 0.98 },
+                editAs: 'oneCell'
+            });
         }
         const buffer = await workbook.xlsx.writeBuffer();
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `product_list_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.download = `product_list_preview_${new Date().toISOString().slice(0, 10)}.xlsx`;
         a.click();
         window.URL.revokeObjectURL(url);
-        toast({ title: "Data Exported" });
+        toast({ title: "Data Exported", description: `Exported ${flatItems.length} labels (Preview Mode).` });
     };
 
     const handleExportData = async () => {

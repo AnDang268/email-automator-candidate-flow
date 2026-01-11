@@ -1,154 +1,90 @@
 
-// Use specific, stable version from esm.sh
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+// Matching admin-update-password structure exactly
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-interface CreateUserRequest {
-    email: string;
-    password: string;
-    fullName: string;
-    employeeCode?: string;
-    role: string;
-    employeeId?: string;
-}
-
-Deno.serve(async (req) => {
-    // 1. Handle CORS Preflight - FAIL SAFE
+// Use the legacy serve function which is proven to work in your environment
+serve(async (req) => {
+    // 1. Handle CORS Preflight
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders });
     }
 
     try {
-        // 2. Wrap everything in a top-level try-catch to ensure we always return JSON
+        const sbUrl = Deno.env.get('SUPABASE_URL');
+        const sbServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
-        // Only allow POST requests
-        if (req.method !== 'POST') {
-            return new Response(JSON.stringify({
-                success: false,
-                message: 'Method not allowed'
-            }), {
-                status: 405,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-            });
+        if (!sbUrl || !sbServiceKey) {
+            throw new Error("Missing Supabase Environment Variables");
         }
 
-        // Get request body
-        let body: CreateUserRequest;
+        // 2. Parse Body
+        let body;
         try {
             body = await req.json();
         } catch (e) {
-            console.error("JSON Parse Error:", e);
-            return new Response(JSON.stringify({
-                success: false,
-                message: 'Invalid JSON body'
-            }), {
-                status: 400,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            return new Response(JSON.stringify({ success: false, message: 'Invalid JSON' }), {
+                status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
             });
         }
 
-        const { email, password, fullName, employeeCode, role, employeeId } = body;
+        const { email, password, fullName, role, employeeCode, employeeId } = body;
 
-        // Validate inputs
         if (!email || !password || !fullName || !role) {
             return new Response(JSON.stringify({
-                success: false,
-                message: 'Missing required fields'
+                success: false, message: "Missing required fields"
             }), {
-                status: 400,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+                status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
             });
         }
 
-        // Get Authorization header
+        // 3. Auth Context
         const authHeader = req.headers.get('Authorization');
         if (!authHeader) {
-            return new Response(JSON.stringify({
-                success: false,
-                message: 'Missing authorization header'
-            }), {
-                status: 401,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            return new Response(JSON.stringify({ success: false, message: 'Missing Authorization Header' }), {
+                status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
             });
         }
 
-        // Initialize Supabase Client
-        const supabaseUrl = Deno.env.get('SUPABASE_URL');
-        const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
-        const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-
-        if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
-            console.error('Missing environment variables');
-            return new Response(JSON.stringify({
-                success: false,
-                message: 'Server misconfiguration: Missing environment variables'
-            }), {
-                status: 500,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-            });
-        }
-
-        const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
+        const supabaseClient = createClient(sbUrl, Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
             global: { headers: { Authorization: authHeader } }
         });
 
-        // Verify caller
         const { data: { user: caller }, error: authError } = await supabaseClient.auth.getUser();
         if (authError || !caller) {
-            console.error("Auth Error:", authError);
-            return new Response(JSON.stringify({
-                success: false,
-                message: 'Unauthorized: Invalid auth token'
-            }), {
-                status: 401,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            return new Response(JSON.stringify({ success: false, message: 'Unauthorized' }), {
+                status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
             });
         }
 
-        // Check Permissions
-        const { data: callerProfile, error: profileError } = await supabaseClient
+        // Check Admin
+        const { data: callerProfile } = await supabaseClient
             .from('profiles')
             .select('role, role_code')
             .eq('id', caller.id)
             .single();
 
-        if (profileError || !callerProfile) {
-            console.error("Profile Error:", profileError);
-            return new Response(JSON.stringify({
-                success: false,
-                message: 'Could not verify user permissions'
-            }), {
-                status: 403,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-            });
-        }
-
-        const isAdmin = ['admin', 'super_admin'].includes(callerProfile.role) ||
-            ['super_admin', 'hr_admin'].includes(callerProfile.role_code || '');
+        const isAdmin = callerProfile && (
+            ['admin', 'super_admin'].includes(callerProfile.role) ||
+            ['super_admin', 'hr_admin'].includes(callerProfile.role_code || '')
+        );
 
         if (!isAdmin) {
-            return new Response(JSON.stringify({
-                success: false,
-                message: 'Unauthorized: Admin privileges required'
-            }), {
-                status: 403,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            return new Response(JSON.stringify({ success: false, message: 'Forbidden: Admin access required' }), {
+                status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
             });
         }
 
-        // Create Admin Client
-        const adminClient = createClient(supabaseUrl, serviceRoleKey, {
-            auth: {
-                autoRefreshToken: false,
-                persistSession: false
-            }
+        // 4. Create User (Admin Action)
+        const adminClient = createClient(sbUrl, sbServiceKey, {
+            auth: { autoRefreshToken: false, persistSession: false }
         });
 
-        // 1. Create User
         const userMetadata: any = { full_name: fullName };
         if (employeeCode) userMetadata.employee_code = employeeCode;
 
@@ -156,93 +92,57 @@ Deno.serve(async (req) => {
             email,
             password,
             email_confirm: true,
-            user_metadata: userMetadata,
+            user_metadata: userMetadata
         });
 
-        if (createError) {
-            console.error("Create User Error:", createError);
-            return new Response(JSON.stringify({
-                success: false,
-                message: 'Failed to create user: ' + createError.message
-            }), {
-                status: 400,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-            });
-        }
-
-        if (!userData.user) {
-            return new Response(JSON.stringify({
-                success: false,
-                message: 'User creation failed without error'
-            }), {
-                status: 500,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-            });
-        }
+        if (createError) throw createError;
+        if (!userData.user) throw new Error("User created but no object returned");
 
         const newUserId = userData.user.id;
-        const roleCode = role === 'admin' ? 'hr_admin' : 'user';
 
-        // 2. Update Profile
-        const profileUpdate: any = {
+        // 5. DB Updates
+        const profileData: any = {
             full_name: fullName,
             role: role,
-            role_code: roleCode,
-            is_system_user: true,
+            role_code: role === 'admin' ? 'hr_admin' : 'user',
+            is_system_user: true
         };
-        if (employeeId) profileUpdate.employee_id = employeeId;
+        if (employeeId) profileData.employee_id = employeeId;
 
-        // Try to update first, but if it fails or returns no rows (trigger failed silently), upsert
-        const { error: updateProfileError, count } = await adminClient
-            .from('profiles')
-            .update(profileUpdate)
-            .eq('id', newUserId)
-            .select('id', { count: 'exact' });
-
-        if (updateProfileError || count === 0) {
-            if (updateProfileError) {
-                console.error('Profile update error:', updateProfileError);
-            } else {
-                console.warn('Profile not found after creation (trigger might have failed silently). Attempting upsert.');
-            }
-
-            await adminClient.from('profiles').upsert({
-                id: newUserId,
-                email: email,
-                ...profileUpdate
-            });
+        const { error: profileError } = await adminClient.from('profiles').update(profileData).eq('id', newUserId);
+        if (profileError) {
+            console.warn("Profile update failed, trying upsert");
+            await adminClient.from('profiles').upsert({ id: newUserId, email, ...profileData });
         }
 
-        // 3. Link Employee (Optional)
         if (employeeId) {
             await adminClient.from('employees').update({ user_id: newUserId }).eq('id', employeeId);
         }
 
-        // Log Activity
-        // Use a detached promise for logging to not block response
+        // Log Activity (Non-blocking)
         Promise.resolve().then(async () => {
             await supabaseClient.from('user_activity_logs').insert({
                 user_id: newUserId,
-                action: employeeId ? 'user_created_from_employee' : 'user_created_manually',
-                details: { created_by: caller.id, employee_id: employeeId || null, role },
+                action: 'user_created',
+                details: { created_by: caller.id, role },
                 performed_by: caller.id
-            }).catch(e => console.error("Logging failed:", e));
+            });
         });
 
         return new Response(JSON.stringify({
             success: true,
-            message: 'User created successfully',
-            data: { user: userData.user }
+            message: "User created successfully",
+            user: userData.user
         }), {
             status: 200,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         });
 
     } catch (error: any) {
-        console.error('CRITICAL UNCAUGHT ERROR:', error);
+        console.error("Critical Error:", error);
         return new Response(JSON.stringify({
             success: false,
-            message: 'Internal server error: ' + (error.message || 'Unknown'),
+            message: error.message || "Internal Server Error"
         }), {
             status: 500,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' }
