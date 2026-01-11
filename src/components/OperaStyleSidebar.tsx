@@ -291,6 +291,9 @@ export function OperaStyleSidebar({
       if (resource === 'user_resources' && action === 'view') {
         if (!can.viewUserResources()) return false;
       }
+      if (resource === 'bulk_printing' && action === 'view') {
+        if (!can.check('bulk_printing.view')) return false;
+      }
       // Add other cases here if needed in future
     }
 

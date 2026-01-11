@@ -37,8 +37,6 @@ const VotingAnalytics = lazy(() => import("./pages/Voting/VotingAnalytics"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Email Automation Pages removed - ShareLink moved to SystemAdmin
-const CompanyInfoMigration = lazy(() => import("./pages/CompanyInfoMigration"));
-
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
 // OCR components removed - now integrated into System Admin
 
@@ -53,7 +51,6 @@ const EmployeeManagementPage = lazy(() => import("./components/EmployeeManagemen
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 
 // Debug Pages
-const AIDebugPage = lazy(() => import("./pages/AIDebugPage"));
 const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
 const CVStorageDemo = lazy(() => import("./components/CVStorageDemo"));
 const CVImportDemo = lazy(() => import("./components/CVImportDemo"));
@@ -90,20 +87,20 @@ const PermissionMatrix = lazy(() => import("./components/PermissionMatrix"));
 const WikiList = lazy(() => import("./pages/Wiki/WikiList").catch(() => {
   // Fallback on error - reload page to clear cache
   window.location.href = '/wiki';
-  return { default: () => null };
+  return { default: () => <></> };
 }));
 const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail").catch(() => {
   // Fallback on error - reload page to clear cache
   window.location.reload();
-  return { default: () => null };
+  return { default: () => <></> };
 }));
 const WikiAdmin = lazy(() => import("./pages/Wiki/WikiAdmin").catch(() => {
   window.location.href = '/wiki/admin';
-  return { default: () => null };
+  return { default: () => <></> };
 }));
 const WikiAnalytics = lazy(() => import("./pages/Wiki/WikiAnalytics").catch(() => {
   window.location.href = '/wiki/analytics';
-  return { default: () => null };
+  return { default: () => <></> };
 }));
 
 const queryClient = new QueryClient();
@@ -231,6 +228,16 @@ const RootRoute = () => {
   );
 };
 
+// Helper layout for Wiki - shows Sidebar only if logged in
+const WikiLayout = ({ children }: { children: React.ReactNode }) => {
+  const { user } = useAuth();
+
+  if (user) {
+    return <AppLayout>{children}</AppLayout>;
+  }
+  return <>{children}</>;
+};
+
 const BulkQrRoute = () => {
   const { user } = useAuth();
   return (
@@ -325,7 +332,7 @@ const App = () => {
   // Handle Android Back Button
   useEffect(() => {
     import('@capacitor/app').then(({ App: CapacitorApp }) => {
-      CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+      CapacitorApp.addListener('backButton', () => {
         if (window.location.pathname === '/wiki') {
           CapacitorApp.exitApp();
         } else {
@@ -392,7 +399,9 @@ const App = () => {
                     path="/wiki"
                     element={
                       <Suspense fallback={<PageLoading message="Đang tải Wiki..." />}>
-                        <WikiList />
+                        <WikiLayout>
+                          <WikiList />
+                        </WikiLayout>
                       </Suspense>
                     }
                   />
@@ -400,7 +409,9 @@ const App = () => {
                     path="/wiki/:slug"
                     element={
                       <Suspense fallback={<PageLoading message="Đang tải tài liệu..." />}>
-                        <WikiDetail />
+                        <WikiLayout>
+                          <WikiDetail />
+                        </WikiLayout>
                       </Suspense>
                     }
                   />

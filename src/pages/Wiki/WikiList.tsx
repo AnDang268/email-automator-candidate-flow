@@ -44,9 +44,7 @@ import {
   Home,
   FileText,
   Flame,
-  Eye,
   Calendar,
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   CheckCircle,
@@ -693,8 +691,8 @@ export default function WikiList() {
           </Select>
         </div>
 
-        {/* Posts List */}
-        <div className="space-y-2">
+        {/* Posts List - Responsive Grid/List */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6">
           {paginatedPosts.map((post) => {
             const isUnread = unreadNotificationIds.includes(post.id);
             const colors = CATEGORY_COLORS[post.category];
@@ -726,71 +724,75 @@ export default function WikiList() {
             };
 
             return (
-              <div key={post.id} onClick={handlePostClick} className="block group cursor-pointer">
+              <div key={post.id} onClick={handlePostClick} className="block group cursor-pointer h-full">
                 <Card className={`
-                  border border-gray-100 shadow-sm 
-                  hover:shadow-md hover:border-gray-200 hover:-translate-y-0.5
+                  border shadow-sm h-full flex flex-col justify-between
+                  hover:shadow-md hover:border-gray-300 hover:-translate-y-1
                   transition-all duration-200 rounded-xl relative overflow-hidden
-                  ${isUnread ? 'bg-blue-50/30' : 'bg-white'}
+                  ${isUnread ? 'bg-blue-50/40 border-blue-100' : 'bg-white border-gray-100'}
                 `}>
                   {isUnread && (
                     <div className="absolute top-0 right-0 p-0 z-10">
-                      <div className="bg-brand-red-600 text-white text-[9px] font-bold px-2 py-1 rounded-bl-lg shadow-sm">
+                      <div className="bg-blue-600 text-white text-[9px] font-bold px-2 py-1 rounded-bl-lg shadow-sm">
                         MỚI
                       </div>
                     </div>
                   )}
 
-                  <div className="flex items-start gap-4 p-4 relative z-0">
-                    {/* Icon */}
-                    <div className={`
-                      flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center text-2xl
-                      ${colors.bg} transition-colors group-hover:scale-105 duration-200
-                    `}>
-                      {post.icon_emoji || '📄'}
+                  <div className="p-4 flex flex-row md:flex-col gap-4 items-start md:items-stretch relative z-0 h-full">
+                    {/* Icon - Left on Mobile, Top/Left on Desktop */}
+                    <div className="flex-shrink-0">
+                      <div className={`
+                        w-12 h-12 md:w-14 md:h-14 rounded-xl flex items-center justify-center text-2xl md:text-3xl
+                        ${colors.bg} transition-transform group-hover:scale-110 duration-200 shadow-sm
+                      `}>
+                        {post.icon_emoji || '📄'}
+                      </div>
                     </div>
 
                     {/* Content */}
-                    <div className="flex-1 min-w-0 py-0.5">
-                      <div className="flex items-center gap-2 mb-1.5">
+                    <div className="flex-1 min-w-0 flex flex-col h-full">
+                      <div className="flex items-center gap-2 mb-2">
                         <span className={`
-                          text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider
-                          ${colors.bg} ${colors.text}
+                          text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border
+                          ${colors.bg.replace('bg-', 'bg-opacity-50 ')} ${colors.text} border-transparent
                         `}>
                           {CATEGORY_LABELS[post.category]}
                         </span>
                         {post.is_important && (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-100 flex items-center gap-1">
-                            <Flame className="h-3 w-3" /> Quan trọng
+                            <Flame className="h-3 w-3" /> <span className="hidden md:inline">Quan trọng</span>
                           </span>
                         )}
                       </div>
 
                       <h3 className={`
-                        text-base leading-snug mb-2 line-clamp-2 group-hover:text-brand-red-600 transition-colors
-                        ${isUnread ? 'font-bold text-gray-900' : 'font-semibold text-gray-700'}
+                        text-base md:text-lg leading-snug mb-2 line-clamp-2 group-hover:text-brand-red-600 transition-colors
+                        ${isUnread ? 'font-bold text-gray-900' : 'font-semibold text-gray-800'}
                       `}>
                         {post.title}
                       </h3>
 
-                      {/* Meta */}
-                      <div className="flex items-center gap-3 text-xs text-gray-400 font-medium">
-                        <span className="flex items-center gap-1">
+                      {post.summary && (
+                        <p className="text-xs md:text-sm text-gray-500 line-clamp-2 md:line-clamp-3 mb-3 leading-relaxed hidden md:block">
+                          {post.summary}
+                        </p>
+                      )}
+
+                      {/* Meta - Pushed to bottom on desktop */}
+                      <div className="mt-auto pt-2 flex items-center justify-between text-xs text-gray-400 font-medium border-t border-gray-50 md:border-transparent">
+                        <span className="flex items-center gap-1.5">
                           <Calendar className="h-3.5 w-3.5" />
                           {formatDate(post.created_at)}
                         </span>
+
                         {post.require_acknowledge && (
-                          <span className="flex items-center gap-1 text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">
+                          <span className="flex items-center gap-1 text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-100">
                             <CheckCircle className="h-3 w-3" />
-                            Cần xác nhận
+                            <span className="hidden sm:inline">Cần ký</span>
                           </span>
                         )}
                       </div>
-                    </div>
-
-                    {/* Arrow */}
-                    <div className="flex-shrink-0 self-center opacity-0 group-hover:opacity-100 transition-opacity -ml-2">
-                      <ChevronRight className="h-5 w-5 text-gray-300" />
                     </div>
                   </div>
                 </Card>

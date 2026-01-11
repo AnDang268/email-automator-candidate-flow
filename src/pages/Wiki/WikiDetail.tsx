@@ -23,7 +23,6 @@ import {
   Calendar,
   Eye,
   User,
-  Tag,
   FileText,
   CheckCircle,
   AlertCircle,
@@ -317,7 +316,7 @@ export default function WikiDetail() {
   const handleShare = async () => {
     if (!post) return;
     const baseUrl = 'https://hrflow.kienthanhtin.com';
-    const shareUrl = `${baseUrl}/wiki/${slug || post?.id}`;
+    const shareUrl = `${baseUrl}/wiki/${slug || post?.id || ''}`;
 
     if (navigator.share) {
       try {
@@ -631,61 +630,41 @@ export default function WikiDetail() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 select-none [user-select:none] [-webkit-user-select:none] pb-20 md:pb-8">
-      {/* Breadcrumb Navigation */}
-      <div className="bg-gray-50 border-b">
-        <div className="container mx-auto px-4 py-2">
-          <div className="flex items-center gap-2 text-sm">
+      {/* Breadcrumb Navigation - Clean & Minimal */}
+      <div className="bg-white/80 backdrop-blur-md border-b sticky top-0 z-20">
+        <div className="container mx-auto px-4 md:px-6 py-3">
+          <div className="flex items-center gap-2 text-sm text-gray-500">
             <button
               onClick={() => navigate('/wiki')}
-              className="text-gray-600 hover:text-brand-red-600 transition"
+              className="hover:text-gray-900 transition-colors font-medium flex items-center gap-1"
             >
+              <ArrowLeft className="h-4 w-4" />
               Wiki
             </button>
-            <span className="text-gray-400">›</span>
-            <span className="text-gray-900 font-medium truncate">{post.title}</span>
+            <span className="text-gray-300">/</span>
+            <span className="text-gray-900 font-medium truncate max-w-[200px] md:max-w-md">{post.title}</span>
           </div>
         </div>
       </div>
 
-      {/* Header with Back Button */}
-      <header className="bg-gradient-to-r from-brand-red-500 via-brand-red-600 to-brand-red-700 shadow-lg sticky top-0 z-10">
-        <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
-          <button
-            onClick={() => navigate('/wiki')}
-            className="flex items-center gap-2 text-white hover:bg-white/20 rounded-lg px-3 sm:px-4 py-2 transition-all duration-200 mb-2 sm:mb-3 text-sm sm:text-base"
-          >
-            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-            <span className="font-medium">Quay lại danh sách Wiki</span>
-          </button>
-          <div className="flex items-center justify-between">
-
-            {/* Mobile: Only show share button */}
-            <div className="md:hidden w-full flex justify-end">
-              <Button variant="outline" onClick={handleShare} size="sm">
-                <Share2 className="h-4 w-4 mr-2" />
-                Chia sẻ
-              </Button>
-            </div>
-
-            {/* Desktop: Show share button */}
-            <Button variant="outline" onClick={handleShare} className="hidden md:flex">
-              <Share2 className="h-4 w-4 mr-2" />
-              Chia sẻ
-            </Button>
-          </div>
-        </div>
-      </header>
-
       <main
-        className="container mx-auto px-3 sm:px-4 py-6 sm:py-8 max-w-4xl"
+        className="container mx-auto px-4 md:px-6 py-8 md:py-12 max-w-4xl"
         onCopy={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể copy", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
         onCut={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể cut", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
         onPaste={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
         onContextMenu={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Right-click bị vô hiệu hóa", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
+        // @ts-ignore
         onSelectStart={!isAdmin && !permissionsLoading ? (e: any) => { e.preventDefault(); } : undefined}
         onDragStart={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
         style={!isAdmin && !permissionsLoading ? { userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' } : undefined}
       >
+        {/* Actions Bar (Share, etc.) - Floating on Desktop, fixed bottom on Mobile? No, keep simple top right for now */}
+        <div className="flex justify-end mb-6">
+          <Button variant="outline" onClick={handleShare} size="sm" className="bg-white hover:bg-gray-50">
+            <Share2 className="h-4 w-4 mr-2" />
+            Chia sẻ
+          </Button>
+        </div>
         {/* Admin Mode Badge */}
         {isAdmin && (
           <Alert className="mb-6 bg-green-50 border-green-200">
@@ -706,65 +685,51 @@ export default function WikiDetail() {
           </Alert>
         )}
 
-        {/* Post Header */}
-        <Card className="mb-6">
-          <CardHeader className="p-4 sm:p-6">
-            <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
-              <div className="text-4xl sm:text-5xl self-center sm:self-start">{post.icon_emoji || '📄'}</div>
-              <div className="flex-1 w-full">
-                <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <Badge className={`${CATEGORY_COLORS[post.category]} border text-xs`} variant="outline">
-                    {CATEGORY_LABELS[post.category]}
-                  </Badge>
-                  {post.is_featured && (
-                    <Badge variant="secondary" className="text-xs">⭐ Nổi bật</Badge>
-                  )}
-                  {post.is_important && (
-                    <Badge variant="destructive" className="text-xs">⚠️ Quan trọng</Badge>
-                  )}
-                </div>
+        {/* Post Header - Clean & Minimal */}
+        <div className="mb-8 md:mb-12 text-center md:text-left">
+          <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
+            <div className="flex-shrink-0 w-20 h-20 md:w-24 md:h-24 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-5xl md:text-6xl">
+              {post.icon_emoji || '📄'}
+            </div>
 
-                <CardTitle className="text-xl sm:text-2xl md:text-3xl mb-2 sm:mb-3 leading-tight">{post.title}</CardTitle>
+            <div className="flex-1">
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-4">
+                <Badge className={`${CATEGORY_COLORS[post.category]} border-none px-3 py-1 text-xs uppercase tracking-wide font-semibold`}>
+                  {CATEGORY_LABELS[post.category]}
+                </Badge>
+                {post.is_featured && <Badge variant="secondary" className="text-xs">⭐ Nổi bật</Badge>}
+                {post.is_important && <Badge variant="destructive" className="text-xs">⚠️ Quan trọng</Badge>}
+              </div>
 
-                {post.summary && (
-                  <CardDescription className="text-sm sm:text-base leading-relaxed whitespace-pre-line">{post.summary}</CardDescription>
-                )}
+              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-4 leading-tight tracking-tight">
+                {post.title}
+              </h1>
 
-                {/* Meta Info */}
-                <div className="flex flex-wrap gap-3 sm:gap-4 mt-3 sm:mt-4 text-xs sm:text-sm text-gray-600">
-                  {post.author_name && (
-                    <span className="flex items-center gap-1">
-                      <User className="h-4 w-4" />
-                      {post.author_name}
-                    </span>
-                  )}
-                  {post.published_at && (
-                    <span className="flex items-center gap-1">
-                      <Calendar className="h-4 w-4" />
-                      {formatDate(post.published_at)}
-                    </span>
-                  )}
-                  <span className="flex items-center gap-1">
-                    <Eye className="h-4 w-4" />
-                    {post.view_count_public + post.view_count_internal} lượt xem
+              {post.summary && (
+                <p className="text-lg text-gray-600 mb-6 leading-relaxed max-w-2xl mx-auto md:mx-0">
+                  {post.summary}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-sm text-gray-500 font-medium border-t border-gray-100 pt-4 mt-4">
+                {post.author_name && (
+                  <span className="flex items-center gap-1.5">
+                    <User className="h-4 w-4 text-gray-400" />
+                    {post.author_name}
                   </span>
-                </div>
-
-                {/* Tags */}
-                {post.tags && post.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mt-3">
-                    {post.tags.map(tag => (
-                      <Badge key={tag} variant="secondary" className="text-xs">
-                        <Tag className="h-3 w-3 mr-1" />
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
                 )}
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="h-4 w-4 text-gray-400" />
+                  {formatDate(post.published_at)}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Eye className="h-4 w-4 text-gray-400" />
+                  {post.view_count_public + post.view_count_internal} lượt xem
+                </span>
               </div>
             </div>
-          </CardHeader>
-        </Card>
+          </div>
+        </div>
 
         {/* PDF Viewer */}
         {post.pdf_url && (
