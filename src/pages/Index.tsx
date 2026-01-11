@@ -16,8 +16,12 @@ const Index = () => {
     return <Navigate to="/auth" replace />;
   }
 
-  // 1. HR / Admin -> Show Dashboard
-  if (can.viewCandidates() || can.accessAdminFeatures()) {
+  // 1. HR / Admin / Wiki Admin -> Show Dashboard
+  if (
+    can.viewCandidates() ||
+    can.accessAdminFeatures() ||
+    can.canAccessWikiAdmin() // ✅ Wiki Admin needs Dashboard to access admin menu
+  ) {
     return <Dashboard />;
   }
 
@@ -27,9 +31,7 @@ const Index = () => {
   }
 
   // 3. Wiki / Employee -> Redirect to Wiki
-  if (can.viewWiki?.() || true) { // Fallback for everyone else
-    return <Navigate to="/wiki" replace />;
-  }
+  return <Navigate to="/wiki" replace />;
 
   return <Dashboard />;
 };
