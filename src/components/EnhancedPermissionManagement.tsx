@@ -228,6 +228,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     master_data: 'Master Data',
     company_wiki: 'Wiki Công ty',
     employees: 'Nhân viên',
+    bulk_printing: 'Tiện ích in QR',
   };
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
@@ -254,7 +255,8 @@ const EnhancedPermissionManagement: React.FC = () => {
         'system', 'network', 'contracts', 'assets',
         'analytics', 'calendar', 'user_resources', 'evaluation',
         'routing_templates', 'master_data',
-        'vote_show', 'company_wiki', 'employees'
+        'vote_show', 'company_wiki', 'employees',
+        'bulk_printing'
       ];
 
       // Convert to array with labels
