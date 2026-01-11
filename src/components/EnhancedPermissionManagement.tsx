@@ -600,6 +600,35 @@ const EnhancedPermissionManagement: React.FC = () => {
     }
   };
 
+  // Remove role from user
+  const removeUserRole = async (userId: string, roleCode: string) => {
+    if (!confirm('Bạn có chắc muốn xóa quyền này của người dùng?')) return;
+    try {
+      console.log(`Removing role ${roleCode} from user ${userId}`);
+      const { error } = await supabase
+        .from('user_roles')
+        .delete()
+        .eq('user_id', userId)
+        .eq('role_code', roleCode);
+
+      if (error) throw error;
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa quyền của người dùng",
+      });
+
+      fetchData();
+    } catch (error) {
+      console.error('Error removing user role:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa quyền",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Copy all roles from one user to another
   const copyUserRoles = async (fromUserId: string, toUserId: string) => {
     try {
