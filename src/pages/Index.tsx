@@ -1,23 +1,34 @@
 import Dashboard from "./Dashboard";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { Navigate } from "react-router-dom";
+import { PageLoading } from "@/components/ui/loading-states";
 
 const Index = () => {
-  const { user, loading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
+  const { can, loading: permsLoading } = usePermissions();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p>Đang tải...</p>
-        </div>
-      </div>
-    );
+  if (authLoading || permsLoading) {
+    return <PageLoading message="Đang tải..." />;
   }
 
   if (!user) {
     return <Navigate to="/auth" replace />;
+  }
+
+  // 1. HR / Admin -> Show Dashboard
+  if (can.viewCandidates() || can.accessAdminFeatures()) {
+    return <Dashboard />;
+  }
+
+  // 2. Print Staff -> Redirect to Bulk QR Print
+  if (can.check('bulk_printing.view') || profile?.role_code === 'print_staff') {
+    return <Navigate to="/bulk-qr-print" replace />;
+  }
+
+  // 3. Wiki / Employee -> Redirect to Wiki
+  if (can.viewWiki?.() || true) { // Fallback for everyone else
+    return <Navigate to="/wiki" replace />;
   }
 
   return <Dashboard />;

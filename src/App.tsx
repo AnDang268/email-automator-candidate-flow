@@ -908,6 +908,49 @@ const App = () => {
                   />
 
 
+
+                  {/* Bulk QR Printing */}
+                  <Route
+                    path="/bulk-qr-print"
+                    element={
+                      <ProtectedRoute requirePermissionPath="bulk_printing.view">
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải trang in QR hàng loạt..." />}>
+                            <BulkQrPrintingPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  {/* Label Printing */}
+                  <Route
+                    path="/label-print"
+                    element={
+                      <ProtectedRoute requirePermissionPath="bulk_printing.view">
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải trang in tem..." />}>
+                            <LabelPrintingPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  {/* Mobile Scanner */}
+                  <Route
+                    path="/mobile-scanner"
+                    element={
+                      <ProtectedRoute requirePermissionPath="bulk_printing.view">
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Mobile Scanner..." />}>
+                            <MobileScannerPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+
                   {/* Company Info Migration - REMOVED by user request */}
                   {/* <Route
                   path="/company-migration"
