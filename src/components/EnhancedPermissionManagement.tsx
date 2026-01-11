@@ -245,31 +245,48 @@ const EnhancedPermissionManagement: React.FC = () => {
     { key: 'delete', label: 'Xóa' },
   ];
 
-  // Extract permission categories from roles data
+  // Extract permission categories from roles data - NOW DYNAMIC
   useEffect(() => {
-    if (roles.length > 0) {
-      // All categories to show in UI (BASIC for now)
-      const allCategories = [
-        'users', 'candidates', 'applications', 'email_templates',
-        'email_logs', 'email_automation', 'reports', 'talent_pool',
-        'system', 'network', 'contracts', 'assets',
-        'analytics', 'calendar', 'user_resources', 'evaluation',
-        'routing_templates', 'master_data',
-        'vote_show', 'company_wiki', 'employees',
-        'bulk_printing'
-      ];
+    const fetchDynamicCategories = async () => {
+      try {
+        console.log('🔄 Fetching dynamic permission categories...');
+        const { data, error } = await supabase
+          .from('permissions')
+          .select('code, name, metadata')
+          .eq('level', 0)
+          .eq('is_active', true);
 
-      // Convert to array with labels
-      const categories = allCategories
-        .sort((a, b) => a.localeCompare(b))
-        .map(key => ({
-          key,
-          label: categoryLabels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-        }));
+        if (error) throw error;
 
-      setPermissionCategories(categories);
-    }
-  }, [roles]);
+        if (data) {
+          const categories = data
+            .sort((a, b) => {
+              // Sort by ui_order if available, otherwise alpha
+              const orderA = (a.metadata as any)?.ui_order ?? 999;
+              const orderB = (b.metadata as any)?.ui_order ?? 999;
+              if (orderA !== orderB) return orderA - orderB;
+              return a.code.localeCompare(b.code);
+            })
+            .map(p => ({
+              key: p.code,
+              // Prioritize UI Label from DB, then fallback to translation map, then raw name
+              label: (p.metadata as any)?.ui_label || categoryLabels[p.code] || p.name
+            }));
+
+          console.log('✅ Loaded dynamic categories:', categories.length);
+          setPermissionCategories(categories);
+        }
+      } catch (err) {
+        console.error('Error loading permission categories:', err);
+        // Fallback to basic list if DB fails (prevent white screen)
+        const fallback = ['users', 'candidates', 'bulk_printing'].map(k => ({ key: k, label: categoryLabels[k] || k }));
+        setPermissionCategories(fallback);
+      }
+    };
+
+    fetchDynamicCategories();
+  }, []); // Run once on mount
+
 
   // 🚀 LOAD DYNAMIC PERMISSION STRUCTURE FROM DATABASE
   useEffect(() => {
