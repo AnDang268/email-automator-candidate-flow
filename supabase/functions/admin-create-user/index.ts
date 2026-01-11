@@ -1,13 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
+import { corsHeaders } from "../_shared/cors.ts";
 
 interface CreateUserRequest {
     email: string;
     password: string;
     fullName: string;
-    employeeCode: string;
+    employeeCode?: string;
     role: string;
-    employeeId: string;
+    employeeId?: string;
 }
 
 interface CreateUserResponse {
@@ -20,13 +21,7 @@ interface CreateUserResponse {
 serve(async (req) => {
     // Handle CORS preflight
     if (req.method === 'OPTIONS') {
-        return new Response('ok', {
-            headers: {
-                'Access-Control-Allow-Origin': '*',
-                'Access-Control-Allow-Methods': 'POST',
-                'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-            }
-        });
+        return new Response('ok', { headers: corsHeaders });
     }
 
     try {
@@ -38,8 +33,8 @@ serve(async (req) => {
             } as CreateUserResponse), {
                 status: 405,
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': '*'
+                    ...corsHeaders,
+                    'Content-Type': 'application/json'
                 }
             });
         }
@@ -48,15 +43,15 @@ serve(async (req) => {
         const { email, password, fullName, employeeCode, role, employeeId }: CreateUserRequest = await req.json();
 
         // Validate inputs
-        if (!email || !password || !fullName || !role || !employeeId) {
+        if (!email || !password || !fullName || !role) {
             return new Response(JSON.stringify({
                 success: false,
                 message: 'Missing required fields'
             } as CreateUserResponse), {
                 status: 400,
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': '*'
+                    ...corsHeaders,
+                    'Content-Type': 'application/json'
                 }
             });
         }
@@ -70,8 +65,8 @@ serve(async (req) => {
             } as CreateUserResponse), {
                 status: 401,
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': '*'
+                    ...corsHeaders,
+                    'Content-Type': 'application/json'
                 }
             });
         }
@@ -95,8 +90,8 @@ serve(async (req) => {
             } as CreateUserResponse), {
                 status: 401,
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': '*'
+                    ...corsHeaders,
+                    'Content-Type': 'application/json'
                 }
             });
         }
@@ -115,8 +110,8 @@ serve(async (req) => {
             } as CreateUserResponse), {
                 status: 403,
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': '*'
+                    ...corsHeaders,
+                    'Content-Type': 'application/json'
                 }
             });
         }
@@ -133,8 +128,8 @@ serve(async (req) => {
             } as CreateUserResponse), {
                 status: 403,
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': '*'
+                    ...corsHeaders,
+                    'Content-Type': 'application/json'
                 }
             });
         }
@@ -149,14 +144,18 @@ serve(async (req) => {
         });
 
         // 1. Create the user
+        const userMetadata: any = {
+            full_name: fullName,
+        };
+        if (employeeCode) {
+            userMetadata.employee_code = employeeCode;
+        }
+
         const { data: userData, error: createError } = await adminClient.auth.admin.createUser({
             email: email,
             password: password,
             email_confirm: true, // Auto confirm
-            user_metadata: {
-                full_name: fullName,
-                employee_code: employeeCode,
-            },
+            user_metadata: userMetadata,
         });
 
         if (createError) {
@@ -166,8 +165,8 @@ serve(async (req) => {
             } as CreateUserResponse), {
                 status: 400,
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': '*'
+                    ...corsHeaders,
+                    'Content-Type': 'application/json'
                 }
             });
         }
@@ -179,8 +178,8 @@ serve(async (req) => {
             } as CreateUserResponse), {
                 status: 500,
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': '*'
+                    ...corsHeaders,
+                    'Content-Type': 'application/json'
                 }
             });
         }
@@ -189,25 +188,21 @@ serve(async (req) => {
         const roleCode = role === 'admin' ? 'hr_admin' : 'user';
 
         // 2. Update the profile
-        // Note: The profile might be created by a trigger on auth.users insert.
-        // We should wait a brief moment or use upsert to ensure we update the right record.
-        // However, since we are admin, we can directly update profiles.
+        const profileUpdate: any = {
+            full_name: fullName,
+            role: role,
+            role_code: roleCode,
+            is_system_user: true,
+        };
 
-        // Let's retry catching the profile in case the trigger is slow, or just upsert.
+        if (employeeId) {
+            profileUpdate.employee_id = employeeId;
+        }
+
         const { error: updateProfileError } = await adminClient
             .from('profiles')
-            .update({
-                full_name: fullName,
-                role: role,
-                role_code: roleCode,
-                is_system_user: true,
-                employee_id: employeeId,
-            })
+            .update(profileUpdate)
             .eq('id', newUserId);
-
-        // If update failed (maybe trigger hasn't run yet?), let's try to wait a simplified way or just ignore if it's not critical immediately
-        // Ideally triggers are synchronous for BEFORE INSERT, but if it's AFTER INSERT it might be slightly delayed.
-        // For now assuming standard Supabase trigger setup which is usually fast enough or we use upsert.
 
         if (updateProfileError) {
             console.error('Profile update error:', updateProfileError);
@@ -217,42 +212,37 @@ serve(async (req) => {
                 .upsert({
                     id: newUserId,
                     email: email,
-                    full_name: fullName,
-                    role: role,
-                    role_code: roleCode,
-                    is_system_user: true,
-                    employee_id: employeeId,
+                    ...profileUpdate
                 });
 
             if (upsertError) {
                 console.error('Profile upsert error:', upsertError);
-                // Verify we don't return here? Or just warn?
-                // If profile isn't linked, the user exists but is "broken".
-                // We'll continue to try linking the employee.
             }
         }
 
-        // 3. Update the employee record
-        const { error: updateEmployeeError } = await adminClient
-            .from('employees')
-            .update({
-                user_id: newUserId
-            })
-            .eq('id', employeeId);
+        // 3. Update the employee record (only if employeeId is provided)
+        if (employeeId) {
+            const { error: updateEmployeeError } = await adminClient
+                .from('employees')
+                .update({
+                    user_id: newUserId
+                })
+                .eq('id', employeeId);
 
-        if (updateEmployeeError) {
-            console.error('Employee update error:', updateEmployeeError);
-            return new Response(JSON.stringify({
-                success: true, // User created, but linking failed partially
-                message: 'User created but failed to link employee record completely. Please check manually.',
-                error: updateEmployeeError.message
-            } as CreateUserResponse), {
-                status: 200, // Return 200 because user WAS created
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Access-Control-Allow-Origin': '*'
-                }
-            });
+            if (updateEmployeeError) {
+                console.error('Employee update error:', updateEmployeeError);
+                return new Response(JSON.stringify({
+                    success: true, // User created, but linking failed partially
+                    message: 'User created but failed to link employee record completely. Please check manually.',
+                    error: updateEmployeeError.message
+                } as CreateUserResponse), {
+                    status: 200, // Return 200 because user WAS created
+                    headers: {
+                        ...corsHeaders,
+                        'Content-Type': 'application/json'
+                    }
+                });
+            }
         }
 
         // Log the activity
@@ -260,10 +250,10 @@ serve(async (req) => {
             .from('user_activity_logs')
             .insert({
                 user_id: newUserId,
-                action: 'user_created_from_employee',
+                action: employeeId ? 'user_created_from_employee' : 'user_created_manually',
                 details: {
                     created_by: caller.id,
-                    employee_id: employeeId,
+                    employee_id: employeeId || null,
                     role: role
                 },
                 performed_by: caller.id
@@ -271,13 +261,13 @@ serve(async (req) => {
 
         return new Response(JSON.stringify({
             success: true,
-            message: 'User created and linked successfully',
+            message: 'User created successfully',
             data: { user: userData.user }
         } as CreateUserResponse), {
             status: 200,
             headers: {
-                'Content-Type': 'application/json',
-                'Access-Control-Allow-Origin': '*'
+                ...corsHeaders,
+                'Content-Type': 'application/json'
             }
         });
 
@@ -290,8 +280,8 @@ serve(async (req) => {
         } as CreateUserResponse), {
             status: 500,
             headers: {
-                'Content-Type': 'application/json',
-                'Access-Control-Allow-Origin': '*'
+                ...corsHeaders,
+                'Content-Type': 'application/json'
             }
         });
     }

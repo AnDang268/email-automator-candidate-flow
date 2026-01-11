@@ -9,12 +9,10 @@ import { ColumnFilter } from "@/components/ui/column-filter";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import {
     Printer, Trash2, FileDown, RefreshCcw, Pencil, FileSpreadsheet,
-    LayoutList, History, ArrowUp, ArrowDown, ArrowUpDown
+    ArrowUp, ArrowDown, ArrowUpDown
 } from "lucide-react";
 import { Product } from "@/types/printing";
 import { FilterValue } from "@/components/ui/column-filter";
-
-// Re-export helper types if needed locally, or just use from @/types/printing
 
 interface PrintingFiltersProps {
     productGroups: string[];
@@ -29,17 +27,12 @@ interface PrintingFiltersProps {
     searchTerm: string;
     setSearchTerm: (val: string) => void;
     handleApplyFilter: () => void;
-    fromDate?: string;
-    setFromDate?: (date: string) => void;
-    toDate?: string;
-    setToDate?: (date: string) => void;
     notes: string[];
     selectedNote: string;
     setSelectedNote: (val: string) => void;
     stockFilter?: string;
     setStockFilter?: (val: string) => void;
     onClear: () => void;
-    filtersLoading?: boolean;
 }
 
 export const PrintingFilters: React.FC<PrintingFiltersProps> = ({
@@ -55,11 +48,6 @@ export const PrintingFilters: React.FC<PrintingFiltersProps> = ({
     searchTerm,
     setSearchTerm,
     handleApplyFilter,
-    fromDate,
-    setFromDate,
-    toDate,
-    setToDate,
-    filtersLoading = false,
     notes,
     selectedNote,
     setSelectedNote,
@@ -199,7 +187,6 @@ interface PrintingTableProps {
     handleDownloadPdf: () => void;
     handleExportExcel: () => void;
     handlePreviewExcel: () => void;
-    handleMoveToPending: () => void;
     handleDeleteAll: () => void;
     handleDeleteSelected: () => void;
     handleDeleteOne: (id: string) => void;
@@ -228,11 +215,9 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
     handleDownloadPdf,
     handleExportExcel,
     handlePreviewExcel,
-    handleMoveToPending,
     handleDeleteAll,
     handleDeleteSelected,
     handleDeleteOne,
-    activeTab,
     handleEditProduct,
     canDelete,
     columnFilters,
@@ -318,6 +303,16 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                     >
                         <Trash2 className="w-4 h-4 mr-2" /> Delete Selected ({selectedItems.size})
                     </Button>
+                    {products.length > 0 && canDelete && (
+                        <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={handleDeleteAll}
+                            className="bg-red-700 hover:bg-red-800"
+                        >
+                            <Trash2 className="w-4 h-4 mr-2" /> Delete All
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -339,7 +334,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                             {renderHeader("Lot No", "lot_no")}
                             {renderHeader("Warehouse", "warehouse")}
                             {renderHeader("Note", "note")}
-                            {renderHeader("Stock", "stock")}
+                            {renderHeader("Stock", "stock_qty")}
                             {renderHeader("Print Qty", "print_qty", true, true)}
                             <TableHead className="w-[100px]">Actions</TableHead>
                         </TableRow>
@@ -373,13 +368,13 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                     <TableCell>{product.lot_no}</TableCell>
                                     <TableCell>{product.warehouse}</TableCell>
                                     <TableCell>{product.note}</TableCell>
-                                    <TableCell>{product.stock}</TableCell>
+                                    <TableCell>{product.stock_qty ?? 0}</TableCell>
                                     <TableCell>
                                         <Input
                                             type="number"
                                             min="0"
                                             className="w-20 h-8"
-                                            value={product.print_qty}
+                                            value={product.print_qty ?? 0}
                                             onChange={(e) => updateQty(product.id, parseInt(e.target.value) || 0)}
                                         />
                                     </TableCell>

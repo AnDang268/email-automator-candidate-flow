@@ -632,21 +632,77 @@ export default function BulkQrPrintingPage() {
     // ... allTemplates definition ...
 
     // REMOVE the old useEffect at line 572 since we merged it above
-    // useEffect(() => {
-    //     if (isAuthorized) loadProducts();
-    // }, [isAuthorized, ...]);
+    useEffect(() => {
+        if (isAuthorized) {
+            loadProducts();
+            loadTemplates();
+        }
+    }, [isAuthorized, searchTerm, selectedGroup, selectedLot, selectedWarehouse, selectedNote, activeTab, fromDate, toDate, zeroQtyFilter, page, pageSize, columnFilters, sortColumn, sortDirection]);
 
     const handleDeleteAll = async () => {
-        if (!confirm("DANGER: This will delete ALL products matching the current View (Pending or Printed) from the database.\n\nAre you sure you want to proceed?")) return;
+        // Construct descriptive message
+        const isFilterActive = searchTerm || selectedGroup !== 'all' || selectedLot !== 'all' || selectedWarehouse !== 'all' || selectedNote !== 'all' || fromDate || toDate || zeroQtyFilter !== 'all' || Object.values(columnFilters).some(v => !!v);
+        const contextMsg = isFilterActive ? "ALL products matching current FILTERS" : `ALL products in the ${activeTab === 'pending' ? 'Pending' : 'History'} list`;
+
+        if (!confirm(`DANGER: This will delete ${contextMsg}.\n\nAre you sure you want to proceed?`)) return;
+
         let query = supabase.from('printing_products').delete();
+
+        // 1. Tab Status Filter
         if (activeTab === 'pending') {
             query = query.or('status.eq.pending,status.is.null');
         } else {
             query = query.eq('status', 'printed');
         }
+
+        // 2. Reuse all active filters
+        if (searchTerm && searchTerm.trim()) {
+            const term = searchTerm.trim();
+            query = query.or(`product_name.ilike.%${term}%,sku.ilike.%${term}%`);
+        }
+        if (selectedGroup && selectedGroup !== 'all') query = query.eq('product_group', selectedGroup);
+        if (selectedLot && selectedLot !== 'all') query = query.eq('lot_no', selectedLot);
+        if (selectedWarehouse && selectedWarehouse !== 'all') query = query.eq('warehouse', selectedWarehouse);
+        if (selectedNote && selectedNote !== 'all') query = query.eq('note', selectedNote);
+
+        if (fromDate) {
+            const dateCol = activeTab === 'printed' ? 'printed_at' : 'created_at';
+            query = query.gte(dateCol, fromDate);
+        }
+        if (toDate) {
+            const dateCol = activeTab === 'printed' ? 'printed_at' : 'created_at';
+            query = query.lte(dateCol, toDate + 'T23:59:59');
+        }
+
+        if (zeroQtyFilter === 'print_0') {
+            query = query.eq('print_qty', 0);
+        } else if (zeroQtyFilter === 'stock_0') {
+            query = query.or('stock_qty.eq.0,stock_qty.is.null');
+        }
+
+        Object.entries(columnFilters).forEach(([key, filter]) => {
+            if (!filter) return;
+            const { value, operator } = filter;
+            const isNullCheck = operator === 'is_empty' || operator === 'is_not_empty';
+            if (!value && !isNullCheck) return;
+
+            switch (operator) {
+                case 'eq': query = query.eq(key, value); break;
+                case 'neq': query = query.neq(key, value); break;
+                case 'gt': query = query.gt(key, value); break;
+                case 'gte': query = query.gte(key, value); break;
+                case 'lt': query = query.lt(key, value); break;
+                case 'lte': query = query.lte(key, value); break;
+                case 'ilike': query = query.ilike(key, `%${value}%`); break;
+                case 'is_empty': query = query.or(`${key}.is.null,${key}.eq.`); break;
+                case 'is_not_empty': query = query.not(key, 'is', null).neq(key, ''); break;
+            }
+        });
+
         const { error } = await query;
-        if (error) toast({ title: "Delete failed", variant: "destructive" });
-        else {
+        if (error) {
+            toast({ title: "Delete failed", description: error.message, variant: "destructive" });
+        } else {
             toast({ title: "Products deleted" });
             loadProducts();
             setSelectedItems(new Map());
@@ -696,23 +752,7 @@ export default function BulkQrPrintingPage() {
         }
     };
 
-    const handleMoveToPending = async () => {
-        if (selectedItems.size === 0) {
-            toast({ title: "Select items to move", variant: "destructive" });
-            return;
-        }
-        if (!confirm(`Move ${selectedItems.size} items back to Pending?`)) return;
-        try {
-            const ids = Array.from(selectedItems.keys());
-            const { error } = await supabase.from('printing_products').update({ status: 'pending' }).in('id', ids);
-            if (error) throw error;
-            toast({ title: "Moved to Pending" });
-            loadProducts();
-            setSelectedItems(new Map());
-        } catch (e: any) {
-            toast({ title: "Failed to move", description: e.message, variant: "destructive" });
-        }
-    };
+
 
     // Helper to get items to print
     const getItemsToProcess = () => {
@@ -1299,10 +1339,6 @@ export default function BulkQrPrintingPage() {
                         searchTerm={searchTerm}
                         setSearchTerm={setSearchTerm}
                         handleApplyFilter={handleApplyFilter}
-                        fromDate={typeof fromDate === 'string' ? undefined : fromDate}
-                        setFromDate={setFromDate}
-                        toDate={typeof toDate === 'string' ? undefined : toDate}
-                        setToDate={setToDate}
                         notes={notes}
                         selectedNote={selectedNote}
                         setSelectedNote={setSelectedNote}
@@ -1324,7 +1360,6 @@ export default function BulkQrPrintingPage() {
                         handleDownloadPdf={handleDownloadPdf}
                         handleExportExcel={handleExportExcel}
                         handlePreviewExcel={handlePreviewExcel}
-                        handleMoveToPending={handleMoveToPending}
                         handleDeleteAll={handleDeleteAll}
                         handleDeleteSelected={handleDeleteSelected}
                         handleDeleteOne={handleDeleteOne}
@@ -1382,10 +1417,6 @@ export default function BulkQrPrintingPage() {
                         searchTerm={searchTerm}
                         setSearchTerm={setSearchTerm}
                         handleApplyFilter={handleApplyFilter}
-                        fromDate={fromDate}
-                        setFromDate={setFromDate}
-                        toDate={toDate}
-                        setToDate={setToDate}
                         notes={notes}
                         selectedNote={selectedNote}
                         setSelectedNote={setSelectedNote}
@@ -1409,7 +1440,6 @@ export default function BulkQrPrintingPage() {
                             handleDownloadPdf={handleDownloadPdf}
                             handleExportExcel={handleExportExcel}
                             handlePreviewExcel={handlePreviewExcel}
-                            handleMoveToPending={handleMoveToPending}
                             handleDeleteAll={handleDeleteAll}
                             handleDeleteSelected={handleDeleteSelected}
                             handleDeleteOne={handleDeleteOne}
@@ -1428,8 +1458,6 @@ export default function BulkQrPrintingPage() {
                                     setSortDirection('asc');
                                 }
                             }}
-                            pageSize={pageSize}
-                            setPageSize={setPageSize}
                         />
                     ) : (
                         <div className="space-y-4">

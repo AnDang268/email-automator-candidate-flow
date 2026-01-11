@@ -59,37 +59,20 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
         return;
       }
 
-      // Try using admin API (if service role key is configured)
+      // Use secure Edge Function to create user
       try {
-        const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-          email: formData.email,
-          password: formData.password,
-          email_confirm: false,
-          user_metadata: {
-            full_name: formData.full_name,
+        const { data, error } = await supabase.functions.invoke('admin-create-user', {
+          body: {
+            email: formData.email,
+            password: formData.password,
+            fullName: formData.full_name,
+            role: formData.role,
+            // No employeeId or employeeCode for manual creation
           },
         });
 
-        if (authError) {
-          throw authError;
-        }
-
-        // Update profile if user was created
-        if (authData.user) {
-          const { error: profileError } = await supabase
-            .from("profiles")
-            .update({
-              full_name: formData.full_name,
-              role: formData.role,
-              role_code: formData.role === "admin" ? "hr_admin" : "user",
-              is_system_user: true, // Mark as system user (auth account)
-            })
-            .eq("id", authData.user.id);
-
-          if (profileError) {
-            console.error("Profile update error:", profileError);
-          }
-        }
+        if (error) throw error;
+        if (data && !data.success) throw new Error(data.message || 'Unknown error');
 
         toast.success("Tạo người dùng thành công");
         setFormData({ email: "", full_name: "", role: "user", password: "" });
@@ -99,10 +82,10 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
         setTimeout(() => {
           onUserAdded();
         }, 500);
-        
+
       } catch (adminError) {
         console.warn("Admin API not available, creating invite instead:", adminError);
-        
+
         // Fallback: Send invitation email instead
         const { error } = await supabase.auth.signInWithOtp({
           email: formData.email,
@@ -123,10 +106,10 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
         toast.success(`Đã gửi email mời tham gia đến ${formData.email}. Họ sẽ cần kiểm tra email để thiết lập tài khoản.`);
         setFormData({ email: "", full_name: "", role: "user", password: "" });
         setOpen(false);
-        
+
         // Don't call onUserAdded since user isn't created yet
       }
-      
+
     } catch (error: unknown) {
       console.error("User creation error:", error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -262,8 +245,8 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
             <Mail className="w-4 h-4 mr-2" />
             Gửi email kích hoạt
           </Button>
-          <Button 
-            onClick={handleSubmit} 
+          <Button
+            onClick={handleSubmit}
             disabled={loading}
             className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
           >
