@@ -1297,7 +1297,7 @@ export default function BulkQrPrintingPage() {
                         totalCount={totalCount}
                         page={page}
                         setPage={setPage}
-                        PAGE_SIZE={PAGE_SIZE}
+                        pageSize={pageSize} setPageSize={setPageSize}
                         selectedItems={selectedItems}
                         setSelectedItems={setSelectedItems}
                         updateQty={updateQty}
@@ -1382,7 +1382,7 @@ export default function BulkQrPrintingPage() {
                             totalCount={totalCount}
                             page={page}
                             setPage={setPage}
-                            PAGE_SIZE={PAGE_SIZE}
+                            pageSize={pageSize} setPageSize={setPageSize}
                             selectedItems={selectedItems}
                             setSelectedItems={setSelectedItems}
                             updateQty={updateQty}
