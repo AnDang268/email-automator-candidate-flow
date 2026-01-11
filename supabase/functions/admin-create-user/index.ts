@@ -1,7 +1,12 @@
 
 // Use specific, stable version from esm.sh
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { corsHeaders } from "../_shared/cors.ts";
+
+// Inline CORS headers to avoid module resolution issues during deployment
+const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
 
 interface CreateUserRequest {
     email: string;
