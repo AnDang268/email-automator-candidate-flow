@@ -17,7 +17,7 @@ serve(async (req) => {
 
     try {
         const sbUrl = Deno.env.get('SUPABASE_URL');
-        const sbServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        const sbServiceKey = Deno.env.get('UPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SERVICE_ROLE_KEY');
 
         if (!sbUrl || !sbServiceKey) {
             throw new Error("Missing Supabase Environment Variables");
