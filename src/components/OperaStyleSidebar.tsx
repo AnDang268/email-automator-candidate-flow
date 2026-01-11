@@ -62,7 +62,7 @@ const getIconComponent = (iconName: string): LucideIcon => {
     BarChart3, Settings, Award, UserPlus, FileText,
     Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package,
     ScrollText, Wifi, TestTube2, Star, Calendar,
-    UserCog, BookOpen, Printer // Added Printer
+    UserCog, BookOpen, Printer, Scan // Added Printer, Scan
   };
   return iconMap[iconName] || Settings; // Default to Settings icon if not found
 };
@@ -136,41 +136,11 @@ export function OperaStyleSidebar({
             }))
           }));
 
-          // Manually inject "Tiện ích" group for Bulk Printing
-          const utilityGroup: MenuGroup = {
-            group: "Tiện ích",
-            collapsible: true, // Allow collapsing
-            defaultCollapsed: false,
-            items: [
-              {
-                title: "Tiện ích in QR",
-                url: "/bulk-printing",
-                icon: Printer,
-                description: "In tem QR hàng loạt",
-                adminOnly: false,
-                color: "text-purple-600",
-                requirePermission: {
-                  resource: 'bulk_printing',
-                  action: 'view'
-                }
-              },
-              {
-                title: "Mobile Scanner",
-                url: "/mobile-scanner",
-                icon: Scan,
-                description: "Quét & Kiểm tra QR",
-                adminOnly: false,
-                color: "text-blue-600",
-                requirePermission: {
-                  resource: 'bulk_printing',
-                  action: 'view'
-                }
-              }
-            ]
-          };
-
-          // Add to menu (at the end or beginning? Let's add at the end)
-          transformedMenu.push(utilityGroup);
+          // Manually inject "Tiện ích" group for Bulk Printing - REMOVED: Now loaded from DB
+          /* 
+          const utilityGroup: MenuGroup = { ... }; 
+          transformedMenu.push(utilityGroup); 
+          */
 
           setMenuConfig(transformedMenu);
         }
