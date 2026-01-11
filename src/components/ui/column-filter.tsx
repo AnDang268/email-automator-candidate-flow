@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Filter, X } from "lucide-react";
 
-export type FilterOperator = "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "ilike" | "is";
+export type FilterOperator = "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "ilike" | "is_empty" | "is_not_empty";
 
 export interface FilterValue {
     value: string;
@@ -45,8 +45,9 @@ export function ColumnFilter({
     const [value, setValue] = useState(activeFilter?.value || "");
 
     const handleApply = () => {
-        if (!value && operator !== "is") { // empty value implies clearing unless checking for null (which we might not support yet directly here easily without special handling)
-            // For simplicity, if value is empty and we aren't generic "is null" (not impl here), clear it
+        const isNullCheck = operator === 'is_empty' || operator === 'is_not_empty';
+        if (!value && !isNullCheck) {
+            // If value is empty and not a null-check operator, clear the filter
             onApply(null);
         } else {
             onApply({ value, operator });
@@ -65,18 +66,22 @@ export function ColumnFilter({
 
     // Translation mapping for VN
     const operatorLabels: Record<string, string> = {
-        eq: "Bằng", // Equals
-        neq: "Khác", // Not Equals
-        ilike: "Chứa", // Contains
-        gt: "Lớn hơn", // Greater Than
-        gte: "Lớn hơn hoặc bằng", // Greater or Equal
-        lt: "Nhỏ hơn", // Less Than
-        lte: "Nhỏ hơn hoặc bằng", // Less or Equal
+        eq: "Bằng (Equals)",
+        neq: "Khác (Not Equals)",
+        ilike: "Chứa (Contains)",
+        gt: "Lớn hơn (>)",
+        gte: "Lớn hơn hoặc bằng (>=)",
+        lt: "Nhỏ hơn (<)",
+        lte: "Nhỏ hơn hoặc bằng (<=)",
+        is_empty: "Trống (Empty/Null)",
+        is_not_empty: "Có dữ liệu (Not Empty)"
     };
 
     const validOperators: FilterOperator[] = type === 'number'
-        ? ['eq', 'gt', 'lt', 'gte', 'lte', 'neq']
-        : ['ilike', 'eq', 'neq'];
+        ? ['eq', 'gt', 'lt', 'gte', 'lte', 'neq', 'is_empty', 'is_not_empty']
+        : ['ilike', 'eq', 'neq', 'is_empty', 'is_not_empty'];
+
+    const showInput = operator !== 'is_empty' && operator !== 'is_not_empty';
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -101,7 +106,7 @@ export function ColumnFilter({
                         </Button>
                     </div>
                     <div className="space-y-2">
-                        <Label>Điều kiện</Label>
+                        <Label>Điều kiện (Condition)</Label>
                         <Select value={operator} onValueChange={(v) => setOperator(v as FilterOperator)}>
                             <SelectTrigger>
                                 <SelectValue />
@@ -113,31 +118,34 @@ export function ColumnFilter({
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="space-y-2">
-                        <Label>Giá trị</Label>
-                        {type === 'select' && options ? (
-                            <Select value={value} onValueChange={setValue}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Chọn giá trị" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {options.map(opt => (
-                                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        ) : (
-                            <Input
-                                type={type === 'number' ? 'number' : 'text'}
-                                value={value}
-                                onChange={(e) => setValue(e.target.value)}
-                                placeholder="Nhập giá trị..."
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') handleApply();
-                                }}
-                            />
-                        )}
-                    </div>
+
+                    {showInput && (
+                        <div className="space-y-2">
+                            <Label>Giá trị (Value)</Label>
+                            {type === 'select' && options ? (
+                                <Select value={value} onValueChange={setValue}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Chọn giá trị" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {options.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            ) : (
+                                <Input
+                                    type={type === 'number' ? 'number' : 'text'}
+                                    value={value}
+                                    onChange={(e) => setValue(e.target.value)}
+                                    placeholder="Nhập giá trị..."
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') handleApply();
+                                    }}
+                                />
+                            )}
+                        </div>
+                    )}
                     <div className="flex justify-between pt-2">
                         <Button variant="outline" size="sm" onClick={handleClear}>
                             Bỏ lọc

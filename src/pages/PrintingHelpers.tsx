@@ -199,6 +199,7 @@ interface PrintingTableProps {
     handleMoveToPending: () => void;
     handleDeleteAll: () => void;
     handleDeleteSelected: () => void;
+    handleDeleteOne: (id: string) => void;
     activeTab: string;
     handleEditProduct: (p: Product) => void;
     canDelete: boolean;
@@ -226,6 +227,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
     handleMoveToPending,
     handleDeleteAll,
     handleDeleteSelected,
+    handleDeleteOne,
     activeTab,
     handleEditProduct,
     canDelete,
@@ -418,7 +420,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                                 <Pencil className="h-4 w-4 text-blue-600" />
                                             </Button>
                                             {canDelete && (
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-red-100" onClick={() => handleDeleteSelected()}>
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-red-100" onClick={() => handleDeleteOne(product.id)}>
                                                     <Trash2 className="h-4 w-4 text-red-600" />
                                                 </Button>
                                             )}

@@ -10,10 +10,11 @@ import { QRParser } from "@/utils/QRParser"; // V2
 import { DataDiff } from "@/utils/DataDiff"; // V2
 import { Product, QRConfig } from '@/types/printing';
 import { ExtractedData, ComparisonResult } from "@/types/mobileScanner"; // V2
-import { Printer, Scan, ArrowLeft, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Printer, Scan, ArrowLeft, CheckCircle2, AlertCircle, Loader2, Image as ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { Html5Qrcode } from 'html5-qrcode';
 
 export default function MobileScannerPage() {
     const { toast } = useToast();
@@ -191,99 +192,162 @@ export default function MobileScannerPage() {
         setScanning(true);
     };
 
+    const handleRetryScan = () => {
+        setScanning(true);
+        setScannedProduct(null);
+        setExtractedData(null);
+        setSystemProduct(null);
+    };
+
+    const handleImageScan = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (!e.target.files || e.target.files.length === 0) return;
+        const file = e.target.files[0];
+        setAnalyzing(true);
+
+        try {
+            const html5QrCode = new Html5Qrcode("image-scanner-temp");
+            const decodedText = await html5QrCode.scanFile(file, true);
+            handleScanSuccess(decodedText);
+        } catch (err) {
+            console.error("Error scanning file", err);
+            toast({
+                title: "Không tìm thấy QR",
+                description: "Không thể đọc mã QR từ hình ảnh này -> " + (err as any),
+                variant: "destructive"
+            });
+        } finally {
+            setAnalyzing(false);
+            // Clear input
+            e.target.value = '';
+        }
+    };
+
     return (
-        <div className="min-h-screen bg-slate-50 p-4 md:p-6 pb-20">
-            {/* Header */}
-            <div className="flex items-center gap-2 mb-6">
-                <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0">
-                    <ArrowLeft className="h-6 w-6" />
-                </Button>
-                <div>
-                    <h1 className="text-xl font-bold text-slate-900">Mobile Scanner V2</h1>
-                    <p className="text-sm text-slate-500">Scan . Analyze . Verify . Print</p>
-                </div>
-            </div>
-
-            <div className="max-w-md mx-auto space-y-4">
-                {scanning || analyzing ? (
-                    <Card className="border-2 border-blue-100 shadow-lg overflow-hidden">
-                        <CardHeader className="bg-blue-50 py-3">
-                            <CardTitle className="text-sm font-medium text-blue-700 flex items-center">
-                                <Scan className="w-4 h-4 mr-2" />
-                                {analyzing ? "Analyzing Data..." : "Ready to Scan"}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="p-0 relative">
-                            {analyzing && (
-                                <div className="absolute inset-0 bg-white/80 z-20 flex items-center justify-center">
-                                    <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
-                                </div>
-                            )}
-                            <div className="aspect-square bg-black relative">
-                                <BarcodeScanner
-                                    onScanSuccess={handleScanSuccess}
-                                    qrbox={250}
-                                    fps={10}
-                                />
-                                {!analyzing && (
-                                    <div className="absolute inset-0 border-[30px] border-black/50 pointer-events-none z-10">
-                                        <div className="w-full h-full border-2 border-red-500/50 animate-pulse relative">
-                                            <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-red-500 box-shadow-[0_0_8px_rgba(239,68,68,0.8)]"></div>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                            <div className="p-4 text-center text-sm text-gray-500 bg-white">
-                                Align code within the frame
-                            </div>
-                        </CardContent>
-                    </Card>
-                ) : scannedProduct ? (
-                    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        <Card className="border-green-200 bg-green-50/30">
-                            <CardContent className="p-4">
-                                <div className="flex items-start gap-3">
-                                    <CheckCircle2 className="w-6 h-6 text-green-600 mt-0.5 shrink-0" />
-                                    <div>
-                                        <h3 className="font-bold text-gray-900 leading-tight">{scannedProduct.product_name}</h3>
-                                        <div className="text-sm text-gray-600 mt-1 space-y-1">
-                                            <p><span className="font-semibold">SKU:</span> {scannedProduct.sku}</p>
-                                            <p><span className="font-semibold">Lot:</span> {scannedProduct.lot_no}</p>
-                                            <p><span className="font-semibold">Stock:</span> {scannedProduct.stock_qty || 0}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Preview */}
-                        <div className="flex justify-center py-4 bg-white rounded-lg border shadow-sm">
-                            <SingleLabelPreview product={scannedProduct} config={qrConfig} />
+        <div className="min-h-screen bg-slate-50">
+            {/* Full Screen Scanner Mode */}
+            {scanning ? (
+                <div className="fixed inset-0 z-50 bg-black flex flex-col">
+                    {/* Floating Header */}
+                    <div className="absolute top-0 left-0 right-0 z-20 p-4 flex items-center justify-between text-white bg-gradient-to-b from-black/60 to-transparent">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => navigate(-1)}
+                            className="text-white hover:bg-white/20 rounded-full"
+                        >
+                            <ArrowLeft className="h-6 w-6" />
+                        </Button>
+                        <div className="text-center">
+                            <h1 className="text-lg font-bold">Quét QR Code</h1>
+                            <p className="text-xs text-gray-200">Di chuyển camera đến mã QR</p>
                         </div>
 
-                        {/* Actions */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <Button variant="outline" size="lg" onClick={resetScan} className="w-full">
-                                <Scan className="w-4 h-4 mr-2" /> Scan Next
-                            </Button>
-                            <Button size="lg" onClick={handlePrint} className="w-full bg-blue-600 hover:bg-blue-700">
-                                <Printer className="w-4 h-4 mr-2" /> Print Label
+                        <div className="relative">
+                            <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                id="scan-image-input"
+                                onChange={handleImageScan}
+                            />
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => document.getElementById('scan-image-input')?.click()}
+                                className="text-white hover:bg-white/20 rounded-full"
+                                title="Chọn ảnh từ thư viện"
+                            >
+                                <ImageIcon className="h-6 w-6" />
                             </Button>
                         </div>
                     </div>
-                ) : (
-                    <Card className="border-red-200 bg-red-50">
-                        <CardContent className="p-6 text-center space-y-3">
-                            <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
-                            <h3 className="font-semibold text-red-700">Something went wrong</h3>
-                            <Button onClick={resetScan} variant="outline" className="bg-white">
-                                Try Again
-                            </Button>
-                        </CardContent>
-                    </Card>
-                )}
-            </div>
 
+                    {/* Scanner Area */}
+                    <div className="flex-1 relative">
+                        <BarcodeScanner
+                            onScanSuccess={handleScanSuccess}
+                            qrbox={250}
+                        />
+                    </div>
+                </div>
+            ) : (
+                /* Result View (Normal Page Layout) */
+                <div className="p-4 md:p-6 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-300">
+                    <div className="flex items-center gap-2 mb-6">
+                        <Button variant="ghost" size="icon" onClick={handleRetryScan} className="shrink-0 text-gray-600">
+                            <ArrowLeft className="h-6 w-6" />
+                        </Button>
+                        <h1 className="text-xl font-bold text-slate-900">Kết quả quét</h1>
+                    </div>
+
+                    {scannedProduct ? (
+                        <div className="space-y-6">
+                            {/* Product Info Card */}
+                            <Card className="border-green-200 bg-green-50/30 overflow-hidden relative shadow-sm">
+                                <div className="absolute top-0 left-0 w-1.5 h-full bg-green-500"></div>
+                                <CardContent className="p-5 pl-6">
+                                    <div className="flex items-start gap-3">
+                                        <div className="bg-green-100 p-2 rounded-full shrink-0">
+                                            <CheckCircle2 className="w-6 h-6 text-green-600" />
+                                        </div>
+                                        <div>
+                                            <h3 className="font-bold text-lg text-gray-900 leading-tight mb-2">{scannedProduct.product_name}</h3>
+                                            <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm text-gray-700">
+                                                <div>
+                                                    <span className="text-gray-500 block text-xs">SKU</span>
+                                                    <span className="font-medium font-mono">{scannedProduct.sku}</span>
+                                                </div>
+                                                <div>
+                                                    <span className="text-gray-500 block text-xs">Lot No</span>
+                                                    <span className="font-medium font-mono">{scannedProduct.lot_no}</span>
+                                                </div>
+                                                <div>
+                                                    <span className="text-gray-500 block text-xs">Stock</span>
+                                                    <span className="font-medium">{scannedProduct.stock_qty || 0} {scannedProduct.unit}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
+
+                            {/* Label Preview */}
+                            <div className="space-y-2">
+                                <h4 className="text-sm font-medium text-gray-500 uppercase tracking-wider">Xem trước tem in</h4>
+                                <div className="flex justify-center py-6 bg-white rounded-xl border border-dashed border-gray-300 shadow-sm relative">
+                                    <SingleLabelPreview product={scannedProduct} config={qrConfig} />
+                                    <div className="absolute top-2 right-2 text-xs text-gray-400">50x50mm</div>
+                                </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="grid grid-cols-2 gap-4 pt-4">
+                                <Button variant="outline" size="lg" onClick={handleRetryScan} className="h-12 border-slate-300 text-slate-700 shadow-sm">
+                                    <Scan className="w-4 h-4 mr-2" /> Quét tiếp
+                                </Button>
+                                <Button size="lg" onClick={handlePrint} className="h-12 bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-200">
+                                    <Printer className="w-5 h-5 mr-2" /> In ngay
+                                </Button>
+                            </div>
+                        </div>
+                    ) : (
+                        <Card className="border-red-200 bg-red-50">
+                            <CardContent className="p-6 text-center space-y-3">
+                                <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
+                                <h3 className="font-semibold text-red-700">Không tìm thấy dữ liệu</h3>
+                                <Button onClick={handleRetryScan} variant="outline" className="bg-white hover:bg-red-50 border-red-200 mt-2">
+                                    Thử lại
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
+            )}
+
+            {/* Hidden div for Image Scan processing */}
+            <div id="image-scanner-temp" className="hidden"></div>
+
+            {/* Comparison Dialog (Modal) */}
             <ComparisonDialog
                 open={showComparison}
                 onOpenChange={setShowComparison}
