@@ -52,9 +52,9 @@ import { Product, QRConfig, ColumnFilterState } from "@/types/printing";
 const CUSTOM_TEMPLATE_UI = {
     id: 'custom',
     name: 'Custom Size',
-    labelWidth: 50,
-    labelHeight: 50,
-    paperWidth: '105mm',
+    label_width: 50,
+    label_height: 50,
+    paper_width: '105mm',
     is_system: true,
     margin_top: 0,
     margin_bottom: 0,
@@ -154,7 +154,7 @@ export default function BulkQrPrintingPage() {
 
     // Template Functions
     const loadTemplates = async () => {
-        const { data, error } = await supabase.from('qr_templates').select('*').order('created_at', { ascending: false });
+        const { data, error } = await supabase.from('printing_templates').select('*').order('created_at', { ascending: false });
         if (error) {
             console.error("Error loading templates:", error);
             toast({ title: "Failed to load templates", description: error.message, variant: "destructive" });
@@ -185,9 +185,9 @@ export default function BulkQrPrintingPage() {
 
             const payload = {
                 name: templateName,
-                labelWidth: qrConfig.labelWidth,
-                labelHeight: qrConfig.labelHeight,
-                paperWidth: qrConfig.paperWidth,
+                label_width: qrConfig.labelWidth,
+                label_height: qrConfig.labelHeight,
+                paper_width: qrConfig.paperWidth,
                 margin_top: qrConfig.marginTop,
                 margin_bottom: qrConfig.marginBottom,
                 separator: qrConfig.separator,
@@ -196,7 +196,7 @@ export default function BulkQrPrintingPage() {
                 is_system: false
             };
 
-            const { error } = await supabase.from('qr_templates').insert(payload);
+            const { error } = await supabase.from('printing_templates').insert(payload);
             if (error) throw error;
             toast({ title: "Template saved" });
             setTemplateName("");
@@ -213,16 +213,16 @@ export default function BulkQrPrintingPage() {
         setIsSavingTemplate(true);
         try {
             const payload = {
-                labelWidth: qrConfig.labelWidth,
-                labelHeight: qrConfig.labelHeight,
-                paperWidth: qrConfig.paperWidth,
+                label_width: qrConfig.labelWidth,
+                label_height: qrConfig.labelHeight,
+                paper_width: qrConfig.paperWidth,
                 margin_top: qrConfig.marginTop,
                 margin_bottom: qrConfig.marginBottom,
                 separator: qrConfig.separator,
                 content_fields: qrConfig.contentFields,
                 display_fields: qrConfig.displayFields
             };
-            const { error } = await supabase.from('qr_templates').update(payload).eq('id', selectedTemplateId);
+            const { error } = await supabase.from('printing_templates').update(payload).eq('id', selectedTemplateId);
             if (error) throw error;
             toast({ title: "Template updated" });
             loadTemplates();
@@ -236,7 +236,7 @@ export default function BulkQrPrintingPage() {
     const handleDeleteTemplate = async (id: string, e: React.MouseEvent) => {
         e.stopPropagation();
         if (!confirm("Delete this template?")) return;
-        const { error } = await supabase.from('qr_templates').delete().eq('id', id);
+        const { error } = await supabase.from('printing_templates').delete().eq('id', id);
         if (error) {
             toast({ title: "Error deleting", description: error.message, variant: "destructive" });
         } else {
@@ -1572,9 +1572,9 @@ export default function BulkQrPrintingPage() {
                                     if (t) {
                                         setQrConfig(prev => ({
                                             ...prev,
-                                            labelWidth: t.labelWidth,
-                                            labelHeight: t.labelHeight,
-                                            paperWidth: t.paperWidth,
+                                            labelWidth: t.label_width || t.labelWidth,
+                                            labelHeight: t.label_height || t.labelHeight,
+                                            paperWidth: t.paper_width || t.paperWidth,
                                             marginTop: t.margin_top ?? 0,
                                             marginBottom: t.margin_bottom ?? 0,
                                             separator: t.separator ?? '|',

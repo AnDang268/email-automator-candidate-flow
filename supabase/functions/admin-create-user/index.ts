@@ -1,5 +1,6 @@
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
+// Use specific, stable version from esm.sh
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -16,12 +17,14 @@ interface CreateUserRequest {
 }
 
 Deno.serve(async (req) => {
-    // Handle CORS preflight
+    // 1. Handle CORS Preflight - FAIL SAFE
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders });
     }
 
     try {
+        // 2. Wrap everything in a top-level try-catch to ensure we always return JSON
+
         // Only allow POST requests
         if (req.method !== 'POST') {
             return new Response(JSON.stringify({
@@ -38,6 +41,7 @@ Deno.serve(async (req) => {
         try {
             body = await req.json();
         } catch (e) {
+            console.error("JSON Parse Error:", e);
             return new Response(JSON.stringify({
                 success: false,
                 message: 'Invalid JSON body'
@@ -95,6 +99,7 @@ Deno.serve(async (req) => {
         // Verify caller
         const { data: { user: caller }, error: authError } = await supabaseClient.auth.getUser();
         if (authError || !caller) {
+            console.error("Auth Error:", authError);
             return new Response(JSON.stringify({
                 success: false,
                 message: 'Unauthorized: Invalid auth token'
@@ -112,6 +117,7 @@ Deno.serve(async (req) => {
             .single();
 
         if (profileError || !callerProfile) {
+            console.error("Profile Error:", profileError);
             return new Response(JSON.stringify({
                 success: false,
                 message: 'Could not verify user permissions'
@@ -154,6 +160,7 @@ Deno.serve(async (req) => {
         });
 
         if (createError) {
+            console.error("Create User Error:", createError);
             return new Response(JSON.stringify({
                 success: false,
                 message: 'Failed to create user: ' + createError.message
@@ -205,11 +212,14 @@ Deno.serve(async (req) => {
         }
 
         // Log Activity
-        await supabaseClient.from('user_activity_logs').insert({
-            user_id: newUserId,
-            action: employeeId ? 'user_created_from_employee' : 'user_created_manually',
-            details: { created_by: caller.id, employee_id: employeeId || null, role },
-            performed_by: caller.id
+        // Use a detached promise for logging to not block response
+        Promise.resolve().then(async () => {
+            await supabaseClient.from('user_activity_logs').insert({
+                user_id: newUserId,
+                action: employeeId ? 'user_created_from_employee' : 'user_created_manually',
+                details: { created_by: caller.id, employee_id: employeeId || null, role },
+                performed_by: caller.id
+            }).catch(e => console.error("Logging failed:", e));
         });
 
         return new Response(JSON.stringify({
@@ -222,11 +232,10 @@ Deno.serve(async (req) => {
         });
 
     } catch (error: any) {
-        console.error('Unexpected error:', error);
+        console.error('CRITICAL UNCAUGHT ERROR:', error);
         return new Response(JSON.stringify({
             success: false,
-            message: 'Internal server error',
-            error: error.message || 'Unknown error'
+            message: 'Internal server error: ' + (error.message || 'Unknown'),
         }), {
             status: 500,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' }
