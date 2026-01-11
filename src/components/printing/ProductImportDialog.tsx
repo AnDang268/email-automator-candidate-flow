@@ -46,33 +46,39 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
 
     const downloadSample = () => {
         const headers = [
-            'SKU', 'Product Name', 'Lot No', 'Warehouse', 'Stock Qty', 'Print Qty', 'Unit', 'Note',
-            'Production Date', 'Expiry Date', 'Vendor', 'Origin', 'PO Number', 'Packaging Spec', 'Weight', 'Serial No'
+            'SKU', 'Tên sản phẩm', 'Nhóm', 'Lot', 'Số lượng (In tem)', 'Tồn kho', 'Kho', 'NSX', 'HSD',
+            'Nhà cung cấp', 'Xuất xứ', 'Đơn vị', 'Ghi chú', 'PO', 'Quy cách', 'Cân nặng', 'Serial'
         ];
         const sampleData = [
             {
-                SKU: 'SAMPLE-SKU-01',
-                'Product Name': 'Sample Product',
-                'Lot No': 'LOT202301',
-                'Warehouse': 'Kho B',
-                'Stock Qty': 100,
-                'Print Qty': 10,
-                'Unit': 'Box',
-                'Note': 'Sample Note',
-                'Production Date': '2023-01-01',
-                'Expiry Date': '2024-01-01',
-                'Vendor': 'Vendor A',
-                'Origin': 'Vietnam',
-                'PO Number': 'PO-12345',
-                'Packaging Spec': '10kg/box',
-                'Weight': '10kg',
-                'Serial No': 'SN-001'
+                'SKU': 'SAMPLE-SKU-01',
+                'Tên sản phẩm': 'Sản phẩm mẫu',
+                'Nhóm': 'Nhóm A',
+                'Lot': 'LOT202301',
+                'Số lượng (In tem)': 10,
+                'Tồn kho': 100,
+                'Kho': 'KHO 1',
+                'NSX': '2023-01-01',
+                'HSD': '2024-01-01',
+                'Nhà cung cấp': 'NCC A',
+                'Xuất xứ': 'Việt Nam',
+                'Đơn vị': 'Hộp',
+                'Ghi chú': 'Ghi chú mẫu',
+                'PO': 'PO-123',
+                'Quy cách': '10kg/hộp',
+                'Cân nặng': '10kg',
+                'Serial': 'SN-001'
             }
         ];
+        // Auto-width for better UX
+        const wscols = headers.map(h => ({ wch: h.length + 5 }));
+
         const ws = XLSX.utils.json_to_sheet(sampleData, { header: headers });
+        ws['!cols'] = wscols;
+
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Template");
-        XLSX.writeFile(wb, "Print_Portal_Import_Template.xlsx");
+        XLSX.writeFile(wb, "Mau_Import_In_Tem.xlsx");
     };
 
     const analyzeFile = async () => {
@@ -102,7 +108,12 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
             const baseIdx = Date.now() * 10000;
 
             const normalizedData = rawDataWithContext.map((row, index) => {
-                const normalize = (s: string) => s ? s.toLowerCase().trim().replace(/\s+/g, ' ') : '';
+                // Aggressive normalization: lowercase -> remove accents -> remove non-alphanumeric
+                const normalize = (s: string) => s ? s.toLowerCase().trim()
+                    .replace(/đ/g, 'd')
+                    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                    .replace(/[^a-z0-9]/g, "") : '';
+
                 const getVal = (keys: string[]) => {
                     for (const k of keys) {
                         const found = Object.keys(row).find(rk => normalize(rk) === normalize(k));
@@ -113,8 +124,8 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
 
                 const sheetName = row._sheetName || '';
 
-                let lotVal = getVal(['lot_no', 'lot', 'số lô', 'so lo', 'lotno']);
-                let whVal = getVal(['warehouse', 'kho', 'kho hàng', 'kho hang', 'wh']);
+                let lotVal = getVal(['lotno', 'lot', 'solo']);
+                let whVal = getVal(['warehouse', 'kho', 'khohang', 'wh']);
                 if (!whVal && sheetName) {
                     const sn = sheetName.toUpperCase();
                     if (sn.includes('66A')) whVal = '66A';
@@ -122,24 +133,24 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                 }
 
                 return {
-                    sku: getVal(['sku', 'mã sản phẩm', 'ma san pham', 'product_code', 'code', 'itemcode', 'item_code']),
-                    product_name: getVal(['product_name', 'tên sản phẩm', 'ten san pham', 'name', 'itemname', 'item_name']),
+                    sku: getVal(['sku', 'masanpham', 'productcode', 'code', 'itemcode']),
+                    product_name: getVal(['productname', 'tensanpham', 'name', 'itemname']),
                     lot_no: lotVal,
                     warehouse: whVal,
-                    production_date: getVal(['production_date', 'nsx', 'ngày sản xuất']),
-                    expiry_date: getVal(['expiry_date', 'hsd', 'hạn sử dụng']),
-                    vendor: getVal(['vendor', 'nhà cung cấp', 'nha cung cap']),
-                    origin: getVal(['origin', 'xuất xứ', 'xuat xu']),
-                    unit: getVal(['unit', 'đơn vị', 'dvt']),
-                    product_group: getVal(['product_group', 'group', 'nhóm', 'nhom', 'nhóm sản phẩm']),
-                    po_number: getVal(['po_number', 'po', 'purchase order', 'số po']),
-                    packaging_spec: getVal(['packaging_spec', 'packaging', 'quy cách', 'quy cach', 'spec']),
-                    weight: getVal(['weight', 'trọng lượng', 'trong luong', 'cân nặng', 'khoi luong']),
-                    serial_no: getVal(['serial_no', 'serial', 's/n', 'số seri', 'so seri']),
-                    print_qty: parseInt(getVal(['print_qty', 'số lượng', 'so luong', 'qty', 'quantity', 'số lượng in', 'sl in', 'số lượng (in tem)', 'so luong (in tem)', 'sl (in tem)', 'số lượng in tem']) || '0') || 0,
-                    stock_qty: parseInt(getVal(['stock_qty', 'stock', 'tồn kho', 'ton kho', 'sl tồn', 'so luong ton', 'kho']) || '0') || 0,
+                    production_date: getVal(['productiondate', 'nsx', 'ngaysanxuat']),
+                    expiry_date: getVal(['expirydate', 'hsd', 'hansudung', 'date']),
+                    vendor: getVal(['vendor', 'nhacungcap', 'ncc']),
+                    origin: getVal(['origin', 'xuatxu']),
+                    unit: getVal(['unit', 'donvi', 'dvt']),
+                    product_group: getVal(['productgroup', 'group', 'nhom', 'nhomsanpham']),
+                    po_number: getVal(['ponumber', 'po', 'purchaseorder', 'sopo']),
+                    packaging_spec: getVal(['packagingspec', 'packaging', 'quycach', 'spec']),
+                    weight: getVal(['weight', 'trongluong', 'cannang', 'khoiluong']),
+                    serial_no: getVal(['serialno', 'serial', 'sn', 'soseri']),
+                    print_qty: parseInt(getVal(['printqty', 'soluong', 'qty', 'quantity', 'soluongin', 'slin', 'soluongintem', 'slintem', 'soluongtem', 'soluongcanin']) || '0') || 0,
+                    stock_qty: parseInt(getVal(['stockqty', 'stock', 'tonkho', 'slton', 'soluongton', 'kho']) || '0') || 0,
                     import_batch_id: importBatchId,
-                    note: getVal(['note', 'ghi chú', 'ghi chu', 'notes']) || sheetName,
+                    note: getVal(['note', 'ghichu', 'notes']) || sheetName,
                     import_idx: baseIdx + index
                 };
             });

@@ -98,48 +98,21 @@ export function CreateUserFromEmployeeDialog({ onUserCreated }: CreateUserFromEm
 
     setLoading(true);
     try {
-      // Create auth user
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email: selectedEmployee.email,
-        password: password,
-        email_confirm: false,
-        user_metadata: {
-          full_name: selectedEmployee.full_name,
-          employee_code: selectedEmployee.employee_code,
+      // Call Edge Function to create user
+      const { data, error } = await supabase.functions.invoke('admin-create-user', {
+        body: {
+          email: selectedEmployee.email,
+          password: password,
+          fullName: selectedEmployee.full_name,
+          employeeCode: selectedEmployee.employee_code,
+          role: role,
+          employeeId: selectedEmployee.id,
         },
       });
 
-      if (authError) throw authError;
+      if (error) throw error;
+      if (data && !data.success) throw new Error(data.message || 'Unknown error');
 
-      if (authData.user) {
-        // Update profile
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .update({
-            full_name: selectedEmployee.full_name,
-            role: role,
-            role_code: role === 'admin' ? 'hr_admin' : 'user',
-            is_system_user: true,
-            employee_id: selectedEmployee.id, // Link to employee
-          })
-          .eq('id', authData.user.id);
-
-        if (profileError) {
-          console.error('Profile update error:', profileError);
-        }
-
-        // Update employee to link to user
-        const { error: employeeError } = await supabase
-          .from('employees')
-          .update({
-            user_id: authData.user.id, // Link to auth user
-          })
-          .eq('id', selectedEmployee.id);
-
-        if (employeeError) {
-          console.error('Employee update error:', employeeError);
-        }
-      }
 
       toast.success(`Đã tạo tài khoản cho nhân viên ${selectedEmployee.full_name}`);
       setOpen(false);

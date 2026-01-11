@@ -11,7 +11,7 @@ import {
     Printer, Trash2, FileDown, RefreshCcw, Pencil, FileSpreadsheet,
     LayoutList, History, ArrowUp, ArrowDown, ArrowUpDown
 } from "lucide-react";
-import { Product, ColumnFilterState } from "@/types/printing";
+import { Product } from "@/types/printing";
 import { FilterValue } from "@/components/ui/column-filter";
 
 // Re-export helper types if needed locally, or just use from @/types/printing
@@ -206,8 +206,8 @@ interface PrintingTableProps {
     activeTab: string;
     handleEditProduct: (p: Product) => void;
     canDelete: boolean;
-    columnFilters: ColumnFilterState;
-    setColumnFilters: React.Dispatch<React.SetStateAction<ColumnFilterState>>;
+    columnFilters: Record<string, FilterValue | null>;
+    setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, FilterValue | null>>>;
     sortColumn: keyof Product;
     sortDirection: 'asc' | 'desc';
     onSort: (col: keyof Product) => void;
@@ -280,9 +280,9 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                 </div>
                 {filterable && (
                     <ColumnFilter
-                        columnId={colKey}
-                        filters={columnFilters}
-                        onFilterChange={setColumnFilters}
+                        title={label}
+                        activeFilter={columnFilters[colKey as string]}
+                        onApply={(val) => setColumnFilters(prev => ({ ...prev, [colKey]: val }))}
                     />
                 )}
             </div>
@@ -309,16 +309,15 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                     <Button onClick={handlePreviewExcel} variant="outline" size="sm">
                         Preview Layout
                     </Button>
-                    {activeTab === 'pending' && canDelete && (
-                        <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={handleDeleteSelected}
-                            disabled={selectedItems.size === 0}
-                        >
-                            <Trash2 className="w-4 h-4 mr-2" /> Delete
-                        </Button>
-                    )}
+                    <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={handleDeleteSelected}
+                        disabled={selectedItems.size === 0}
+                        className={selectedItems.size === 0 ? "hidden" : ""}
+                    >
+                        <Trash2 className="w-4 h-4 mr-2" /> Delete Selected ({selectedItems.size})
+                    </Button>
                 </div>
             </div>
 

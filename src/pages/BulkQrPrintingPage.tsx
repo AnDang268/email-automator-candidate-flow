@@ -1169,20 +1169,24 @@ export default function BulkQrPrintingPage() {
 
         worksheet.columns = [
             { header: 'SKU', key: 'sku', width: 15 },
-            { header: 'Product Name', key: 'product_name', width: 30 },
-            { header: 'Group', key: 'product_group', width: 20 },
-            { header: 'Lot No', key: 'lot_no', width: 15 },
-            { header: 'Warehouse', key: 'warehouse', width: 15 },
-            { header: 'Production Date', key: 'production_date', width: 15 },
-            { header: 'Expiry Date', key: 'expiry_date', width: 15 },
-            { header: 'Stock Qty', key: 'stock_qty', width: 10 },
-            { header: 'Print Qty', key: 'print_qty', width: 10 },
-            { header: 'Unit', key: 'unit', width: 10 },
-            { header: 'Vendor', key: 'vendor', width: 20 },
-            { header: 'Origin', key: 'origin', width: 15 },
-            { header: 'Note', key: 'note', width: 15 },
-            { header: 'Printed At', key: 'printed_at', width: 20 },
-            { header: 'Status', key: 'status', width: 10 }
+            { header: 'Tên sản phẩm', key: 'product_name', width: 30 },
+            { header: 'Nhóm', key: 'product_group', width: 20 },
+            { header: 'Lot', key: 'lot_no', width: 15 },
+            { header: 'Kho', key: 'warehouse', width: 15 },
+            { header: 'NSX', key: 'production_date', width: 15 },
+            { header: 'HSD', key: 'expiry_date', width: 15 },
+            { header: 'Tồn kho', key: 'stock_qty', width: 10 },
+            { header: 'Số lượng (In tem)', key: 'print_qty', width: 15 },
+            { header: 'Đơn vị', key: 'unit', width: 10 },
+            { header: 'Nhà cung cấp', key: 'vendor', width: 20 },
+            { header: 'Xuất xứ', key: 'origin', width: 15 },
+            { header: 'PO', key: 'po_number', width: 15 },
+            { header: 'Quy cách', key: 'packaging_spec', width: 20 },
+            { header: 'Cân nặng', key: 'weight', width: 10 },
+            { header: 'Serial', key: 'serial_no', width: 15 },
+            { header: 'Ghi chú', key: 'note', width: 15 },
+            { header: 'Ngày in', key: 'printed_at', width: 20 },
+            { header: 'Trạng thái', key: 'status', width: 10 }
         ];
 
         items.forEach(item => {
@@ -1199,6 +1203,10 @@ export default function BulkQrPrintingPage() {
                 unit: item.unit,
                 vendor: item.vendor,
                 origin: item.origin,
+                po_number: item.po_number,
+                packaging_spec: item.packaging_spec,
+                weight: item.weight,
+                serial_no: item.serial_no,
                 note: item.note,
                 printed_at: item.printed_at,
                 status: item.status
@@ -1216,9 +1224,20 @@ export default function BulkQrPrintingPage() {
         toast({ title: "Data Exported" });
     };
 
-    const updateQty = (id: string, qty: number) => {
+    const updateQty = useCallback((id: string, qty: number) => {
         setProducts(prev => prev.map(p => p.id === id ? { ...p, print_qty: qty } : p));
-    };
+
+        // Use functional update for selectedItems to ensure we have the latest state
+        setSelectedItems(prev => {
+            if (!prev.has(id)) return prev;
+            const next = new Map(prev);
+            const item = next.get(id);
+            if (item) {
+                next.set(id, { ...item, print_qty: qty });
+            }
+            return next;
+        });
+    }, []);
 
     if (checkingAuth) {
         return <div className="p-10 flex justify-center">Checking Authorization...</div>;

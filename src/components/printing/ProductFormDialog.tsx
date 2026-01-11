@@ -15,9 +15,29 @@ interface ProductFormDialogProps {
 }
 
 export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess }: ProductFormDialogProps) {
+    interface FormData {
+        sku: string;
+        product_name: string;
+        product_group: string;
+        lot_no: string;
+        expiry_date: string;
+        production_date: string;
+        vendor: string;
+        origin: string;
+        unit: string;
+        warehouse: string;
+        stock_qty: number;
+        print_qty: number;
+        po_number: string;
+        packaging_spec: string;
+        weight: string;
+        serial_no: string;
+        note: string;
+    }
+
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
-    const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState<FormData>({
         sku: "",
         product_name: "",
         product_group: "",
@@ -29,6 +49,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
         unit: "",
         warehouse: "KHO 1", // Default to KHO 1 or empty
         stock_qty: 0,
+        print_qty: 1, // Default
         po_number: "",
         packaging_spec: "",
         weight: "",
@@ -51,6 +72,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                 unit: productToEdit.unit || "",
                 warehouse: productToEdit.warehouse || "",
                 stock_qty: productToEdit.stock_qty || 0,
+                print_qty: productToEdit.print_qty !== undefined ? productToEdit.print_qty : 1,
                 po_number: productToEdit.po_number || "",
                 packaging_spec: productToEdit.packaging_spec || "",
                 weight: productToEdit.weight || "",
@@ -71,6 +93,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                 unit: "",
                 warehouse: "KHO 1",
                 stock_qty: 0,
+                print_qty: 1, // Default to 1
                 po_number: "",
                 packaging_spec: "",
                 weight: "",
@@ -85,6 +108,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
     };
 
     const handleSubmit = async () => {
+        // Validation for SKU and Product Name
         if (!formData.sku || !formData.product_name) {
             toast({ title: "Validation Error", description: "SKU and Product Name are required", variant: "destructive" });
             return;
@@ -98,6 +122,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                     .from('printing_products')
                     .update({
                         ...formData,
+                        print_qty: typeof formData.print_qty === 'number' ? formData.print_qty : 1, // Ensure number
                         updated_at: new Date().toISOString()
                     })
                     .eq('id', productToEdit.id);
@@ -110,7 +135,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                     .insert({
                         ...formData,
                         status: 'pending', // Default status
-                        print_qty: 0
+                        print_qty: typeof formData.print_qty === 'number' ? formData.print_qty : 1 // Ensure number
                     });
                 if (error) throw error;
                 toast({ title: "Product created successfully" });
@@ -174,6 +199,14 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                                 type="number"
                                 value={formData.stock_qty}
                                 onChange={(e) => setFormData(prev => ({ ...prev, stock_qty: parseInt(e.target.value) || 0 }))}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Print Qty</Label>
+                            <Input
+                                type="number"
+                                value={formData.print_qty}
+                                onChange={(e) => setFormData(prev => ({ ...prev, print_qty: parseInt(e.target.value) || 0 }))}
                             />
                         </div>
                         <div className="space-y-2">
