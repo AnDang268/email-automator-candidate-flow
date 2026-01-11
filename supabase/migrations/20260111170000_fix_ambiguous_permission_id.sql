@@ -1,6 +1,11 @@
 -- ===========================================================================
 -- FIX: Ambiguous column reference 'permission_id'
+-- ERROR: 42P13: cannot change return type of existing function
+-- SOLUTION: Drop function first
 -- ===========================================================================
+
+-- Drop existing function first because we are changing the return type (renaming output column)
+DROP FUNCTION IF EXISTS grant_user_permission(uuid, text, boolean, text, timestamp without time zone);
 
 -- Redefine grant_user_permission with un-ambiguous return column name
 CREATE OR REPLACE FUNCTION grant_user_permission(
