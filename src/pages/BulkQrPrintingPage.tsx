@@ -155,7 +155,11 @@ export default function BulkQrPrintingPage() {
     // Template Functions
     const loadTemplates = async () => {
         const { data, error } = await supabase.from('qr_templates').select('*').order('created_at', { ascending: false });
-        if (!error && data) {
+        if (error) {
+            console.error("Error loading templates:", error);
+            toast({ title: "Failed to load templates", description: error.message, variant: "destructive" });
+        }
+        if (data) {
             setCustomTemplates(data);
         }
     };

@@ -86,16 +86,13 @@ export function ColumnFilter({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <div className="flex items-center space-x-1 cursor-pointer hover:text-primary group">
-                    <span>{title}</span>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className={`h-6 w-6 p-0 ${isActive ? "text-primary bg-primary/10" : "text-muted-foreground opacity-50 group-hover:opacity-100"}`}
-                    >
-                        <Filter className="h-3 w-3" />
-                    </Button>
-                </div>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className={`h-6 w-6 p-0 ml-1 ${isActive ? "text-primary bg-primary/10" : "text-muted-foreground opacity-50 group-hover:opacity-100"}`}
+                >
+                    <Filter className="h-3.5 w-3.5" />
+                </Button>
             </PopoverTrigger>
             <PopoverContent className="w-80 p-4" align="start">
                 <div className="space-y-4">

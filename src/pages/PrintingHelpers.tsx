@@ -252,23 +252,24 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
 
     const renderHeader = (label: string, colKey: keyof Product, sortable = true, filterable = true) => (
         <TableHead>
-            <div className="flex flex-col gap-1">
-                <div
-                    className={`flex items-center gap-1 ${sortable ? 'cursor-pointer hover:text-blue-600' : ''}`}
-                    onClick={() => sortable && onSort(colKey)}
-                >
-                    {label}
-                    {sortable && sortColumn === colKey && (
-                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
-                    )}
-                    {sortable && sortColumn !== colKey && <ArrowUpDown className="w-3 h-3 text-gray-300" />}
+            <div className="flex flex-col gap-1.5 cursor-pointer group" onClick={() => sortable && onSort(colKey)}>
+                <div className="flex items-center justify-between">
+                    <span className="font-semibold text-gray-700 flex items-center gap-1">
+                        {label}
+                        {sortable && sortColumn === colKey && (
+                            sortDirection === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-blue-600" /> : <ArrowDown className="w-3.5 h-3.5 text-blue-600" />
+                        )}
+                        {sortable && sortColumn !== colKey && <ArrowUpDown className="w-3 h-3 text-gray-300 opacity-0 group-hover:opacity-100" />}
+                    </span>
                 </div>
                 {filterable && (
-                    <ColumnFilter
-                        title={label}
-                        activeFilter={columnFilters[colKey as string]}
-                        onApply={(val) => setColumnFilters(prev => ({ ...prev, [colKey]: val }))}
-                    />
+                    <div onClick={e => e.stopPropagation()}>
+                        <ColumnFilter
+                            title={label}
+                            activeFilter={columnFilters[colKey as string]}
+                            onApply={(val) => setColumnFilters(prev => ({ ...prev, [colKey]: val }))}
+                        />
+                    </div>
                 )}
             </div>
         </TableHead>
