@@ -1,11 +1,7 @@
 
 // Use specific, stable version from esm.sh
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { corsHeaders } from "../_shared/cors.ts";
 
 interface CreateUserRequest {
     email: string;
@@ -151,6 +147,11 @@ Deno.serve(async (req) => {
         // 1. Create User
         const userMetadata: any = { full_name: fullName };
         if (employeeCode) userMetadata.employee_code = employeeCode;
+        if (role) userMetadata.role = role;
+        userMetadata.is_system_user = true; // Flag for trigger
+
+        const roleCode = role === 'admin' ? 'hr_admin' : 'user';
+        userMetadata.role_code = roleCode;
 
         const { data: userData, error: createError } = await adminClient.auth.admin.createUser({
             email,
@@ -181,9 +182,8 @@ Deno.serve(async (req) => {
         }
 
         const newUserId = userData.user.id;
-        const roleCode = role === 'admin' ? 'hr_admin' : 'user';
 
-        // 2. Update Profile
+        // 2. Update Profile - Ensure reliability
         const profileUpdate: any = {
             full_name: fullName,
             role: role,
@@ -192,30 +192,23 @@ Deno.serve(async (req) => {
         };
         if (employeeId) profileUpdate.employee_id = employeeId;
 
-        // Try to update first, but if it fails or returns no rows (trigger failed silently), upsert
-        const { error: updateProfileError, count } = await adminClient
-            .from('profiles')
-            .update(profileUpdate)
-            .eq('id', newUserId)
-            .select('id', { count: 'exact' });
+        // Upsert to handle both trigger-created and missing profiles
+        const { error: upsertError } = await adminClient.from('profiles').upsert({
+            id: newUserId,
+            email: email,
+            ...profileUpdate
+        });
 
-        if (updateProfileError || count === 0) {
-            if (updateProfileError) {
-                console.error('Profile update error:', updateProfileError);
-            } else {
-                console.warn('Profile not found after creation (trigger might have failed silently). Attempting upsert.');
-            }
-
-            await adminClient.from('profiles').upsert({
-                id: newUserId,
-                email: email,
-                ...profileUpdate
-            });
+        if (upsertError) {
+             console.error('Profile upsert error:', upsertError);
+             // We don't fail the request here because the user is created in Auth
+             // But we should probably log it or warn
         }
 
         // 3. Link Employee (Optional)
         if (employeeId) {
-            await adminClient.from('employees').update({ user_id: newUserId }).eq('id', employeeId);
+            const { error: linkError } = await adminClient.from('employees').update({ user_id: newUserId }).eq('id', employeeId);
+            if (linkError) console.error("Link employee error:", linkError);
         }
 
         // Log Activity
