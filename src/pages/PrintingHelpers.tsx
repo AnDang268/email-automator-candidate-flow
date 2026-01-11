@@ -39,6 +39,7 @@ interface PrintingFiltersProps {
     stockFilter?: string;
     setStockFilter?: (val: string) => void;
     onClear: () => void;
+    filtersLoading?: boolean;
 }
 
 export const PrintingFilters: React.FC<PrintingFiltersProps> = ({
@@ -58,6 +59,7 @@ export const PrintingFilters: React.FC<PrintingFiltersProps> = ({
     setFromDate,
     toDate,
     setToDate,
+    filtersLoading = false,
     notes,
     selectedNote,
     setSelectedNote,
@@ -188,12 +190,30 @@ interface PrintingTableProps {
     totalCount: number;
     page: number;
     setPage: (p: number) => void;
-    setPage: (p: number) => void;
     pageSize: number;
     setPageSize: (s: number) => void;
     selectedItems: Map<string, Product>;
-    // ... (start of component)
-    export const PrintingTable: React.FC<PrintingTableProps> = ({
+    setSelectedItems: React.Dispatch<React.SetStateAction<Map<string, Product>>>;
+    updateQty: (id: string, qty: number) => void;
+    handlePrint: () => void;
+    handleDownloadPdf: () => void;
+    handleExportExcel: () => void;
+    handlePreviewExcel: () => void;
+    handleMoveToPending: () => void;
+    handleDeleteAll: () => void;
+    handleDeleteSelected: () => void;
+    handleDeleteOne: (id: string) => void;
+    activeTab: string;
+    handleEditProduct: (p: Product) => void;
+    canDelete: boolean;
+    columnFilters: ColumnFilterState;
+    setColumnFilters: React.Dispatch<React.SetStateAction<ColumnFilterState>>;
+    sortColumn: keyof Product;
+    sortDirection: 'asc' | 'desc';
+    onSort: (col: keyof Product) => void;
+}
+
+export const PrintingTable: React.FC<PrintingTableProps> = ({
     products,
     loading,
     totalCount,
@@ -201,13 +221,199 @@ interface PrintingTableProps {
     setPage,
     pageSize,
     setPageSize,
-// ... (in return)
+    selectedItems,
+    setSelectedItems,
+    updateQty,
+    handlePrint,
+    handleDownloadPdf,
+    handleExportExcel,
+    handlePreviewExcel,
+    handleMoveToPending,
+    handleDeleteAll,
+    handleDeleteSelected,
+    handleDeleteOne,
+    activeTab,
+    handleEditProduct,
+    canDelete,
+    columnFilters,
+    setColumnFilters,
+    sortColumn,
+    sortDirection,
+    onSort
+}) => {
+    const isAllSelected = products.length > 0 && products.every(p => selectedItems.has(p.id));
+
+    const toggleSelectAll = (checked: boolean) => {
+        if (checked) {
+            const newMap = new Map(selectedItems);
+            products.forEach(p => newMap.set(p.id, p));
+            setSelectedItems(newMap);
+        } else {
+            const newMap = new Map(selectedItems);
+            products.forEach(p => newMap.delete(p.id));
+            setSelectedItems(newMap);
+        }
+    };
+
+    const toggleSelectOne = (product: Product) => {
+        const newMap = new Map(selectedItems);
+        if (newMap.has(product.id)) {
+            newMap.delete(product.id);
+        } else {
+            newMap.set(product.id, product);
+        }
+        setSelectedItems(newMap);
+    };
+
+    const renderHeader = (label: string, colKey: keyof Product, sortable = true, filterable = true) => (
+        <TableHead>
+            <div className="flex flex-col gap-1">
+                <div
+                    className={`flex items-center gap-1 ${sortable ? 'cursor-pointer hover:text-blue-600' : ''}`}
+                    onClick={() => sortable && onSort(colKey)}
+                >
+                    {label}
+                    {sortable && sortColumn === colKey && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
+                    )}
+                    {sortable && sortColumn !== colKey && <ArrowUpDown className="w-3 h-3 text-gray-300" />}
+                </div>
+                {filterable && (
+                    <ColumnFilter
+                        columnId={colKey}
+                        filters={columnFilters}
+                        onFilterChange={setColumnFilters}
+                    />
+                )}
+            </div>
+        </TableHead>
+    );
+
+    return (
+        <div className="space-y-4">
+            {/* Action Bar */}
+            <div className="flex flex-wrap justify-between items-center bg-white p-2 rounded border shadow-sm sticky top-0 z-10 gap-2">
+                <div className="flex items-center gap-2">
+                    <Badge variant="outline">{selectedItems.size} selected</Badge>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <Button onClick={handlePrint} size="sm" className="bg-blue-600 hover:bg-blue-700">
+                        <Printer className="w-4 h-4 mr-2" /> Print Labels ({selectedItems.size})
+                    </Button>
+                    <Button onClick={handleDownloadPdf} variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50">
+                        <FileDown className="w-4 h-4 mr-2" /> Download PDF
+                    </Button>
+                    <Button onClick={handleExportExcel} variant="outline" size="sm" className="text-green-600 border-green-200 hover:bg-green-50">
+                        <FileSpreadsheet className="w-4 h-4 mr-2" /> Export Data
+                    </Button>
+                    <Button onClick={handlePreviewExcel} variant="outline" size="sm">
+                        Preview Layout
+                    </Button>
+                    {activeTab === 'pending' && canDelete && (
+                        <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={handleDeleteSelected}
+                            disabled={selectedItems.size === 0}
+                        >
+                            <Trash2 className="w-4 h-4 mr-2" /> Delete
+                        </Button>
+                    )}
+                </div>
+            </div>
+
+            {/* Table */}
+            <div className="rounded-md border bg-white overflow-hidden relative">
+                <Table>
+                    <TableHeader className="bg-gray-50">
+                        <TableRow>
+                            <TableHead className="w-[40px]">
+                                <Checkbox
+                                    checked={isAllSelected}
+                                    onCheckedChange={toggleSelectAll}
+                                />
+                            </TableHead>
+                            <TableHead className="w-[50px]">No.</TableHead>
+                            {renderHeader("SKU", "sku")}
+                            {renderHeader("Product Name", "product_name")}
+                            {renderHeader("Group", "product_group")}
+                            {renderHeader("Lot No", "lot_no")}
+                            {renderHeader("Warehouse", "warehouse")}
+                            {renderHeader("Note", "note")}
+                            {renderHeader("Stock", "stock")}
+                            {renderHeader("Print Qty", "print_qty", true, true)}
+                            <TableHead className="w-[100px]">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {loading ? (
+                            <TableRow>
+                                <TableCell colSpan={11} className="h-24 text-center">
+                                    Loading...
+                                </TableCell>
+                            </TableRow>
+                        ) : products.length === 0 ? (
+                            <TableRow>
+                                <TableCell colSpan={11} className="h-24 text-center">
+                                    No products found.
+                                </TableCell>
+                            </TableRow>
+                        ) : (
+                            products.map((product, index) => (
+                                <TableRow key={product.id} className={selectedItems.has(product.id) ? "bg-blue-50" : ""}>
+                                    <TableCell>
+                                        <Checkbox
+                                            checked={selectedItems.has(product.id)}
+                                            onCheckedChange={() => toggleSelectOne(product)}
+                                        />
+                                    </TableCell>
+                                    <TableCell>{(page - 1) * pageSize + index + 1}</TableCell>
+                                    <TableCell className="font-medium">{product.sku}</TableCell>
+                                    <TableCell>{product.product_name}</TableCell>
+                                    <TableCell>{product.product_group}</TableCell>
+                                    <TableCell>{product.lot_no}</TableCell>
+                                    <TableCell>{product.warehouse}</TableCell>
+                                    <TableCell>{product.note}</TableCell>
+                                    <TableCell>{product.stock}</TableCell>
+                                    <TableCell>
+                                        <Input
+                                            type="number"
+                                            min="0"
+                                            className="w-20 h-8"
+                                            value={product.print_qty}
+                                            onChange={(e) => updateQty(product.id, parseInt(e.target.value) || 0)}
+                                        />
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            <Button variant="ghost" size="icon" onClick={() => handleEditProduct(product)}>
+                                                <Pencil className="w-4 h-4 text-gray-500" />
+                                            </Button>
+                                            {canDelete && (
+                                                <Button variant="ghost" size="icon" onClick={() => handleDeleteOne(product.id)}>
+                                                    <Trash2 className="w-4 h-4 text-red-500" />
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
+
+            <div className="flex justify-center mt-4">
                 <PaginationControls
-                    currentPage = { page }
-totalCount = { totalCount }
-pageSize = { pageSize }
-totalPages = { Math.ceil(totalCount / pageSize) }
-onPageChange = { setPage }
-onPageSizeChange = { setPageSize }
-pageSizeOptions = { [10, 20, 50, 100, 200, 500]}
-    />
+                    currentPage={page}
+                    totalCount={totalCount}
+                    pageSize={pageSize}
+                    totalPages={Math.ceil(totalCount / pageSize)}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                    pageSizeOptions={[10, 20, 50, 100, 200, 500]}
+                />
+            </div>
+        </div>
+    );
+};
