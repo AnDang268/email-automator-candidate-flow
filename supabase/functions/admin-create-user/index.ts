@@ -192,13 +192,20 @@ Deno.serve(async (req) => {
         };
         if (employeeId) profileUpdate.employee_id = employeeId;
 
-        const { error: updateProfileError } = await adminClient
+        // Try to update first, but if it fails or returns no rows (trigger failed silently), upsert
+        const { error: updateProfileError, count } = await adminClient
             .from('profiles')
             .update(profileUpdate)
-            .eq('id', newUserId);
+            .eq('id', newUserId)
+            .select('id', { count: 'exact' });
 
-        if (updateProfileError) {
-            console.error('Profile update error:', updateProfileError);
+        if (updateProfileError || count === 0) {
+            if (updateProfileError) {
+                console.error('Profile update error:', updateProfileError);
+            } else {
+                console.warn('Profile not found after creation (trigger might have failed silently). Attempting upsert.');
+            }
+
             await adminClient.from('profiles').upsert({
                 id: newUserId,
                 email: email,
