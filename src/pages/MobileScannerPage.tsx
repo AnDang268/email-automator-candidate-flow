@@ -266,6 +266,21 @@ export default function MobileScannerPage() {
             toast({ title: "Saved to Bulk List", description: "Product added to print queue." });
             setScannedProduct(data as Product);
 
+            // Log to Scan History (Stocktake)
+            if (profile?.id) {
+                const { error: logError } = await supabase.from('scan_history').insert({
+                    user_id: profile.id,
+                    warehouse: finalData.warehouse || 'Default',
+                    sku: productToSave.sku,
+                    product_name: productToSave.product_name,
+                    lot_no: productToSave.lot_no,
+                    scan_qty: productToSave.stock_qty || 0,
+                    note: productToSave.note,
+                    raw_content: JSON.stringify(finalData)
+                });
+                if (logError) console.error("Failed to log scan history", logError);
+            }
+
         } catch (e: any) {
             console.error("Failed to save product", e);
             toast({ title: "Save failed", description: e.message, variant: "destructive" });

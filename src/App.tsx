@@ -64,6 +64,8 @@ const HandoverSigningPage = lazy(() => import("./pages/HandoverSigningPage")); /
 const LabelPrintingPage = lazy(() => import("./pages/LabelPrintingPage")); // ✅ QR Label Printing
 const BulkQrPrintingPage = lazy(() => import("./pages/BulkQrPrintingPage")); // ✅ Bulk QR Printing
 const MobileScannerPage = lazy(() => import("./pages/MobileScannerPage")); // ✅ Mobile Scanner
+const WarehouseCheckReport = lazy(() => import("./pages/WarehouseCheckReport")); // ✅ Warehouse Audit Report
+
 
 // Interview Routing Configuration
 const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateManagement"));
@@ -451,6 +453,18 @@ const App = () => {
                     element={
                       <ProtectedRoute>
                         <MobileScannerPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/warehouse-report"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải báo cáo kiểm kho..." />}>
+                            <WarehouseCheckReport />
+                          </Suspense>
+                        </AppLayout>
                       </ProtectedRoute>
                     }
                   />
