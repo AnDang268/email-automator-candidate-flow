@@ -30,6 +30,7 @@ export interface ExtractedData {
 
     // General
     metadata?: Record<string, any>;
+    note?: string;
 }
 
 export interface ComparisonResult {

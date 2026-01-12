@@ -139,6 +139,16 @@ export default function MobileScannerPage() {
                 if (masterData) {
                     parsed.sku = masterData.product_code;
                     // parsed.product_name = masterData.product_name || parsed.product_name; // Keep scanned name or use master? Scanned name "TAKA B36" might be short.
+                } else {
+                    // Not found in Master Data
+                    toast({
+                        title: "Cảnh báo: Mã lạ",
+                        description: `Không tìm thấy "${parsed.metadata.search_key}" trong danh mục. Hệ thống sẽ lưu mã gốc.`,
+                        className: "bg-yellow-100 border-yellow-400 text-yellow-800"
+                    });
+                    // Fallback: Use the Search Key itself as SKU so we can still track it
+                    parsed.sku = parsed.metadata.search_key;
+                    parsed.note = `Mã lạ: ${parsed.metadata.search_key}`;
                 }
             }
 
