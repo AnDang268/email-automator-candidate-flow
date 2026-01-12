@@ -142,7 +142,7 @@ export const usePermissions = () => {
     return {
       candidates: {
         // Module-level (backward compatible)
-        view: true,
+        view: isAdmin || isStaff, // Was true, changed to restrict access
         add: isAdmin || isStaff,
         edit: isAdmin || isStaff,
         delete: isAdmin,
@@ -157,7 +157,7 @@ export const usePermissions = () => {
         },
       },
       applications: {
-        view: true,
+        view: isAdmin || isStaff, // Was true, changed to restrict access
         add: isAdmin || isStaff,
         edit: isAdmin || isStaff,
         delete: isAdmin,
