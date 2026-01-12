@@ -64,6 +64,8 @@ const HandoverSigningPage = lazy(() => import("./pages/HandoverSigningPage")); /
 const LabelPrintingPage = lazy(() => import("./pages/LabelPrintingPage")); // ✅ QR Label Printing
 const BulkQrPrintingPage = lazy(() => import("./pages/BulkQrPrintingPage")); // ✅ Bulk QR Printing
 const MobileScannerPage = lazy(() => import("./pages/MobileScannerPage")); // ✅ Mobile Scanner
+const MobileTicketManager = lazy(() => import("./pages/MobileTicketManager")); // ✅ New Ticket Manager
+const MobileTicketDetail = lazy(() => import("./pages/MobileTicketDetail"));   // ✅ New Ticket Detail
 const WarehouseCheckReport = lazy(() => import("./pages/WarehouseCheckReport")); // ✅ Warehouse Audit Report
 const DesktopScannerPage = lazy(() => import("./pages/DesktopScannerPage")); // ✅ Desktop Gun Scanner
 
@@ -449,11 +451,29 @@ const App = () => {
                     path="/bulk-printing"
                     element={<BulkQrRoute />}
                   />
+                  {/* Inventory Ticket System */}
+                  <Route
+                    path="/mobile-ticket"
+                    element={
+                      <ProtectedRoute>
+                        <MobileTicketManager />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/mobile-ticket/:id"
+                    element={
+                      <ProtectedRoute>
+                        <MobileTicketDetail />
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Redirect legacy /mobile-scanner to new system */}
                   <Route
                     path="/mobile-scanner"
                     element={
                       <ProtectedRoute>
-                        <MobileScannerPage />
+                        <MobileTicketManager />
                       </ProtectedRoute>
                     }
                   />

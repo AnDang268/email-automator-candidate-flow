@@ -142,7 +142,22 @@ export function OperaStyleSidebar({
           transformedMenu.push(utilityGroup); 
           */
 
-          setMenuConfig(transformedMenu);
+          setMenuConfig(transformedMenu.map(group => ({
+            ...group,
+            items: group.items.map(item => {
+              // Temporary Client-side Override for Mobile Scanner -> Ticket System
+              // pending database migration application
+              if (item.url === '/mobile-scanner') {
+                return {
+                  ...item,
+                  title: 'Phiếu Kiểm Kê (Mobile)',
+                  url: '/mobile-ticket',
+                  description: 'Quản lý phiếu & Quét QR'
+                };
+              }
+              return item;
+            })
+          })));
         }
 
         setIsLoadingMenu(false);

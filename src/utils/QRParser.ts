@@ -29,6 +29,18 @@ export class QRParser {
             };
         }
 
+        // 2b. Custom Format C: "IV - N250809K20" (Code - Lot)
+        // Regex: Alphanum Code <Space><Hyphen><Space> Alphanum Lot
+        // Priority: Lower than "Name - Digits" (Qty) above, so we check this AFTER.
+        const codeLotMatch = trimmed.match(/^([a-zA-Z0-9\.]+)\s+-\s+([a-zA-Z0-9\.\-]+)$/);
+        if (codeLotMatch) {
+            return {
+                raw,
+                sku: codeLotMatch[1].trim(),
+                lot_no: codeLotMatch[2].trim()
+            };
+        }
+
         // 3a. Custom Format: "Code|Name|Qty" or "Code - Name - Qty"
         // Heuristic: 3 parts
         const parts = raw.split(/\||\s+-\s+/);

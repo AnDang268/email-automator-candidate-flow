@@ -1,15 +1,42 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Upload, Trash2, Database } from "lucide-react";
+import { Loader2, Upload, Trash2, Database, Search, RefreshCw } from "lucide-react";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import ExcelJS from 'exceljs';
 
 export default function MasterDataPage() {
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
     const [stats, setStats] = useState({ total: 0 });
+    const [data, setData] = useState<any[]>([]);
+
+    useEffect(() => {
+        fetchStats();
+        fetchData();
+    }, []);
+
+    const fetchData = async () => {
+        let query = supabase.from('master_products').select('*').limit(50).order('created_at', { ascending: false });
+        if (searchTerm) {
+            query = query.or(`search_key.ilike.%${searchTerm}%,product_name.ilike.%${searchTerm}%,product_code.ilike.%${searchTerm}%`);
+        }
+
+        const { data: res, error } = await query;
+        if (error) console.error(error);
+        else setData(res || []);
+    };
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files?.length) return;
@@ -104,14 +131,18 @@ export default function MasterDataPage() {
                 }
             });
 
-            // 2. Fallback if no headers detection worked
-            if (searchKeyIdx === -1) searchKeyIdx = 1; // Default A
-            if (codeIdx === -1) codeIdx = 2; // Default B
-            if (nameIdx === -1) nameIdx = 3; // Default C
+            // 2. Parsed Data
+            if (headerRowNumber === 0) {
+                // Fallback? Maybe NO fallback is safer to avoid garbage.
+                toast({ title: "Import Warning", description: "No clear header found. Please check column names.", variant: "destructive" });
+                return;
+            }
 
             const rows: any[] = [];
+
+            // Limit check to avoid browser freezing on huge files? ExcelJS is sync here.
             worksheet.eachRow((row, rowNumber) => {
-                if (rowNumber <= headerRowNumber) return; // Skip header and above
+                if (rowNumber <= headerRowNumber) return; // Skip header
 
                 const searchKey = row.getCell(searchKeyIdx).text?.trim();
                 const code = row.getCell(codeIdx).text?.trim();
@@ -139,6 +170,7 @@ export default function MasterDataPage() {
 
             toast({ title: "Import Successful", description: `Upserted ${rows.length} records.` });
             fetchStats();
+            fetchData();
 
         } catch (err: any) {
             console.error(err);
@@ -163,18 +195,30 @@ export default function MasterDataPage() {
         else {
             toast({ title: "Cleared", description: "Master data cleared." });
             fetchStats();
+            fetchData();
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        if (!confirm("Delete this item?")) return;
+        const { error } = await supabase.from('master_products').delete().eq('id', id);
+        if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+        else {
+            toast({ title: "Deleted", description: "Item deleted." });
+            fetchData();
+            fetchStats();
         }
     };
 
     return (
-        <div className="p-6 max-w-4xl mx-auto space-y-6">
+        <div className="p-6 max-w-6xl mx-auto space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold">Master Data Management</h1>
-                    <p className="text-gray-500">Mapping database for QR Product Codes</p>
+                    <h1 className="text-2xl font-bold">Quản lý Master Data</h1>
+                    <p className="text-gray-500">Dữ liệu tham chiếu cho QR Code</p>
                 </div>
                 <div className="text-right">
-                    <div className="text-sm font-medium">Total Records</div>
+                    <div className="text-sm font-medium">Tổng số dòng</div>
                     <div className="text-2xl font-bold">{stats.total}</div>
                 </div>
             </div>
@@ -183,7 +227,7 @@ export default function MasterDataPage() {
                 <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
                         <Database className="w-5 h-5" />
-                        Actions
+                        Công cụ
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -211,14 +255,68 @@ export default function MasterDataPage() {
                             <label className="text-sm font-medium text-red-600">Danger Zone</label>
                             <Button variant="destructive" className="w-full" onClick={handleClearData} disabled={loading}>
                                 <Trash2 className="w-4 h-4 mr-2" />
-                                Clear All Data
+                                Xóa tất cả dữ liệu
                             </Button>
                         </div>
                     </div>
                 </CardContent>
             </Card>
 
-            {/* Simple Search/List Preview could go here */}
+            {/* Data Table */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex justify-between items-center">
+                        <span>Danh sách mã (Top 50 mới nhất)</span>
+                        <div className="flex gap-2">
+                            <div className="relative w-[300px]">
+                                <Search className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
+                                <Input
+                                    placeholder="Tìm kiếm..."
+                                    className="pl-8"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && fetchData()}
+                                />
+                            </div>
+                            <Button variant="ghost" onClick={fetchData}><RefreshCw className="w-4 h-4" /></Button>
+                        </div>
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Search Key (QR)</TableHead>
+                                <TableHead>Mã Hàng (Code)</TableHead>
+                                <TableHead>Tên Sản Phẩm</TableHead>
+                                <TableHead className="w-[50px]"></TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {data.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={4} className="text-center py-8 text-gray-500">
+                                        Không có dữ liệu. Hãy Import Excel.
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                data.map((item) => (
+                                    <TableRow key={item.id}>
+                                        <TableCell className="font-mono font-medium text-blue-600">{item.search_key}</TableCell>
+                                        <TableCell className="font-bold">{item.product_code}</TableCell>
+                                        <TableCell>{item.product_name}</TableCell>
+                                        <TableCell>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 opacity-50 hover:opacity-100" onClick={() => handleDelete(item.id)}>
+                                                <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
         </div>
     );
 }
