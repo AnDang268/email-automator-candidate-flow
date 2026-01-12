@@ -340,10 +340,7 @@ export default function BulkQrPrintingPage() {
         setShowProductForm(true);
     };
 
-    const handleCreateProduct = () => {
-        setEditingProduct(null);
-        setShowProductForm(true);
-    };
+
 
     const handlePageSizeChange = (newPageSize: number) => {
         setPageSize(newPageSize);
