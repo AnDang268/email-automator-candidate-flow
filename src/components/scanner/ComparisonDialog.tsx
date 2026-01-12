@@ -120,16 +120,26 @@ export function ComparisonDialog({
                     <div className="flex gap-2">
                         {isNewProduct ? (
                             <Button onClick={() => onConfirm(extractedData)}>
-                                Tạo QR theo chuẩn nội bộ
+                                Lưu & In
                             </Button>
                         ) : (
-                            <Button
-                                variant={hasMismatch ? "default" : "default"}
-                                className={hasMismatch ? "bg-orange-600 hover:bg-orange-700" : "bg-green-600 hover:bg-green-700"}
-                                onClick={() => onConfirm(systemProduct)} // Prefer system data if matched
-                            >
-                                {hasMismatch ? 'Sử dụng dữ liệu Hệ thống' : 'Xác nhận & In'}
-                            </Button>
+                            <>
+                                {hasMismatch && (
+                                    <Button
+                                        variant="outline"
+                                        className="border-orange-500 text-orange-600 hover:bg-orange-50"
+                                        onClick={() => onConfirm({ ...systemProduct, ...extractedData, id: systemProduct!.id })}
+                                    >
+                                        Cập nhật từ Scan
+                                    </Button>
+                                )}
+                                <Button
+                                    className={hasMismatch ? "bg-gray-600" : "bg-green-600 hover:bg-green-700"}
+                                    onClick={() => onConfirm(systemProduct)} // Keep System
+                                >
+                                    {hasMismatch ? 'Giữ dữ liệu cũ' : 'Xác nhận'}
+                                </Button>
+                            </>
                         )}
                     </div>
                 </DialogFooter>

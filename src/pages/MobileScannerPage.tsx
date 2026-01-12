@@ -71,57 +71,151 @@ export default function MobileScannerPage() {
         }
     };
 
+    // State for Multi-Step Scanning
+    const [pendingScanData, setPendingScanData] = useState<ExtractedData | null>(null);
+    const [selectedWarehouse, setSelectedWarehouse] = useState<string>(localStorage.getItem('selected_warehouse') || 'KHO_TONG');
+
+    // Update warehouse and persist
+    const changeWarehouse = (val: string) => {
+        setSelectedWarehouse(val);
+        localStorage.setItem('selected_warehouse', val);
+        toast({ title: "Kho làm việc", description: `Đã chuyển sang: ${val}` });
+    };
+
     const handleScanSuccess = async (decodedText: string) => {
         if (!scanning) return;
-        setScanning(false);
+
+        // Don't stop scanning immediately if we are in "Multi-step" mode and just got the first part?
+        // Actually, we should pause valid scanning processing while we decide what to do.
         setAnalyzing(true);
 
         try {
             // 1. Parse Data
             const parsed = QRParser.parse(decodedText);
-            setExtractedData(parsed);
 
-            // 2. Lookup in System
-            // Strategy: Use extracted SKU/Lot if available, otherwise raw text
-            let query = supabase.from('printing_products').select('*');
+            // --- MASTER DATA LOOKUP ---
+            // If we have a Search Key (from Name-Qty format), try to find the official Product Code
+            if (parsed.metadata?.search_key) {
+                const { data: masterData } = await supabase
+                    .from('master_products')
+                    .select('*')
+                    .eq('search_key', parsed.metadata.search_key)
+                    .maybeSingle();
 
-            if (parsed.sku || parsed.lot_no) {
-                // If we extracted structured data, try to match by it
-                const conditions = [];
-                if (parsed.sku) conditions.push(`sku.eq.${parsed.sku}`);
-                if (parsed.lot_no) conditions.push(`lot_no.eq.${parsed.lot_no}`);
-                // Also check if raw matches sku or lot (legacy support)
-                conditions.push(`sku.eq.${decodedText}`);
-                conditions.push(`lot_no.eq.${decodedText}`);
-
-                query = query.or(conditions.join(','));
-            } else {
-                // Fallback to raw match
-                query = query.or(`sku.eq.${decodedText},lot_no.eq.${decodedText}`);
+                if (masterData) {
+                    parsed.sku = masterData.product_code;
+                    // parsed.product_name = masterData.product_name || parsed.product_name; // Keep scanned name or use master? Scanned name "TAKA B36" might be short.
+                }
             }
 
-            const { data, error } = await query.limit(1).maybeSingle();
+            // --- MERGE LOGIC ---
+            // Scenario A: We already have pending data (e.g. Product), and this new scan is likely the Lot
+            if (pendingScanData) {
+                // If the new scan has Lot No, merge it
+                if (parsed.lot_no) {
+                    const merged = { ...pendingScanData, lot_no: parsed.lot_no, raw: pendingScanData.raw + ' + ' + parsed.raw };
+                    setPendingScanData(null); // Clear pending
+                    setScanning(false); // Stop scanning to show result
+                    processFinalData(merged);
+                    return;
+                }
 
-            if (error) throw error;
+                // If the new scan is ALSO a product, maybe they scanned the wrong thing? 
+                // Or maybe they want to replace the pending one?
+                // For now, let's assume if it has SKU/Name, it replaces pending.
+                if (parsed.product_name || parsed.sku) {
+                    // Just replace pending and wait for Lot again
+                    setPendingScanData(parsed);
+                    toast({ title: "Updated Product", description: "Scan Lot Code next.", variant: "default" });
+                    setAnalyzing(false);
+                    return;
+                }
+            }
 
-            setSystemProduct(data);
+            // Scenario B: No pending data.
+            // If this scan has Name/SKU but NO Lot No -> Wait for Lot scan
+            if ((parsed.product_name || parsed.sku) && !parsed.lot_no) {
+                setPendingScanData(parsed);
+                toast({
+                    title: "Product Scanned",
+                    description: "Please scan the LOT NO code now.",
+                    className: "bg-blue-600 text-white"
+                });
+                // Keep scanning enabled!
+                setAnalyzing(false);
+                return;
+            }
 
-            // 3. Log the scan (background)
-            logScan(decodedText, parsed, data?.id);
+            // If this scan has Lot No but no Product (and no pending) -> Weird, but maybe wait for product?
+            if (parsed.lot_no && !parsed.sku && !parsed.product_name) {
+                setPendingScanData(parsed);
+                toast({
+                    title: "Lot Scanned",
+                    description: "Please scan the PRODUCT code now.",
+                    className: "bg-yellow-600 text-white"
+                });
+                setAnalyzing(false);
+                return;
+            }
 
-            // 4. Calculate Diff
-            const diffs = DataDiff.compare(parsed, data);
-            setComparisonResults(diffs);
-
-            // 5. Open Comparison Dialog
-            setShowComparison(true);
+            // If we have everything (Single QR case), finish
+            setScanning(false);
+            processFinalData(parsed);
 
         } catch (err: any) {
             console.error("Scan processing error", err);
             toast({ title: "Error", description: err.message, variant: "destructive" });
-            setScanning(true); // Reset to allow retry
         } finally {
+            // If we are still "Scanning" (waiting for 2nd part), analyzing should be false
+            if (scanning) setAnalyzing(false);
+        }
+    };
+
+    const processFinalData = async (parsed: ExtractedData) => {
+        try {
+            setExtractedData(parsed);
+
+            // 2. Lookup in System (Inventory / Printing Table)
+            // Strategy: Use extracted SKU/Lot
+            let query = supabase.from('printing_products').select('*');
+
+            if (parsed.sku || parsed.lot_no) {
+                const conditions = [];
+                if (parsed.sku) conditions.push(`sku.eq.${parsed.sku}`);
+                if (parsed.lot_no) conditions.push(`lot_no.eq.${parsed.lot_no}`);
+                // Legacy fallback
+                if (!parsed.sku && !parsed.lot_no) {
+                    conditions.push(`sku.eq.${parsed.raw}`);
+                }
+
+                if (conditions.length > 0) {
+                    query = query.or(conditions.join(','));
+                }
+            } else {
+                // Absolute fallback
+                query = query.or(`sku.eq.${parsed.raw}`);
+            }
+
+            const { data, error } = await query.limit(1).maybeSingle();
+            if (error) throw error;
+
+            setSystemProduct(data);
+
+            // 3. Log
+            logScan(parsed.raw, parsed, data?.id);
+
+            // 4. Diff
+            const diffs = DataDiff.compare(parsed, data);
+            setComparisonResults(diffs);
+
+            // 5. Open Dialog
+            setShowComparison(true);
             setAnalyzing(false);
+
+        } catch (e: any) {
+            toast({ title: "Processing Failed", description: e.message, variant: "destructive" });
+            setAnalyzing(false);
+            setScanning(true);
         }
     };
 
@@ -239,7 +333,11 @@ export default function MobileScannerPage() {
                         </Button>
                         <div className="text-center">
                             <h1 className="text-lg font-bold">Quét QR Code</h1>
-                            <p className="text-xs text-gray-200">Di chuyển camera đến mã QR</p>
+                            <p className="text-xs text-gray-200">
+                                {pendingScanData
+                                    ? (pendingScanData.lot_no ? "Đã có Lot -> Quét mã Hàng hóa" : "Đã có Hàng -> Quét Lot No")
+                                    : "Di chuyển camera đến mã QR"}
+                            </p>
                         </div>
 
                         <div className="relative">
@@ -273,11 +371,25 @@ export default function MobileScannerPage() {
             ) : (
                 /* Result View (Normal Page Layout) */
                 <div className="p-4 md:p-6 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-300">
-                    <div className="flex items-center gap-2 mb-6">
-                        <Button variant="ghost" size="icon" onClick={handleRetryScan} className="shrink-0 text-gray-600">
-                            <ArrowLeft className="h-6 w-6" />
-                        </Button>
-                        <h1 className="text-xl font-bold text-slate-900">Kết quả quét</h1>
+                    <div className="flex items-center gap-2 mb-6 justify-between">
+                        <div className="flex items-center gap-2">
+                            <Button variant="ghost" size="icon" onClick={handleRetryScan} className="shrink-0 text-gray-600">
+                                <ArrowLeft className="h-6 w-6" />
+                            </Button>
+                            <h1 className="text-xl font-bold text-slate-900">Kết quả quét</h1>
+                        </div>
+                        {/* Warehouse Selector */}
+                        <select
+                            className="text-sm border rounded p-1 bg-white shadow-sm"
+                            value={selectedWarehouse}
+                            onChange={(e) => changeWarehouse(e.target.value)}
+                        >
+                            <option value="KHO_TONG">Kho Tổng</option>
+                            <option value="KHO_1">Kho 1</option>
+                            <option value="KHO_2">Kho 2</option>
+                            <option value="KHO_NGUYEN_LIEU">Kho Nguyên Liệu</option>
+                            <option value="KHO_THANH_PHAM">Kho Thành Phẩm</option>
+                        </select>
                     </div>
 
                     {scannedProduct ? (

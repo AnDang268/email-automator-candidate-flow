@@ -27,8 +27,8 @@ const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
 const EmailConfig = lazy(() => import("./pages/EmailConfig"));
-const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
-// const MasterDataManagement = lazy(() => import("./pages/MasterDataManagement"));
+const MasterDataPage = lazy(() => import("./pages/MasterDataPage"));
+// const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
 const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
 const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
@@ -473,7 +473,7 @@ const App = () => {
                       <ProtectedRoute requirePermission={{ resource: 'master_data' }}>
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
-                            <ImprovedMasterDataManagement />
+                            <MasterDataPage />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>
