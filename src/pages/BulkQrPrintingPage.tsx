@@ -345,6 +345,11 @@ export default function BulkQrPrintingPage() {
         setShowProductForm(true);
     };
 
+    const handlePageSizeChange = (newPageSize: number) => {
+        setPageSize(newPageSize);
+        setPage(1); // Reset to page 1 when changing size to avoid empty views
+    };
+
     const loadFiltersRpc = async () => {
         try {
             const { data, error } = await supabase.rpc('get_printing_table_filters');
@@ -586,13 +591,7 @@ export default function BulkQrPrintingPage() {
         loadProducts(); // Explicitly call to ensure non-auto-trigger changes apply
     };
 
-    useEffect(() => {
-        // Auto-load on these changes
-        // Note: 'searchTerm' is REMOVED to prevent typing race conditions. 
-        // User must hit Enter or 'Apply Filters' for search text.
-        // Dropdowns still trigger auto-load.
-        loadProducts();
-    }, [page, selectedGroup, selectedLot, selectedWarehouse, activeTab, fromDate, toDate, selectedNote, columnFilters, sortColumn, sortDirection]);
+    // Unified useEffect handles data loading now (see below)
 
     useEffect(() => {
         // ALWAYS load filters to populate dropdowns, regardless of auth
@@ -612,8 +611,13 @@ export default function BulkQrPrintingPage() {
     // REMOVE the old useEffect at line 572 since we merged it above
     useEffect(() => {
         if (isAuthorized) {
-            loadProducts();
             loadTemplates();
+        }
+    }, [isAuthorized]);
+
+    useEffect(() => {
+        if (isAuthorized) {
+            loadProducts();
         }
     }, [isAuthorized, searchTerm, selectedGroup, selectedLot, selectedWarehouse, selectedNote, activeTab, fromDate, toDate, zeroQtyFilter, page, pageSize, columnFilters, sortColumn, sortDirection]);
 
@@ -1351,7 +1355,7 @@ export default function BulkQrPrintingPage() {
                         totalCount={totalCount}
                         page={page}
                         setPage={setPage}
-                        pageSize={pageSize} setPageSize={setPageSize}
+                        pageSize={pageSize} setPageSize={handlePageSizeChange}
                         selectedItems={selectedItems}
                         setSelectedItems={setSelectedItems}
                         updateQty={updateQty}
@@ -1431,7 +1435,7 @@ export default function BulkQrPrintingPage() {
                             totalCount={totalCount}
                             page={page}
                             setPage={setPage}
-                            pageSize={pageSize} setPageSize={setPageSize}
+                            pageSize={pageSize} setPageSize={handlePageSizeChange}
                             selectedItems={selectedItems}
                             setSelectedItems={setSelectedItems}
                             updateQty={updateQty}
