@@ -65,6 +65,7 @@ const LabelPrintingPage = lazy(() => import("./pages/LabelPrintingPage")); // �
 const BulkQrPrintingPage = lazy(() => import("./pages/BulkQrPrintingPage")); // ✅ Bulk QR Printing
 const MobileScannerPage = lazy(() => import("./pages/MobileScannerPage")); // ✅ Mobile Scanner
 const WarehouseCheckReport = lazy(() => import("./pages/WarehouseCheckReport")); // ✅ Warehouse Audit Report
+const DesktopScannerPage = lazy(() => import("./pages/DesktopScannerPage")); // ✅ Desktop Gun Scanner
 
 
 // Interview Routing Configuration
@@ -463,6 +464,19 @@ const App = () => {
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải báo cáo kiểm kho..." />}>
                             <WarehouseCheckReport />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  <Route
+                    path="/desktop-scanner"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải máy quét..." />}>
+                            <DesktopScannerPage />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>

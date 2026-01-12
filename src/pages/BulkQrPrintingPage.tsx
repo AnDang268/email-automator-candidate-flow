@@ -39,7 +39,6 @@ import {
 import jsPDF from 'jspdf';
 import ExcelJS from 'exceljs';
 import QRCode from "qrcode";
-import { QRParser } from "@/utils/QRParser"; // V2 Parser
 
 // Components & Types
 import { ProductImportDialog } from "@/components/printing/ProductImportDialog";
@@ -126,119 +125,6 @@ export default function BulkQrPrintingPage() {
         setPortalCode("");
         toast({ title: "Logged Out", description: "You have exited the Print Portal." });
     };
-
-    // --- GUN SCANNER SUPPORT (Desktop) ---
-    const handleDesktopScan = async (decodedText: string) => {
-        if (!userRef.current) return;
-        toast({ title: "Processing Scan...", description: decodedText });
-
-        try {
-            const parsed = QRParser.parse(decodedText);
-            const warehouse = localStorage.getItem('selected_warehouse') || 'KHO_TONG';
-
-            // 1. Master Data Lookup
-            if (parsed.metadata?.search_key) {
-                const { data: masterData } = await supabase
-                    .from('master_products')
-                    .select('product_code')
-                    .eq('search_key', parsed.metadata.search_key)
-                    .maybeSingle();
-
-                if (masterData) {
-                    parsed.sku = masterData.product_code;
-                } else {
-                    toast({
-                        title: "Unknown Product",
-                        description: `Search Key "${parsed.metadata.search_key}" not found. Using as SKU.`,
-                        variant: "destructive"
-                    });
-                    parsed.sku = parsed.metadata.search_key;
-                    parsed.note = `Unknown: ${parsed.metadata.search_key}`;
-                }
-            }
-
-            // 2. Upsert to Printing Queue
-            const productToSave: Partial<Product> = {
-                sku: parsed.sku,
-                product_name: parsed.product_name,
-                lot_no: parsed.lot_no,
-                stock_qty: parsed.quantity || 1, // Default 1 if not in QR
-                unit: parsed.unit,
-                warehouse: warehouse,
-                note: parsed.note || 'Desktop Scan',
-                status: 'pending',
-                updated_at: new Date().toISOString()
-            };
-
-            const { data, error } = await supabase
-                .from('printing_products')
-                .upsert({
-                    sku: productToSave.sku,
-                    lot_no: productToSave.lot_no,
-                    warehouse: warehouse,
-                    ...productToSave
-                })
-                .select()
-                .single();
-
-            if (error) throw error;
-
-            // 3. Log to History (Stocktake)
-            await supabase.from('scan_history').insert({
-                user_id: userRef.current.id,
-                warehouse: warehouse,
-                sku: productToSave.sku,
-                product_name: productToSave.product_name,
-                lot_no: productToSave.lot_no,
-                scan_qty: productToSave.stock_qty,
-                note: productToSave.note,
-                raw_content: decodedText
-            });
-
-            toast({
-                title: "Scan Saved",
-                description: `${productToSave.sku} / ${productToSave.lot_no} (${productToSave.stock_qty})`,
-                className: "bg-green-100 border-green-400 text-green-800"
-            });
-
-            // Trigger Refresh?
-            // window.location.reload(); // Too aggressive
-            // For now, rely on user refreshing table manually if needed, or if live subscription exists.
-
-        } catch (e: any) {
-            console.error("Scan Error", e);
-            toast({ title: "Scan Failed", description: e.message, variant: "destructive" });
-        }
-    };
-
-    useEffect(() => {
-        let buffer = "";
-        let lastKeyTime = Date.now();
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            const target = e.target as HTMLElement;
-            if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
-
-            const now = Date.now();
-            if (now - lastKeyTime > 100) {
-                if (buffer.length > 0 && e.key !== 'Enter') buffer = "";
-            }
-            lastKeyTime = now;
-
-            if (e.key === 'Enter') {
-                if (buffer.length > 0) {
-                    handleDesktopScan(buffer);
-                    buffer = "";
-                }
-            } else if (e.key.length === 1) {
-                buffer += e.key;
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, []);
-
 
     // Template Functions
     const loadTemplates = async () => {
