@@ -1,7 +1,8 @@
+
 import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw, AlertCircle } from "lucide-react";
 
 interface BarcodeScannerProps {
     onScanSuccess: (decodedText: string) => void;
@@ -9,7 +10,7 @@ interface BarcodeScannerProps {
     qrbox?: number;
 }
 
-export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeScannerProps) => {
+export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 280 }: BarcodeScannerProps) => {
     // Stick to a stable ID
     const scannerId = "html5qr-code-full-region";
     const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -25,13 +26,14 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeS
         const timer = setTimeout(async () => {
             if (isCancelled) return;
 
-            // Cleanup previous instance if exists (Safety)
+            // Cleanup previous instance
             if (scannerRef.current) {
                 try {
-                    if (scannerRef.current.isScanning) {
-                        await scannerRef.current.stop();
+                    const s = scannerRef.current;
+                    if (s.isScanning) {
+                        try { await s.stop(); } catch (e) { console.warn("Stop failed", e); }
                     }
-                    scannerRef.current.clear();
+                    try { s.clear(); } catch (e) { console.warn("Clear failed", e); }
                 } catch (e) {
                     console.warn("Cleanup prev failed", e);
                 }
@@ -39,31 +41,42 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeS
             }
 
             // Init scanner
-            const scanner = new Html5Qrcode(scannerId);
+            // Use verbose=false to reduce console noise
+            const scanner = new Html5Qrcode(scannerId, { verbose: false });
             scannerRef.current = scanner;
 
             try {
                 setLoading(true);
                 setError(null);
 
-                // Use 'environment' for back camera by default
+                const config = {
+                    fps: 15, // Increase FPS for smoother feeling
+                    qrbox: { width: qrbox, height: qrbox }, // Scanning region
+                    aspectRatio: window.innerWidth / window.innerHeight, // Fullscreen ratio
+                    disableFlip: false,
+                    // Try to use native barcode detector (faster on Android)
+                    experimentalFeatures: {
+                        useBarCodeDetectorIfSupported: true
+                    },
+                    videoConstraints: {
+                        facingMode: "environment",
+                        focusMode: "continuous", // Try to force focus
+                        width: { min: 640, ideal: 1280, max: 1920 },
+                        height: { min: 480, ideal: 720, max: 1080 }
+                    }
+                };
+
                 await scanner.start(
                     { facingMode: "environment" },
-                    {
-                        fps: 10,
-                        qrbox: { width: qrbox, height: qrbox },
-                        aspectRatio: 1.0,
-                        disableFlip: false
-                    },
+                    config,
                     (decodedText) => {
                         if (isMounted.current) {
+                            // Flash effect or sound could be added here
                             onScanSuccess(decodedText);
                         }
                     },
                     (errorMessage) => {
-                        // Ignore minor frame errors, only report if critical?
-                        // Actually html5-qrcode sends frequent errors for "no QR found in frame"
-                        // checking for real errors:
+                        // Report permission errors only
                         if (errorMessage?.includes("permission")) {
                             if (onError) onError(errorMessage);
                         }
@@ -73,17 +86,17 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeS
             } catch (err: any) {
                 if (isMounted.current && !isCancelled) {
                     console.error("Camera start failed", err);
-                    let msg = "Camera access failed.";
+                    let msg = "Không thể mở camera.";
                     if (typeof err === 'string') msg = err;
                     else if (err.message) msg = err.message;
 
-                    if (msg.includes("Permission")) msg = "Check Camera Permissions.";
+                    if (msg.includes("Permission")) msg = "Vui lòng cấp quyền Camera.";
 
                     setError(msg);
                     setLoading(false);
                 }
             }
-        }, 300); // 300ms delay to ensure container renders
+        }, 500); // Increased delay slightly for stability
 
         return () => {
             isCancelled = true;
@@ -92,15 +105,16 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeS
 
             if (scannerRef.current) {
                 const s = scannerRef.current;
-                // Detach immediately
                 scannerRef.current = null;
-
+                // Cleanup safely
                 if (s.isScanning) {
                     s.stop().then(() => {
-                        try { s.clear(); } catch (e) { console.warn(e); }
-                    }).catch(console.warn);
+                        try { s.clear(); } catch (e) { }
+                    }).catch(() => {
+                        try { s.clear(); } catch (e) { }
+                    });
                 } else {
-                    try { s.clear(); } catch (e) { console.warn(e); }
+                    try { s.clear(); } catch (e) { }
                 }
             }
         };
@@ -111,46 +125,97 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeS
     };
 
     return (
-        <div className="relative w-full h-full bg-black flex flex-col items-center justify-center overflow-hidden">
-            {/* 
-               IMPORTANT: html5-qrcode needs the container to have dimensions.
-               We give it a fixed ID used in useEffect. 
-            */}
-            <div id={scannerId} className="w-full h-full" style={{ minHeight: '300px' }}></div>
+        <div className="relative w-full h-screen bg-black overflow-hidden">
+            {/* Camera Container - Full Screen */}
+            <div id={scannerId} className="w-full h-full object-cover"></div>
+
+            {/* Custom Overlay (replacing library overlay) */}
+            {!loading && !error && (
+                <>
+                    {/* Dark Background Mask */}
+                    <div className="absolute inset-0 z-10 pointer-events-none">
+                        {/* Semi-transparent background */}
+                        <div className="absolute inset-0 bg-black/60"></div>
+
+                        {/* Clear Hole (Clip Path) is hard to animate smoothly with simple CSS. 
+                            Instead, let's use borders or separate divs to create the frame.
+                            Actually, simpler approach: Just a centered clear box with shadow around it? No.
+                            Let's use the 4-div approach to simulate a mask hole if clip-path is tricky.
+                            But clip-path is easiest for modern browsers.
+                        */}
+                        <div
+                            style={{
+                                position: 'absolute',
+                                top: '50%', left: '50%',
+                                transform: 'translate(-50%, -50%)',
+                                width: `${qrbox}px`,
+                                height: `${qrbox}px`,
+                                boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.6)', // Huge shadow trick
+                                borderRadius: '12px'
+                            }}
+                        >
+                            {/* Visual Frame */}
+                            <div className="w-full h-full relative border-2 border-white/20 rounded-lg overflow-hidden">
+                                {/* Corner Markers (White) */}
+                                <div className="absolute top-0 left-0 w-8 h-8 border-l-4 border-t-4 border-white rounded-tl-lg shadow-sm"></div>
+                                <div className="absolute top-0 right-0 w-8 h-8 border-r-4 border-t-4 border-white rounded-tr-lg shadow-sm"></div>
+                                <div className="absolute bottom-0 left-0 w-8 h-8 border-l-4 border-b-4 border-white rounded-bl-lg shadow-sm"></div>
+                                <div className="absolute bottom-0 right-0 w-8 h-8 border-r-4 border-b-4 border-white rounded-br-lg shadow-sm"></div>
+
+                                {/* Scanning Line Animation */}
+                                <div className="absolute top-0 left-0 w-full h-1 bg-green-500 shadow-[0_0_15px_rgba(74,222,128,0.9)] animate-scan-y opacity-80"></div>
+                            </div>
+                        </div>
+
+                        {/* Guide Text */}
+                        <div className="absolute bottom-20 left-0 right-0 text-center z-20">
+                            <span className="bg-black/60 text-white px-4 py-2 rounded-full text-sm font-medium backdrop-blur-sm border border-white/10">
+                                Đưa mã QR vào khung hình
+                            </span>
+                        </div>
+                    </div>
+                </>
+            )}
 
             {/* Loading Overlay */}
             {loading && !error && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/50 z-20">
-                    <Loader2 className="w-10 h-10 text-white animate-spin" />
-                    <p className="text-white mt-2 ml-2">Starting Camera...</p>
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-30">
+                    <Loader2 className="w-12 h-12 text-blue-500 animate-spin mb-4" />
+                    <p className="text-white text-lg font-medium">Đang mở camera...</p>
                 </div>
             )}
 
             {/* Error Overlay */}
             {error && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-30 p-4 text-center">
-                    <p className="text-red-400 mb-4 font-semibold">{error}</p>
-                    <Button onClick={handleRetry} variant="secondary">
-                        <RefreshCw className="mr-2 h-4 w-4" /> Reload Page
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 z-30 p-6 text-center">
+                    <AlertCircle className="w-16 h-16 text-red-500 mb-4" />
+                    <h3 className="text-xl font-bold text-white mb-2">Lỗi Camera</h3>
+                    <p className="text-zinc-400 mb-6 max-w-xs">{error}</p>
+                    <Button onClick={handleRetry} className="bg-white text-black hover:bg-gray-200 min-w-[150px]">
+                        <RefreshCw className="mr-2 h-4 w-4" /> Thử lại
                     </Button>
                 </div>
             )}
 
-            {/* Guide Frame */}
-            {!loading && !error && (
-                <div className="absolute inset-0 pointer-events-none z-10 flex items-center justify-center">
-                    <div className="border-2 border-white/50 w-[250px] h-[250px] relative rounded-lg">
-                        <div className="absolute top-0 left-0 w-4 h-4 border-l-2 border-t-2 border-blue-500 -ml-0.5 -mt-0.5"></div>
-                        <div className="absolute top-0 right-0 w-4 h-4 border-r-2 border-t-2 border-blue-500 -mr-0.5 -mt-0.5"></div>
-                        <div className="absolute bottom-0 left-0 w-4 h-4 border-l-2 border-b-2 border-blue-500 -ml-0.5 -mb-0.5"></div>
-                        <div className="absolute bottom-0 right-0 w-4 h-4 border-r-2 border-b-2 border-blue-500 -mr-0.5 -mb-0.5"></div>
-                        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-red-500/80 shadow-[0_0_8px_rgba(239,68,68,0.8)] animate-pulse"></div>
-                    </div>
-                    <div className="absolute bottom-10 text-white text-xs bg-black/50 px-3 py-1 rounded-full">
-                        Align QR code within frame
-                    </div>
-                </div>
-            )}
+            <style>{`
+                @keyframes scan-y {
+                    0% { top: 0%; opacity: 0; }
+                    50% { opacity: 1; }
+                    100% { top: 100%; opacity: 0; }
+                }
+                .animate-scan-y {
+                    animation: scan-y 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+                }
+                /* Hide HTML5-QRCode internal elements */
+                #html5qr-code-full-region video {
+                    object-fit: cover !important;
+                    width: 100% !important;
+                    height: 100% !important;
+                }
+                #html5qr-code-full-region canvas {
+                   display: none;
+                }
+            `}</style>
         </div>
     );
 };

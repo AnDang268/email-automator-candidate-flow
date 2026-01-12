@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +7,6 @@ import { QRParser } from "@/utils/QRParser";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
     Table,
@@ -24,9 +23,9 @@ import {
     SelectTrigger,
     SelectValue
 } from "@/components/ui/select";
-import { Loader2, Scan, Package, AlertTriangle, CheckCircle2, History } from "lucide-react";
+import { Loader2, Scan, AlertTriangle, History } from "lucide-react";
 import { format } from "date-fns";
-import PageLoading from "@/components/ui/PageLoading";
+import { PageLoading } from "@/components/ui/loading-states";
 
 interface ScanSessionItem {
     id: string; // valid UUID or temp ID
