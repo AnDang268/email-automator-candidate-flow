@@ -26,42 +26,67 @@ export default function MasterDataPage() {
             const worksheet = workbook.getWorksheet(1);
             if (!worksheet) throw new Error("No worksheet found");
 
-            const rows: any[] = [];
-
-            // Assuming Row 1 is header.
-            // Heuristic: Find columns for "Tên" (Search Key), "Mã" (Code), "Tên Hàng" (Name)
+            let headerRowNumber = 1;
             let searchKeyIdx = -1;
             let codeIdx = -1;
             let nameIdx = -1;
 
-            const headerRow = worksheet.getRow(1);
-            headerRow.eachCell((cell, colNumber) => {
-                const val = cell.value?.toString().toLowerCase() || '';
-                if (val.includes('mã') && (val.includes('hàng') || val.includes('sp'))) codeIdx = colNumber;
-                else if (val.includes('tên') && val.includes('viết tắt')) searchKeyIdx = colNumber; // "Tên viết tắt" implies the Search Key from QR
-                else if (val.includes('tên') && val.includes('hàng')) nameIdx = colNumber;
+            // 1. Find Header Row (Scan first 5 rows)
+            worksheet.eachRow((row, rowNumber) => {
+                if (rowNumber > 5) return;
+                if (headerRowNumber > 1 && rowNumber < headerRowNumber) return; // Already found
 
-                // Fallback / Alternate naming matching
-                if (searchKeyIdx === -1 && val.includes('mã qr')) searchKeyIdx = colNumber;
+                let foundCode = false;
+                let foundKey = false;
+
+                row.eachCell((cell, colNumber) => {
+                    const val = cell.value?.toString().toLowerCase().trim() || '';
+
+                    // Match Search Key (The "Short Name" or "QR Name")
+                    // Matches: "tên viết tắt", "search key", "qr name", "tên sản phẩm", "tên hàng"
+                    if (['tên viết tắt', 'search key', 'qr code', 'tên hiển thị', 'tên hàng', 'tên sản phẩm', 'diễn giải'].some(k => val.includes(k))) {
+                        searchKeyIdx = colNumber;
+                        foundKey = true;
+                    }
+
+                    // Match Value Key (The "Real Code" / "SKU")
+                    // Matches: "mã hàng", "mã sản phẩm", "item code", "code", "mã vt"
+                    if (['mã hàng', 'mã sản phẩm', 'product code', 'item code', 'mã vt', 'sku'].some(k => val.includes(k))) {
+                        codeIdx = colNumber;
+                        foundCode = true;
+                    }
+
+                    // Match Name (Optional, for description)
+                    if (['tên hàng', 'tên sản phẩm', 'product name'].some(k => val.includes(k)) && nameIdx === -1) {
+                        nameIdx = colNumber;
+                    }
+                });
+
+                if (foundCode || foundKey) {
+                    headerRowNumber = rowNumber;
+                    console.log(`Found Header at Row ${rowNumber}: KeyCol=${searchKeyIdx}, CodeCol=${codeIdx}`);
+                }
             });
 
-            // If we can't auto-detect, assume explicit columns A=SearchKey (QR Name), B=Code, C=Name as a fallback for the specific "Danh sách hàng hóa" file
-            if (searchKeyIdx === -1) searchKeyIdx = 1; // Col A
-            if (codeIdx === -1) codeIdx = 2; // Col B
-            if (nameIdx === -1) nameIdx = 3; // Col C
+            // 2. Fallback if no headers detection worked
+            if (searchKeyIdx === -1) searchKeyIdx = 1; // Default A
+            if (codeIdx === -1) codeIdx = 2; // Default B
+            if (nameIdx === -1) nameIdx = 3; // Default C
 
+            const rows: any[] = [];
             worksheet.eachRow((row, rowNumber) => {
-                if (rowNumber === 1) return; // Skip header
+                if (rowNumber <= headerRowNumber) return; // Skip header and above
 
                 const searchKey = row.getCell(searchKeyIdx).text?.trim();
                 const code = row.getCell(codeIdx).text?.trim();
-                const name = row.getCell(nameIdx).text?.trim();
+                // Optional: If name column exists use it, otherwise fallback to searchKey or empty
+                const name = nameIdx !== -1 ? row.getCell(nameIdx).text?.trim() : (searchKey || code);
 
                 if (searchKey && code) {
                     rows.push({
                         search_key: searchKey,
                         product_code: code,
-                        product_name: name || searchKey
+                        product_name: name
                     });
                 }
             });
