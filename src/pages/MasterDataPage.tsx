@@ -29,44 +29,78 @@ export default function MasterDataPage() {
             let codeIdx = -1;
             let nameIdx = -1;
 
+            // Scoring config
+            const getScore = (val: string, keywords: [string, number][]) => {
+                let max = 0;
+                for (const [k, score] of keywords) {
+                    if (val === k) return score + 10; // Exact match bonus
+                    if (val.includes(k) && score > max) max = score;
+                }
+                return max;
+            };
+
             // 1. Find Header Row (Scan first 10 rows)
             worksheet.eachRow((row, rowNumber) => {
-                if (headerRowNumber > 0) return; // Already found header, stop searching
-                if (rowNumber > 10) return; // Give up after 10 rows
+                if (headerRowNumber > 0) return; // Already found, stop
+                if (rowNumber > 10) return;
 
-                let foundCode = false;
-                let foundKey = false;
-                let tempSearchKeyIdx = -1;
-                let tempCodeIdx = -1;
-                let tempNameIdx = -1;
+                let bestKeyScore = 0;
+                let bestCodeScore = 0;
+                let bestNameScore = 0;
+
+                let rowKeyIdx = -1;
+                let rowCodeIdx = -1;
+                let rowNameIdx = -1;
 
                 row.eachCell((cell, colNumber) => {
                     const val = cell.value?.toString().toLowerCase().trim() || '';
 
-                    // Match Search Key (The "Short Name" or "QR Name")
-                    if (['tên viết tắt', 'search key', 'qr code', 'qr name', 'tên hiển thị', 'tên hàng', 'tên sản phẩm', 'diễn giải', 'tên', 'name', 'model', 'ký hiệu'].some(k => val.includes(k))) {
-                        tempSearchKeyIdx = colNumber;
-                        foundKey = true;
+                    // Search Key Scores
+                    const keyScore = getScore(val, [
+                        ['tên qr', 100], ['qr name', 100], ['search key', 100],
+                        ['ký hiệu', 80], ['model', 80], ['tên viết tắt', 80],
+                        ['tên hiển thị', 60], ['diễn giải', 40],
+                        ['tên', 10] // Low priority generic 'name'
+                    ]);
+                    if (keyScore > bestKeyScore) {
+                        bestKeyScore = keyScore;
+                        rowKeyIdx = colNumber;
                     }
 
-                    // Match Value Key (The "Real Code" / "SKU")
-                    if (['mã hàng', 'mã sản phẩm', 'product code', 'item code', 'mã vt', 'sku', 'mã', 'code', 'part no'].some(k => val.includes(k))) {
-                        tempCodeIdx = colNumber;
-                        foundCode = true;
+                    // Code Scores
+                    const codeScore = getScore(val, [
+                        ['mã hàng', 100], ['product code', 100], ['sku', 100], ['item code', 100],
+                        ['mã vt', 90], ['part no', 90],
+                        ['mã', 50], ['code', 50] // 'Mã' is generic, lower priority than 'Mã hàng'
+                    ]);
+                    if (codeScore > bestCodeScore) {
+                        bestCodeScore = codeScore;
+                        rowCodeIdx = colNumber;
                     }
 
-                    // Match Name 
-                    if (['tên hàng', 'tên sản phẩm', 'product name', 'description', 'mô tả'].some(k => val.includes(k))) {
-                        tempNameIdx = colNumber;
+                    // Name Scores
+                    const nameScore = getScore(val, [
+                        ['tên hàng', 100], ['product name', 100], ['tên sản phẩm', 100],
+                        ['description', 80], ['mô tả', 80]
+                    ]);
+                    if (nameScore > bestNameScore) {
+                        bestNameScore = nameScore;
+                        rowNameIdx = colNumber;
                     }
                 });
 
-                if (foundCode && foundKey) {
+                // Thresholds: Need significant matches to confirm header
+                if (bestKeyScore >= 40 && bestCodeScore >= 40) {
                     headerRowNumber = rowNumber;
-                    searchKeyIdx = tempSearchKeyIdx;
-                    codeIdx = tempCodeIdx;
-                    nameIdx = tempNameIdx;
-                    toast({ title: "Header Detected", description: `Row ${rowNumber}: Key(Col ${searchKeyIdx}), Code(Col ${codeIdx})` });
+                    searchKeyIdx = rowKeyIdx;
+                    codeIdx = rowCodeIdx;
+                    nameIdx = rowNameIdx !== -1 ? rowNameIdx : (rowKeyIdx !== rowCodeIdx ? rowKeyIdx : -1);
+
+                    toast({
+                        title: "Header Detected",
+                        description: `Row ${rowNumber}: Key="${row.getCell(searchKeyIdx).text}" (Col ${searchKeyIdx}), Code="${row.getCell(codeIdx).text}" (Col ${codeIdx})`,
+                        className: "bg-green-100 border-green-500 text-green-900"
+                    });
                 }
             });
 
