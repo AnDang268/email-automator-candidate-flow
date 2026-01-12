@@ -29,17 +29,40 @@ export class QRParser {
             };
         }
 
-        // 3. Custom Format B: "CR.BT.036.TA|232425" (Prefix|Lot)
+        // 3a. Custom Format: "Code|Name|Qty" or "Code - Name - Qty"
+        // Heuristic: 3 parts
+        const parts = raw.split(/\||\s+-\s+/);
+        if (parts.length >= 3) {
+            // Assume Order: Code | Name | Qty
+            // Check if last part is a number
+            const lastPart = parts[parts.length - 1].trim();
+            const qty = parseFloat(lastPart);
+
+            if (!isNaN(qty)) {
+                return {
+                    raw,
+                    sku: parts[0].trim(),
+                    product_name: parts.slice(1, parts.length - 1).join(' ').trim(),
+                    quantity: qty,
+                    metadata: { search_key: parts[1].trim() } // Use name as search key too
+                };
+            }
+        }
+
+        // 3b. Custom Format B: "CR.BT.036.TA|232425" (Prefix|Lot)
         // Regex: Any chars <Pipe> Digits/Chars (Lot)
         // Heuristic: If it contains exactly one pipe and the second part looks like a Lot (alphanum)
         if (trimmed.includes('|')) {
             const parts = trimmed.split('|');
             if (parts.length === 2) {
-                // If 2nd part is the lot (e.g. 232425)
+                // If 2nd part is the lot (e.g. 232425) - usually digits or short alphanumeric
+                // And first part is long (SKU)
                 return {
                     raw,
                     lot_no: parts[1].trim(),
                     // Maybe the first part is a product code? User didn't specify usage, but we store it.
+                    // If first part looks like SKU?
+                    sku: parts[0].trim().length > 3 ? parts[0].trim() : undefined,
                     metadata: { prefix: parts[0].trim() }
                 };
             }
@@ -58,6 +81,11 @@ export class QRParser {
                 result.product_name = looseMatch[1].trim();
                 result.quantity = qty;
                 if (looseMatch[3]) result.unit = looseMatch[3].trim();
+
+                // Ensure metadata object exists
+                if (!result.metadata) result.metadata = {};
+                result.metadata.search_key = result.product_name;
+
                 return result;
             }
         }

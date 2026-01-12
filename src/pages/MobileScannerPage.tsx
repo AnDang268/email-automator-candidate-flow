@@ -1,9 +1,9 @@
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { BarcodeScanner } from "@/components/scanner/BarcodeScanner";
-import { QRParser, ExtractedData } from "@/utils/QRParser";
-import { DataDiff } from "@/utils/DataDiff";
+import { QRParser } from "@/utils/QRParser";
+import { ExtractedData } from "@/types/mobileScanner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -74,49 +74,73 @@ export default function MobileScannerPage() {
                 }
             }
 
-            // --- MERGE LOGIC (Simplified) ---
-            // If we have pending data (e.g. valid product waiting for lot), verify compatibility
+            // --- MERGE LOGIC (Smart) ---
             if (pendingScanData) {
-                if (parsed.lot_no) {
-                    // Merge!
-                    const merged = { ...pendingScanData, lot_no: parsed.lot_no, raw: pendingScanData.raw + ' + ' + parsed.raw };
-                    setPendingScanData(null);
-                    setScanning(false);
-                    await processFinalData(merged);
-                    return;
+                // We have a product waiting for a lot (or vice versa)
+
+                // Case 1: We have Product, New scan is Lot
+                if (pendingScanData.sku && !pendingScanData.lot_no) {
+                    if (parsed.lot_no) {
+                        const merged = { ...pendingScanData, lot_no: parsed.lot_no, raw: pendingScanData.raw + ' + ' + parsed.raw };
+                        setPendingScanData(null);
+                        setScanning(false);
+                        await processFinalData(merged);
+                        return;
+                    }
+                    // If Raw text is short/simple, assume it is Lot?
+                    if (!parsed.sku && parsed.raw.length < 20) {
+                        const merged = { ...pendingScanData, lot_no: parsed.raw, raw: pendingScanData.raw + ' + ' + parsed.raw };
+                        setPendingScanData(null);
+                        setScanning(false);
+                        await processFinalData(merged);
+                        return;
+                    }
                 }
-                // If scanned another product, forbid or replace? Let's replace.
+
+                // Case 2: We have Lot, New scan is Product
+                if (!pendingScanData.sku && pendingScanData.lot_no) {
+                    if (parsed.sku) {
+                        const merged = { ...parsed, lot_no: pendingScanData.lot_no, raw: pendingScanData.raw + ' + ' + parsed.raw };
+                        setPendingScanData(null);
+                        setScanning(false);
+                        await processFinalData(merged);
+                        return;
+                    }
+                }
+
+                // Case 3: New scan is ALSO a Product -> Assume user skipped the Lot for previous one
                 if (parsed.sku) {
+                    // Save the previous one as is
+                    await processFinalData(pendingScanData);
+                    // Set new one as pending
                     setPendingScanData(parsed);
-                    toast({ title: "Updated Product", description: "Scan Lot Code next (or save as is).", variant: "default" });
+
+                    toast({ title: "Đã lưu cái cũ", description: "Đang chờ Lot cho cái mới...", className: "bg-blue-600 text-white" });
                     return;
                 }
             }
 
             // --- SINGLE SCAN LOGIC ---
-            // If we found a valid SKU (either from QR or Master Lookup), we can probably save immediately.
-            // Unless configured to enforce Lot.
-            // For now, let's Auto-Save if SKU is found.
+            // If we are here, we are starting a NEW transaction (or pending was just resolved)
 
+            // If valid Product -> Enter Pending Mode (Wait for Lot)
             if (parsed.sku || parsed.product_name) {
-                // If Lot is missing, we *could* ask for it, but user complained about this.
-                // Let's just SAVE, defaulting Lot to 'N/A' or empty.
-                // If they really need accurate Lot tracking, they should use the composite QR or Multi-mode (later).
-
-                setScanning(false);
-                await processFinalData(parsed);
-                return;
-            }
-
-            // If we only have Lot No but no SKU?
-            if (parsed.lot_no && !parsed.sku) {
-                toast({ title: "Lot Code Scanned", description: "Please scan Product Code.", className: "bg-yellow-600 text-white" });
                 setPendingScanData(parsed);
+                // toast({ title: "Đã quét SP", description: "Vui lòng quét tiếp mã LOT (hoặc quét SP kế để bỏ qua).", className: "bg-blue-600 text-white" });
                 setAnalyzing(false);
                 return;
             }
 
-            // Fallback for raw text
+            // If only Lot -> Enter Pending Mode
+            if (parsed.lot_no) {
+                setPendingScanData(parsed);
+                toast({ title: "Đã quét Lot", description: "Vui lòng quét tiếp mã SP.", className: "bg-yellow-600 text-white" });
+                setAnalyzing(false);
+                return;
+            }
+
+            // Fallback: Unknown content
+            // Just save raw?
             setScanning(false);
             await processFinalData(parsed);
 
@@ -130,14 +154,6 @@ export default function MobileScannerPage() {
     const processFinalData = async (parsed: ExtractedData) => {
         try {
             setExtractedData(parsed);
-
-            // 2. Lookup in Printing/Inventory (Optional, just for extra info)
-            // We mainly care about saving to history now.
-            let matchedId = undefined;
-            if (parsed.sku) {
-                const { data: p } = await supabase.from('printing_products').select('id').eq('sku', parsed.sku).limit(1).maybeSingle();
-                if (p) matchedId = p.id;
-            }
 
             // 3. Log to History
             const finalData = { ...parsed, lot_no: parsed.lot_no || 'N/A' };
@@ -180,6 +196,15 @@ export default function MobileScannerPage() {
         }
     };
 
+    // Helper to finish pending scan manually (save what we have)
+    const handleForceSave = async () => {
+        if (pendingScanData) {
+            setScanning(false);
+            setPendingScanData(null);
+            await processFinalData(pendingScanData);
+        }
+    };
+
     return (
         <div className="h-screen flex flex-col bg-black text-white">
             {/* Header */}
@@ -203,7 +228,6 @@ export default function MobileScannerPage() {
                     <Button variant="ghost" size="icon" onClick={() => navigate('/master-data')}>
                         <Database className="text-blue-400 w-5 h-5" />
                     </Button>
-                    {/* Settings / Info Sheet */}
                     <Sheet>
                         <SheetTrigger asChild>
                             <Button variant="ghost" size="icon">
@@ -222,11 +246,8 @@ export default function MobileScannerPage() {
                                     <h4 className="text-sm font-medium text-zinc-400 uppercase tracking-wider">Dữ liệu</h4>
                                     <Button variant="outline" className="w-full justify-start text-zinc-300 border-zinc-700 hover:bg-zinc-800" onClick={() => navigate('/master-data')}>
                                         <Database className="mr-2 h-4 w-4 text-blue-400" />
-                                        Master Data
+                                        Quản lý Master Data
                                     </Button>
-                                    <p className="text-xs text-zinc-500">
-                                        Import danh sách mã hàng vắn tắt (VD: "TAKA B30" -&gt; "RECMF-8300")
-                                    </p>
                                 </div>
                                 <div className="space-y-2">
                                     <h4 className="text-sm font-medium text-zinc-400 uppercase tracking-wider">Lịch sử</h4>
@@ -249,7 +270,6 @@ export default function MobileScannerPage() {
                         qrbox={260}
                     />
                 ) : (
-                    // Success State / Paused State
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-20 animate-in fade-in zoom-in duration-300">
                         <div className="bg-green-600 rounded-full p-4 mb-4 shadow-[0_0_30px_rgba(22,163,74,0.6)]">
                             <Check className="w-12 h-12 text-white" />
@@ -262,7 +282,33 @@ export default function MobileScannerPage() {
                     </div>
                 )}
 
-                {analyzing && scanning && (
+                {/* Pending State Overlay */}
+                {scanning && pendingScanData && (
+                    <div className="absolute top-4 left-4 right-4 z-40">
+                        <div className="bg-blue-900/90 border border-blue-500/50 p-4 rounded-xl backdrop-blur-md shadow-xl animate-in slide-in-from-top-4">
+                            <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></div>
+                                    <span className="text-blue-200 font-semibold text-sm uppercase tracking-wider">Đang chờ quét tiếp...</span>
+                                </div>
+                                <Button size="sm" variant="secondary" className="h-7 text-xs bg-blue-800 hover:bg-blue-700 text-white border-0" onClick={handleForceSave}>
+                                    Lưu ngay
+                                </Button>
+                            </div>
+                            <h4 className="text-white font-bold text-lg truncate">
+                                {pendingScanData.product_name || pendingScanData.sku || 'Sản phẩm đã quét'}
+                            </h4>
+                            <p className="text-blue-300 text-sm mt-1">
+                                {pendingScanData.sku ? `SKU: ${pendingScanData.sku}` : `Lot: ${pendingScanData.lot_no}`}
+                            </p>
+                            <div className="mt-3 text-xs bg-black/20 text-white/70 p-2 rounded">
+                                Hãy quét mã <b>{pendingScanData.sku ? 'LOT NO' : 'SẢN PHẨM'}</b> để hoàn tất.
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {analyzing && scanning && !pendingScanData && (
                     <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-[1px]">
                         <div className="bg-white/10 p-4 rounded-xl flex items-center gap-3 border border-white/20 shadow-2xl backdrop-blur-md">
                             <RefreshCw className="animate-spin text-blue-400 w-6 h-6" />
