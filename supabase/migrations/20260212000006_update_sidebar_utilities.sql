@@ -28,14 +28,16 @@ UPDATE permissions
 SET metadata = jsonb_set(
     jsonb_set(
         jsonb_set(
-            COALESCE(metadata, '{}'::jsonb),
-            '{menu_group}', '"Tiện ích"'
+            jsonb_set(
+                COALESCE(metadata, '{}'::jsonb),
+                '{menu_group}', '"Tiện ích"'
+            ),
+            '{menu_url}', '"/bulk-qr-print"'
         ),
-        '{menu_url}', '"/bulk-qr-print"'
+        '{menu_icon}', '"Printer"'
     ),
-    '{menu_icon}', '"Printer"'
-),
-metadata = jsonb_set(metadata, '{ui_order}', '2')
+    '{ui_order}', '2'
+)
 WHERE code = 'bulk_printing' AND level = 0;
 
 -- 3. Mobile Scanner (code: 'mobile_scanner')
@@ -52,14 +54,16 @@ UPDATE permissions
 SET metadata = jsonb_set(
     jsonb_set(
         jsonb_set(
-            COALESCE(metadata, '{}'::jsonb),
-            '{menu_group}', '"Tiện ích"'
+            jsonb_set(
+                COALESCE(metadata, '{}'::jsonb),
+                '{menu_group}', '"Tiện ích"'
+            ),
+            '{menu_url}', '"/mobile-scanner"'
         ),
-        '{menu_url}', '"/mobile-scanner"'
+        '{menu_icon}', '"Scan"'
     ),
-    '{menu_icon}', '"Scan"'
-),
-metadata = jsonb_set(metadata, '{ui_order}', '3')
+    '{ui_order}', '3'
+)
 WHERE code = 'mobile_scanner' AND level = 0;
 
 -- 4. Update Sort Order in RPC (to put Utilities after Assets, maybe?)
