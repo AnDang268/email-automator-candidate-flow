@@ -1274,6 +1274,11 @@ export default function BulkQrPrintingPage() {
             });
         });
 
+        // Set font for all cells to ensure no font issues with Vietnamese
+        worksheet.eachRow((row) => {
+            row.font = { name: 'Times New Roman', family: 4, size: 11 };
+        });
+
         const buffer = await workbook.xlsx.writeBuffer();
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         const url = window.URL.createObjectURL(blob);
