@@ -70,7 +70,7 @@ RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
-AS source_code_string_$
+AS $$
 DECLARE
     v_user_id UUID;
     v_role_code TEXT;
@@ -193,7 +193,7 @@ BEGIN
     END LOOP;
 
     RETURN result;
-END source_code_string_$;
+END $$;
 
 -- Grant permission to new modules to Super Admin (so they show up)
 -- Assumes super_admin has all permissions via logic, but if role_permissions needs entries:
