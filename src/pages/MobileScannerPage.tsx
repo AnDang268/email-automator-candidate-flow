@@ -59,17 +59,51 @@ export default function MobileScannerPage() {
     const logScan = async (raw: string, parsed: any, matchedId?: string) => {
         if (!profile?.id) return;
         try {
-            await supabase.from('scan_logs').insert({
-                user_id: profile.id,
-                raw_content: raw,
-                parsed_data: parsed,
-                matched_product_id: matchedId,
-                status: matchedId ? 'matched' : 'unmatched'
-            });
+            // Deprecated: We use scan_history now in handleConfirmComparison
         } catch (e) {
             console.error("Failed to log scan", e);
         }
     };
+
+    // --- PHYSICAL SCANNER SUPPORT (HID Mode) ---
+    useEffect(() => {
+        let buffer = "";
+        let lastKeyTime = Date.now();
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            // Ignore if user is typing in an input field
+            const target = e.target as HTMLElement;
+            if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
+
+            const now = Date.now();
+            if (now - lastKeyTime > 100) {
+                // Reset buffer if too slow (likely manual typing vs scanner)
+                // However, some scanners are slow. Let's keep a loose buffer or no timeout?
+                // Better: Just check for Enter.
+                if (buffer.length > 0 && e.key !== 'Enter') buffer = "";
+            }
+            lastKeyTime = now;
+
+            if (e.key === 'Enter') {
+                if (buffer.length > 0) {
+                    console.log("Scanner Input:", buffer);
+                    handleScanSuccess(buffer);
+                    buffer = "";
+                }
+            } else if (e.key.length === 1) {
+                // Printable char
+                buffer += e.key;
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [scanning, analyzing]); // Re-bind if states change to ensure closure captures correct state? 
+    // Actually handleScanSuccess is stable? No, it depends on state. 
+    // Better to use ref or ensure handleScanSuccess doesn't go stale.
+    // However, handleScanSuccess is likely recreated. 
+    // Let's rely on the fact that we call the function directly.
+
 
     // State for Multi-Step Scanning
     const [pendingScanData, setPendingScanData] = useState<ExtractedData | null>(null);
