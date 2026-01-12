@@ -1364,7 +1364,7 @@ export default function BulkQrPrintingPage() {
                         handleDeleteOne={handleDeleteOne}
                         activeTab={activeTab}
                         handleEditProduct={handleEditProduct}
-                        canDelete={can.check('bulk_printing.delete') || isAuthorized}
+                        canDelete={can.check('bulk_printing.delete') || (!user && isAuthorized)}
                         columnFilters={columnFilters}
                         setColumnFilters={setColumnFilters}
                         sortColumn={sortColumn as keyof Product}
@@ -1444,7 +1444,7 @@ export default function BulkQrPrintingPage() {
                             handleDeleteOne={handleDeleteOne}
                             activeTab={activeTab}
                             handleEditProduct={handleEditProduct}
-                            canDelete={can.check('bulk_printing.delete') || isAuthorized}
+                            canDelete={can.check('bulk_printing.delete') || (!user && isAuthorized)}
                             columnFilters={columnFilters}
                             setColumnFilters={setColumnFilters}
                             sortColumn={sortColumn as keyof Product}

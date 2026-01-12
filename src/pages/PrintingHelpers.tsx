@@ -295,15 +295,17 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                     <Button onClick={handlePreviewExcel} variant="outline" size="sm">
                         Preview Layout
                     </Button>
-                    <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={handleDeleteSelected}
-                        disabled={selectedItems.size === 0}
-                        className={selectedItems.size === 0 ? "hidden" : ""}
-                    >
-                        <Trash2 className="w-4 h-4 mr-2" /> Delete Selected ({selectedItems.size})
-                    </Button>
+                    {canDelete && (
+                        <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={handleDeleteSelected}
+                            disabled={selectedItems.size === 0}
+                            className={selectedItems.size === 0 ? "hidden" : ""}
+                        >
+                            <Trash2 className="w-4 h-4 mr-2" /> Delete Selected ({selectedItems.size})
+                        </Button>
+                    )}
                     {products.length > 0 && canDelete && (
                         <Button
                             variant="destructive"
