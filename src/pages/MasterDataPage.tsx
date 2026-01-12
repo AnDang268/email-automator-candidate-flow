@@ -1,16 +1,14 @@
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Upload, Trash2, Database, Search } from "lucide-react";
+import { Loader2, Upload, Trash2, Database } from "lucide-react";
 import ExcelJS from 'exceljs';
 
 export default function MasterDataPage() {
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
     const [stats, setStats] = useState({ total: 0 });
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -26,45 +24,49 @@ export default function MasterDataPage() {
             const worksheet = workbook.getWorksheet(1);
             if (!worksheet) throw new Error("No worksheet found");
 
-            let headerRowNumber = 1;
+            let headerRowNumber = 0;
             let searchKeyIdx = -1;
             let codeIdx = -1;
             let nameIdx = -1;
 
-            // 1. Find Header Row (Scan first 5 rows)
+            // 1. Find Header Row (Scan first 10 rows)
             worksheet.eachRow((row, rowNumber) => {
-                if (rowNumber > 5) return;
-                if (headerRowNumber > 1 && rowNumber < headerRowNumber) return; // Already found
+                if (headerRowNumber > 0) return; // Already found header, stop searching
+                if (rowNumber > 10) return; // Give up after 10 rows
 
                 let foundCode = false;
                 let foundKey = false;
+                let tempSearchKeyIdx = -1;
+                let tempCodeIdx = -1;
+                let tempNameIdx = -1;
 
                 row.eachCell((cell, colNumber) => {
                     const val = cell.value?.toString().toLowerCase().trim() || '';
 
                     // Match Search Key (The "Short Name" or "QR Name")
-                    // Matches: "tên viết tắt", "search key", "qr name", "tên sản phẩm", "tên hàng"
-                    if (['tên viết tắt', 'search key', 'qr code', 'tên hiển thị', 'tên hàng', 'tên sản phẩm', 'diễn giải'].some(k => val.includes(k))) {
-                        searchKeyIdx = colNumber;
+                    if (['tên viết tắt', 'search key', 'qr code', 'qr name', 'tên hiển thị', 'tên hàng', 'tên sản phẩm', 'diễn giải', 'tên', 'name', 'model', 'ký hiệu'].some(k => val.includes(k))) {
+                        tempSearchKeyIdx = colNumber;
                         foundKey = true;
                     }
 
                     // Match Value Key (The "Real Code" / "SKU")
-                    // Matches: "mã hàng", "mã sản phẩm", "item code", "code", "mã vt"
-                    if (['mã hàng', 'mã sản phẩm', 'product code', 'item code', 'mã vt', 'sku'].some(k => val.includes(k))) {
-                        codeIdx = colNumber;
+                    if (['mã hàng', 'mã sản phẩm', 'product code', 'item code', 'mã vt', 'sku', 'mã', 'code', 'part no'].some(k => val.includes(k))) {
+                        tempCodeIdx = colNumber;
                         foundCode = true;
                     }
 
-                    // Match Name (Optional, for description)
-                    if (['tên hàng', 'tên sản phẩm', 'product name'].some(k => val.includes(k)) && nameIdx === -1) {
-                        nameIdx = colNumber;
+                    // Match Name 
+                    if (['tên hàng', 'tên sản phẩm', 'product name', 'description', 'mô tả'].some(k => val.includes(k))) {
+                        tempNameIdx = colNumber;
                     }
                 });
 
-                if (foundCode || foundKey) {
+                if (foundCode && foundKey) {
                     headerRowNumber = rowNumber;
-                    console.log(`Found Header at Row ${rowNumber}: KeyCol=${searchKeyIdx}, CodeCol=${codeIdx}`);
+                    searchKeyIdx = tempSearchKeyIdx;
+                    codeIdx = tempCodeIdx;
+                    nameIdx = tempNameIdx;
+                    toast({ title: "Header Detected", description: `Row ${rowNumber}: Key(Col ${searchKeyIdx}), Code(Col ${codeIdx})` });
                 }
             });
 
