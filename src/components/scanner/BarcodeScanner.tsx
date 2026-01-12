@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import { Html5Qrcode } from 'html5-qrcode';
 import { Button } from "@/components/ui/button";
 import { Loader2, RefreshCw } from "lucide-react";
 
@@ -10,20 +10,42 @@ interface BarcodeScannerProps {
 }
 
 export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeScannerProps) => {
-    const scannerId = "reader";
+    // Stick to a stable ID
+    const scannerId = "html5qr-code-full-region";
     const scannerRef = useRef<Html5Qrcode | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const isMounted = useRef(false);
 
     useEffect(() => {
-        // Init scanner
-        const scanner = new Html5Qrcode(scannerId);
-        scannerRef.current = scanner;
+        isMounted.current = true;
+        let isCancelled = false;
 
-        const startScanner = async () => {
+        // Give the DOM a moment to be ready
+        const timer = setTimeout(async () => {
+            if (isCancelled) return;
+
+            // Cleanup previous instance if exists (Safety)
+            if (scannerRef.current) {
+                try {
+                    if (scannerRef.current.isScanning) {
+                        await scannerRef.current.stop();
+                    }
+                    scannerRef.current.clear();
+                } catch (e) {
+                    console.warn("Cleanup prev failed", e);
+                }
+                scannerRef.current = null;
+            }
+
+            // Init scanner
+            const scanner = new Html5Qrcode(scannerId);
+            scannerRef.current = scanner;
+
             try {
                 setLoading(true);
-                // Standard config for Zalo-like experience
+                setError(null);
+
                 // Use 'environment' for back camera by default
                 await scanner.start(
                     { facingMode: "environment" },
@@ -34,31 +56,52 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeS
                         disableFlip: false
                     },
                     (decodedText) => {
-                        // Debounce or just call success
-                        onScanSuccess(decodedText);
-                        // Optional: Stop scanning immediately if you want single-scan mode
-                        // scanner.pause(); 
+                        if (isMounted.current) {
+                            onScanSuccess(decodedText);
+                        }
                     },
                     (errorMessage) => {
-                        // determine if it's a critical error
-                        if (onError) onError(errorMessage);
+                        // Ignore minor frame errors, only report if critical?
+                        // Actually html5-qrcode sends frequent errors for "no QR found in frame"
+                        // checking for real errors:
+                        if (errorMessage?.includes("permission")) {
+                            if (onError) onError(errorMessage);
+                        }
                     }
                 );
-                setLoading(false);
+                if (isMounted.current) setLoading(false);
             } catch (err: any) {
-                console.error("Camera start failed", err);
-                setError("Camera access denied or not available. Please allow permissions.");
-                setLoading(false);
-            }
-        };
+                if (isMounted.current && !isCancelled) {
+                    console.error("Camera start failed", err);
+                    let msg = "Camera access failed.";
+                    if (typeof err === 'string') msg = err;
+                    else if (err.message) msg = err.message;
 
-        startScanner();
+                    if (msg.includes("Permission")) msg = "Check Camera Permissions.";
+
+                    setError(msg);
+                    setLoading(false);
+                }
+            }
+        }, 300); // 300ms delay to ensure container renders
 
         return () => {
-            if (scannerRef.current && scannerRef.current.isScanning) {
-                scannerRef.current.stop().then(() => {
-                    scannerRef.current?.clear();
-                }).catch(err => console.error("Failed to stop scanner", err));
+            isCancelled = true;
+            isMounted.current = false;
+            clearTimeout(timer);
+
+            if (scannerRef.current) {
+                const s = scannerRef.current;
+                // Detach immediately
+                scannerRef.current = null;
+
+                if (s.isScanning) {
+                    s.stop().then(() => {
+                        try { s.clear(); } catch (e) { console.warn(e); }
+                    }).catch(console.warn);
+                } else {
+                    try { s.clear(); } catch (e) { console.warn(e); }
+                }
             }
         };
     }, []);
@@ -69,10 +112,14 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeS
 
     return (
         <div className="relative w-full h-full bg-black flex flex-col items-center justify-center overflow-hidden">
-            <div id={scannerId} className="w-full h-full object-cover"></div>
+            {/* 
+               IMPORTANT: html5-qrcode needs the container to have dimensions.
+               We give it a fixed ID used in useEffect. 
+            */}
+            <div id={scannerId} className="w-full h-full" style={{ minHeight: '300px' }}></div>
 
             {/* Loading Overlay */}
-            {loading && (
+            {loading && !error && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/50 z-20">
                     <Loader2 className="w-10 h-10 text-white animate-spin" />
                     <p className="text-white mt-2 ml-2">Starting Camera...</p>
@@ -82,14 +129,14 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeS
             {/* Error Overlay */}
             {error && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-30 p-4 text-center">
-                    <p className="text-red-400 mb-4">{error}</p>
+                    <p className="text-red-400 mb-4 font-semibold">{error}</p>
                     <Button onClick={handleRetry} variant="secondary">
-                        <RefreshCw className="mr-2 h-4 w-4" /> Try Again
+                        <RefreshCw className="mr-2 h-4 w-4" /> Reload Page
                     </Button>
                 </div>
             )}
 
-            {/* Guide Frame (Visual only, as html5-qrcode draws its own overlay but sometimes we want custom) */}
+            {/* Guide Frame */}
             {!loading && !error && (
                 <div className="absolute inset-0 pointer-events-none z-10 flex items-center justify-center">
                     <div className="border-2 border-white/50 w-[250px] h-[250px] relative rounded-lg">
@@ -97,8 +144,10 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 250 }: BarcodeS
                         <div className="absolute top-0 right-0 w-4 h-4 border-r-2 border-t-2 border-blue-500 -mr-0.5 -mt-0.5"></div>
                         <div className="absolute bottom-0 left-0 w-4 h-4 border-l-2 border-b-2 border-blue-500 -ml-0.5 -mb-0.5"></div>
                         <div className="absolute bottom-0 right-0 w-4 h-4 border-r-2 border-b-2 border-blue-500 -mr-0.5 -mb-0.5"></div>
-                        {/* Scan Line */}
                         <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-red-500/80 shadow-[0_0_8px_rgba(239,68,68,0.8)] animate-pulse"></div>
+                    </div>
+                    <div className="absolute bottom-10 text-white text-xs bg-black/50 px-3 py-1 rounded-full">
+                        Align QR code within frame
                     </div>
                 </div>
             )}

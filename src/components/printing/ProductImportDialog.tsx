@@ -147,8 +147,9 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     packaging_spec: getVal(['packagingspec', 'packaging', 'quycach', 'spec']),
                     weight: getVal(['weight', 'trongluong', 'cannang', 'khoiluong']),
                     serial_no: getVal(['serialno', 'serial', 'sn', 'soseri']),
-                    print_qty: parseInt(getVal(['printqty', 'soluong', 'qty', 'quantity', 'soluongin', 'slin', 'soluongintem', 'slintem', 'soluongtem', 'soluongcanin']) || '0') || 0,
-                    stock_qty: parseInt(getVal(['stockqty', 'stock', 'tonkho', 'slton', 'soluongton', 'kho']) || '0') || 0,
+                    // Sanitize: Ensure non-negative. If file has negative/invalid, default to 0.
+                    print_qty: Math.max(0, parseInt(getVal(['printqty', 'soluong', 'qty', 'quantity', 'soluongin', 'slin', 'soluongintem', 'slintem', 'soluongtem', 'soluongcanin']) || '0') || 0),
+                    stock_qty: Math.max(0, parseInt(getVal(['stockqty', 'stock', 'tonkho', 'slton', 'soluongton', 'kho']) || '0') || 0),
                     import_batch_id: importBatchId,
                     note: getVal(['note', 'ghichu', 'notes']) || sheetName,
                     import_idx: baseIdx + index
@@ -238,14 +239,14 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                 const skus = Array.from(new Set(finalData.map(d => d.sku)));
                 const { data: existingItems } = await supabase
                     .from('printing_products')
-                    .select('id, sku, lot_no, warehouse')
+                    .select('id, sku, lot_no, warehouse, print_qty, stock_qty')
                     .in('sku', skus);
 
                 const existingMap = new Map();
                 if (existingItems) {
                     existingItems.forEach(item => {
                         const key = `${item.sku?.trim()}|${item.lot_no?.trim() || ''}|${item.warehouse?.trim() || ''}`;
-                        existingMap.set(key.toLowerCase(), item.id);
+                        existingMap.set(key.toLowerCase(), item); // Store full item, not just ID
                     });
                 }
 
@@ -257,7 +258,20 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
                     const existingId = existingMap.get(key);
 
                     if (existingId) {
-                        toUpdate.push({ ...item, id: existingId });
+                        // Strict Rule: ONLY update Print Qty if imported value is explicitly fields > 0.
+                        // If imported val is 0, we KEEP existing value.
+                        // This prevents resetting pending prints when re-importing data.
+                        const finalPrintQty = (item.print_qty > 0) ? item.print_qty : (existingId.print_qty || 0);
+
+                        // Optional: Preserve Stock Qty if needed, but usually stock comes from import/ERP.
+                        // However, if user wants valid update logic:
+                        // const finalStockQty = (item.stock_qty > 0) ? item.stock_qty : (existingId.stock_qty || 0);
+
+                        toUpdate.push({
+                            ...item,
+                            id: existingId.id,
+                            print_qty: finalPrintQty
+                        });
                     } else {
                         toInsert.push(item);
                     }

@@ -575,7 +575,7 @@ export default function BulkQrPrintingPage() {
             console.error("Load Products Error:", e);
             toast({
                 title: "Error loading products",
-                description: `Code: ${e.code} | Msg: ${e.message} | Details: ${e.details || ''}`,
+                description: `Code: ${e.code} | Msg: ${typeof e.message === 'object' ? JSON.stringify(e.message) : e.message} | Details: ${e.details || ''} | RAW: ${JSON.stringify(e)}`,
                 variant: "destructive"
             });
         } finally {
@@ -777,11 +777,29 @@ export default function BulkQrPrintingPage() {
                 if (confirm("Did the labels print successfully? Click OK to mark them as Printed.")) {
                     const printedIds = toPrint.map(p => p.id);
                     try {
+                        const now = new Date().toISOString();
+
+                        // 1. Create Log Entries
+                        const logs = toPrint.map(p => ({
+                            product_id: p.id,
+                            sku: p.sku,
+                            product_name: p.product_name,
+                            print_qty: p.print_qty,
+                            printed_by: user ? user.id : null,
+                            printed_at: now
+                        }));
+
+                        // 2. Insert Logs (Fire & Forget mostly, but we await to be safe)
+                        const { error: logError } = await supabase.from('printing_logs').insert(logs);
+                        if (logError) console.error("Error creating print logs:", logError);
+
+                        // 3. Update Product Status
                         await supabase.from('printing_products').update({
                             status: 'printed',
-                            printed_at: new Date().toISOString()
+                            printed_at: now
                         }).in('id', printedIds);
-                        toast({ title: "Items marked as printed" });
+
+                        toast({ title: "Items marked as printed", description: "History logs updated." });
                         loadProducts();
                         setSelectedProducts([]);
                         setSelectedItems(new Map());
