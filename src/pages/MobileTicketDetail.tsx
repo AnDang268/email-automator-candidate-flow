@@ -228,51 +228,60 @@ export default function MobileTicketDetail() {
                 </div>
             </div>
 
-            {/* Grid Content */}
-            <div className="flex-1 overflow-auto p-2">
-                {/* Search Bar */}
-                <div className="mb-2 relative">
-                    <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
-                    <Input
-                        placeholder="Tìm kiếm..."
-                        className="pl-9 bg-white border-zinc-200"
-                        value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                    />
+            {/* Table Content */}
+            <div className="flex-1 overflow-auto bg-white relative">
+                {/* Search Bar - Fixed or sticky? */}
+                <div className="p-2 border-b sticky top-0 bg-white z-10">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
+                        <Input
+                            placeholder="Tìm hàng, SKU, Lot..."
+                            className="pl-9 bg-zinc-50 border-zinc-200 h-9"
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                        />
+                    </div>
                 </div>
 
-                <div className="space-y-2 pb-20">
-                    {filteredItems.map(item => (
-                        <div key={item.id} className="bg-white p-3 rounded-lg border border-zinc-100 shadow-sm flex justify-between items-start animate-in fade-in slide-in-from-bottom-2">
-                            <div>
-                                <h4 className="font-semibold text-sm text-zinc-800 line-clamp-2">
-                                    {item.product_name || 'Không tên'}
-                                </h4>
-                                <div className="flex gap-2 mt-1">
-                                    <span className="text-xs bg-zinc-100 text-zinc-600 px-1.5 py-0.5 rounded border border-zinc-200">
-                                        {item.sku || 'No SKU'}
-                                    </span>
-                                    <span className="text-xs bg-orange-50 text-orange-700 px-1.5 py-0.5 rounded border border-orange-100">
-                                        Lot: {item.lot_no}
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="flex flex-col items-end gap-2">
-                                <span className="font-bold text-blue-600">
-                                    x{item.quantity}
-                                </span>
-                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-red-400 hover:text-red-600" onClick={() => deleteItem(item.id)}>
-                                    <Trash2 className="w-4 h-4" />
-                                </Button>
-                            </div>
-                        </div>
-                    ))}
-                    {filteredItems.length === 0 && (
-                        <div className="text-center py-10 text-zinc-400 text-sm">
-                            Chưa có dữ liệu. Hãy bấm nút Scan.
-                        </div>
-                    )}
-                </div>
+                {filteredItems.length === 0 ? (
+                    <div className="text-center py-20 text-zinc-400 text-sm">
+                        Chưa có dữ liệu. Hãy bấm nút Scan.
+                    </div>
+                ) : (
+                    <table className="w-full text-sm text-left">
+                        <thead className="text-xs text-zinc-500 bg-zinc-50 border-b font-medium">
+                            <tr>
+                                <th className="px-3 py-2 w-10">#</th>
+                                <th className="px-3 py-2">Tên hàng</th>
+                                <th className="px-3 py-2">SKU</th>
+                                <th className="px-3 py-2">Lot</th>
+                                <th className="px-3 py-2 text-right">SL</th>
+                                <th className="px-2 py-2 w-8"></th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-100">
+                            {filteredItems.map((item, index) => (
+                                <tr key={item.id} className="animate-in fade-in slide-in-from-top-1 bg-white hover:bg-zinc-50">
+                                    <td className="px-3 py-2 text-zinc-400 text-xs">{filteredItems.length - index}</td>
+                                    <td className="px-3 py-2 font-medium text-zinc-800 break-words max-w-[150px]">
+                                        {item.product_name || '-'}
+                                        <div className="text-[10px] text-zinc-400 font-normal">
+                                            {new Date(item.scanned_at).toLocaleTimeString()}
+                                        </div>
+                                    </td>
+                                    <td className="px-3 py-2 text-zinc-600 font-mono text-xs">{item.sku || '-'}</td>
+                                    <td className="px-3 py-2 text-zinc-600 font-mono text-xs">{item.lot_no || '-'}</td>
+                                    <td className="px-3 py-2 text-right font-bold text-blue-600">{item.quantity}</td>
+                                    <td className="px-2 py-2 text-right">
+                                        <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-400 hover:text-red-500" onClick={() => deleteItem(item.id)}>
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
             </div>
 
             {/* Floating Action Button */}

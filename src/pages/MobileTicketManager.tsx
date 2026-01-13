@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { Plus, ArrowLeft, Calendar, User, Search, Store } from "lucide-react";
+import { Plus, ArrowLeft, Calendar, User, Search, Store, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
+import { Badge } from "@/components/ui/badge";
 
 export default function MobileTicketManager() {
     const navigate = useNavigate();
@@ -33,6 +34,14 @@ export default function MobileTicketManager() {
     const { profile } = useAuth();
     const [loading, setLoading] = useState(true);
     const [tickets, setTickets] = useState<any[]>([]);
+    const [profilesMap, setProfilesMap] = useState<Record<string, string>>({});
+
+    // Filter State
+    const [showFilters, setShowFilters] = useState(false);
+    const [filters, setFilters] = useState({
+        warehouse: "all",
+        status: "all"
+    });
 
     // Create Form State
     const [isOpen, setIsOpen] = useState(false);
@@ -44,19 +53,47 @@ export default function MobileTicketManager() {
 
     useEffect(() => {
         fetchTickets();
-    }, []);
+    }, [filters]); // Refetch when filters change? Or client side filter?
+    // Let's do Server Side Filter for scalability or Client Side?
+    // Given the request "Filter đc" (must be filterable), server side is safer for growing lists.
+    // We'll reload on filter change.
 
     const fetchTickets = async () => {
         setLoading(true);
-        const { data, error } = await supabase
+        let query = supabase
             .from('inventory_tickets')
             .select('*')
             .order('created_at', { ascending: false });
+
+        if (filters.warehouse !== "all") {
+            query = query.eq('warehouse', filters.warehouse);
+        }
+        if (filters.status !== "all") {
+            query = query.eq('status', filters.status);
+        }
+
+        const { data, error } = await query;
 
         if (error) {
             toast({ title: "Lỗi tải phiếu", description: error.message, variant: "destructive" });
         } else {
             setTickets(data || []);
+            // Fetch User Profiles for these tickets
+            if (data && data.length > 0) {
+                const userIds = Array.from(new Set(data.map(t => t.created_by).filter(Boolean)));
+                if (userIds.length > 0) {
+                    const { data: users } = await supabase
+                        .from('profiles')
+                        .select('id, full_name')
+                        .in('id', userIds);
+
+                    if (users) {
+                        const map: Record<string, string> = {};
+                        users.forEach(u => map[u.id] = u.full_name);
+                        setProfilesMap(map);
+                    }
+                }
+            }
         }
         setLoading(false);
     };
@@ -68,7 +105,7 @@ export default function MobileTicketManager() {
             const { data, error } = await supabase.from('inventory_tickets').insert({
                 warehouse: newTicket.warehouse,
                 note: newTicket.note,
-                check_date: newTicket.check_date || new Date(), // Fallback if empty (though input type date usually enforces format)
+                check_date: newTicket.check_date || new Date(),
                 created_by: profile.id,
                 status: 'open'
             }).select().single();
@@ -85,75 +122,130 @@ export default function MobileTicketManager() {
         }
     };
 
-    if (loading) return <PageLoading />;
+    if (loading && !tickets.length) return <PageLoading />;
 
     return (
         <div className="min-h-screen bg-zinc-50 pb-20">
             {/* Header */}
-            <div className="bg-white border-b border-zinc-200 sticky top-0 z-10 px-4 py-3 flex items-center justify-between shadow-sm">
-                <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-                        <ArrowLeft className="text-zinc-600" />
-                    </Button>
-                    <h1 className="text-lg font-bold text-zinc-800">Phiếu Kiểm Kê</h1>
-                </div>
-                <Dialog open={isOpen} onOpenChange={setIsOpen}>
-                    <DialogTrigger asChild>
-                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-4">
-                            <Plus className="w-4 h-4 mr-1" /> Tạo Mới
+            <div className="bg-white border-b border-zinc-200 sticky top-0 z-10 shadow-sm">
+                <div className="px-4 py-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+                            <ArrowLeft className="text-zinc-600" />
                         </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-xs rounded-xl">
-                        <DialogHeader>
-                            <DialogTitle>Tạo Phiếu Kiểm Mới</DialogTitle>
-                        </DialogHeader>
-                        <div className="space-y-4 py-4">
-                            <div className="space-y-2">
-                                <Label>Ngày kiểm kê</Label>
-                                <Input
-                                    type="date"
-                                    value={newTicket.check_date}
-                                    onChange={(e) => setNewTicket({ ...newTicket, check_date: e.target.value })}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Kho kiểm kê</Label>
-                                <Select
-                                    value={newTicket.warehouse}
-                                    onValueChange={(v) => setNewTicket({ ...newTicket, warehouse: v })}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="KHO_TONG">KHO_TONG</SelectItem>
-                                        <SelectItem value="KHO_SX">KHO_SX</SelectItem>
-                                        <SelectItem value="KHO_BH">KHO_BH</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Ghi chú</Label>
-                                <Input
-                                    placeholder="VD: Kiểm cuối tháng..."
-                                    value={newTicket.note}
-                                    onChange={(e) => setNewTicket({ ...newTicket, note: e.target.value })}
-                                />
-                            </div>
+                        <h1 className="text-lg font-bold text-zinc-800">Phiếu Kiểm Kê</h1>
+                    </div>
+                    <div className="flex gap-2">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className={showFilters || filters.warehouse !== 'all' || filters.status !== 'all' ? "text-blue-600 bg-blue-50" : "text-zinc-500"}
+                            onClick={() => setShowFilters(!showFilters)}
+                        >
+                            <Filter className="w-5 h-5" />
+                        </Button>
+                        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+                            <DialogTrigger asChild>
+                                <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-4">
+                                    <Plus className="w-4 h-4 mr-1" /> Tạo Mới
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-xs rounded-xl">
+                                <DialogHeader>
+                                    <DialogTitle>Tạo Phiếu Kiểm Mới</DialogTitle>
+                                </DialogHeader>
+                                <div className="space-y-4 py-4">
+                                    <div className="space-y-2">
+                                        <Label>Ngày kiểm kê</Label>
+                                        <Input
+                                            type="date"
+                                            value={newTicket.check_date}
+                                            onChange={(e) => setNewTicket({ ...newTicket, check_date: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Kho kiểm kê</Label>
+                                        <Select
+                                            value={newTicket.warehouse}
+                                            onValueChange={(v) => setNewTicket({ ...newTicket, warehouse: v })}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="KHO_TONG">KHO_TONG</SelectItem>
+                                                <SelectItem value="KHO_SX">KHO_SX</SelectItem>
+                                                <SelectItem value="KHO_BH">KHO_BH</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Ghi chú</Label>
+                                        <Input
+                                            placeholder="VD: Kiểm cuối tháng..."
+                                            value={newTicket.note}
+                                            onChange={(e) => setNewTicket({ ...newTicket, note: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+                                <DialogFooter>
+                                    <Button onClick={handleCreateTicket} className="w-full bg-blue-600">Tạo & Bắt đầu</Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
+                </div>
+
+                {/* Filter Section */}
+                {showFilters && (
+                    <div className="px-4 py-3 bg-zinc-50 border-t border-zinc-100 grid grid-cols-2 gap-3 animate-in fade-in slide-in-from-top-2">
+                        <div className="space-y-1">
+                            <Label className="text-xs text-zinc-500">Kho</Label>
+                            <Select
+                                value={filters.warehouse}
+                                onValueChange={(v) => setFilters(prev => ({ ...prev, warehouse: v }))}
+                            >
+                                <SelectTrigger className="h-9 bg-white">
+                                    <SelectValue placeholder="Tất cả" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Tất cả</SelectItem>
+                                    <SelectItem value="KHO_TONG">KHO_TONG</SelectItem>
+                                    <SelectItem value="KHO_SX">KHO_SX</SelectItem>
+                                    <SelectItem value="KHO_BH">KHO_BH</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
-                        <DialogFooter>
-                            <Button onClick={handleCreateTicket} className="w-full bg-blue-600">Tạo & Bắt đầu</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                        <div className="space-y-1">
+                            <Label className="text-xs text-zinc-500">Trạng thái</Label>
+                            <Select
+                                value={filters.status}
+                                onValueChange={(v) => setFilters(prev => ({ ...prev, status: v }))}
+                            >
+                                <SelectTrigger className="h-9 bg-white">
+                                    <SelectValue placeholder="Tất cả" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Tất cả</SelectItem>
+                                    <SelectItem value="open">Đang kiểm</SelectItem>
+                                    <SelectItem value="completed">Đã xong</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* List */}
             <div className="p-4 space-y-4">
                 {tickets.length === 0 ? (
                     <div className="text-center py-10 text-zinc-500">
-                        <p>Chưa có phiếu kiểm kê nào.</p>
-                        <Button variant="link" onClick={() => setIsOpen(true)}>Tạo ngay</Button>
+                        <p>Không tìm thấy phiếu nào.</p>
+                        {filters.warehouse !== 'all' || filters.status !== 'all' ? (
+                            <Button variant="link" onClick={() => setFilters({ warehouse: 'all', status: 'all' })}>Xóa bộ lọc</Button>
+                        ) : (
+                            <Button variant="link" onClick={() => setIsOpen(true)}>Tạo ngay</Button>
+                        )}
                     </div>
                 ) : (
                     tickets.map(ticket => (
@@ -161,21 +253,28 @@ export default function MobileTicketManager() {
                             <CardContent className="p-4 flex justify-between items-center">
                                 <div>
                                     <div className="flex items-center gap-2 mb-1">
-                                        <span className={`px-2 py-0.5 rounded text-xs font-medium ${ticket.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                                        <Badge variant="outline" className={`${ticket.status === 'completed' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-700 border-blue-200'} font-normal`}>
                                             {ticket.status === 'open' ? 'Đang kiểm' : 'Hoàn thành'}
-                                        </span>
+                                        </Badge>
                                         <span className="text-zinc-400 text-xs flex items-center">
                                             <Calendar className="w-3 h-3 mr-1" />
-                                            {format(new Date(ticket.created_at), 'dd/MM/yyyy')}
+                                            {ticket.check_date ? format(new Date(ticket.check_date), 'dd/MM/yyyy') : format(new Date(ticket.created_at), 'dd/MM/yyyy')}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-1.5 font-bold text-zinc-800">
+                                    <div className="flex items-center gap-1.5 font-bold text-zinc-800 text-base">
                                         <Store className="w-4 h-4 text-zinc-500" />
                                         {ticket.warehouse}
                                     </div>
-                                    {ticket.note && (
-                                        <p className="text-sm text-zinc-500 mt-1 line-clamp-1">{ticket.note}</p>
-                                    )}
+                                    <div className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
+                                        <User className="w-3 h-3" />
+                                        {/* Show Creator Name */}
+                                        {profilesMap[ticket.created_by] || 'Unknown'}
+                                        {ticket.note && (
+                                            <span className="ml-1 border-l pl-2 border-zinc-300 italic line-clamp-1 max-w-[150px]">
+                                                {ticket.note}
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                                 <div className="text-right">
                                     <ArrowLeft className="rotate-180 text-zinc-300 w-5 h-5" />
