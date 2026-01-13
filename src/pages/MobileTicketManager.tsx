@@ -38,7 +38,8 @@ export default function MobileTicketManager() {
     const [isOpen, setIsOpen] = useState(false);
     const [newTicket, setNewTicket] = useState({
         warehouse: "KHO_TONG",
-        note: ""
+        note: "",
+        check_date: format(new Date(), "yyyy-MM-dd") // Default to today
     });
 
     useEffect(() => {
@@ -67,6 +68,7 @@ export default function MobileTicketManager() {
             const { data, error } = await supabase.from('inventory_tickets').insert({
                 warehouse: newTicket.warehouse,
                 note: newTicket.note,
+                check_date: newTicket.check_date || new Date(), // Fallback if empty (though input type date usually enforces format)
                 created_by: profile.id,
                 status: 'open'
             }).select().single();
@@ -106,6 +108,14 @@ export default function MobileTicketManager() {
                             <DialogTitle>Tạo Phiếu Kiểm Mới</DialogTitle>
                         </DialogHeader>
                         <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                                <Label>Ngày kiểm kê</Label>
+                                <Input
+                                    type="date"
+                                    value={newTicket.check_date}
+                                    onChange={(e) => setNewTicket({ ...newTicket, check_date: e.target.value })}
+                                />
+                            </div>
                             <div className="space-y-2">
                                 <Label>Kho kiểm kê</Label>
                                 <Select
