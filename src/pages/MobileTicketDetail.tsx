@@ -459,11 +459,12 @@ export default function MobileTicketDetail() {
 
             {/* Scanner Overlay */}
             {isScanning && (
-                <div className="fixed inset-0 z-50 bg-black flex flex-col">
-                    <div className="flex justify-between items-center p-4 absolute top-0 w-full z-10 bg-gradient-to-b from-black/80 to-transparent">
+                <div className="fixed inset-0 z-[50] bg-black flex flex-col">
+                    {/* Header Bar - High Z-Index to stay above Scanner Overlay */}
+                    <div className="flex justify-between items-center p-4 absolute top-0 w-full z-[100] bg-gradient-to-b from-black/60 to-transparent">
                         <Button
                             variant="destructive"
-                            className="bg-red-600/90 hover:bg-red-700 text-white font-bold backdrop-blur"
+                            className="bg-red-600 hover:bg-red-700 text-white font-bold shadow-md"
                             onClick={() => {
                                 setIsScanning(false);
                                 setPendingScan(null);
@@ -472,7 +473,7 @@ export default function MobileTicketDetail() {
                             <X className="mr-2 h-5 w-5" /> Bỏ qua
                         </Button>
                         {pendingScan && (
-                            <Button size="sm" onClick={handleForceSavePending} className="bg-blue-600/90 text-white hover:bg-blue-600 font-bold shadow-lg border border-white/20">
+                            <Button size="sm" onClick={handleForceSavePending} className="bg-blue-600 text-white hover:bg-blue-700 font-bold shadow-lg border border-white/20">
                                 <Save className="w-4 h-4 mr-1" /> Lưu Ngay
                             </Button>
                         )}

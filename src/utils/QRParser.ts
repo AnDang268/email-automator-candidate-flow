@@ -19,8 +19,8 @@ export class QRParser {
 
         // 2. Custom Format A: "TAKA B36 - 150" (Name - Qty)
         // Rule: Quantity is the number at the end, separated by "-", counting from right.
-        // Regex: Greedy capture (.+) until the LAST hyphen followed by digits/decimals.
-        const nameQtyMatch = trimmed.match(/^(.+)\s*-\s*([0-9\.]+)$/);
+        // Regex: Greedy capture (.+) until the LAST separator (hyphen, en-dash, em-dash).
+        const nameQtyMatch = trimmed.match(/^(.+)\s*[-–—]\s*([0-9\.]+)$/);
         if (nameQtyMatch) {
             const qty = parseFloat(nameQtyMatch[2]);
             if (!isNaN(qty)) {
