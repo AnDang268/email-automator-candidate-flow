@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { BarcodeScanner } from "@/components/scanner/BarcodeScanner";
 import { QRParser } from "@/utils/QRParser";
@@ -41,6 +41,26 @@ export default function MobileScannerPage() {
     const [extractedData, setExtractedData] = useState<ExtractedData | null>(null);
     const [pendingScanData, setPendingScanData] = useState<ExtractedData | null>(null);
 
+    const [warehouses, setWarehouses] = useState<any[]>([]);
+
+    useEffect(() => {
+        const fetchWarehouses = async () => {
+            const { data } = await supabase.from('inventory_warehouses').select('*').eq('is_active', true).order('code');
+            if (data && data.length > 0) {
+                setWarehouses(data);
+                // Optional: valid selectedWarehouse against fetched list?
+            } else {
+                // Fallback defaults if DB is empty (shouldn't happen with migration)
+                setWarehouses([
+                    { code: 'KHO_TONG', name: 'KHO_TONG' },
+                    { code: 'KHO_SX', name: 'KHO_SX' },
+                    { code: 'KHO_BH', name: 'KHO_BH' }
+                ]);
+            }
+        };
+        fetchWarehouses();
+    }, []);
+
     // Update warehouse and persist
     const changeWarehouse = (val: string) => {
         setSelectedWarehouse(val);
@@ -61,47 +81,64 @@ export default function MobileScannerPage() {
             // --- DELETED MASTER DATA LOOKUP ---
 
             // --- MERGE LOGIC (Smart) ---
+            // --- MERGE LOGIC (Smart) ---
             if (pendingScanData) {
-                // We have a product waiting for a lot (or vice versa)
+                const hasSkuPending = !!pendingScanData.sku;
+                const hasSkuNew = !!parsed.sku;
 
-                // Case 1: We have Product, New scan is Lot
-                if (pendingScanData.sku && !pendingScanData.lot_no) {
-                    if (parsed.lot_no) {
-                        const merged = { ...pendingScanData, lot_no: parsed.lot_no, raw: pendingScanData.raw + ' + ' + parsed.raw };
-                        setPendingScanData(null);
-                        setScanning(false);
-                        await processFinalData(merged);
-                        return;
-                    }
-                    // If Raw text is short/simple, assume it is Lot?
-                    if (!parsed.sku && parsed.raw.length < 20) {
-                        const merged = { ...pendingScanData, lot_no: parsed.raw, raw: pendingScanData.raw + ' + ' + parsed.raw };
-                        setPendingScanData(null);
-                        setScanning(false);
-                        await processFinalData(merged);
-                        return;
-                    }
-                }
-
-                // Case 2: We have Lot, New scan is Product
-                if (!pendingScanData.sku && pendingScanData.lot_no) {
-                    if (parsed.sku) {
-                        const merged = { ...parsed, lot_no: pendingScanData.lot_no, raw: pendingScanData.raw + ' + ' + parsed.raw };
-                        setPendingScanData(null);
-                        setScanning(false);
-                        await processFinalData(merged);
-                        return;
-                    }
-                }
-
-                // Case 3: New scan is ALSO a Product -> Assume user skipped the Lot for previous one
-                if (parsed.sku) {
-                    // Save the previous one as is
+                // 1. Conflict or New Item: Both have SKU -> Finalize Pending, Start New
+                // Exception: If Pending has NO Lot, and New looks like a Lot (short)? 
+                // But for now, assume explicit SKU means new item.
+                if (hasSkuPending && hasSkuNew) {
                     await processFinalData(pendingScanData);
-                    // Set new one as pending
                     setPendingScanData(parsed);
+                    toast({ title: "Đã lưu cái cũ", description: "Đã quét sản phẩm mới.", className: "bg-blue-600 text-white" });
+                    return;
+                }
 
-                    toast({ title: "Đã lưu cái cũ", description: "Đang chờ Lot cho cái mới...", className: "bg-blue-600 text-white" });
+                // 2. Enrichment: Merge if complementary
+                const isLotOnly = !parsed.sku && !!parsed.lot_no;
+                const isInfoOnly = !parsed.sku && (!!parsed.product_name || !!parsed.quantity);
+
+                // Case A: Pending has SKU (Main Item)
+                if (hasSkuPending) {
+                    // Sub-case: Missing Lot, New is Lot
+                    if (!pendingScanData.lot_no && (isLotOnly || (parsed.raw.length < 20 && !parsed.sku))) {
+                        const merged = { ...pendingScanData, lot_no: parsed.lot_no || parsed.raw, raw: pendingScanData.raw + ' + ' + parsed.raw };
+                        setPendingScanData(null);
+                        setScanning(false);
+                        await processFinalData(merged);
+                        return;
+                    }
+                    // Sub-case: New is Info (Name/Qty) - Enrich!
+                    if (isInfoOnly) {
+                        const merged = {
+                            ...pendingScanData,
+                            product_name: parsed.product_name || pendingScanData.product_name,
+                            quantity: parsed.quantity || pendingScanData.quantity,
+                            note: parsed.note || pendingScanData.note,
+                            raw: pendingScanData.raw + ' + ' + parsed.raw
+                        };
+                        setPendingScanData(null);
+                        setScanning(false);
+                        await processFinalData(merged);
+                        return;
+                    }
+                }
+
+                // Case B: Pending has NO SKU (Info/Lot), New has SKU (Main Item)
+                if (!hasSkuPending && hasSkuNew) {
+                    // Backward Merge: Combine Pending (Info) into New (Identity)
+                    const merged = {
+                        ...parsed,
+                        product_name: parsed.product_name || pendingScanData.product_name,
+                        quantity: parsed.quantity || pendingScanData.quantity,
+                        lot_no: parsed.lot_no || pendingScanData.lot_no || (pendingScanData.raw.length < 20 ? pendingScanData.raw : undefined),
+                        raw: pendingScanData.raw + ' + ' + parsed.raw
+                    };
+                    setPendingScanData(null);
+                    setScanning(false);
+                    await processFinalData(merged);
                     return;
                 }
             }
@@ -204,8 +241,8 @@ export default function MobileScannerPage() {
                         <SelectValue placeholder="Kho" />
                     </SelectTrigger>
                     <SelectContent className="bg-zinc-800 text-white border-zinc-700">
-                        {['KHO_TONG', 'KHO_SX', 'KHO_BH'].map(w => (
-                            <SelectItem key={w} value={w}>{w}</SelectItem>
+                        {warehouses.map(w => (
+                            <SelectItem key={w.code} value={w.code}>{w.name || w.code}</SelectItem>
                         ))}
                     </SelectContent>
                 </Select>

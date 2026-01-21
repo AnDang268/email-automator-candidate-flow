@@ -47,6 +47,19 @@ export default function MobileTicketManager() {
     const [loading, setLoading] = useState(true);
     const [tickets, setTickets] = useState<any[]>([]);
     const [profilesMap, setProfilesMap] = useState<Record<string, string>>({});
+    const [warehouses, setWarehouses] = useState<any[]>([]);
+    const [checkers, setCheckers] = useState<any[]>([]);
+
+    useEffect(() => {
+        const fetchMasterData = async () => {
+            const { data: ws } = await supabase.from('inventory_warehouses').select('*').eq('is_active', true).order('name');
+            if (ws) setWarehouses(ws);
+
+            const { data: us } = await supabase.from('profiles').select('id, full_name, email').eq('is_active', true).order('full_name');
+            if (us) setCheckers(us);
+        };
+        fetchMasterData();
+    }, []);
 
     // Filter State
     const [showFilters, setShowFilters] = useState(false);
@@ -268,19 +281,35 @@ export default function MobileTicketManager() {
                                     </div>
                                     <div className="space-y-2">
                                         <Label>Kho kiểm kê</Label>
-                                        <Input
-                                            placeholder="Nhập tên kho..."
+                                        <Select
                                             value={newTicket.warehouse}
-                                            onChange={(e) => setNewTicket({ ...newTicket, warehouse: e.target.value })}
-                                        />
+                                            onValueChange={(v) => setNewTicket({ ...newTicket, warehouse: v })}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Chọn kho..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {warehouses.map(w => (
+                                                    <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                     <div className="space-y-2">
                                         <Label>Người kiểm kho</Label>
-                                        <Input
-                                            placeholder="Tên người kiểm..."
+                                        <Select
                                             value={newTicket.checker}
-                                            onChange={(e) => setNewTicket({ ...newTicket, checker: e.target.value })}
-                                        />
+                                            onValueChange={(v) => setNewTicket({ ...newTicket, checker: v })}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Chọn người kiểm..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {checkers.map(u => (
+                                                    <SelectItem key={u.id} value={u.full_name}>{u.full_name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                     <div className="space-y-2">
                                         <Label>Ghi chú</Label>
@@ -313,9 +342,9 @@ export default function MobileTicketManager() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">Tất cả</SelectItem>
-                                    <SelectItem value="KHO_TONG">KHO_TONG</SelectItem>
-                                    <SelectItem value="KHO_SX">KHO_SX</SelectItem>
-                                    <SelectItem value="KHO_BH">KHO_BH</SelectItem>
+                                    {warehouses.map(w => (
+                                        <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -428,19 +457,35 @@ export default function MobileTicketManager() {
                             </div>
                             <div className="space-y-2">
                                 <Label>Kho kiểm kê</Label>
-                                <Input
-                                    placeholder="Nhập tên kho..."
+                                <Select
                                     value={editingTicket.warehouse}
-                                    onChange={(e) => setEditingTicket({ ...editingTicket, warehouse: e.target.value })}
-                                />
+                                    onValueChange={(v) => setEditingTicket({ ...editingTicket, warehouse: v })}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Chọn kho..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {warehouses.map(w => (
+                                            <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-2">
                                 <Label>Người kiểm kho</Label>
-                                <Input
-                                    placeholder="Tên người kiểm..."
+                                <Select
                                     value={editingTicket.checker}
-                                    onChange={(e) => setEditingTicket({ ...editingTicket, checker: e.target.value })}
-                                />
+                                    onValueChange={(v) => setEditingTicket({ ...editingTicket, checker: v })}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Chọn người kiểm..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {checkers.map(u => (
+                                            <SelectItem key={u.id} value={u.full_name}>{u.full_name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-2">
                                 <Label>Ghi chú</Label>
