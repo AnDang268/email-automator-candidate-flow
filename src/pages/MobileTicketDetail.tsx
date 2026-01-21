@@ -434,15 +434,15 @@ export default function MobileTicketDetail() {
             {isScanning && (
                 <div className="fixed inset-0 z-50 bg-black flex flex-col">
                     <div className="flex justify-between items-center p-4 absolute top-0 w-full z-10 bg-gradient-to-b from-black/80 to-transparent">
-                        <Button variant="ghost" className="text-white" onClick={() => {
+                        <Button variant="ghost" className="text-white hover:bg-white/20" onClick={() => {
                             setIsScanning(false);
-                            setPendingScan(null); // Explicit close cancels pending
+                            setPendingScan(null);
                             if (timerRef.current) clearInterval(timerRef.current);
                         }}>
                             <X className="mr-2" /> Hủy
                         </Button>
                         {pendingScan && (
-                            <Button size="sm" variant="secondary" onClick={handleForceSavePending} className="bg-white text-black hover:bg-zinc-200 font-bold">
+                            <Button size="sm" variant="secondary" onClick={handleForceSavePending} className="bg-white text-blue-800 hover:bg-zinc-200 font-bold shadow-lg animate-pulse">
                                 <Save className="w-4 h-4 mr-1" /> Lưu Ngay
                             </Button>
                         )}
@@ -451,11 +451,11 @@ export default function MobileTicketDetail() {
                     <div className="flex-1 relative">
                         <BarcodeScanner
                             onScanSuccess={handleScan}
-                            qrbox={280}
+                            qrbox={250}
                         />
                         {/* Pending Indicator */}
                         {pendingScan && (
-                            <div className="absolute top-24 left-4 right-4 bg-orange-500/90 text-white p-4 rounded-xl backdrop-blur shadow-xl border border-orange-400 animate-in fade-in slide-in-from-top-4">
+                            <div className="absolute top-24 left-4 right-4 bg-orange-500/90 text-white p-4 rounded-xl backdrop-blur shadow-xl border border-orange-400 animate-in fade-in slide-in-from-top-4 pointer-events-none">
                                 <div className="flex justify-between items-start mb-2">
                                     <span className="font-bold text-sm uppercase flex items-center gap-1">
                                         <Clock className="w-4 h-4" /> Chờ quét mã 2... ({timeLeft}s)
@@ -465,8 +465,29 @@ export default function MobileTicketDetail() {
                                     {pendingScan.product_name || pendingScan.sku}
                                 </div>
                                 <p className="text-xs opacity-90 italic">
-                                    Vui lòng quét tiếp QR chừa thông tin còn thiếu (Lot/Qty).
+                                    Quét tem còn lại hoặc bấm "Lưu Ngay" ở góc phải.
                                 </p>
+                            </div>
+                        )}
+
+                        {/* Manual Input Fallback */}
+                        {!pendingScan && (
+                            <div className="absolute bottom-24 left-0 right-0 flex justify-center z-20 pointer-events-auto">
+                                <Button
+                                    variant="outline"
+                                    className="bg-black/40 text-white border-white/30 backdrop-blur hover:bg-black/60"
+                                    onClick={() => {
+                                        setIsScanning(false);
+                                        prepareConfirmation({
+                                            sku: "",
+                                            product_name: "",
+                                            quantity: 1,
+                                            lot_no: ""
+                                        });
+                                    }}
+                                >
+                                    <Edit2 className="w-4 h-4 mr-2" /> Không quét được? Nhập tay
+                                </Button>
                             </div>
                         )}
                     </div>
@@ -481,10 +502,33 @@ export default function MobileTicketDetail() {
                     </DialogHeader>
                     {confirmData && (
                         <div className="space-y-4 py-2">
-                            <div className="bg-zinc-50 p-3 rounded-lg border text-sm space-y-1">
-                                <p className="font-medium text-zinc-900">{confirmData.product_name || 'Hàng hóa chưa có tên'}</p>
-                                <p className="text-zinc-500 text-xs">SKU: <span className="font-mono text-zinc-700">{confirmData.sku}</span></p>
-                                <p className="text-zinc-500 text-xs">Lot: <span className="font-mono text-zinc-700">{confirmData.lot_no || 'N/A'}</span></p>
+                            <div className="bg-zinc-50 p-3 rounded-lg border text-sm space-y-2">
+                                {confirmData.sku ? (
+                                    <>
+                                        <p className="font-medium text-zinc-900">{confirmData.product_name || 'Hàng hóa chưa có tên'}</p>
+                                        <p className="text-zinc-500 text-xs">SKU: <span className="font-mono text-zinc-700">{confirmData.sku}</span></p>
+                                        <p className="text-zinc-500 text-xs">Lot: <span className="font-mono text-zinc-700">{confirmData.lot_no || 'N/A'}</span></p>
+                                    </>
+                                ) : (
+                                    <div className="space-y-2">
+                                        <div>
+                                            <Label className="text-xs">Tên hàng / SKU</Label>
+                                            <Input
+                                                value={confirmData.product_name}
+                                                onChange={(e) => setConfirmData({ ...confirmData, product_name: e.target.value, sku: e.target.value })}
+                                                placeholder="Nhập tên hoặc mã"
+                                            />
+                                        </div>
+                                        <div>
+                                            <Label className="text-xs">Lot Number</Label>
+                                            <Input
+                                                value={confirmData.lot_no}
+                                                onChange={(e) => setConfirmData({ ...confirmData, lot_no: e.target.value })}
+                                                placeholder="Nhập số Lot"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="space-y-2">

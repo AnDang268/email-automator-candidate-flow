@@ -77,12 +77,18 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 280 }: BarcodeS
                 setError(null);
 
                 const config = {
-                    fps: 15,
-                    qrbox: { width: qrbox, height: qrbox },
-                    aspectRatio: window.innerWidth / window.innerHeight,
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 },
+                    // aspectRatio: window.innerWidth / window.innerHeight, // Removed to let library handle it
                     disableFlip: false,
                     experimentalFeatures: {
                         useBarCodeDetectorIfSupported: true
+                    },
+                    videoConstraints: {
+                        facingMode: mode,
+                        focusMode: "continuous", // Try to force focus
+                        width: { min: 640, ideal: 1280, max: 1920 },
+                        height: { min: 480, ideal: 720, max: 1080 },
                     }
                 };
 
@@ -95,6 +101,8 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 280 }: BarcodeS
                         }
                     },
                     (errorMessage) => {
+                        // Suppress standard scan errors to clean logs
+                        // Only report permission errors
                         if (errorMessage?.includes("permission") && onError) {
                             onError(errorMessage);
                         }

@@ -102,7 +102,36 @@ export class QRParser {
             }
         }
 
-        // 6. Fallback: Treat as single SKU or Lot if short
+        // 6. Handle Newline Separated (Common in Label Printers)
+        // Format: "Name \n Lot" or "Code \n Lot"
+        if (raw.includes('\n')) {
+            const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+            if (lines.length === 2) {
+                const [first, second] = lines;
+                // Heuristic: Second line is digits/alphanum (Lot)
+                if (second.length < 20 && /^[a-zA-Z0-9\.\-]+$/.test(second)) {
+                    // Check if second looks like Qty (small number)
+                    const qty = parseFloat(second);
+                    if (!isNaN(qty) && qty < 1000 && String(qty) === second) {
+                        return {
+                            raw,
+                            product_name: first,
+                            quantity: qty,
+                            metadata: { search_key: first }
+                        };
+                    }
+                    // Otherwise treat as Lot
+                    return {
+                        raw,
+                        product_name: first, // Assume first is name
+                        lot_no: second,
+                        metadata: { search_key: first }
+                    };
+                }
+            }
+        }
+
+        // 7. Fallback: Treat as single SKU or Lot if short
         if (raw.length < 30 && !raw.includes(' ') && !raw.includes('\n')) {
             result.sku = raw;
         }
