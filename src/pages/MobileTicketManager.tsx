@@ -1,8 +1,7 @@
-
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { Plus, ArrowLeft, Calendar, User, Store, Filter, Edit, Trash2 } from "lucide-react";
+import { Plus, ArrowLeft, Calendar, User, Store, Filter, Edit, Trash2, Check, ChevronsUpDown, Search, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,7 +16,54 @@ import {
     DialogTrigger,
     DialogFooter,
 } from "@/components/ui/dialog";
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import {
     Select,
     SelectContent,
@@ -302,19 +348,71 @@ export default function MobileTicketManager() {
                                     </div>
                                     <div className="space-y-2">
                                         <Label>Người kiểm kho</Label>
-                                        <Select
-                                            value={newTicket.checker}
-                                            onValueChange={(v) => setNewTicket({ ...newTicket, checker: v })}
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Chọn người kiểm..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {checkers.map(u => (
-                                                    <SelectItem key={u.id} value={u.full_name}>{u.full_name}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <Button
+                                                    variant="outline"
+                                                    role="combobox"
+                                                    className={cn(
+                                                        "w-full justify-between",
+                                                        !newTicket.checker && "text-muted-foreground"
+                                                    )}
+                                                >
+                                                    {newTicket.checker
+                                                        ? checkers.find(
+                                                            (u) => u.full_name === newTicket.checker
+                                                        )?.full_name
+                                                        : "Chọn người kiểm..."}
+                                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-[300px] p-0" align="start">
+                                                <Command filter={(value, search) => {
+                                                    const item = checkers.find(c => c.full_name === value);
+                                                    if (!item) return 0;
+                                                    const searchLower = search.toLowerCase();
+                                                    const matchName = item.full_name.toLowerCase().includes(searchLower);
+                                                    const matchEmail = item.email ? item.email.toLowerCase().includes(searchLower) : false;
+                                                    const matchPhone = item.phone ? item.phone.toLowerCase().includes(searchLower) : false;
+                                                    const matchCode = item.employee_code ? item.employee_code.toLowerCase().includes(searchLower) : false;
+
+                                                    return (matchName || matchEmail || matchPhone || matchCode) ? 1 : 0;
+                                                }}>
+                                                    <CommandInput placeholder="Tìm tên, email, sđt..." />
+                                                    <CommandList>
+                                                        <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                                                        <CommandGroup>
+                                                            {checkers.map((u) => (
+                                                                <CommandItem
+                                                                    value={u.full_name}
+                                                                    key={u.id}
+                                                                    onSelect={() => {
+                                                                        setNewTicket({ ...newTicket, checker: u.full_name });
+                                                                    }}
+                                                                >
+                                                                    <Check
+                                                                        className={cn(
+                                                                            "mr-2 h-4 w-4",
+                                                                            newTicket.checker === u.full_name
+                                                                                ? "opacity-100"
+                                                                                : "opacity-0"
+                                                                        )}
+                                                                    />
+                                                                    <div className="flex flex-col">
+                                                                        <span>{u.full_name}</span>
+                                                                        {(u.email || u.phone) && (
+                                                                            <span className="text-xs text-muted-foreground">
+                                                                                {[u.email, u.phone].filter(Boolean).join(" - ")}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </CommandItem>
+                                                            ))}
+                                                        </CommandGroup>
+                                                    </CommandList>
+                                                </Command>
+                                            </PopoverContent>
+                                        </Popover>
                                     </div>
                                     <div className="space-y-2">
                                         <Label>Ghi chú</Label>
@@ -478,19 +576,71 @@ export default function MobileTicketManager() {
                             </div>
                             <div className="space-y-2">
                                 <Label>Người kiểm kho</Label>
-                                <Select
-                                    value={editingTicket.checker}
-                                    onValueChange={(v) => setEditingTicket({ ...editingTicket, checker: v })}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Chọn người kiểm..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {checkers.map(u => (
-                                            <SelectItem key={u.id} value={u.full_name}>{u.full_name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            role="combobox"
+                                            className={cn(
+                                                "w-full justify-between",
+                                                !editingTicket.checker && "text-muted-foreground"
+                                            )}
+                                        >
+                                            {editingTicket.checker
+                                                ? checkers.find(
+                                                    (u) => u.full_name === editingTicket.checker
+                                                )?.full_name
+                                                : "Chọn người kiểm..."}
+                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[300px] p-0" align="start">
+                                        <Command filter={(value, search) => {
+                                            const item = checkers.find(c => c.full_name === value);
+                                            if (!item) return 0;
+                                            const searchLower = search.toLowerCase();
+                                            const matchName = item.full_name.toLowerCase().includes(searchLower);
+                                            const matchEmail = item.email ? item.email.toLowerCase().includes(searchLower) : false;
+                                            const matchPhone = item.phone ? item.phone.toLowerCase().includes(searchLower) : false;
+                                            const matchCode = item.employee_code ? item.employee_code.toLowerCase().includes(searchLower) : false;
+
+                                            return (matchName || matchEmail || matchPhone || matchCode) ? 1 : 0;
+                                        }}>
+                                            <CommandInput placeholder="Tìm tên, email, sđt..." />
+                                            <CommandList>
+                                                <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                                                <CommandGroup>
+                                                    {checkers.map((u) => (
+                                                        <CommandItem
+                                                            value={u.full_name}
+                                                            key={u.id}
+                                                            onSelect={() => {
+                                                                setEditingTicket({ ...editingTicket, checker: u.full_name });
+                                                            }}
+                                                        >
+                                                            <Check
+                                                                className={cn(
+                                                                    "mr-2 h-4 w-4",
+                                                                    editingTicket.checker === u.full_name
+                                                                        ? "opacity-100"
+                                                                        : "opacity-0"
+                                                                )}
+                                                            />
+                                                            <div className="flex flex-col">
+                                                                <span>{u.full_name}</span>
+                                                                {(u.email || u.phone) && (
+                                                                    <span className="text-xs text-muted-foreground">
+                                                                        {[u.email, u.phone].filter(Boolean).join(" - ")}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
                             </div>
                             <div className="space-y-2">
                                 <Label>Ghi chú</Label>

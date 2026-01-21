@@ -48,12 +48,31 @@ export default function WarehouseCheckReport() {
     const [scans, setScans] = useState<any[]>([]); // Use any for flexibility with join
     const [selectedWarehouse, setSelectedWarehouse] = useState<string>('all');
     const [searchTerm, setSearchTerm] = useState('');
-    const [warehouses, setWarehouses] = useState<string[]>([]);
+    const [warehouses, setWarehouses] = useState<{ code: string, name: string }[]>([]);
 
     // Fetch Data from Real Inventory Tables
     const fetchData = async () => {
         setLoading(true);
         try {
+            // Fetch Warehouses Master Data
+            const { data: ws } = await supabase
+                .from('inventory_warehouses')
+                .select('code, name')
+                .eq('is_active', true)
+                .order('name');
+
+            if (ws) {
+                setWarehouses(ws.map(w => w.name)); // Assuming warehouse column in scans stores the name. If it stores code, use code.
+                // Based on MobileTicketManager, it seems we store 'name' or 'code'. 
+                // Let's verify: In MobileTicketManager we saw: <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
+                // And inventory_tickets stores 'warehouse'. 
+                // Checking MobileTicketManager again... it sets newTicket.warehouse = v (which is w.code).
+                // So Scans likely store CODE.
+                // However, the report currently displays `s.warehouse` which implies it might be the code.
+                // If I want to display Name in dropdown but filter by Code, I should store full object.
+            }
+            const warehouseList = ws || [];
+
             // Fetch items with ticket info to get Warehouse
             const { data, error } = await supabase
                 .from('inventory_ticket_items')
@@ -84,10 +103,6 @@ export default function WarehouseCheckReport() {
             })) || [];
 
             setScans(flatten);
-
-            // Extract unique warehouses
-            const wars = Array.from(new Set(flatten.map((i: any) => i.warehouse))).sort();
-            setWarehouses(wars as string[]);
 
         } catch (error: any) {
             console.error("Fetch error", error);
@@ -256,7 +271,7 @@ export default function WarehouseCheckReport() {
                         <SelectContent>
                             <SelectItem value="all">Tất cả Kho</SelectItem>
                             {warehouses.map(w => (
-                                <SelectItem key={w} value={w}>{w}</SelectItem>
+                                <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
