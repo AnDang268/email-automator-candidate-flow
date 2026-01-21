@@ -3530,7 +3530,8 @@ const ImprovedMasterDataManagement = () => {
                                         (e.target as HTMLImageElement).src = "https://via.placeholder.com/150?text=No+Logo";
                                       }}
                                     />
-                                </div>
+                                  </div>
+                                )}
                                 <div className="grid md:grid-cols-2 gap-4">
                                   <div className="space-y-2">
                                     <div>
