@@ -17,7 +17,23 @@ export class QRParser {
 
         const trimmed = raw.trim();
 
-        // 2. Custom Format A: "TAKA B36 - 150" (Name - Qty)
+        // 2. Custom Format A: "TAKA A44 - 186 [N250306K7]" (Name - Qty [Lot])
+        // Regex: Name <Hyphen> Qty <Bracket> Lot <Close Bracket>
+        const nameQtyLotMatch = trimmed.match(/^(.+?)\s*[-–—]\s*([0-9\.]+)\s*\[(.+)\]$/);
+        if (nameQtyLotMatch) {
+            const qty = parseFloat(nameQtyLotMatch[2]);
+            if (!isNaN(qty)) {
+                return {
+                    raw,
+                    product_name: nameQtyLotMatch[1].trim(),
+                    quantity: qty,
+                    // lot_no: nameQtyLotMatch[3].trim(), // DISABLED per user request
+                    metadata: { search_key: nameQtyLotMatch[1].trim() }
+                };
+            }
+        }
+
+        // 2b. Custom Format B: "TAKA B36 - 150" (Name - Qty)
         // Rule: Quantity is the number at the end, separated by "-", counting from right.
         // Regex: Greedy capture (.+) until the LAST separator (hyphen, en-dash, em-dash).
         const nameQtyMatch = trimmed.match(/^(.+)\s*[-–—]\s*([0-9\.]+)$/);
