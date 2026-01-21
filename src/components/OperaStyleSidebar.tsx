@@ -154,7 +154,7 @@ export function OperaStyleSidebar({
                   url: '/mobile-ticket',
                   description: 'Quản lý phiếu & Quét QR',
                   adminOnly: false, // Ensure not restricted
-                  requirePermission: { resource: 'mobile_scanner', action: 'view' } // Override permission check to correct resource
+                  // requirePermission removed to allow access while DB permissions are fixed
                 };
               }
               return item;
