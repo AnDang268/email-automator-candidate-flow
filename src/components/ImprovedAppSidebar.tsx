@@ -12,9 +12,9 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
-  Home, Users, UserSearch, LogOut, Vote, Database,
+  Home, Users, UserSearch, LogOut, Vote,
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Package, FileContract, Network as NetworkIcon,
+  Zap, Package, FileText as FileContract, Network as NetworkIcon,
   FolderKanban, Calendar as CalendarIcon, ClipboardCheck,
   Mail, Upload, Route, Wrench, TrendingUp, Star, BookOpen
 } from "lucide-react";
@@ -206,11 +206,11 @@ const menuConfig = [
         permissionCheck: "viewUsers",
       },
       {
-        title: "Danh mục",
-        url: "/master-data",
-        icon: Database,
-        description: "Quản lý danh mục",
-        permissionCheck: "viewMasterData",
+        title: "Người dùng & Phân quyền",
+        url: "/users",
+        icon: UserSearch,
+        description: "Quản lý tài khoản và quyền hạn",
+        permissionCheck: "viewUsers",
       },
       {
         title: "System Admin",
@@ -253,7 +253,7 @@ export function ImprovedAppSidebar() {
   const { toast } = useToast();
   const [stats, setStats] = useState<DashboardStats>({ candidates: 0, applications: 0, voting: 0 });
   const [isLoadingStats, setIsLoadingStats] = useState(true);
-  
+
   const currentPath = location.pathname;
   const isCollapsed = state === "collapsed";
 
@@ -372,13 +372,12 @@ export function ImprovedAppSidebar() {
         viewEvaluation: can.viewEvaluation,
         viewCalendar: can.viewCalendar,
         viewRoutingTemplates: can.viewRoutingTemplates,
-        viewMasterData: can.viewMasterData,
-        viewMigrations: can.viewMigrations,
+
         viewSystemDebug: can.viewSystemDebug,
 
         // Wiki Portal
-        canAccessWiki: () => wikiPermissions.data?.canAccessWiki || false,
-        canAccessWikiAdmin: () => wikiPermissions.data?.canAccessAdmin || false,
+        canAccessWiki: () => wikiPermissions.permissions?.canAccessWiki || false,
+        canAccessWikiAdmin: () => wikiPermissions.permissions?.canAccessAdmin || false,
 
         // Admin features (fallback)
         accessAdminFeatures: can.accessAdminFeatures,
@@ -409,7 +408,7 @@ export function ImprovedAppSidebar() {
   const getRoleLabel = (roleCode: string) => {
     const labels = {
       'super_admin': 'Super Admin',
-      'hr_admin': 'HR Admin', 
+      'hr_admin': 'HR Admin',
       'hr_manager': 'HR Manager',
       'hr_staff': 'HR Staff',
       'vote_show_admin': 'Vote Admin'
@@ -466,7 +465,7 @@ export function ImprovedAppSidebar() {
         <div className="flex-1 overflow-y-auto py-4">
           {menuConfig.map((section, sectionIndex) => {
             const visibleItems = getVisibleMenuItems(section.items);
-            
+
             if (!visibleItems || visibleItems.length === 0) return null;
 
             return (
@@ -478,7 +477,7 @@ export function ImprovedAppSidebar() {
                   <SidebarMenu className="space-y-1">
                     {visibleItems.map((item, itemIndex) => (
                       <SidebarMenuItem key={itemIndex}>
-                        <SidebarMenuButton 
+                        <SidebarMenuButton
                           asChild
                           className={`h-11 ${getNavClass(isActive(item.url))}`}
                         >
@@ -531,7 +530,7 @@ export function ImprovedAppSidebar() {
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Quick Actions */}
                 <div className={`grid ${can.canViewVoteShow() ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
                   <NavLink
@@ -552,7 +551,7 @@ export function ImprovedAppSidebar() {
                   )}
                 </div>
               </div>
-              
+
               <Button
                 variant="ghost"
                 className="w-full justify-start text-slate-600 hover:text-red-600 hover:bg-red-50"
@@ -563,7 +562,7 @@ export function ImprovedAppSidebar() {
               </Button>
             </div>
           )}
-          
+
           {isCollapsed && (
             <div className="p-2">
               <Button

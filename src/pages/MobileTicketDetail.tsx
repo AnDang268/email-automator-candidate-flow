@@ -29,11 +29,14 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function MobileTicketDetail() {
     const { id: ticketId } = useParams();
     const navigate = useNavigate();
     const { toast } = useToast();
+    const { can } = usePermissions();
 
     const [loading, setLoading] = useState(true);
     const [ticket, setTicket] = useState<any>(null);
@@ -141,20 +144,9 @@ export default function MobileTicketDetail() {
             const normalize = (s?: string) => s?.toLowerCase().replace(/[^a-z0-9]/g, '') || '';
             const parsedSkuNorm = normalize(parsed.sku || parsed.product_name);
 
-            // Master Data Lookup (Optional)
-            if (parsed.metadata?.search_key) {
-                const { data: master } = await supabase
-                    .from('master_products')
-                    .select('*')
-                    .eq('search_key', parsed.metadata.search_key)
-                    .maybeSingle();
 
-                if (master) {
-                    parsed.sku = master.product_code;
-                    parsed.product_name = master.product_name;
-                    parsed.metadata = { ...parsed.metadata, ...master };
-                }
-            }
+
+            // --- DELETED MASTER DATA LOOKUP ---
 
             // --- WAITING_QR2 LOGIC ---
             if (pendingScan) {
@@ -490,7 +482,7 @@ export default function MobileTicketDetail() {
                             <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${ticket.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
                                 {ticket.status === 'open' ? 'ĐANG KIỂM' : 'ĐÃ KHÓA'}
                             </span>
-                            {ticket.status === 'completed' && (
+                            {ticket.status === 'completed' && can.check("mobile_scanner.edit") && (
                                 <Button
                                     variant="outline"
                                     size="sm"
@@ -512,16 +504,20 @@ export default function MobileTicketDetail() {
                     {/* Edit/Add Controls only for Open tickets */}
                     {ticket.status === 'open' && (
                         <>
-                            <Button size="icon" variant="ghost" onClick={() => {
-                                setIsConfirmOpen(true);
-                                setConfirmData({ product_name: '', sku: '', lot_no: '', quantity: 1 });
-                                setEditQty("1");
-                            }} className="text-blue-600 bg-blue-50 hover:bg-blue-100">
-                                <Plus className="w-5 h-5" />
-                            </Button>
-                            <Button size="sm" variant="default" className="bg-zinc-800 hover:bg-zinc-900 h-8 ml-1" onClick={handleCompleteTicket}>
-                                <CheckCircle2 className="w-4 h-4 mr-1" /> Hoàn tất
-                            </Button>
+                            {can.check("mobile_scanner.edit") && (
+                                <Button size="icon" variant="ghost" onClick={() => {
+                                    setIsConfirmOpen(true);
+                                    setConfirmData({ product_name: '', sku: '', lot_no: '', quantity: 1 });
+                                    setEditQty("1");
+                                }} className="text-blue-600 bg-blue-50 hover:bg-blue-100">
+                                    <Plus className="w-5 h-5" />
+                                </Button>
+                            )}
+                            {can.check("mobile_scanner.edit") && (
+                                <Button size="sm" variant="default" className="bg-zinc-800 hover:bg-zinc-900 h-8 ml-1" onClick={handleCompleteTicket}>
+                                    <CheckCircle2 className="w-4 h-4 mr-1" /> Hoàn tất
+                                </Button>
+                            )}
                         </>
                     )}
                 </div>
@@ -573,12 +569,16 @@ export default function MobileTicketDetail() {
                                     <td className="px-2 py-2 text-right">
                                         {ticket.status === 'open' && (
                                             <div className="flex justify-end gap-1">
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-500 hover:bg-blue-50" onClick={() => handleEditItem(item)}>
-                                                    <Edit2 className="w-4 h-4" />
-                                                </Button>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-red-500 hover:bg-red-50" onClick={() => deleteItem(item.id)}>
-                                                    <Trash2 className="w-4 h-4" />
-                                                </Button>
+                                                {can.check("mobile_scanner.edit") && (
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-500 hover:bg-blue-50" onClick={() => handleEditItem(item)}>
+                                                        <Edit2 className="w-4 h-4" />
+                                                    </Button>
+                                                )}
+                                                {can.check("mobile_scanner.delete") && (
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-red-500 hover:bg-red-50" onClick={() => deleteItem(item.id)}>
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </Button>
+                                                )}
                                             </div>
                                         )}
                                     </td>

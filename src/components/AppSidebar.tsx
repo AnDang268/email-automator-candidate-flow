@@ -36,10 +36,10 @@ const menuItems = [
     permissionCheck: "viewUsers",
   },
   {
-    title: "Danh mục",
-    url: "/master-data",
-    icon: Database,
-    permissionCheck: "viewMasterData",
+    title: "Quản lý người dùng",
+    url: "/users",
+    icon: Users,
+    permissionCheck: "viewUsers",
   },
 ];
 

@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { Plus, ArrowLeft, Calendar, User, Search, Store, Filter, X } from "lucide-react";
+import { Plus, ArrowLeft, Calendar, User, Store, Filter, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,12 +26,24 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { Badge } from "@/components/ui/badge";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function MobileTicketManager() {
     const navigate = useNavigate();
     const { toast } = useToast();
     const { profile } = useAuth();
+    const { can } = usePermissions();
     const [loading, setLoading] = useState(true);
     const [tickets, setTickets] = useState<any[]>([]);
     const [profilesMap, setProfilesMap] = useState<Record<string, string>>({});
@@ -51,6 +63,14 @@ export default function MobileTicketManager() {
         checker: "",
         check_date: format(new Date(), "yyyy-MM-dd") // Default to today
     });
+
+    // Edit State
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [editingTicket, setEditingTicket] = useState<any>(null);
+
+    // Delete State
+    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+    const [ticketToDelete, setTicketToDelete] = useState<string | null>(null);
 
     const fetchTickets = async () => {
         setLoading(true);
@@ -125,6 +145,84 @@ export default function MobileTicketManager() {
         }
     };
 
+    const handleEditTicket = (ticket: any) => {
+        setEditingTicket({
+            id: ticket.id,
+            warehouse: ticket.warehouse,
+            note: ticket.note,
+            checker: "",
+            check_date: ticket.check_date ? format(new Date(ticket.check_date), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd")
+        });
+
+        if (ticket.note && ticket.note.includes(" - ")) {
+            const parts = ticket.note.split(" - ");
+            setEditingTicket((prev: any) => ({
+                ...prev,
+                checker: parts[0],
+                note: parts.slice(1).join(" - ")
+            }));
+        } else {
+            setEditingTicket((prev: any) => ({ ...prev, note: ticket.note, checker: "" }));
+        }
+
+        setIsEditOpen(true);
+    };
+
+    const saveEditedTicket = async () => {
+        if (!editingTicket) return;
+
+        try {
+            const combinedNote = editingTicket.checker
+                ? `${editingTicket.checker} - ${editingTicket.note}`
+                : editingTicket.note;
+
+            const { error } = await supabase
+                .from('inventory_tickets')
+                .update({
+                    warehouse: editingTicket.warehouse,
+                    note: combinedNote,
+                    check_date: editingTicket.check_date
+                })
+                .eq('id', editingTicket.id);
+
+            if (error) throw error;
+
+            toast({ title: "Thành công", description: "Đã cập nhật phiếu kiểm." });
+            setIsEditOpen(false);
+            setEditingTicket(null);
+            fetchTickets();
+
+        } catch (e: any) {
+            toast({ title: "Lỗi", description: e.message, variant: "destructive" });
+        }
+    };
+
+    const confirmDelete = (id: string) => {
+        setTicketToDelete(id);
+        setDeleteConfirmOpen(true);
+    };
+
+    const handleDeleteTicket = async () => {
+        if (!ticketToDelete) return;
+
+        try {
+            const { error } = await supabase
+                .from('inventory_tickets')
+                .delete()
+                .eq('id', ticketToDelete);
+
+            if (error) throw error;
+
+            toast({ title: "Đã xóa", description: "Phiếu kiểm kê đã được xóa." });
+            setDeleteConfirmOpen(false);
+            setTicketToDelete(null);
+            fetchTickets();
+
+        } catch (e: any) {
+            toast({ title: "Lỗi xóa", description: "Không thể xóa phiếu này (có thể đã có dữ liệu quét).", variant: "destructive" });
+        }
+    };
+
     if (loading && !tickets.length) return <PageLoading />;
 
     return (
@@ -148,11 +246,13 @@ export default function MobileTicketManager() {
                             <Filter className="w-5 h-5" />
                         </Button>
                         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-                            <DialogTrigger asChild>
-                                <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-4">
-                                    <Plus className="w-4 h-4 mr-1" /> Tạo Mới
-                                </Button>
-                            </DialogTrigger>
+                            {can.check("mobile_scanner.create") && (
+                                <DialogTrigger asChild>
+                                    <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-4">
+                                        <Plus className="w-4 h-4 mr-1" /> Tạo Mới
+                                    </Button>
+                                </DialogTrigger>
+                            )}
                             <DialogContent className="max-w-xs rounded-xl">
                                 <DialogHeader>
                                     <DialogTitle>Tạo Phiếu Kiểm Mới</DialogTitle>
@@ -279,14 +379,102 @@ export default function MobileTicketManager() {
                                         )}
                                     </div>
                                 </div>
-                                <div className="text-right">
-                                    <ArrowLeft className="rotate-180 text-zinc-300 w-5 h-5" />
+                                <div className="text-right flex flex-col gap-2 items-end">
+                                    <ArrowLeft className="rotate-180 text-zinc-300 w-5 h-5 mb-2" />
+
+                                    <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+                                        {can.check("mobile_scanner.edit") && (
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-8 w-8 text-zinc-400 hover:text-blue-600 hover:bg-blue-50"
+                                                onClick={() => handleEditTicket(ticket)}
+                                            >
+                                                <Edit className="w-4 h-4" />
+                                            </Button>
+                                        )}
+                                        {can.check("mobile_scanner.delete") && (
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-8 w-8 text-zinc-400 hover:text-red-600 hover:bg-red-50"
+                                                onClick={() => confirmDelete(ticket.id)}
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
                             </CardContent>
                         </Card>
                     ))
                 )}
             </div>
+            {/* Edit Ticket Dialog */}
+            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+                <DialogContent className="max-w-xs rounded-xl">
+                    <DialogHeader>
+                        <DialogTitle>Sửa Phiếu Kiểm</DialogTitle>
+                    </DialogHeader>
+                    {editingTicket && (
+                        <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                                <Label>Ngày kiểm kê</Label>
+                                <Input
+                                    type="date"
+                                    value={editingTicket.check_date}
+                                    onChange={(e) => setEditingTicket({ ...editingTicket, check_date: e.target.value })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Kho kiểm kê</Label>
+                                <Input
+                                    placeholder="Nhập tên kho..."
+                                    value={editingTicket.warehouse}
+                                    onChange={(e) => setEditingTicket({ ...editingTicket, warehouse: e.target.value })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Người kiểm kho</Label>
+                                <Input
+                                    placeholder="Tên người kiểm..."
+                                    value={editingTicket.checker}
+                                    onChange={(e) => setEditingTicket({ ...editingTicket, checker: e.target.value })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Ghi chú</Label>
+                                <Input
+                                    placeholder="Ghi chú..."
+                                    value={editingTicket.note}
+                                    onChange={(e) => setEditingTicket({ ...editingTicket, note: e.target.value })}
+                                />
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button onClick={saveEditedTicket} className="w-full bg-blue-600">Lưu Thay Đổi</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete Confirmation Alert */}
+            <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+                <AlertDialogContent className="max-w-xs rounded-xl">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Bạn có chắc muốn xóa phiếu kiểm kê này? Hành động này không thể hoàn tác.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteTicket} className="bg-red-600 hover:bg-red-700">
+                            Xóa
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

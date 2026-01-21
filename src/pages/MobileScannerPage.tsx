@@ -56,23 +56,9 @@ export default function MobileScannerPage() {
             // 1. Parse Data
             const parsed = QRParser.parse(decodedText);
 
-            // --- MASTER DATA LOOKUP ---
-            if (parsed.metadata?.search_key) {
-                const { data: masterData } = await supabase
-                    .from('master_products')
-                    .select('*')
-                    .eq('search_key', parsed.metadata.search_key)
-                    .maybeSingle();
 
-                if (masterData) {
-                    parsed.sku = masterData.product_code;
-                    parsed.product_name = masterData.product_name || parsed.product_name; // Use Master Name if available
-                } else {
-                    // Fallback: Use Search Key as SKU
-                    parsed.sku = parsed.metadata.search_key;
-                    parsed.note = `Mã lạ: ${parsed.metadata.search_key}`;
-                }
-            }
+
+            // --- DELETED MASTER DATA LOOKUP ---
 
             // --- MERGE LOGIC (Smart) ---
             if (pendingScanData) {
@@ -244,10 +230,8 @@ export default function MobileScannerPage() {
                             <div className="py-6 space-y-6">
                                 <div className="space-y-2">
                                     <h4 className="text-sm font-medium text-zinc-400 uppercase tracking-wider">Dữ liệu</h4>
-                                    <Button variant="outline" className="w-full justify-start text-zinc-300 border-zinc-700 hover:bg-zinc-800" onClick={() => navigate('/master-data')}>
-                                        <Database className="mr-2 h-4 w-4 text-blue-400" />
-                                        Quản lý Master Data
-                                    </Button>
+                                    <h4 className="text-sm font-medium text-zinc-400 uppercase tracking-wider">Dữ liệu</h4>
+                                    {/* Removed Master Data Link */}
                                 </div>
                                 <div className="space-y-2">
                                     <h4 className="text-sm font-medium text-zinc-400 uppercase tracking-wider">Lịch sử</h4>
