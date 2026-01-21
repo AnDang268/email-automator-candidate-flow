@@ -17,16 +17,20 @@ export class QRParser {
 
         const trimmed = raw.trim();
 
-        // 2. Custom Format A: "TAKA B36 - 140" (Name - Qty)
-        // Regex: Any chars (Name) <Space><Hyphen><Space> Digits (Qty)
-        const nameQtyMatch = trimmed.match(/^(.+?)\s+-\s+(\d+)$/);
+        // 2. Custom Format A: "TAKA B36 - 150" (Name - Qty)
+        // Rule: Quantity is the number at the end, separated by "-", counting from right.
+        // Regex: Greedy capture (.+) until the LAST hyphen followed by digits/decimals.
+        const nameQtyMatch = trimmed.match(/^(.+)\s*-\s*([0-9\.]+)$/);
         if (nameQtyMatch) {
-            return {
-                raw,
-                product_name: nameQtyMatch[1].trim(), // "TAKA B36" -> This works as Search Key
-                quantity: parseInt(nameQtyMatch[2], 10),
-                metadata: { search_key: nameQtyMatch[1].trim() }
-            };
+            const qty = parseFloat(nameQtyMatch[2]);
+            if (!isNaN(qty)) {
+                return {
+                    raw,
+                    product_name: nameQtyMatch[1].trim(), // "TAKA B36"
+                    quantity: qty,
+                    metadata: { search_key: nameQtyMatch[1].trim() }
+                };
+            }
         }
 
         // 2b. Custom Format C: "IV - N250809K20" (Code - Lot)
