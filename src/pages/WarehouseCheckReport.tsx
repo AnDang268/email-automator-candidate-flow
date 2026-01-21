@@ -45,31 +45,49 @@ interface ScanRecord {
 export default function WarehouseCheckReport() {
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
-    const [scans, setScans] = useState<ScanRecord[]>([]);
+    const [scans, setScans] = useState<any[]>([]); // Use any for flexibility with join
     const [selectedWarehouse, setSelectedWarehouse] = useState<string>('all');
+    const [searchTerm, setSearchTerm] = useState('');
     const [warehouses, setWarehouses] = useState<string[]>([]);
 
-    // Fetch Data
+    // Fetch Data from Real Inventory Tables
     const fetchData = async () => {
         setLoading(true);
         try {
-            // Join with profiles/users? Supabase Auth users table is private.
-            // We usually can't join auth.users directly unless we have a public view or use profiles table.
-            // Assuming we have 'profiles' table or we just show ID for now.
-            // Actually our previous successful pattern is querying the main table first.
-
+            // Fetch items with ticket info to get Warehouse
             const { data, error } = await supabase
-                .from('scan_history')
-                .select('*')
+                .from('inventory_ticket_items')
+                .select(`
+                    *,
+                    inventory_tickets (
+                        warehouse,
+                        status,
+                        created_by
+                    )
+                `)
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
 
-            setScans(data || []);
+            // Flatten data slightly for easier consumption
+            const flatten = data?.map((item: any) => ({
+                id: item.id,
+                created_at: item.created_at || new Date().toISOString(), // Fallback
+                sku: item.sku,
+                product_name: item.product_name,
+                lot_no: item.lot_no,
+                scan_qty: item.quantity,
+                note: item.raw_content,
+                warehouse: item.inventory_tickets?.warehouse || 'Unknown',
+                status: item.inventory_tickets?.status,
+                user_id: item.inventory_tickets?.created_by || 'system'
+            })) || [];
+
+            setScans(flatten);
 
             // Extract unique warehouses
-            const wars = Array.from(new Set(data?.map(i => i.warehouse || 'Default') || [])).sort();
-            setWarehouses(wars);
+            const wars = Array.from(new Set(flatten.map((i: any) => i.warehouse))).sort();
+            setWarehouses(wars as string[]);
 
         } catch (error: any) {
             console.error("Fetch error", error);
@@ -85,11 +103,17 @@ export default function WarehouseCheckReport() {
 
     // Filter Logic
     const filteredScans = useMemo(() => {
-        if (selectedWarehouse === 'all') return scans;
-        return scans.filter(s => (s.warehouse || 'Default') === selectedWarehouse);
-    }, [scans, selectedWarehouse]);
+        return scans.filter(s => {
+            const matchWarehouse = selectedWarehouse === 'all' || s.warehouse === selectedWarehouse;
+            const matchSearch = searchTerm === '' ||
+                s.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                s.product_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                s.lot_no?.toLowerCase().includes(searchTerm.toLowerCase());
+            return matchWarehouse && matchSearch;
+        });
+    }, [scans, selectedWarehouse, searchTerm]);
 
-    // Aggregate Logic
+    // Aggregate Logic (Sum by Warehouse + SKU + Lot)
     const summaryData = useMemo(() => {
         const map = new Map<string, {
             warehouse: string;
@@ -101,10 +125,12 @@ export default function WarehouseCheckReport() {
         }>();
 
         filteredScans.forEach(scan => {
-            const key = `${scan.warehouse || 'Default'}|${scan.sku}|${scan.lot_no}`;
+            // Key: Warehouse | SKU | Lot
+            const key = `${scan.warehouse}|${scan.sku}|${scan.lot_no}`;
+
             if (!map.has(key)) {
                 map.set(key, {
-                    warehouse: scan.warehouse || 'Default',
+                    warehouse: scan.warehouse,
                     sku: scan.sku,
                     lot_no: scan.lot_no,
                     product_name: scan.product_name,
@@ -117,83 +143,88 @@ export default function WarehouseCheckReport() {
             record.scan_count += 1;
         });
 
-        return Array.from(map.values()).sort((a, b) => a.warehouse.localeCompare(b.warehouse) || a.sku.localeCompare(b.sku));
+        // Convert Map to Array and Sort
+        return Array.from(map.values()).sort((a, b) =>
+            a.warehouse.localeCompare(b.warehouse) || a.sku.localeCompare(b.sku)
+        );
     }, [filteredScans]);
 
     // Export Logic (Excel)
     const handleExport = async () => {
         if (filteredScans.length === 0) {
-            toast({ title: "No data to export" });
+            toast({ title: "Không có dữ liệu để xuất", variant: "destructive" });
             return;
         }
 
         const workbook = new ExcelJS.Workbook();
 
-        // Sheet 1: Summary
+        // Sheet 1: Tổng Hợp (Summary)
         const summarySheet = workbook.addWorksheet('Tong Hop');
         summarySheet.columns = [
             { header: 'Kho', key: 'warehouse', width: 15 },
-            { header: 'Mã SP (SKU)', key: 'sku', width: 15 },
-            { header: 'Tên Sản Phẩm', key: 'product_name', width: 30 },
+            { header: 'Mã SP (SKU)', key: 'sku', width: 20 },
+            { header: 'Tên Sản Phẩm', key: 'product_name', width: 40 },
             { header: 'Lot No', key: 'lot_no', width: 15 },
             { header: 'Tổng Qty', key: 'total_qty', width: 15 },
-            { header: 'Số Lần Quét', key: 'scan_count', width: 10 }
+            { header: 'Số Dòng Quét', key: 'scan_count', width: 15 }
         ];
+
         summaryData.forEach(item => summarySheet.addRow(item));
 
         // Style Header
         summarySheet.getRow(1).font = { bold: true };
+        summarySheet.getRow(1).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFE0E0E0' }
+        };
 
-        // Sheet 2: Details
+        // Sheet 2: Chi Tiết (Details)
         const detailSheet = workbook.addWorksheet('Chi Tiet Quet');
         detailSheet.columns = [
             { header: 'Ngày Giờ', key: 'time', width: 20 },
-            { header: 'User ID', key: 'user', width: 30 },
             { header: 'Kho', key: 'warehouse', width: 15 },
-            { header: 'SKU', key: 'sku', width: 15 },
-            { header: 'Tên SP', key: 'product_name', width: 30 },
+            { header: 'Trạng Thái Phiếu', key: 'status', width: 15 },
+            { header: 'SKU', key: 'sku', width: 20 },
+            { header: 'Tên SP', key: 'product_name', width: 40 },
             { header: 'Lot No', key: 'lot_no', width: 15 },
-            { header: 'Qty', key: 'qty', width: 10 },
-            { header: 'Ghi chú', key: 'note', width: 20 }
+            { header: 'SL Quét', key: 'scan_qty', width: 10 },
+            { header: 'Ghi Chú / Tem Gốc', key: 'note', width: 30 },
+            { header: 'User ID', key: 'user', width: 20 }
         ];
 
         filteredScans.forEach(s => {
             detailSheet.addRow({
                 time: new Date(s.created_at).toLocaleString('vi-VN'),
-                user: s.user_id,
-                warehouse: s.warehouse || 'Default',
+                warehouse: s.warehouse,
+                status: s.status,
                 sku: s.sku,
                 product_name: s.product_name,
                 lot_no: s.lot_no,
-                qty: s.scan_qty,
-                note: s.note
+                scan_qty: s.scan_qty,
+                note: s.note,
+                user: s.user_id
             });
         });
         detailSheet.getRow(1).font = { bold: true };
 
-        // Font Fix
-        [summarySheet, detailSheet].forEach(sheet => {
-            sheet.eachRow(row => {
-                row.font = { name: 'Times New Roman', family: 4, size: 11 };
-            });
-        });
-
+        // Download
         const buffer = await workbook.xlsx.writeBuffer();
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `Kiem_Kho_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.download = `Bao_Cao_Kiem_Kho_${new Date().toISOString().slice(0, 10)}.xlsx`;
         a.click();
         window.URL.revokeObjectURL(url);
-        toast({ title: "Exported successfully" });
+        toast({ title: "Đã xuất file Excel thành công!" });
     };
 
     if (loading && scans.length === 0) {
         return (
             <div className="flex items-center justify-center h-96">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <span className="ml-2 text-muted-foreground">Đang tải lịch sử kiểm kho...</span>
+                <span className="ml-2 text-muted-foreground">Đang tải dữ liệu kiểm kho...</span>
             </div>
         );
     }
@@ -203,9 +234,21 @@ export default function WarehouseCheckReport() {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-gray-900">Báo Cáo Kiểm Kho</h1>
-                    <p className="text-muted-foreground">Lịch sử quét mã và tổng hợp tồn kho từ Mobile Scanner</p>
+                    <p className="text-muted-foreground">Tổng hợp số lượng tồn kho thực tế từ dữ liệu Mobile Scanner</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    {/* Search Input */}
+                    <div className="relative">
+                        <Box className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <input
+                            type="text"
+                            placeholder="Tìm SKU, Tên, Lot..."
+                            className="h-10 w-[250px] rounded-md border border-input bg-background px-3 py-2 pl-9 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+
                     <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
                         <SelectTrigger className="w-[180px] bg-white">
                             <SelectValue placeholder="Chọn Kho" />
@@ -230,13 +273,15 @@ export default function WarehouseCheckReport() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <Card>
                     <CardHeader className="py-4">
-                        <CardTitle className="text-sm font-medium text-gray-500">Tổng Số Lượng Quét</CardTitle>
-                        <div className="text-2xl font-bold">{summaryData.reduce((s, i) => s + i.total_qty, 0).toLocaleString()}</div>
+                        <CardTitle className="text-sm font-medium text-gray-500">Tổng Số Lượng Tồn</CardTitle>
+                        <div className="text-2xl font-bold text-blue-600">
+                            {summaryData.reduce((s, i) => s + i.total_qty, 0).toLocaleString()}
+                        </div>
                     </CardHeader>
                 </Card>
                 <Card>
                     <CardHeader className="py-4">
-                        <CardTitle className="text-sm font-medium text-gray-500">Số Mã Sản Phẩm</CardTitle>
+                        <CardTitle className="text-sm font-medium text-gray-500">Số Mã Sản Phẩm (SKU)</CardTitle>
                         <div className="text-2xl font-bold">{summaryData.length}</div>
                     </CardHeader>
                 </Card>
@@ -250,8 +295,8 @@ export default function WarehouseCheckReport() {
 
             <Tabs defaultValue="summary" className="w-full">
                 <TabsList>
-                    <TabsTrigger value="summary" className="px-8">Tổng Hợp</TabsTrigger>
-                    <TabsTrigger value="detail" className="px-8">Chi Tiết Lịch Sử</TabsTrigger>
+                    <TabsTrigger value="summary" className="px-8">Tổng Hợp Tồn Kho</TabsTrigger>
+                    <TabsTrigger value="detail" className="px-8">Lịch Sử Quét Chi Tiết</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="summary" className="mt-4">
@@ -280,7 +325,9 @@ export default function WarehouseCheckReport() {
                                                 <TableCell>{item.sku}</TableCell>
                                                 <TableCell>{item.product_name}</TableCell>
                                                 <TableCell>{item.lot_no}</TableCell>
-                                                <TableCell className="text-right font-bold text-blue-600">{item.total_qty}</TableCell>
+                                                <TableCell className="text-right font-bold text-blue-600">
+                                                    {item.total_qty.toLocaleString()}
+                                                </TableCell>
                                                 <TableCell className="text-right">{item.scan_count}</TableCell>
                                             </TableRow>
                                         ))
@@ -298,12 +345,12 @@ export default function WarehouseCheckReport() {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Thời gian</TableHead>
-                                        <TableHead>User ID</TableHead>
                                         <TableHead>Kho</TableHead>
                                         <TableHead>SKU</TableHead>
                                         <TableHead>Tên SP</TableHead>
                                         <TableHead>Lot</TableHead>
                                         <TableHead className="text-right">SL</TableHead>
+                                        <TableHead>Ghi Chú / Raw</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -318,14 +365,12 @@ export default function WarehouseCheckReport() {
                                                     <Calendar className="w-3 h-3 text-gray-400" />
                                                     {new Date(scan.created_at).toLocaleString('vi-VN')}
                                                 </TableCell>
-                                                <TableCell className="text-xs text-gray-500" title={scan.user_id}>
-                                                    {scan.user_id.slice(0, 8)}...
-                                                </TableCell>
                                                 <TableCell>{scan.warehouse}</TableCell>
                                                 <TableCell>{scan.sku}</TableCell>
                                                 <TableCell className="max-w-[200px] truncate" title={scan.product_name}>{scan.product_name}</TableCell>
                                                 <TableCell>{scan.lot_no}</TableCell>
                                                 <TableCell className="text-right font-bold">{scan.scan_qty}</TableCell>
+                                                <TableCell className="max-w-[150px] truncate text-xs text-gray-500">{scan.note}</TableCell>
                                             </TableRow>
                                         ))
                                     )}
