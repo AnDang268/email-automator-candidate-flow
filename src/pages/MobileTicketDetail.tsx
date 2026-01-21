@@ -147,20 +147,30 @@ export default function MobileTicketDetail() {
             if (pendingScan) {
                 const pendingSkuNorm = normalize(pendingScan.sku || pendingScan.product_name);
 
-                // Compare with pending
-                const isSameProduct = parsedSkuNorm && pendingSkuNorm && (
+                // 1. Strict Match (Name or SKU matches)
+                const isStrictMatch = parsedSkuNorm && pendingSkuNorm && (
                     parsedSkuNorm.includes(pendingSkuNorm) ||
                     pendingSkuNorm.includes(parsedSkuNorm)
                 );
 
-                if (isSameProduct) {
+                // 2. Complementary Match (Fields fill gaps)
+                // Scenario: Pending has Name/Qty, New has SKU/Lot
+                // Since user is in explicit "Waiting" session, we trust purely complementary data if strict match fails.
+                const isComplementary = !isStrictMatch && (
+                    // Case A: Pending needs Lot/SKU, New has Lot/SKU
+                    (!pendingScan.lot_no && parsed.lot_no) ||
+                    (!pendingScan.sku && parsed.sku && parsed.sku.length > 5)
+                );
+
+                if (isStrictMatch || isComplementary) {
                     // MERGE LOGIC
                     const merged = { ...pendingScan };
+
+                    if (parsed.sku) merged.sku = parsed.sku;
                     if (parsed.lot_no) merged.lot_no = parsed.lot_no;
-                    if (parsed.quantity) {
-                        merged.quantity = parsed.quantity; // Newer scan takes precedence? Or Logic? Taking new one.
-                    }
-                    // Fallback for short codes
+                    if (parsed.quantity) merged.quantity = parsed.quantity;
+
+                    // Fallback for raw short codes (Lot)
                     if (!parsed.lot_no && !parsed.quantity && parsed.raw.length < 20) {
                         merged.lot_no = parsed.raw;
                     }
@@ -170,20 +180,34 @@ export default function MobileTicketDetail() {
                     if (timerRef.current) clearInterval(timerRef.current);
 
                     // Proceed to Confirmation
+                    toast({
+                        title: isComplementary ? "Đã ghép tự động" : "Đã ghép mã khớp",
+                        description: "Thông tin 2 mã đã được gộp.",
+                        className: "bg-green-600 text-white"
+                    });
+
                     prepareConfirmation(merged);
                     setProcessing(false);
                     return;
                 } else {
                     // Different Product => treat as new scan?
                     // Or warn user "Wrong code"? 
-                    // Per user request: "scan lại QR1, và QR2 hoặc như thế nào" => Suggest we keep pending but warn
                     toast({
-                        title: "Sai mã!",
-                        description: "Mã vừa quét không khớp với sản phẩm đang chờ. Vui lòng quét đúng mã phụ hoặc 'Lưu ngay'.",
-                        variant: "destructive"
+                        title: "Khác sản phẩm?",
+                        description: "Mã này không khớp tên, cũng không giống thông tin bổ sung. Hệ thống sẽ lưu mã cũ và xử lý mã mới này.",
+                        className: "bg-yellow-600 text-white"
                     });
-                    setProcessing(false);
-                    return;
+
+                    // Auto-save pending scan as "Incomplete" via Force Save logic manually
+                    // But here we just switch context? 
+                    // Let's implement safe switch:
+
+                    // 1. Save Pending (Missing info)
+                    saveItemToDb({ ...pendingScan }); // Async but we don't await blocking scan flow too much
+
+                    // 2. Process New Scan as Fresh
+                    setPendingScan(null);
+                    // Fall through to Fresh Scan Logic below...
                 }
             }
 
