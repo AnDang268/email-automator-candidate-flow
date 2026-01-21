@@ -398,9 +398,13 @@ export default function MobileTicketDetail() {
                 checkerName = ticketNote;
             }
 
+            // Sort items by Scanned At ASC (Oldest first)
+            const sortedItems = [...items].sort((a, b) => new Date(a.scanned_at).getTime() - new Date(b.scanned_at).getTime());
+
             // Flatten data for Excel
-            const dataToExport = items.map((item, index) => ({
-                STT: items.length - index,
+            const dataToExport = sortedItems.map((item, index) => ({
+                STT: index + 1,
+                "Mã Phiếu": ticket?.code || ticket?.id, // Add Ticket Code
                 "Kho": ticket?.warehouse || "",
                 "Người Kiểm": checkerName,
                 "Tên Hàng": item.product_name,
@@ -476,6 +480,9 @@ export default function MobileTicketDetail() {
                     </Button>
                     <div>
                         <h1 className="text-base font-bold text-zinc-800 leading-tight">
+                            <span className="text-zinc-500 font-normal mr-2">
+                                {ticket.code || '...'}
+                            </span>
                             {ticket.warehouse}
                         </h1>
                         <div className="flex items-center gap-2">

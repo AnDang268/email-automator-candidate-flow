@@ -471,9 +471,14 @@ export default function MobileTicketManager() {
                                             {ticket.check_date ? format(new Date(ticket.check_date), 'dd/MM/yyyy') : format(new Date(ticket.created_at), 'dd/MM/yyyy')}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-1.5 font-bold text-zinc-800 text-base">
-                                        <Store className="w-4 h-4 text-zinc-500" />
-                                        {ticket.warehouse}
+                                    <div className="flex flex-col gap-0.5 mb-1">
+                                        <span className="text-blue-600 font-mono text-xs font-semibold">
+                                            {ticket.code || '#' + ticket.id.slice(0, 6)}
+                                        </span>
+                                        <div className="flex items-center gap-1.5 font-bold text-zinc-800 text-base">
+                                            <Store className="w-4 h-4 text-zinc-500" />
+                                            {ticket.warehouse}
+                                        </div>
                                     </div>
                                     <div className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
                                         <User className="w-3 h-3" />
