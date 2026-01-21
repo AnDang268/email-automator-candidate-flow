@@ -149,40 +149,43 @@ export default function MobileTicketDetail() {
             // --- DELETED MASTER DATA LOOKUP ---
 
             // --- WAITING_QR2 LOGIC ---
+            // --- WAITING_QR2 LOGIC ---
             if (pendingScan) {
                 const pendingSkuNorm = normalize(pendingScan.sku || pendingScan.product_name);
+                const parsedSkuNorm = normalize(parsed.sku || parsed.product_name);
 
-                // 1. Strict Match (Name or SKU matches)
-                const isStrictMatch = parsedSkuNorm && pendingSkuNorm && (
-                    parsedSkuNorm.includes(pendingSkuNorm) ||
-                    pendingSkuNorm.includes(parsedSkuNorm)
-                );
+                // Check for Explicit Conflict
+                // Conflict = Both have valid SKUs/Names, and they are different.
+                const hasSkuConflict = pendingScan.sku && parsed.sku && pendingScan.sku !== parsed.sku;
+                const hasNameConflict = pendingSkuNorm && parsedSkuNorm && !parsedSkuNorm.includes(pendingSkuNorm) && !pendingSkuNorm.includes(parsedSkuNorm);
 
-                // 2. Complementary Match (Fields fill gaps)
-                // Scenario: Pending has Name/Qty, New has SKU/Lot OR Pending has Name/SKU, New has Qty
-                // Since user is in explicit "Waiting" session, we trust purely complementary data if strict match fails.
-                const isComplementary = !isStrictMatch && (
-                    // Case A: Pending needs Lot/SKU, New has Lot/SKU
-                    (!pendingScan.lot_no && parsed.lot_no) ||
-                    (!pendingScan.sku && parsed.sku && parsed.sku.length > 5) ||
-                    // Case B: Pending needs Quantity, New has Quantity (User request)
-                    (!pendingScan.quantity && parsed.quantity)
-                );
+                // We assume user intended to scan the 2nd part, so we default to MERGE unless there's a hard conflict.
+                const isConflict = hasSkuConflict || (hasNameConflict && parsed.sku); // Only flag name conflict if new one also has SKU (likely a different product label)
 
-                if (isStrictMatch || isComplementary) {
+                if (!isConflict) {
                     // MERGE LOGIC
                     const merged = { ...pendingScan };
 
-                    if (parsed.sku && !merged.sku) merged.sku = parsed.sku;
-                    if (parsed.lot_no && !merged.lot_no) merged.lot_no = parsed.lot_no;
-                    if (parsed.quantity) merged.quantity = parsed.quantity;
-                    // Merge Name if available (e.g. Vietnamese name from QR2)
-                    if (parsed.product_name) merged.product_name = parsed.product_name;
+                    // 1. Fill missing SKU/Lot/Qty
+                    if (!merged.sku && parsed.sku) merged.sku = parsed.sku;
+                    if (!merged.lot_no && parsed.lot_no) merged.lot_no = parsed.lot_no;
+                    if (!merged.quantity && parsed.quantity) merged.quantity = parsed.quantity;
 
-                    // Fallback for raw short codes (Lot)
-                    if (!parsed.lot_no && !parsed.quantity && parsed.raw.length < 20) {
+                    // 2. Name Strategy: Pick the longest/most detailed name
+                    if (parsed.product_name) {
+                        if (!merged.product_name || parsed.product_name.length > merged.product_name.length) {
+                            merged.product_name = parsed.product_name;
+                        }
+                    }
+
+                    // 3. Fallback: If QR2 is just a raw code and we still need Lot
+                    // If QR2 didn't identify as Lot but is a short string, use it as Lot
+                    if (!merged.lot_no && !parsed.lot_no && !parsed.sku && !parsed.quantity && parsed.raw.length < 30) {
                         merged.lot_no = parsed.raw;
                     }
+
+                    // 4. Fallback: If QR2 is just a number, treat as Qty?
+                    // (Optional, maybe risky. Let's stick to Lot/Raw for now)
 
                     // Reset Pending State
                     setPendingScan(null);
@@ -190,8 +193,8 @@ export default function MobileTicketDetail() {
 
                     // Proceed to Confirmation
                     toast({
-                        title: isComplementary ? "Đã ghép tự động" : "Đã ghép mã khớp",
-                        description: "Thông tin 2 mã đã được gộp.",
+                        title: "Đã ghép thông tin",
+                        description: `Đã cập nhật: ${merged.product_name || 'Sản phẩm'}`,
                         className: "bg-green-600 text-white"
                     });
 
@@ -199,24 +202,19 @@ export default function MobileTicketDetail() {
                     setProcessing(false);
                     return;
                 } else {
-                    // Different Product => treat as new scan?
-                    // Or warn user "Wrong code"? 
+                    // CONFLICT: Different Product
                     toast({
-                        title: "Khác sản phẩm?",
-                        description: "Mã này không khớp tên, cũng không giống thông tin bổ sung. Hệ thống sẽ lưu mã cũ và xử lý mã mới này.",
-                        className: "bg-yellow-600 text-white"
+                        title: "Khác sản phẩm!",
+                        description: "Mã vừa quét có thông tin khác hẳn mã đang chờ. Hệ thống sẽ lưu mã cũ và bắt đầu xử lý mã mới.",
+                        variant: "destructive"
                     });
 
-                    // Auto-save pending scan as "Incomplete" via Force Save logic manually
-                    // But here we just switch context? 
-                    // Let's implement safe switch:
-
-                    // 1. Save Pending (Missing info)
-                    saveItemToDb({ ...pendingScan }); // Async but we don't await blocking scan flow too much
+                    // 1. Save Pending (Incomplete)
+                    saveItemToDb({ ...pendingScan });
 
                     // 2. Process New Scan as Fresh
                     setPendingScan(null);
-                    // Fall through to Fresh Scan Logic below...
+                    // Fall through to Fresh Scan Logic...
                 }
             }
 
