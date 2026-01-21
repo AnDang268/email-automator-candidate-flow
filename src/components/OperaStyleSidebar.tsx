@@ -143,6 +143,24 @@ export function OperaStyleSidebar({
           */
 
           // Manual Injection for Missing Utility Items (Hotfix)
+          const adminGroupIndex = transformedMenu.findIndex(g => g.group === "Quản trị");
+          const masterDataItem = {
+            title: 'Danh mục',
+            url: '/master-data',
+            icon: Database,
+            description: 'Quản lý danh mục hệ thống',
+            adminOnly: true,
+            color: 'text-blue-600'
+          };
+
+          if (adminGroupIndex !== -1) {
+            const grp = transformedMenu[adminGroupIndex];
+            if (!grp.items.some(i => 'url' in i && i.url === masterDataItem.url)) {
+              // Insert after System or at the end
+              grp.items.push(masterDataItem);
+            }
+          }
+
           const utilityGroupIndex = transformedMenu.findIndex(g => g.group === "Tiện ích");
           const mobileScanItem = {
             title: 'Phiếu Kiểm Kê (Mobile)',

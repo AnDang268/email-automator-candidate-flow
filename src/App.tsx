@@ -27,8 +27,8 @@ const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
 const EmailConfig = lazy(() => import("./pages/EmailConfig"));
-const MasterDataPage = lazy(() => import("./pages/MasterDataPage"));
-// const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
+// const MasterDataPage = lazy(() => import("./pages/MasterDataPage"));
+const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
 const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
 const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
@@ -103,8 +103,7 @@ const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail").catch(() => {
 // Warehouse Management (Used as component)
 // const WarehouseManagement = lazy(() => import("./pages/WarehouseManagement"));
 
-// Master Data Management (Restored)
-const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
+
 const WikiAdmin = lazy(() => import("./pages/Wiki/WikiAdmin").catch(() => {
   window.location.href = '/wiki/admin';
   return { default: () => <></> };
@@ -533,12 +532,12 @@ const App = () => {
                     }
                   />
                   <Route
-                    path="/master-data-management"
+                    path="/master-data"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'master_data' }}>
+                      <ProtectedRoute adminOnly>
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
-                            <MasterDataPage />
+                            <ImprovedMasterDataManagement />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>
