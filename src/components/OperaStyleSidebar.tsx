@@ -152,7 +152,9 @@ export function OperaStyleSidebar({
                   ...item,
                   title: 'Phiếu Kiểm Kê (Mobile)',
                   url: '/mobile-ticket',
-                  description: 'Quản lý phiếu & Quét QR'
+                  description: 'Quản lý phiếu & Quét QR',
+                  adminOnly: false, // Ensure not restricted
+                  requirePermission: { resource: 'mobile_scanner', action: 'view' } // Override permission check to correct resource
                 };
               }
               return item;
