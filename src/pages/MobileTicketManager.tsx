@@ -52,11 +52,49 @@ export default function MobileTicketManager() {
         check_date: format(new Date(), "yyyy-MM-dd") // Default to today
     });
 
+    const fetchTickets = async () => {
+        setLoading(true);
+        let query = supabase
+            .from('inventory_tickets')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (filters.warehouse !== "all") {
+            query = query.eq('warehouse', filters.warehouse);
+        }
+        if (filters.status !== "all") {
+            query = query.eq('status', filters.status);
+        }
+
+        const { data, error } = await query;
+
+        if (error) {
+            toast({ title: "Lỗi tải phiếu", description: error.message, variant: "destructive" });
+        } else {
+            setTickets(data || []);
+            // Fetch User Profiles for these tickets
+            if (data && data.length > 0) {
+                const userIds = Array.from(new Set(data.map(t => t.created_by).filter(Boolean)));
+                if (userIds.length > 0) {
+                    const { data: users } = await supabase
+                        .from('profiles')
+                        .select('id, full_name')
+                        .in('id', userIds);
+
+                    if (users) {
+                        const map: Record<string, string> = {};
+                        users.forEach(u => map[u.id] = u.full_name);
+                        setProfilesMap(map);
+                    }
+                }
+            }
+        }
+        setLoading(false);
+    };
+
     useEffect(() => {
         fetchTickets();
     }, [filters]);
-
-    // ... (fetchTickets)
 
     const handleCreateTicket = async () => {
         if (!profile) return;
