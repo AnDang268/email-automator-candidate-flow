@@ -48,63 +48,28 @@ export default function MobileTicketManager() {
     const [newTicket, setNewTicket] = useState({
         warehouse: "KHO_TONG",
         note: "",
+        checker: "",
         check_date: format(new Date(), "yyyy-MM-dd") // Default to today
     });
 
     useEffect(() => {
         fetchTickets();
-    }, [filters]); // Refetch when filters change? Or client side filter?
-    // Let's do Server Side Filter for scalability or Client Side?
-    // Given the request "Filter đc" (must be filterable), server side is safer for growing lists.
-    // We'll reload on filter change.
+    }, [filters]);
 
-    const fetchTickets = async () => {
-        setLoading(true);
-        let query = supabase
-            .from('inventory_tickets')
-            .select('*')
-            .order('created_at', { ascending: false });
-
-        if (filters.warehouse !== "all") {
-            query = query.eq('warehouse', filters.warehouse);
-        }
-        if (filters.status !== "all") {
-            query = query.eq('status', filters.status);
-        }
-
-        const { data, error } = await query;
-
-        if (error) {
-            toast({ title: "Lỗi tải phiếu", description: error.message, variant: "destructive" });
-        } else {
-            setTickets(data || []);
-            // Fetch User Profiles for these tickets
-            if (data && data.length > 0) {
-                const userIds = Array.from(new Set(data.map(t => t.created_by).filter(Boolean)));
-                if (userIds.length > 0) {
-                    const { data: users } = await supabase
-                        .from('profiles')
-                        .select('id, full_name')
-                        .in('id', userIds);
-
-                    if (users) {
-                        const map: Record<string, string> = {};
-                        users.forEach(u => map[u.id] = u.full_name);
-                        setProfilesMap(map);
-                    }
-                }
-            }
-        }
-        setLoading(false);
-    };
+    // ... (fetchTickets)
 
     const handleCreateTicket = async () => {
         if (!profile) return;
 
         try {
+            // Combine Checker into Note for now
+            const combinedNote = newTicket.checker
+                ? `${newTicket.checker} - ${newTicket.note}`
+                : newTicket.note;
+
             const { data, error } = await supabase.from('inventory_tickets').insert({
                 warehouse: newTicket.warehouse,
-                note: newTicket.note,
+                note: combinedNote,
                 check_date: newTicket.check_date || new Date(),
                 created_by: profile.id,
                 status: 'open'
@@ -178,6 +143,14 @@ export default function MobileTicketManager() {
                                                 <SelectItem value="KHO_BH">KHO_BH</SelectItem>
                                             </SelectContent>
                                         </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Người kiểm kho</Label>
+                                        <Input
+                                            placeholder="Tên người kiểm..."
+                                            value={newTicket.checker}
+                                            onChange={(e) => setNewTicket({ ...newTicket, checker: e.target.value })}
+                                        />
                                     </div>
                                     <div className="space-y-2">
                                         <Label>Ghi chú</Label>
