@@ -175,6 +175,8 @@ export default function MobileTicketDetail() {
                     if (parsed.sku) merged.sku = parsed.sku;
                     if (parsed.lot_no) merged.lot_no = parsed.lot_no;
                     if (parsed.quantity) merged.quantity = parsed.quantity;
+                    // Merge Name if available (e.g. Vietnamese name from QR2)
+                    if (parsed.product_name) merged.product_name = parsed.product_name;
 
                     // Fallback for raw short codes (Lot)
                     if (!parsed.lot_no && !parsed.quantity && parsed.raw.length < 20) {
