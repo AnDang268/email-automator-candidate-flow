@@ -132,6 +132,38 @@ export default function MobileTicketDetail() {
     const handleScan = async (decodedText: string) => {
         if (processing) return;
 
+        // --- 1. HANDLE FIELD-SPECIFIC SCAN (FROM CONFIRM DIALOG) ---
+        if (scanningField && confirmData) {
+            const parsed = QRParser.parse(decodedText);
+            const newData = { ...confirmData };
+            let successMessage = "";
+
+            if (scanningField === 'name') {
+                newData.product_name = parsed.product_name || parsed.metadata?.search_key || decodedText;
+                successMessage = "Đã cập nhật Tên hàng";
+            } else if (scanningField === 'lot') {
+                newData.lot_no = parsed.lot_no || parsed.raw;
+                successMessage = "Đã cập nhật Lot Number";
+            } else if (scanningField === 'qty') {
+                if (parsed.quantity) {
+                    setEditQty(parsed.quantity.toString());
+                    newData.quantity = parsed.quantity;
+                    successMessage = "Đã cập nhật Số lượng";
+                } else {
+                    toast({ title: "Không tìm thấy số lượng", description: "Mã không chứa thông tin số lượng.", variant: "destructive" });
+                    return;
+                }
+            }
+
+            setConfirmData(newData);
+            setScanningField(null);
+            setIsScanning(false); // Close scanner
+            setIsConfirmOpen(true); // Re-open dialog (scanner overlay closes)
+
+            toast({ title: successMessage, className: "bg-green-600 text-white" });
+            return;
+        }
+
         // Prevent rapid scans if dialogs are open
         if (duplicateWarning.isOpen || isConfirmOpen) return;
 
@@ -171,11 +203,9 @@ export default function MobileTicketDetail() {
                     if (!merged.lot_no && parsed.lot_no) merged.lot_no = parsed.lot_no;
                     if (!merged.quantity && parsed.quantity) merged.quantity = parsed.quantity;
 
-                    // 2. Name Strategy: Pick the longest/most detailed name
-                    if (parsed.product_name) {
-                        if (!merged.product_name || parsed.product_name.length > merged.product_name.length) {
-                            merged.product_name = parsed.product_name;
-                        }
+                    // 2. Name Strategy: ONLY overwrite if QR1 Name is EMPTY.
+                    if (!merged.product_name && parsed.product_name) {
+                        merged.product_name = parsed.product_name;
                     }
 
                     // 3. Fallback: If QR2 is just a raw code and we still need Lot
