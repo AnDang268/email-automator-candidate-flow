@@ -142,18 +142,55 @@ export function OperaStyleSidebar({
           transformedMenu.push(utilityGroup); 
           */
 
+          // Manual Injection for Missing Utility Items (Hotfix)
+          const utilityGroupIndex = transformedMenu.findIndex(g => g.group === "Tiện ích");
+          const mobileScanItem = {
+            title: 'Phiếu Kiểm Kê (Mobile)',
+            url: '/mobile-ticket',
+            icon: Scan,
+            description: 'Quản lý phiếu & Quét QR',
+            adminOnly: false,
+            color: 'text-indigo-600'
+          };
+          const bulkPrintItem = {
+            title: 'In Tem QR (Hàng loạt)',
+            url: '/bulk-printing',
+            icon: Printer,
+            description: 'In tem mã vạch hàng loạt',
+            adminOnly: false,
+            color: 'text-indigo-600'
+          };
+
+          if (utilityGroupIndex !== -1) {
+            // Add to existing group if not present
+            const grp = transformedMenu[utilityGroupIndex];
+            if (!grp.items.some(i => 'url' in i && i.url === '/mobile-ticket')) {
+              grp.items.push(mobileScanItem);
+            }
+            if (!grp.items.some(i => 'url' in i && i.url === '/bulk-printing')) {
+              grp.items.push(bulkPrintItem);
+            }
+          } else {
+            // Create group if missing
+            transformedMenu.push({
+              group: "Tiện ích",
+              collapsible: true,
+              defaultCollapsed: false,
+              items: [mobileScanItem, bulkPrintItem]
+            });
+          }
+
           setMenuConfig(transformedMenu.map(group => ({
             ...group,
             items: group.items.map(item => {
-              // Temporary Client-side Override for Mobile Scanner -> Ticket System
-              // pending database migration application
-              if (item.url === '/mobile-scanner') {
+              // Keep existing override just in case
+              if ('url' in item && item.url === '/mobile-scanner') {
                 return {
                   ...item,
                   title: 'Phiếu Kiểm Kê (Mobile)',
                   url: '/mobile-ticket',
                   description: 'Quản lý phiếu & Quét QR',
-                  adminOnly: false, // Ensure not restricted
+                  adminOnly: false,
                   // requirePermission removed to allow access while DB permissions are fixed
                 };
               }
