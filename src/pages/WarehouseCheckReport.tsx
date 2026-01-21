@@ -65,14 +65,14 @@ export default function WarehouseCheckReport() {
                         created_by
                     )
                 `)
-                .order('created_at', { ascending: false });
+                .order('scanned_at', { ascending: false });
 
             if (error) throw error;
 
             // Flatten data slightly for easier consumption
             const flatten = data?.map((item: any) => ({
                 id: item.id,
-                created_at: item.created_at || new Date().toISOString(), // Fallback
+                created_at: item.scanned_at || new Date().toISOString(), // Fallback
                 sku: item.sku,
                 product_name: item.product_name,
                 lot_no: item.lot_no,
