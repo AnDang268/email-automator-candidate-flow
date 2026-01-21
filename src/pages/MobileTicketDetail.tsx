@@ -1,7 +1,7 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Scan, Trash2, Search, Save, X } from "lucide-react";
+import { ArrowLeft, Scan, Trash2, Search, Save, X, Edit2, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -9,6 +9,25 @@ import { PageLoading } from "@/components/ui/loading-states";
 import { BarcodeScanner } from "@/components/scanner/BarcodeScanner";
 import { QRParser } from "@/utils/QRParser";
 import { Input } from "@/components/ui/input";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 
 export default function MobileTicketDetail() {
     const { id: ticketId } = useParams();
@@ -22,15 +41,60 @@ export default function MobileTicketDetail() {
 
     // Scanner State
     const [isScanning, setIsScanning] = useState(false);
-    const [pendingScan, setPendingScan] = useState<any>(null); // For split QR logic
+    const [pendingScan, setPendingScan] = useState<any>(null); // WAITING_QR2
     const [processing, setProcessing] = useState(false);
+
+    // Confirmation State (CONFIRMING)
+    const [confirmData, setConfirmData] = useState<any>(null); // Data ready to save
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const [editQty, setEditQty] = useState<string>("1");
+
+    // Duplicate Warning State
+    const [duplicateWarning, setDuplicateWarning] = useState<{
+        isOpen: boolean;
+        item?: any;
+        newData?: any;
+    }>({ isOpen: false });
+
+    // Timeout State
+    const [timeLeft, setTimeLeft] = useState<number>(30);
+    const timerRef = useRef<NodeJS.Timeout | null>(null);
 
     useEffect(() => {
         if (ticketId) {
             fetchTicketData();
             fetchItems();
         }
+        return () => {
+            if (timerRef.current) clearInterval(timerRef.current);
+        };
     }, [ticketId]);
+
+    // Timer Logic for Waiting QR2
+    useEffect(() => {
+        if (pendingScan && isScanning) {
+            setTimeLeft(30);
+            timerRef.current = setInterval(() => {
+                setTimeLeft((prev) => {
+                    if (prev <= 1) {
+                        if (timerRef.current) clearInterval(timerRef.current);
+                        // Timeout Warning - DO NOT RESET, just warn
+                        toast({
+                            title: "Hết thời gian chờ!",
+                            description: "Vui lòng quét mã 2 hoặc bấm 'Lưu ngay' để lưu thông tin hiện tại.",
+                            variant: "destructive", // Red alert
+                            duration: 5000
+                        });
+                        return 0; // Stay at 0
+                    }
+                    return prev - 1;
+                });
+            }, 1000);
+        } else {
+            if (timerRef.current) clearInterval(timerRef.current);
+            setTimeLeft(30);
+        }
+    }, [pendingScan, isScanning]);
 
     const fetchTicketData = async () => {
         const { data } = await supabase.from('inventory_tickets').select('*').eq('id', ticketId).single();
@@ -51,6 +115,10 @@ export default function MobileTicketDetail() {
     // --- SCAN LOGIC ---
     const handleScan = async (decodedText: string) => {
         if (processing) return;
+
+        // Prevent rapid scans if dialogs are open
+        if (duplicateWarning.isOpen || isConfirmOpen) return;
+
         setProcessing(true);
 
         try {
@@ -58,9 +126,9 @@ export default function MobileTicketDetail() {
 
             // Normalize for comparison
             const normalize = (s?: string) => s?.toLowerCase().replace(/[^a-z0-9]/g, '') || '';
-            const parsedSkuNorm = normalize(parsed.sku || parsed.product_name); // Use name as fallback SKU for comparison if needed
+            const parsedSkuNorm = normalize(parsed.sku || parsed.product_name);
 
-            // Master Data Lookup (Optional but helpful)
+            // Master Data Lookup (Optional)
             if (parsed.metadata?.search_key) {
                 const { data: master } = await supabase
                     .from('master_products')
@@ -71,83 +139,89 @@ export default function MobileTicketDetail() {
                 if (master) {
                     parsed.sku = master.product_code;
                     parsed.product_name = master.product_name;
+                    parsed.metadata = { ...parsed.metadata, ...master };
                 }
             }
 
-            // --- SMART MERGE LOGIC ---
+            // --- WAITING_QR2 LOGIC ---
             if (pendingScan) {
                 const pendingSkuNorm = normalize(pendingScan.sku || pendingScan.product_name);
 
-                // Check if it looks like the same product (SKU or Name match)
+                // Compare with pending
                 const isSameProduct = parsedSkuNorm && pendingSkuNorm && (
                     parsedSkuNorm.includes(pendingSkuNorm) ||
                     pendingSkuNorm.includes(parsedSkuNorm)
                 );
 
                 if (isSameProduct) {
-                    // MERGE STRATEGY
+                    // MERGE LOGIC
                     const merged = { ...pendingScan };
-
-                    // 1. Merge Lot if available
                     if (parsed.lot_no) merged.lot_no = parsed.lot_no;
-
-                    // 2. Merge Quantity if available
                     if (parsed.quantity) {
-                        // If pending scan didn't have quantity, take new one
-                        if (!merged.quantity) {
-                            merged.quantity = parsed.quantity;
-                        }
-                        // If pending scan HAD quantity, and this new scan ALSO has quantity...
-                        // Just overwrite? or Add? For now, overwrite is safer for "Correction".
-                        else {
-                            merged.quantity = parsed.quantity;
-                        }
+                        merged.quantity = parsed.quantity; // Newer scan takes precedence? Or Logic? Taking new one.
                     }
-
-                    // 3. Fallback: If New Scan is just a short text (likely Lot) and Parsed didn't identify it as Lot
+                    // Fallback for short codes
                     if (!parsed.lot_no && !parsed.quantity && parsed.raw.length < 20) {
                         merged.lot_no = parsed.raw;
                     }
 
-                    await saveItem(merged, true); // true = isMerge
+                    // Reset Pending State
                     setPendingScan(null);
+                    if (timerRef.current) clearInterval(timerRef.current);
+
+                    // Proceed to Confirmation
+                    prepareConfirmation(merged);
                     setProcessing(false);
-                    setIsScanning(false);
                     return;
                 } else {
-                    // Different product? 
-                    // Verify if User simply wants to switch to new product
-                    // Auto-save pending as is?
-                    toast({ title: "Khác sản phẩm", description: "Đã lưu cái cũ. Đang xử lý cái mới...", className: "bg-yellow-600 text-white" });
-                    await saveItem(pendingScan);
-                    setPendingScan(null);
-                    // Continue to process new scan below as fresh
+                    // Different Product => treat as new scan?
+                    // Or warn user "Wrong code"? 
+                    // Per user request: "scan lại QR1, và QR2 hoặc như thế nào" => Suggest we keep pending but warn
+                    toast({
+                        title: "Sai mã!",
+                        description: "Mã vừa quét không khớp với sản phẩm đang chờ. Vui lòng quét đúng mã phụ hoặc 'Lưu ngay'.",
+                        variant: "destructive"
+                    });
+                    setProcessing(false);
+                    return;
                 }
             }
 
-            // --- FRESH SCAN ---
+            // --- FRESH SCAN LOGIC ---
 
-            // Condition 1: Full Info (SKU + Lot + Qty)
-            if (parsed.sku && parsed.lot_no && parsed.quantity) {
-                await saveItem(parsed);
-                setIsScanning(false);
+            // 1. Check Duplicates (5 mins)
+            const recentDuplicate = items.find(i => {
+                const itemSkuNorm = normalize(i.sku || i.product_name);
+                const isMatch = itemSkuNorm && parsedSkuNorm && itemSkuNorm === parsedSkuNorm;
+                if (!isMatch) return false;
+
+                const timeDiff = new Date().getTime() - new Date(i.scanned_at).getTime();
+                return timeDiff < 5 * 60 * 1000; // 5 minutes
+            });
+
+            if (recentDuplicate) {
+                // Show Duplicate Warning
+                setDuplicateWarning({
+                    isOpen: true,
+                    item: recentDuplicate,
+                    newData: parsed
+                });
+                setIsScanning(false); // Pause scanner
+                setProcessing(false);
                 return;
             }
 
-            // Condition 2: Partial Info (Missing Lot or Qty) -> PENDING
-            setPendingScan(parsed);
+            // 2. Determine Next Step
+            if (parsed.sku && parsed.lot_no && parsed.quantity) {
+                // Full Info -> Confirm
+                prepareConfirmation(parsed);
+            } else {
+                // Partial -> Pending
+                setPendingScan(parsed);
+                // toast managed by useEffect for timer
+            }
+
             setProcessing(false);
-
-            let missing = [];
-            if (!parsed.lot_no) missing.push("Lot");
-            if (!parsed.quantity) missing.push("Số lượng");
-
-            toast({
-                title: "Đang chờ ghép...",
-                description: `Đã có: ${parsed.product_name || parsed.sku}. Thiếu: ${missing.join(', ')}. Quét tiếp mã thứ 2!`,
-                className: "bg-blue-600 text-white",
-                duration: 4000
-            });
 
         } catch (e: any) {
             console.error(e);
@@ -156,7 +230,54 @@ export default function MobileTicketDetail() {
         }
     };
 
-    const saveItem = async (data: any, isMerge = false) => {
+    const prepareConfirmation = (data: any) => {
+        setConfirmData(data);
+        setEditQty(String(data.quantity || 1));
+        setIsConfirmOpen(true);
+        setIsScanning(false); // Close camera to focus on form
+    };
+
+    const handleConfirmSave = async () => {
+        if (!confirmData) return;
+
+        const finalQty = parseFloat(editQty);
+        if (isNaN(finalQty) || finalQty <= 0) {
+            toast({ title: "Lỗi", description: "Số lượng không hợp lệ", variant: "destructive" });
+            return;
+        }
+
+        const dataToSave = { ...confirmData, quantity: finalQty };
+        await saveItemToDb(dataToSave);
+
+        setIsConfirmOpen(false);
+        setConfirmData(null);
+        // Ask to continue scanning?
+        // Maybe auto-reopen scanner or stay closed? User usually wants speed.
+        // Let's keep it closed and let user tap scan to pace themselves, preventing accidental scans.
+    };
+
+    const handleForceSavePending = async () => {
+        if (pendingScan) {
+            prepareConfirmation(pendingScan); // Go to edit screen first
+            setPendingScan(null);
+        }
+    };
+
+    const handleDuplicateProceed = async () => {
+        // User confirmed it's a different box
+        const data = duplicateWarning.newData;
+        setDuplicateWarning({ isOpen: false });
+
+        // Resume logic (check if full or pending)
+        if (data.sku && data.lot_no && data.quantity) {
+            prepareConfirmation(data);
+        } else {
+            setPendingScan(data);
+            setIsScanning(true); // Re-enable scanner if it was pending
+        }
+    };
+
+    const saveItemToDb = async (data: any) => {
         try {
             await supabase.from('inventory_ticket_items').insert({
                 ticket_id: ticketId,
@@ -166,29 +287,39 @@ export default function MobileTicketDetail() {
                 quantity: data.quantity || 1,
                 raw_content: data.raw
             });
-            await fetchItems(); // Refresh grid
+            await fetchItems();
             toast({
-                title: isMerge ? "Đã ghép & Lưu!" : "Đã lưu!",
-                description: `${data.product_name || data.sku} - SL: ${data.quantity || 1} - Lot: ${data.lot_no || 'N/A'}`,
+                title: "Đã lưu!",
+                description: `${data.product_name || data.sku} - SL: ${data.quantity}`,
                 className: "bg-green-600 text-white"
             });
         } catch (e) {
             console.error(e);
             toast({ title: "Lỗi lưu", variant: "destructive" });
-        } finally {
-            setProcessing(false);
         }
     };
 
-    const handleForceSave = async () => {
-        if (pendingScan) {
-            await saveItem(pendingScan);
-            setPendingScan(null);
-            setIsScanning(false);
+    const handleCompleteTicket = async () => {
+        if (!window.confirm("Xác nhận hoàn tất kiểm kê? Phiếu sẽ được đóng lại.")) return;
+
+        try {
+            const { error } = await supabase
+                .from('inventory_tickets')
+                .update({ status: 'completed' })
+                .eq('id', ticketId);
+
+            if (error) throw error;
+
+            toast({ title: "Thành công", description: "Đã hoàn tất phiếu kiểm kê." });
+            setTicket({ ...ticket, status: 'completed' });
+            navigate('/mobile-ticket'); // Back to list
+        } catch (e) {
+            toast({ title: "Lỗi", variant: "destructive" });
         }
     };
 
     const deleteItem = async (id: string) => {
+        if (!window.confirm("Xóa dòng này?")) return;
         await supabase.from('inventory_ticket_items').delete().eq('id', id);
         fetchItems();
     };
@@ -204,7 +335,7 @@ export default function MobileTicketDetail() {
     );
 
     return (
-        <div className="h-screen flex flex-col bg-zinc-50">
+        <div className="h-screen flex flex-col bg-zinc-50 font-sans">
             {/* Header */}
             <div className="bg-white border-b px-4 py-3 flex items-center justify-between shadow-sm shrink-0 sticky top-0 z-10">
                 <div className="flex items-center gap-2">
@@ -215,22 +346,22 @@ export default function MobileTicketDetail() {
                         <h1 className="text-base font-bold text-zinc-800 leading-tight">
                             {ticket.warehouse}
                         </h1>
-                        <p className="text-xs text-zinc-500">
-                            {items.length} mặt hàng
-                        </p>
+                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${ticket.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                            {ticket.status === 'open' ? 'ĐANG KIỂM' : 'ĐÃ KHÓA'}
+                        </span>
                     </div>
                 </div>
-                <div className="flex gap-2">
-                    {/* Search logic could be expanded */}
-                    <span className={`px-2 py-1 rounded text-xs font-bold ${ticket.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-100'}`}>
-                        {ticket.status}
-                    </span>
+                <div>
+                    {ticket.status === 'open' && (
+                        <Button size="sm" variant="default" className="bg-green-600 hover:bg-green-700 h-8" onClick={handleCompleteTicket}>
+                            <CheckCircle2 className="w-4 h-4 mr-1" /> Hoàn tất
+                        </Button>
+                    )}
                 </div>
             </div>
 
-            {/* Table Content */}
-            <div className="flex-1 overflow-auto bg-white relative">
-                {/* Search Bar - Fixed or sticky? */}
+            {/* List Content */}
+            <div className="flex-1 overflow-auto bg-white relative pb-20">
                 <div className="p-2 border-b sticky top-0 bg-white z-10">
                     <div className="relative">
                         <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
@@ -261,9 +392,9 @@ export default function MobileTicketDetail() {
                         </thead>
                         <tbody className="divide-y divide-zinc-100">
                             {filteredItems.map((item, index) => (
-                                <tr key={item.id} className="animate-in fade-in slide-in-from-top-1 bg-white hover:bg-zinc-50">
+                                <tr key={item.id} className="bg-white hover:bg-zinc-50">
                                     <td className="px-3 py-2 text-zinc-400 text-xs">{filteredItems.length - index}</td>
-                                    <td className="px-3 py-2 font-medium text-zinc-800 break-words max-w-[150px]">
+                                    <td className="px-3 py-2 font-medium text-zinc-800 break-words max-w-[120px]">
                                         {item.product_name || '-'}
                                         <div className="text-[10px] text-zinc-400 font-normal">
                                             {new Date(item.scanned_at).toLocaleTimeString()}
@@ -273,9 +404,11 @@ export default function MobileTicketDetail() {
                                     <td className="px-3 py-2 text-zinc-600 font-mono text-xs">{item.lot_no || '-'}</td>
                                     <td className="px-3 py-2 text-right font-bold text-blue-600">{item.quantity}</td>
                                     <td className="px-2 py-2 text-right">
-                                        <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-400 hover:text-red-500" onClick={() => deleteItem(item.id)}>
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                        </Button>
+                                        {ticket.status === 'open' && (
+                                            <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-400 hover:text-red-500" onClick={() => deleteItem(item.id)}>
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                            </Button>
+                                        )}
                                     </td>
                                 </tr>
                             ))}
@@ -285,26 +418,32 @@ export default function MobileTicketDetail() {
             </div>
 
             {/* Floating Action Button */}
-            <div className="absolute bottom-6 right-6 z-20">
-                <Button
-                    size="lg"
-                    className="h-14 w-14 rounded-full bg-blue-600 hover:bg-blue-700 shadow-xl flex items-center justify-center p-0"
-                    onClick={() => setIsScanning(true)}
-                >
-                    <Scan className="w-6 h-6 text-white" />
-                </Button>
-            </div>
+            {ticket.status === 'open' && (
+                <div className="absolute bottom-6 right-6 z-20">
+                    <Button
+                        size="lg"
+                        className="h-14 w-14 rounded-full bg-blue-600 hover:bg-blue-700 shadow-xl flex items-center justify-center p-0"
+                        onClick={() => setIsScanning(true)}
+                    >
+                        <Scan className="w-6 h-6 text-white" />
+                    </Button>
+                </div>
+            )}
 
             {/* Scanner Overlay */}
             {isScanning && (
                 <div className="fixed inset-0 z-50 bg-black flex flex-col">
                     <div className="flex justify-between items-center p-4 absolute top-0 w-full z-10 bg-gradient-to-b from-black/80 to-transparent">
-                        <Button variant="ghost" className="text-white" onClick={() => setIsScanning(false)}>
-                            <X className="mr-2" /> Đóng
+                        <Button variant="ghost" className="text-white" onClick={() => {
+                            setIsScanning(false);
+                            setPendingScan(null); // Explicit close cancels pending
+                            if (timerRef.current) clearInterval(timerRef.current);
+                        }}>
+                            <X className="mr-2" /> Hủy
                         </Button>
                         {pendingScan && (
-                            <Button size="sm" variant="secondary" onClick={handleForceSave} className="bg-white text-black hover:bg-zinc-200">
-                                <Save className="w-4 h-4 mr-1" /> Lưu dở
+                            <Button size="sm" variant="secondary" onClick={handleForceSavePending} className="bg-white text-black hover:bg-zinc-200 font-bold">
+                                <Save className="w-4 h-4 mr-1" /> Lưu Ngay
                             </Button>
                         )}
                     </div>
@@ -316,14 +455,88 @@ export default function MobileTicketDetail() {
                         />
                         {/* Pending Indicator */}
                         {pendingScan && (
-                            <div className="absolute top-20 left-4 right-4 bg-blue-600/90 text-white p-3 rounded-lg backdrop-blur shadow-lg border border-blue-400">
-                                <p className="font-bold text-sm">Đang chờ quét tiếp...</p>
-                                <p className="text-xs opacity-90 truncate">{pendingScan.product_name || pendingScan.sku}</p>
+                            <div className="absolute top-24 left-4 right-4 bg-orange-500/90 text-white p-4 rounded-xl backdrop-blur shadow-xl border border-orange-400 animate-in fade-in slide-in-from-top-4">
+                                <div className="flex justify-between items-start mb-2">
+                                    <span className="font-bold text-sm uppercase flex items-center gap-1">
+                                        <Clock className="w-4 h-4" /> Chờ quét mã 2... ({timeLeft}s)
+                                    </span>
+                                </div>
+                                <div className="text-xs bg-black/20 p-2 rounded mb-2 font-mono">
+                                    {pendingScan.product_name || pendingScan.sku}
+                                </div>
+                                <p className="text-xs opacity-90 italic">
+                                    Vui lòng quét tiếp QR chừa thông tin còn thiếu (Lot/Qty).
+                                </p>
                             </div>
                         )}
                     </div>
                 </div>
             )}
+
+            {/* Confirmation Screen */}
+            <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+                <DialogContent className="max-w-xs rounded-xl top-[20%] translate-y-0">
+                    <DialogHeader>
+                        <DialogTitle className="text-center">Xác nhận thông tin</DialogTitle>
+                    </DialogHeader>
+                    {confirmData && (
+                        <div className="space-y-4 py-2">
+                            <div className="bg-zinc-50 p-3 rounded-lg border text-sm space-y-1">
+                                <p className="font-medium text-zinc-900">{confirmData.product_name || 'Hàng hóa chưa có tên'}</p>
+                                <p className="text-zinc-500 text-xs">SKU: <span className="font-mono text-zinc-700">{confirmData.sku}</span></p>
+                                <p className="text-zinc-500 text-xs">Lot: <span className="font-mono text-zinc-700">{confirmData.lot_no || 'N/A'}</span></p>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label>Số lượng thực tế</Label>
+                                <div className="flex items-center gap-2">
+                                    <Button variant="outline" size="icon" onClick={() => setEditQty(prev => Math.max(1, parseFloat(prev) - 1).toString())}>
+                                        -
+                                    </Button>
+                                    <Input
+                                        type="number"
+                                        className="text-center text-lg font-bold"
+                                        value={editQty} // Always controlled
+                                        onChange={(e) => setEditQty(e.target.value)}
+                                        onFocus={(e) => e.target.select()}
+                                    />
+                                    <Button variant="outline" size="icon" onClick={() => setEditQty(prev => (parseFloat(prev) + 1).toString())}>
+                                        +
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button variant="outline" className="w-full" onClick={() => setIsConfirmOpen(false)}>Hủy</Button>
+                        <Button onClick={handleConfirmSave} className="w-full bg-blue-600">Lưu</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Duplicate Warning Dialog */}
+            <AlertDialog open={duplicateWarning.isOpen} onOpenChange={(open) => !open && setDuplicateWarning({ ...duplicateWarning, isOpen: false })}>
+                <AlertDialogContent className="max-w-xs rounded-xl">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="flex items-center gap-2 text-orange-600">
+                            <AlertTriangle className="w-5 h-5" /> Cảnh báo trùng lặp
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Sản phẩm <b>{duplicateWarning.item?.product_name}</b> (Lot: {duplicateWarning.item?.lot_no}) vừa được quét lúc {duplicateWarning.item && new Date(duplicateWarning.item.scanned_at).toLocaleTimeString()}.
+                            <br /><br />
+                            Đây là thùng khác hay bạn quét nhầm?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="flex-col gap-2">
+                        <AlertDialogCancel onClick={() => setDuplicateWarning({ isOpen: false })}>
+                            Quét nhầm (Hủy)
+                        </AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDuplicateProceed} className="bg-orange-600 hover:bg-orange-700">
+                            Đúng, là thùng khác
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
