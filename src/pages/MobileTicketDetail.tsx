@@ -482,7 +482,7 @@ export default function MobileTicketDetail() {
                             <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${ticket.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
                                 {ticket.status === 'open' ? 'ĐANG KIỂM' : 'ĐÃ KHÓA'}
                             </span>
-                            {ticket.status === 'completed' && can.check("mobile_scanner.edit") && (
+                            {ticket.status !== 'open' && can.check("mobile_scanner.edit") && (
                                 <Button
                                     variant="outline"
                                     size="sm"

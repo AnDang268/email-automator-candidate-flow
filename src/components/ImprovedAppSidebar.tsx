@@ -16,7 +16,8 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Zap, Package, FileText as FileContract, Network as NetworkIcon,
   FolderKanban, Calendar as CalendarIcon, ClipboardCheck,
-  Mail, Upload, Route, Wrench, TrendingUp, Star, BookOpen
+  Mail, Upload, Route, Wrench, TrendingUp, Star, BookOpen,
+  Store, Database
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -219,6 +220,20 @@ const menuConfig = [
         description: "Quản trị hệ thống nâng cao",
         permissionCheck: "accessAdminFeatures",
       },
+      {
+        title: "Danh mục",
+        url: "/master-data",
+        icon: Database,
+        description: "Quản lý danh mục hệ thống",
+        permissionCheck: "accessAdminFeatures",
+      },
+      // {
+      //   title: "Quản lý Kho",
+      //   url: "/warehouses",
+      //   icon: Store,
+      //   description: "Quản lý danh sách kho",
+      //   permissionCheck: "viewSystemConfig", 
+      // },
       {
         title: "Cấu hình Email",
         url: "/email-config",

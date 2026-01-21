@@ -55,8 +55,13 @@ export default function MobileTicketManager() {
             const { data: ws } = await supabase.from('inventory_warehouses').select('*').eq('is_active', true).order('name');
             if (ws) setWarehouses(ws);
 
-            const { data: us } = await supabase.from('profiles').select('id, full_name, email').eq('is_active', true).order('full_name');
-            if (us) setCheckers(us);
+            const { data: us } = await supabase.from('employees').select('id, full_name, employee_code').eq('employment_status', 'ACTIVE').order('full_name');
+            if (us) {
+                setCheckers(us.map(u => ({
+                    ...u,
+                    full_name: u.full_name + (u.employee_code ? ` (${u.employee_code})` : '')
+                })));
+            }
         };
         fetchMasterData();
     }, []);

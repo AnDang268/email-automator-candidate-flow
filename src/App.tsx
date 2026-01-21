@@ -99,6 +99,12 @@ const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail").catch(() => {
   window.location.reload();
   return { default: () => <></> };
 }));
+
+// Warehouse Management (Used as component)
+// const WarehouseManagement = lazy(() => import("./pages/WarehouseManagement"));
+
+// Master Data Management (Restored)
+const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
 const WikiAdmin = lazy(() => import("./pages/Wiki/WikiAdmin").catch(() => {
   window.location.href = '/wiki/admin';
   return { default: () => <></> };
@@ -370,6 +376,17 @@ const App = () => {
                     }
                   />
                   <Route path="/" element={<RootRoute />} />
+                  <Route path="/warehouse-check-report" element={<WarehouseCheckReport />} />
+                  <Route path="/master-data" element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Danh mục..." />}>
+                          <ImprovedMasterDataManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  } />
+                  {/* <Route path="/warehouses" element={<WarehouseManagement />} /> */}
                   <Route
                     path="/users"
                     element={
