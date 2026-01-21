@@ -78,12 +78,11 @@ export default function MobileTicketDetail() {
                 setTimeLeft((prev) => {
                     if (prev <= 1) {
                         if (timerRef.current) clearInterval(timerRef.current);
-                        // Timeout Warning - DO NOT RESET, just warn
+                        // Timeout Warning - Show ONCE
                         toast({
                             title: "Hết thời gian chờ!",
                             description: "Vui lòng quét mã 2 hoặc bấm 'Lưu ngay' để lưu thông tin hiện tại.",
                             variant: "destructive", // Red alert
-                            duration: 5000
                         });
                         return 0; // Stay at 0
                     }
@@ -94,6 +93,10 @@ export default function MobileTicketDetail() {
             if (timerRef.current) clearInterval(timerRef.current);
             setTimeLeft(30);
         }
+
+        return () => {
+            if (timerRef.current) clearInterval(timerRef.current);
+        };
     }, [pendingScan, isScanning]);
 
     const fetchTicketData = async () => {
@@ -466,7 +469,7 @@ export default function MobileTicketDetail() {
                             <X className="mr-2" /> Hủy
                         </Button>
                         {pendingScan && (
-                            <Button size="sm" variant="secondary" onClick={handleForceSavePending} className="bg-white text-blue-800 hover:bg-zinc-200 font-bold shadow-lg animate-pulse">
+                            <Button size="sm" variant="secondary" onClick={handleForceSavePending} className="bg-white text-blue-800 hover:bg-zinc-200 font-bold shadow-lg">
                                 <Save className="w-4 h-4 mr-1" /> Lưu Ngay
                             </Button>
                         )}
