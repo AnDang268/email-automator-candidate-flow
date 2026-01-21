@@ -685,7 +685,16 @@ export default function MobileTicketDetail() {
                         <div className="space-y-4 py-2">
                             <div className="bg-zinc-50 p-3 rounded-lg border text-sm space-y-3">
                                 <div className="space-y-1">
-                                    <Label className="text-xs text-zinc-500">Tên hàng hóa</Label>
+                                    <div className="flex justify-between items-center">
+                                        <Label className="text-xs text-zinc-500">Tên hàng hóa</Label>
+                                        <Button variant="ghost" size="sm" className="h-6 px-2 text-blue-600 hover:bg-blue-50 text-[10px]" onClick={() => {
+                                            setScanningField('name');
+                                            setIsConfirmOpen(false); // Close dialog to show scanner
+                                            setIsScanning(true);
+                                        }}>
+                                            <Scan className="w-3 h-3 mr-1" /> Quét Tên
+                                        </Button>
+                                    </div>
                                     <Input
                                         value={confirmData.product_name || ''}
                                         onChange={(e) => setConfirmData({ ...confirmData, product_name: e.target.value })}
@@ -704,7 +713,16 @@ export default function MobileTicketDetail() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs text-zinc-500">Lot Number</Label>
+                                        <div className="flex justify-between items-center">
+                                            <Label className="text-xs text-zinc-500">Lot Number</Label>
+                                            <Button variant="ghost" size="sm" className="h-6 px-1 text-blue-600 hover:bg-blue-50 text-[10px]" onClick={() => {
+                                                setScanningField('lot');
+                                                setIsConfirmOpen(false);
+                                                setIsScanning(true);
+                                            }}>
+                                                <Scan className="w-3 h-3" />
+                                            </Button>
+                                        </div>
                                         <Input
                                             value={confirmData.lot_no || ''}
                                             onChange={(e) => setConfirmData({ ...confirmData, lot_no: e.target.value })}
@@ -716,7 +734,16 @@ export default function MobileTicketDetail() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label>Số lượng thực tế</Label>
+                                <div className="flex justify-between items-center">
+                                    <Label>Số lượng thực tế</Label>
+                                    <Button variant="ghost" size="sm" className="h-6 px-2 text-blue-600 hover:bg-blue-50 text-[10px]" onClick={() => {
+                                        setScanningField('qty');
+                                        setIsConfirmOpen(false);
+                                        setIsScanning(true);
+                                    }}>
+                                        <Scan className="w-3 h-3 mr-1" /> Quét SL
+                                    </Button>
+                                </div>
                                 <div className="flex items-center gap-2">
                                     <Button variant="outline" size="icon" onClick={() => setEditQty(prev => Math.max(1, parseFloat(prev) - 1).toString())}>
                                         -
