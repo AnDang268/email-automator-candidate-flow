@@ -367,15 +367,27 @@ export default function MobileTicketDetail() {
         }
 
         try {
+            // Extract Checker from Note (Format: "Checker - Note" or just "Note")
+            let checkerName = "";
+            let ticketNote = ticket?.note || "";
+
+            if (ticketNote.includes(" - ")) {
+                checkerName = ticketNote.split(" - ")[0];
+            } else {
+                checkerName = ticketNote;
+            }
+
             // Flatten data for Excel
             const dataToExport = items.map((item, index) => ({
                 STT: items.length - index,
+                "Kho": ticket?.warehouse || "",
+                "Người Kiểm": checkerName,
                 "Tên Hàng": item.product_name,
                 "Mã SKU": item.sku,
                 "Số Lot": item.lot_no,
                 "Số Lượng": item.quantity,
                 "Thời Gian": new Date(item.scanned_at).toLocaleString('vi-VN'),
-                "Ghi Chú": item.raw_content
+                "Tem Gốc (Raw)": item.raw_content
             }));
 
             // Create Worksheet
@@ -384,12 +396,14 @@ export default function MobileTicketDetail() {
             // Auto-width columns
             const colWidths = [
                 { wch: 5 },  // STT
+                { wch: 15 }, // Kho
+                { wch: 20 }, // Nguoi Kiem
                 { wch: 30 }, // Name
                 { wch: 15 }, // SKU
                 { wch: 15 }, // Lot
                 { wch: 10 }, // Qty
                 { wch: 20 }, // Date
-                { wch: 30 }  // Note
+                { wch: 30 }  // Raw
             ];
             ws['!cols'] = colWidths;
 
