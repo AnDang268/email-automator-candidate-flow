@@ -62,14 +62,7 @@ export default function WarehouseCheckReport() {
                 .order('name');
 
             if (ws) {
-                setWarehouses(ws.map(w => w.name)); // Assuming warehouse column in scans stores the name. If it stores code, use code.
-                // Based on MobileTicketManager, it seems we store 'name' or 'code'. 
-                // Let's verify: In MobileTicketManager we saw: <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
-                // And inventory_tickets stores 'warehouse'. 
-                // Checking MobileTicketManager again... it sets newTicket.warehouse = v (which is w.code).
-                // So Scans likely store CODE.
-                // However, the report currently displays `s.warehouse` which implies it might be the code.
-                // If I want to display Name in dropdown but filter by Code, I should store full object.
+                setWarehouses(ws); // Store full objects {code, name}
             }
             const warehouseList = ws || [];
 

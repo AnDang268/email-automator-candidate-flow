@@ -214,9 +214,13 @@ export function OperaStyleSidebar({
               }
               return item;
             }).filter(item => {
-              // Fix: Ensure Master Data does NOT appear in Utilities (Tiện ích)
-              if ('url' in item && item.url === '/master-data' && group.group === 'Tiện ích') {
-                return false;
+              // aggressive filter to remove Master Data from Utilities
+              if (group.group === 'Tiện ích') {
+                const url = ('url' in item) ? item.url : '';
+                const title = ('title' in item) ? item.title : '';
+
+                if (url && (url === '/master-data' || url.includes('master-data'))) return false;
+                if (title && (title === 'Master Data' || title === 'Danh mục')) return false;
               }
               return true;
             })
