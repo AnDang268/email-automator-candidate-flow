@@ -229,6 +229,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     company_wiki: 'Wiki Công ty',
     employees: 'Nhân viên',
     bulk_printing: 'Tiện ích in QR',
+    mobile_scanner: 'Mobile Scanner',
   };
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
@@ -279,7 +280,7 @@ const EnhancedPermissionManagement: React.FC = () => {
       } catch (err) {
         console.error('Error loading permission categories:', err);
         // Fallback to basic list if DB fails (prevent white screen)
-        const fallback = ['users', 'candidates', 'bulk_printing'].map(k => ({ key: k, label: categoryLabels[k] || k }));
+        const fallback = ['users', 'candidates', 'bulk_printing', 'mobile_scanner'].map(k => ({ key: k, label: categoryLabels[k] || k }));
         setPermissionCategories(fallback);
       }
     };
@@ -359,7 +360,8 @@ const EnhancedPermissionManagement: React.FC = () => {
       'email_templates', 'assets', 'contracts',
       'analytics', 'calendar', 'network',
       'user_resources', 'evaluation',
-      'routing_templates', 'master_data'
+      'routing_templates', 'master_data',
+      'mobile_scanner'
     ];
 
     const fallback = permissionCategories.filter(cat =>

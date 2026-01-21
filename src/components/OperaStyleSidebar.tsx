@@ -213,6 +213,12 @@ export function OperaStyleSidebar({
                 };
               }
               return item;
+            }).filter(item => {
+              // Fix: Ensure Master Data does NOT appear in Utilities (Tiện ích)
+              if ('url' in item && item.url === '/master-data' && group.group === 'Tiện ích') {
+                return false;
+              }
+              return true;
             })
           })));
         }

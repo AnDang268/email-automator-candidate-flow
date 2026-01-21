@@ -22,7 +22,8 @@ export type ResourceType =
   | 'system_debug'
   | 'vote_show'
   | 'employees'
-  | 'candidates';
+  | 'candidates'
+  | 'mobile_scanner'; // Added missing resource type
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -126,6 +127,7 @@ const ProtectedRoute = ({
         vote_show: 'Hệ thống Voting',
         employees: 'Quản lý Nhân viên',
         candidates: 'Quản lý Ứng viên',
+        mobile_scanner: 'Mobile Scanner',
       };
 
       return (
