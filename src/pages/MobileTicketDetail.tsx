@@ -282,9 +282,9 @@ export default function MobileTicketDetail() {
 
         setIsConfirmOpen(false);
         setConfirmData(null);
-        // Ask to continue scanning?
-        // Maybe auto-reopen scanner or stay closed? User usually wants speed.
-        // Let's keep it closed and let user tap scan to pace themselves, preventing accidental scans.
+
+        // Auto-reopen scanner for next item per user request
+        setIsScanning(true);
     };
 
     const handleForceSavePending = async () => {
