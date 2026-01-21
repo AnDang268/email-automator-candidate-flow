@@ -183,69 +183,38 @@ export default function MobileTicketDetail() {
             // --- WAITING_QR2 LOGIC ---
             // --- WAITING_QR2 LOGIC ---
             if (pendingScan) {
-                const pendingSkuNorm = normalize(pendingScan.sku || pendingScan.product_name);
-                const parsedSkuNorm = normalize(parsed.sku || parsed.product_name);
+                // ALWAYS MERGE if pending scan exists (Trust User Intent)
+                const merged = { ...pendingScan };
 
-                // Check for Explicit Conflict
-                // Conflict = Both have valid SKUs/Names, and they are different.
-                const hasSkuConflict = pendingScan.sku && parsed.sku && pendingScan.sku !== parsed.sku;
-                const hasNameConflict = pendingSkuNorm && parsedSkuNorm && !parsedSkuNorm.includes(pendingSkuNorm) && !pendingSkuNorm.includes(parsedSkuNorm);
+                // 1. Fill missing SKU/Lot/Qty
+                if (!merged.sku && parsed.sku) merged.sku = parsed.sku;
+                if (!merged.lot_no && parsed.lot_no) merged.lot_no = parsed.lot_no;
+                if (!merged.quantity && parsed.quantity) merged.quantity = parsed.quantity;
 
-                // We assume user intended to scan the 2nd part, so we default to MERGE unless there's a hard conflict.
-                const isConflict = hasSkuConflict || (hasNameConflict && parsed.sku); // Only flag name conflict if new one also has SKU (likely a different product label)
-
-                if (!isConflict) {
-                    // MERGE LOGIC
-                    const merged = { ...pendingScan };
-
-                    // 1. Fill missing SKU/Lot/Qty
-                    if (!merged.sku && parsed.sku) merged.sku = parsed.sku;
-                    if (!merged.lot_no && parsed.lot_no) merged.lot_no = parsed.lot_no;
-                    if (!merged.quantity && parsed.quantity) merged.quantity = parsed.quantity;
-
-                    // 2. Name Strategy: ONLY overwrite if QR1 Name is EMPTY.
-                    if (!merged.product_name && parsed.product_name) {
-                        merged.product_name = parsed.product_name;
-                    }
-
-                    // 3. Fallback: If QR2 is just a raw code and we still need Lot
-                    // If QR2 didn't identify as Lot but is a short string, use it as Lot
-                    if (!merged.lot_no && !parsed.lot_no && !parsed.sku && !parsed.quantity && parsed.raw.length < 30) {
-                        merged.lot_no = parsed.raw;
-                    }
-
-                    // 4. Fallback: If QR2 is just a number, treat as Qty?
-                    // (Optional, maybe risky. Let's stick to Lot/Raw for now)
-
-                    // Reset Pending State
-                    setPendingScan(null);
-                    if (timerRef.current) clearInterval(timerRef.current);
-
-                    // Proceed to Confirmation
-                    toast({
-                        title: "Đã ghép thông tin",
-                        description: `Đã cập nhật: ${merged.product_name || 'Sản phẩm'}`,
-                        className: "bg-green-600 text-white"
-                    });
-
-                    prepareConfirmation(merged);
-                    setProcessing(false);
-                    return;
-                } else {
-                    // CONFLICT: Different Product
-                    toast({
-                        title: "Khác sản phẩm!",
-                        description: "Mã vừa quét có thông tin khác hẳn mã đang chờ. Hệ thống sẽ lưu mã cũ và bắt đầu xử lý mã mới.",
-                        variant: "destructive"
-                    });
-
-                    // 1. Save Pending (Incomplete)
-                    saveItemToDb({ ...pendingScan });
-
-                    // 2. Process New Scan as Fresh
-                    setPendingScan(null);
-                    // Fall through to Fresh Scan Logic...
+                // 2. Name Strategy: ONLY overwrite if QR1 Name is EMPTY.
+                if (!merged.product_name && parsed.product_name) {
+                    merged.product_name = parsed.product_name;
                 }
+
+                // 3. Fallback: Raw code to Lot
+                if (!merged.lot_no && !parsed.lot_no && !parsed.sku && !parsed.quantity && parsed.raw.length < 30) {
+                    merged.lot_no = parsed.raw;
+                }
+
+                // Reset Pending State
+                setPendingScan(null);
+                if (timerRef.current) clearInterval(timerRef.current);
+
+                // Proceed to Confirmation
+                toast({
+                    title: "Đã gộp mã 2",
+                    description: `Đã cập nhật thông tin bổ sung.`,
+                    className: "bg-green-600 text-white"
+                });
+
+                prepareConfirmation(merged);
+                setProcessing(false);
+                return;
             }
 
             // --- FRESH SCAN LOGIC ---
