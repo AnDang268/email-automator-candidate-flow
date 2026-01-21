@@ -28,9 +28,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useAuth } from "@/hooks/useAuth";
 
 export default function MobileTicketDetail() {
     const { id: ticketId } = useParams();
@@ -233,7 +231,7 @@ export default function MobileTicketDetail() {
         setConfirmData(data);
         setEditQty(String(data.quantity || 1));
         setIsConfirmOpen(true);
-        // setIsScanning(false); // REMOVED to keep camera ready
+        setIsScanning(false); // Close scanner to show dialog
     };
 
     const handleConfirmSave = async () => {
