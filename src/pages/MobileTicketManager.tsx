@@ -46,7 +46,7 @@ export default function MobileTicketManager() {
     // Create Form State
     const [isOpen, setIsOpen] = useState(false);
     const [newTicket, setNewTicket] = useState({
-        warehouse: "KHO_TONG",
+        warehouse: "",
         note: "",
         checker: "",
         check_date: format(new Date(), "yyyy-MM-dd") // Default to today
@@ -168,19 +168,11 @@ export default function MobileTicketManager() {
                                     </div>
                                     <div className="space-y-2">
                                         <Label>Kho kiểm kê</Label>
-                                        <Select
+                                        <Input
+                                            placeholder="Nhập tên kho..."
                                             value={newTicket.warehouse}
-                                            onValueChange={(v) => setNewTicket({ ...newTicket, warehouse: v })}
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="KHO_TONG">KHO_TONG</SelectItem>
-                                                <SelectItem value="KHO_SX">KHO_SX</SelectItem>
-                                                <SelectItem value="KHO_BH">KHO_BH</SelectItem>
-                                            </SelectContent>
-                                        </Select>
+                                            onChange={(e) => setNewTicket({ ...newTicket, warehouse: e.target.value })}
+                                        />
                                     </div>
                                     <div className="space-y-2">
                                         <Label>Người kiểm kho</Label>
