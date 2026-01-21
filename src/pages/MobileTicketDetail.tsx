@@ -469,7 +469,7 @@ export default function MobileTicketDetail() {
                             <X className="mr-2" /> Hủy
                         </Button>
                         {pendingScan && (
-                            <Button size="sm" variant="secondary" onClick={handleForceSavePending} className="bg-white text-blue-800 hover:bg-zinc-200 font-bold shadow-lg">
+                            <Button size="sm" onClick={handleForceSavePending} className="bg-blue-600/90 text-white hover:bg-blue-600 font-bold shadow-lg border border-white/20">
                                 <Save className="w-4 h-4 mr-1" /> Lưu Ngay
                             </Button>
                         )}
@@ -570,6 +570,7 @@ export default function MobileTicketDetail() {
                                         value={editQty} // Always controlled
                                         onChange={(e) => setEditQty(e.target.value)}
                                         onFocus={(e) => e.target.select()}
+                                        autoFocus
                                     />
                                     <Button variant="outline" size="icon" onClick={() => setEditQty(prev => (parseFloat(prev) + 1).toString())}>
                                         +
