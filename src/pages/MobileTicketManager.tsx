@@ -50,7 +50,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
-import {
 import { Badge } from "@/components/ui/badge";
 
 export default function MobileTicketManager() {
