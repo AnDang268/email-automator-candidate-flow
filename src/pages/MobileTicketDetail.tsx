@@ -371,6 +371,24 @@ export default function MobileTicketDetail() {
         }
     };
 
+    const handleReopenTicket = async () => {
+        if (!window.confirm("Khôi phục phiếu này để tiếp tục kiểm kê?")) return;
+
+        try {
+            const { error } = await supabase
+                .from('inventory_tickets')
+                .update({ status: 'scanning' })
+                .eq('id', ticketId);
+
+            if (error) throw error;
+
+            toast({ title: "Đã khôi phục", description: "Phiếu đã được mở lại." });
+            setTicket({ ...ticket, status: 'scanning' });
+        } catch (e) {
+            toast({ title: "Lỗi", variant: "destructive" });
+        }
+    };
+
     const handleExportExcel = () => {
         if (items.length === 0) {
             toast({ title: "Chưa có dữ liệu", description: "Vui lòng quét hàng trước khi xuất file.", variant: "destructive" });
@@ -468,17 +486,32 @@ export default function MobileTicketDetail() {
                         <h1 className="text-base font-bold text-zinc-800 leading-tight">
                             {ticket.warehouse}
                         </h1>
-                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${ticket.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
-                            {ticket.status === 'open' ? 'ĐANG KIỂM' : 'ĐÃ KHÓA'}
-                        </span>
+                        <div className="flex items-center gap-2">
+                            <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${ticket.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                                {ticket.status === 'open' ? 'ĐANG KIỂM' : 'ĐÃ KHÓA'}
+                            </span>
+                            {ticket.status === 'completed' && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-6 px-2 text-xs gap-1 border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100"
+                                    onClick={handleReopenTicket}
+                                >
+                                    <RotateCcw className="h-3 w-3" /> Khôi phục
+                                </Button>
+                            )}
+                        </div>
                     </div>
                 </div>
-                <div>
+                <div className="flex items-center gap-1">
+                    {/* Export is always visible */}
+                    <Button size="icon" variant="ghost" onClick={handleExportExcel} className="text-green-600 bg-green-50 hover:bg-green-100">
+                        <FileSpreadsheet className="w-5 h-5" />
+                    </Button>
+
+                    {/* Edit/Add Controls only for Open tickets */}
                     {ticket.status === 'open' && (
-                        <div className="flex items-center gap-1">
-                            <Button size="icon" variant="ghost" onClick={handleExportExcel} className="text-green-600 bg-green-50 hover:bg-green-100">
-                                <FileSpreadsheet className="w-5 h-5" />
-                            </Button>
+                        <>
                             <Button size="icon" variant="ghost" onClick={() => {
                                 setIsConfirmOpen(true);
                                 setConfirmData({ product_name: '', sku: '', lot_no: '', quantity: 1 });
@@ -489,7 +522,7 @@ export default function MobileTicketDetail() {
                             <Button size="sm" variant="default" className="bg-zinc-800 hover:bg-zinc-900 h-8 ml-1" onClick={handleCompleteTicket}>
                                 <CheckCircle2 className="w-4 h-4 mr-1" /> Hoàn tất
                             </Button>
-                        </div>
+                        </>
                     )}
                 </div>
             </div>
