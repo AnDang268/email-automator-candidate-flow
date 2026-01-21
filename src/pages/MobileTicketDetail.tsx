@@ -81,8 +81,8 @@ export default function MobileTicketDetail() {
                         // Timeout Warning - Show ONCE
                         toast({
                             title: "Hết thời gian chờ!",
-                            description: "Vui lòng quét mã 2 hoặc bấm 'Lưu ngay' để lưu thông tin hiện tại.",
-                            variant: "destructive", // Red alert
+                            description: "Vui lòng quét mã 2 hoặc bấm 'Lưu ngay'.",
+                            variant: "destructive",
                         });
                         return 0; // Stay at 0
                     }
@@ -461,12 +461,15 @@ export default function MobileTicketDetail() {
             {isScanning && (
                 <div className="fixed inset-0 z-50 bg-black flex flex-col">
                     <div className="flex justify-between items-center p-4 absolute top-0 w-full z-10 bg-gradient-to-b from-black/80 to-transparent">
-                        <Button variant="ghost" className="text-white hover:bg-white/20" onClick={() => {
-                            setIsScanning(false);
-                            setPendingScan(null);
-                            if (timerRef.current) clearInterval(timerRef.current);
-                        }}>
-                            <X className="mr-2" /> Hủy
+                        <Button
+                            variant="destructive"
+                            className="bg-red-600/90 hover:bg-red-700 text-white font-bold backdrop-blur"
+                            onClick={() => {
+                                setIsScanning(false);
+                                setPendingScan(null);
+                                if (timerRef.current) clearInterval(timerRef.current);
+                            }}>
+                            <X className="mr-2 h-5 w-5" /> Bỏ qua
                         </Button>
                         {pendingScan && (
                             <Button size="sm" onClick={handleForceSavePending} className="bg-blue-600/90 text-white hover:bg-blue-600 font-bold shadow-lg border border-white/20">
@@ -488,7 +491,7 @@ export default function MobileTicketDetail() {
                                         <Clock className="w-4 h-4" /> Chờ quét mã 2... ({timeLeft}s)
                                     </span>
                                 </div>
-                                <div className="text-xs bg-black/20 p-2 rounded mb-2 font-mono">
+                                <div className="text-lg font-bold bg-white/20 p-3 rounded mb-2 font-mono text-white shadow-inner">
                                     {pendingScan.product_name || pendingScan.sku}
                                 </div>
                                 <p className="text-xs opacity-90 italic">
