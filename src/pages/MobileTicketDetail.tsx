@@ -158,12 +158,14 @@ export default function MobileTicketDetail() {
                 );
 
                 // 2. Complementary Match (Fields fill gaps)
-                // Scenario: Pending has Name/Qty, New has SKU/Lot
+                // Scenario: Pending has Name/Qty, New has SKU/Lot OR Pending has Name/SKU, New has Qty
                 // Since user is in explicit "Waiting" session, we trust purely complementary data if strict match fails.
                 const isComplementary = !isStrictMatch && (
                     // Case A: Pending needs Lot/SKU, New has Lot/SKU
                     (!pendingScan.lot_no && parsed.lot_no) ||
-                    (!pendingScan.sku && parsed.sku && parsed.sku.length > 5)
+                    (!pendingScan.sku && parsed.sku && parsed.sku.length > 5) ||
+                    // Case B: Pending needs Quantity, New has Quantity (User request)
+                    (!pendingScan.quantity && parsed.quantity)
                 );
 
                 if (isStrictMatch || isComplementary) {
