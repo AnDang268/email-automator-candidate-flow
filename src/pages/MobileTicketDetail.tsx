@@ -1,7 +1,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Scan, Trash2, Search, Save, X, Edit2, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
+import { ArrowLeft, Scan, Trash2, Search, Save, X, Edit2, CheckCircle2, AlertTriangle, Clock, Plus, FileSpreadsheet, Download } from "lucide-react";
+import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -306,14 +307,26 @@ export default function MobileTicketDetail() {
 
     const saveItemToDb = async (data: any) => {
         try {
-            await supabase.from('inventory_ticket_items').insert({
-                ticket_id: ticketId,
-                sku: data.sku,
-                product_name: data.product_name,
-                lot_no: data.lot_no || 'N/A',
-                quantity: data.quantity || 1,
-                raw_content: data.raw
-            });
+            if (data.id) {
+                // UPDATE existing item
+                await supabase.from('inventory_ticket_items').update({
+                    sku: data.sku,
+                    product_name: data.product_name,
+                    lot_no: data.lot_no || 'N/A',
+                    quantity: data.quantity,
+                    // raw_content: data.raw // Don't change raw on edit usually
+                }).eq('id', data.id);
+            } else {
+                // INSERT new item
+                await supabase.from('inventory_ticket_items').insert({
+                    ticket_id: ticketId,
+                    sku: data.sku,
+                    product_name: data.product_name,
+                    lot_no: data.lot_no || 'N/A',
+                    quantity: data.quantity || 1,
+                    raw_content: data.raw || 'Manual Input'
+                });
+            }
             await fetchItems();
             toast({
                 title: "Đã lưu!",
@@ -343,6 +356,61 @@ export default function MobileTicketDetail() {
         } catch (e) {
             toast({ title: "Lỗi", variant: "destructive" });
         }
+    };
+
+    const handleExportExcel = () => {
+        if (items.length === 0) {
+            toast({ title: "Chưa có dữ liệu", description: "Vui lòng quét hàng trước khi xuất file.", variant: "destructive" });
+            return;
+        }
+
+        try {
+            // Flatten data for Excel
+            const dataToExport = items.map((item, index) => ({
+                STT: items.length - index,
+                "Tên Hàng": item.product_name,
+                "Mã SKU": item.sku,
+                "Số Lot": item.lot_no,
+                "Số Lượng": item.quantity,
+                "Thời Gian": new Date(item.scanned_at).toLocaleString('vi-VN'),
+                "Ghi Chú": item.raw_content
+            }));
+
+            // Create Worksheet
+            const ws = XLSX.utils.json_to_sheet(dataToExport);
+
+            // Auto-width columns
+            const colWidths = [
+                { wch: 5 },  // STT
+                { wch: 30 }, // Name
+                { wch: 15 }, // SKU
+                { wch: 15 }, // Lot
+                { wch: 10 }, // Qty
+                { wch: 20 }, // Date
+                { wch: 30 }  // Note
+            ];
+            ws['!cols'] = colWidths;
+
+            // Create Workbook
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "KiemKe");
+
+            // Filename: KiemKe_WAREHOUSE_YYYYMMDD_HHMM.xlsx
+            const timestamp = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12);
+            const fileName = `KiemKe_${ticket?.warehouse || 'Unknown'}_${timestamp}.xlsx`;
+
+            XLSX.writeFile(wb, fileName);
+            toast({ title: "Đã tải xuống", description: fileName });
+        } catch (e) {
+            console.error(e);
+            toast({ title: "Lỗi xuất file", variant: "destructive" });
+        }
+    };
+
+    const handleEditItem = (item: any) => {
+        setConfirmData({ ...item }); // Load item data into form
+        setEditQty(String(item.quantity));
+        setIsConfirmOpen(true);
     };
 
     const deleteItem = async (id: string) => {
@@ -380,9 +448,21 @@ export default function MobileTicketDetail() {
                 </div>
                 <div>
                     {ticket.status === 'open' && (
-                        <Button size="sm" variant="default" className="bg-green-600 hover:bg-green-700 h-8" onClick={handleCompleteTicket}>
-                            <CheckCircle2 className="w-4 h-4 mr-1" /> Hoàn tất
-                        </Button>
+                        <div className="flex items-center gap-1">
+                            <Button size="icon" variant="ghost" onClick={handleExportExcel} className="text-green-600 bg-green-50 hover:bg-green-100">
+                                <FileSpreadsheet className="w-5 h-5" />
+                            </Button>
+                            <Button size="icon" variant="ghost" onClick={() => {
+                                setIsConfirmOpen(true);
+                                setConfirmData({ product_name: '', sku: '', lot_no: '', quantity: 1 });
+                                setEditQty("1");
+                            }} className="text-blue-600 bg-blue-50 hover:bg-blue-100">
+                                <Plus className="w-5 h-5" />
+                            </Button>
+                            <Button size="sm" variant="default" className="bg-zinc-800 hover:bg-zinc-900 h-8 ml-1" onClick={handleCompleteTicket}>
+                                <CheckCircle2 className="w-4 h-4 mr-1" /> Hoàn tất
+                            </Button>
+                        </div>
                     )}
                 </div>
             </div>
@@ -432,9 +512,14 @@ export default function MobileTicketDetail() {
                                     <td className="px-3 py-2 text-right font-bold text-blue-600">{item.quantity}</td>
                                     <td className="px-2 py-2 text-right">
                                         {ticket.status === 'open' && (
-                                            <Button variant="ghost" size="icon" className="h-6 w-6 text-zinc-400 hover:text-red-500" onClick={() => deleteItem(item.id)}>
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </Button>
+                                            <div className="flex justify-end gap-1">
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-500 hover:bg-blue-50" onClick={() => handleEditItem(item)}>
+                                                    <Edit2 className="w-4 h-4" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-red-500 hover:bg-red-50" onClick={() => deleteItem(item.id)}>
+                                                    <Trash2 className="w-4 h-4" />
+                                                </Button>
+                                            </div>
                                         )}
                                     </td>
                                 </tr>
@@ -533,33 +618,36 @@ export default function MobileTicketDetail() {
                     </DialogHeader>
                     {confirmData && (
                         <div className="space-y-4 py-2">
-                            <div className="bg-zinc-50 p-3 rounded-lg border text-sm space-y-2">
-                                {confirmData.sku ? (
-                                    <>
-                                        <p className="font-medium text-zinc-900">{confirmData.product_name || 'Hàng hóa chưa có tên'}</p>
-                                        <p className="text-zinc-500 text-xs">SKU: <span className="font-mono text-zinc-700">{confirmData.sku}</span></p>
-                                        <p className="text-zinc-500 text-xs">Lot: <span className="font-mono text-zinc-700">{confirmData.lot_no || 'N/A'}</span></p>
-                                    </>
-                                ) : (
-                                    <div className="space-y-2">
-                                        <div>
-                                            <Label className="text-xs">Tên hàng / SKU</Label>
-                                            <Input
-                                                value={confirmData.product_name}
-                                                onChange={(e) => setConfirmData({ ...confirmData, product_name: e.target.value, sku: e.target.value })}
-                                                placeholder="Nhập tên hoặc mã"
-                                            />
-                                        </div>
-                                        <div>
-                                            <Label className="text-xs">Lot Number</Label>
-                                            <Input
-                                                value={confirmData.lot_no}
-                                                onChange={(e) => setConfirmData({ ...confirmData, lot_no: e.target.value })}
-                                                placeholder="Nhập số Lot"
-                                            />
-                                        </div>
+                            <div className="bg-zinc-50 p-3 rounded-lg border text-sm space-y-3">
+                                <div className="space-y-1">
+                                    <Label className="text-xs text-zinc-500">Tên hàng hóa</Label>
+                                    <Input
+                                        value={confirmData.product_name || ''}
+                                        onChange={(e) => setConfirmData({ ...confirmData, product_name: e.target.value })}
+                                        className="bg-white"
+                                        placeholder="Tên sản phẩm..."
+                                    />
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <div className="space-y-1">
+                                        <Label className="text-xs text-zinc-500">SKU / Mã</Label>
+                                        <Input
+                                            value={confirmData.sku || ''}
+                                            onChange={(e) => setConfirmData({ ...confirmData, sku: e.target.value })}
+                                            className="bg-white font-mono"
+                                            placeholder="Mã SKU..."
+                                        />
                                     </div>
-                                )}
+                                    <div className="space-y-1">
+                                        <Label className="text-xs text-zinc-500">Lot Number</Label>
+                                        <Input
+                                            value={confirmData.lot_no || ''}
+                                            onChange={(e) => setConfirmData({ ...confirmData, lot_no: e.target.value })}
+                                            className="bg-white font-mono"
+                                            placeholder="Số Lô (Lot)..."
+                                        />
+                                    </div>
+                                </div>
                             </div>
 
                             <div className="space-y-2">
