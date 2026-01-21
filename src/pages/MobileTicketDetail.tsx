@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Scan, Trash2, Search, Save, X, Edit2, CheckCircle2, AlertTriangle, Clock, Plus, FileSpreadsheet, Download, RotateCcw } from "lucide-react";
+import { ArrowLeft, Scan, Trash2, Search, Save, X, Edit2, CheckCircle2, AlertTriangle, Clock, Plus, FileSpreadsheet, RotateCcw } from "lucide-react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,7 +52,6 @@ export default function MobileTicketDetail() {
     const [confirmData, setConfirmData] = useState<any>(null); // Data ready to save
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [editQty, setEditQty] = useState<string>("1");
-
     // Duplicate Warning State
     const [duplicateWarning, setDuplicateWarning] = useState<{
         isOpen: boolean;
@@ -132,37 +131,7 @@ export default function MobileTicketDetail() {
     const handleScan = async (decodedText: string) => {
         if (processing) return;
 
-        // --- 1. HANDLE FIELD-SPECIFIC SCAN (FROM CONFIRM DIALOG) ---
-        if (scanningField && confirmData) {
-            const parsed = QRParser.parse(decodedText);
-            const newData = { ...confirmData };
-            let successMessage = "";
 
-            if (scanningField === 'name') {
-                newData.product_name = parsed.product_name || parsed.metadata?.search_key || decodedText;
-                successMessage = "Đã cập nhật Tên hàng";
-            } else if (scanningField === 'lot') {
-                newData.lot_no = parsed.lot_no || parsed.raw;
-                successMessage = "Đã cập nhật Lot Number";
-            } else if (scanningField === 'qty') {
-                if (parsed.quantity) {
-                    setEditQty(parsed.quantity.toString());
-                    newData.quantity = parsed.quantity;
-                    successMessage = "Đã cập nhật Số lượng";
-                } else {
-                    toast({ title: "Không tìm thấy số lượng", description: "Mã không chứa thông tin số lượng.", variant: "destructive" });
-                    return;
-                }
-            }
-
-            setConfirmData(newData);
-            setScanningField(null);
-            setIsScanning(false); // Close scanner
-            setIsConfirmOpen(true); // Re-open dialog (scanner overlay closes)
-
-            toast({ title: successMessage, className: "bg-green-600 text-white" });
-            return;
-        }
 
         // Prevent rapid scans if dialogs are open
         if (duplicateWarning.isOpen || isConfirmOpen) return;
@@ -686,13 +655,6 @@ export default function MobileTicketDetail() {
                                 <div className="space-y-1">
                                     <div className="flex justify-between items-center">
                                         <Label className="text-xs text-zinc-500">Tên hàng hóa</Label>
-                                        <Button variant="ghost" size="sm" className="h-6 px-2 text-blue-600 hover:bg-blue-50 text-[10px]" onClick={() => {
-                                            setScanningField('name');
-                                            setIsConfirmOpen(false); // Close dialog to show scanner
-                                            setIsScanning(true);
-                                        }}>
-                                            <Scan className="w-3 h-3 mr-1" /> Quét Tên
-                                        </Button>
                                     </div>
                                     <Input
                                         value={confirmData.product_name || ''}
@@ -714,13 +676,6 @@ export default function MobileTicketDetail() {
                                     <div className="space-y-1">
                                         <div className="flex justify-between items-center">
                                             <Label className="text-xs text-zinc-500">Lot Number</Label>
-                                            <Button variant="ghost" size="sm" className="h-6 px-1 text-blue-600 hover:bg-blue-50 text-[10px]" onClick={() => {
-                                                setScanningField('lot');
-                                                setIsConfirmOpen(false);
-                                                setIsScanning(true);
-                                            }}>
-                                                <Scan className="w-3 h-3" />
-                                            </Button>
                                         </div>
                                         <Input
                                             value={confirmData.lot_no || ''}
@@ -735,13 +690,6 @@ export default function MobileTicketDetail() {
                             <div className="space-y-2">
                                 <div className="flex justify-between items-center">
                                     <Label>Số lượng thực tế</Label>
-                                    <Button variant="ghost" size="sm" className="h-6 px-2 text-blue-600 hover:bg-blue-50 text-[10px]" onClick={() => {
-                                        setScanningField('qty');
-                                        setIsConfirmOpen(false);
-                                        setIsScanning(true);
-                                    }}>
-                                        <Scan className="w-3 h-3 mr-1" /> Quét SL
-                                    </Button>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <Button variant="outline" size="icon" onClick={() => setEditQty(prev => Math.max(1, parseFloat(prev) - 1).toString())}>
