@@ -79,13 +79,22 @@ export default function MobileTicketDetail() {
                 setTimeLeft((prev) => {
                     if (prev <= 1) {
                         if (timerRef.current) clearInterval(timerRef.current);
-                        // Timeout Warning - Show ONCE
+
+                        // Timeout Action: Auto-open Manual Entry
                         toast({
-                            title: "Hết thời gian chờ!",
-                            description: "Vui lòng quét mã 2 hoặc bấm 'Lưu ngay'.",
-                            variant: "destructive",
+                            title: "Hết thời gian chờ mã 2!",
+                            description: "Vui lòng nhập số lượng thủ công để hoàn tất.",
+                            className: "bg-blue-600 text-white"
                         });
-                        return 0; // Stay at 0
+
+                        // Execute Manual Entry Transition
+                        setIsScanning(false);
+                        setConfirmData(pendingScan);
+                        setEditQty(String(pendingScan.quantity || 1));
+                        setIsConfirmOpen(true);
+                        setPendingScan(null);
+
+                        return 0;
                     }
                     return prev - 1;
                 });
