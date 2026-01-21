@@ -264,7 +264,7 @@ export default function MobileTicketDetail() {
         setConfirmData(data);
         setEditQty(String(data.quantity || 1));
         setIsConfirmOpen(true);
-        setIsScanning(false); // Close camera to focus on form
+        // setIsScanning(false); // REMOVED to keep camera ready
     };
 
     const handleConfirmSave = async () => {
