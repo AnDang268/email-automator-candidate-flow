@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Scan, Trash2, Search, Save, X, Edit2, CheckCircle2, AlertTriangle, Clock, Plus, FileSpreadsheet, Download } from "lucide-react";
+import { ArrowLeft, Scan, Trash2, Search, Save, X, Edit2, CheckCircle2, AlertTriangle, Clock, Plus, FileSpreadsheet, Download, RotateCcw } from "lucide-react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -181,8 +181,8 @@ export default function MobileTicketDetail() {
                     // MERGE LOGIC
                     const merged = { ...pendingScan };
 
-                    if (parsed.sku) merged.sku = parsed.sku;
-                    if (parsed.lot_no) merged.lot_no = parsed.lot_no;
+                    if (parsed.sku && !merged.sku) merged.sku = parsed.sku;
+                    if (parsed.lot_no && !merged.lot_no) merged.lot_no = parsed.lot_no;
                     if (parsed.quantity) merged.quantity = parsed.quantity;
                     // Merge Name if available (e.g. Vietnamese name from QR2)
                     if (parsed.product_name) merged.product_name = parsed.product_name;
@@ -672,7 +672,7 @@ export default function MobileTicketDetail() {
 
             {/* Confirmation Screen */}
             <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                <DialogContent className="max-w-xs rounded-xl top-[20%] translate-y-0">
+                <DialogContent className="max-w-[95vw] w-full rounded-xl top-1/2 -translate-y-1/2 max-h-[85vh] overflow-y-auto p-4 gap-4">
                     <DialogHeader>
                         <DialogTitle className="text-center">Xác nhận thông tin</DialogTitle>
                     </DialogHeader>
