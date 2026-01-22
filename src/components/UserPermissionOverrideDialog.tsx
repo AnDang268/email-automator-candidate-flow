@@ -401,7 +401,17 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {override.permission_path ? override.permission_path.split(".")[0] : 'N/A'}
+                            {(() => {
+                              // Try to find in allPermissions which has patched module logic
+                              const perm = allPermissions.find(p => p.code === override.permission_code);
+                              if (perm && perm.module) return perm.module;
+
+                              // Fallback to path
+                              if (override.permission_path) return override.permission_path.split(".")[0];
+
+                              // Special case for root items usually
+                              return override.permission_code === 'mobile_scanner' ? 'mobile_scanner' : 'N/A';
+                            })()}
                           </Badge>
                         </TableCell>
                         <TableCell>
