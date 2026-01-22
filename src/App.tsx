@@ -471,7 +471,7 @@ const App = () => {
                   <Route
                     path="/mobile-ticket"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner', action: 'create' }}>
+                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner', action: 'add' }}>
                         <MobileTicketManager />
                       </ProtectedRoute>
                     }
@@ -479,7 +479,7 @@ const App = () => {
                   <Route
                     path="/mobile-ticket/:id"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner', action: 'create' }}>
+                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner', action: 'add' }}>
                         <MobileTicketDetail />
                       </ProtectedRoute>
                     }
@@ -488,7 +488,7 @@ const App = () => {
                   <Route
                     path="/mobile-scanner"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner', action: 'create' }}>
+                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner', action: 'add' }}>
                         <MobileTicketManager />
                       </ProtectedRoute>
                     }

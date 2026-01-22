@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { BrowserMultiFormatReader } from '@zxing/library';
 import { QRParser } from "@/utils/QRParser";
 import { ExtractedData } from "@/types/mobileScanner";
+import { exportToExcel } from "@/utils/tableExport"; // Added import
 
 interface TicketItem {
     id: string;
@@ -341,8 +342,25 @@ export default function MobileTicketDetail() {
                 </div>
                 <div className="flex gap-1">
                     <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={() => {
-                        // Export logic placeholder (or real implementation if requested)
-                        toast({ title: "Tính năng Export", description: "Đang được phát triển" });
+                        try {
+                            if (items.length === 0) {
+                                toast({ title: "Thông báo", description: "Chưa có dữ liệu để xuất", variant: "default" });
+                                return;
+                            }
+                            const exportData = items.map(item => ({
+                                "Tên sản phẩm": item.product_name,
+                                "Mã SKU": item.sku,
+                                "Lot No": item.lot_no || '',
+                                "Số lượng": item.quantity,
+                                "Đơn vị": item.unit,
+                                "Ngày quét": new Date(item.scanned_at).toLocaleString('vi-VN')
+                            }));
+                            exportToExcel(exportData, { filename: `Phieu_Kiem_Ke_${ticket?.code || id}` });
+                            toast({ title: "Thành công", description: "Đã xuất file Excel", className: "bg-green-600 text-white" });
+                        } catch (err) {
+                            console.error(err);
+                            toast({ title: "Lỗi Export", description: "Không thể xuất file", variant: "destructive" });
+                        }
                     }}>
                         <Save className="w-4 h-4" />
                     </Button>
