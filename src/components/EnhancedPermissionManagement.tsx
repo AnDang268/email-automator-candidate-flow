@@ -55,11 +55,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+// Collapsible removed as it's unused
 
 // Helper component for indeterminate checkboxes
 interface IndeterminateCheckboxProps {
@@ -201,7 +197,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [editRolePermissions, setEditRolePermissions] = useState<Record<string, Record<string, boolean>>>({});
 
   // State for collapsible sections in dialog
-  const [collapsedBasicModules, setCollapsedBasicModules] = useState<Set<string>>(new Set());
+  // const [collapsedBasicModules, setCollapsedBasicModules] = useState<Set<string>>(new Set());
   const [collapsedGranularModules, setCollapsedGranularModules] = useState<Set<string>>(new Set());
   const [editDialogTab, setEditDialogTab] = useState<string>("info"); // "info" | "basic" | "granular"
 
@@ -342,38 +338,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     return permissionCategories;
   }, [permissionCategories]);
 
-  const granularCategories = useMemo(() => {
-    // Try to load from RPC first
-    const fromRPC = permissionCategories.filter(cat =>
-      granularPermissionStructure[cat.key]
-    );
-
-    // If RPC loaded successfully, use it
-    if (fromRPC.length > 0) {
-      console.log('✅ Using granular modules from RPC:', fromRPC.map(c => c.key).join(', '));
-      return fromRPC;
-    }
-
-    // Fallback: Use known granular modules if RPC hasn't loaded yet
-    const knownGranularModules = [
-      'candidates', 'vote_show', 'applications',
-      'email_templates', 'assets', 'contracts',
-      'analytics', 'calendar', 'network',
-      'user_resources', 'evaluation',
-      'routing_templates', 'master_data',
-      'mobile_scanner'
-    ];
-
-    const fallback = permissionCategories.filter(cat =>
-      knownGranularModules.includes(cat.key)
-    );
-
-    if (fallback.length > 0) {
-      console.warn('⚠️ RPC not loaded yet, using fallback granular list:', fallback.map(c => c.key).join(', '));
-    }
-
-    return fallback;
-  }, [permissionCategories, granularPermissionStructure]);
+  // No granularCategories needed if unused.
 
   // Loading state for permission structure
   const isStructureLoaded = Object.keys(granularPermissionStructure).length > 0;
@@ -840,17 +805,11 @@ const EnhancedPermissionManagement: React.FC = () => {
   };
 
   // Helper functions for collapsible sections
+  /* 
   const toggleBasicModule = (moduleKey: string) => {
-    setCollapsedBasicModules(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(moduleKey)) {
-        newSet.delete(moduleKey);
-      } else {
-        newSet.add(moduleKey);
-      }
-      return newSet;
-    });
+    ... 
   };
+  */
 
   const toggleGranularModule = (moduleKey: string) => {
     setCollapsedGranularModules(prev => {
@@ -864,11 +823,11 @@ const EnhancedPermissionManagement: React.FC = () => {
     });
   };
 
-  const expandAllBasic = () => setCollapsedBasicModules(new Set());
-  const collapseAllBasic = () => {
-    const allKeys = basicCategories.map(cat => cat.key);
-    setCollapsedBasicModules(new Set(allKeys));
-  };
+  // const expandAllBasic = () => setCollapsedBasicModules(new Set());
+  // const collapseAllBasic = () => {
+  //   const allKeys = basicCategories.map(cat => cat.key);
+  //   setCollapsedBasicModules(new Set(allKeys));
+  // };
 
   const expandAllGranular = () => setCollapsedGranularModules(new Set());
   const collapseAllGranular = () => {
@@ -879,7 +838,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   // Open edit role dialog
   const openEditRoleDialog = (role?: Role) => {
     // Reset collapsed state and tab
-    setCollapsedBasicModules(new Set(basicCategories.map(cat => cat.key)));
+    // setCollapsedBasicModules(new Set(basicCategories.map(cat => cat.key)));
     setCollapsedGranularModules(new Set(Object.keys(granularPermissionStructure)));
     setEditDialogTab("info");
 
@@ -985,7 +944,7 @@ const EnhancedPermissionManagement: React.FC = () => {
       }
 
       // Save permissions (for both Create and Update)
-      const { data: rpcResult, error: rpcError } = await supabase
+      const { error: rpcError } = await supabase
         .rpc('update_role_permissions', {
           p_role_code: targetRoleCode,
           p_permissions: editRolePermissions,
@@ -1025,17 +984,20 @@ const EnhancedPermissionManagement: React.FC = () => {
     }));
   };
 
-  // Toggle all permissions for a category
+  // Toggle all permissions for a category (Basic table)
   const toggleAllForCategory = (category: string, value: boolean) => {
-    setEditRolePermissions(prev => ({
-      ...prev,
-      [category]: {
+    setEditRolePermissions(prev => {
+      const newPerms = JSON.parse(JSON.stringify(prev));
+      // Merge with existing permissions to preserve granular sub-keys
+      newPerms[category] = {
+        ...(newPerms[category] || {}),
         view: value,
         add: value,
         edit: value,
         delete: value,
-      }
-    }));
+      };
+      return newPerms;
+    });
   };
 
   // Helper function to get nested permission value
@@ -1923,11 +1885,12 @@ const EnhancedPermissionManagement: React.FC = () => {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" onClick={() => {
-                    // Select ALL basic permissions
+                    // Select ALL basic permissions - MERGE MODE
                     setEditRolePermissions(prev => {
-                      const newPerms = { ...prev };
+                      const newPerms = JSON.parse(JSON.stringify(prev));
                       basicCategories.forEach(cat => {
                         newPerms[cat.key] = {
+                          ...(newPerms[cat.key] || {}),
                           view: true, add: true, edit: true, delete: true
                         };
                       });
@@ -1942,11 +1905,12 @@ const EnhancedPermissionManagement: React.FC = () => {
                     </div>
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => {
-                    // Deselect ALL basic permissions
+                    // Deselect ALL basic permissions - MERGE MODE (set to false)
                     setEditRolePermissions(prev => {
-                      const newPerms = { ...prev };
+                      const newPerms = JSON.parse(JSON.stringify(prev));
                       basicCategories.forEach(cat => {
                         newPerms[cat.key] = {
+                          ...(newPerms[cat.key] || {}),
                           view: false, add: false, edit: false, delete: false
                         };
                       });
@@ -1976,7 +1940,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                               onChange={(e) => {
                                 const isChecked = e.target.checked;
                                 setEditRolePermissions(prev => {
-                                  const newPerms = { ...prev };
+                                  const newPerms = JSON.parse(JSON.stringify(prev));
                                   basicCategories.forEach(cat => {
                                     newPerms[cat.key] = {
                                       ...(newPerms[cat.key] || {}),
@@ -2059,7 +2023,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
               {/* Granular Permissions for All Modules */}
               {isStructureLoaded && Object.entries(granularPermissionStructure)
-                .filter(([moduleKey, moduleConfig]: [string, any]) => {
+                .filter(([_moduleKey, moduleConfig]: [string, any]) => {
                   // Only show modules that have actual pages with content
                   return moduleConfig.pages && Object.keys(moduleConfig.pages).length > 0;
                 })
@@ -2142,6 +2106,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
                                       })()}
                                       onChange={(e) => {
+                                        const isChecked = e.target.checked;
                                         const allPaths: string[] = [];
                                         Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
                                           if (pageConfig.actions?.includes('view')) {
@@ -2155,7 +2120,21 @@ const EnhancedPermissionManagement: React.FC = () => {
                                             });
                                           }
                                         });
-                                        allPaths.forEach(path => setNestedPermission(path, e.target.checked));
+
+                                        // Update all in ONE go
+                                        setEditRolePermissions(prev => {
+                                          const newPerms = JSON.parse(JSON.stringify(prev));
+                                          allPaths.forEach(path => {
+                                            const parts = path.split('.');
+                                            let current: any = newPerms;
+                                            for (let i = 0; i < parts.length - 1; i++) {
+                                              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
+                                              current = current[parts[i]];
+                                            }
+                                            current[parts[parts.length - 1]] = isChecked;
+                                          });
+                                          return newPerms;
+                                        });
                                       }}
                                     />
                                   </div>
@@ -2183,6 +2162,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
                                       })()}
                                       onChange={(e) => {
+                                        const isChecked = e.target.checked;
                                         const allPaths: string[] = [];
                                         Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
                                           if (pageConfig.actions?.includes('add')) {
@@ -2196,7 +2176,20 @@ const EnhancedPermissionManagement: React.FC = () => {
                                             });
                                           }
                                         });
-                                        allPaths.forEach(path => setNestedPermission(path, e.target.checked));
+
+                                        setEditRolePermissions(prev => {
+                                          const newPerms = JSON.parse(JSON.stringify(prev));
+                                          allPaths.forEach(path => {
+                                            const parts = path.split('.');
+                                            let current: any = newPerms;
+                                            for (let i = 0; i < parts.length - 1; i++) {
+                                              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
+                                              current = current[parts[i]];
+                                            }
+                                            current[parts[parts.length - 1]] = isChecked;
+                                          });
+                                          return newPerms;
+                                        });
                                       }}
                                     />
                                   </div>
@@ -2224,6 +2217,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
                                       })()}
                                       onChange={(e) => {
+                                        const isChecked = e.target.checked;
                                         const allPaths: string[] = [];
                                         Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
                                           if (pageConfig.actions?.includes('edit')) {
@@ -2237,7 +2231,20 @@ const EnhancedPermissionManagement: React.FC = () => {
                                             });
                                           }
                                         });
-                                        allPaths.forEach(path => setNestedPermission(path, e.target.checked));
+
+                                        setEditRolePermissions(prev => {
+                                          const newPerms = JSON.parse(JSON.stringify(prev));
+                                          allPaths.forEach(path => {
+                                            const parts = path.split('.');
+                                            let current: any = newPerms;
+                                            for (let i = 0; i < parts.length - 1; i++) {
+                                              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
+                                              current = current[parts[i]];
+                                            }
+                                            current[parts[parts.length - 1]] = isChecked;
+                                          });
+                                          return newPerms;
+                                        });
                                       }}
                                     />
                                   </div>
@@ -2265,6 +2272,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
                                       })()}
                                       onChange={(e) => {
+                                        const isChecked = e.target.checked;
                                         const allPaths: string[] = [];
                                         Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
                                           if (pageConfig.actions?.includes('delete')) {
@@ -2278,7 +2286,20 @@ const EnhancedPermissionManagement: React.FC = () => {
                                             });
                                           }
                                         });
-                                        allPaths.forEach(path => setNestedPermission(path, e.target.checked));
+
+                                        setEditRolePermissions(prev => {
+                                          const newPerms = JSON.parse(JSON.stringify(prev));
+                                          allPaths.forEach(path => {
+                                            const parts = path.split('.');
+                                            let current: any = newPerms;
+                                            for (let i = 0; i < parts.length - 1; i++) {
+                                              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
+                                              current = current[parts[i]];
+                                            }
+                                            current[parts[parts.length - 1]] = isChecked;
+                                          });
+                                          return newPerms;
+                                        });
                                       }}
                                     />
                                   </div>

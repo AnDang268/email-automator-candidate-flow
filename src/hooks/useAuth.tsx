@@ -20,6 +20,7 @@ interface Profile {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  employee_id?: string;
 }
 
 interface AuthContextType {
@@ -138,7 +139,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (_, session) => {
       if (!isMounted) return;
-      
+
       // Auth state change detected
       setSession(session);
       setUser(session?.user ?? null);

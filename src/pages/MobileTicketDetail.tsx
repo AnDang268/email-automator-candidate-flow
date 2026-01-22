@@ -30,7 +30,7 @@ interface TicketItem {
 export default function MobileTicketDetail() {
     // ... (existing state) ...
     const { id } = useParams<{ id: string }>();
-    const { user } = useAuth();
+    const { user, profile } = useAuth();
     const navigate = useNavigate();
     const { toast } = useToast();
     const [ticket, setTicket] = useState<any>(null);
@@ -39,7 +39,7 @@ export default function MobileTicketDetail() {
     const [isScanning, setIsScanning] = useState(false);
     // const [processing, setProcessing] = useState(false);
     // const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-    const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
+    const [selectedDeviceId] = useState<string>("");
     const videoRef = useRef<HTMLVideoElement>(null);
     const codeReaderRef = useRef<BrowserMultiFormatReader | null>(null);
 
@@ -88,17 +88,30 @@ export default function MobileTicketDetail() {
         const from = isLoadMore ? items.length : 0;
         const to = from + PAGE_SIZE - 1;
 
-        // Fetch items with profile info (scanned_by -> profiles)
-        const { data, error, count } = await supabase
+        // Fetch items with employee info (scanned_by -> employees)
+        // Robust query: Try join, fallback to normal query if relationship missing
+        let result = await supabase
             .from('inventory_ticket_items')
-            .select('*, profiles:scanned_by(email, full_name)', { count: 'exact' })
+            .select('*, employees(full_name, employee_code)', { count: 'exact' })
             .eq('ticket_id', id)
             .order('scanned_at', { ascending: false })
             .range(from, to);
 
-        if (error) {
-            toast({ title: "Lỗi tải hàng hóa", description: error.message, variant: "destructive" });
+        if (result.error && result.error.message.includes('relationship')) {
+            console.warn("Falling back to non-join query for inventory_ticket_items");
+            result = await supabase
+                .from('inventory_ticket_items')
+                .select('*', { count: 'exact' })
+                .eq('ticket_id', id)
+                .order('scanned_at', { ascending: false })
+                .range(from, to);
+        }
+
+        if (result.error) {
+            toast({ title: "Lỗi tải hàng hóa", description: result.error.message, variant: "destructive" });
         } else {
+            const data = result.data || [];
+            const count = result.count;
             const castedData = data as unknown as TicketItem[];
             setItems(prev => isLoadMore ? [...prev, ...castedData] : castedData);
             if (count !== null) {
@@ -233,6 +246,18 @@ export default function MobileTicketDetail() {
             return;
         }
 
+        const scannedBy = ticket?.checker_id || profile?.employee_id;
+
+        if (!scannedBy) {
+            toast({
+                title: "Lỗi người quét",
+                description: "Phiếu hoặc tài khoản của bạn chưa được liên kết với nhân viên. Vui lòng kiểm tra lại.",
+                variant: "destructive"
+            });
+            console.error("Save denied: No employee mapping found.", { ticket_checker: ticket?.checker_id, profile_emp: profile?.employee_id });
+            return;
+        }
+
         const itemPayload = {
             ticket_id: id,
             product_name: confirmData.product_name,
@@ -241,7 +266,7 @@ export default function MobileTicketDetail() {
             quantity: finalQty,
             unit: confirmData.unit || 'PCS',
             scanned_at: new Date().toISOString(),
-            scanned_by: user?.id,
+            scanned_by: scannedBy,
             metadata: {
                 raw_qr: confirmData.raw,
                 ...confirmData.metadata
@@ -314,6 +339,51 @@ export default function MobileTicketDetail() {
         setIsScanning(true);
     };
 
+    const handleExport = () => {
+        try {
+            if (items.length === 0) {
+                toast({ title: "Thông báo", description: "Chưa có dữ liệu để xuất", variant: "default" });
+                return;
+            }
+
+            // Prepare data with all fields
+            const exportData = items.map((item, index) => ({
+                stt: index + 1,
+                warehouse: ticket?.warehouse?.name || 'N/A',
+                product_name: item.product_name,
+                sku: item.sku,
+                lot_no: item.lot_no || '',
+                quantity: item.quantity,
+                unit: item.unit,
+                scanned_at: new Date(item.scanned_at).toLocaleString('vi-VN'),
+                scanned_by: (item as any).employees?.full_name || item.scanned_by
+            }));
+
+            // Define explicit columns to prevent auto-formatting issues with Unicode
+            const columns = [
+                { key: 'stt', label: 'STT' },
+                { key: 'warehouse', label: 'Kho hàng' },
+                { key: 'product_name', label: 'Tên Sản Phẩm' },
+                { key: 'sku', label: 'Mã SKU' },
+                { key: 'lot_no', label: 'Lot No' },
+                { key: 'quantity', label: 'Số Lượng' },
+                { key: 'unit', label: 'Đơn Vị' },
+                { key: 'scanned_at', label: 'Ngày Quét' },
+                { key: 'scanned_by', label: 'Người Kiểm Kê' }
+            ];
+
+            exportToExcel(exportData, {
+                filename: `Phieu_Kiem_Ke_${ticket?.code || id}`,
+                columns: columns
+            });
+
+            toast({ title: "Thành công", description: "Đã xuất file Excel", className: "bg-green-600 text-white" });
+        } catch (err) {
+            console.error(err);
+            toast({ title: "Lỗi Export", description: "Không thể xuất file", variant: "destructive" });
+        }
+    };
+
     return (
         <div className="min-h-screen bg-zinc-50 flex flex-col">
             <div className="bg-white border-b p-3 flex items-center gap-3 sticky top-0 z-10 shadow-sm shrink-0">
@@ -325,57 +395,14 @@ export default function MobileTicketDetail() {
                     <p className="text-xs text-zinc-500">{items.length} sp đã quét</p>
                 </div>
                 <div className="flex gap-1">
-                    <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={() => {
-                        try {
-                            if (items.length === 0) {
-                                toast({ title: "Thông báo", description: "Chưa có dữ liệu để xuất", variant: "default" });
-                                return;
-                            }
-
-                            // Prepare data with all fields
-                            const exportData = items.map((item, index) => ({
-                                stt: index + 1,
-                                warehouse: ticket?.warehouse?.name || 'N/A',
-                                product_name: item.product_name,
-                                sku: item.sku,
-                                lot_no: item.lot_no || '',
-                                quantity: item.quantity,
-                                unit: item.unit,
-                                scanned_at: new Date(item.scanned_at).toLocaleString('vi-VN'),
-                                scanned_by: (item as any).profiles?.full_name || (item as any).profiles?.email || item.scanned_by
-                            }));
-
-                            // Define explicit columns to prevent auto-formatting issues with Unicode
-                            const columns = [
-                                { key: 'stt', label: 'STT' },
-                                { key: 'warehouse', label: 'Kho hàng' },
-                                { key: 'product_name', label: 'Tên Sản Phẩm' },
-                                { key: 'sku', label: 'Mã SKU' },
-                                { key: 'lot_no', label: 'Lot No' },
-                                { key: 'quantity', label: 'Số Lượng' },
-                                { key: 'unit', label: 'Đơn Vị' },
-                                { key: 'scanned_at', label: 'Ngày Quét' },
-                                { key: 'scanned_by', label: 'Người Kiểm Kê' }
-                            ];
-
-                            exportToExcel(exportData, {
-                                filename: `Phieu_Kiem_Ke_${ticket?.code || id}`,
-                                columns: columns
-                            });
-
-                            toast({ title: "Thành công", description: "Đã xuất file Excel", className: "bg-green-600 text-white" });
-                        } catch (err) {
-                            console.error(err);
-                            toast({ title: "Lỗi Export", description: "Không thể xuất file", variant: "destructive" });
-                        }
-                    }}>
+                    <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={handleExport}>
                         <Save className="w-4 h-4" />
                     </Button>
                     <Button variant="default" size="sm" className="bg-blue-600 hover:bg-blue-700 h-9 px-3" onClick={startScanner}>
                         <Scan className="w-4 h-4 mr-2" /> Quét
                     </Button>
-                </div >
-            </div >
+                </div>
+            </div>
 
             {/* Pending Scan Alert */}
             {
@@ -425,7 +452,11 @@ export default function MobileTicketDetail() {
 
             {/* Scanned Items List - Flexible Height */}
             <div className="flex-1 bg-white overflow-y-auto min-h-0">
-                {items.length === 0 ? (
+                {loading ? (
+                    <div className="h-full flex items-center justify-center p-8">
+                        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+                    </div>
+                ) : items.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-zinc-400 text-sm p-8">
                         <Scan className="w-12 h-12 mb-3 opacity-20" />
                         <p>Chưa có dữ liệu</p>

@@ -102,19 +102,29 @@ export interface UserPermissions {
   wiki?: Permission;  // Wiki Công ty
   company_wiki?: Permission;  // Granular wiki permissions
   // New resource types for new screens
-  email_automation?: Permission;
+  calendar?: Permission;
+  routing_templates?: Permission;
+  email_automation?: {
+    scheduled: Permission;
+    worker: {
+      view: boolean;
+      edit: boolean;
+    };
+  };
   assets?: Permission;
   contracts?: Permission;
   network?: Permission;
   user_resources?: Permission;
   analytics?: Permission;
   evaluation?: Permission;
-  calendar?: Permission;
-  routing_templates?: Permission;
   // Additional admin resource types
   master_data?: Permission;
   bulk_printing?: Permission;
   mobile_scanner?: Permission;
+  google_sheets?: Permission;
+  excel_import?: Permission;
+  migrations?: Permission;
+  system_debug?: Permission;
 }
 
 export interface Role {
@@ -829,6 +839,7 @@ export const getPermissionCategories = (): string[] => {
     'routing_templates',
     'master_data',
     'bulk_printing',
+    'mobile_scanner',
     'google_sheets',
     'migrations',
     'system_debug',
@@ -849,5 +860,5 @@ export const generateCompletePermissions = (allTrue: boolean = false): UserPermi
     };
   });
 
-  return perms as UserPermissions;
+  return perms as any as UserPermissions;
 };

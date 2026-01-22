@@ -106,7 +106,14 @@ const ProtectedRoute = ({
     }
 
     const resourcePermissions = permissions?.[resource];
-    const hasPermission = resourcePermissions?.[action] || false;
+
+    // Handle boolean permission (Root access) or Object permission (Granular access)
+    let hasPermission = false;
+    if (typeof resourcePermissions === 'boolean') {
+      hasPermission = resourcePermissions;
+    } else {
+      hasPermission = resourcePermissions?.[action] || false;
+    }
 
     if (!hasPermission) {
       const resourceNames: Record<ResourceType, string> = {
