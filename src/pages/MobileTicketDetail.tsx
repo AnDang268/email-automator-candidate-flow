@@ -616,7 +616,10 @@ export default function MobileTicketDetail() {
                                                 variant="ghost"
                                                 size="sm"
                                                 className="h-10 w-10 p-0 hover:bg-zinc-100 rounded-full"
-                                                onClick={() => handleEditItem(item)}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleEditItem(item);
+                                                }}
                                             >
                                                 <Pencil className="h-5 w-5 text-zinc-500" />
                                             </Button>
@@ -625,7 +628,10 @@ export default function MobileTicketDetail() {
                                                     variant="ghost"
                                                     size="sm"
                                                     className="h-10 w-10 p-0 hover:bg-red-50 text-red-500 hover:text-red-700 rounded-full"
-                                                    onClick={() => handleDeleteItem(item.id)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDeleteItem(item.id);
+                                                    }}
                                                 >
                                                     <Trash2 className="h-5 w-5" />
                                                 </Button>
