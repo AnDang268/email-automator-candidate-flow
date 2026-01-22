@@ -667,7 +667,7 @@ export default function MobileTicketDetail() {
                                 </div>
 
                                 <div className="text-xs text-zinc-400 italic text-center border-t pt-2">
-                                    Đang chờ quét mã số lượng...
+                                    Đang chờ quét mã Tên & Số Lượng...
                                 </div>
                             </div>
                         )}

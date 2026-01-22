@@ -30,8 +30,10 @@ export class QRParser {
             if (possibleLot && possibleName) {
                 return {
                     raw,
-                    product_name: possibleName,
-                    sku: possibleName, // Fallback SKU to Name
+                    // If it's just 2 parts "Code|Lot", do NOT assume Code is Name.
+                    // Let Name be undefined so it triggers "Waiting for Name".
+                    // product_name: possibleName, // REMOVED
+                    sku: possibleName,
                     lot_no: possibleLot,
                     metadata: { search_key: possibleName }
                 };
