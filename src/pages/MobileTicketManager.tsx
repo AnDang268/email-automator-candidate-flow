@@ -477,7 +477,7 @@ export default function MobileTicketManager() {
                                         </span>
                                         <div className="flex items-center gap-1.5 font-bold text-zinc-800 text-base">
                                             <Store className="w-4 h-4 text-zinc-500" />
-                                            {ticket.warehouse}
+                                            {warehouses.find(w => w.code === ticket.warehouse)?.name || ticket.warehouse}
                                         </div>
                                     </div>
                                     <div className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
@@ -655,6 +655,6 @@ export default function MobileTicketManager() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </div >
     );
 }
