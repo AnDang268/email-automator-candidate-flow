@@ -155,7 +155,13 @@ export default function MobileTicketDetail() {
             if (pendingScanRef.current) {
                 console.log("Found Pending Scan (Ref):", pendingScanRef.current);
                 // ALWAYS MERGE if pending scan exists (Trust User Intent)
-                const merged = { ...pendingScanRef.current };
+                const merged = {
+                    ...pendingScanRef.current,
+                    // Concatenate Raw for full history
+                    raw: `${pendingScanRef.current.raw} + ${parsed.raw}`,
+                    // Merge metadata (preserve invoice_no from QR2 if present)
+                    metadata: { ...pendingScanRef.current.metadata, ...parsed.metadata }
+                };
 
                 // 1. Fill missing SKU/Lot/Qty
                 if (!merged.sku && parsed.sku) merged.sku = parsed.sku;
@@ -753,6 +759,22 @@ export default function MobileTicketDetail() {
                                     <Button variant="outline" size="icon" onClick={() => setEditQty(prev => (parseFloat(prev) + 1).toString())}>
                                         +
                                     </Button>
+                                </div>
+                            </div>
+
+                            {/* Additional Info (Invoice, Raw) */}
+                            <div className="space-y-2 pt-2 border-t border-dashed">
+                                {confirmData.metadata?.invoice_no && (
+                                    <div className="flex gap-2 text-xs items-center">
+                                        <span className="text-zinc-500 w-16">Invoice:</span>
+                                        <span className="font-mono font-bold text-zinc-700 bg-zinc-100 px-2 py-1 rounded">
+                                            {confirmData.metadata.invoice_no}
+                                        </span>
+                                    </div>
+                                )}
+                                <div className="text-[10px] text-zinc-400 break-all bg-zinc-50 p-2 rounded border">
+                                    <span className="font-semibold block mb-0.5">Mã gốc Scan:</span>
+                                    {confirmData.raw || '---'}
                                 </div>
                             </div>
                         </div>
