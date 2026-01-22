@@ -9,7 +9,7 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
   UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
-  LogOut as LogOutIcon, User as UserIcon, MoreVertical
+  LogOut as LogOutIcon, User as UserIcon, MoreVertical, CircleUser, LucideIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -648,7 +648,7 @@ export function OperaStyleSidebar({
               <DropdownMenuLabel>Tài khoản</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="cursor-pointer">
-                <UserCircle className="mr-2 h-4 w-4" />
+                <CircleUser className="mr-2 h-4 w-4" />
                 <span>Hồ sơ cá nhân</span>
               </DropdownMenuItem>
               <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50" onClick={handleSignOut}>
