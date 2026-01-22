@@ -42,6 +42,11 @@ export default function MobileTicketDetail() {
     const videoRef = useRef<HTMLVideoElement>(null);
     const codeReaderRef = useRef<BrowserMultiFormatReader | null>(null);
 
+    // Pagination State
+    const PAGE_SIZE = 50;
+    const [hasMore, setHasMore] = useState(true);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+
     // --- NEW STATE FOR 2-STEP SCANNING ---
     const [pendingScan, setPendingScan] = useState<ExtractedData | null>(null);
     const pendingScanRef = useRef<ExtractedData | null>(null); // Ref for immediate access in loop
@@ -73,16 +78,47 @@ export default function MobileTicketDetail() {
             navigate('/mobile/tickets');
             return;
         }
+        setTicket(t);
 
+        // Initial fetch (first page)
+        await fetchItems(0, true);
+        setLoading(false);
+    };
+
+    const fetchItems = async (offset: number, isRefresh: boolean = false) => {
+        if (!id) return;
         const { data: i, error: ie } = await supabase
             .from('inventory_ticket_items')
             .select('*')
             .eq('ticket_id', id)
-            .order('scanned_at', { ascending: false });
+            .order('scanned_at', { ascending: false })
+            .range(offset, offset + PAGE_SIZE - 1);
 
-        setTicket(t);
-        setItems(i || []);
-        setLoading(false);
+        if (ie) {
+            toast({ title: "Lỗi tải dữ liệu", variant: "destructive" });
+            return;
+        }
+
+        const newItems = i || [];
+        if (isRefresh) {
+            setItems(newItems);
+        } else {
+            setItems(prev => [...prev, ...newItems]);
+        }
+
+        // Determine if there are more items
+        if (newItems.length < PAGE_SIZE) {
+            setHasMore(false);
+        } else {
+            setHasMore(true);
+        }
+    };
+
+    const loadMore = async () => {
+        if (!hasMore || isLoadingMore) return;
+        setIsLoadingMore(true);
+        await fetchItems(items.length);
+        setIsLoadingMore(false);
     };
 
     const startScanner = async () => {
@@ -331,15 +367,22 @@ export default function MobileTicketDetail() {
             }
         };
 
-        const { error } = await supabase.from('inventory_ticket_items').insert(newItem);
+        const { data: insertedData, error } = await supabase
+            .from('inventory_ticket_items')
+            .insert(newItem)
+            .select()
+            .single();
 
         if (error) {
             toast({ title: "Lỗi lưu", description: error.message, variant: "destructive" });
-        } else {
+        } else if (insertedData) {
             toast({ title: "Đã lưu", className: "bg-green-600 text-white" });
             setIsConfirmOpen(false);
             setDuplicateWarning({ isOpen: false });
-            fetchTicketDetails();
+
+            // Manual state update to avoid full re-fetch
+            const newTicketItem: TicketItem = insertedData as any;
+            setItems(prev => [newTicketItem, ...prev]);
 
             // Re-open scanner automatically
             setIsScanning(true);
@@ -462,6 +505,25 @@ export default function MobileTicketDetail() {
                                 </div>
                             </div>
                         ))}
+                    </div>
+                )}
+
+                {/* Load More Button */}
+                {hasMore && items.length > 0 && (
+                    <div className="p-4 flex justify-center">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={loadMore}
+                            disabled={isLoadingMore}
+                            className="w-full text-zinc-500"
+                        >
+                            {isLoadingMore ? (
+                                <><Loader2 className="w-3 h-3 animate-spin mr-2" /> Đang tải thêm...</>
+                            ) : (
+                                "Tải thêm cũ hơn"
+                            )}
+                        </Button>
                     </div>
                 )}
             </div>
