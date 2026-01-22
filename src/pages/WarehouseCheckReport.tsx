@@ -27,7 +27,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Download, Filter, RefreshCw, Calendar, User, Box } from "lucide-react";
-import ExcelJS from 'exceljs';
+import { Utils } from "@/utils/utils";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -179,10 +180,38 @@ export default function WarehouseCheckReport() {
         lot_no: ''
     });
 
-    // ... imports ...
-    import { PaginationControls } from "@/components/ui/pagination-controls";
 
-    // ... (previous code) ...
+
+    // Helper to get warehouse name
+    const getWarehouseName = (code: string) => {
+        const found = warehouses.find(w => w.code === code);
+        return found ? found.name : code;
+    };
+
+    // Calculate Summary Data Grouped by Warehouse + SKU + Lot
+    const summaryData = useMemo(() => {
+        const groups: Record<string, any> = {};
+
+        filteredScans.forEach(scan => {
+            const key = `${scan.warehouse}|${scan.sku}|${scan.lot_no}`;
+            if (!groups[key]) {
+                groups[key] = {
+                    warehouse: scan.warehouse,
+                    sku: scan.sku,
+                    product_name: scan.product_name,
+                    lot_no: scan.lot_no,
+                    total_qty: 0,
+                    scan_count: 0
+                };
+            }
+            groups[key].total_qty += (Number(scan.scan_qty) || 0);
+            groups[key].scan_count += 1;
+        });
+
+        return Object.values(groups).sort((a: any, b: any) => {
+            return a.warehouse.localeCompare(b.warehouse) || a.sku.localeCompare(b.sku);
+        });
+    }, [filteredScans]);
 
     // Pagination State
     const [summaryPage, setSummaryPage] = useState(1);

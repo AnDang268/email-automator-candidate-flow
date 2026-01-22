@@ -14,13 +14,57 @@ WHERE path IS NULL OR path = '';
 UPDATE permissions SET parent_id = NULL
 WHERE level = 0 AND parent_id IS NOT NULL;
 
+-- 1.1 CLEANUP DUPLICATES (Báo cáo Kiểm Kho)
+DO $do$
+DECLARE
+    v_keep_id UUID;
+    v_dup_record RECORD;
+BEGIN
+    -- Find if there are duplicates for 'Báo cáo Kiểm Kho' at level 0
+    FOR v_dup_record IN 
+        SELECT name, count(*) 
+        FROM permissions 
+        WHERE level = 0 AND is_active = true
+        GROUP BY name 
+        HAVING count(*) > 1
+    LOOP
+        -- If 'Báo cáo Kiểm Kho' is duplicated
+        IF v_dup_record.name = 'Báo cáo Kiểm Kho' THEN
+            -- Try to find the 'correct' one (code = 'inventory_report')
+            SELECT id INTO v_keep_id
+            FROM permissions
+            WHERE name = 'Báo cáo Kiểm Kho' 
+            AND level = 0
+            AND code = 'inventory_report'
+            LIMIT 1;
+
+            -- If strict code match failed, just pick the first one
+            IF v_keep_id IS NULL THEN
+                SELECT id INTO v_keep_id
+                FROM permissions
+                WHERE name = 'Báo cáo Kiểm Kho' 
+                AND level = 0
+                LIMIT 1;
+            END IF;
+
+            -- Delete the others
+            DELETE FROM permissions
+            WHERE name = 'Báo cáo Kiểm Kho'
+            AND level = 0
+            AND id != v_keep_id;
+            
+            RAISE NOTICE 'Cleaned up duplicate Báo cáo Kiểm Kho permissions, keeping ID: %', v_keep_id;
+        END IF;
+    END LOOP;
+END $do$;
+
 -- 2. FIX `get_permission_structure` RPC (Robust against NULLs)
 CREATE OR REPLACE FUNCTION get_permission_structure()
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
-AS $$
+AS $func$
 DECLARE
     result JSONB := '{}'::jsonb;
     module_record RECORD;
@@ -133,7 +177,7 @@ BEGIN
 
     RETURN result;
 END;
-$$;
+$func$;
 
 -- 3. FIX `get_user_permission_overrides` RPC (Robust against Joins/Nulls)
 CREATE OR REPLACE FUNCTION get_user_permission_overrides(p_user_id UUID)
@@ -147,7 +191,7 @@ RETURNS TABLE(
     expires_at TIMESTAMP,
     reason TEXT,
     is_expired BOOLEAN
-) AS $$
+) AS $func$
 BEGIN
     RETURN QUERY
     SELECT
@@ -168,7 +212,7 @@ BEGIN
     WHERE up.user_id = p_user_id
     ORDER BY up.granted_at DESC;
 END;
-$$ LANGUAGE plpgsql
+$func$ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public', 'auth', 'pg_temp';
 

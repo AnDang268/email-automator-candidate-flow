@@ -8,11 +8,20 @@ import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
-  UserCog, ChevronDown, ChevronRight, BookOpen, LucideIcon, Printer, Scan // Added Printer, Scan
+  UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
+  LogOut as LogOutIcon, User as UserIcon, MoreVertical
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 // Type for resource-based permission check
 type ResourcePermissionCheck = {
@@ -601,48 +610,53 @@ export function OperaStyleSidebar({
         </div>
 
         {/* User section */}
+        {/* User section with Dropdown */}
         <div className="border-t border-gray-100 p-3">
-          {(isExpanded || isMobileMenuOpen) ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-lg">
-                <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                  {profile?.full_name?.charAt(0) || 'U'}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {profile?.full_name || "Người dùng"}
-                  </p>
-                  <p className="text-xs text-gray-500 truncate">
-                    {profile?.role_code === 'super_admin' ? '👑 Super Admin' :
-                      profile?.role_code === 'hr_admin' ? '🛡️ HR Admin' :
-                        profile?.role_code === 'hr_manager' ? '👨‍💼 HR Manager' :
-                          profile?.role_code === 'hr_staff' ? '👥 HR Staff' : '👀 Viewer'}
-                  </p>
-                </div>
-              </div>
-
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                onClick={handleSignOut}
-                className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700"
+                className={cn(
+                  "w-full p-2 h-auto hover:bg-gray-100 flex items-center gap-3",
+                  isExpanded || isMobileMenuOpen ? "justify-start" : "justify-center"
+                )}
               >
-                <LogOut className="h-4 w-4 mr-2" />
-                Đăng xuất
+                <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                  {profile?.full_name?.charAt(0) || 'U'}
+                </div>
+
+                {(isExpanded || isMobileMenuOpen) && (
+                  <div className="flex-1 min-w-0 text-left">
+                    <p className="text-sm font-medium truncate text-gray-700">
+                      {profile?.full_name || "Người dùng"}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {profile?.role_code === 'super_admin' ? '👑 Super Admin' :
+                        profile?.role_code === 'hr_admin' ? '🛡️ HR Admin' :
+                          profile?.role_code === 'hr_manager' ? '👨‍💼 HR Manager' :
+                            profile?.role_code === 'hr_staff' ? '👥 HR Staff' : '👀 Viewer'}
+                    </p>
+                  </div>
+                )}
+
+                {(isExpanded || isMobileMenuOpen) && (
+                  <MoreVertical className="h-4 w-4 text-gray-400" />
+                )}
               </Button>
-            </div>
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleSignOut}
-              className="w-10 h-10 p-0 text-red-600 hover:bg-red-50 group relative"
-            >
-              <LogOut className="h-5 w-5" />
-              <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-                Đăng xuất
-              </div>
-            </Button>
-          )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56" side={isExpanded ? "right" : "top"}>
+              <DropdownMenuLabel>Tài khoản</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="cursor-pointer">
+                <UserCircle className="mr-2 h-4 w-4" />
+                <span>Hồ sơ cá nhân</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50" onClick={handleSignOut}>
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Đăng xuất</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </>
