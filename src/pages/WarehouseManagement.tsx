@@ -118,13 +118,17 @@ export default function WarehouseManagement() {
             console.log("Update result:", { error, data });
 
             if (error) throw error;
+            if (!data || data.length === 0) {
+                throw new Error("Không thể cập nhật. Có thể do lỗi phân quyền (RLS) hoặc dữ liệu đã bị xóa.");
+            }
 
             toast({ title: "Thành công", description: "Đã cập nhật thông tin kho." });
             setIsEditOpen(false);
             setEditingItem(null);
             fetchWarehouses();
         } catch (e: any) {
-            toast({ title: "Lỗi", description: e.message, variant: "destructive" });
+            console.error("Update error:", e);
+            toast({ title: "Lỗi cập nhật", description: e.message, variant: "destructive" });
         }
     };
 

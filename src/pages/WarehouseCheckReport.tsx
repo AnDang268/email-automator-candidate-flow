@@ -121,6 +121,14 @@ export default function WarehouseCheckReport() {
         });
     }, [scans, selectedWarehouse, searchTerm]);
 
+    // Filter State
+    const [summaryFilters, setSummaryFilters] = useState({
+        warehouse: '',
+        sku: '',
+        product_name: '',
+        lot_no: ''
+    });
+
     // Aggregate Logic (Sum by Warehouse + SKU + Lot)
     const summaryData = useMemo(() => {
         const map = new Map<string, {
@@ -131,6 +139,11 @@ export default function WarehouseCheckReport() {
             total_qty: number;
             scan_count: number;
         }>();
+
+        // Base filter: Warehouse Select & Search Term (Global)
+        // If user wants specific column filters, we apply them AFTER aggregation or BEFORE?
+        // Let's apply BEFORE aggregation if we want strict control, or AFTER if we want to filter the result list.
+        // Applying AFTER aggregation is better for the "Summary" view.
 
         filteredScans.forEach(scan => {
             // Key: Warehouse | SKU | Lot
@@ -151,11 +164,18 @@ export default function WarehouseCheckReport() {
             record.scan_count += 1;
         });
 
-        // Convert Map to Array and Sort
-        return Array.from(map.values()).sort((a, b) =>
-            a.warehouse.localeCompare(b.warehouse) || a.sku.localeCompare(b.sku)
-        );
-    }, [filteredScans]);
+        const allAggregated = Array.from(map.values());
+
+        // Apply Column Filters on Aggregated Data
+        return allAggregated.filter(item => {
+            const matchWarehouse = item.warehouse.toLowerCase().includes(summaryFilters.warehouse.toLowerCase());
+            const matchSku = item.sku.toLowerCase().includes(summaryFilters.sku.toLowerCase());
+            const matchName = item.product_name.toLowerCase().includes(summaryFilters.product_name.toLowerCase());
+            const matchLot = item.lot_no.toLowerCase().includes(summaryFilters.lot_no.toLowerCase());
+            return matchWarehouse && matchSku && matchName && matchLot;
+        }).sort((a, b) => a.warehouse.localeCompare(b.warehouse) || a.sku.localeCompare(b.sku));
+
+    }, [filteredScans, summaryFilters]);
 
     // Export Logic (Excel)
     const handleExport = async () => {
@@ -237,6 +257,10 @@ export default function WarehouseCheckReport() {
         );
     }
 
+    const handleFilterChange = (field: keyof typeof summaryFilters, value: string) => {
+        setSummaryFilters(prev => ({ ...prev, [field]: value }));
+    };
+
     return (
         <div className="space-y-6 p-6 pb-16 container max-w-[1400px]">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -313,18 +337,58 @@ export default function WarehouseCheckReport() {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>Kho</TableHead>
-                                        <TableHead>SKU</TableHead>
-                                        <TableHead>Tên Sản Phẩm</TableHead>
-                                        <TableHead>Lot No</TableHead>
-                                        <TableHead className="text-right">Tổng SL</TableHead>
-                                        <TableHead className="text-right">Số Lượt Quét</TableHead>
+                                        <TableHead className="w-[150px]">
+                                            <div className="space-y-2 py-2">
+                                                <span>Kho</span>
+                                                <input
+                                                    className="w-full px-2 py-1 text-xs border rounded bg-zinc-50"
+                                                    placeholder="Lọc kho..."
+                                                    value={summaryFilters.warehouse}
+                                                    onChange={e => handleFilterChange('warehouse', e.target.value)}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[150px]">
+                                            <div className="space-y-2 py-2">
+                                                <span>SKU</span>
+                                                <input
+                                                    className="w-full px-2 py-1 text-xs border rounded bg-zinc-50"
+                                                    placeholder="Lọc SKU..."
+                                                    value={summaryFilters.sku}
+                                                    onChange={e => handleFilterChange('sku', e.target.value)}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[300px]">
+                                            <div className="space-y-2 py-2">
+                                                <span>Tên Sản Phẩm</span>
+                                                <input
+                                                    className="w-full px-2 py-1 text-xs border rounded bg-zinc-50"
+                                                    placeholder="Lọc tên..."
+                                                    value={summaryFilters.product_name}
+                                                    onChange={e => handleFilterChange('product_name', e.target.value)}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[120px]">
+                                            <div className="space-y-2 py-2">
+                                                <span>Lot No</span>
+                                                <input
+                                                    className="w-full px-2 py-1 text-xs border rounded bg-zinc-50"
+                                                    placeholder="Lọc Lot..."
+                                                    value={summaryFilters.lot_no}
+                                                    onChange={e => handleFilterChange('lot_no', e.target.value)}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="text-right align-top pt-4">Tổng SL</TableHead>
+                                        <TableHead className="text-right align-top pt-4">Số Lượt Quét</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {summaryData.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={6} className="text-center py-8 text-gray-500">Chưa có dữ liệu</TableCell>
+                                            <TableCell colSpan={6} className="text-center py-8 text-gray-500">Chưa có dữ liệu phù hợp</TableCell>
                                         </TableRow>
                                     ) : (
                                         summaryData.map((item, idx) => (
@@ -341,6 +405,17 @@ export default function WarehouseCheckReport() {
                                         ))
                                     )}
                                 </TableBody>
+                                <tfoot className="bg-zinc-100 font-bold text-zinc-700">
+                                    <TableRow>
+                                        <TableCell colSpan={4} className="text-right pr-4">TỔNG CỘNG:</TableCell>
+                                        <TableCell className="text-right text-blue-700 text-lg">
+                                            {summaryData.reduce((sum, i) => sum + i.total_qty, 0).toLocaleString()}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            {summaryData.reduce((sum, i) => sum + i.scan_count, 0)}
+                                        </TableCell>
+                                    </TableRow>
+                                </tfoot>
                             </Table>
                         </CardContent>
                     </Card>
