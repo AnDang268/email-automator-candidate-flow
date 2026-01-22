@@ -1040,6 +1040,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
   // Helper function to get nested permission value
   const getNestedPermission = (path: string): boolean => {
+    if (!path) return false;
     const parts = path.split('.');
     let current: any = editRolePermissions;
     for (const part of parts) {
@@ -1051,6 +1052,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
   // Helper function to set nested permission value
   const setNestedPermission = useCallback((path: string, value: boolean) => {
+    if (!path) return;
     const parts = path.split('.');
     setEditRolePermissions(prev => {
       // CRITICAL FIX: Deep clone to avoid mutation issues

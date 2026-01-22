@@ -29,6 +29,10 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Download, Filter, RefreshCw, Calendar, User, Box } from "lucide-react";
 import ExcelJS from 'exceljs';
 
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { X } from "lucide-react";
+
 interface ScanRecord {
     id: string;
     created_at: string;
@@ -41,6 +45,38 @@ interface ScanRecord {
     note: string;
     user_email?: string; // Loaded via join if possible, or separate fetch
 }
+
+const ColumnFilter = ({ value, onChange, placeholder }: { value: string, onChange: (val: string) => void, placeholder: string }) => {
+    const [open, setOpen] = useState(false);
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className={`h-6 w-6 p-0 hover:bg-slate-200 ${value ? 'text-blue-600 bg-blue-50' : 'text-gray-400'}`}>
+                    <Filter className="h-3 w-3" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-60 p-2" align="start">
+                <div className="space-y-2">
+                    <h4 className="font-medium text-xs text-gray-500">{placeholder}</h4>
+                    <div className="flex gap-1">
+                        <Input
+                            autoFocus
+                            className="h-8 text-xs"
+                            placeholder={placeholder}
+                            value={value}
+                            onChange={e => onChange(e.target.value)}
+                        />
+                        {value && (
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onChange('')}>
+                                <X className="h-3 w-3" />
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            </PopoverContent>
+        </Popover>
+    );
+};
 
 export default function WarehouseCheckReport() {
     const { toast } = useToast();
@@ -338,46 +374,42 @@ export default function WarehouseCheckReport() {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="w-[150px]">
-                                            <div className="space-y-2 py-2">
+                                            <div className="flex items-center gap-2">
                                                 <span>Kho</span>
-                                                <input
-                                                    className="w-full px-2 py-1 text-xs border rounded bg-zinc-50"
-                                                    placeholder="Lọc kho..."
+                                                <ColumnFilter
                                                     value={summaryFilters.warehouse}
-                                                    onChange={e => handleFilterChange('warehouse', e.target.value)}
+                                                    onChange={(v) => handleFilterChange('warehouse', v)}
+                                                    placeholder="Lọc kho..."
                                                 />
                                             </div>
                                         </TableHead>
                                         <TableHead className="w-[150px]">
-                                            <div className="space-y-2 py-2">
+                                            <div className="flex items-center gap-2">
                                                 <span>SKU</span>
-                                                <input
-                                                    className="w-full px-2 py-1 text-xs border rounded bg-zinc-50"
-                                                    placeholder="Lọc SKU..."
+                                                <ColumnFilter
                                                     value={summaryFilters.sku}
-                                                    onChange={e => handleFilterChange('sku', e.target.value)}
+                                                    onChange={(v) => handleFilterChange('sku', v)}
+                                                    placeholder="Lọc SKU..."
                                                 />
                                             </div>
                                         </TableHead>
                                         <TableHead className="w-[300px]">
-                                            <div className="space-y-2 py-2">
+                                            <div className="flex items-center gap-2">
                                                 <span>Tên Sản Phẩm</span>
-                                                <input
-                                                    className="w-full px-2 py-1 text-xs border rounded bg-zinc-50"
-                                                    placeholder="Lọc tên..."
+                                                <ColumnFilter
                                                     value={summaryFilters.product_name}
-                                                    onChange={e => handleFilterChange('product_name', e.target.value)}
+                                                    onChange={(v) => handleFilterChange('product_name', v)}
+                                                    placeholder="Lọc tên..."
                                                 />
                                             </div>
                                         </TableHead>
                                         <TableHead className="w-[120px]">
-                                            <div className="space-y-2 py-2">
+                                            <div className="flex items-center gap-2">
                                                 <span>Lot No</span>
-                                                <input
-                                                    className="w-full px-2 py-1 text-xs border rounded bg-zinc-50"
-                                                    placeholder="Lọc Lot..."
+                                                <ColumnFilter
                                                     value={summaryFilters.lot_no}
-                                                    onChange={e => handleFilterChange('lot_no', e.target.value)}
+                                                    onChange={(v) => handleFilterChange('lot_no', v)}
+                                                    placeholder="Lọc Lot..."
                                                 />
                                             </div>
                                         </TableHead>
