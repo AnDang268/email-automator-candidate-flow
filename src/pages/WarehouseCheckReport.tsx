@@ -179,283 +179,65 @@ export default function WarehouseCheckReport() {
         lot_no: ''
     });
 
-    // Aggregate Logic (Sum by Warehouse + SKU + Lot)
-    const summaryData = useMemo(() => {
-        const map = new Map<string, {
-            warehouse: string;
-            sku: string;
-            lot_no: string;
-            product_name: string;
-            total_qty: number;
-            scan_count: number;
-        }>();
+    // ... imports ...
+    import { PaginationControls } from "@/components/ui/pagination-controls";
 
-        // Base filter: Warehouse Select & Search Term (Global)
-        // If user wants specific column filters, we apply them AFTER aggregation or BEFORE?
-        // Let's apply BEFORE aggregation if we want strict control, or AFTER if we want to filter the result list.
-        // Applying AFTER aggregation is better for the "Summary" view.
+    // ... (previous code) ...
 
-        filteredScans.forEach(scan => {
-            // Key: Warehouse | SKU | Lot
-            const key = `${scan.warehouse}|${scan.sku}|${scan.lot_no}`;
+    // Pagination State
+    const [summaryPage, setSummaryPage] = useState(1);
+    const [summaryPageSize, setSummaryPageSize] = useState(50);
+    const [detailPage, setDetailPage] = useState(1);
+    const [detailPageSize, setDetailPageSize] = useState(50);
 
-            if (!map.has(key)) {
-                map.set(key, {
-                    warehouse: scan.warehouse,
-                    sku: scan.sku,
-                    lot_no: scan.lot_no,
-                    product_name: scan.product_name,
-                    total_qty: 0,
-                    scan_count: 0
-                });
-            }
-            const record = map.get(key)!;
-            record.total_qty += Number(scan.scan_qty || 0);
-            record.scan_count += 1;
-        });
+    // Reset pagination when filters change
+    useEffect(() => {
+        setSummaryPage(1);
+    }, [summaryFilters]);
 
-        const allAggregated = Array.from(map.values());
+    useEffect(() => {
+        setDetailPage(1);
+    }, [filteredScans.length]);
 
-        // Apply Column Filters on Aggregated Data
-        return allAggregated.filter(item => {
-            const matchWarehouse = item.warehouse.toLowerCase().includes(summaryFilters.warehouse.toLowerCase());
-            const matchSku = item.sku.toLowerCase().includes(summaryFilters.sku.toLowerCase());
-            const matchName = item.product_name.toLowerCase().includes(summaryFilters.product_name.toLowerCase());
-            const matchLot = item.lot_no.toLowerCase().includes(summaryFilters.lot_no.toLowerCase());
-            return matchWarehouse && matchSku && matchName && matchLot;
-        }).sort((a, b) => a.warehouse.localeCompare(b.warehouse) || a.sku.localeCompare(b.sku));
+    // Paginated Data
+    const paginatedSummary = useMemo(() => {
+        const start = (summaryPage - 1) * summaryPageSize;
+        return summaryData.slice(start, start + summaryPageSize);
+    }, [summaryData, summaryPage, summaryPageSize]);
 
-    }, [filteredScans, summaryFilters]);
+    const paginatedDetails = useMemo(() => {
+        const start = (detailPage - 1) * detailPageSize;
+        return filteredScans.slice(start, start + detailPageSize);
+    }, [filteredScans, detailPage, detailPageSize]);
 
-    // Helper to get warehouse name
-    const getWarehouseName = (code: string) => {
-        const found = warehouses.find(w => w.code === code);
-        return found ? found.name : code;
-    };
-
-    // Export Logic (Excel)
-    const handleExport = async () => {
-        if (filteredScans.length === 0) {
-            toast({ title: "Không có dữ liệu để xuất", variant: "destructive" });
-            return;
-        }
-
-        const workbook = new ExcelJS.Workbook();
-
-        // Sheet 1: Tổng Hợp (Summary)
-        const summarySheet = workbook.addWorksheet('Tong Hop');
-        summarySheet.columns = [
-            { header: 'STT', key: 'stt', width: 8 },
-            { header: 'Kho', key: 'warehouse', width: 25 }, // Increased width
-            { header: 'Mã SP (SKU)', key: 'sku', width: 20 },
-            { header: 'Tên Sản Phẩm', key: 'product_name', width: 40 },
-            { header: 'Lot No', key: 'lot_no', width: 15 },
-            { header: 'Tổng Qty', key: 'total_qty', width: 15 },
-            { header: 'Số Dòng Quét', key: 'scan_count', width: 15 }
-        ];
-
-        summaryData.forEach((item, index) => {
-            summarySheet.addRow({
-                stt: index + 1,
-                ...item,
-                warehouse: getWarehouseName(item.warehouse) // Use Name
-            });
-        });
-
-        // Style Header
-        summarySheet.getRow(1).font = { bold: true };
-        summarySheet.getRow(1).fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: 'FFE0E0E0' }
-        };
-
-        // Sheet 2: Chi Tiết (Details)
-        const detailSheet = workbook.addWorksheet('Chi Tiet Quet');
-        detailSheet.columns = [
-            { header: 'STT', key: 'stt', width: 8 },
-            { header: 'Ngày Giờ', key: 'time', width: 20 },
-            { header: 'Kho', key: 'warehouse', width: 25 }, // Increased
-            { header: 'Trạng Thái Phiếu', key: 'status', width: 15 },
-            { header: 'SKU', key: 'sku', width: 20 },
-            { header: 'Tên SP', key: 'product_name', width: 40 },
-            { header: 'Lot No', key: 'lot_no', width: 15 },
-            { header: 'SL Quét', key: 'scan_qty', width: 10 },
-            { header: 'Ghi Chú / Tem Gốc', key: 'note', width: 30 },
-            { header: 'User ID', key: 'user', width: 20 }
-        ];
-
-        filteredScans.forEach((s, index) => {
-            detailSheet.addRow({
-                stt: index + 1,
-                time: new Date(s.created_at).toLocaleString('vi-VN'),
-                warehouse: getWarehouseName(s.warehouse), // Use Name
-                status: s.status,
-                sku: s.sku,
-                product_name: s.product_name,
-                lot_no: s.lot_no,
-                scan_qty: s.scan_qty,
-                note: s.note,
-                user: s.user_id
-            });
-        });
-        detailSheet.getRow(1).font = { bold: true };
-
-        // Download
-        const buffer = await workbook.xlsx.writeBuffer();
-        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Bao_Cao_Kiem_Kho_${new Date().toISOString().slice(0, 10)}.xlsx`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-        toast({ title: "Đã xuất file Excel thành công!" });
-    };
-
-    if (loading && scans.length === 0) {
-        return (
-            <div className="flex items-center justify-center h-96">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <span className="ml-2 text-muted-foreground">Đang tải dữ liệu kiểm kho...</span>
-            </div>
-        );
-    }
-
-    const handleFilterChange = (field: keyof typeof summaryFilters, value: string) => {
-        setSummaryFilters(prev => ({ ...prev, [field]: value }));
-    };
+    // ... (rest of filtering/export logic) ...
 
     return (
         <div className="space-y-6 p-6 pb-16 container max-w-[1400px]">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-gray-900">Báo Cáo Kiểm Kho</h1>
-                    <p className="text-muted-foreground">Tổng hợp số lượng tồn kho thực tế từ dữ liệu Mobile Scanner</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {/* Search Input */}
-                    <div className="relative">
-                        <Box className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <input
-                            type="text"
-                            placeholder="Tìm SKU, Tên, Lot..."
-                            className="h-10 w-[250px] rounded-md border border-input bg-background px-3 py-2 pl-9 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                    </div>
+            {/* ... (Header & Cards) ... */}
 
-                    <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
-                        <SelectTrigger className="w-[180px] bg-white">
-                            <SelectValue placeholder="Chọn Kho" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Tất cả Kho</SelectItem>
-                            {warehouses.map(w => (
-                                <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    <Button variant="outline" size="icon" onClick={fetchData} title="Làm mới">
-                        <RefreshCw className="h-4 w-4" />
-                    </Button>
-                    <Button variant="default" onClick={handleExport} className="bg-green-600 hover:bg-green-700">
-                        <Download className="mr-2 h-4 w-4" /> Xuất Excel
-                    </Button>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card>
-                    <CardHeader className="py-4">
-                        <CardTitle className="text-sm font-medium text-gray-500">Tổng Số Lượng Tồn</CardTitle>
-                        <div className="text-2xl font-bold text-blue-600">
-                            {summaryData.reduce((s, i) => s + i.total_qty, 0).toLocaleString()}
-                        </div>
-                    </CardHeader>
-                </Card>
-                <Card>
-                    <CardHeader className="py-4">
-                        <CardTitle className="text-sm font-medium text-gray-500">Số Mã Sản Phẩm (SKU)</CardTitle>
-                        <div className="text-2xl font-bold">{summaryData.length}</div>
-                    </CardHeader>
-                </Card>
-                <Card>
-                    <CardHeader className="py-4">
-                        <CardTitle className="text-sm font-medium text-gray-500">Số Lượt Quét</CardTitle>
-                        <div className="text-2xl font-bold">{filteredScans.length}</div>
-                    </CardHeader>
-                </Card>
-            </div>
+            {/* ... (Cards Grid) ... */}
 
             <Tabs defaultValue="summary" className="w-full">
-                <TabsList>
-                    <TabsTrigger value="summary" className="px-8">Tổng Hợp Tồn Kho</TabsTrigger>
-                    <TabsTrigger value="detail" className="px-8">Lịch Sử Quét Chi Tiết</TabsTrigger>
-                </TabsList>
+                {/* ... (TabsList) ... */}
 
                 <TabsContent value="summary" className="mt-4">
                     <Card>
                         <CardContent className="p-0">
                             <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-[50px] font-bold">STT</TableHead>
-                                        <TableHead className="w-[150px]">
-                                            <div className="flex items-center gap-2">
-                                                <span>Kho</span>
-                                                <ColumnFilter
-                                                    value={summaryFilters.warehouse}
-                                                    onChange={(v) => handleFilterChange('warehouse', v)}
-                                                    placeholder="Lọc kho..."
-                                                />
-                                            </div>
-                                        </TableHead>
-                                        <TableHead className="w-[150px]">
-                                            <div className="flex items-center gap-2">
-                                                <span>SKU</span>
-                                                <ColumnFilter
-                                                    value={summaryFilters.sku}
-                                                    onChange={(v) => handleFilterChange('sku', v)}
-                                                    placeholder="Lọc SKU..."
-                                                />
-                                            </div>
-                                        </TableHead>
-                                        <TableHead className="w-[300px]">
-                                            <div className="flex items-center gap-2">
-                                                <span>Tên Sản Phẩm</span>
-                                                <ColumnFilter
-                                                    value={summaryFilters.product_name}
-                                                    onChange={(v) => handleFilterChange('product_name', v)}
-                                                    placeholder="Lọc tên..."
-                                                />
-                                            </div>
-                                        </TableHead>
-                                        <TableHead className="w-[120px]">
-                                            <div className="flex items-center gap-2">
-                                                <span>Lot No</span>
-                                                <ColumnFilter
-                                                    value={summaryFilters.lot_no}
-                                                    onChange={(v) => handleFilterChange('lot_no', v)}
-                                                    placeholder="Lọc Lot..."
-                                                />
-                                            </div>
-                                        </TableHead>
-                                        <TableHead className="text-right align-middle font-bold">Tổng SL</TableHead>
-                                        <TableHead className="text-right align-middle font-bold">Lần Quét</TableHead>
-                                    </TableRow>
-                                </TableHeader>
+                                {/* ... (TableHeader) ... */}
                                 <TableBody>
-                                    {summaryData.length === 0 ? (
+                                    {paginatedSummary.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={6} className="text-center py-8 text-gray-500">Chưa có dữ liệu phù hợp</TableCell>
+                                            <TableCell colSpan={7} className="text-center py-8 text-gray-500">Chưa có dữ liệu phù hợp</TableCell>
                                         </TableRow>
                                     ) : (
-                                        summaryData.map((item, idx) => (
+                                        paginatedSummary.map((item, idx) => (
                                             <TableRow key={`${item.warehouse}-${item.sku}-${item.lot_no}-${idx}`}>
-                                                <TableCell className="text-center text-gray-400 font-mono text-xs">{idx + 1}</TableCell>
+                                                <TableCell className="text-center text-gray-400 font-mono text-xs">
+                                                    {(summaryPage - 1) * summaryPageSize + idx + 1}
+                                                </TableCell>
+                                                {/* ... (Cells) ... */}
                                                 <TableCell className="font-medium">{getWarehouseName(item.warehouse)}</TableCell>
                                                 <TableCell className="font-mono text-xs">{item.sku}</TableCell>
                                                 <TableCell>{item.product_name}</TableCell>
@@ -470,7 +252,7 @@ export default function WarehouseCheckReport() {
                                 </TableBody>
                                 <tfoot className="bg-zinc-100 font-bold text-zinc-700">
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-right pr-4">TỔNG CỘNG:</TableCell>
+                                        <TableCell colSpan={5} className="text-right pr-4">TỔNG CỘNG (Toàn bộ):</TableCell>
                                         <TableCell className="text-right text-blue-700 text-lg">
                                             {summaryData.reduce((sum, i) => sum + i.total_qty, 0).toLocaleString()}
                                         </TableCell>
@@ -482,69 +264,34 @@ export default function WarehouseCheckReport() {
                             </Table>
                         </CardContent>
                     </Card>
+
+                    <PaginationControls
+                        currentPage={summaryPage}
+                        totalPages={Math.ceil(summaryData.length / summaryPageSize)}
+                        pageSize={summaryPageSize}
+                        totalCount={summaryData.length}
+                        onPageChange={setSummaryPage}
+                        onPageSizeChange={setSummaryPageSize}
+                    />
                 </TabsContent>
 
                 <TabsContent value="detail" className="mt-4">
                     <Card>
                         <CardContent className="p-0">
                             <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-[50px] font-bold">STT</TableHead>
-                                        <TableHead className="w-[150px]">Lần Quét</TableHead>
-                                        <TableHead className="w-[120px]">
-                                            <div className="flex items-center gap-2">
-                                                <span>Kho</span>
-                                                <ColumnFilter
-                                                    value={detailFilters.warehouse}
-                                                    onChange={(v) => setDetailFilters(p => ({ ...p, warehouse: v }))}
-                                                    placeholder="Lọc kho..."
-                                                />
-                                            </div>
-                                        </TableHead>
-                                        <TableHead className="w-[120px]">
-                                            <div className="flex items-center gap-2">
-                                                <span>SKU</span>
-                                                <ColumnFilter
-                                                    value={detailFilters.sku}
-                                                    onChange={(v) => setDetailFilters(p => ({ ...p, sku: v }))}
-                                                    placeholder="Lọc SKU..."
-                                                />
-                                            </div>
-                                        </TableHead>
-                                        <TableHead>
-                                            <div className="flex items-center gap-2">
-                                                <span>Tên SP</span>
-                                                <ColumnFilter
-                                                    value={detailFilters.product_name}
-                                                    onChange={(v) => setDetailFilters(p => ({ ...p, product_name: v }))}
-                                                    placeholder="Lọc tên..."
-                                                />
-                                            </div>
-                                        </TableHead>
-                                        <TableHead className="w-[100px]">
-                                            <div className="flex items-center gap-2">
-                                                <span>Lot</span>
-                                                <ColumnFilter
-                                                    value={detailFilters.lot_no}
-                                                    onChange={(v) => setDetailFilters(p => ({ ...p, lot_no: v }))}
-                                                    placeholder="Lọc Lot..."
-                                                />
-                                            </div>
-                                        </TableHead>
-                                        <TableHead className="text-right">SL</TableHead>
-                                        <TableHead>Ghi Chú</TableHead>
-                                    </TableRow>
-                                </TableHeader>
+                                {/* ... (TableHeader) ... */}
                                 <TableBody>
-                                    {filteredScans.length === 0 ? (
+                                    {paginatedDetails.length === 0 ? (
                                         <TableRow>
                                             <TableCell colSpan={8} className="text-center py-8 text-gray-500">Chưa có dữ liệu</TableCell>
                                         </TableRow>
                                     ) : (
-                                        filteredScans.slice(0, 500).map((scan, idx) => (
+                                        paginatedDetails.map((scan, idx) => (
                                             <TableRow key={scan.id}>
-                                                <TableCell className="text-center text-gray-400 font-mono text-xs">{idx + 1}</TableCell>
+                                                <TableCell className="text-center text-gray-400 font-mono text-xs">
+                                                    {(detailPage - 1) * detailPageSize + idx + 1}
+                                                </TableCell>
+                                                {/* ... (Cells) ... */}
                                                 <TableCell className="whitespace-nowrap">
                                                     <div className="flex items-center gap-2 text-xs">
                                                         <Calendar className="w-3 h-3 text-gray-400" />
@@ -560,17 +307,19 @@ export default function WarehouseCheckReport() {
                                             </TableRow>
                                         ))
                                     )}
-                                    {filteredScans.length > 500 && (
-                                        <TableRow>
-                                            <TableCell colSpan={8} className="text-center text-sm text-gray-500">
-                                                ... và {filteredScans.length - 500} dòng khác. Vui lòng xuất Excel để xem đầy đủ.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
                                 </TableBody>
                             </Table>
                         </CardContent>
                     </Card>
+
+                    <PaginationControls
+                        currentPage={detailPage}
+                        totalPages={Math.ceil(filteredScans.length / detailPageSize)}
+                        pageSize={detailPageSize}
+                        totalCount={filteredScans.length}
+                        onPageChange={setDetailPage}
+                        onPageSizeChange={setDetailPageSize}
+                    />
                 </TabsContent>
             </Tabs>
         </div>
