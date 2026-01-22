@@ -175,27 +175,27 @@ export default function InventoryReport() {
     }
 
     return (
-        <div className="space-y-6 p-6 pb-16">
+        <div className="space-y-8 p-6 pb-16 bg-gray-50/30 min-h-screen">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-gray-900">Báo cáo Tài sản & Tồn kho</h1>
-                    <p className="text-muted-foreground">Tổng hợp số lượng, giá trị và tình trạng phân bổ tài sản toàn công ty</p>
+                    <p className="text-muted-foreground mt-1">Tổng hợp số lượng, giá trị và tình trạng phân bổ tài sản toàn công ty</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={fetchInventoryData}>
+                    <Button variant="outline" size="sm" onClick={fetchInventoryData} className="shadow-sm">
                         <RefreshCw className="mr-2 h-4 w-4" /> Làm mới
                     </Button>
-                    <Button variant="outline" size="sm" onClick={handleExport}>
+                    <Button variant="outline" size="sm" onClick={handleExport} className="shadow-sm">
                         <Download className="mr-2 h-4 w-4" /> Xuất Excel
                     </Button>
                 </div>
             </div>
 
             {/* Summary Cards */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <Card>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <Card className="rounded-xl shadow-sm border-zinc-200/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Tổng Số Lượng Tài Sản</CardTitle>
+                        <CardTitle className="text-sm font-medium text-muted-foreground">Tổng Số Lượng Tài Sản</CardTitle>
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 24 24"
@@ -212,15 +212,15 @@ export default function InventoryReport() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{summary.totalQuantity.toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground">
+                        <div className="text-2xl font-bold tracking-tight tabular-nums">{summary.totalQuantity.toLocaleString()}</div>
+                        <p className="text-xs text-muted-foreground mt-1">
                             {summary.totalAssets} mã tài sản quản lý
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="rounded-xl shadow-sm border-zinc-200/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Tổng Giá Trị (VND)</CardTitle>
+                        <CardTitle className="text-sm font-medium text-muted-foreground">Tổng Giá Trị (VND)</CardTitle>
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 24 24"
@@ -235,15 +235,15 @@ export default function InventoryReport() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{summary.totalValue.toLocaleString('vi-VN')}</div>
-                        <p className="text-xs text-muted-foreground">
+                        <div className="text-2xl font-bold tracking-tight tabular-nums">{summary.totalValue.toLocaleString('vi-VN')}</div>
+                        <p className="text-xs text-muted-foreground mt-1">
                             Ước tính theo giá mua ban đầu
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="rounded-xl shadow-sm border-zinc-200/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Đã Cấp Phát</CardTitle>
+                        <CardTitle className="text-sm font-medium text-muted-foreground">Đã Cấp Phát</CardTitle>
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 24 24"
@@ -259,15 +259,15 @@ export default function InventoryReport() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{summary.totalAllocated.toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground">
+                        <div className="text-2xl font-bold tracking-tight tabular-nums">{summary.totalAllocated.toLocaleString()}</div>
+                        <p className="text-xs text-muted-foreground mt-1">
                             {summary.utilizationRate.toFixed(1)}% Tổng tài sản
                         </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="rounded-xl shadow-sm border-zinc-200/60">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Tồn Kho Sẵn Sàng</CardTitle>
+                        <CardTitle className="text-sm font-medium text-muted-foreground">Tồn Kho Sẵn Sàng</CardTitle>
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 24 24"
@@ -282,8 +282,8 @@ export default function InventoryReport() {
                         </svg>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{(summary.totalQuantity - summary.totalAllocated).toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground">
+                        <div className="text-2xl font-bold tracking-tight tabular-nums">{(summary.totalQuantity - summary.totalAllocated).toLocaleString()}</div>
+                        <p className="text-xs text-muted-foreground mt-1">
                             Tài sản chưa được cấp phát
                         </p>
                     </CardContent>
@@ -291,27 +291,28 @@ export default function InventoryReport() {
             </div>
 
             {/* Main Content Area: Charts & Table */}
-            <div className="grid gap-4 md:grid-cols-7">
+            <div className="grid gap-6 md:grid-cols-7">
 
                 {/* Left: Charts (Span 3) */}
-                <Card className="col-span-3">
+                <Card className="col-span-3 rounded-xl shadow-sm border-zinc-200/60">
                     <CardHeader>
                         <CardTitle>Phân bổ theo {groupBy === 'category' ? 'Danh mục' : groupBy === 'department' ? 'Bộ phận' : 'Trạng thái'}</CardTitle>
                     </CardHeader>
                     <CardContent className="pl-2">
                         <ResponsiveContainer width="100%" height={350}>
                             <BarChart data={chartData}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
                                 <XAxis
                                     dataKey="name"
-                                    stroke="#888888"
+                                    stroke="#6b7280"
                                     fontSize={12}
                                     tickLine={false}
                                     axisLine={false}
                                     tickFormatter={(value) => value.length > 10 ? value.substring(0, 10) + '...' : value}
+                                    dy={10}
                                 />
                                 <YAxis
-                                    stroke="#888888"
+                                    stroke="#6b7280"
                                     fontSize={12}
                                     tickLine={false}
                                     axisLine={false}
@@ -319,9 +320,9 @@ export default function InventoryReport() {
                                 />
                                 <Tooltip
                                     cursor={{ fill: 'transparent' }}
-                                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
                                 />
-                                <Legend />
+                                <Legend wrapperStyle={{ paddingTop: '20px' }} />
                                 <Bar dataKey="Quantity" fill="#adfa1d" radius={[4, 4, 0, 0]} name="Tổng số lượng" />
                                 <Bar dataKey="Allocated" fill="#2563eb" radius={[4, 4, 0, 0]} name="Đã cấp phát" />
                             </BarChart>
@@ -330,25 +331,25 @@ export default function InventoryReport() {
                 </Card>
 
                 {/* Right: Detailed Pivot Table (Span 4) */}
-                <Card className="col-span-4">
+                <Card className="col-span-4 rounded-xl shadow-sm border-zinc-200/60">
                     <CardHeader className="flex flex-row items-center justify-between">
                         <div className="space-y-1">
                             <CardTitle>Chi tiết Tồn kho</CardTitle>
                             <CardDescription>
                                 Dữ liệu đang được nhóm theo
-                                <span className="font-semibold text-primary ml-1 uppercase">{groupBy}</span>
+                                <span className="font-semibold text-primary ml-1 uppercase text-xs">{groupBy}</span>
                             </CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
                             <Filter className="h-4 w-4 text-muted-foreground" />
                             <Select value={groupBy} onValueChange={(val: any) => setGroupBy(val)}>
-                                <SelectTrigger className="w-[180px]">
+                                <SelectTrigger className="w-[180px] h-9">
                                     <SelectValue placeholder="Nhóm theo" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="category">Danh mục (Category)</SelectItem>
-                                    <SelectItem value="department">Bộ phận (Department)</SelectItem>
-                                    <SelectItem value="status">Trạng thái (Status)</SelectItem>
+                                    <SelectItem value="category">Danh mục</SelectItem>
+                                    <SelectItem value="department">Bộ phận</SelectItem>
+                                    <SelectItem value="status">Trạng thái</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -357,39 +358,39 @@ export default function InventoryReport() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Nhóm</TableHead>
-                                    <TableHead className="text-right">Số Mã TS</TableHead>
-                                    <TableHead className="text-right">Tổng SL</TableHead>
-                                    <TableHead className="text-right">Đã Cấp</TableHead>
-                                    <TableHead className="text-right">Giá Trị (VND)</TableHead>
-                                    <TableHead className="text-right">% SD</TableHead>
+                                    <TableHead className="font-semibold">Nhóm</TableHead>
+                                    <TableHead className="text-right font-semibold">Số Mã TS</TableHead>
+                                    <TableHead className="text-right font-semibold">Tổng SL</TableHead>
+                                    <TableHead className="text-right font-semibold">Đã Cấp</TableHead>
+                                    <TableHead className="text-right font-semibold">Giá Trị (VND)</TableHead>
+                                    <TableHead className="text-right font-semibold">% SD</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {groupedData.map((item) => (
-                                    <TableRow key={item.name}>
-                                        <TableCell className="font-medium">
+                                    <TableRow key={item.name} className="hover:bg-zinc-50/50">
+                                        <TableCell className="font-medium text-sm">
                                             {item.name === 'undefined' ? 'Chưa xác định' : item.name}
                                         </TableCell>
-                                        <TableCell className="text-right">{item.count}</TableCell>
-                                        <TableCell className="text-right font-bold">{item.quantity}</TableCell>
-                                        <TableCell className="text-right text-blue-600">{item.allocated}</TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="text-right tabular-nums text-sm text-muted-foreground">{item.count}</TableCell>
+                                        <TableCell className="text-right font-semibold tabular-nums text-sm">{item.quantity}</TableCell>
+                                        <TableCell className="text-right text-blue-600 tabular-nums text-sm">{item.allocated}</TableCell>
+                                        <TableCell className="text-right tabular-nums text-sm">
                                             {item.value.toLocaleString('vi-VN')}
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="text-right tabular-nums text-sm text-muted-foreground">
                                             {item.quantity > 0 ? ((item.allocated / item.quantity) * 100).toFixed(1) : 0}%
                                         </TableCell>
                                     </TableRow>
                                 ))}
                                 {/* Total Row */}
-                                <TableRow className="bg-muted/50 font-bold">
+                                <TableRow className="bg-muted/50 font-bold border-t-2 border-zinc-100">
                                     <TableCell>TỔNG CỘNG</TableCell>
-                                    <TableCell className="text-right">{summary.totalAssets}</TableCell>
-                                    <TableCell className="text-right">{summary.totalQuantity}</TableCell>
-                                    <TableCell className="text-right">{summary.totalAllocated}</TableCell>
-                                    <TableCell className="text-right">{summary.totalValue.toLocaleString('vi-VN')}</TableCell>
-                                    <TableCell className="text-right">{summary.utilizationRate.toFixed(1)}%</TableCell>
+                                    <TableCell className="text-right tabular-nums">{summary.totalAssets}</TableCell>
+                                    <TableCell className="text-right tabular-nums">{summary.totalQuantity}</TableCell>
+                                    <TableCell className="text-right tabular-nums text-blue-700">{summary.totalAllocated}</TableCell>
+                                    <TableCell className="text-right tabular-nums">{summary.totalValue.toLocaleString('vi-VN')}</TableCell>
+                                    <TableCell className="text-right tabular-nums">{summary.utilizationRate.toFixed(1)}%</TableCell>
                                 </TableRow>
                             </TableBody>
                         </Table>

@@ -61,7 +61,12 @@ export default function MobileTicketDetail() {
 
     // Manual Input State
     const [isManualOpen, setIsManualOpen] = useState(false);
-    const [manualCode, setManualCode] = useState("");
+    const [manualForm, setManualForm] = useState({
+        sku: "",
+        product_name: "",
+        quantity: "",
+        lot_no: ""
+    });
 
     // NEW: Editing Mode
     const [editingItemId, setEditingItemId] = useState<string | null>(null);
@@ -425,25 +430,61 @@ export default function MobileTicketDetail() {
                 <DialogContent className="sm:max-w-md w-[95%] rounded-xl">
                     <DialogHeader>
                         <DialogTitle>Nhập mã thủ công</DialogTitle>
-                        <DialogDescription>Nhập mã vạch hoặc nội dung QR</DialogDescription>
+                        <DialogDescription>Nhập thông tin sản phẩm để thêm vào phiếu</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-2">
-                        <Input
-                            placeholder="Nhập mã..."
-                            value={manualCode}
-                            onChange={(e) => setManualCode(e.target.value)}
-                            className="text-lg h-12"
-                        />
-                        <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={() => {
-                            if (manualCode.trim()) {
-                                handleScan(manualCode);
-                                setManualCode("");
+                        <div className="space-y-2">
+                            <Label>Mã sản phẩm (SKU)</Label>
+                            <Input
+                                placeholder="VD: TAKA RECMF-6300"
+                                value={manualForm.sku}
+                                onChange={(e) => setManualForm(prev => ({ ...prev, sku: e.target.value }))}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Tên sản phẩm</Label>
+                            <Input
+                                placeholder="VD: Taka! RECMF-6300"
+                                value={manualForm.product_name}
+                                onChange={(e) => setManualForm(prev => ({ ...prev, product_name: e.target.value }))}
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label>Số lượng</Label>
+                                <Input
+                                    type="number"
+                                    placeholder="0"
+                                    value={manualForm.quantity}
+                                    onChange={(e) => setManualForm(prev => ({ ...prev, quantity: e.target.value }))}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Lot No</Label>
+                                <Input
+                                    placeholder="Optional"
+                                    value={manualForm.lot_no}
+                                    onChange={(e) => setManualForm(prev => ({ ...prev, lot_no: e.target.value }))}
+                                />
+                            </div>
+                        </div>
+
+                        <Button className="w-full bg-blue-600 hover:bg-blue-700 mt-2" onClick={() => {
+                            if (manualForm.sku || manualForm.product_name) {
+                                prepareConfirmation({
+                                    sku: manualForm.sku,
+                                    product_name: manualForm.product_name,
+                                    quantity: parseFloat(manualForm.quantity) || 0,
+                                    lot_no: manualForm.lot_no,
+                                    raw: 'MANUAL_ENTRY'
+                                });
+                                setManualForm({ sku: "", product_name: "", quantity: "", lot_no: "" });
                                 setIsManualOpen(false);
                             } else {
-                                toast({ title: "Lỗi", description: "Vui lòng nhập mã", variant: "destructive" });
+                                toast({ title: "Thiếu thông tin", description: "Vui lòng nhập Mã hoặc Tên sản phẩm", variant: "destructive" });
                             }
                         }}>
-                            Xử lý
+                            Tiếp tục
                         </Button>
                     </div>
                 </DialogContent>
