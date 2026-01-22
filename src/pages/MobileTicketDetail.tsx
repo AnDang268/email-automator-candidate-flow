@@ -487,7 +487,7 @@ export default function MobileTicketDetail() {
 
             {/* Confirmation Dialog */}
             <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                <DialogContent className="sm:max-w-md top-[20%] translate-y-0">
+                <DialogContent className="sm:max-w-md w-[95%] fixed left-1/2 top-[20%] -translate-x-1/2 translate-y-0 rounded-xl">
                     <DialogHeader>
                         <DialogTitle>Xác nhận thông tin</DialogTitle>
                         <DialogDescription>Kiểm tra và sửa lại số lượng nếu cần</DialogDescription>
