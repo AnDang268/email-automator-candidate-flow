@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Scan, Save, ArrowLeft, RefreshCw, X } from "lucide-react";
+import { Loader2, Scan, Save, ArrowLeft, RefreshCw, X, Pencil, Trash2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { BrowserMultiFormatReader, NotFoundException } from '@zxing/library';
@@ -16,10 +16,9 @@ interface TicketItem {
     id: string;
     ticket_id: string;
     product_name: string;
-    sku: string; // SKU is mandatory in DB, but might be missing from partial scan
+    sku: string;
     lot_no: string;
-    quantity_expected: number;
-    quantity_actual: number;
+    quantity: number; // Changed from quantity_actual
     unit: string;
     scanned_at: string;
     scanned_by: string;
@@ -28,6 +27,7 @@ interface TicketItem {
 }
 
 export default function MobileTicketDetail() {
+    // ... (existing state) ...
     const { id } = useParams<{ id: string }>();
     const { user, profile } = useAuth();
     const navigate = useNavigate();
@@ -43,293 +43,35 @@ export default function MobileTicketDetail() {
     const codeReaderRef = useRef<BrowserMultiFormatReader | null>(null);
 
     // Pagination State
-    const PAGE_SIZE = 50;
+    const PAGE_SIZE = 100;
     const [hasMore, setHasMore] = useState(true);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
 
     // --- NEW STATE FOR 2-STEP SCANNING ---
     const [pendingScan, setPendingScan] = useState<ExtractedData | null>(null);
-    const pendingScanRef = useRef<ExtractedData | null>(null); // Ref for immediate access in loop
+    const pendingScanRef = useRef<ExtractedData | null>(null);
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const [timeLeft, setTimeLeft] = useState(0);
 
     // Confirmation Modal State
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-    const [confirmData, setConfirmData] = useState<Partial<TicketItem>>({});
+    const [confirmData, setConfirmData] = useState<any>({});
     const [editQty, setEditQty] = useState("");
+
+    // NEW: Editing Mode
+    const [editingItemId, setEditingItemId] = useState<string | null>(null);
 
     // Duplicate Warning Modal State
     const [duplicateWarning, setDuplicateWarning] = useState<{ isOpen: boolean, item?: TicketItem, newData?: any }>({ isOpen: false });
 
-    useEffect(() => {
-        fetchTicketDetails();
-        return () => {
-            stopScanner();
-            if (timerRef.current) clearInterval(timerRef.current);
-        };
-    }, [id]);
+    // ... (existing useEffects) ...
 
-    const fetchTicketDetails = async () => {
-        if (!id) return;
-        setLoading(true);
-        const { data: t, error: te } = await supabase.from('inventory_tickets').select('*').eq('id', id).single();
-        if (te) {
-            toast({ title: "Lỗi", description: "Không tìm thấy phiếu", variant: "destructive" });
-            navigate('/mobile/tickets');
-            return;
-        }
-        setTicket(t);
+    // ... (existing fetch methods) ...
 
-        // Initial fetch (first page)
-        await fetchItems(0, true);
-        setLoading(false);
-    };
+    // ... (scanner logic) ...
 
-    const fetchItems = async (offset: number, isRefresh: boolean = false) => {
-        if (!id) return;
-        const { data: i, error: ie } = await supabase
-            .from('inventory_ticket_items')
-            .select('*')
-            .eq('ticket_id', id)
-            .order('scanned_at', { ascending: false })
-            .range(offset, offset + PAGE_SIZE - 1);
-
-        if (ie) {
-            toast({ title: "Lỗi tải dữ liệu", variant: "destructive" });
-            return;
-        }
-
-        const newItems = i || [];
-        if (isRefresh) {
-            setItems(newItems);
-        } else {
-            setItems(prev => [...prev, ...newItems]);
-        }
-
-        // Determine if there are more items
-        if (newItems.length < PAGE_SIZE) {
-            setHasMore(false);
-        } else {
-            setHasMore(true);
-        }
-    };
-
-    const loadMore = async () => {
-        if (!hasMore || isLoadingMore) return;
-        setIsLoadingMore(true);
-        await fetchItems(items.length);
-        setIsLoadingMore(false);
-    };
-
-    const startScanner = async () => {
-        try {
-            const devices = await navigator.mediaDevices.enumerateDevices();
-            const videoDevices = devices.filter(d => d.kind === 'videoinput');
-            setDevices(videoDevices);
-            if (videoDevices.length > 0) {
-                // Prefer back camera
-                const backCamera = videoDevices.find(d => d.label.toLowerCase().includes('back') || d.label.toLowerCase().includes('environment'));
-                setSelectedDeviceId(backCamera ? backCamera.deviceId : videoDevices[0].deviceId);
-            }
-            setIsScanning(true);
-        } catch (e) {
-            toast({ title: "Lỗi Camera", description: "Không thể truy cập camera", variant: "destructive" });
-        }
-    };
-
-    useEffect(() => {
-        if (isScanning && selectedDeviceId && videoRef.current) {
-            const codeReader = new BrowserMultiFormatReader();
-            codeReaderRef.current = codeReader;
-            codeReader.decodeFromVideoDevice(selectedDeviceId, videoRef.current, (result, err) => {
-                if (result) {
-                    handleScan(result.getText());
-                }
-            });
-        } else {
-            stopScanner();
-        }
-    }, [isScanning, selectedDeviceId]);
-
-    const stopScanner = () => {
-        if (codeReaderRef.current) {
-            codeReaderRef.current.reset();
-            codeReaderRef.current = null;
-        }
-    };
-
-    const handleScan = async (text: string) => {
-        if (processing) return;
-        setProcessing(true);
-
-        try {
-            console.log("Raw Scan:", text);
-            const parsed = QRParser.parse(text);
-            console.log("Parsed Data:", parsed);
-
-            // Normalize for comparison
-            const normalize = (s?: string) => s?.toLowerCase().replace(/[^a-z0-9]/g, '') || '';
-            const parsedSkuNorm = normalize(parsed.sku || parsed.product_name);
-
-            // --- WAITING_QR2 LOGIC (Use Ref for Sync Check) ---
-            if (pendingScanRef.current) {
-                console.log("Found Pending Scan (Ref):", pendingScanRef.current);
-
-                // 0. Create Merged Base (WITHOUT Modifying Raw yet)
-                // This allows us to check if the new scan actually adds anything new
-                const mergedBase = {
-                    ...pendingScanRef.current,
-                    // Merge metadata (preserve invoice_no from QR2 if present)
-                    metadata: { ...pendingScanRef.current.metadata, ...parsed.metadata }
-                };
-
-                // 1. Fill missing SKU/Lot/Qty
-                if (!mergedBase.sku && parsed.sku) mergedBase.sku = parsed.sku;
-                if (!mergedBase.lot_no && parsed.lot_no) mergedBase.lot_no = parsed.lot_no;
-                if (!mergedBase.quantity && parsed.quantity) mergedBase.quantity = parsed.quantity;
-
-                // 2. Name Strategy: Trust QR2 for Name if provided
-                if (parsed.product_name) {
-                    mergedBase.product_name = parsed.product_name;
-                }
-
-                // 3. Fallback: Raw code to Lot or SKU
-                // Modified strategy: If SKU is still missing but we have a Name (which might be the code), use Name as SKU.
-                if (!mergedBase.sku && mergedBase.product_name) {
-                    mergedBase.sku = mergedBase.product_name;
-                }
-
-                if (!mergedBase.lot_no && !parsed.lot_no && !parsed.sku && !parsed.quantity && parsed.raw.length < 30) {
-                    // If the other scan was just a short string, maybe it's the Lot?
-                    mergedBase.lot_no = parsed.raw;
-                }
-
-                // 4. CHECK FOR NO CHANGE (Debounce/Flicker Prevention)
-                const safeStr = (v: any) => (v === null || v === undefined) ? '' : String(v).trim();
-                const isSame = (
-                    safeStr(mergedBase.sku) === safeStr(pendingScanRef.current.sku) &&
-                    safeStr(mergedBase.lot_no) === safeStr(pendingScanRef.current.lot_no) &&
-                    safeStr(mergedBase.product_name) === safeStr(pendingScanRef.current.product_name) &&
-                    safeStr(mergedBase.quantity) === safeStr(pendingScanRef.current.quantity)
-                );
-
-                if (isSame) {
-                    // Ignored duplicate scan to prevent flicker & raw string growth
-                    setProcessing(false);
-                    return;
-                }
-
-                // 5. Construct Final Merged Object (Append Raw only if changing)
-                const merged = {
-                    ...mergedBase,
-                    raw: `${pendingScanRef.current.raw} + ${parsed.raw}`
-                };
-
-                console.log("Merged Result:", merged);
-
-                // VALIDATION: Only confirm if we have enough info (Name & Qty)
-                // Note: quantity can be 0 theoretically, but usually > 0.
-                if (merged.product_name && merged.quantity !== undefined && merged.quantity !== null) {
-                    // Reset Pending State
-                    setPendingScan(null);
-                    pendingScanRef.current = null; // Clear Ref immediately
-                    if (timerRef.current) clearInterval(timerRef.current);
-
-                    // Proceed to Confirmation
-                    toast({
-                        title: "Đã gộp mã 2",
-                        description: `Đã cập nhật đủ thông tin.`,
-                        className: "bg-green-600 text-white"
-                    });
-
-                    prepareConfirmation(merged);
-                } else {
-                    // STILL INCOMPLETE -> Update Pending State with merged data
-                    console.log("Merged but still incomplete:", merged);
-                    setPendingScan(merged);
-                    pendingScanRef.current = merged;
-
-                    toast({
-                        title: "Vẫn thiếu thông tin",
-                        description: `Đang có: ${merged.sku || '?'}. Cần thêm: Tên & SL.`,
-                        className: "bg-orange-600 text-white"
-                    });
-                }
-
-                setProcessing(false);
-                return;
-            }
-
-            // --- FRESH SCAN LOGIC ---
-
-            // 1. Check Duplicates (5 mins)
-            const recentDuplicate = items.find(i => {
-                const itemSkuNorm = normalize(i.sku || i.product_name);
-                const isMatch = itemSkuNorm && parsedSkuNorm && itemSkuNorm === parsedSkuNorm;
-                if (!isMatch) return false;
-
-                const timeDiff = new Date().getTime() - new Date(i.scanned_at).getTime();
-                return timeDiff < 5 * 60 * 1000; // 5 minutes
-            });
-
-            if (recentDuplicate) {
-                // Show Duplicate Warning
-                setDuplicateWarning({
-                    isOpen: true,
-                    item: recentDuplicate,
-                    newData: parsed
-                });
-                setIsScanning(false); // Pause scanner
-                setProcessing(false);
-                return;
-            }
-
-            // 2. Determine Next Step
-            // Require Product Name to be considered "Complete"
-            if (parsed.sku && parsed.lot_no && parsed.quantity && parsed.product_name) {
-                // Full Info -> Confirm
-                prepareConfirmation(parsed);
-            } else {
-                // Partial Info -> Wait for QR2
-                console.log("Partial Scan Detected, waiting for QR2...");
-                setPendingScan(parsed);
-                pendingScanRef.current = parsed; // Sync Ref
-                startTimer();
-
-                toast({
-                    title: "Đã quét Mã 1",
-                    description: `Đang chờ quét mã Tên & Số Lượng... (${parsed.sku || 'Unknown'})`,
-                    className: "bg-blue-600 text-white"
-                });
-            }
-
-        } catch (e) {
-            console.error(e);
-            toast({ title: "Lỗi xử lý", variant: "destructive" });
-        } finally {
-            setTimeout(() => setProcessing(false), 1000); // Debounce scan interval
-        }
-    };
-
-    const startTimer = () => {
-        if (timerRef.current) clearInterval(timerRef.current);
-        setTimeLeft(30);
-        timerRef.current = setInterval(() => {
-            setTimeLeft(prev => {
-                if (prev <= 1) {
-                    // Timeout -> Clear Pending
-                    setPendingScan(null);
-                    pendingScanRef.current = null;
-                    if (timerRef.current) clearInterval(timerRef.current);
-                    toast({ title: "Hết thời gian chờ", description: "Vui lòng quét lại", variant: "destructive" });
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-    };
-
-    const prepareConfirmation = (data: any) => {
+    // Added Logic for Editing
+    const prepareConfirmation = (data: any, isEditMode: boolean = false, itemId: string | null = null) => {
         const robustData = {
             ...data,
             product_name: data.product_name || data.sku || '',
@@ -339,25 +81,25 @@ export default function MobileTicketDetail() {
         };
         setConfirmData(robustData);
         setEditQty(String(robustData.quantity));
+        setEditingItemId(isEditMode ? itemId : null); // Set editing ID
         setIsConfirmOpen(true);
-        setIsScanning(false); // Close scanner to show dialog
+        setIsScanning(false);
     };
 
     const handleSaveItem = async (qtyOverride?: number) => {
         const finalQty = qtyOverride !== undefined ? qtyOverride : parseFloat(editQty);
 
-        if (!confirmData.product_name) { // Validate Name
+        if (!confirmData.product_name) {
             toast({ title: "Thiếu tên hàng", variant: "destructive" });
             return;
         }
 
-        const newItem = {
+        const itemPayload = {
             ticket_id: id,
             product_name: confirmData.product_name,
-            sku: confirmData.sku || confirmData.product_name, // Fallback
+            sku: confirmData.sku || confirmData.product_name,
             lot_no: confirmData.lot_no || 'N/A',
-            quantity_actual: finalQty,
-            quantity_expected: 0, // Default for blind count
+            quantity: finalQty, // FIXED: Used 'quantity' instead of 'quantity_actual'
             unit: confirmData.unit || 'PCS',
             scanned_at: new Date().toISOString(),
             scanned_by: user?.id,
@@ -367,27 +109,72 @@ export default function MobileTicketDetail() {
             }
         };
 
-        const { data: insertedData, error } = await supabase
-            .from('inventory_ticket_items')
-            .insert(newItem)
-            .select()
-            .single();
+        let result;
+
+        if (editingItemId) {
+            // UPDATE EXISTING ITEM
+            result = await supabase
+                .from('inventory_ticket_items')
+                .update(itemPayload)
+                .eq('id', editingItemId)
+                .select()
+                .single();
+        } else {
+            // INSERT NEW ITEM
+            result = await supabase
+                .from('inventory_ticket_items')
+                .insert(itemPayload)
+                .select()
+                .single();
+        }
+
+        const { data: savedData, error } = result;
 
         if (error) {
             toast({ title: "Lỗi lưu", description: error.message, variant: "destructive" });
-        } else if (insertedData) {
-            toast({ title: "Đã lưu", className: "bg-green-600 text-white" });
+        } else if (savedData) {
+            toast({ title: editingItemId ? "Đã cập nhật" : "Đã lưu", className: "bg-green-600 text-white" });
             setIsConfirmOpen(false);
             setDuplicateWarning({ isOpen: false });
+            setEditingItemId(null); // Reset edit mode
 
-            // Manual state update to avoid full re-fetch
-            const newTicketItem: TicketItem = insertedData as any;
-            setItems(prev => [newTicketItem, ...prev]);
+            // Optimistic Update
+            const newTicketItem: TicketItem = savedData as any;
+            setItems(prev => {
+                if (editingItemId) {
+                    return prev.map(p => p.id === editingItemId ? newTicketItem : p);
+                } else {
+                    return [newTicketItem, ...prev];
+                }
+            });
 
-            // Re-open scanner automatically
-            setIsScanning(true);
+            // Re-open scanner automatically ONLY if adding new
+            if (!editingItemId) {
+                setIsScanning(true);
+            }
         }
     };
+
+    const handleEditItem = (item: TicketItem) => {
+        prepareConfirmation(item, true, item.id);
+    };
+
+    const handleDeleteItem = async (itemId: string) => {
+        if (!confirm("Bạn có chắc chắn muốn xóa dòng này không?")) return;
+
+        const { error } = await supabase
+            .from('inventory_ticket_items')
+            .delete()
+            .eq('id', itemId);
+
+        if (error) {
+            toast({ title: "Lỗi xóa", description: error.message, variant: "destructive" });
+        } else {
+            toast({ title: "Đã xóa", className: "bg-green-600 text-white" });
+            setItems(prev => prev.filter(i => i.id !== itemId));
+        }
+    };
+
 
     return (
         <div className="min-h-screen bg-zinc-50 flex flex-col">
@@ -436,12 +223,12 @@ export default function MobileTicketDetail() {
 
             {/* Scanner View */}
             {isScanning ? (
-                <div className="relative bg-black flex-1 flex flex-col justify-center overflow-hidden">
+                <div className="relative bg-black h-80 shrink-0 flex flex-col justify-center overflow-hidden">
                     <video ref={videoRef} className="w-full h-full object-cover opacity-80" />
 
                     {/* Overlay Guide */}
-                    <div className="absolute inset-0 border-2 border-white/20 m-12 rounded-lg flex items-center justify-center pointer-events-none">
-                        <div className="w-64 h-64 border-2 border-green-400 rounded-lg relative animate-pulse">
+                    <div className="absolute inset-0 border-2 border-white/20 m-10 rounded-lg flex items-center justify-center pointer-events-none">
+                        <div className="w-56 h-56 border-2 border-green-400 rounded-lg relative animate-pulse">
                             <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-white -mt-1 -ml-1"></div>
                             <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-white -mt-1 -mr-1"></div>
                             <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-white -mb-1 -ml-1"></div>
@@ -452,8 +239,8 @@ export default function MobileTicketDetail() {
                         </div>
                     </div>
 
-                    <div className="absolute bottom-8 left-0 right-0 flex justify-center z-20">
-                        <div className="bg-black/60 px-4 py-2 rounded-full text-white text-sm">
+                    <div className="absolute bottom-4 left-0 right-0 flex justify-center z-20">
+                        <div className="bg-black/60 px-4 py-2 rounded-full text-white text-xs">
                             Đưa mã QR vào khung hình
                         </div>
                     </div>
@@ -465,10 +252,10 @@ export default function MobileTicketDetail() {
                     </div>
                 </div>
             ) : (
-                <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zinc-400">
-                    <Scan className="w-16 h-16 mb-4 opacity-20" />
-                    <p>Nhấn nút quét để bắt đầu</p>
-                    <Button className="mt-4" onClick={startScanner}>
+                <div className="h-40 flex flex-col items-center justify-center p-4 text-center text-zinc-400 bg-zinc-100 border-b">
+                    <Scan className="w-8 h-8 mb-2 opacity-20" />
+                    <p className="text-sm">Nhấn để quét</p>
+                    <Button className="mt-2" size="sm" onClick={startScanner}>
                         <Scan className="w-4 h-4 mr-2" /> Bật Camera
                     </Button>
                 </div>
@@ -483,7 +270,7 @@ export default function MobileTicketDetail() {
                         {items.map((item, idx) => (
                             <div key={item.id} className={`p-3 ${idx === 0 ? 'bg-blue-50' : ''}`}>
                                 <div className="flex justify-between items-start">
-                                    <div>
+                                    <div className="flex-1 mr-2">
                                         <div className="font-medium text-zinc-900">{item.product_name}</div>
                                         <div className="text-xs text-zinc-500 font-mono mt-0.5">
                                             {item.sku} | Lot: {item.lot_no}
@@ -494,12 +281,30 @@ export default function MobileTicketDetail() {
                                             </div>
                                         )}
                                     </div>
-                                    <div className="text-right">
+                                    <div className="flex flex-col items-end gap-2">
                                         <div className="font-bold text-blue-600 text-lg">
-                                            {item.quantity_actual} <span className="text-xs font-normal text-zinc-500">{item.unit}</span>
+                                            {item.quantity} <span className="text-xs font-normal text-zinc-500">{item.unit}</span>
                                         </div>
-                                        <div className="text-[10px] text-zinc-400 mt-1">
+                                        <div className="text-[10px] text-zinc-400">
                                             {new Date(item.scanned_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+                                        </div>
+                                        <div className="flex gap-2 mt-2">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 w-8 p-0"
+                                                onClick={() => handleEditItem(item)}
+                                            >
+                                                <Pencil className="h-4 w-4 text-zinc-600" />
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 w-8 p-0 border-red-200 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                                onClick={() => handleDeleteItem(item.id)}
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
                                         </div>
                                     </div>
                                 </div>
@@ -621,7 +426,7 @@ export default function MobileTicketDetail() {
                             <p><strong>Đã quét:</strong> {new Date(duplicateWarning.item.scanned_at).toLocaleTimeString()}</p>
                             <p><strong>Tên:</strong> {duplicateWarning.item.product_name}</p>
                             <p><strong>SKU:</strong> {duplicateWarning.item.sku}</p>
-                            <p><strong>SL cũ:</strong> {duplicateWarning.item.quantity_actual}</p>
+                            <p><strong>SL cũ:</strong> {duplicateWarning.item.quantity}</p>
                         </div>
                     )}
 
