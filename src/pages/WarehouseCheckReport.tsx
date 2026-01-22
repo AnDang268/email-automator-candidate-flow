@@ -146,6 +146,13 @@ export default function WarehouseCheckReport() {
     }, []);
 
     // Filter Logic
+    const [detailFilters, setDetailFilters] = useState({
+        warehouse: '',
+        sku: '',
+        product_name: '',
+        lot_no: ''
+    });
+
     const filteredScans = useMemo(() => {
         return scans.filter(s => {
             const matchWarehouse = selectedWarehouse === 'all' || s.warehouse === selectedWarehouse;
@@ -153,11 +160,18 @@ export default function WarehouseCheckReport() {
                 s.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 s.product_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 s.lot_no?.toLowerCase().includes(searchTerm.toLowerCase());
-            return matchWarehouse && matchSearch;
-        });
-    }, [scans, selectedWarehouse, searchTerm]);
 
-    // Filter State
+            // Detail specific filters
+            const matchDetWarehouse = s.warehouse.toLowerCase().includes(detailFilters.warehouse.toLowerCase());
+            const matchDetSku = s.sku.toLowerCase().includes(detailFilters.sku.toLowerCase());
+            const matchDetName = s.product_name.toLowerCase().includes(detailFilters.product_name.toLowerCase());
+            const matchDetLot = s.lot_no.toLowerCase().includes(detailFilters.lot_no.toLowerCase());
+
+            return matchWarehouse && matchSearch && matchDetWarehouse && matchDetSku && matchDetName && matchDetLot;
+        });
+    }, [scans, selectedWarehouse, searchTerm, detailFilters]);
+
+    // Filter State for Summary
     const [summaryFilters, setSummaryFilters] = useState({
         warehouse: '',
         sku: '',
@@ -231,6 +245,7 @@ export default function WarehouseCheckReport() {
         // Sheet 1: Tổng Hợp (Summary)
         const summarySheet = workbook.addWorksheet('Tong Hop');
         summarySheet.columns = [
+            { header: 'STT', key: 'stt', width: 8 },
             { header: 'Kho', key: 'warehouse', width: 25 }, // Increased width
             { header: 'Mã SP (SKU)', key: 'sku', width: 20 },
             { header: 'Tên Sản Phẩm', key: 'product_name', width: 40 },
@@ -239,8 +254,9 @@ export default function WarehouseCheckReport() {
             { header: 'Số Dòng Quét', key: 'scan_count', width: 15 }
         ];
 
-        summaryData.forEach(item => {
+        summaryData.forEach((item, index) => {
             summarySheet.addRow({
+                stt: index + 1,
                 ...item,
                 warehouse: getWarehouseName(item.warehouse) // Use Name
             });
@@ -257,6 +273,7 @@ export default function WarehouseCheckReport() {
         // Sheet 2: Chi Tiết (Details)
         const detailSheet = workbook.addWorksheet('Chi Tiet Quet');
         detailSheet.columns = [
+            { header: 'STT', key: 'stt', width: 8 },
             { header: 'Ngày Giờ', key: 'time', width: 20 },
             { header: 'Kho', key: 'warehouse', width: 25 }, // Increased
             { header: 'Trạng Thái Phiếu', key: 'status', width: 15 },
@@ -268,8 +285,9 @@ export default function WarehouseCheckReport() {
             { header: 'User ID', key: 'user', width: 20 }
         ];
 
-        filteredScans.forEach(s => {
+        filteredScans.forEach((s, index) => {
             detailSheet.addRow({
+                stt: index + 1,
                 time: new Date(s.created_at).toLocaleString('vi-VN'),
                 warehouse: getWarehouseName(s.warehouse), // Use Name
                 status: s.status,
@@ -384,6 +402,7 @@ export default function WarehouseCheckReport() {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
+                                        <TableHead className="w-[50px] font-bold">STT</TableHead>
                                         <TableHead className="w-[150px]">
                                             <div className="flex items-center gap-2">
                                                 <span>Kho</span>
@@ -424,8 +443,8 @@ export default function WarehouseCheckReport() {
                                                 />
                                             </div>
                                         </TableHead>
-                                        <TableHead className="text-right align-top pt-4">Tổng SL</TableHead>
-                                        <TableHead className="text-right align-top pt-4">Số Lượt Quét</TableHead>
+                                        <TableHead className="text-right align-middle font-bold">Tổng SL</TableHead>
+                                        <TableHead className="text-right align-middle font-bold">Lần Quét</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -436,21 +455,22 @@ export default function WarehouseCheckReport() {
                                     ) : (
                                         summaryData.map((item, idx) => (
                                             <TableRow key={`${item.warehouse}-${item.sku}-${item.lot_no}-${idx}`}>
+                                                <TableCell className="text-center text-gray-400 font-mono text-xs">{idx + 1}</TableCell>
                                                 <TableCell className="font-medium">{getWarehouseName(item.warehouse)}</TableCell>
-                                                <TableCell>{item.sku}</TableCell>
+                                                <TableCell className="font-mono text-xs">{item.sku}</TableCell>
                                                 <TableCell>{item.product_name}</TableCell>
-                                                <TableCell>{item.lot_no}</TableCell>
+                                                <TableCell className="font-mono text-xs">{item.lot_no}</TableCell>
                                                 <TableCell className="text-right font-bold text-blue-600">
                                                     {item.total_qty.toLocaleString()}
                                                 </TableCell>
-                                                <TableCell className="text-right">{item.scan_count}</TableCell>
+                                                <TableCell className="text-right font-medium">{item.scan_count}</TableCell>
                                             </TableRow>
                                         ))
                                     )}
                                 </TableBody>
                                 <tfoot className="bg-zinc-100 font-bold text-zinc-700">
                                     <TableRow>
-                                        <TableCell colSpan={4} className="text-right pr-4">TỔNG CỘNG:</TableCell>
+                                        <TableCell colSpan={5} className="text-right pr-4">TỔNG CỘNG:</TableCell>
                                         <TableCell className="text-right text-blue-700 text-lg">
                                             {summaryData.reduce((sum, i) => sum + i.total_qty, 0).toLocaleString()}
                                         </TableCell>
@@ -470,39 +490,79 @@ export default function WarehouseCheckReport() {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>Thời gian</TableHead>
-                                        <TableHead>Kho</TableHead>
-                                        <TableHead>SKU</TableHead>
-                                        <TableHead>Tên SP</TableHead>
-                                        <TableHead>Lot</TableHead>
+                                        <TableHead className="w-[50px] font-bold">STT</TableHead>
+                                        <TableHead className="w-[150px]">Lần Quét</TableHead>
+                                        <TableHead className="w-[120px]">
+                                            <div className="flex items-center gap-2">
+                                                <span>Kho</span>
+                                                <ColumnFilter
+                                                    value={detailFilters.warehouse}
+                                                    onChange={(v) => setDetailFilters(p => ({ ...p, warehouse: v }))}
+                                                    placeholder="Lọc kho..."
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[120px]">
+                                            <div className="flex items-center gap-2">
+                                                <span>SKU</span>
+                                                <ColumnFilter
+                                                    value={detailFilters.sku}
+                                                    onChange={(v) => setDetailFilters(p => ({ ...p, sku: v }))}
+                                                    placeholder="Lọc SKU..."
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead>
+                                            <div className="flex items-center gap-2">
+                                                <span>Tên SP</span>
+                                                <ColumnFilter
+                                                    value={detailFilters.product_name}
+                                                    onChange={(v) => setDetailFilters(p => ({ ...p, product_name: v }))}
+                                                    placeholder="Lọc tên..."
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[100px]">
+                                            <div className="flex items-center gap-2">
+                                                <span>Lot</span>
+                                                <ColumnFilter
+                                                    value={detailFilters.lot_no}
+                                                    onChange={(v) => setDetailFilters(p => ({ ...p, lot_no: v }))}
+                                                    placeholder="Lọc Lot..."
+                                                />
+                                            </div>
+                                        </TableHead>
                                         <TableHead className="text-right">SL</TableHead>
-                                        <TableHead>Ghi Chú / Raw</TableHead>
+                                        <TableHead>Ghi Chú</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {filteredScans.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={7} className="text-center py-8 text-gray-500">Chưa có dữ liệu</TableCell>
+                                            <TableCell colSpan={8} className="text-center py-8 text-gray-500">Chưa có dữ liệu</TableCell>
                                         </TableRow>
                                     ) : (
-                                        filteredScans.slice(0, 500).map((scan) => (
+                                        filteredScans.slice(0, 500).map((scan, idx) => (
                                             <TableRow key={scan.id}>
-                                                <TableCell className="whitespace-nowrap flex items-center gap-2">
-                                                    <Calendar className="w-3 h-3 text-gray-400" />
-                                                    {new Date(scan.created_at).toLocaleString('vi-VN')}
+                                                <TableCell className="text-center text-gray-400 font-mono text-xs">{idx + 1}</TableCell>
+                                                <TableCell className="whitespace-nowrap">
+                                                    <div className="flex items-center gap-2 text-xs">
+                                                        <Calendar className="w-3 h-3 text-gray-400" />
+                                                        {new Date(scan.created_at).toLocaleString('vi-VN')}
+                                                    </div>
                                                 </TableCell>
-                                                <TableCell>{getWarehouseName(scan.warehouse)}</TableCell>
-                                                <TableCell>{scan.sku}</TableCell>
-                                                <TableCell className="max-w-[200px] truncate" title={scan.product_name}>{scan.product_name}</TableCell>
-                                                <TableCell>{scan.lot_no}</TableCell>
-                                                <TableCell className="text-right font-bold">{scan.scan_qty}</TableCell>
-                                                <TableCell className="max-w-[150px] truncate text-xs text-gray-500">{scan.note}</TableCell>
+                                                <TableCell className="text-xs">{getWarehouseName(scan.warehouse)}</TableCell>
+                                                <TableCell className="font-mono text-xs">{scan.sku}</TableCell>
+                                                <TableCell className="max-w-[200px] truncate text-xs" title={scan.product_name}>{scan.product_name}</TableCell>
+                                                <TableCell className="font-mono text-xs">{scan.lot_no}</TableCell>
+                                                <TableCell className="text-right font-bold text-sm">{scan.scan_qty}</TableCell>
+                                                <TableCell className="max-w-[150px] truncate text-xs text-gray-400 italic">{scan.note}</TableCell>
                                             </TableRow>
                                         ))
                                     )}
                                     {filteredScans.length > 500 && (
                                         <TableRow>
-                                            <TableCell colSpan={7} className="text-center text-sm text-gray-500">
+                                            <TableCell colSpan={8} className="text-center text-sm text-gray-500">
                                                 ... và {filteredScans.length - 500} dòng khác. Vui lòng xuất Excel để xem đầy đủ.
                                             </TableCell>
                                         </TableRow>
