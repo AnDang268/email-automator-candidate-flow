@@ -32,7 +32,7 @@ interface ProtectedRouteProps {
   // New: Require specific resource permission
   requirePermission?: {
     resource: ResourceType;
-    action?: 'view' | 'add' | 'edit' | 'delete' | 'export';
+    action?: 'view' | 'add' | 'edit' | 'delete' | 'export' | 'create';
   };
   // New: Dynamic permission path check (NO HARDCODE)
   // Usage: requirePermissionPath="vote_show.dashboard.view"

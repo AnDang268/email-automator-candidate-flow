@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Scan, Save, ArrowLeft, RefreshCw, X, Pencil, Trash2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { BrowserMultiFormatReader, NotFoundException } from '@zxing/library';
+import { BrowserMultiFormatReader } from '@zxing/library';
 import { QRParser } from "@/utils/QRParser";
 import { ExtractedData } from "@/types/mobileScanner";
 
@@ -29,15 +29,15 @@ interface TicketItem {
 export default function MobileTicketDetail() {
     // ... (existing state) ...
     const { id } = useParams<{ id: string }>();
-    const { user, profile } = useAuth();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const { toast } = useToast();
     const [ticket, setTicket] = useState<any>(null);
     const [items, setItems] = useState<TicketItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [isScanning, setIsScanning] = useState(false);
-    const [processing, setProcessing] = useState(false);
-    const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+    // const [processing, setProcessing] = useState(false);
+    // const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
     const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
     const videoRef = useRef<HTMLVideoElement>(null);
     const codeReaderRef = useRef<BrowserMultiFormatReader | null>(null);
@@ -201,7 +201,7 @@ export default function MobileTicketDetail() {
             codeReaderRef.current.decodeFromVideoDevice(
                 selectedDeviceId,
                 videoRef.current,
-                (result, err) => {
+                (result) => {
                     if (result) {
                         handleScan(result.getText());
                     }

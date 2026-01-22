@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 // Type for resource-based permission check
 type ResourcePermissionCheck = {
   resource: keyof UserPermissions;
-  action?: 'view' | 'add' | 'edit' | 'delete' | 'export';
+  action?: 'view' | 'add' | 'edit' | 'delete' | 'export' | 'create';
 };
 
 // Menu item type
