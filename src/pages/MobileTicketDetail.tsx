@@ -229,6 +229,13 @@ export default function MobileTicketDetail() {
             } else {
                 // Partial -> Pending
                 console.log("Partial Scan -> Setting Pending");
+
+                toast({
+                    title: "Đã nhận mã 1",
+                    description: `SKU: ${parsed.sku || '?'}, Lot: ${parsed.lot_no || '?'}. Hãy quét mã 2!`,
+                    className: "bg-blue-600 text-white"
+                });
+
                 setPendingScan(parsed);
                 pendingScanRef.current = parsed; // Update Ref immediately
             }
@@ -243,8 +250,19 @@ export default function MobileTicketDetail() {
     };
 
     const prepareConfirmation = (data: any) => {
-        setConfirmData(data);
-        setEditQty(String(data.quantity || 1));
+        console.log("Preparing Confirmation Data:", data);
+
+        // Ensure robustness: Fallback Name to SKU if missing, default defaults
+        const robustData = {
+            ...data,
+            product_name: data.product_name || data.sku || '',
+            sku: data.sku || '',
+            lot_no: data.lot_no || '',
+            quantity: data.quantity || 1
+        };
+
+        setConfirmData(robustData);
+        setEditQty(String(robustData.quantity));
         setIsConfirmOpen(true);
         setIsScanning(false); // Close scanner to show dialog
     };
@@ -617,18 +635,34 @@ export default function MobileTicketDetail() {
                         />
                         {/* Pending Indicator */}
                         {pendingScan && (
-                            <div className="absolute top-24 left-4 right-4 bg-orange-500/90 text-white p-4 rounded-xl backdrop-blur shadow-xl border border-orange-400 animate-in fade-in slide-in-from-top-4 pointer-events-none">
-                                <div className="flex justify-between items-start mb-2">
-                                    <span className="font-bold text-sm uppercase flex items-center gap-1">
-                                        <Clock className="w-4 h-4" /> Chờ quét mã 2... ({timeLeft}s)
+                            <div className="absolute top-20 left-4 right-4 bg-white text-zinc-900 p-4 rounded-xl shadow-2xl border-2 border-orange-500 animate-in fade-in slide-in-from-top-4 z-40">
+                                <div className="flex justify-between items-center mb-3">
+                                    <span className="font-extrabold text-orange-600 flex items-center gap-2 text-base uppercase">
+                                        <Clock className="w-5 h-5 animate-pulse" />
+                                        Chờ mã 2... ({timeLeft}s)
                                     </span>
                                 </div>
-                                <div className="text-lg font-bold bg-white/20 p-3 rounded mb-2 font-mono text-white shadow-inner">
-                                    {pendingScan.product_name || pendingScan.sku}
+
+                                <div className="space-y-2 mb-3">
+                                    <div className="flex gap-2 text-sm">
+                                        <span className="text-zinc-500 w-12 shrink-0">SKU:</span>
+                                        <span className="font-mono font-bold text-lg">{pendingScan.sku || '---'}</span>
+                                    </div>
+                                    <div className="flex gap-2 text-sm">
+                                        <span className="text-zinc-500 w-12 shrink-0">Lot:</span>
+                                        <span className="font-mono font-bold text-lg">{pendingScan.lot_no || '---'}</span>
+                                    </div>
+                                    {pendingScan.product_name && pendingScan.product_name !== pendingScan.sku && (
+                                        <div className="flex gap-2 text-sm">
+                                            <span className="text-zinc-500 w-12 shrink-0">Tên:</span>
+                                            <span className="font-medium">{pendingScan.product_name}</span>
+                                        </div>
+                                    )}
                                 </div>
-                                <p className="text-xs opacity-90 italic">
-                                    Quét tem còn lại hoặc bấm "Lưu Ngay" ở góc phải.
-                                </p>
+
+                                <div className="text-xs text-zinc-400 italic text-center border-t pt-2">
+                                    Đang chờ quét mã số lượng...
+                                </div>
                             </div>
                         )}
 
