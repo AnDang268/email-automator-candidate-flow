@@ -125,33 +125,37 @@ export default function MobileTicketDetail() {
         setLoading(false);
     };
 
+    // Ref for synchronous scanning state
+    const pendingScanRef = useRef<any>(null);
+
+    // Sync Ref with State (for UI updates/initial load)
+    useEffect(() => {
+        pendingScanRef.current = pendingScan;
+    }, [pendingScan]);
+
     // --- SCAN LOGIC ---
     const handleScan = async (decodedText: string) => {
         if (processing) return;
-
-
 
         // Prevent rapid scans if dialogs are open
         if (duplicateWarning.isOpen || isConfirmOpen) return;
 
         setProcessing(true);
+        console.log("Processing Scan:", decodedText);
 
         try {
             const parsed = QRParser.parse(decodedText);
+            console.log("Parsed Data:", parsed);
 
             // Normalize for comparison
             const normalize = (s?: string) => s?.toLowerCase().replace(/[^a-z0-9]/g, '') || '';
             const parsedSkuNorm = normalize(parsed.sku || parsed.product_name);
 
-
-
-            // --- DELETED MASTER DATA LOOKUP ---
-
-            // --- WAITING_QR2 LOGIC ---
-            // --- WAITING_QR2 LOGIC ---
-            if (pendingScan) {
+            // --- WAITING_QR2 LOGIC (Use Ref for Sync Check) ---
+            if (pendingScanRef.current) {
+                console.log("Found Pending Scan (Ref):", pendingScanRef.current);
                 // ALWAYS MERGE if pending scan exists (Trust User Intent)
-                const merged = { ...pendingScan };
+                const merged = { ...pendingScanRef.current };
 
                 // 1. Fill missing SKU/Lot/Qty
                 if (!merged.sku && parsed.sku) merged.sku = parsed.sku;
@@ -168,8 +172,11 @@ export default function MobileTicketDetail() {
                     merged.lot_no = parsed.raw;
                 }
 
+                console.log("Merged Result:", merged);
+
                 // Reset Pending State
                 setPendingScan(null);
+                pendingScanRef.current = null; // Clear Ref immediately
                 if (timerRef.current) clearInterval(timerRef.current);
 
                 // Proceed to Confirmation
@@ -209,13 +216,15 @@ export default function MobileTicketDetail() {
             }
 
             // 2. Determine Next Step
-            if (parsed.sku && parsed.lot_no && parsed.quantity) {
+            // Require Product Name to be considered "Complete"
+            if (parsed.sku && parsed.lot_no && parsed.quantity && parsed.product_name) {
                 // Full Info -> Confirm
                 prepareConfirmation(parsed);
             } else {
                 // Partial -> Pending
+                console.log("Partial Scan -> Setting Pending");
                 setPendingScan(parsed);
-                // toast managed by useEffect for timer
+                pendingScanRef.current = parsed; // Update Ref immediately
             }
 
             setProcessing(false);
