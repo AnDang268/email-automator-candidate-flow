@@ -178,7 +178,21 @@ export default function MobileTicketDetail() {
 
     useEffect(() => {
         if (isScanning && videoRef.current) {
-            codeReaderRef.current = new BrowserMultiFormatReader();
+            // Optimization: Restrict specific formats for faster detection
+            const hints = new Map();
+            const formats = [
+                BarcodeFormat.QR_CODE,
+                BarcodeFormat.CODE_128,
+                BarcodeFormat.EAN_13,
+                BarcodeFormat.EAN_8,
+                BarcodeFormat.CODE_39,
+                BarcodeFormat.UPC_A,
+                BarcodeFormat.UPC_E
+            ];
+            hints.set(DecodeHintType.POSSIBLE_FORMATS, formats);
+
+            codeReaderRef.current = new BrowserMultiFormatReader(hints);
+
             codeReaderRef.current.decodeFromVideoDevice(
                 selectedDeviceId,
                 videoRef.current,
