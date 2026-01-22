@@ -203,6 +203,16 @@ export default function MobileTicketDetail() {
 
                     prepareConfirmation(merged);
                 } else {
+                    // CHECK FOR NO CHANGE (Debounce)
+                    if (pendingScanRef.current &&
+                        merged.sku === pendingScanRef.current.sku &&
+                        merged.lot_no === pendingScanRef.current.lot_no &&
+                        merged.product_name === pendingScanRef.current.product_name &&
+                        merged.quantity === pendingScanRef.current.quantity) {
+                        setProcessing(false);
+                        return;
+                    }
+
                     // STILL INCOMPLETE -> Update Pending State with merged data
                     console.log("Merged but still incomplete:", merged);
                     setPendingScan(merged);
