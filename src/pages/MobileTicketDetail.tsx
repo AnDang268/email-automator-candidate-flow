@@ -162,13 +162,19 @@ export default function MobileTicketDetail() {
                 if (!merged.lot_no && parsed.lot_no) merged.lot_no = parsed.lot_no;
                 if (!merged.quantity && parsed.quantity) merged.quantity = parsed.quantity;
 
-                // 2. Name Strategy: ONLY overwrite if QR1 Name is EMPTY.
-                if (!merged.product_name && parsed.product_name) {
+                // 2. Name Strategy: Trust QR2 for Name if provided
+                if (parsed.product_name) {
                     merged.product_name = parsed.product_name;
                 }
 
-                // 3. Fallback: Raw code to Lot
+                // 3. Fallback: Raw code to Lot or SKU
+                // Modified strategy: If SKU is still missing but we have a Name (which might be the code), use Name as SKU.
+                if (!merged.sku && merged.product_name) {
+                    merged.sku = merged.product_name;
+                }
+
                 if (!merged.lot_no && !parsed.lot_no && !parsed.sku && !parsed.quantity && parsed.raw.length < 30) {
+                    // If the other scan was just a short string, maybe it's the Lot?
                     merged.lot_no = parsed.raw;
                 }
 
