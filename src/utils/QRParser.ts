@@ -17,7 +17,26 @@ export class QRParser {
 
         const trimmed = raw.trim();
 
-        // 2. Custom Format A: "TAKA A44 - 186 [N250306K7]" (Name - Qty [Lot])
+        // 2. Custom Format: Pipe Separator as strict "Name|Lot" or "Code|Lot"
+        // User Rule: "Sau dấu | là lot number" (Highest Priority)
+        if (trimmed.includes('|')) {
+            const parts = trimmed.split('|');
+            // Allow for multiple pipes? usually just one. Let's assume the LAST part is Lot.
+            // e.g. "Name|Lot" or "Code|Name|Lot"
+
+            const possibleLot = parts[parts.length - 1].trim();
+            const possibleName = parts.slice(0, parts.length - 1).join(' ').trim();
+
+            if (possibleLot && possibleName) {
+                return {
+                    raw,
+                    product_name: possibleName,
+                    sku: possibleName, // Fallback SKU to Name
+                    lot_no: possibleLot,
+                    metadata: { search_key: possibleName }
+                };
+            }
+        }
         // Regex: Name <Hyphen> Qty <Bracket> Lot <Close Bracket>
         const nameQtyLotMatch = trimmed.match(/^(.+?)\s*[-–—]\s*([0-9\.]+)\s*\[(.+)\]$/);
         if (nameQtyLotMatch) {
@@ -33,36 +52,58 @@ export class QRParser {
             }
         }
 
-        // 2b. Custom Format B: "TAKA B36 - 150" (Name - Qty)
-        // Rule: Quantity is the number at the end, separated by "-", counting from right.
-        // Regex: Greedy capture (.+) until the LAST separator (hyphen, en-dash, em-dash).
-        const nameQtyMatch = trimmed.match(/^(.+)\s*[-–—]\s*([0-9\.]+)$/);
-        if (nameQtyMatch) {
-            const qty = parseFloat(nameQtyMatch[2]);
+        // 2a. New Custom Format: "Name Qty [Invoice]" OR "Name - Qty [Invoice]"
+        // User: "Trước dấu [] là số lượng", "Trong [] là số invoice"
+        // Regex: Name <Separator: space or hyphen> Qty <Bracket> Invoice <Close Bracket>
+        const nameQtyBracketMatch = trimmed.match(/^(.+?)(?:\s+[-–—]\s+|\s+)([0-9\.]+)\s*\[(.+)\]$/);
+        if (nameQtyBracketMatch) {
+            const qty = parseFloat(nameQtyBracketMatch[2]);
             if (!isNaN(qty)) {
                 return {
                     raw,
-                    product_name: nameQtyMatch[1].trim(), // "TAKA B36"
+                    product_name: nameQtyBracketMatch[1].trim(),
                     quantity: qty,
+                    // lot_no: nameQtyBracketMatch[3].trim(), // DISABLED: User says this is Invoice
+                    metadata: {
+                        search_key: nameQtyBracketMatch[1].trim(),
+                        invoice_no: nameQtyBracketMatch[3].trim()
+                    }
+                };
+            }
+        }
+
+        // 2b. Custom Format B: "TAKA B36 - 150" (Name - Qty)
+        // Rule: Quantity is the number at the end.
+        // Heuristic: If number > 10000 and no decimal, assume it's a Lot Number, not Qty.
+        const nameQtyMatch = trimmed.match(/^(.+)\s*[-–—]\s*([0-9\.]+)$/);
+        if (nameQtyMatch) {
+            const valStr = nameQtyMatch[2];
+            const val = parseFloat(valStr);
+
+            if (!isNaN(val)) {
+                // Heuristic: Large integer = Lot Number
+                if (val > 10000 && !valStr.includes('.')) {
+                    return {
+                        raw,
+                        product_name: nameQtyMatch[1].trim(),
+                        lot_no: valStr, // Treat as Lot
+                        metadata: { search_key: nameQtyMatch[1].trim() }
+                    };
+                }
+
+                // Normal Quantity
+                return {
+                    raw,
+                    product_name: nameQtyMatch[1].trim(), // "TAKA B36"
+                    quantity: val,
                     metadata: { search_key: nameQtyMatch[1].trim() }
                 };
             }
         }
 
-        // 2b. Custom Format C: "IV - N250809K20" (Code - Lot) --> DISABLED per user request
-        // Regex: Alphanum Code <Space><Hyphen><Space> Alphanum Lot
-        /* const codeLotMatch = trimmed.match(/^([a-zA-Z0-9\.]+)\s+-\s+([a-zA-Z0-9\.\-]+)$/);
-        if (codeLotMatch) {
-            return {
-                raw,
-                sku: codeLotMatch[1].trim(),
-                lot_no: codeLotMatch[2].trim()
-            };
-        } */
-
         // 3a. Custom Format: "Code|Name|Qty" or "Code - Name - Qty"
         // Heuristic: 3 parts
-        const parts = raw.split(/\||\s+-\s+/);
+        const parts = raw.split(/\s+-\s+/);
         if (parts.length >= 3) {
             // Assume Order: Code | Name | Qty
             // Check if last part is a number
@@ -76,25 +117,6 @@ export class QRParser {
                     product_name: parts.slice(1, parts.length - 1).join(' ').trim(),
                     quantity: qty,
                     metadata: { search_key: parts[1].trim() } // Use name as search key too
-                };
-            }
-        }
-
-        // 3b. Custom Format B: "CR.BT.036.TA|232425" (Prefix|Lot)
-        // Regex: Any chars <Pipe> Digits/Chars (Lot)
-        // Heuristic: If it contains exactly one pipe and the second part looks like a Lot (alphanum)
-        if (trimmed.includes('|')) {
-            const parts = trimmed.split('|');
-            if (parts.length === 2) {
-                // If 2nd part is the lot (e.g. 232425) - usually digits or short alphanumeric
-                // And first part is long (SKU)
-                return {
-                    raw,
-                    lot_no: parts[1].trim(),
-                    // Maybe the first part is a product code? User didn't specify usage, but we store it.
-                    // If first part looks like SKU?
-                    sku: parts[0].trim().length > 3 ? parts[0].trim() : undefined,
-                    metadata: { prefix: parts[0].trim() }
                 };
             }
         }
