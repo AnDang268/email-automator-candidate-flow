@@ -97,18 +97,24 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
   const loadOverrides = async () => {
     try {
       setLoading(true);
+      console.log("🔍 Loading overrides for user:", userId);
+
       const { data, error } = await supabase.rpc("get_user_permission_overrides", {
         p_user_id: userId,
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error("❌ RPC Error:", error);
+        throw error;
+      }
 
+      console.log("✅ Overrides loaded:", data);
       setOverrides(data || []);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error loading permission overrides:", error);
       toast({
         title: "Lỗi",
-        description: "Không thể tải danh sách quyền cá nhân",
+        description: error.message || error.details || "Không thể tải danh sách quyền cá nhân",
         variant: "destructive",
       });
     } finally {

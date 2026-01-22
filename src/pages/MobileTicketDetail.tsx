@@ -427,49 +427,58 @@ export default function MobileTicketDetail() {
 
             {/* Manual Input Dialog */}
             <Dialog open={isManualOpen} onOpenChange={setIsManualOpen}>
-                <DialogContent className="sm:max-w-md w-[95%] rounded-xl">
-                    <DialogHeader>
-                        <DialogTitle>Nhập mã thủ công</DialogTitle>
-                        <DialogDescription>Nhập thông tin sản phẩm để thêm vào phiếu</DialogDescription>
+                <DialogContent className="sm:max-w-md w-[95%] rounded-xl flex flex-col max-h-[90vh]">
+                    <DialogHeader className="text-center pb-2 border-b space-y-3">
+                        <DialogTitle className="text-xl">Nhập mã thủ công</DialogTitle>
+                        <DialogDescription className="text-center">
+                            Nhập thông tin sản phẩm để thêm vào phiếu
+                        </DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4 py-2">
+
+                    <div className="flex-1 overflow-y-auto py-4 px-1 space-y-4">
                         <div className="space-y-2">
-                            <Label>Mã sản phẩm (SKU)</Label>
+                            <Label className="text-sm font-medium text-zinc-700">Mã sản phẩm (SKU)</Label>
                             <Input
                                 placeholder="VD: TAKA RECMF-6300"
                                 value={manualForm.sku}
                                 onChange={(e) => setManualForm(prev => ({ ...prev, sku: e.target.value }))}
+                                className="h-10 border-zinc-300 focus:border-blue-500 font-mono text-sm"
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label>Tên sản phẩm</Label>
+                            <Label className="text-sm font-medium text-zinc-700">Tên sản phẩm</Label>
                             <Input
                                 placeholder="VD: Taka! RECMF-6300"
                                 value={manualForm.product_name}
                                 onChange={(e) => setManualForm(prev => ({ ...prev, product_name: e.target.value }))}
+                                className="h-10 border-zinc-300 focus:border-blue-500"
                             />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label>Số lượng</Label>
+                                <Label className="text-sm font-medium text-zinc-700">Số lượng</Label>
                                 <Input
                                     type="number"
                                     placeholder="0"
                                     value={manualForm.quantity}
                                     onChange={(e) => setManualForm(prev => ({ ...prev, quantity: e.target.value }))}
+                                    className="h-10 border-zinc-300 focus:border-blue-500 font-bold"
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>Lot No</Label>
+                                <Label className="text-sm font-medium text-zinc-700">Lot No</Label>
                                 <Input
                                     placeholder="Optional"
                                     value={manualForm.lot_no}
                                     onChange={(e) => setManualForm(prev => ({ ...prev, lot_no: e.target.value }))}
+                                    className="h-10 border-zinc-300 focus:border-blue-500 font-mono text-sm"
                                 />
                             </div>
                         </div>
+                    </div>
 
-                        <Button className="w-full bg-blue-600 hover:bg-blue-700 mt-2" onClick={() => {
+                    <DialogFooter className="flex-col gap-3 sm:flex-row sm:gap-2 pt-2 border-t mt-auto">
+                        <Button className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white order-1 sm:order-2 h-11 sm:h-10 shadow-md transition-transform active:scale-[0.98]" onClick={() => {
                             if (manualForm.sku || manualForm.product_name) {
                                 prepareConfirmation({
                                     sku: manualForm.sku,
@@ -486,7 +495,10 @@ export default function MobileTicketDetail() {
                         }}>
                             Tiếp tục
                         </Button>
-                    </div>
+                        <Button variant="outline" className="w-full sm:w-auto order-2 sm:order-1 border-zinc-200" onClick={() => setIsManualOpen(false)}>
+                            Hủy
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
 
@@ -506,8 +518,25 @@ export default function MobileTicketDetail() {
                                 <X className="w-4 h-4 text-orange-800" />
                             </Button>
                         </div>
-                        <div className="text-xs bg-white/60 p-1.5 rounded text-orange-900">
-                            Có: <strong>{pendingScan.sku || '?'}</strong>. Thiếu: Tên & SL.
+                        <div className="flex justify-between items-center bg-white/60 p-1.5 rounded text-orange-900">
+                            <div className="text-xs">
+                                Có: <strong>{pendingScan.sku || '?'}</strong>. Thiếu: Tên & SL.
+                            </div>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-xs border-orange-300 hover:bg-orange-100 text-orange-700"
+                                onClick={() => {
+                                    if (timerRef.current) clearInterval(timerRef.current);
+                                    // Prepare confirmation with current partial data
+                                    prepareConfirmation(pendingScan);
+                                    // Clear pending state
+                                    setPendingScan(null);
+                                    pendingScanRef.current = null;
+                                }}
+                            >
+                                Lưu ngay
+                            </Button>
                         </div>
                     </div>
                 )
@@ -613,70 +642,88 @@ export default function MobileTicketDetail() {
 
             {/* Confirmation Dialog */}
             <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                <DialogContent className="sm:max-w-md w-[95%] rounded-xl">
-                    <DialogHeader>
-                        <DialogTitle>Xác nhận thông tin</DialogTitle>
-                        <DialogDescription>Kiểm tra và sửa lại số lượng nếu cần</DialogDescription>
+                <DialogContent className="sm:max-w-md w-[95%] rounded-xl flex flex-col max-h-[90vh]">
+                    <DialogHeader className="space-y-3 items-center text-center pb-2 border-b">
+                        <DialogTitle className="text-xl">Xác nhận thông tin</DialogTitle>
+                        <DialogDescription className="text-center">
+                            Kiểm tra và sửa lại thông tin nếu cần
+                        </DialogDescription>
                     </DialogHeader>
 
-                    <div className="space-y-6 py-4">
-                        {/* Clean Product Info Display */}
-                        <div className="space-y-1">
-                            <h3 className="font-medium text-base text-zinc-900 leading-tight">
-                                {confirmData.product_name}
-                            </h3>
-                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-500 font-mono">
-                                <span>SKU: {confirmData.sku}</span>
-                                {confirmData.lot_no && <span>Lot: {confirmData.lot_no}</span>}
+                    <div className="flex-1 overflow-y-auto py-4 px-1 space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="edit-name" className="text-sm font-medium text-zinc-700">Tên sản phẩm</Label>
+                            <Input
+                                id="edit-name"
+                                value={confirmData.product_name || ''}
+                                onChange={(e) => setConfirmData(prev => ({ ...prev, product_name: e.target.value }))}
+                                className="h-10 border-zinc-300 focus:border-blue-500"
+                                placeholder="Nhập tên sản phẩm"
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-sku" className="text-sm font-medium text-zinc-700">Mã SKU</Label>
+                                <Input
+                                    id="edit-sku"
+                                    value={confirmData.sku || ''}
+                                    onChange={(e) => setConfirmData(prev => ({ ...prev, sku: e.target.value }))}
+                                    className="h-10 border-zinc-300 focus:border-blue-500 font-mono text-sm"
+                                    placeholder="SKU"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-lot" className="text-sm font-medium text-zinc-700">Lot No</Label>
+                                <Input
+                                    id="edit-lot"
+                                    value={confirmData.lot_no || ''}
+                                    onChange={(e) => setConfirmData(prev => ({ ...prev, lot_no: e.target.value }))}
+                                    className="h-10 border-zinc-300 focus:border-blue-500 font-mono text-sm"
+                                    placeholder="N/A"
+                                />
                             </div>
                         </div>
 
-                        {/* Quantity Input Section */}
-                        <div className="space-y-3">
-                            <Label className="text-sm font-medium text-zinc-700">Số lượng thực tế</Label>
+                        <div className="space-y-3 pt-2">
+                            <div className="flex items-center justify-between">
+                                <Label className="text-sm font-medium text-zinc-700">Số lượng thực tế</Label>
+                                <span className="text-xs text-zinc-400 font-normal">Đơn vị: {confirmData.unit || 'PCS'}</span>
+                            </div>
+
                             <div className="flex items-center justify-center gap-3">
                                 <Button
                                     variant="outline"
-                                    className="h-12 w-12 rounded-lg border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 touch-manipulation"
+                                    className="h-12 w-12 rounded-lg border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 touch-manipulation shadow-sm"
                                     onClick={() => setEditQty(prev => String(Math.max(0, parseFloat(prev || '0') - 1)))}
                                 >
                                     -
                                 </Button>
                                 <Input
                                     type="number"
-                                    className="h-12 flex-1 text-center text-xl font-semibold border-zinc-200 focus:border-blue-500 focus:ring-blue-500 rounded-lg"
+                                    className="h-12 flex-1 text-center text-xl font-bold border-zinc-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-lg shadow-sm"
                                     style={{ fontSize: '18px' }} // Prevent iOS zoom
                                     value={editQty}
                                     onChange={e => setEditQty(e.target.value)}
-                                    onFocus={e => e.target.select()}
+                                    onClick={e => e.currentTarget.select()}
                                 />
                                 <Button
                                     variant="outline"
-                                    className="h-12 w-12 rounded-lg border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 touch-manipulation"
+                                    className="h-12 w-12 rounded-lg border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 touch-manipulation shadow-sm"
                                     onClick={() => setEditQty(prev => String(parseFloat(prev || '0') + 1))}
                                 >
                                     +
                                 </Button>
                             </div>
                         </div>
-
-                        {/* Debug Raw for Transparency (Collapsed or subtle) */}
-                        {confirmData.raw && (
-                            <div className="pt-2 border-t border-dashed">
-                                <p className="text-[10px] text-zinc-400 font-mono truncate">
-                                    Raw: {confirmData.raw}
-                                </p>
-                            </div>
-                        )}
-
                     </div>
 
-                    <DialogFooter className="flex-col gap-3 sm:flex-row sm:gap-2">
-                        <Button variant="outline" className="w-full sm:w-auto order-2 sm:order-1" onClick={() => setIsConfirmOpen(false)}>
-                            Hủy
-                        </Button>
-                        <Button className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white order-1 sm:order-2 h-11 sm:h-10" onClick={() => handleSaveItem()}>
+                    <DialogFooter className="flex-col gap-3 sm:flex-row sm:gap-2 pt-2 border-t mt-auto">
+                        <Button className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white order-1 sm:order-2 h-11 sm:h-10 shadow-md transition-transform active:scale-[0.98]" onClick={() => handleSaveItem()}>
                             <Save className="w-4 h-4 mr-2" /> Lưu Phiếu
+                        </Button>
+                        <Button variant="outline" className="w-full sm:w-auto order-2 sm:order-1 border-zinc-200" onClick={() => setIsConfirmOpen(false)}>
+                            Hủy
                         </Button>
                     </DialogFooter>
                 </DialogContent>

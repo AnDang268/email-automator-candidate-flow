@@ -9,7 +9,7 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
   UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
-  LogOut as LogOutIcon, User as UserIcon, MoreVertical, CircleUser, LucideIcon
+  LogOut as LogOutIcon, User as UserIcon, MoreVertical, CircleUser, LucideIcon, ClipboardList
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -71,7 +71,7 @@ const getIconComponent = (iconName: string): LucideIcon => {
     BarChart3, Settings, Award, UserPlus, FileText,
     Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package,
     ScrollText, Wifi, TestTube2, Star, Calendar,
-    UserCog, BookOpen, Printer, Scan // Added Printer, Scan
+    UserCog, BookOpen, Printer, Scan, ClipboardList// Added Printer, Scan, ClipboardList
   };
   return iconMap[iconName] || Settings; // Default to Settings icon if not found
 };
@@ -187,6 +187,14 @@ export function OperaStyleSidebar({
             adminOnly: false,
             color: 'text-indigo-600'
           };
+          const warehouseReportItem = {
+            title: 'Báo cáo Kiểm Kho',
+            url: '/warehouse-report',
+            icon: ClipboardList,
+            description: 'Xem báo cáo kiểm kê kho',
+            adminOnly: false, // Access controlled by page
+            color: 'text-indigo-600'
+          };
 
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
@@ -197,13 +205,16 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/bulk-printing')) {
               grp.items.push(bulkPrintItem);
             }
+            if (!grp.items.some(i => 'url' in i && i.url === '/warehouse-report')) {
+              grp.items.push(warehouseReportItem);
+            }
           } else {
             // Create group if missing
             transformedMenu.push({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem]
             });
           }
 
@@ -457,7 +468,7 @@ export function OperaStyleSidebar({
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed left-0 top-0 h-screen bg-white border-r border-gray-200 shadow-lg transition-all duration-300 z-50 flex flex-col",
+          "fixed left-0 top-0 h-[100dvh] bg-white border-r border-gray-200 shadow-lg transition-all duration-300 z-[100] flex flex-col",
           // Desktop behavior
           "hidden lg:flex",
           isExpanded ? "lg:w-72" : "lg:w-16",
