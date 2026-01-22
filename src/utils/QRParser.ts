@@ -48,8 +48,11 @@ export class QRParser {
                     raw,
                     product_name: nameQtyLotMatch[1].trim(),
                     quantity: qty,
-                    // lot_no: nameQtyLotMatch[3].trim(), // DISABLED per user request
-                    metadata: { search_key: nameQtyLotMatch[1].trim() }
+                    // lot_no: nameQtyLotMatch[3].trim(), // REMOVE: It is Invoice
+                    metadata: {
+                        search_key: nameQtyLotMatch[1].trim(),
+                        invoice_no: nameQtyLotMatch[3].trim()
+                    }
                 };
             }
         }
