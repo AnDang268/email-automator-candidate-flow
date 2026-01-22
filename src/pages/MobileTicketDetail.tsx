@@ -1,36 +1,13 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions"; // Added hook
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
-import { Loader2, Scan, Save, ArrowLeft, RefreshCw, X, Pencil, Trash2, Keyboard } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { BrowserMultiFormatReader, BarcodeFormat, DecodeHintType } from '@zxing/library';
-import { QRParser } from "@/utils/QRParser";
-import { ExtractedData } from "@/types/mobileScanner";
-import { exportToExcel } from "@/utils/tableExport"; // Added import
 
-interface TicketItem {
-    id: string;
-    ticket_id: string;
-    product_name: string;
-    sku: string;
-    lot_no: string;
-    quantity: number; // Changed from quantity_actual
-    unit: string;
-    scanned_at: string;
-    scanned_by: string;
-    notes?: string;
-    metadata?: any;
-}
-
+// ... inside component ...
 export default function MobileTicketDetail() {
     // ... (existing state) ...
     const { id } = useParams<{ id: string }>();
     const { user, profile } = useAuth();
+    const { can } = usePermissions(); // Added hook usage
     const navigate = useNavigate();
     const { toast } = useToast();
     const [ticket, setTicket] = useState<any>(null);
@@ -608,14 +585,16 @@ export default function MobileTicketDetail() {
                                             >
                                                 <Pencil className="h-3.5 w-3.5 text-zinc-500" />
                                             </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="h-7 w-7 p-0 hover:bg-red-50 text-red-400 hover:text-red-600"
-                                                onClick={() => handleDeleteItem(item.id)}
-                                            >
-                                                <Trash2 className="h-3.5 w-3.5" />
-                                            </Button>
+                                            {can.check("mobile_scanner.delete") && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-7 w-7 p-0 hover:bg-red-50 text-red-400 hover:text-red-600"
+                                                    onClick={() => handleDeleteItem(item.id)}
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </Button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>

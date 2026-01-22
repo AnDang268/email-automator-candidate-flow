@@ -108,14 +108,38 @@ export default function MobileTicketManager() {
         }
     }, [isOpen, isEditOpen]);
 
-    const fetchTickets = async () => {
-        setLoading(true);
+    const [page, setPage] = useState(0);
+    const [hasMore, setHasMore] = useState(true);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const PAGE_SIZE = 20;
+
+    // ... (Filter State) ...
+
+    // Reset pagination when filters change
+    useEffect(() => {
+        setPage(0);
+        setHasMore(true);
+        setTickets([]); // Clear existing
+        fetchTickets(false); // Fetch first page
+    }, [filters]);
+
+    const fetchTickets = async (isLoadMore = false) => {
+        if (isLoadMore) {
+            setIsLoadingMore(true);
+        } else {
+            setLoading(true);
+        }
+
+        const currentPage = isLoadMore ? page + 1 : 0;
+        const from = currentPage * PAGE_SIZE;
+        const to = from + PAGE_SIZE - 1;
 
         const tryFetch = async (useJoin: boolean) => {
             let query = supabase
                 .from('inventory_tickets')
-                .select(useJoin ? '*, employees(full_name)' : '*')
-                .order('created_at', { ascending: false });
+                .select(useJoin ? '*, employees(full_name)' : '*', { count: 'exact' })
+                .order('created_at', { ascending: false })
+                .range(from, to);
 
             if (filters.warehouse !== "all") {
                 query = query.eq('warehouse', filters.warehouse);
@@ -137,30 +161,48 @@ export default function MobileTicketManager() {
             toast({ title: "Lỗi tải phiếu", description: result.error.message, variant: "destructive" });
         } else {
             const data = (result.data || []) as any[];
-            setTickets(data);
-            // Fetch User Profiles for these tickets
+            const count = result.count;
+
+            if (isLoadMore) {
+                setTickets(prev => [...prev, ...data]);
+                setPage(currentPage);
+            } else {
+                setTickets(data);
+                setPage(0);
+            }
+
+            // Check if there are more items
+            if (count !== null) {
+                setHasMore(from + data.length < count);
+            } else {
+                // Fallback if count is not available
+                setHasMore(data.length === PAGE_SIZE);
+            }
+
+            // Fetch User Profiles for these NEW tickets
             if (data && data.length > 0) {
                 const userIds = Array.from(new Set(data.map(t => t.created_by).filter(Boolean))) as string[];
-                if (userIds.length > 0) {
+                const missingUserIds = userIds.filter(id => !profilesMap[id]); // Only fetch missing
+
+                if (missingUserIds.length > 0) {
                     const { data: users } = await supabase
                         .from('profiles')
                         .select('id, full_name')
-                        .in('id', userIds);
+                        .in('id', missingUserIds);
 
                     if (users) {
-                        const map: Record<string, string> = {};
-                        users.forEach(u => map[u.id] = u.full_name);
-                        setProfilesMap(map);
+                        setProfilesMap(prev => {
+                            const newMap = { ...prev };
+                            users.forEach(u => newMap[u.id] = u.full_name);
+                            return newMap;
+                        });
                     }
                 }
             }
         }
         setLoading(false);
+        setIsLoadingMore(false);
     };
-
-    useEffect(() => {
-        fetchTickets();
-    }, [filters]);
 
     const handleCreateTicket = async () => {
         if (!profile) return;
