@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Scan, Save, ArrowLeft, RefreshCw, X, Pencil, Trash2 } from "lucide-react";
+import { Loader2, Scan, Save, ArrowLeft, RefreshCw, X, Pencil, Trash2, Keyboard } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { BrowserMultiFormatReader, BarcodeFormat, DecodeHintType } from '@zxing/library';
@@ -59,6 +59,10 @@ export default function MobileTicketDetail() {
     const [confirmData, setConfirmData] = useState<any>({});
     const [editQty, setEditQty] = useState("");
 
+    // Manual Input State
+    const [isManualOpen, setIsManualOpen] = useState(false);
+    const [manualCode, setManualCode] = useState("");
+
     // NEW: Editing Mode
     const [editingItemId, setEditingItemId] = useState<string | null>(null);
 
@@ -72,11 +76,20 @@ export default function MobileTicketDetail() {
             .from('inventory_tickets')
             .select('*, warehouse:inventory_warehouses(name)')
             .eq('id', id)
-            .single();
+            .maybeSingle();
+
         if (error) {
+            console.error("Fetch Error:", error);
             toast({ title: "Lỗi tải phiếu", description: error.message, variant: "destructive" });
+        } else if (!data) {
+            toast({ title: "Không tìm thấy", description: "Phiếu kiểm kê không tồn tại hoặc đã bị xóa.", variant: "destructive" });
         } else {
-            setTicket(data);
+            // Robust handling for warehouse join (sometimes returns array depending on FK uniqueness)
+            const safeData = {
+                ...data,
+                warehouse: Array.isArray(data.warehouse) ? data.warehouse[0] : data.warehouse
+            };
+            setTicket(safeData);
         }
     };
 
@@ -398,11 +411,43 @@ export default function MobileTicketDetail() {
                     <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={handleExport}>
                         <Save className="w-4 h-4" />
                     </Button>
+                    <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={() => setIsManualOpen(true)}>
+                        <Keyboard className="w-4 h-4" />
+                    </Button>
                     <Button variant="default" size="sm" className="bg-blue-600 hover:bg-blue-700 h-9 px-3" onClick={startScanner}>
                         <Scan className="w-4 h-4 mr-2" /> Quét
                     </Button>
                 </div>
             </div>
+
+            {/* Manual Input Dialog */}
+            <Dialog open={isManualOpen} onOpenChange={setIsManualOpen}>
+                <DialogContent className="sm:max-w-md w-[95%] rounded-xl">
+                    <DialogHeader>
+                        <DialogTitle>Nhập mã thủ công</DialogTitle>
+                        <DialogDescription>Nhập mã vạch hoặc nội dung QR</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-2">
+                        <Input
+                            placeholder="Nhập mã..."
+                            value={manualCode}
+                            onChange={(e) => setManualCode(e.target.value)}
+                            className="text-lg h-12"
+                        />
+                        <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={() => {
+                            if (manualCode.trim()) {
+                                handleScan(manualCode);
+                                setManualCode("");
+                                setIsManualOpen(false);
+                            } else {
+                                toast({ title: "Lỗi", description: "Vui lòng nhập mã", variant: "destructive" });
+                            }
+                        }}>
+                            Xử lý
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
 
             {/* Pending Scan Alert */}
             {
@@ -527,55 +572,46 @@ export default function MobileTicketDetail() {
 
             {/* Confirmation Dialog */}
             <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                <DialogContent className="sm:max-w-md w-[95%] fixed left-1/2 top-[20%] -translate-x-1/2 translate-y-0 rounded-xl">
+                <DialogContent className="sm:max-w-md w-[95%] rounded-xl">
                     <DialogHeader>
                         <DialogTitle>Xác nhận thông tin</DialogTitle>
                         <DialogDescription>Kiểm tra và sửa lại số lượng nếu cần</DialogDescription>
                     </DialogHeader>
 
-                    <div className="space-y-4 py-2">
+                    <div className="space-y-6 py-4">
+                        {/* Clean Product Info Display */}
                         <div className="space-y-1">
-                            <Label>Tên hàng hóa</Label>
-                            <div className="p-2 bg-zinc-100 rounded text-sm font-medium">
+                            <h3 className="font-medium text-base text-zinc-900 leading-tight">
                                 {confirmData.product_name}
+                            </h3>
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-500 font-mono">
+                                <span>SKU: {confirmData.sku}</span>
+                                {confirmData.lot_no && <span>Lot: {confirmData.lot_no}</span>}
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-1">
-                                <Label>SKU / Mã</Label>
-                                <div className="p-2 bg-zinc-100 rounded text-sm font-mono">
-                                    {confirmData.sku}
-                                </div>
-                            </div>
-                            <div className="space-y-1">
-                                <Label>Lot Number</Label>
-                                <div className="p-2 bg-zinc-100 rounded text-sm font-mono">
-                                    {confirmData.lot_no}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label>Số lượng thực tế</Label>
-                            <div className="flex items-center gap-3">
+                        {/* Quantity Input Section */}
+                        <div className="space-y-3">
+                            <Label className="text-sm font-medium text-zinc-700">Số lượng thực tế</Label>
+                            <div className="flex items-center justify-center gap-3">
                                 <Button
                                     variant="outline"
-                                    className="h-12 w-12 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                    className="h-12 w-12 rounded-lg border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 touch-manipulation"
                                     onClick={() => setEditQty(prev => String(Math.max(0, parseFloat(prev || '0') - 1)))}
                                 >
                                     -
                                 </Button>
                                 <Input
                                     type="number"
-                                    className="h-12 text-center text-lg font-bold border-blue-200 focus:border-blue-500"
+                                    className="h-12 flex-1 text-center text-xl font-semibold border-zinc-200 focus:border-blue-500 focus:ring-blue-500 rounded-lg"
+                                    style={{ fontSize: '18px' }} // Prevent iOS zoom
                                     value={editQty}
                                     onChange={e => setEditQty(e.target.value)}
                                     onFocus={e => e.target.select()}
                                 />
                                 <Button
                                     variant="outline"
-                                    className="h-12 w-12 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                    className="h-12 w-12 rounded-lg border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 touch-manipulation"
                                     onClick={() => setEditQty(prev => String(parseFloat(prev || '0') + 1))}
                                 >
                                     +
@@ -583,18 +619,22 @@ export default function MobileTicketDetail() {
                             </div>
                         </div>
 
-                        {/* Debug Raw for Transparency */}
-                        <div className="mt-2 p-2 bg-zinc-50 rounded border border-zinc-100 max-h-20 overflow-y-auto">
-                            <p className="text-[10px] text-zinc-400 font-mono break-all leading-tight">
-                                <span className="font-bold">Mã gốc Scan:</span><br />
-                                {confirmData.raw}
-                            </p>
-                        </div>
+                        {/* Debug Raw for Transparency (Collapsed or subtle) */}
+                        {confirmData.raw && (
+                            <div className="pt-2 border-t border-dashed">
+                                <p className="text-[10px] text-zinc-400 font-mono truncate">
+                                    Raw: {confirmData.raw}
+                                </p>
+                            </div>
+                        )}
 
                     </div>
 
-                    <DialogFooter className="flex-col gap-2 sm:flex-row">
-                        <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white" onClick={() => handleSaveItem()}>
+                    <DialogFooter className="flex-col gap-3 sm:flex-row sm:gap-2">
+                        <Button variant="outline" className="w-full sm:w-auto order-2 sm:order-1" onClick={() => setIsConfirmOpen(false)}>
+                            Hủy
+                        </Button>
+                        <Button className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white order-1 sm:order-2 h-11 sm:h-10" onClick={() => handleSaveItem()}>
                             <Save className="w-4 h-4 mr-2" /> Lưu Phiếu
                         </Button>
                     </DialogFooter>
@@ -603,7 +643,7 @@ export default function MobileTicketDetail() {
 
             {/* Duplicate Warning Dialog */}
             <Dialog open={duplicateWarning.isOpen} onOpenChange={(open) => !open && setDuplicateWarning({ isOpen: false })}>
-                <DialogContent className="border-red-200">
+                <DialogContent className="sm:max-w-md w-[95%] rounded-xl border-red-100">
                     <DialogHeader>
                         <DialogTitle className="text-red-600 flex items-center gap-2">
                             ⚠️ Cảnh báo trùng lặp
@@ -614,22 +654,34 @@ export default function MobileTicketDetail() {
                     </DialogHeader>
 
                     {duplicateWarning.item && (
-                        <div className="bg-red-50 p-3 rounded text-sm space-y-1">
-                            <p><strong>Đã quét:</strong> {new Date(duplicateWarning.item.scanned_at).toLocaleTimeString()}</p>
-                            <p><strong>Tên:</strong> {duplicateWarning.item.product_name}</p>
-                            <p><strong>SKU:</strong> {duplicateWarning.item.sku}</p>
-                            <p><strong>SL cũ:</strong> {duplicateWarning.item.quantity}</p>
+                        <div className="bg-red-50/50 p-4 rounded-lg text-sm space-y-2 border border-red-100">
+                            <div className="flex justify-between">
+                                <span className="text-zinc-500">Đã quét:</span>
+                                <span className="font-medium text-zinc-900">{new Date(duplicateWarning.item.scanned_at).toLocaleTimeString()}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-zinc-500">Tên:</span>
+                                <span className="font-medium text-zinc-900 text-right truncate max-w-[200px]">{duplicateWarning.item.product_name}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-zinc-500">SKU:</span>
+                                <span className="font-mono text-zinc-900">{duplicateWarning.item.sku}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-zinc-500">SL cũ:</span>
+                                <span className="font-bold text-red-700">{duplicateWarning.item.quantity}</span>
+                            </div>
                         </div>
                     )}
 
-                    <DialogFooter className="gap-2 sm:justify-start">
-                        <Button variant="outline" onClick={() => {
+                    <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between pt-2">
+                        <Button variant="ghost" className="w-full sm:w-auto text-zinc-500 hover:text-zinc-900" onClick={() => {
                             setDuplicateWarning({ isOpen: false });
                             setIsScanning(true);
                         }}>
                             Hủy bỏ (Không lưu)
                         </Button>
-                        <Button variant="destructive" onClick={() => handleSaveItem(duplicateWarning.newData?.quantity)}>
+                        <Button variant="destructive" className="w-full sm:w-auto order-first sm:order-last" onClick={() => handleSaveItem(duplicateWarning.newData?.quantity)}>
                             Vẫn lưu tiếp
                         </Button>
                     </DialogFooter>

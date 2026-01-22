@@ -85,6 +85,9 @@ SET search_path TO 'public', 'auth', 'pg_temp';
 -- Grant access
 GRANT EXECUTE ON FUNCTION get_user_permission_overrides(UUID) TO authenticated;
 
+-- Drop function first to allow return type changes
+DROP FUNCTION IF EXISTS get_all_permissions_list();
+
 -- Function 2: Get all permissions list
 CREATE OR REPLACE FUNCTION get_all_permissions_list()
 RETURNS TABLE(
