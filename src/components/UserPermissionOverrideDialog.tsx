@@ -123,7 +123,13 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
 
       if (error) throw error;
 
-      setAllPermissions(data || []);
+      setAllPermissions(
+        (data || []).map((p: any) => ({
+          ...p,
+          // Fix for permissions with missing module (like mobile_scanner if not updated in DB)
+          module: p.module || (p.code === 'mobile_scanner' ? 'mobile_scanner' : 'system')
+        }))
+      );
       setFilteredPermissions(data || []);
     } catch (error) {
       console.error("Error loading permissions:", error);
