@@ -527,16 +527,16 @@ export default function MobileTicketDetail() {
 
             {/* Confirmation Dialog */}
             <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                <DialogContent className="sm:max-w-md w-[95%] fixed left-1/2 top-[20%] -translate-x-1/2 translate-y-0 rounded-xl">
+                <DialogContent className="sm:max-w-md w-[95%] rounded-xl">
                     <DialogHeader>
                         <DialogTitle>Xác nhận thông tin</DialogTitle>
                         <DialogDescription>Kiểm tra và sửa lại số lượng nếu cần</DialogDescription>
                     </DialogHeader>
 
-                    <div className="space-y-4 py-2">
+                    <div className="space-y-4">
                         <div className="space-y-1">
                             <Label>Tên hàng hóa</Label>
-                            <div className="p-2 bg-zinc-100 rounded text-sm font-medium">
+                            <div className="p-3 bg-zinc-50 border border-zinc-100 rounded text-sm font-medium text-zinc-900">
                                 {confirmData.product_name}
                             </div>
                         </div>
@@ -544,13 +544,13 @@ export default function MobileTicketDetail() {
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1">
                                 <Label>SKU / Mã</Label>
-                                <div className="p-2 bg-zinc-100 rounded text-sm font-mono">
+                                <div className="p-3 bg-zinc-50 border border-zinc-100 rounded text-sm font-mono text-zinc-700">
                                     {confirmData.sku}
                                 </div>
                             </div>
                             <div className="space-y-1">
                                 <Label>Lot Number</Label>
-                                <div className="p-2 bg-zinc-100 rounded text-sm font-mono">
+                                <div className="p-3 bg-zinc-50 border border-zinc-100 rounded text-sm font-mono text-zinc-700">
                                     {confirmData.lot_no}
                                 </div>
                             </div>
@@ -561,21 +561,21 @@ export default function MobileTicketDetail() {
                             <div className="flex items-center gap-3">
                                 <Button
                                     variant="outline"
-                                    className="h-12 w-12 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                    className="h-12 w-12 border-zinc-200 text-zinc-600 hover:bg-zinc-50"
                                     onClick={() => setEditQty(prev => String(Math.max(0, parseFloat(prev || '0') - 1)))}
                                 >
                                     -
                                 </Button>
                                 <Input
                                     type="number"
-                                    className="h-12 text-center text-lg font-bold border-blue-200 focus:border-blue-500"
+                                    className="h-12 text-center text-lg font-bold border-zinc-200 focus:border-blue-500 text-zinc-900"
                                     value={editQty}
                                     onChange={e => setEditQty(e.target.value)}
                                     onFocus={e => e.target.select()}
                                 />
                                 <Button
                                     variant="outline"
-                                    className="h-12 w-12 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                    className="h-12 w-12 border-zinc-200 text-zinc-600 hover:bg-zinc-50"
                                     onClick={() => setEditQty(prev => String(parseFloat(prev || '0') + 1))}
                                 >
                                     +
@@ -594,7 +594,10 @@ export default function MobileTicketDetail() {
                     </div>
 
                     <DialogFooter className="flex-col gap-2 sm:flex-row">
-                        <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white" onClick={() => handleSaveItem()}>
+                        <Button variant="outline" className="w-full sm:w-auto" onClick={() => setIsConfirmOpen(false)}>
+                            Hủy
+                        </Button>
+                        <Button className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white" onClick={() => handleSaveItem()}>
                             <Save className="w-4 h-4 mr-2" /> Lưu Phiếu
                         </Button>
                     </DialogFooter>
