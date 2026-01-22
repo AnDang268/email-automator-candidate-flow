@@ -655,7 +655,12 @@ export function OperaStyleSidebar({
                 )}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56" side={isExpanded ? "right" : "top"}>
+            <DropdownMenuContent
+              align={isExpanded ? "start" : "center"}
+              className="w-56 mb-2"
+              side={isMobileMenuOpen ? "top" : "right"}
+              sideOffset={10}
+            >
               <DropdownMenuLabel>Tài khoản</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="cursor-pointer">
