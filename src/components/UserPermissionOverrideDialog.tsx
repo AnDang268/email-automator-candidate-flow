@@ -401,7 +401,7 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {override.permission_path.split(".")[0]}
+                            {override.permission_path ? override.permission_path.split(".")[0] : 'N/A'}
                           </Badge>
                         </TableCell>
                         <TableCell>

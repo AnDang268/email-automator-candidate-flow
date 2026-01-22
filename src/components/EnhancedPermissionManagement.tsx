@@ -1696,9 +1696,31 @@ const EnhancedPermissionManagement: React.FC = () => {
                           style={{ backgroundColor: group.color }}
                         />
                         <Label className="font-medium">{group.name}</Label>
-                        <Badge variant="outline" className="text-xs">
-                          {groupRoles.length} roles
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-xs">
+                            {groupRoles.length} roles
+                          </Badge>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                            onClick={() => {
+                              const groupRoleCodes = groupRoles.map(r => r.code);
+                              const allSelected = groupRoleCodes.every(code => selectedRoles.includes(code));
+
+                              if (allSelected) {
+                                // Deselect all
+                                setSelectedRoles(prev => prev.filter(code => !groupRoleCodes.includes(code)));
+                              } else {
+                                // Select all (union)
+                                setSelectedRoles(prev => Array.from(new Set([...prev, ...groupRoleCodes])));
+                              }
+                            }}
+                          >
+                            {groupRoles.every(r => selectedRoles.includes(r.code)) ? 'Bỏ chọn' : 'Chọn hết'}
+                          </Button>
+                        </div>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                         {groupRoles.map(role => (
