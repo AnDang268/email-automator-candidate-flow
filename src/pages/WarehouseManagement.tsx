@@ -117,15 +117,24 @@ export default function WarehouseManagement() {
 
             console.log("Update result:", { error, data });
 
-            if (error) throw error;
+            if (error) {
+                console.error("Supabase update error:", error);
+                throw error;
+            }
             if (!data || data.length === 0) {
+                console.error("No data returned from update. Check RLS or IDs.");
                 throw new Error("Không thể cập nhật. Có thể do lỗi phân quyền (RLS) hoặc dữ liệu đã bị xóa.");
             }
 
+            console.log("Successfully updated warehouse:", data[0]);
             toast({ title: "Thành công", description: "Đã cập nhật thông tin kho." });
             setIsEditOpen(false);
             setEditingItem(null);
-            fetchWarehouses();
+
+            // Force a small delay before refetching to ensure DB propagation
+            setTimeout(() => {
+                fetchWarehouses();
+            }, 500);
         } catch (e: any) {
             console.error("Update error:", e);
             toast({ title: "Lỗi cập nhật", description: e.message, variant: "destructive" });

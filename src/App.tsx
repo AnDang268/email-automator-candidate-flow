@@ -1016,7 +1016,7 @@ const App = () => {
                   <Route
                     path="/mobile-scanner"
                     element={
-                      <ProtectedRoute requirePermissionPath="bulk_printing.view">
+                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner' }}>
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải Mobile Scanner..." />}>
                             <MobileScannerPage />
