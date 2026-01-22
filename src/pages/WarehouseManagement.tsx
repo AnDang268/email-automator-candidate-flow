@@ -104,14 +104,18 @@ export default function WarehouseManagement() {
         if (!editingItem) return;
 
         try {
-            const { error } = await supabase
+            console.log("Updating warehouse:", editingItem);
+            const { error, data } = await supabase
                 .from('inventory_warehouses')
                 .update({
                     name: editingItem.name,
                     address: editingItem.address,
                     is_active: editingItem.is_active
                 })
-                .eq('id', editingItem.id);
+                .eq('id', editingItem.id)
+                .select();
+
+            console.log("Update result:", { error, data });
 
             if (error) throw error;
 
