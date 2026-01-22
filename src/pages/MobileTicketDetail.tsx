@@ -64,6 +64,7 @@ export default function MobileTicketDetail() {
     // Duplicate Warning Modal State
     const [duplicateWarning, setDuplicateWarning] = useState<{ isOpen: boolean, item?: TicketItem, newData?: any }>({ isOpen: false });
 
+
     const fetchTicketDetails = async () => {
         if (!id) return;
         const { data, error } = await supabase
@@ -214,6 +215,7 @@ export default function MobileTicketDetail() {
         };
     }, [isScanning, selectedDeviceId, handleScan]);
 
+
     // Added Logic for Editing
     const prepareConfirmation = (data: any, isEditMode: boolean = false, itemId: string | null = null) => {
         const robustData = {
@@ -320,9 +322,11 @@ export default function MobileTicketDetail() {
     };
 
 
+
     const startScanner = () => {
         setIsScanning(true);
     };
+
 
     return (
         <div className="min-h-screen bg-zinc-50 flex flex-col">
