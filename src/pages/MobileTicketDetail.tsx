@@ -331,27 +331,35 @@ export default function MobileTicketDetail() {
     return (
         <div className="min-h-screen bg-zinc-50 flex flex-col">
             {/* Header */}
-            <div className="bg-white border-b p-4 flex items-center gap-3 sticky top-0 z-10 shadow-sm">
+            <div className="bg-white border-b p-3 flex items-center gap-3 sticky top-0 z-10 shadow-sm shrink-0">
                 <Button variant="ghost" size="icon" onClick={() => navigate('/mobile-ticket')}>
                     <ArrowLeft className="w-6 h-6" />
                 </Button>
-                <div>
-                    <h1 className="font-bold text-lg">{ticket?.code}</h1>
-                    <p className="text-xs text-zinc-500">{items.length} mặt hàng đã quét</p>
+                <div className="flex-1 min-w-0">
+                    <h1 className="font-bold text-base truncate">{ticket?.code}</h1>
+                    <p className="text-xs text-zinc-500">{items.length} sp đã quét</p>
+                </div>
+                <div className="flex gap-1">
+                    <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={() => {
+                        // Export logic placeholder (or real implementation if requested)
+                        toast({ title: "Tính năng Export", description: "Đang được phát triển" });
+                    }}>
+                        <Save className="w-4 h-4" />
+                    </Button>
+                    <Button variant="default" size="sm" className="bg-blue-600 hover:bg-blue-700 h-9 px-3" onClick={startScanner}>
+                        <Scan className="w-4 h-4 mr-2" /> Quét
+                    </Button>
                 </div>
             </div>
 
             {/* Pending Scan Alert */}
             {pendingScan && (
-                <div className="bg-orange-50 p-4 border-b border-orange-200 animate-in slide-in-from-top">
-                    <div className="flex justify-between items-start mb-2">
-                        <div>
-                            <h3 className="font-bold text-orange-800">Vẫn thiếu thông tin</h3>
-                            <p className="text-sm text-orange-700">
-                                Đang có: {pendingScan.sku || '?'}. Cần thêm: Tên & SL.
-                            </p>
-                        </div>
-                        <Button variant="ghost" size="sm" onClick={() => {
+                <div className="bg-orange-50 p-3 border-b border-orange-200 shrink-0">
+                    <div className="flex justify-between items-center mb-1">
+                        <span className="font-bold text-orange-800 text-sm flex items-center gap-2">
+                            <RefreshCw className="w-3 h-3 animate-spin" /> Chờ mã 2 ({timeLeft}s)
+                        </span>
+                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => {
                             setPendingScan(null);
                             pendingScanRef.current = null;
                             if (timerRef.current) clearInterval(timerRef.current);
@@ -359,128 +367,100 @@ export default function MobileTicketDetail() {
                             <X className="w-4 h-4 text-orange-800" />
                         </Button>
                     </div>
-
-                    <div className="flex items-center gap-2 text-orange-800 font-medium">
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                        <span>CHỜ MÃ 2... ({timeLeft}S)</span>
+                    <div className="text-xs bg-white/60 p-1.5 rounded text-orange-900">
+                        Có: <strong>{pendingScan.sku || '?'}</strong>. Thiếu: Tên & SL.
                     </div>
-
-                    <div className="mt-2 text-xs bg-white/50 p-2 rounded">
-                        <p><strong>SKU:</strong> {pendingScan.sku}</p>
-                        <p><strong>Lot:</strong> {pendingScan.lot_no}</p>
-                    </div>
-                    <p className="mt-2 text-xs text-center italic text-orange-600">Đang chờ quét mã Tên & Số Lượng...</p>
                 </div>
             )}
 
-            {/* Scanner View */}
-            {isScanning ? (
-                <div className="relative bg-black h-80 shrink-0 flex flex-col justify-center overflow-hidden">
+            {/* Scanner View (Full width/height overlay style or condensed) */}
+            {isScanning && (
+                <div className="relative bg-black h-64 shrink-0 flex flex-col justify-center overflow-hidden">
                     <video ref={videoRef} className="w-full h-full object-cover opacity-80" />
-
-                    {/* Overlay Guide */}
-                    <div className="absolute inset-0 border-2 border-white/20 m-10 rounded-lg flex items-center justify-center pointer-events-none">
-                        <div className="w-56 h-56 border-2 border-green-400 rounded-lg relative animate-pulse">
+                    <div className="absolute inset-0 border-2 border-white/20 m-8 rounded-lg flex items-center justify-center pointer-events-none">
+                        <div className="w-48 h-48 border-2 border-green-400 rounded-lg relative animate-pulse">
                             <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-white -mt-1 -ml-1"></div>
                             <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-white -mt-1 -mr-1"></div>
                             <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-white -mb-1 -ml-1"></div>
-                            <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-white -mb-1 -mr-1"></div>
-
-                            {/* Scanning Line */}
+                            <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-l-4 border-white -mb-1 -mr-1"></div>
                             <div className="absolute left-0 right-0 h-0.5 bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)] animate-[scan_2s_ease-in-out_infinite]"></div>
                         </div>
                     </div>
-
-                    <div className="absolute bottom-4 left-0 right-0 flex justify-center z-20">
-                        <div className="bg-black/60 px-4 py-2 rounded-full text-white text-xs">
-                            Đưa mã QR vào khung hình
-                        </div>
-                    </div>
-
-                    <div className="absolute top-4 right-4 z-20">
-                        <Button variant="secondary" size="sm" onClick={() => setIsScanning(false)}>
-                            Đóng Camera
+                    <div className="absolute top-2 right-2 z-20">
+                        <Button variant="secondary" size="sm" className="h-8 text-xs bg-white/20 hover:bg-white/40 text-white border-none" onClick={() => setIsScanning(false)}>
+                            Đóng
                         </Button>
                     </div>
                 </div>
-            ) : (
-                <div className="h-40 flex flex-col items-center justify-center p-4 text-center text-zinc-400 bg-zinc-100 border-b">
-                    <Scan className="w-8 h-8 mb-2 opacity-20" />
-                    <p className="text-sm">Nhấn để quét</p>
-                    <Button className="mt-2" size="sm" onClick={startScanner}>
-                        <Scan className="w-4 h-4 mr-2" /> Bật Camera
-                    </Button>
-                </div>
             )}
 
-            {/* Scanned Items List - Reverse Order */}
-            <div className="bg-white border-t max-h-[40vh] overflow-y-auto">
+            {/* Scanned Items List - Flexible Height */}
+            <div className="flex-1 bg-white overflow-y-auto min-h-0">
                 {items.length === 0 ? (
-                    <div className="p-8 text-center text-zinc-400 text-sm">Chưa có ai quét</div>
+                    <div className="h-full flex flex-col items-center justify-center text-zinc-400 text-sm p-8">
+                        <Scan className="w-12 h-12 mb-3 opacity-20" />
+                        <p>Chưa có dữ liệu</p>
+                        <Button variant="outline" className="mt-4" onClick={startScanner}>Bắt đầu quét</Button>
+                    </div>
                 ) : (
-                    <div className="divide-y">
+                    <div className="divide-y pb-20"> {/* pb-20 to ensure last item not hidden by potential fab if we used one */}
                         {items.map((item, idx) => (
-                            <div key={item.id} className={`p-3 ${idx === 0 ? 'bg-blue-50' : ''}`}>
-                                <div className="flex justify-between items-start">
-                                    <div className="flex-1 mr-2">
-                                        <div className="font-medium text-zinc-900">{item.product_name}</div>
-                                        <div className="text-xs text-zinc-500 font-mono mt-0.5">
-                                            {item.sku} | Lot: {item.lot_no}
+                            <div key={item.id} className={`p-3 ${idx === 0 ? 'bg-blue-50/50' : ''}`}>
+                                <div className="flex justify-between items-start gap-3">
+                                    <div className="flex-1 min-w-0">
+                                        <div className="font-medium text-zinc-900 text-sm truncate">{item.product_name}</div>
+                                        <div className="text-xs text-zinc-500 font-mono mt-0.5 flex items-center gap-2">
+                                            <span>{item.sku}</span>
+                                            {item.lot_no && (
+                                                <span className="bg-zinc-100 px-1.5 py-0.5 rounded text-[10px] border">
+                                                    Lot: {item.lot_no}
+                                                </span>
+                                            )}
                                         </div>
-                                        {item.metadata?.raw_qr && (
-                                            <div className="text-[10px] text-zinc-400 mt-1 truncate max-w-[200px]">
-                                                Raw: {item.metadata.raw_qr}
-                                            </div>
-                                        )}
                                     </div>
-                                    <div className="flex flex-col items-end gap-2">
-                                        <div className="font-bold text-blue-600 text-lg">
-                                            {item.quantity} <span className="text-xs font-normal text-zinc-500">{item.unit}</span>
+
+                                    <div className="shrink-0 flex flex-col items-end">
+                                        <div className="font-bold text-blue-600 text-base">
+                                            {item.quantity} <span className="text-[10px] font-normal text-zinc-400">{item.unit}</span>
                                         </div>
-                                        <div className="text-[10px] text-zinc-400">
-                                            {new Date(item.scanned_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-                                        </div>
-                                        <div className="flex gap-2 mt-2">
+
+                                        <div className="flex items-center gap-1 mt-1.5">
                                             <Button
-                                                variant="outline"
+                                                variant="ghost"
                                                 size="sm"
-                                                className="h-8 w-8 p-0"
+                                                className="h-7 w-7 p-0 hover:bg-zinc-100"
                                                 onClick={() => handleEditItem(item)}
                                             >
-                                                <Pencil className="h-4 w-4 text-zinc-600" />
+                                                <Pencil className="h-3.5 w-3.5 text-zinc-500" />
                                             </Button>
                                             <Button
-                                                variant="outline"
+                                                variant="ghost"
                                                 size="sm"
-                                                className="h-8 w-8 p-0 border-red-200 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                                className="h-7 w-7 p-0 hover:bg-red-50 text-red-400 hover:text-red-600"
                                                 onClick={() => handleDeleteItem(item.id)}
                                             >
-                                                <Trash2 className="h-4 w-4" />
+                                                <Trash2 className="h-3.5 w-3.5" />
                                             </Button>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         ))}
-                    </div>
-                )}
 
-                {/* Load More Button */}
-                {hasMore && items.length > 0 && (
-                    <div className="p-4 flex justify-center">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={loadMore}
-                            disabled={isLoadingMore}
-                            className="w-full text-zinc-500"
-                        >
-                            {isLoadingMore ? (
-                                <><Loader2 className="w-3 h-3 animate-spin mr-2" /> Đang tải thêm...</>
-                            ) : (
-                                "Tải thêm cũ hơn"
-                            )}
-                        </Button>
+                        {/* Load More Trigger */}
+                        {hasMore && (
+                            <div className="p-4 flex justify-center">
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={loadMore}
+                                    disabled={isLoadingMore}
+                                    className="text-xs text-zinc-500 w-full"
+                                >
+                                    {isLoadingMore ? <Loader2 className="w-3 h-3 animate-spin" /> : "Tải thêm"}
+                                </Button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
