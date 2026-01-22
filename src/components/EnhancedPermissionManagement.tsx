@@ -858,11 +858,11 @@ const EnhancedPermissionManagement: React.FC = () => {
       const perms: Record<string, any> = JSON.parse(JSON.stringify(role.permissions || {}));
 
       // Initialize basic structures if missing
+      // CRITICAL FIX: Always ensure category exists in perms, regardless of granular structure
+      // This prevents crashes in the Basic tab if a module exists in structure but has no pages
       permissionCategories.forEach(cat => {
-        if (!granularPermissionStructure[cat.key]) {
-          if (!perms[cat.key] || typeof perms[cat.key] !== 'object') {
-            perms[cat.key] = {};
-          }
+        if (!perms[cat.key] || typeof perms[cat.key] !== 'object') {
+          perms[cat.key] = {};
         }
       });
 
@@ -2033,29 +2033,38 @@ const EnhancedPermissionManagement: React.FC = () => {
                 {isStructureLoaded && Object.entries(granularPermissionStructure)
                   .filter(([_moduleKey, moduleConfig]: [string, any]) => {
                     // Only show modules that have actual pages with content
-                    return moduleConfig.pages && Object.keys(moduleConfig.pages).length > 0;
+                    // CRITICAL FIX: Add safety checks for moduleConfig
+                    return moduleConfig &&
+                      typeof moduleConfig === 'object' &&
+                      moduleConfig.pages &&
+                      Object.keys(moduleConfig.pages).length > 0;
                   })
                   .map(([moduleKey, moduleConfig]) => {
                     // Check if any permission exists for this module
                     // Fix: Calculate full/partial/none checked for module
                     const moduleConfigPages = moduleConfig.pages || {};
                     const allPermissionPaths: string[] = [];
-                    Object.entries(moduleConfigPages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                      if (pageConfig.actions) {
-                        pageConfig.actions.forEach((action: string) => {
-                          allPermissionPaths.push(`${moduleKey}.${pageKey}.${action}`);
-                        });
-                      }
-                      if (pageConfig.tabs) {
-                        Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                          if (tabConfig.actions) {
-                            tabConfig.actions.forEach((action: string) => {
-                              allPermissionPaths.push(`${moduleKey}.${pageKey}.${tabKey}.${action}`);
-                            });
-                          }
-                        });
-                      }
-                    });
+                    // Safe iteration
+                    if (moduleConfigPages && typeof moduleConfigPages === 'object') {
+                      Object.entries(moduleConfigPages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                        if (!pageConfig) return;
+
+                        if (pageConfig.actions && Array.isArray(pageConfig.actions)) {
+                          pageConfig.actions.forEach((action: string) => {
+                            allPermissionPaths.push(`${moduleKey}.${pageKey}.${action}`);
+                          });
+                        }
+                        if (pageConfig.tabs && typeof pageConfig.tabs === 'object') {
+                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                            if (tabConfig && tabConfig.actions && Array.isArray(tabConfig.actions)) {
+                              tabConfig.actions.forEach((action: string) => {
+                                allPermissionPaths.push(`${moduleKey}.${pageKey}.${tabKey}.${action}`);
+                              });
+                            }
+                          });
+                        }
+                      });
+                    }
                     const checkedCount = allPermissionPaths.filter(path => getNestedPermission(path)).length;
                     const hasAnyPermission = checkedCount > 0;
                     const isFullyChecked = checkedCount === allPermissionPaths.length && allPermissionPaths.length > 0;

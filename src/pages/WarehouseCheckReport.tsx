@@ -3,9 +3,6 @@ import { useState, useEffect, useMemo } from "react";
 import {
     Card,
     CardContent,
-    CardHeader,
-    CardTitle,
-    CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,8 +23,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Download, Filter, RefreshCw, Calendar, User, Box } from "lucide-react";
-import { Utils } from "@/utils/utils";
+import { Loader2, Download, Filter, RefreshCw, Calendar, Box } from "lucide-react";
+import { exportToExcel } from "@/utils/tableExport";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -243,45 +240,132 @@ export default function WarehouseCheckReport() {
 
     return (
         <div className="space-y-6 p-6 pb-16 container max-w-[1400px]">
-            {/* ... (Header & Cards) ... */}
+            <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-6">
+                <div>
+                    <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+                        <Box className="w-6 h-6 text-blue-600" />
+                        Báo cáo kiểm kê kho
+                    </h1>
+                    <p className="text-sm text-gray-500 mt-1">
+                        Tổng hợp số liệu từ các phiếu kiểm kê mobile
+                    </p>
+                </div>
 
-            {/* ... (Cards Grid) ... */}
+                <div className="flex gap-2">
+                    <Button variant="outline" onClick={fetchData} disabled={loading} className="gap-2">
+                        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                        Tải lại
+                    </Button>
+                    <Button
+                        variant="default"
+                        disabled={loading || scans.length === 0}
+                        className="gap-2 bg-green-600 hover:bg-green-700 text-white"
+                        onClick={() => {
+                            // Implement export logic (reusing Utils.exportToExcel)
+                            const exportData = summaryData.map((item, idx) => ({
+                                STT: idx + 1,
+                                'Kho hàng': getWarehouseName(item.warehouse),
+                                'Mã SKU': item.sku,
+                                'Tên sản phẩm': item.product_name,
+                                'Lot No': item.lot_no,
+                                'Tổng SL': item.total_qty,
+                                'Số lần quét': item.scan_count
+                            }));
+                            exportToExcel(exportData, { filename: 'Bao_Cao_Tong_Hop_Kiem_Ke' });
+                            toast({ title: "Đã xuất file Excel" });
+                        }}
+                    >
+                        <Download className="w-4 h-4" />
+                        Xuất Excel
+                    </Button>
+                </div>
+            </div>
+
+            <Card className="bg-blue-50/50 border-blue-100">
+                <CardContent className="p-4 flex flex-wrap gap-4 items-center">
+                    <div className="flex items-center gap-2">
+                        <Filter className="w-4 h-4 text-blue-600" />
+                        <span className="text-sm font-medium text-blue-900">Bộ lọc:</span>
+                    </div>
+
+                    <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
+                        <SelectTrigger className="w-[220px] bg-white border-blue-200">
+                            <SelectValue placeholder="Chọn kho hàng" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Tất cả kho</SelectItem>
+                            {warehouses.map(w => (
+                                <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <div className="relative flex-1 min-w-[300px]">
+                        <Input
+                            placeholder="Tìm kiếm theo Mã SP, Tên SP hoặc Lot No..."
+                            className="bg-white border-blue-200 pl-9"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                        <Filter className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    </div>
+                </CardContent>
+            </Card>
 
             <Tabs defaultValue="summary" className="w-full">
-                {/* ... (TabsList) ... */}
+                <TabsList className="bg-gray-100 p-1">
+                    <TabsTrigger value="summary" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                        Tổng hợp ({summaryData.length})
+                    </TabsTrigger>
+                    <TabsTrigger value="detail" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                        Chi tiết lượt quét ({filteredScans.length})
+                    </TabsTrigger>
+                </TabsList>
 
                 <TabsContent value="summary" className="mt-4">
                     <Card>
                         <CardContent className="p-0">
                             <Table>
-                                {/* ... (TableHeader) ... */}
+                                <TableHeader>
+                                    <TableRow className="bg-gray-50/50">
+                                        <TableHead className="w-[50px] text-center">STT</TableHead>
+                                        <TableHead className="w-[180px]">Kho hàng</TableHead>
+                                        <TableHead className="w-[150px]">Mã SKU</TableHead>
+                                        <TableHead>Tên sản phẩm</TableHead>
+                                        <TableHead className="w-[120px]">Lot No</TableHead>
+                                        <TableHead className="text-right w-[120px]">Tổng SL</TableHead>
+                                        <TableHead className="text-right w-[100px]">Số lần quét</TableHead>
+                                    </TableRow>
+                                </TableHeader>
                                 <TableBody>
                                     {paginatedSummary.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={7} className="text-center py-8 text-gray-500">Chưa có dữ liệu phù hợp</TableCell>
+                                            <TableCell colSpan={7} className="text-center py-12 text-gray-500">
+                                                <Box className="w-12 h-12 mx-auto text-gray-300 mb-3" />
+                                                <p>Chưa có dữ liệu phù hợp</p>
+                                            </TableCell>
                                         </TableRow>
                                     ) : (
                                         paginatedSummary.map((item, idx) => (
-                                            <TableRow key={`${item.warehouse}-${item.sku}-${item.lot_no}-${idx}`}>
+                                            <TableRow key={`${item.warehouse}-${item.sku}-${item.lot_no}-${idx}`} className="hover:bg-gray-50">
                                                 <TableCell className="text-center text-gray-400 font-mono text-xs">
                                                     {(summaryPage - 1) * summaryPageSize + idx + 1}
                                                 </TableCell>
-                                                {/* ... (Cells) ... */}
-                                                <TableCell className="font-medium">{getWarehouseName(item.warehouse)}</TableCell>
-                                                <TableCell className="font-mono text-xs">{item.sku}</TableCell>
-                                                <TableCell>{item.product_name}</TableCell>
+                                                <TableCell className="font-medium text-sm text-gray-700">{getWarehouseName(item.warehouse)}</TableCell>
+                                                <TableCell className="font-mono text-xs font-semibold text-blue-700">{item.sku}</TableCell>
+                                                <TableCell className="text-sm">{item.product_name}</TableCell>
                                                 <TableCell className="font-mono text-xs">{item.lot_no}</TableCell>
-                                                <TableCell className="text-right font-bold text-blue-600">
+                                                <TableCell className="text-right font-bold text-blue-600 bg-blue-50/30">
                                                     {item.total_qty.toLocaleString()}
                                                 </TableCell>
-                                                <TableCell className="text-right font-medium">{item.scan_count}</TableCell>
+                                                <TableCell className="text-right font-medium text-gray-600">{item.scan_count}</TableCell>
                                             </TableRow>
                                         ))
                                     )}
                                 </TableBody>
-                                <tfoot className="bg-zinc-100 font-bold text-zinc-700">
+                                <tfoot className="bg-zinc-100 font-bold text-zinc-700 border-t">
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-right pr-4">TỔNG CỘNG (Toàn bộ):</TableCell>
+                                        <TableCell colSpan={5} className="text-right pr-4 uppercase text-xs tracking-wider">Tổng cộng (Toàn bộ):</TableCell>
                                         <TableCell className="text-right text-blue-700 text-lg">
                                             {summaryData.reduce((sum, i) => sum + i.total_qty, 0).toLocaleString()}
                                         </TableCell>
@@ -294,45 +378,65 @@ export default function WarehouseCheckReport() {
                         </CardContent>
                     </Card>
 
-                    <PaginationControls
-                        currentPage={summaryPage}
-                        totalPages={Math.ceil(summaryData.length / summaryPageSize)}
-                        pageSize={summaryPageSize}
-                        totalCount={summaryData.length}
-                        onPageChange={setSummaryPage}
-                        onPageSizeChange={setSummaryPageSize}
-                    />
+                    <div className="mt-4">
+                        <PaginationControls
+                            currentPage={summaryPage}
+                            totalPages={Math.ceil(summaryData.length / summaryPageSize)}
+                            pageSize={summaryPageSize}
+                            totalCount={summaryData.length}
+                            onPageChange={setSummaryPage}
+                            onPageSizeChange={setSummaryPageSize}
+                        />
+                    </div>
                 </TabsContent>
 
                 <TabsContent value="detail" className="mt-4">
                     <Card>
                         <CardContent className="p-0">
                             <Table>
-                                {/* ... (TableHeader) ... */}
+                                <TableHeader>
+                                    <TableRow className="bg-gray-50/50">
+                                        <TableHead className="w-[50px] text-center">STT</TableHead>
+                                        <TableHead className="w-[150px]">Thời gian</TableHead>
+                                        <TableHead className="w-[150px]">Kho hàng</TableHead>
+                                        <TableHead className="w-[140px]">SKU</TableHead>
+                                        <TableHead>Tên sản phẩm</TableHead>
+                                        <TableHead className="w-[100px]">Lot No</TableHead>
+                                        <TableHead className="text-right w-[100px]">SL Quét</TableHead>
+                                        <TableHead className="w-[150px]">Ghi chú</TableHead>
+                                    </TableRow>
+                                </TableHeader>
                                 <TableBody>
                                     {paginatedDetails.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={8} className="text-center py-8 text-gray-500">Chưa có dữ liệu</TableCell>
+                                            <TableCell colSpan={8} className="text-center py-12 text-gray-500">
+                                                <p>Chưa có dữ liệu</p>
+                                            </TableCell>
                                         </TableRow>
                                     ) : (
                                         paginatedDetails.map((scan, idx) => (
-                                            <TableRow key={scan.id}>
+                                            <TableRow key={scan.id} className="hover:bg-gray-50">
                                                 <TableCell className="text-center text-gray-400 font-mono text-xs">
                                                     {(detailPage - 1) * detailPageSize + idx + 1}
                                                 </TableCell>
-                                                {/* ... (Cells) ... */}
                                                 <TableCell className="whitespace-nowrap">
-                                                    <div className="flex items-center gap-2 text-xs">
-                                                        <Calendar className="w-3 h-3 text-gray-400" />
-                                                        {new Date(scan.created_at).toLocaleString('vi-VN')}
+                                                    <div className="flex flex-col">
+                                                        <span className="text-xs font-medium text-gray-700">
+                                                            {new Date(scan.created_at).toLocaleDateString('vi-VN')}
+                                                        </span>
+                                                        <span className="text-[10px] text-gray-400">
+                                                            {new Date(scan.created_at).toLocaleTimeString('vi-VN')}
+                                                        </span>
                                                     </div>
                                                 </TableCell>
-                                                <TableCell className="text-xs">{getWarehouseName(scan.warehouse)}</TableCell>
-                                                <TableCell className="font-mono text-xs">{scan.sku}</TableCell>
-                                                <TableCell className="max-w-[200px] truncate text-xs" title={scan.product_name}>{scan.product_name}</TableCell>
-                                                <TableCell className="font-mono text-xs">{scan.lot_no}</TableCell>
-                                                <TableCell className="text-right font-bold text-sm">{scan.scan_qty}</TableCell>
-                                                <TableCell className="max-w-[150px] truncate text-xs text-gray-400 italic">{scan.note}</TableCell>
+                                                <TableCell className="text-xs text-gray-600">{getWarehouseName(scan.warehouse)}</TableCell>
+                                                <TableCell className="font-mono text-xs text-blue-700">{scan.sku}</TableCell>
+                                                <TableCell className="max-w-[200px] truncate text-xs font-medium" title={scan.product_name}>{scan.product_name}</TableCell>
+                                                <TableCell className="font-mono text-xs text-gray-500">{scan.lot_no}</TableCell>
+                                                <TableCell className="text-right font-bold text-sm text-gray-900">{scan.scan_qty}</TableCell>
+                                                <TableCell className="max-w-[150px] truncate text-xs text-gray-400 italic">
+                                                    {scan.note || '-'}
+                                                </TableCell>
                                             </TableRow>
                                         ))
                                     )}
@@ -341,14 +445,16 @@ export default function WarehouseCheckReport() {
                         </CardContent>
                     </Card>
 
-                    <PaginationControls
-                        currentPage={detailPage}
-                        totalPages={Math.ceil(filteredScans.length / detailPageSize)}
-                        pageSize={detailPageSize}
-                        totalCount={filteredScans.length}
-                        onPageChange={setDetailPage}
-                        onPageSizeChange={setDetailPageSize}
-                    />
+                    <div className="mt-4">
+                        <PaginationControls
+                            currentPage={detailPage}
+                            totalPages={Math.ceil(filteredScans.length / detailPageSize)}
+                            pageSize={detailPageSize}
+                            totalCount={filteredScans.length}
+                            onPageChange={setDetailPage}
+                            onPageSizeChange={setDetailPageSize}
+                        />
+                    </div>
                 </TabsContent>
             </Tabs>
         </div>
