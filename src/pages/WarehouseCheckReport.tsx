@@ -213,6 +213,12 @@ export default function WarehouseCheckReport() {
 
     }, [filteredScans, summaryFilters]);
 
+    // Helper to get warehouse name
+    const getWarehouseName = (code: string) => {
+        const found = warehouses.find(w => w.code === code);
+        return found ? found.name : code;
+    };
+
     // Export Logic (Excel)
     const handleExport = async () => {
         if (filteredScans.length === 0) {
@@ -225,7 +231,7 @@ export default function WarehouseCheckReport() {
         // Sheet 1: Tổng Hợp (Summary)
         const summarySheet = workbook.addWorksheet('Tong Hop');
         summarySheet.columns = [
-            { header: 'Kho', key: 'warehouse', width: 15 },
+            { header: 'Kho', key: 'warehouse', width: 25 }, // Increased width
             { header: 'Mã SP (SKU)', key: 'sku', width: 20 },
             { header: 'Tên Sản Phẩm', key: 'product_name', width: 40 },
             { header: 'Lot No', key: 'lot_no', width: 15 },
@@ -233,7 +239,12 @@ export default function WarehouseCheckReport() {
             { header: 'Số Dòng Quét', key: 'scan_count', width: 15 }
         ];
 
-        summaryData.forEach(item => summarySheet.addRow(item));
+        summaryData.forEach(item => {
+            summarySheet.addRow({
+                ...item,
+                warehouse: getWarehouseName(item.warehouse) // Use Name
+            });
+        });
 
         // Style Header
         summarySheet.getRow(1).font = { bold: true };
@@ -247,7 +258,7 @@ export default function WarehouseCheckReport() {
         const detailSheet = workbook.addWorksheet('Chi Tiet Quet');
         detailSheet.columns = [
             { header: 'Ngày Giờ', key: 'time', width: 20 },
-            { header: 'Kho', key: 'warehouse', width: 15 },
+            { header: 'Kho', key: 'warehouse', width: 25 }, // Increased
             { header: 'Trạng Thái Phiếu', key: 'status', width: 15 },
             { header: 'SKU', key: 'sku', width: 20 },
             { header: 'Tên SP', key: 'product_name', width: 40 },
@@ -260,7 +271,7 @@ export default function WarehouseCheckReport() {
         filteredScans.forEach(s => {
             detailSheet.addRow({
                 time: new Date(s.created_at).toLocaleString('vi-VN'),
-                warehouse: s.warehouse,
+                warehouse: getWarehouseName(s.warehouse), // Use Name
                 status: s.status,
                 sku: s.sku,
                 product_name: s.product_name,
@@ -425,7 +436,7 @@ export default function WarehouseCheckReport() {
                                     ) : (
                                         summaryData.map((item, idx) => (
                                             <TableRow key={`${item.warehouse}-${item.sku}-${item.lot_no}-${idx}`}>
-                                                <TableCell className="font-medium">{item.warehouse}</TableCell>
+                                                <TableCell className="font-medium">{getWarehouseName(item.warehouse)}</TableCell>
                                                 <TableCell>{item.sku}</TableCell>
                                                 <TableCell>{item.product_name}</TableCell>
                                                 <TableCell>{item.lot_no}</TableCell>
@@ -480,7 +491,7 @@ export default function WarehouseCheckReport() {
                                                     <Calendar className="w-3 h-3 text-gray-400" />
                                                     {new Date(scan.created_at).toLocaleString('vi-VN')}
                                                 </TableCell>
-                                                <TableCell>{scan.warehouse}</TableCell>
+                                                <TableCell>{getWarehouseName(scan.warehouse)}</TableCell>
                                                 <TableCell>{scan.sku}</TableCell>
                                                 <TableCell className="max-w-[200px] truncate" title={scan.product_name}>{scan.product_name}</TableCell>
                                                 <TableCell>{scan.lot_no}</TableCell>
