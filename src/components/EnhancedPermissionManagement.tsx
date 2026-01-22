@@ -1784,662 +1784,671 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       {/* Edit Role Dialog - IMPROVED WITH TABS */}
       <Dialog open={editRoleDialog} onOpenChange={setEditRoleDialog}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {isCreatingRole ? <Plus className="w-5 h-5" /> : <Shield className="w-5 h-5" />}
-              {isCreatingRole ? "Tạo Role Mới" : `Chỉnh sửa Role: ${editingRole?.code}`}
-            </DialogTitle>
-            <DialogDescription>
-              {isCreatingRole ? "Tạo role mới và thiết lập phân quyền" : "Cập nhật thông tin và phân quyền cho role này"}
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0 overflow-hidden gap-0">
+          {/* Sticky Header Section */}
+          <div className="flex-none border-b bg-white z-20">
+            <DialogHeader className="p-6 pb-2">
+              <DialogTitle className="flex items-center gap-2 text-xl">
+                {isCreatingRole ? <Plus className="w-6 h-6 text-green-600" /> : <Shield className="w-6 h-6 text-blue-600" />}
+                {isCreatingRole ? "Tạo Role Mới" : `Chỉnh sửa Role: ${editingRole?.code}`}
+              </DialogTitle>
+              <DialogDescription>
+                {isCreatingRole ? "Tạo role mới và thiết lập phân quyền" : "Cập nhật thông tin và phân quyền cho role này"}
+              </DialogDescription>
+            </DialogHeader>
 
-          {/* TABS NAVIGATION */}
-          <Tabs value={editDialogTab} onValueChange={setEditDialogTab} className="flex-1 flex flex-col overflow-hidden">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="info" className="flex items-center gap-2">
-                <Info className="w-4 h-4" />
-                Thông tin
-              </TabsTrigger>
-              <TabsTrigger value="basic" className="flex items-center gap-2">
-                <Shield className="w-4 h-4" />
-                Basic Permissions ({basicCategories.length})
-              </TabsTrigger>
-              <TabsTrigger value="granular" className="flex items-center gap-2">
-                <Grid3x3 className="w-4 h-4" />
-                Granular ({Object.keys(granularPermissionStructure).length})
-              </TabsTrigger>
-            </TabsList>
+            {/* TABS NAVIGATION - Sticky below header */}
+            <div className="px-6 pb-2">
+              <TabsList className="grid w-full grid-cols-3 h-10">
+                <TabsTrigger value="info" onClick={() => setEditDialogTab("info")} data-state={editDialogTab === "info" ? "active" : "inactive"} className="flex items-center gap-2 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700">
+                  <Info className="w-4 h-4" />
+                  Thông tin chung
+                </TabsTrigger>
+                <TabsTrigger value="basic" onClick={() => setEditDialogTab("basic")} data-state={editDialogTab === "basic" ? "active" : "inactive"} className="flex items-center gap-2 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700">
+                  <Shield className="w-4 h-4" />
+                  Phân quyền cơ bản ({basicCategories.length})
+                </TabsTrigger>
+                <TabsTrigger value="granular" onClick={() => setEditDialogTab("granular")} data-state={editDialogTab === "granular" ? "active" : "inactive"} className="flex items-center gap-2 data-[state=active]:bg-purple-50 data-[state=active]:text-purple-700">
+                  <Grid3x3 className="w-4 h-4" />
+                  Phân quyền chi tiết ({Object.keys(granularPermissionStructure).length})
+                </TabsTrigger>
+              </TabsList>
+            </div>
+          </div>
 
-            {/* TAB CONTENT: Info */}
-            <TabsContent value="info" className="mt-0 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>Mã Role (Code) <span className="text-red-500">*</span></Label>
-                  <input
-                    type="text"
-                    className={`w-full mt-1 px-3 py-2 border rounded-md ${!isCreatingRole ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}`}
-                    value={editRoleForm.code}
-                    onChange={(e) => {
-                      // Only allow creating snake_case codes
-                      if (isCreatingRole) {
-                        const val = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_');
-                        setEditRoleForm({ ...editRoleForm, code: val });
-                      }
-                    }}
-                    placeholder="e.g. printing_staff"
-                    disabled={!isCreatingRole}
-                  />
-                  {isCreatingRole && <p className="text-xs text-gray-500 mt-1">Mã role là duy nhất, dùng ký tự thường và gạch dưới.</p>}
+          {/* MAIN SCROLLABLE CONTENT AREA */}
+          <div className="flex-1 overflow-y-auto bg-gray-50/50 p-6">
+            <Tabs value={editDialogTab} onValueChange={setEditDialogTab} className="h-full">
+
+              {/* TAB CONTENT: Info */}
+              <TabsContent value="info" className="mt-0 space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Mã Role (Code) <span className="text-red-500">*</span></Label>
+                    <input
+                      type="text"
+                      className={`w-full mt-1 px-3 py-2 border rounded-md ${!isCreatingRole ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}`}
+                      value={editRoleForm.code}
+                      onChange={(e) => {
+                        // Only allow creating snake_case codes
+                        if (isCreatingRole) {
+                          const val = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+                          setEditRoleForm({ ...editRoleForm, code: val });
+                        }
+                      }}
+                      placeholder="e.g. printing_staff"
+                      disabled={!isCreatingRole}
+                    />
+                    {isCreatingRole && <p className="text-xs text-gray-500 mt-1">Mã role là duy nhất, dùng ký tự thường và gạch dưới.</p>}
+                  </div>
+                  <div>
+                    <Label>Tên hiển thị <span className="text-red-500">*</span></Label>
+                    <input
+                      type="text"
+                      className="w-full mt-1 px-3 py-2 border rounded-md"
+                      value={editRoleForm.name}
+                      onChange={(e) => setEditRoleForm({ ...editRoleForm, name: e.target.value })}
+                      placeholder="e.g. Nhân viên In ấn"
+                    />
+                  </div>
+                  <div>
+                    <Label>Nhóm quyền</Label>
+                    <Select
+                      value={editRoleForm.role_group_id || 'none'}
+                      onValueChange={(val) => setEditRoleForm({ ...editRoleForm, role_group_id: val === 'none' ? '' : val })}
+                    >
+                      <SelectTrigger className="mt-1">
+                        <SelectValue placeholder="Chọn nhóm" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Không có nhóm</SelectItem>
+                        {roleGroups.map(group => (
+                          <SelectItem key={group.id} value={group.id}>
+                            {group.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 <div>
-                  <Label>Tên hiển thị <span className="text-red-500">*</span></Label>
-                  <input
-                    type="text"
+                  <Label>Mô tả</Label>
+                  <textarea
                     className="w-full mt-1 px-3 py-2 border rounded-md"
-                    value={editRoleForm.name}
-                    onChange={(e) => setEditRoleForm({ ...editRoleForm, name: e.target.value })}
-                    placeholder="e.g. Nhân viên In ấn"
+                    rows={2}
+                    value={editRoleForm.description}
+                    onChange={(e) => setEditRoleForm({ ...editRoleForm, description: e.target.value })}
                   />
                 </div>
-                <div>
-                  <Label>Nhóm quyền</Label>
-                  <Select
-                    value={editRoleForm.role_group_id || 'none'}
-                    onValueChange={(val) => setEditRoleForm({ ...editRoleForm, role_group_id: val === 'none' ? '' : val })}
-                  >
-                    <SelectTrigger className="mt-1">
-                      <SelectValue placeholder="Chọn nhóm" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Không có nhóm</SelectItem>
-                      {roleGroups.map(group => (
-                        <SelectItem key={group.id} value={group.id}>
-                          {group.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div>
-                <Label>Mô tả</Label>
-                <textarea
-                  className="w-full mt-1 px-3 py-2 border rounded-md"
-                  rows={2}
-                  value={editRoleForm.description}
-                  onChange={(e) => setEditRoleForm({ ...editRoleForm, description: e.target.value })}
-                />
-              </div>
-            </TabsContent>
+              </TabsContent>
 
-            {/* TAB CONTENT: Basic Permissions */}
-            <TabsContent value="basic" className="mt-0 space-y-4 flex-1 overflow-y-auto p-1">
-              <div className="flex items-center justify-between mb-2">
-                <div>
-                  <Label className="text-base font-semibold">Phân quyền cơ bản</Label>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {basicCategories.length} modules với 4 actions: View, Add, Edit, Delete
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => {
-                    // Select ALL basic permissions - MERGE MODE
-                    setEditRolePermissions(prev => {
-                      const newPerms = JSON.parse(JSON.stringify(prev));
-                      basicCategories.forEach(cat => {
-                        newPerms[cat.key] = {
-                          ...(newPerms[cat.key] || {}),
-                          view: true, add: true, edit: true, delete: true
-                        };
+              {/* TAB CONTENT: Basic Permissions */}
+              <TabsContent value="basic" className="mt-0 space-y-4 p-1 pb-4">
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <Label className="text-base font-semibold">Phân quyền cơ bản</Label>
+                    <p className="text-sm text-gray-500 mt-1">
+                      {basicCategories.length} modules với 4 actions: View, Add, Edit, Delete
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => {
+                      // Select ALL basic permissions - MERGE MODE
+                      setEditRolePermissions(prev => {
+                        const newPerms = JSON.parse(JSON.stringify(prev));
+                        basicCategories.forEach(cat => {
+                          newPerms[cat.key] = {
+                            ...(newPerms[cat.key] || {}),
+                            view: true, add: true, edit: true, delete: true
+                          };
+                        });
+                        return newPerms;
                       });
-                      return newPerms;
-                    });
-                  }}>
-                    <div className="flex items-center">
-                      <div className="relative flex items-center justify-center w-4 h-4 mr-1 border rounded bg-primary text-primary-foreground">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    }}>
+                      <div className="flex items-center">
+                        <div className="relative flex items-center justify-center w-4 h-4 mr-1 border rounded bg-primary text-primary-foreground">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </div>
+                        Chọn tất cả
                       </div>
-                      Chọn tất cả
-                    </div>
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => {
-                    // Deselect ALL basic permissions - MERGE MODE (set to false)
-                    setEditRolePermissions(prev => {
-                      const newPerms = JSON.parse(JSON.stringify(prev));
-                      basicCategories.forEach(cat => {
-                        newPerms[cat.key] = {
-                          ...(newPerms[cat.key] || {}),
-                          view: false, add: false, edit: false, delete: false
-                        };
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => {
+                      // Deselect ALL basic permissions - MERGE MODE (set to false)
+                      setEditRolePermissions(prev => {
+                        const newPerms = JSON.parse(JSON.stringify(prev));
+                        basicCategories.forEach(cat => {
+                          newPerms[cat.key] = {
+                            ...(newPerms[cat.key] || {}),
+                            view: false, add: false, edit: false, delete: false
+                          };
+                        });
+                        return newPerms;
                       });
-                      return newPerms;
-                    });
-                  }}>
-                    <div className="flex items-center">
-                      <div className="w-4 h-4 mr-1 border rounded border-primary"></div>
-                      Bỏ tất cả
-                    </div>
-                  </Button>
+                    }}>
+                      <div className="flex items-center">
+                        <div className="w-4 h-4 mr-1 border rounded border-primary"></div>
+                        Bỏ tất cả
+                      </div>
+                    </Button>
+                  </div>
                 </div>
-              </div>
-              <div className="border rounded-lg overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-gray-50">
-                      <TableHead className="w-40">Chức năng</TableHead>
-                      {permissionActions.map(action => (
-                        <TableHead key={action.key} className="text-center w-20">
-                          <div className="flex flex-col items-center gap-1">
-                            <span>{action.label}</span>
-                            <input
-                              type="checkbox"
-                              className="w-4 h-4 rounded cursor-pointer"
-                              checked={basicCategories.length > 0 && basicCategories.every(cat => editRolePermissions[cat.key]?.[action.key])}
-                              onChange={(e) => {
-                                const isChecked = e.target.checked;
-                                setEditRolePermissions(prev => {
-                                  const newPerms = JSON.parse(JSON.stringify(prev));
-                                  basicCategories.forEach(cat => {
-                                    newPerms[cat.key] = {
-                                      ...(newPerms[cat.key] || {}),
-                                      [action.key]: isChecked,
-                                    };
+                <div className="border rounded-lg overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-gray-100 sticky top-0 z-10 shadow-sm">
+                        <TableHead className="w-40 bg-gray-100">Chức năng</TableHead>
+                        {permissionActions.map(action => (
+                          <TableHead key={action.key} className="text-center w-20 bg-gray-100">
+                            <div className="flex flex-col items-center gap-1">
+                              <span>{action.label}</span>
+                              <input
+                                type="checkbox"
+                                className="w-4 h-4 rounded cursor-pointer"
+                                checked={basicCategories.length > 0 && basicCategories.every(cat => editRolePermissions[cat.key]?.[action.key])}
+                                onChange={(e) => {
+                                  const isChecked = e.target.checked;
+                                  setEditRolePermissions(prev => {
+                                    const newPerms = JSON.parse(JSON.stringify(prev));
+                                    basicCategories.forEach(cat => {
+                                      newPerms[cat.key] = {
+                                        ...(newPerms[cat.key] || {}),
+                                        [action.key]: isChecked,
+                                      };
+                                    });
+                                    return newPerms;
                                   });
-                                  return newPerms;
-                                });
+                                }}
+                              />
+                            </div>
+                          </TableHead>
+                        ))}
+                        <TableHead className="text-center w-24">Tất cả</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {basicCategories.map(cat => (
+                        <TableRow key={cat.key}>
+                          <TableCell className="font-medium">{cat.label}</TableCell>
+                          {permissionActions.map(action => (
+                            <TableCell key={action.key} className="text-center">
+                              <input
+                                type="checkbox"
+                                className="w-4 h-4 rounded"
+                                checked={editRolePermissions[cat.key]?.[action.key] || false}
+                                onChange={() => togglePermission(cat.key, action.key)}
+                              />
+                            </TableCell>
+                          ))}
+                          <TableCell className="text-center">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 px-2 text-xs"
+                              onClick={() => {
+                                const allChecked = permissionActions.every(
+                                  a => editRolePermissions[cat.key]?.[a.key]
+                                );
+                                toggleAllForCategory(cat.key, !allChecked);
+                              }}
+                            >
+                              {permissionActions.every(a => editRolePermissions[cat.key]?.[a.key]) ? 'Bỏ hết' : 'Chọn hết'}
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </TabsContent>
+
+              {/* TAB CONTENT: Granular Permissions */}
+              <TabsContent value="granular" className="mt-0 space-y-4 p-1 pb-4">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <Label className="text-lg font-bold">Phân quyền chi tiết theo Pages & Tabs</Label>
+                    <p className="text-sm text-gray-500 mt-1">
+                      {Object.keys(granularPermissionStructure).length} modules với pages/tabs chi tiết
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={expandAllGranular}>
+                      <Maximize2 className="w-4 h-4 mr-1" />
+                      Mở tất cả
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={collapseAllGranular}>
+                      <Minimize2 className="w-4 h-4 mr-1" />
+                      Đóng tất cả
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Loading state */}
+                {!isStructureLoaded && (
+                  <div className="text-center py-8 text-gray-500">
+                    <div className="animate-pulse">Đang tải cấu trúc phân quyền...</div>
+                  </div>
+                )}
+
+                {/* Granular Permissions for All Modules */}
+                {isStructureLoaded && Object.entries(granularPermissionStructure)
+                  .filter(([_moduleKey, moduleConfig]: [string, any]) => {
+                    // Only show modules that have actual pages with content
+                    return moduleConfig.pages && Object.keys(moduleConfig.pages).length > 0;
+                  })
+                  .map(([moduleKey, moduleConfig]) => {
+                    // Check if any permission exists for this module
+                    // Fix: Calculate full/partial/none checked for module
+                    const moduleConfigPages = moduleConfig.pages || {};
+                    const allPermissionPaths: string[] = [];
+                    Object.entries(moduleConfigPages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                      if (pageConfig.actions) {
+                        pageConfig.actions.forEach((action: string) => {
+                          allPermissionPaths.push(`${moduleKey}.${pageKey}.${action}`);
+                        });
+                      }
+                      if (pageConfig.tabs) {
+                        Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                          if (tabConfig.actions) {
+                            tabConfig.actions.forEach((action: string) => {
+                              allPermissionPaths.push(`${moduleKey}.${pageKey}.${tabKey}.${action}`);
+                            });
+                          }
+                        });
+                      }
+                    });
+                    const checkedCount = allPermissionPaths.filter(path => getNestedPermission(path)).length;
+                    const hasAnyPermission = checkedCount > 0;
+                    const isFullyChecked = checkedCount === allPermissionPaths.length && allPermissionPaths.length > 0;
+                    const isIndeterminate = hasAnyPermission && !isFullyChecked;
+                    const isCollapsed = collapsedGranularModules.has(moduleKey);
+
+                    return (
+                      <div key={moduleKey} className="space-y-4 mb-6">
+                        <div className="flex items-center justify-between gap-2 bg-purple-50 border border-purple-200 rounded-lg p-3">
+                          <div className="flex items-center gap-2 cursor-pointer" onClick={() => toggleGranularModule(moduleKey)}>
+                            {isCollapsed ? <ChevronRight className="w-5 h-5 text-gray-500" /> : <ChevronDown className="w-5 h-5 text-gray-500" />}
+                            <Shield className="w-5 h-5 text-purple-600" />
+                            <Label className="text-base font-semibold cursor-pointer">{moduleConfig.label}</Label>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-gray-600">Bật module (chọn tất cả):</span>
+                            <IndeterminateCheckbox
+                              className="w-5 h-5 rounded cursor-pointer"
+                              title={isFullyChecked ? "Bỏ chọn tất cả permissions trong module này" : "Chọn tất cả permissions trong module này"}
+                              checked={isFullyChecked}
+                              indeterminate={isIndeterminate}
+                              onChange={(e) => {
+                                toggleModulePermissions(moduleKey, e.target.checked);
                               }}
                             />
                           </div>
-                        </TableHead>
-                      ))}
-                      <TableHead className="text-center w-24">Tất cả</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {basicCategories.map(cat => (
-                      <TableRow key={cat.key}>
-                        <TableCell className="font-medium">{cat.label}</TableCell>
-                        {permissionActions.map(action => (
-                          <TableCell key={action.key} className="text-center">
-                            <input
-                              type="checkbox"
-                              className="w-4 h-4 rounded"
-                              checked={editRolePermissions[cat.key]?.[action.key] || false}
-                              onChange={() => togglePermission(cat.key, action.key)}
-                            />
-                          </TableCell>
-                        ))}
-                        <TableCell className="text-center">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-xs"
-                            onClick={() => {
-                              const allChecked = permissionActions.every(
-                                a => editRolePermissions[cat.key]?.[a.key]
-                              );
-                              toggleAllForCategory(cat.key, !allChecked);
-                            }}
-                          >
-                            {permissionActions.every(a => editRolePermissions[cat.key]?.[a.key]) ? 'Bỏ hết' : 'Chọn hết'}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </TabsContent>
-
-            {/* TAB CONTENT: Granular Permissions */}
-            <TabsContent value="granular" className="mt-0 space-y-4 flex-1 overflow-y-auto p-1">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <Label className="text-lg font-bold">Phân quyền chi tiết theo Pages & Tabs</Label>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {Object.keys(granularPermissionStructure).length} modules với pages/tabs chi tiết
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={expandAllGranular}>
-                    <Maximize2 className="w-4 h-4 mr-1" />
-                    Mở tất cả
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={collapseAllGranular}>
-                    <Minimize2 className="w-4 h-4 mr-1" />
-                    Đóng tất cả
-                  </Button>
-                </div>
-              </div>
-
-              {/* Loading state */}
-              {!isStructureLoaded && (
-                <div className="text-center py-8 text-gray-500">
-                  <div className="animate-pulse">Đang tải cấu trúc phân quyền...</div>
-                </div>
-              )}
-
-              {/* Granular Permissions for All Modules */}
-              {isStructureLoaded && Object.entries(granularPermissionStructure)
-                .filter(([_moduleKey, moduleConfig]: [string, any]) => {
-                  // Only show modules that have actual pages with content
-                  return moduleConfig.pages && Object.keys(moduleConfig.pages).length > 0;
-                })
-                .map(([moduleKey, moduleConfig]) => {
-                  // Check if any permission exists for this module
-                  // Fix: Calculate full/partial/none checked for module
-                  const moduleConfigPages = moduleConfig.pages || {};
-                  const allPermissionPaths: string[] = [];
-                  Object.entries(moduleConfigPages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                    if (pageConfig.actions) {
-                      pageConfig.actions.forEach((action: string) => {
-                        allPermissionPaths.push(`${moduleKey}.${pageKey}.${action}`);
-                      });
-                    }
-                    if (pageConfig.tabs) {
-                      Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                        if (tabConfig.actions) {
-                          tabConfig.actions.forEach((action: string) => {
-                            allPermissionPaths.push(`${moduleKey}.${pageKey}.${tabKey}.${action}`);
-                          });
-                        }
-                      });
-                    }
-                  });
-                  const checkedCount = allPermissionPaths.filter(path => getNestedPermission(path)).length;
-                  const hasAnyPermission = checkedCount > 0;
-                  const isFullyChecked = checkedCount === allPermissionPaths.length && allPermissionPaths.length > 0;
-                  const isIndeterminate = hasAnyPermission && !isFullyChecked;
-                  const isCollapsed = collapsedGranularModules.has(moduleKey);
-
-                  return (
-                    <div key={moduleKey} className="space-y-4 mb-6">
-                      <div className="flex items-center justify-between gap-2 bg-purple-50 border border-purple-200 rounded-lg p-3">
-                        <div className="flex items-center gap-2 cursor-pointer" onClick={() => toggleGranularModule(moduleKey)}>
-                          {isCollapsed ? <ChevronRight className="w-5 h-5 text-gray-500" /> : <ChevronDown className="w-5 h-5 text-gray-500" />}
-                          <Shield className="w-5 h-5 text-purple-600" />
-                          <Label className="text-base font-semibold cursor-pointer">{moduleConfig.label}</Label>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-gray-600">Bật module (chọn tất cả):</span>
-                          <IndeterminateCheckbox
-                            className="w-5 h-5 rounded cursor-pointer"
-                            title={isFullyChecked ? "Bỏ chọn tất cả permissions trong module này" : "Chọn tất cả permissions trong module này"}
-                            checked={isFullyChecked}
-                            indeterminate={isIndeterminate}
-                            onChange={(e) => {
-                              toggleModulePermissions(moduleKey, e.target.checked);
-                            }}
-                          />
-                        </div>
-                      </div>
 
-                      {!isCollapsed && (
-                        <div className="border rounded-lg overflow-hidden bg-white">
-                          <Table>
-                            <TableHeader>
-                              <TableRow className="bg-gray-50">
-                                <TableHead className="w-48 font-semibold">Page / Tab</TableHead>
-                                <TableHead className="text-center w-20">
-                                  <div className="flex flex-col items-center gap-1">
-                                    <span>Xem</span>
-                                    <input
-                                      type="checkbox"
-                                      className="w-4 h-4 rounded cursor-pointer"
-                                      checked={(() => {
-                                        // Check if all view permissions are enabled in this module
-                                        const allPaths: string[] = [];
-                                        Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                                          if (pageConfig.actions?.includes('view')) {
-                                            allPaths.push(`${moduleKey}.${pageKey}.view`);
-                                          }
-                                          if (pageConfig.tabs) {
-                                            Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                                              if (tabConfig.actions?.includes('view')) {
-                                                allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.view`);
-                                              }
-                                            });
-                                          }
-                                        });
-                                        return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
-                                      })()}
-                                      onChange={(e) => {
-                                        const isChecked = e.target.checked;
-                                        const allPaths: string[] = [];
-                                        Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                                          if (pageConfig.actions?.includes('view')) {
-                                            allPaths.push(`${moduleKey}.${pageKey}.view`);
-                                          }
-                                          if (pageConfig.tabs) {
-                                            Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                                              if (tabConfig.actions?.includes('view')) {
-                                                allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.view`);
-                                              }
-                                            });
-                                          }
-                                        });
-
-                                        // Update all in ONE go
-                                        setEditRolePermissions(prev => {
-                                          const newPerms = JSON.parse(JSON.stringify(prev));
-                                          allPaths.forEach(path => {
-                                            const parts = path.split('.');
-                                            let current: any = newPerms;
-                                            for (let i = 0; i < parts.length - 1; i++) {
-                                              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
-                                              current = current[parts[i]];
+                        {!isCollapsed && (
+                          <div className="border rounded-lg overflow-hidden bg-white">
+                            <Table>
+                              <TableHeader>
+                                <TableRow className="bg-gray-100 sticky top-0 z-10 shadow-sm">
+                                  <TableHead className="w-48 font-semibold bg-gray-100">Page / Tab</TableHead>
+                                  <TableHead className="text-center w-20 bg-gray-100">
+                                    <div className="flex flex-col items-center gap-1">
+                                      <span>Xem</span>
+                                      <input
+                                        type="checkbox"
+                                        className="w-4 h-4 rounded cursor-pointer"
+                                        checked={(() => {
+                                          // Check if all view permissions are enabled in this module
+                                          const allPaths: string[] = [];
+                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (pageConfig.actions?.includes('view')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.view`);
                                             }
-                                            current[parts[parts.length - 1]] = isChecked;
-                                          });
-                                          return newPerms;
-                                        });
-                                      }}
-                                    />
-                                  </div>
-                                </TableHead>
-                                <TableHead className="text-center w-20">
-                                  <div className="flex flex-col items-center gap-1">
-                                    <span>Thêm</span>
-                                    <input
-                                      type="checkbox"
-                                      className="w-4 h-4 rounded cursor-pointer"
-                                      checked={(() => {
-                                        const allPaths: string[] = [];
-                                        Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                                          if (pageConfig.actions?.includes('add')) {
-                                            allPaths.push(`${moduleKey}.${pageKey}.add`);
-                                          }
-                                          if (pageConfig.tabs) {
-                                            Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                                              if (tabConfig.actions?.includes('add')) {
-                                                allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.add`);
-                                              }
-                                            });
-                                          }
-                                        });
-                                        return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
-                                      })()}
-                                      onChange={(e) => {
-                                        const isChecked = e.target.checked;
-                                        const allPaths: string[] = [];
-                                        Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                                          if (pageConfig.actions?.includes('add')) {
-                                            allPaths.push(`${moduleKey}.${pageKey}.add`);
-                                          }
-                                          if (pageConfig.tabs) {
-                                            Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                                              if (tabConfig.actions?.includes('add')) {
-                                                allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.add`);
-                                              }
-                                            });
-                                          }
-                                        });
-
-                                        setEditRolePermissions(prev => {
-                                          const newPerms = JSON.parse(JSON.stringify(prev));
-                                          allPaths.forEach(path => {
-                                            const parts = path.split('.');
-                                            let current: any = newPerms;
-                                            for (let i = 0; i < parts.length - 1; i++) {
-                                              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
-                                              current = current[parts[i]];
+                                            if (pageConfig.tabs) {
+                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                                if (tabConfig.actions?.includes('view')) {
+                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.view`);
+                                                }
+                                              });
                                             }
-                                            current[parts[parts.length - 1]] = isChecked;
                                           });
-                                          return newPerms;
-                                        });
-                                      }}
-                                    />
-                                  </div>
-                                </TableHead>
-                                <TableHead className="text-center w-20">
-                                  <div className="flex flex-col items-center gap-1">
-                                    <span>Sửa</span>
-                                    <input
-                                      type="checkbox"
-                                      className="w-4 h-4 rounded cursor-pointer"
-                                      checked={(() => {
-                                        const allPaths: string[] = [];
-                                        Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                                          if (pageConfig.actions?.includes('edit')) {
-                                            allPaths.push(`${moduleKey}.${pageKey}.edit`);
-                                          }
-                                          if (pageConfig.tabs) {
-                                            Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                                              if (tabConfig.actions?.includes('edit')) {
-                                                allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.edit`);
-                                              }
-                                            });
-                                          }
-                                        });
-                                        return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
-                                      })()}
-                                      onChange={(e) => {
-                                        const isChecked = e.target.checked;
-                                        const allPaths: string[] = [];
-                                        Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                                          if (pageConfig.actions?.includes('edit')) {
-                                            allPaths.push(`${moduleKey}.${pageKey}.edit`);
-                                          }
-                                          if (pageConfig.tabs) {
-                                            Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                                              if (tabConfig.actions?.includes('edit')) {
-                                                allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.edit`);
-                                              }
-                                            });
-                                          }
-                                        });
-
-                                        setEditRolePermissions(prev => {
-                                          const newPerms = JSON.parse(JSON.stringify(prev));
-                                          allPaths.forEach(path => {
-                                            const parts = path.split('.');
-                                            let current: any = newPerms;
-                                            for (let i = 0; i < parts.length - 1; i++) {
-                                              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
-                                              current = current[parts[i]];
+                                          return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
+                                        })()}
+                                        onChange={(e) => {
+                                          const isChecked = e.target.checked;
+                                          const allPaths: string[] = [];
+                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (pageConfig.actions?.includes('view')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.view`);
                                             }
-                                            current[parts[parts.length - 1]] = isChecked;
-                                          });
-                                          return newPerms;
-                                        });
-                                      }}
-                                    />
-                                  </div>
-                                </TableHead>
-                                <TableHead className="text-center w-20">
-                                  <div className="flex flex-col items-center gap-1">
-                                    <span>Xóa</span>
-                                    <input
-                                      type="checkbox"
-                                      className="w-4 h-4 rounded cursor-pointer"
-                                      checked={(() => {
-                                        const allPaths: string[] = [];
-                                        Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                                          if (pageConfig.actions?.includes('delete')) {
-                                            allPaths.push(`${moduleKey}.${pageKey}.delete`);
-                                          }
-                                          if (pageConfig.tabs) {
-                                            Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                                              if (tabConfig.actions?.includes('delete')) {
-                                                allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.delete`);
-                                              }
-                                            });
-                                          }
-                                        });
-                                        return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
-                                      })()}
-                                      onChange={(e) => {
-                                        const isChecked = e.target.checked;
-                                        const allPaths: string[] = [];
-                                        Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                                          if (pageConfig.actions?.includes('delete')) {
-                                            allPaths.push(`${moduleKey}.${pageKey}.delete`);
-                                          }
-                                          if (pageConfig.tabs) {
-                                            Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                                              if (tabConfig.actions?.includes('delete')) {
-                                                allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.delete`);
-                                              }
-                                            });
-                                          }
-                                        });
-
-                                        setEditRolePermissions(prev => {
-                                          const newPerms = JSON.parse(JSON.stringify(prev));
-                                          allPaths.forEach(path => {
-                                            const parts = path.split('.');
-                                            let current: any = newPerms;
-                                            for (let i = 0; i < parts.length - 1; i++) {
-                                              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
-                                              current = current[parts[i]];
+                                            if (pageConfig.tabs) {
+                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                                if (tabConfig.actions?.includes('view')) {
+                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.view`);
+                                                }
+                                              });
                                             }
-                                            current[parts[parts.length - 1]] = isChecked;
                                           });
-                                          return newPerms;
-                                        });
-                                      }}
-                                    />
-                                  </div>
-                                </TableHead>
-                                <TableHead className="text-center w-24">Khác</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {Object.entries(moduleConfig.pages).map(([pageKey, pageConfig]: [string, any]) => {
-                                const hasTabs = pageConfig.tabs && Object.keys(pageConfig.tabs).length > 0;
-                                const actionLabels: Record<string, string> = {
-                                  view: 'Xem',
-                                  add: 'Thêm',
-                                  edit: 'Sửa',
-                                  delete: 'Xóa',
-                                  export: 'Export',
-                                  import: 'Import',
-                                  invite: 'Mời',
-                                  reorder: 'Sắp xếp',
-                                  sync: 'Đồng bộ',
-                                  assign: 'Phân bổ',
-                                  create: 'Tạo',
-                                };
 
-                                return (
-                                  <React.Fragment key={pageKey}>
-                                    {/* Page row */}
-                                    <TableRow className={hasTabs ? 'bg-blue-50' : ''}>
-                                      <TableCell className="font-medium">
-                                        {hasTabs && <span className="mr-2">📄</span>}
-                                        {pageConfig.label}
-                                      </TableCell>
-                                      <TableCell className="text-center">
-                                        {pageConfig.actions?.includes('view') && (
-                                          <input
-                                            type="checkbox"
-                                            className="w-4 h-4 rounded"
-                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.view`)}
-                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.view`, e.target.checked)}
-                                          />
-                                        )}
-                                      </TableCell>
-                                      <TableCell className="text-center">
-                                        {pageConfig.actions?.includes('add') && (
-                                          <input
-                                            type="checkbox"
-                                            className="w-4 h-4 rounded"
-                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.add`)}
-                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.add`, e.target.checked)}
-                                          />
-                                        )}
-                                      </TableCell>
-                                      <TableCell className="text-center">
-                                        {pageConfig.actions?.includes('edit') && (
-                                          <input
-                                            type="checkbox"
-                                            className="w-4 h-4 rounded"
-                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.edit`)}
-                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.edit`, e.target.checked)}
-                                          />
-                                        )}
-                                      </TableCell>
-                                      <TableCell className="text-center">
-                                        {pageConfig.actions?.includes('delete') && (
-                                          <input
-                                            type="checkbox"
-                                            className="w-4 h-4 rounded"
-                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.delete`)}
-                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.delete`, e.target.checked)}
-                                          />
-                                        )}
-                                      </TableCell>
-                                      <TableCell className="text-center">
-                                        {pageConfig.actions && pageConfig.actions
-                                          .filter((a: string) => !['view', 'add', 'edit', 'delete'].includes(a))
-                                          .map((action: string) => (
-                                            <label key={action} className="inline-flex items-center gap-1 text-xs mr-2">
-                                              <input
-                                                type="checkbox"
-                                                className="w-3.5 h-3.5 rounded"
-                                                checked={getNestedPermission(`${moduleKey}.${pageKey}.${action}`)}
-                                                onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${action}`, e.target.checked)}
-                                              />
-                                              <span>{actionLabels[action]}</span>
-                                            </label>
-                                          ))}
-                                      </TableCell>
-                                    </TableRow>
+                                          // Update all in ONE go
+                                          setEditRolePermissions(prev => {
+                                            const newPerms = JSON.parse(JSON.stringify(prev));
+                                            allPaths.forEach(path => {
+                                              const parts = path.split('.');
+                                              let current: any = newPerms;
+                                              for (let i = 0; i < parts.length - 1; i++) {
+                                                if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
+                                                current = current[parts[i]];
+                                              }
+                                              current[parts[parts.length - 1]] = isChecked;
+                                            });
+                                            return newPerms;
+                                          });
+                                        }}
+                                      />
+                                    </div>
+                                  </TableHead>
+                                  <TableHead className="text-center w-20">
+                                    <div className="flex flex-col items-center gap-1">
+                                      <span>Thêm</span>
+                                      <input
+                                        type="checkbox"
+                                        className="w-4 h-4 rounded cursor-pointer"
+                                        checked={(() => {
+                                          const allPaths: string[] = [];
+                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (pageConfig.actions?.includes('add')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.add`);
+                                            }
+                                            if (pageConfig.tabs) {
+                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                                if (tabConfig.actions?.includes('add')) {
+                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.add`);
+                                                }
+                                              });
+                                            }
+                                          });
+                                          return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
+                                        })()}
+                                        onChange={(e) => {
+                                          const isChecked = e.target.checked;
+                                          const allPaths: string[] = [];
+                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (pageConfig.actions?.includes('add')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.add`);
+                                            }
+                                            if (pageConfig.tabs) {
+                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                                if (tabConfig.actions?.includes('add')) {
+                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.add`);
+                                                }
+                                              });
+                                            }
+                                          });
 
-                                    {/* Tab rows */}
-                                    {hasTabs && Object.entries(pageConfig.tabs).map(([tabKey, tabConfig]: [string, any]) => (
-                                      <TableRow key={`${pageKey}-${tabKey}`} className="bg-gray-50">
-                                        <TableCell className="pl-8 text-sm text-gray-700">
-                                          <span className="mr-2">↳</span>{tabConfig.label}
+                                          setEditRolePermissions(prev => {
+                                            const newPerms = JSON.parse(JSON.stringify(prev));
+                                            allPaths.forEach(path => {
+                                              const parts = path.split('.');
+                                              let current: any = newPerms;
+                                              for (let i = 0; i < parts.length - 1; i++) {
+                                                if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
+                                                current = current[parts[i]];
+                                              }
+                                              current[parts[parts.length - 1]] = isChecked;
+                                            });
+                                            return newPerms;
+                                          });
+                                        }}
+                                      />
+                                    </div>
+                                  </TableHead>
+                                  <TableHead className="text-center w-20">
+                                    <div className="flex flex-col items-center gap-1">
+                                      <span>Sửa</span>
+                                      <input
+                                        type="checkbox"
+                                        className="w-4 h-4 rounded cursor-pointer"
+                                        checked={(() => {
+                                          const allPaths: string[] = [];
+                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (pageConfig.actions?.includes('edit')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.edit`);
+                                            }
+                                            if (pageConfig.tabs) {
+                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                                if (tabConfig.actions?.includes('edit')) {
+                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.edit`);
+                                                }
+                                              });
+                                            }
+                                          });
+                                          return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
+                                        })()}
+                                        onChange={(e) => {
+                                          const isChecked = e.target.checked;
+                                          const allPaths: string[] = [];
+                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (pageConfig.actions?.includes('edit')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.edit`);
+                                            }
+                                            if (pageConfig.tabs) {
+                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                                if (tabConfig.actions?.includes('edit')) {
+                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.edit`);
+                                                }
+                                              });
+                                            }
+                                          });
+
+                                          setEditRolePermissions(prev => {
+                                            const newPerms = JSON.parse(JSON.stringify(prev));
+                                            allPaths.forEach(path => {
+                                              const parts = path.split('.');
+                                              let current: any = newPerms;
+                                              for (let i = 0; i < parts.length - 1; i++) {
+                                                if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
+                                                current = current[parts[i]];
+                                              }
+                                              current[parts[parts.length - 1]] = isChecked;
+                                            });
+                                            return newPerms;
+                                          });
+                                        }}
+                                      />
+                                    </div>
+                                  </TableHead>
+                                  <TableHead className="text-center w-20">
+                                    <div className="flex flex-col items-center gap-1">
+                                      <span>Xóa</span>
+                                      <input
+                                        type="checkbox"
+                                        className="w-4 h-4 rounded cursor-pointer"
+                                        checked={(() => {
+                                          const allPaths: string[] = [];
+                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (pageConfig.actions?.includes('delete')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.delete`);
+                                            }
+                                            if (pageConfig.tabs) {
+                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                                if (tabConfig.actions?.includes('delete')) {
+                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.delete`);
+                                                }
+                                              });
+                                            }
+                                          });
+                                          return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
+                                        })()}
+                                        onChange={(e) => {
+                                          const isChecked = e.target.checked;
+                                          const allPaths: string[] = [];
+                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (pageConfig.actions?.includes('delete')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.delete`);
+                                            }
+                                            if (pageConfig.tabs) {
+                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                                if (tabConfig.actions?.includes('delete')) {
+                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.delete`);
+                                                }
+                                              });
+                                            }
+                                          });
+
+                                          setEditRolePermissions(prev => {
+                                            const newPerms = JSON.parse(JSON.stringify(prev));
+                                            allPaths.forEach(path => {
+                                              const parts = path.split('.');
+                                              let current: any = newPerms;
+                                              for (let i = 0; i < parts.length - 1; i++) {
+                                                if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
+                                                current = current[parts[i]];
+                                              }
+                                              current[parts[parts.length - 1]] = isChecked;
+                                            });
+                                            return newPerms;
+                                          });
+                                        }}
+                                      />
+                                    </div>
+                                  </TableHead>
+                                  <TableHead className="text-center w-24">Khác</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {Object.entries(moduleConfig.pages).map(([pageKey, pageConfig]: [string, any]) => {
+                                  const hasTabs = pageConfig.tabs && Object.keys(pageConfig.tabs).length > 0;
+                                  const actionLabels: Record<string, string> = {
+                                    view: 'Xem',
+                                    add: 'Thêm',
+                                    edit: 'Sửa',
+                                    delete: 'Xóa',
+                                    export: 'Export',
+                                    import: 'Import',
+                                    invite: 'Mời',
+                                    reorder: 'Sắp xếp',
+                                    sync: 'Đồng bộ',
+                                    assign: 'Phân bổ',
+                                    create: 'Tạo',
+                                  };
+
+                                  return (
+                                    <React.Fragment key={pageKey}>
+                                      {/* Page row */}
+                                      <TableRow className={hasTabs ? 'bg-blue-50' : ''}>
+                                        <TableCell className="font-medium">
+                                          {hasTabs && <span className="mr-2">📄</span>}
+                                          {pageConfig.label}
                                         </TableCell>
-                                        {['view', 'add', 'edit', 'delete'].map((action) => (
-                                          <TableCell className="text-center" key={action}>
-                                            {tabConfig.actions?.includes(action) && (
-                                              <input
-                                                type="checkbox"
-                                                className="w-4 h-4 rounded"
-                                                checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`)}
-                                                onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`, e.target.checked)}
-                                              />
-                                            )}
-                                          </TableCell>
-                                        ))}
                                         <TableCell className="text-center">
-                                          {tabConfig.actions && tabConfig.actions
+                                          {pageConfig.actions?.includes('view') && (
+                                            <input
+                                              type="checkbox"
+                                              className="w-4 h-4 rounded"
+                                              checked={getNestedPermission(`${moduleKey}.${pageKey}.view`)}
+                                              onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.view`, e.target.checked)}
+                                            />
+                                          )}
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                          {pageConfig.actions?.includes('add') && (
+                                            <input
+                                              type="checkbox"
+                                              className="w-4 h-4 rounded"
+                                              checked={getNestedPermission(`${moduleKey}.${pageKey}.add`)}
+                                              onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.add`, e.target.checked)}
+                                            />
+                                          )}
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                          {pageConfig.actions?.includes('edit') && (
+                                            <input
+                                              type="checkbox"
+                                              className="w-4 h-4 rounded"
+                                              checked={getNestedPermission(`${moduleKey}.${pageKey}.edit`)}
+                                              onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.edit`, e.target.checked)}
+                                            />
+                                          )}
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                          {pageConfig.actions?.includes('delete') && (
+                                            <input
+                                              type="checkbox"
+                                              className="w-4 h-4 rounded"
+                                              checked={getNestedPermission(`${moduleKey}.${pageKey}.delete`)}
+                                              onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.delete`, e.target.checked)}
+                                            />
+                                          )}
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                          {pageConfig.actions && pageConfig.actions
                                             .filter((a: string) => !['view', 'add', 'edit', 'delete'].includes(a))
                                             .map((action: string) => (
                                               <label key={action} className="inline-flex items-center gap-1 text-xs mr-2">
                                                 <input
                                                   type="checkbox"
                                                   className="w-3.5 h-3.5 rounded"
-                                                  checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`)}
-                                                  onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`, e.target.checked)}
+                                                  checked={getNestedPermission(`${moduleKey}.${pageKey}.${action}`)}
+                                                  onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${action}`, e.target.checked)}
                                                 />
                                                 <span>{actionLabels[action]}</span>
                                               </label>
                                             ))}
                                         </TableCell>
                                       </TableRow>
-                                    ))}
-                                  </React.Fragment>
-                                );
-                              })}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-            </TabsContent>
 
-          </Tabs>
+                                      {/* Tab rows */}
+                                      {hasTabs && Object.entries(pageConfig.tabs).map(([tabKey, tabConfig]: [string, any]) => (
+                                        <TableRow key={`${pageKey}-${tabKey}`} className="bg-gray-50">
+                                          <TableCell className="pl-8 text-sm text-gray-700">
+                                            <span className="mr-2">↳</span>{tabConfig.label}
+                                          </TableCell>
+                                          {['view', 'add', 'edit', 'delete'].map((action) => (
+                                            <TableCell className="text-center" key={action}>
+                                              {tabConfig.actions?.includes(action) && (
+                                                <input
+                                                  type="checkbox"
+                                                  className="w-4 h-4 rounded"
+                                                  checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`)}
+                                                  onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`, e.target.checked)}
+                                                />
+                                              )}
+                                            </TableCell>
+                                          ))}
+                                          <TableCell className="text-center">
+                                            {tabConfig.actions && tabConfig.actions
+                                              .filter((a: string) => !['view', 'add', 'edit', 'delete'].includes(a))
+                                              .map((action: string) => (
+                                                <label key={action} className="inline-flex items-center gap-1 text-xs mr-2">
+                                                  <input
+                                                    type="checkbox"
+                                                    className="w-3.5 h-3.5 rounded"
+                                                    checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`)}
+                                                    onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`, e.target.checked)}
+                                                  />
+                                                  <span>{actionLabels[action]}</span>
+                                                </label>
+                                              ))}
+                                          </TableCell>
+                                        </TableRow>
+                                      ))}
+                                    </React.Fragment>
+                                  );
+                                })}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+              </TabsContent>
 
-          {/* Footer with action buttons - Outside Tabs */}
-          <div className="flex gap-2 pt-4 border-t">
+            </Tabs>
+          </div>
+
+          {/* Footer with action buttons - Sticky at bottom */}
+          <div className="flex-none p-4 bg-white border-t z-20 flex gap-2">
             <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
               Hủy
             </Button>

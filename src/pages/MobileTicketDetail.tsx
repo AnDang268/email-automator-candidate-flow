@@ -1,8 +1,36 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { usePermissions } from "@/hooks/usePermissions"; // Added hook
+import { useParams, useNavigate } from "react-router-dom"; // Fixed: Added imports
+import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/hooks/useAuth"; // Fixed: Added hook
+import { useToast } from "@/hooks/use-toast"; // Fixed: Added hook
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Loader2, Scan, ArrowLeft, Save, Keyboard, RefreshCw, X, Pencil, Trash2 } from "lucide-react";
+import { QRParser } from "@/utils/QRParser";
+import { ExtractedData } from "@/types/mobileScanner";
+import { BrowserMultiFormatReader, BarcodeFormat, DecodeHintType } from "@zxing/library";
+import { exportToExcel } from "@/utils/tableExport"; // Fixed: Correct path
 
-// ... inside component ...
+interface TicketItem {
+    id: string;
+    ticket_id: string;
+    product_name: string;
+    sku: string;
+    lot_no: string | null;
+    quantity: number;
+    unit: string;
+    scanned_at: string;
+    scanned_by: string;
+    employees?: {
+        full_name: string;
+        employee_code: string;
+    };
+    metadata?: any;
+}
+
 export default function MobileTicketDetail() {
     // ... (existing state) ...
     const { id } = useParams<{ id: string }>();

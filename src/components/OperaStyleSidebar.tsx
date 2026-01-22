@@ -657,7 +657,7 @@ export function OperaStyleSidebar({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align={isExpanded ? "start" : "center"}
-              className="w-56 mb-2"
+              className="w-56 mb-2 z-[200]"
               side={isMobileMenuOpen ? "top" : "right"}
               sideOffset={10}
             >
