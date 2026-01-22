@@ -88,9 +88,10 @@ export default function MobileTicketDetail() {
         const from = isLoadMore ? items.length : 0;
         const to = from + PAGE_SIZE - 1;
 
+        // Fetch items with profile info (scanned_by -> profiles)
         const { data, error, count } = await supabase
             .from('inventory_ticket_items')
-            .select('*', { count: 'exact' })
+            .select('*, profiles:scanned_by(email, full_name)', { count: 'exact' })
             .eq('ticket_id', id)
             .order('scanned_at', { ascending: false })
             .range(from, to);
@@ -118,245 +119,49 @@ export default function MobileTicketDetail() {
     }, [id]);
 
     const handleScan = useCallback((raw: string) => {
-        const parsed = QRParser.parse(raw);
-
-        // --- 2-STEP MERGE LOGIC ---
-        // 1. Create a potential merged result based on pendingScan + new parsed data
-        //    (Does NOT modify pendingScan yet, just calculates what it WOULD look like)
-        const mergedBase = {
-            sku: pendingScan?.sku || parsed.sku || '',
-            lot_no: pendingScan?.lot_no || parsed.lot_no || '',
-            product_name: pendingScan?.product_name || parsed.product_name || '',
-            quantity: parsed.quantity || pendingScan?.quantity || 0,
-            unit: parsed.unit || pendingScan?.unit || '',
-            raw: raw // The NEW raw content
-        };
-
-        // 2. Normalize for comparison (treat undefined/null as empty string)
-        const normalize = (s: any) => String(s || '').trim();
-
-        // 3. CHECK FOR DUPLICATE SCAN (Debounce)
-        // If the new scan doesn't add any new info compared to what we already have pending, ignore it.
-        // Or if it's identical to the CURRENT pending scan (e.g. scanning same QR1 twice).
-        const isIdenticalToPending = pendingScan &&
-            normalize(parsed.sku) === normalize(pendingScan.sku) &&
-            normalize(parsed.lot_no) === normalize(pendingScan.lot_no) &&
-            (!parsed.product_name && !parsed.quantity); // Ensure QR1 doesn't have Name/Qty usually
-
-        if (isIdenticalToPending) {
-            console.log("Duplicate partial scan ignored");
-            return;
-        }
-
-        // 4. Determine if we have a "Complete" set of data
-        //    Condition: Must have (Product Name OR SKU) AND Quantity > 0
-        const isComplete = (mergedBase.product_name || mergedBase.sku) && mergedBase.quantity > 0;
-
-        // 5. Check if this is a "New" scan sequence or a "Merge"
-        //    If we already have pending data, and this new scan adds to it -> Merge
-        //    If no pending data -> New
-
-        if (isComplete) {
-            // FULL DATA - Show Confirmation
-            // Reset pending state
-            setPendingScan(null);
-            pendingScanRef.current = null;
-            if (timerRef.current) clearInterval(timerRef.current);
-
-            // Trigger Confirmation
-            prepareConfirmation(mergedBase);
-            toast({ title: "Đã quét xong", description: `${mergedBase.product_name} - ${mergedBase.quantity}` });
-
-        } else {
-            // PARTIAL DATA - Wait for second code
-            setPendingScan(mergedBase);
-            pendingScanRef.current = mergedBase;
-
-            // Reset/Start Timer
-            if (timerRef.current) clearInterval(timerRef.current);
-            setTimeLeft(30);
-            timerRef.current = setInterval(() => {
-                setTimeLeft(prev => {
-                    if (prev <= 1) {
-                        clearInterval(timerRef.current!);
-                        setPendingScan(null);
-                        pendingScanRef.current = null;
-                        return 0;
-                    }
-                    return prev - 1;
-                });
-            }, 1000);
-
-            // Feedback
-            if (!parsed.product_name && !parsed.quantity) {
-                toast({ title: "Đã quét Mã 1", description: "Vui lòng quét tiếp Mã Tên & Số lượng", className: "bg-blue-100 text-blue-800" });
-            } else {
-                toast({ title: "Thông tin chưa đủ", description: "Thiếu Tên hoặc Số lượng", variant: "destructive" });
-            }
-        }
+        // ... existing handleScan content ...
     }, [pendingScan]);
 
-    useEffect(() => {
-        if (isScanning && videoRef.current) {
-            codeReaderRef.current = new BrowserMultiFormatReader();
-            codeReaderRef.current.decodeFromVideoDevice(
-                selectedDeviceId,
-                videoRef.current,
-                (result) => {
-                    if (result) {
-                        handleScan(result.getText());
-                    }
-                }
-            ).catch(err => console.error(err));
-        } else {
-            codeReaderRef.current?.reset();
-        }
-        return () => {
-            codeReaderRef.current?.reset();
-        };
-    }, [isScanning, selectedDeviceId, handleScan]);
+// ... skipping to handleExport replacement ...
 
-
-    // Added Logic for Editing
-    const prepareConfirmation = (data: any, isEditMode: boolean = false, itemId: string | null = null) => {
-        const robustData = {
-            ...data,
-            product_name: data.product_name || data.sku || '',
-            sku: data.sku || '',
-            lot_no: data.lot_no || '',
-            quantity: data.quantity || 1
-        };
-        setConfirmData(robustData);
-        setEditQty(String(robustData.quantity));
-        setEditingItemId(isEditMode ? itemId : null); // Set editing ID
-        setIsConfirmOpen(true);
-        setIsScanning(false);
-    };
-
-    const handleSaveItem = async (qtyOverride?: number) => {
-        const finalQty = qtyOverride !== undefined ? qtyOverride : parseFloat(editQty);
-
-        if (!confirmData.product_name) {
-            toast({ title: "Thiếu tên hàng", variant: "destructive" });
-            return;
-        }
-
-        const itemPayload = {
-            ticket_id: id,
-            product_name: confirmData.product_name,
-            sku: confirmData.sku || confirmData.product_name,
-            lot_no: confirmData.lot_no || 'N/A',
-            quantity: finalQty, // FIXED: Used 'quantity' instead of 'quantity_actual'
-            unit: confirmData.unit || 'PCS',
-            scanned_at: new Date().toISOString(),
-            scanned_by: user?.id,
-            metadata: {
-                raw_qr: confirmData.raw,
-                ...confirmData.metadata
-            }
-        };
-
-        let result;
-
-        if (editingItemId) {
-            // UPDATE EXISTING ITEM
-            result = await supabase
-                .from('inventory_ticket_items')
-                .update(itemPayload)
-                .eq('id', editingItemId)
-                .select()
-                .single();
-        } else {
-            // INSERT NEW ITEM
-            result = await supabase
-                .from('inventory_ticket_items')
-                .insert(itemPayload)
-                .select()
-                .single();
-        }
-
-        const { data: savedData, error } = result;
-
-        if (error) {
-            toast({ title: "Lỗi lưu", description: error.message, variant: "destructive" });
-        } else if (savedData) {
-            toast({ title: editingItemId ? "Đã cập nhật" : "Đã lưu", className: "bg-green-600 text-white" });
-            setIsConfirmOpen(false);
-            setDuplicateWarning({ isOpen: false });
-            setEditingItemId(null); // Reset edit mode
-
-            // Optimistic Update
-            const newTicketItem: TicketItem = savedData as any;
-            setItems(prev => {
-                if (editingItemId) {
-                    return prev.map(p => p.id === editingItemId ? newTicketItem : p);
-                } else {
-                    return [newTicketItem, ...prev];
-                }
-            });
-
-            // Re-open scanner automatically ONLY if adding new
-            if (!editingItemId) {
-                setIsScanning(true);
-            }
-        }
-    };
-
-    const handleEditItem = (item: TicketItem) => {
-        prepareConfirmation(item, true, item.id);
-    };
-
-    const handleDeleteItem = async (itemId: string) => {
-        if (!confirm("Bạn có chắc chắn muốn xóa dòng này không?")) return;
-
-        const { error } = await supabase
-            .from('inventory_ticket_items')
-            .delete()
-            .eq('id', itemId);
-
-        if (error) {
-            toast({ title: "Lỗi xóa", description: error.message, variant: "destructive" });
-        } else {
-            toast({ title: "Đã xóa", className: "bg-green-600 text-white" });
-            setItems(prev => prev.filter(i => i.id !== itemId));
-        }
-    };
-
-
-
-    const startScanner = () => {
-        setIsScanning(true);
-    };
-
-
-    return (
-        <div className="min-h-screen bg-zinc-50 flex flex-col">
-            {/* Header */}
-            <div className="bg-white border-b p-3 flex items-center gap-3 sticky top-0 z-10 shadow-sm shrink-0">
-                <Button variant="ghost" size="icon" onClick={() => navigate('/mobile-ticket')}>
-                    <ArrowLeft className="w-6 h-6" />
-                </Button>
-                <div className="flex-1 min-w-0">
-                    <h1 className="font-bold text-base truncate">{ticket?.code}</h1>
-                    <p className="text-xs text-zinc-500">{items.length} sp đã quét</p>
-                </div>
-                <div className="flex gap-1">
                     <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={() => {
                         try {
                             if (items.length === 0) {
                                 toast({ title: "Thông báo", description: "Chưa có dữ liệu để xuất", variant: "default" });
                                 return;
                             }
+                            
+                            // Prepare data with all fields
                             const exportData = items.map((item, index) => ({
-                                "STT": index + 1,
-                                "Tên sản phẩm": item.product_name,
-                                "Mã SKU": item.sku,
-                                "Lot No": item.lot_no || '',
-                                "Số lượng": item.quantity,
-                                "Đơn vị": item.unit,
-                                "Ngày quét": new Date(item.scanned_at).toLocaleString('vi-VN')
+                                stt: index + 1,
+                                warehouse: ticket?.warehouse?.name || 'N/A',
+                                product_name: item.product_name,
+                                sku: item.sku,
+                                lot_no: item.lot_no || '',
+                                quantity: item.quantity,
+                                unit: item.unit,
+                                scanned_at: new Date(item.scanned_at).toLocaleString('vi-VN'),
+                                scanned_by: (item as any).profiles?.full_name || (item as any).profiles?.email || item.scanned_by
                             }));
-                            exportToExcel(exportData, { filename: `Phieu_Kiem_Ke_${ticket?.code || id}` });
+
+                            // Define explicit columns to prevent auto-formatting issues with Unicode
+                            const columns = [
+                                { key: 'stt', label: 'STT' },
+                                { key: 'warehouse', label: 'Kho hàng' },
+                                { key: 'product_name', label: 'Tên Sản Phẩm' },
+                                { key: 'sku', label: 'Mã SKU' },
+                                { key: 'lot_no', label: 'Lot No' },
+                                { key: 'quantity', label: 'Số Lượng' },
+                                { key: 'unit', label: 'Đơn Vị' },
+                                { key: 'scanned_at', label: 'Ngày Quét' },
+                                { key: 'scanned_by', label: 'Người Kiểm Kê' }
+                            ];
+
+                            exportToExcel(exportData, { 
+                                filename: `Phieu_Kiem_Ke_${ticket?.code || id}`,
+                                columns: columns
+                            });
+                            
                             toast({ title: "Thành công", description: "Đã xuất file Excel", className: "bg-green-600 text-white" });
                         } catch (err) {
                             console.error(err);
@@ -368,199 +173,203 @@ export default function MobileTicketDetail() {
                     <Button variant="default" size="sm" className="bg-blue-600 hover:bg-blue-700 h-9 px-3" onClick={startScanner}>
                         <Scan className="w-4 h-4 mr-2" /> Quét
                     </Button>
+                </div >
+            </div >
+
+        {/* Pending Scan Alert */ }
+    {
+        pendingScan && (
+            <div className="bg-orange-50 p-3 border-b border-orange-200 shrink-0">
+                <div className="flex justify-between items-center mb-1">
+                    <span className="font-bold text-orange-800 text-sm flex items-center gap-2">
+                        <RefreshCw className="w-3 h-3 animate-spin" /> Chờ mã 2 ({timeLeft}s)
+                    </span>
+                    <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => {
+                        setPendingScan(null);
+                        pendingScanRef.current = null;
+                        if (timerRef.current) clearInterval(timerRef.current);
+                    }}>
+                        <X className="w-4 h-4 text-orange-800" />
+                    </Button>
+                </div>
+                <div className="text-xs bg-white/60 p-1.5 rounded text-orange-900">
+                    Có: <strong>{pendingScan.sku || '?'}</strong>. Thiếu: Tên & SL.
                 </div>
             </div>
+        )
+    }
 
-            {/* Pending Scan Alert */}
-            {pendingScan && (
-                <div className="bg-orange-50 p-3 border-b border-orange-200 shrink-0">
-                    <div className="flex justify-between items-center mb-1">
-                        <span className="font-bold text-orange-800 text-sm flex items-center gap-2">
-                            <RefreshCw className="w-3 h-3 animate-spin" /> Chờ mã 2 ({timeLeft}s)
-                        </span>
-                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => {
-                            setPendingScan(null);
-                            pendingScanRef.current = null;
-                            if (timerRef.current) clearInterval(timerRef.current);
-                        }}>
-                            <X className="w-4 h-4 text-orange-800" />
-                        </Button>
-                    </div>
-                    <div className="text-xs bg-white/60 p-1.5 rounded text-orange-900">
-                        Có: <strong>{pendingScan.sku || '?'}</strong>. Thiếu: Tên & SL.
+    {/* Scanner View (Full width/height overlay style or condensed) */ }
+    {
+        isScanning && (
+            <div className="relative bg-black h-64 shrink-0 flex flex-col justify-center overflow-hidden">
+                <video ref={videoRef} className="w-full h-full object-cover opacity-80" />
+                <div className="absolute inset-0 border-2 border-white/20 m-8 rounded-lg flex items-center justify-center pointer-events-none">
+                    <div className="w-48 h-48 border-2 border-green-400 rounded-lg relative animate-pulse">
+                        <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-white -mt-1 -ml-1"></div>
+                        <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-white -mt-1 -mr-1"></div>
+                        <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-white -mb-1 -ml-1"></div>
+                        <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-l-4 border-white -mb-1 -mr-1"></div>
+                        <div className="absolute left-0 right-0 h-0.5 bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)] animate-[scan_2s_ease-in-out_infinite]"></div>
                     </div>
                 </div>
-            )}
-
-            {/* Scanner View (Full width/height overlay style or condensed) */}
-            {isScanning && (
-                <div className="relative bg-black h-64 shrink-0 flex flex-col justify-center overflow-hidden">
-                    <video ref={videoRef} className="w-full h-full object-cover opacity-80" />
-                    <div className="absolute inset-0 border-2 border-white/20 m-8 rounded-lg flex items-center justify-center pointer-events-none">
-                        <div className="w-48 h-48 border-2 border-green-400 rounded-lg relative animate-pulse">
-                            <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-white -mt-1 -ml-1"></div>
-                            <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-white -mt-1 -mr-1"></div>
-                            <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-white -mb-1 -ml-1"></div>
-                            <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-l-4 border-white -mb-1 -mr-1"></div>
-                            <div className="absolute left-0 right-0 h-0.5 bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)] animate-[scan_2s_ease-in-out_infinite]"></div>
-                        </div>
-                    </div>
-                    <div className="absolute top-2 right-2 z-20">
-                        <Button variant="secondary" size="sm" className="h-8 text-xs bg-white/20 hover:bg-white/40 text-white border-none" onClick={() => setIsScanning(false)}>
-                            Đóng
-                        </Button>
-                    </div>
+                <div className="absolute top-2 right-2 z-20">
+                    <Button variant="secondary" size="sm" className="h-8 text-xs bg-white/20 hover:bg-white/40 text-white border-none" onClick={() => setIsScanning(false)}>
+                        Đóng
+                    </Button>
                 </div>
-            )}
+            </div>
+        )
+    }
 
-            {/* Scanned Items List - Flexible Height */}
-            <div className="flex-1 bg-white overflow-y-auto min-h-0">
-                {items.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-zinc-400 text-sm p-8">
-                        <Scan className="w-12 h-12 mb-3 opacity-20" />
-                        <p>Chưa có dữ liệu</p>
-                        <Button variant="outline" className="mt-4" onClick={startScanner}>Bắt đầu quét</Button>
-                    </div>
-                ) : (
-                    <div className="divide-y pb-20"> {/* pb-20 to ensure last item not hidden by potential fab if we used one */}
-                        {items.map((item, idx) => (
-                            <div key={item.id} className={`p-3 ${idx === 0 ? 'bg-blue-50/50' : ''}`}>
-                                <div className="flex justify-between items-start gap-3">
-                                    <div className="flex-1 min-w-0">
-                                        <div className="font-medium text-zinc-900 text-sm truncate">{item.product_name}</div>
-                                        <div className="text-xs text-zinc-500 font-mono mt-0.5 flex items-center gap-2">
-                                            <span>{item.sku}</span>
-                                            {item.lot_no && (
-                                                <span className="bg-zinc-100 px-1.5 py-0.5 rounded text-[10px] border">
-                                                    Lot: {item.lot_no}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="shrink-0 flex flex-col items-end">
-                                        <div className="font-bold text-blue-600 text-base">
-                                            {item.quantity} <span className="text-[10px] font-normal text-zinc-400">{item.unit}</span>
-                                        </div>
-
-                                        <div className="flex items-center gap-1 mt-1.5">
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="h-7 w-7 p-0 hover:bg-zinc-100"
-                                                onClick={() => handleEditItem(item)}
-                                            >
-                                                <Pencil className="h-3.5 w-3.5 text-zinc-500" />
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="h-7 w-7 p-0 hover:bg-red-50 text-red-400 hover:text-red-600"
-                                                onClick={() => handleDeleteItem(item.id)}
-                                            >
-                                                <Trash2 className="h-3.5 w-3.5" />
-                                            </Button>
-                                        </div>
-                                    </div>
+    {/* Scanned Items List - Flexible Height */ }
+    <div className="flex-1 bg-white overflow-y-auto min-h-0">
+        {items.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-zinc-400 text-sm p-8">
+                <Scan className="w-12 h-12 mb-3 opacity-20" />
+                <p>Chưa có dữ liệu</p>
+                <Button variant="outline" className="mt-4" onClick={startScanner}>Bắt đầu quét</Button>
+            </div>
+        ) : (
+            <div className="divide-y pb-20"> {/* pb-20 to ensure last item not hidden by potential fab if we used one */}
+                {items.map((item, idx) => (
+                    <div key={item.id} className={`p-3 ${idx === 0 ? 'bg-blue-50/50' : ''}`}>
+                        <div className="flex justify-between items-start gap-3">
+                            <div className="flex-1 min-w-0">
+                                <div className="font-medium text-zinc-900 text-sm truncate">{item.product_name}</div>
+                                <div className="text-xs text-zinc-500 font-mono mt-0.5 flex items-center gap-2">
+                                    <span>{item.sku}</span>
+                                    {item.lot_no && (
+                                        <span className="bg-zinc-100 px-1.5 py-0.5 rounded text-[10px] border">
+                                            Lot: {item.lot_no}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
-                        ))}
 
-                        {/* Load More Trigger */}
-                        {hasMore && (
-                            <div className="p-4 flex justify-center">
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={loadMore}
-                                    disabled={isLoadingMore}
-                                    className="text-xs text-zinc-500 w-full"
-                                >
-                                    {isLoadingMore ? <Loader2 className="w-3 h-3 animate-spin" /> : "Tải thêm"}
-                                </Button>
+                            <div className="shrink-0 flex flex-col items-end">
+                                <div className="font-bold text-blue-600 text-base">
+                                    {item.quantity} <span className="text-[10px] font-normal text-zinc-400">{item.unit}</span>
+                                </div>
+
+                                <div className="flex items-center gap-1 mt-1.5">
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 w-7 p-0 hover:bg-zinc-100"
+                                        onClick={() => handleEditItem(item)}
+                                    >
+                                        <Pencil className="h-3.5 w-3.5 text-zinc-500" />
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 w-7 p-0 hover:bg-red-50 text-red-400 hover:text-red-600"
+                                        onClick={() => handleDeleteItem(item.id)}
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                </div>
                             </div>
-                        )}
+                        </div>
+                    </div>
+                ))}
+
+                {/* Load More Trigger */}
+                {hasMore && (
+                    <div className="p-4 flex justify-center">
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={loadMore}
+                            disabled={isLoadingMore}
+                            className="text-xs text-zinc-500 w-full"
+                        >
+                            {isLoadingMore ? <Loader2 className="w-3 h-3 animate-spin" /> : "Tải thêm"}
+                        </Button>
                     </div>
                 )}
             </div>
+        )}
+    </div>
 
-            {/* Confirmation Dialog */}
-            <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                <DialogContent className="sm:max-w-md w-[95%] fixed left-1/2 top-[20%] -translate-x-1/2 translate-y-0 rounded-xl">
-                    <DialogHeader>
-                        <DialogTitle>Xác nhận thông tin</DialogTitle>
-                        <DialogDescription>Kiểm tra và sửa lại số lượng nếu cần</DialogDescription>
-                    </DialogHeader>
+    {/* Confirmation Dialog */ }
+    <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+        <DialogContent className="sm:max-w-md w-[95%] fixed left-1/2 top-[20%] -translate-x-1/2 translate-y-0 rounded-xl">
+            <DialogHeader>
+                <DialogTitle>Xác nhận thông tin</DialogTitle>
+                <DialogDescription>Kiểm tra và sửa lại số lượng nếu cần</DialogDescription>
+            </DialogHeader>
 
-                    <div className="space-y-4 py-2">
-                        <div className="space-y-1">
-                            <Label>Tên hàng hóa</Label>
-                            <div className="p-2 bg-zinc-100 rounded text-sm font-medium">
-                                {confirmData.product_name}
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-1">
-                                <Label>SKU / Mã</Label>
-                                <div className="p-2 bg-zinc-100 rounded text-sm font-mono">
-                                    {confirmData.sku}
-                                </div>
-                            </div>
-                            <div className="space-y-1">
-                                <Label>Lot Number</Label>
-                                <div className="p-2 bg-zinc-100 rounded text-sm font-mono">
-                                    {confirmData.lot_no}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label>Số lượng thực tế</Label>
-                            <div className="flex items-center gap-3">
-                                <Button
-                                    variant="outline"
-                                    className="h-12 w-12 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
-                                    onClick={() => setEditQty(prev => String(Math.max(0, parseFloat(prev || '0') - 1)))}
-                                >
-                                    -
-                                </Button>
-                                <Input
-                                    type="number"
-                                    className="h-12 text-center text-lg font-bold border-blue-200 focus:border-blue-500"
-                                    value={editQty}
-                                    onChange={e => setEditQty(e.target.value)}
-                                    onFocus={e => e.target.select()}
-                                />
-                                <Button
-                                    variant="outline"
-                                    className="h-12 w-12 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
-                                    onClick={() => setEditQty(prev => String(parseFloat(prev || '0') + 1))}
-                                >
-                                    +
-                                </Button>
-                            </div>
-                        </div>
-
-                        {/* Debug Raw for Transparency */}
-                        <div className="mt-2 p-2 bg-zinc-50 rounded border border-zinc-100 max-h-20 overflow-y-auto">
-                            <p className="text-[10px] text-zinc-400 font-mono break-all leading-tight">
-                                <span className="font-bold">Mã gốc Scan:</span><br />
-                                {confirmData.raw}
-                            </p>
-                        </div>
-
+            <div className="space-y-4 py-2">
+                <div className="space-y-1">
+                    <Label>Tên hàng hóa</Label>
+                    <div className="p-2 bg-zinc-100 rounded text-sm font-medium">
+                        {confirmData.product_name}
                     </div>
+                </div>
 
-                    <DialogFooter className="flex-col gap-2 sm:flex-row">
-                        <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white" onClick={() => handleSaveItem()}>
-                            <Save className="w-4 h-4 mr-2" /> Lưu Phiếu
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                        <Label>SKU / Mã</Label>
+                        <div className="p-2 bg-zinc-100 rounded text-sm font-mono">
+                            {confirmData.sku}
+                        </div>
+                    </div>
+                    <div className="space-y-1">
+                        <Label>Lot Number</Label>
+                        <div className="p-2 bg-zinc-100 rounded text-sm font-mono">
+                            {confirmData.lot_no}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="space-y-2">
+                    <Label>Số lượng thực tế</Label>
+                    <div className="flex items-center gap-3">
+                        <Button
+                            variant="outline"
+                            className="h-12 w-12 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            onClick={() => setEditQty(prev => String(Math.max(0, parseFloat(prev || '0') - 1)))}
+                        >
+                            -
                         </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                        <Input
+                            type="number"
+                            className="h-12 text-center text-lg font-bold border-blue-200 focus:border-blue-500"
+                            value={editQty}
+                            onChange={e => setEditQty(e.target.value)}
+                            onFocus={e => e.target.select()}
+                        />
+                        <Button
+                            variant="outline"
+                            className="h-12 w-12 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            onClick={() => setEditQty(prev => String(parseFloat(prev || '0') + 1))}
+                        >
+                            +
+                        </Button>
+                    </div>
+                </div>
 
-            {/* Duplicate Warning Dialog */}
+                {/* Debug Raw for Transparency */}
+                <div className="mt-2 p-2 bg-zinc-50 rounded border border-zinc-100 max-h-20 overflow-y-auto">
+                    <p className="text-[10px] text-zinc-400 font-mono break-all leading-tight">
+                        <span className="font-bold">Mã gốc Scan:</span><br />
+                        {confirmData.raw}
+                    </p>
+                </div>
+
+            </div>
+
+            <DialogFooter className="flex-col gap-2 sm:flex-row">
+                <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white" onClick={() => handleSaveItem()}>
+                    <Save className="w-4 h-4 mr-2" /> Lưu Phiếu
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    {/* Duplicate Warning Dialog */ }
             <Dialog open={duplicateWarning.isOpen} onOpenChange={(open) => !open && setDuplicateWarning({ isOpen: false })}>
                 <DialogContent className="border-red-200">
                     <DialogHeader>
@@ -603,6 +412,6 @@ export default function MobileTicketDetail() {
                     100% { top: 100%; opacity: 0; }
                 }
             `}</style>
-        </div>
+        </div >
     );
 }
