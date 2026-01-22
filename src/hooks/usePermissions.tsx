@@ -114,6 +114,7 @@ export interface UserPermissions {
   // Additional admin resource types
   master_data?: Permission;
   bulk_printing?: Permission;
+  mobile_scanner?: Permission;
 }
 
 export interface Role {
@@ -330,6 +331,12 @@ export const usePermissions = () => {
         view: isAdmin || isStaff,
         add: isAdmin || isStaff,
         edit: isAdmin,
+        delete: isAdmin,
+      },
+      mobile_scanner: {
+        view: isAdmin || isStaff,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
         delete: isAdmin,
       },
       // Additional admin resource types
