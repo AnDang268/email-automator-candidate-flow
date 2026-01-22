@@ -347,7 +347,8 @@ export default function MobileTicketDetail() {
                                 toast({ title: "Thông báo", description: "Chưa có dữ liệu để xuất", variant: "default" });
                                 return;
                             }
-                            const exportData = items.map(item => ({
+                            const exportData = items.map((item, index) => ({
+                                "STT": index + 1,
                                 "Tên sản phẩm": item.product_name,
                                 "Mã SKU": item.sku,
                                 "Lot No": item.lot_no || '',
