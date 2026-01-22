@@ -186,19 +186,35 @@ export default function MobileTicketDetail() {
 
                 console.log("Merged Result:", merged);
 
-                // Reset Pending State
-                setPendingScan(null);
-                pendingScanRef.current = null; // Clear Ref immediately
-                if (timerRef.current) clearInterval(timerRef.current);
+                // VALIDATION: Only confirm if we have enough info (Name & Qty)
+                // Note: quantity can be 0 theoretically, but usually > 0.
+                if (merged.product_name && merged.quantity !== undefined && merged.quantity !== null) {
+                    // Reset Pending State
+                    setPendingScan(null);
+                    pendingScanRef.current = null; // Clear Ref immediately
+                    if (timerRef.current) clearInterval(timerRef.current);
 
-                // Proceed to Confirmation
-                toast({
-                    title: "Đã gộp mã 2",
-                    description: `Đã cập nhật thông tin bổ sung.`,
-                    className: "bg-green-600 text-white"
-                });
+                    // Proceed to Confirmation
+                    toast({
+                        title: "Đã gộp mã 2",
+                        description: `Đã cập nhật đủ thông tin.`,
+                        className: "bg-green-600 text-white"
+                    });
 
-                prepareConfirmation(merged);
+                    prepareConfirmation(merged);
+                } else {
+                    // STILL INCOMPLETE -> Update Pending State with merged data
+                    console.log("Merged but still incomplete:", merged);
+                    setPendingScan(merged);
+                    pendingScanRef.current = merged;
+
+                    toast({
+                        title: "Vẫn thiếu thông tin",
+                        description: `Đang có: ${merged.sku || '?'}. Cần thêm: Tên & SL.`,
+                        className: "bg-orange-600 text-white"
+                    });
+                }
+
                 setProcessing(false);
                 return;
             }
