@@ -1795,39 +1795,39 @@ const EnhancedPermissionManagement: React.FC = () => {
       <Dialog open={editRoleDialog} onOpenChange={setEditRoleDialog}>
         <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0 overflow-hidden gap-0">
           {/* Sticky Header Section */}
-          <div className="flex-none border-b bg-white z-20">
-            <DialogHeader className="p-6 pb-2">
-              <DialogTitle className="flex items-center gap-2 text-xl">
-                {isCreatingRole ? <Plus className="w-6 h-6 text-green-600" /> : <Shield className="w-6 h-6 text-blue-600" />}
-                {isCreatingRole ? "Tạo Role Mới" : `Chỉnh sửa Role: ${editingRole?.code}`}
-              </DialogTitle>
-              <DialogDescription>
-                {isCreatingRole ? "Tạo role mới và thiết lập phân quyền" : "Cập nhật thông tin và phân quyền cho role này"}
-              </DialogDescription>
-            </DialogHeader>
+          <Tabs value={editDialogTab} onValueChange={setEditDialogTab} className="flex flex-col w-full h-full overflow-hidden">
+            <div className="flex-none border-b bg-white z-20">
+              <DialogHeader className="p-6 pb-2">
+                <DialogTitle className="flex items-center gap-2 text-xl">
+                  {isCreatingRole ? <Plus className="w-6 h-6 text-green-600" /> : <Shield className="w-6 h-6 text-blue-600" />}
+                  {isCreatingRole ? "Tạo Role Mới" : `Chỉnh sửa Role: ${editingRole?.code}`}
+                </DialogTitle>
+                <DialogDescription>
+                  {isCreatingRole ? "Tạo role mới và thiết lập phân quyền" : "Cập nhật thông tin và phân quyền cho role này"}
+                </DialogDescription>
+              </DialogHeader>
 
-            {/* TABS NAVIGATION - Sticky below header */}
-            <div className="px-6 pb-2">
-              <TabsList className="grid w-full grid-cols-3 h-10">
-                <TabsTrigger value="info" onClick={() => setEditDialogTab("info")} data-state={editDialogTab === "info" ? "active" : "inactive"} className="flex items-center gap-2 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700">
-                  <Info className="w-4 h-4" />
-                  Thông tin chung
-                </TabsTrigger>
-                <TabsTrigger value="basic" onClick={() => setEditDialogTab("basic")} data-state={editDialogTab === "basic" ? "active" : "inactive"} className="flex items-center gap-2 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700">
-                  <Shield className="w-4 h-4" />
-                  Phân quyền cơ bản ({basicCategories.length})
-                </TabsTrigger>
-                <TabsTrigger value="granular" onClick={() => setEditDialogTab("granular")} data-state={editDialogTab === "granular" ? "active" : "inactive"} className="flex items-center gap-2 data-[state=active]:bg-purple-50 data-[state=active]:text-purple-700">
-                  <Grid3x3 className="w-4 h-4" />
-                  Phân quyền chi tiết ({Object.keys(granularPermissionStructure).length})
-                </TabsTrigger>
-              </TabsList>
+              {/* TABS NAVIGATION - Sticky below header */}
+              <div className="px-6 pb-2">
+                <TabsList className="grid w-full grid-cols-3 h-10">
+                  <TabsTrigger value="info" onClick={() => setEditDialogTab("info")} data-state={editDialogTab === "info" ? "active" : "inactive"} className="flex items-center gap-2 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700">
+                    <Info className="w-4 h-4" />
+                    Thông tin chung
+                  </TabsTrigger>
+                  <TabsTrigger value="basic" onClick={() => setEditDialogTab("basic")} data-state={editDialogTab === "basic" ? "active" : "inactive"} className="flex items-center gap-2 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700">
+                    <Shield className="w-4 h-4" />
+                    Phân quyền cơ bản ({basicCategories.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="granular" onClick={() => setEditDialogTab("granular")} data-state={editDialogTab === "granular" ? "active" : "inactive"} className="flex items-center gap-2 data-[state=active]:bg-purple-50 data-[state=active]:text-purple-700">
+                    <Grid3x3 className="w-4 h-4" />
+                    Phân quyền chi tiết ({Object.keys(granularPermissionStructure).length})
+                  </TabsTrigger>
+                </TabsList>
+              </div>
             </div>
-          </div>
 
-          {/* MAIN SCROLLABLE CONTENT AREA */}
-          <div className="flex-1 overflow-y-auto bg-gray-50/50 p-6">
-            <Tabs value={editDialogTab} onValueChange={setEditDialogTab} className="h-full">
+            {/* MAIN SCROLLABLE CONTENT AREA */}
+            <div className="flex-1 overflow-y-auto bg-gray-50/50 p-6">
 
               {/* TAB CONTENT: Info */}
               <TabsContent value="info" className="mt-0 space-y-4">
@@ -2471,18 +2471,18 @@ const EnhancedPermissionManagement: React.FC = () => {
                   })}
               </TabsContent>
 
-            </Tabs>
-          </div>
+            </div>
 
-          {/* Footer with action buttons - Sticky at bottom */}
-          <div className="flex-none p-4 bg-white border-t z-20 flex gap-2">
-            <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
-              Hủy
-            </Button>
-            <Button onClick={saveEditedRole} className="flex-1">
-              Lưu thay đổi
-            </Button>
-          </div>
+            {/* Footer with action buttons - Sticky at bottom */}
+            <div className="flex-none p-4 bg-white border-t z-20 flex gap-2">
+              <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
+                Hủy
+              </Button>
+              <Button onClick={saveEditedRole} className="flex-1">
+                Lưu thay đổi
+              </Button>
+            </div>
+          </Tabs>
         </DialogContent>
       </Dialog>
 
