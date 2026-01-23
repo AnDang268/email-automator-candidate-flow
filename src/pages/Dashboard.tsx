@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   Users, Box, Book, Vote, Calendar, Printer, Settings,
-  Monitor, FileText, Search, Bell, Grid, User
+  Monitor, FileText, Search, Bell, Grid
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,8 +46,8 @@ const PortalIcon = ({
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { can, profile } = usePermissions();
-  const { user } = useAuth();
+  const { can } = usePermissions();
+  const { user, profile } = useAuth();
 
   // Define available apps
   const apps = [
@@ -73,7 +73,7 @@ const Dashboard = () => {
       icon: Book,
       color: 'bg-gradient-to-br from-orange-400 to-orange-500',
       path: '/wiki',
-      visible: true
+      visible: false // Hidden as per user request: points to old/unsuitable wiki page
     },
     {
       id: 'voting',
@@ -163,10 +163,10 @@ const Dashboard = () => {
           </Button>
           <div className="flex items-center gap-2 pl-4 border-l border-white/20">
             <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold shadow-inner">
-              {profile?.name?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
+              {profile?.full_name?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
             </div>
             <span className="text-white text-sm font-medium hidden md:block">
-              {profile?.name || user?.email?.split('@')[0]}
+              {profile?.full_name || user?.email?.split('@')[0]}
             </span>
           </div>
         </div>
@@ -176,7 +176,7 @@ const Dashboard = () => {
       <div className="relative z-10 container mx-auto px-4 py-12 md:py-20">
         <div className="mb-8 md:mb-12 text-center md:text-left">
           <h1 className="text-3xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg">
-            Xin chào, {profile?.name || 'User'}! 👋
+            Xin chào, {profile?.full_name || 'User'}! 👋
           </h1>
           <p className="text-white/80 text-lg drop-shadow-md">
             Chọn ứng dụng để bắt đầu làm việc
