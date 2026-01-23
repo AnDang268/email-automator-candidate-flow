@@ -89,7 +89,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   };
 
-  // Auto logout after 5 minutes of inactivity
+  // Auto logout after 30 minutes of inactivity
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
 
@@ -104,8 +104,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             toast.info("Phiên đăng nhập đã hết hạn do không hoạt động");
           }
         },
-        5 * 60 * 1000,
-      ); // 5 minutes
+        30 * 60 * 1000,
+      ); // 30 minutes
     };
 
     const events = [
