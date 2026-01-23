@@ -298,11 +298,11 @@ export default function WarehouseCheckReport() {
     }, [scans, selectedWarehouse, selectedChecker, searchTerm, detailFilters]);
 
     // Filter State for Summary
-    const [summaryFilters, setSummaryFilters] = useState({
-        warehouse: '',
-        sku: '',
-        product_name: '',
-        lot_no: ''
+    const [summaryFilters, setSummaryFilters] = useState<Record<string, AdvancedFilterState>>({
+        warehouse: { mode: 'contains', keyword: '', selectedValues: [] },
+        sku: { mode: 'contains', keyword: '', selectedValues: [] },
+        product_name: { mode: 'contains', keyword: '', selectedValues: [] },
+        lot_no: { mode: 'contains', keyword: '', selectedValues: [] }
     });
 
 
@@ -338,6 +338,27 @@ export default function WarehouseCheckReport() {
         });
     }, [filteredScans]);
 
+    // Helper to extract unique options for summary columns
+    const getSummaryUniqueOptions = (key: string) => {
+        const unique = new Set(summaryData.map((s: any) => {
+            if (key === 'warehouse') return getWarehouseName(s.warehouse);
+            return s[key];
+        }));
+        return Array.from(unique).filter(Boolean).sort();
+    };
+
+    // Filter Summary Data
+    const filteredSummaryData = useMemo(() => {
+        return summaryData.filter((item: any) => {
+            const matchWarehouse = checkAdvancedMatch(getWarehouseName(item.warehouse), summaryFilters.warehouse);
+            const matchSku = checkAdvancedMatch(item.sku, summaryFilters.sku);
+            const matchName = checkAdvancedMatch(item.product_name, summaryFilters.product_name);
+            const matchLot = checkAdvancedMatch(item.lot_no, summaryFilters.lot_no);
+
+            return matchWarehouse && matchSku && matchName && matchLot;
+        });
+    }, [summaryData, summaryFilters]);
+
     // Pagination State
     const [summaryPage, setSummaryPage] = useState(1);
     const [summaryPageSize, setSummaryPageSize] = useState(50);
@@ -356,8 +377,8 @@ export default function WarehouseCheckReport() {
     // Paginated Data
     const paginatedSummary = useMemo(() => {
         const start = (summaryPage - 1) * summaryPageSize;
-        return summaryData.slice(start, start + summaryPageSize);
-    }, [summaryData, summaryPage, summaryPageSize]);
+        return filteredSummaryData.slice(start, start + summaryPageSize);
+    }, [filteredSummaryData, summaryPage, summaryPageSize]);
 
     const paginatedDetails = useMemo(() => {
         const start = (detailPage - 1) * detailPageSize;
@@ -498,7 +519,7 @@ export default function WarehouseCheckReport() {
             <Tabs defaultValue="summary" className="w-full">
                 <TabsList className="bg-gray-100 p-1">
                     <TabsTrigger value="summary" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                        Tổng hợp ({summaryData.length})
+                        Tổng hợp ({filteredSummaryData.length})
                     </TabsTrigger>
                     <TabsTrigger value="detail" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
                         Chi tiết lượt quét ({filteredScans.length})
@@ -512,10 +533,50 @@ export default function WarehouseCheckReport() {
                                 <TableHeader>
                                     <TableRow className="bg-gray-50/50">
                                         <TableHead className="w-[50px] text-center">STT</TableHead>
-                                        <TableHead className="w-[180px]">Kho hàng</TableHead>
-                                        <TableHead className="w-[150px]">Mã SKU</TableHead>
-                                        <TableHead>Tên sản phẩm</TableHead>
-                                        <TableHead className="w-[120px]">Lot No</TableHead>
+                                        <TableHead className="w-[180px]">
+                                            <div className="flex items-center gap-1">
+                                                Kho hàng
+                                                <AdvancedColumnFilter
+                                                    value={summaryFilters.warehouse}
+                                                    onChange={v => setSummaryFilters(prev => ({ ...prev, warehouse: v }))}
+                                                    placeholder="Lọc kho"
+                                                    options={getSummaryUniqueOptions('warehouse')}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[150px]">
+                                            <div className="flex items-center gap-1">
+                                                Mã SKU
+                                                <AdvancedColumnFilter
+                                                    value={summaryFilters.sku}
+                                                    onChange={v => setSummaryFilters(prev => ({ ...prev, sku: v }))}
+                                                    placeholder="Lọc SKU"
+                                                    options={getSummaryUniqueOptions('sku')}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead>
+                                            <div className="flex items-center gap-1">
+                                                Tên sản phẩm
+                                                <AdvancedColumnFilter
+                                                    value={summaryFilters.product_name}
+                                                    onChange={v => setSummaryFilters(prev => ({ ...prev, product_name: v }))}
+                                                    placeholder="Lọc tên"
+                                                    options={getSummaryUniqueOptions('product_name')}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[120px]">
+                                            <div className="flex items-center gap-1">
+                                                Lot No
+                                                <AdvancedColumnFilter
+                                                    value={summaryFilters.lot_no}
+                                                    onChange={v => setSummaryFilters(prev => ({ ...prev, lot_no: v }))}
+                                                    placeholder="Lọc Lot"
+                                                    options={getSummaryUniqueOptions('lot_no')}
+                                                />
+                                            </div>
+                                        </TableHead>
                                         <TableHead className="text-right w-[120px]">Tổng SL</TableHead>
                                         <TableHead className="text-right w-[100px]">Số lần quét</TableHead>
                                     </TableRow>
@@ -550,10 +611,10 @@ export default function WarehouseCheckReport() {
                                     <TableRow>
                                         <TableCell colSpan={5} className="text-right pr-4 uppercase text-xs tracking-wider">Tổng cộng (Toàn bộ):</TableCell>
                                         <TableCell className="text-right text-blue-700 text-lg">
-                                            {summaryData.reduce((sum, i) => sum + i.total_qty, 0).toLocaleString()}
+                                            {filteredSummaryData.reduce((sum: number, i: any) => sum + i.total_qty, 0).toLocaleString()}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            {summaryData.reduce((sum, i) => sum + i.scan_count, 0)}
+                                            {filteredSummaryData.reduce((sum: number, i: any) => sum + i.scan_count, 0)}
                                         </TableCell>
                                     </TableRow>
                                 </tfoot>
@@ -564,9 +625,9 @@ export default function WarehouseCheckReport() {
                     <div className="mt-4">
                         <PaginationControls
                             currentPage={summaryPage}
-                            totalPages={Math.ceil(summaryData.length / summaryPageSize)}
+                            totalPages={Math.ceil(filteredSummaryData.length / summaryPageSize)}
                             pageSize={summaryPageSize}
-                            totalCount={summaryData.length}
+                            totalCount={filteredSummaryData.length}
                             onPageChange={setSummaryPage}
                             onPageSizeChange={setSummaryPageSize}
                         />
