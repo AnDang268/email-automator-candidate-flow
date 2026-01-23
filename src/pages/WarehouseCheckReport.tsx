@@ -23,15 +23,28 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Download, Filter, RefreshCw, Calendar, Box, Check, ChevronsUpDown } from "lucide-react";
+import { Loader2, Download, Filter, RefreshCw, Calendar as CalendarIcon, Box, Check, ChevronsUpDown } from "lucide-react";
 import { exportToExcel } from "@/utils/tableExport";
-import { PaginationControls } from "@/components/ui/pagination-controls";
-
+import { format, startOfDay, endOfDay } from "date-fns";
+import { vi } from "date-fns/locale";
+import { cn } from "@/lib/utils";
+import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
-import { X } from "lucide-react";
+import { X, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface ScanRecord {
     id: string;
@@ -175,6 +188,8 @@ export default function WarehouseCheckReport() {
     const [employees, setEmployees] = useState<{ id: string, full_name: string, user_id?: string }[]>([]);
     const [isExportSummary, setIsExportSummary] = useState(false);
     const [isFilterInitialized, setIsFilterInitialized] = useState(false);
+    const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
+    const [toDate, setToDate] = useState<Date | undefined>(undefined);
 
     useEffect(() => {
         supabase.auth.getUser().then(({ data }) => {
@@ -227,15 +242,12 @@ export default function WarehouseCheckReport() {
                 `)
                 .order('scanned_at', { ascending: false });
 
-            // PERMISSION CHECK: If cannot view all, filter by own tickets
-            const canViewAll = can.check("mobile_scanner.view_all");
-
-            // Set Default Filters based on permissions
-            // If user restricted, ensure selectedChecker is them (if we want to force UI filter too)
-            // But strict data filtering is safer.
-
-            if (!canViewAll && currentUserId) {
-                query = query.eq('inventory_tickets.created_by', currentUserId);
+            // Date Range Filter
+            if (fromDate) {
+                query = query.gte('scanned_at', startOfDay(fromDate).toISOString());
+            }
+            if (toDate) {
+                query = query.lte('scanned_at', endOfDay(toDate).toISOString());
             }
 
             const { data, error } = await query;
@@ -261,14 +273,15 @@ export default function WarehouseCheckReport() {
             setScans(flatten);
 
             // If user is restricted, set their name in the filter UI automatically
-            if (!canViewAll && currentUserId) {
-                // Find employee ID for current user... might involve looking up profile vs employee table linkage
-                // The current checker filter users employees.id. 
-                // We assume employees.id == auth.users.id OR employees table is linked.
-                // In flatten logic: checker_id comes from inventory_tickets.employees.id.
-                // We will assume for now detailed linkage is handled by the join.
-                // We won't force-set UI state here to avoid confusion, but specific data is filtered.
-            }
+            // REMOVED: Since we now allow everyone to view all data
+            // if (!canViewAll && currentUserId) { ... }
+            // Find employee ID for current user... might involve looking up profile vs employee table linkage
+            // The current checker filter users employees.id. 
+            // We assume employees.id == auth.users.id OR employees table is linked.
+            // In flatten logic: checker_id comes from inventory_tickets.employees.id.
+            // We will assume for now detailed linkage is handled by the join.
+            // We won't force-set UI state here to avoid confusion, but specific data is filtered.
+
 
         } catch (error: any) {
             console.error("Fetch error", error);
@@ -443,7 +456,60 @@ export default function WarehouseCheckReport() {
         return filteredScans.slice(start, start + detailPageSize);
     }, [filteredScans, detailPage, detailPageSize]);
 
-    // ... (rest of filtering/export logic) ...
+    // Bulk Delete State
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+
+    // Toggle Select All
+    const toggleSelectAll = (checked: boolean) => {
+        if (checked) {
+            // Select all visible items in DETAIL tab (filteredScans)
+            const allIds = new Set(filteredScans.map(s => s.id));
+            setSelectedIds(allIds);
+        } else {
+            setSelectedIds(new Set());
+        }
+    };
+
+    // Toggle Single Row
+    const toggleSelectRow = (id: string, checked: boolean) => {
+        const newSet = new Set(selectedIds);
+        if (checked) {
+            newSet.add(id);
+        } else {
+            newSet.delete(id);
+        }
+        setSelectedIds(newSet);
+    };
+
+    // Handle Bulk Delete
+    const handleBulkDelete = async () => {
+        if (selectedIds.size === 0) return;
+        setLoading(true);
+        try {
+            // Check permission again just in case (though UI should hide it)
+            if (!can.check("mobile_scanner.delete")) {
+                throw new Error("Bạn không có quyền xóa phiếu kiểm kê.");
+            }
+
+            const { error } = await supabase
+                .from('inventory_tickets')
+                .delete()
+                .in('id', Array.from(selectedIds));
+
+            if (error) throw error;
+
+            toast({ title: "Đã xóa thành công", description: `Đã xóa ${selectedIds.size} phiếu.` });
+            setSelectedIds(new Set());
+            setIsDeleteDialogOpen(false);
+            fetchData(); // Reload data
+        } catch (error: any) {
+            console.error("Delete error", error);
+            toast({ title: "Lỗi", description: error.message, variant: "destructive" });
+        } finally {
+            setLoading(false);
+        }
+    };
 
     return (
         <div className="space-y-6 p-6 pb-16 container max-w-[1400px]">
@@ -467,6 +533,17 @@ export default function WarehouseCheckReport() {
                         />
                         <Label htmlFor="export-mode" className="text-sm cursor-pointer">Xuất tổng hợp (theo Mã/Kho)</Label>
                     </div>
+
+                    {selectedIds.size > 0 && can.check("mobile_scanner.delete") && (
+                        <Button
+                            variant="destructive"
+                            onClick={() => setIsDeleteDialogOpen(true)}
+                            className="gap-2"
+                        >
+                            <Trash2 className="w-4 h-4" />
+                            Xóa ({selectedIds.size})
+                        </Button>
+                    )}
 
                     <Button variant="outline" onClick={fetchData} disabled={loading} className="gap-2">
                         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
@@ -567,6 +644,66 @@ export default function WarehouseCheckReport() {
                             ))}
                         </SelectContent>
                     </Select>
+
+                    <div className="flex items-center gap-2">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-[140px] justify-start text-left font-normal border-blue-200 bg-white",
+                                        !fromDate && "text-muted-foreground"
+                                    )}
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {fromDate ? format(fromDate, "dd/MM/yyyy") : <span>Từ ngày</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                    mode="single"
+                                    selected={fromDate}
+                                    onSelect={setFromDate}
+                                    initialFocus
+                                />
+                            </PopoverContent>
+                        </Popover>
+
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-[140px] justify-start text-left font-normal border-blue-200 bg-white",
+                                        !toDate && "text-muted-foreground"
+                                    )}
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {toDate ? format(toDate, "dd/MM/yyyy") : <span>Đến ngày</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                    mode="single"
+                                    selected={toDate}
+                                    onSelect={setToDate}
+                                    initialFocus
+                                />
+                            </PopoverContent>
+                        </Popover>
+
+                        {/* Clear Date Filter Button */}
+                        {(fromDate || toDate) && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-9 w-9 text-gray-500 hover:text-red-500"
+                                onClick={() => { setFromDate(undefined); setToDate(undefined); }}
+                            >
+                                <X className="h-4 w-4" />
+                            </Button>
+                        )}
+                    </div>
 
                     <div className="relative flex-1 min-w-[300px]">
                         <Input
@@ -706,6 +843,12 @@ export default function WarehouseCheckReport() {
                             <Table>
                                 <TableHeader>
                                     <TableRow className="bg-gray-50/50">
+                                        <TableHead className="w-[40px] pl-4">
+                                            <Checkbox
+                                                checked={filteredScans.length > 0 && selectedIds.size === filteredScans.length}
+                                                onCheckedChange={toggleSelectAll}
+                                            />
+                                        </TableHead>
                                         <TableHead className="w-[50px] text-center">STT</TableHead>
                                         <TableHead className="w-[120px]">Thời gian</TableHead>
                                         <TableHead className="w-[150px]">
@@ -770,13 +913,19 @@ export default function WarehouseCheckReport() {
                                 <TableBody>
                                     {paginatedDetails.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={8} className="text-center py-12 text-gray-500">
+                                            <TableCell colSpan={9} className="text-center py-12 text-gray-500">
                                                 <p>Chưa có dữ liệu</p>
                                             </TableCell>
                                         </TableRow>
                                     ) : (
                                         paginatedDetails.map((scan, idx) => (
                                             <TableRow key={scan.id} className="hover:bg-gray-50">
+                                                <TableCell className="w-[40px] pl-4">
+                                                    <Checkbox
+                                                        checked={selectedIds.has(scan.id)}
+                                                        onCheckedChange={(c) => toggleSelectRow(scan.id, !!c)}
+                                                    />
+                                                </TableCell>
                                                 <TableCell className="text-center text-gray-400 font-mono text-xs">
                                                     {(detailPage - 1) * detailPageSize + idx + 1}
                                                 </TableCell>
@@ -819,6 +968,24 @@ export default function WarehouseCheckReport() {
                     </div>
                 </TabsContent>
             </Tabs>
+
+            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Bạn có chắc chắn muốn xóa {selectedIds.size} phiếu kiểm kê đã chọn?
+                            Hành động này không thể hoàn tác.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleBulkDelete} className="bg-red-600 hover:bg-red-700">
+                            Xóa
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
