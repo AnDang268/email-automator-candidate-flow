@@ -172,8 +172,9 @@ export default function WarehouseCheckReport() {
     const [selectedChecker, setSelectedChecker] = useState<string>('all');
     const [searchTerm, setSearchTerm] = useState('');
     const [warehouses, setWarehouses] = useState<{ code: string, name: string }[]>([]);
-    const [employees, setEmployees] = useState<{ id: string, full_name: string }[]>([]);
+    const [employees, setEmployees] = useState<{ id: string, full_name: string, user_id?: string }[]>([]);
     const [isExportSummary, setIsExportSummary] = useState(false);
+    const [isFilterInitialized, setIsFilterInitialized] = useState(false);
 
     useEffect(() => {
         supabase.auth.getUser().then(({ data }) => {
@@ -203,8 +204,8 @@ export default function WarehouseCheckReport() {
             // Fetch Employees for Checker Filter
             const { data: emps } = await supabase
                 .from('employees')
-                .select('id, full_name')
-                .eq('status', 'active')
+                .select('id, full_name, user_id')
+                .eq('employment_status', 'ACTIVE')
                 .order('full_name');
 
             if (emps) setEmployees(emps);
@@ -283,6 +284,17 @@ export default function WarehouseCheckReport() {
         }
     }, [currentUserId, can]); // Re-run when user or permissions loaded
 
+    // Default Filter Logic: Set Checker filter to current user if they are an employee
+    useEffect(() => {
+        if (!isFilterInitialized && currentUserId && employees.length > 0) {
+            const myEmployeeProfile = employees.find(e => e.user_id === currentUserId);
+            if (myEmployeeProfile) {
+                setSelectedChecker(myEmployeeProfile.id);
+            }
+            setIsFilterInitialized(true);
+        }
+    }, [currentUserId, employees, isFilterInitialized]);
+
     // Filter Logic
     // Helper to get warehouse name
     const getWarehouseName = (code: string) => {
@@ -356,14 +368,17 @@ export default function WarehouseCheckReport() {
 
 
 
-    // Calculate Summary Data Grouped by Warehouse + SKU + Lot
+    // Calculate Summary Data Grouped by Warehouse + SKU + Lot + Date
     const summaryData = useMemo(() => {
         const groups: Record<string, any> = {};
 
         filteredScans.forEach(scan => {
-            const key = `${scan.warehouse}|${scan.sku}|${scan.lot_no}`;
+            const dateStr = new Date(scan.created_at).toLocaleDateString('vi-VN');
+            const key = `${scan.warehouse}|${scan.sku}|${scan.lot_no}|${dateStr}`;
+
             if (!groups[key]) {
                 groups[key] = {
+                    date: dateStr,
                     warehouse: scan.warehouse,
                     sku: scan.sku,
                     product_name: scan.product_name,
@@ -463,18 +478,23 @@ export default function WarehouseCheckReport() {
                         className="gap-2 bg-green-600 hover:bg-green-700 text-white"
                         onClick={() => {
                             if (isExportSummary) {
-                                // Group by Warehouse + SKU (ignoring Lot and Checker)
+                                // Group by Warehouse + SKU + Name + LotNo + Date
                                 const groups: Record<string, any> = {};
 
                                 // Use filteredScans to respect current filters
                                 filteredScans.forEach(item => {
-                                    // Key by Warehouse + SKU
-                                    const key = `${item.warehouse}|${item.sku}`;
+                                    // Key by Warehouse + SKU + Lot + Date
+                                    // Date: use format(new Date(item.created_at), 'yyyy-MM-dd')
+                                    const dateStr = new Date(item.created_at).toLocaleDateString('vi-VN');
+                                    const key = `${item.warehouse}|${item.sku}|${item.product_name}|${item.lot_no}|${dateStr}`;
+
                                     if (!groups[key]) {
                                         groups[key] = {
+                                            date: dateStr,
                                             warehouse: item.warehouse,
                                             sku: item.sku,
                                             product_name: item.product_name,
+                                            lot_no: item.lot_no,
                                             total_qty: 0
                                         };
                                     }
@@ -483,14 +503,16 @@ export default function WarehouseCheckReport() {
 
                                 const summaryExport = Object.values(groups).map((item, idx) => ({
                                     STT: idx + 1,
+                                    'Ngày': item.date,
                                     'Kho hàng': getWarehouseName(item.warehouse),
                                     'Mã SKU': item.sku,
                                     'Tên sản phẩm': item.product_name,
+                                    'Lot No': item.lot_no,
                                     'Tổng số lượng': item.total_qty
                                 }));
 
                                 exportToExcel(summaryExport, { filename: 'Bao_Cao_Tong_Hop_Theo_Ma' });
-                                toast({ title: "Đã xuất file tổng hợp (SKU/Kho)" });
+                                toast({ title: "Đã xuất file tổng hợp (SKU/Kho/Lot/Ngày)" });
                             } else {
                                 // Default Detail Export
                                 const detailExport = filteredScans.map((item, idx) => ({
@@ -575,6 +597,7 @@ export default function WarehouseCheckReport() {
                                 <TableHeader>
                                     <TableRow className="bg-gray-50/50">
                                         <TableHead className="w-[50px] text-center">STT</TableHead>
+                                        <TableHead className="w-[100px]">Ngày</TableHead>
                                         <TableHead className="w-[180px]">
                                             <div className="flex items-center gap-1">
                                                 Kho hàng
@@ -626,7 +649,7 @@ export default function WarehouseCheckReport() {
                                 <TableBody>
                                     {paginatedSummary.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={7} className="text-center py-12 text-gray-500">
+                                            <TableCell colSpan={8} className="text-center py-12 text-gray-500">
                                                 <Box className="w-12 h-12 mx-auto text-gray-300 mb-3" />
                                                 <p>Chưa có dữ liệu phù hợp</p>
                                             </TableCell>
@@ -637,6 +660,7 @@ export default function WarehouseCheckReport() {
                                                 <TableCell className="text-center text-gray-400 font-mono text-xs">
                                                     {(summaryPage - 1) * summaryPageSize + idx + 1}
                                                 </TableCell>
+                                                <TableCell className="text-sm text-gray-600">{item.date}</TableCell>
                                                 <TableCell className="font-medium text-sm text-gray-700">{getWarehouseName(item.warehouse)}</TableCell>
                                                 <TableCell className="font-mono text-xs font-semibold text-blue-700">{item.sku}</TableCell>
                                                 <TableCell className="text-sm">{item.product_name}</TableCell>
@@ -651,7 +675,7 @@ export default function WarehouseCheckReport() {
                                 </TableBody>
                                 <tfoot className="bg-zinc-100 font-bold text-zinc-700 border-t">
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-right pr-4 uppercase text-xs tracking-wider">Tổng cộng (Toàn bộ):</TableCell>
+                                        <TableCell colSpan={6} className="text-right pr-4 uppercase text-xs tracking-wider">Tổng cộng (Toàn bộ):</TableCell>
                                         <TableCell className="text-right text-blue-700 text-lg">
                                             {filteredSummaryData.reduce((sum: number, i: any) => sum + i.total_qty, 0).toLocaleString()}
                                         </TableCell>

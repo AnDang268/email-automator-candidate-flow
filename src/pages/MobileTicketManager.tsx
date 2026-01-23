@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Plus, ArrowLeft, Calendar, User, Store, Filter, Edit, Trash2, Check, ChevronsUpDown } from "lucide-react";
@@ -125,7 +125,7 @@ export default function MobileTicketManager() {
 
 
 
-    const fetchTickets = async (isLoadMore = false) => {
+    const fetchTickets = useCallback(async (isLoadMore = false) => {
         if (isLoadMore) {
             setIsLoadingMore(true);
         } else {
@@ -137,6 +137,8 @@ export default function MobileTicketManager() {
         const to = from + PAGE_SIZE - 1;
 
         const tryFetch = async (useJoin: boolean) => {
+            console.log("MobTicket: Fetching filters:", filters, "Creator:", filters.creator);
+
             let query = supabase
                 .from('inventory_tickets')
                 .select(useJoin ? '*, employees(full_name)' : '*', { count: 'exact' })
@@ -154,6 +156,7 @@ export default function MobileTicketManager() {
             if (filters.creator !== "all") {
                 const targetUserId = filters.creator;
                 const targetEmployeeId = userIdToEmployeeId[targetUserId];
+                console.log("Filtering by target user:", targetUserId, "Employee ID:", targetEmployeeId);
 
                 if (targetEmployeeId) {
                     // Match either Created By User OR Assigned as Checker (Employee)
@@ -218,7 +221,7 @@ export default function MobileTicketManager() {
         }
         setLoading(false);
         setIsLoadingMore(false);
-    };
+    }, [filters, page, userIdToEmployeeId]);
 
     // Load Master Data
     useEffect(() => {

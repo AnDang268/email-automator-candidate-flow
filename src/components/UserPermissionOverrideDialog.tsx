@@ -41,6 +41,7 @@ import {
   X,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface UserPermissionOverride {
   permission_code: string;
@@ -480,7 +481,7 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
               <CardHeader>
                 <CardTitle className="text-base">Cấp quyền mới cho user</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4 flex flex-col h-[500px]">
+              <CardContent className="space-y-4 flex flex-col h-[600px]">
                 {/* Search and filter */}
                 <div className="grid grid-cols-2 gap-4 flex-none">
                   <div className="space-y-2">
