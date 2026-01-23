@@ -92,20 +92,38 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Auto logout after 30 minutes of inactivity
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
+    const ACTIVITY_KEY = 'lastActivityTimestamp';
+    const TIMEOUT_DURATION = 30 * 60 * 1000; // 30 minutes
+
+    const checkInactivity = () => {
+      const lastActivity = localStorage.getItem(ACTIVITY_KEY);
+      const now = Date.now();
+
+      if (lastActivity) {
+        const timeSinceLastActivity = now - parseInt(lastActivity, 10);
+
+        if (timeSinceLastActivity < TIMEOUT_DURATION) {
+          // User was active recently (possibly in another tab)
+          // Reset timer for the remaining time
+          const remainingTime = TIMEOUT_DURATION - timeSinceLastActivity;
+          // Add a small buffer (1s) to avoid rapid re-checks
+          timeoutId = setTimeout(checkInactivity, remainingTime + 1000);
+          return;
+        }
+      }
+
+      // If we get here, truly inactive
+      if (session) {
+        signOut();
+        toast.info("Phiên đăng nhập đã hết hạn do không hoạt động");
+      }
+    };
 
     const resetTimeout = () => {
       clearTimeout(timeoutId);
-      timeoutId = setTimeout(
-        () => {
-          // Use session parameter instead of closure to avoid stale reference
-          const currentSession = session;
-          if (currentSession) {
-            signOut();
-            toast.info("Phiên đăng nhập đã hết hạn do không hoạt động");
-          }
-        },
-        30 * 60 * 1000,
-      ); // 30 minutes
+      // Update local storage to notify other tabs
+      localStorage.setItem(ACTIVITY_KEY, Date.now().toString());
+      timeoutId = setTimeout(checkInactivity, TIMEOUT_DURATION);
     };
 
     const events = [
@@ -117,6 +135,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     ];
 
     if (session) {
+      // Initialize activity timestamp if missing
+      if (!localStorage.getItem(ACTIVITY_KEY)) {
+        localStorage.setItem(ACTIVITY_KEY, Date.now().toString());
+      }
+
       events.forEach((event) => {
         document.addEventListener(event, resetTimeout, true);
       });
@@ -129,7 +152,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         document.removeEventListener(event, resetTimeout, true);
       });
     };
-  }, [session, signOut]); // Added signOut to dependencies to ensure fresh closure
+  }, [session, signOut]);
 
   useEffect(() => {
     let isMounted = true;
