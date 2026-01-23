@@ -243,6 +243,12 @@ export default function WarehouseCheckReport() {
     }, []);
 
     // Filter Logic
+    // Helper to get warehouse name
+    const getWarehouseName = (code: string) => {
+        const found = warehouses.find(w => w.code === code);
+        return found ? found.name : code;
+    };
+
     // Filter Logic
     const [detailFilters, setDetailFilters] = useState<Record<string, AdvancedFilterState>>({
         warehouse: { mode: 'contains', keyword: '', selectedValues: [] },
@@ -307,11 +313,7 @@ export default function WarehouseCheckReport() {
 
 
 
-    // Helper to get warehouse name
-    const getWarehouseName = (code: string) => {
-        const found = warehouses.find(w => w.code === code);
-        return found ? found.name : code;
-    };
+
 
     // Calculate Summary Data Grouped by Warehouse + SKU + Lot
     const summaryData = useMemo(() => {
