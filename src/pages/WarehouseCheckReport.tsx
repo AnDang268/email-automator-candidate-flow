@@ -790,12 +790,12 @@ export default function WarehouseCheckReport() {
                                                         </span>
                                                     </div>
                                                 </TableCell>
-                                                <TableCell className="text-xs text-gray-600">{getWarehouseName(scan.warehouse)}</TableCell>
+                                                <TableCell className="text-xs text-gray-700">{getWarehouseName(scan.warehouse)}</TableCell>
                                                 <TableCell className="text-xs font-medium text-purple-700">{scan.checker_name}</TableCell>
                                                 <TableCell className="font-mono text-xs text-blue-700">{scan.sku}</TableCell>
                                                 <TableCell className="max-w-[200px] truncate text-xs font-medium" title={scan.product_name}>{scan.product_name}</TableCell>
                                                 <TableCell className="font-mono text-xs text-gray-500">{scan.lot_no}</TableCell>
-                                                <TableCell className="text-right font-bold text-sm text-gray-900">{scan.scan_qty}</TableCell>
+                                                <TableCell className="text-right font-bold text-xs text-gray-900">{scan.scan_qty}</TableCell>
                                                 <TableCell className="max-w-[150px] truncate text-xs text-gray-400 italic">
                                                     {scan.note || '-'}
                                                 </TableCell>
