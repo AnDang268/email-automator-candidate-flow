@@ -11,6 +11,7 @@ import { PageLoading } from "@/components/ui/loading-states";
 import {
     Dialog,
     DialogContent,
+    ScrollableDialogContent,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
@@ -323,7 +324,7 @@ export default function MobileTicketManager() {
                                         <Plus className="w-4 h-4 mr-1" /> Tạo Mới
                                     </Button>
                                 </DialogTrigger>
-                                <DialogContent className="max-w-xs rounded-xl">
+                                <ScrollableDialogContent className="max-w-xs rounded-xl">
                                     <DialogHeader>
                                         <DialogTitle>Tạo Phiếu Kiểm Mới</DialogTitle>
                                     </DialogHeader>
@@ -423,7 +424,7 @@ export default function MobileTicketManager() {
                                     <DialogFooter>
                                         <Button onClick={handleCreateTicket} className="w-full bg-blue-600">Tạo & Bắt đầu</Button>
                                     </DialogFooter>
-                                </DialogContent>
+                                </ScrollableDialogContent>
                             </Dialog>
                         )}
                     </div>
@@ -538,7 +539,7 @@ export default function MobileTicketManager() {
 
             {/* Edit Dialog */}
             <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                <DialogContent className="max-w-xs rounded-xl">
+                <ScrollableDialogContent className="max-w-xs rounded-xl">
                     <DialogHeader>
                         <DialogTitle>Sửa Phiếu Kiểm</DialogTitle>
                     </DialogHeader>
@@ -639,7 +640,7 @@ export default function MobileTicketManager() {
                     <DialogFooter>
                         <Button onClick={saveEditedTicket} className="w-full bg-blue-600">Lưu Thay Đổi</Button>
                     </DialogFooter>
-                </DialogContent>
+                </ScrollableDialogContent>
             </Dialog>
 
             <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>

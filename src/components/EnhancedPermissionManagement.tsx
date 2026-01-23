@@ -44,6 +44,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  ScrollableDialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -878,7 +879,12 @@ const EnhancedPermissionManagement: React.FC = () => {
         description: '',
         role_group_id: '',
       });
-      setEditRolePermissions({});
+      // Initialize basic structures for new role to prevent crashes
+      const initialPerms: Record<string, any> = {};
+      permissionCategories.forEach(cat => {
+        initialPerms[cat.key] = {};
+      });
+      setEditRolePermissions(initialPerms);
     }
 
     setEditRoleDialog(true);
@@ -1038,6 +1044,41 @@ const EnhancedPermissionManagement: React.FC = () => {
   }, []);
 
 
+  // Helper function to get nested permission value
+  const getNestedPermission = (path: string): boolean => {
+    if (!path) return false;
+    const parts = path.split('.');
+    let current: any = editRolePermissions;
+    for (const part of parts) {
+      if (current === undefined || current === null) return false;
+      current = current[part];
+    }
+    return typeof current === 'boolean' ? current : false;
+  };
+
+  // Helper function to set nested permission value
+  const setNestedPermission = useCallback((path: string, value: boolean) => {
+    if (!path) return;
+    const parts = path.split('.');
+    setEditRolePermissions(prev => {
+      // CRITICAL FIX: Deep clone to avoid mutation issues
+      const newPerms = JSON.parse(JSON.stringify(prev));
+      let current: any = newPerms;
+
+      // Navigate to the parent of the target property
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
+          current[parts[i]] = {};
+        }
+        current = current[parts[i]];
+      }
+
+      // Set the final property
+      current[parts[parts.length - 1]] = value;
+      return newPerms;
+    });
+  }, []);
+
   // Toggle all permissions for a module (cascade to all pages, tabs, actions)
   const toggleModulePermissions = (moduleKey: string, value: boolean) => {
     const moduleConfig = granularPermissionStructure[moduleKey];
@@ -1051,6 +1092,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     const allPaths: string[] = [];
 
     Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+      if (!pageConfig) return;
       // Page-level actions
       if (pageConfig.actions) {
         pageConfig.actions.forEach((action: string) => {
@@ -1625,7 +1667,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       {/* Add Multiple Roles Dialog */}
       <Dialog open={newRoleDialog} onOpenChange={setNewRoleDialog}>
-        <DialogContent className="max-w-2xl">
+        <ScrollableDialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Thêm quyền cho người dùng</DialogTitle>
             <DialogDescription>
@@ -1779,7 +1821,7 @@ const EnhancedPermissionManagement: React.FC = () => {
               </Button>
             </div>
           </div>
-        </DialogContent>
+        </ScrollableDialogContent>
       </Dialog>
 
       {/* Edit Role Dialog - IMPROVED WITH TABS */}
@@ -2109,6 +2151,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                           // Check if all view permissions are enabled in this module
                                           const allPaths: string[] = [];
                                           Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('view')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.view`);
                                             }
@@ -2126,6 +2169,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
                                           Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('view')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.view`);
                                             }
@@ -2165,6 +2209,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         checked={(() => {
                                           const allPaths: string[] = [];
                                           Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('add')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.add`);
                                             }
@@ -2182,6 +2227,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
                                           Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('add')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.add`);
                                             }
@@ -2220,6 +2266,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         checked={(() => {
                                           const allPaths: string[] = [];
                                           Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('edit')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.edit`);
                                             }
@@ -2237,6 +2284,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
                                           Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('edit')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.edit`);
                                             }
@@ -2275,6 +2323,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         checked={(() => {
                                           const allPaths: string[] = [];
                                           Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('delete')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.delete`);
                                             }
@@ -2292,6 +2341,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
                                           Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                            if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('delete')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.delete`);
                                             }
@@ -2326,6 +2376,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                               </TableHeader>
                               <TableBody>
                                 {Object.entries(moduleConfig.pages).map(([pageKey, pageConfig]: [string, any]) => {
+                                  if (!pageConfig) return null; // Safety check
                                   const hasTabs = pageConfig.tabs && Object.keys(pageConfig.tabs).length > 0;
                                   const actionLabels: Record<string, string> = {
                                     view: 'Xem',
@@ -2470,7 +2521,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       {/* Group Dialog */}
       <Dialog open={groupDialog} onOpenChange={setGroupDialog}>
-        <DialogContent>
+        <ScrollableDialogContent>
           <DialogHeader>
             <DialogTitle>{editingGroup ? 'Chỉnh sửa nhóm quyền' : 'Tạo nhóm quyền mới'}</DialogTitle>
             <DialogDescription>
@@ -2524,7 +2575,7 @@ const EnhancedPermissionManagement: React.FC = () => {
               </Button>
             </div>
           </div>
-        </DialogContent>
+        </ScrollableDialogContent>
       </Dialog>
     </div>
   );

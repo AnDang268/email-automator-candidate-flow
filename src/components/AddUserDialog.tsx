@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -36,10 +37,37 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
     role: "user",
     password: "",
   });
+  const [noEmail, setNoEmail] = useState(false);
+
+  // Auto-generate dummy email when noEmail is checked or fullName changes
+  useEffect(() => {
+    if (noEmail) {
+      if (formData.full_name) {
+        // Generate a username-like string from full name + random suffix
+        const cleanName = formData.full_name
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "") // Remove accents
+          .replace(/[^a-z0-9]/g, ""); // Keep only alphanumeric
+        const randomSuffix = Math.floor(Math.random() * 10000);
+        const dummyEmail = `${cleanName}${randomSuffix}@no-email.local`;
+        setFormData(prev => ({ ...prev, email: dummyEmail }));
+      } else {
+        // Fallback if no name yet
+        const randomId = Math.random().toString(36).substring(7);
+        setFormData(prev => ({ ...prev, email: `user${randomId}@no-email.local` }));
+      }
+    } else {
+      // Clear email when unchecked, but only if it looks like a dummy email
+      if (formData.email.endsWith("@no-email.local")) {
+        setFormData(prev => ({ ...prev, email: "" }));
+      }
+    }
+  }, [noEmail, formData.full_name]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.email || !formData.password) {
+    if ((!formData.email && !noEmail) || !formData.password) {
       toast.error("Vui lòng nhập đủ thông tin");
       return;
     }
@@ -176,17 +204,33 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
         <form onSubmit={handleSubmit} className="grid gap-4 py-4">
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={formData.email}
-              onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value })
-              }
-              placeholder="user@example.com"
-              className="min-h-[44px] md:min-h-[40px]"
-              required
-            />
+            <div className="flex gap-2">
+              <Input
+                id="email"
+                type="email"
+                value={formData.email}
+                onChange={(e) =>
+                  setFormData({ ...formData, email: e.target.value })
+                }
+                placeholder="user@example.com"
+                className="min-h-[44px] md:min-h-[40px] flex-1"
+                required={!noEmail}
+                disabled={noEmail}
+              />
+            </div>
+            <div className="flex items-center space-x-2 mt-1">
+              <Checkbox
+                id="noEmail"
+                checked={noEmail}
+                onCheckedChange={(checked) => setNoEmail(checked as boolean)}
+              />
+              <label
+                htmlFor="noEmail"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+              >
+                Người dùng không có email (Tự động tạo email ảo)
+              </label>
+            </div>
           </div>
           <div className="grid gap-2">
             <Label htmlFor="full_name">Họ tên</Label>
@@ -239,7 +283,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
             type="button"
             variant="outline"
             onClick={sendActivationEmail}
-            disabled={loading || !formData.email}
+            disabled={loading || !formData.email || noEmail}
             className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
           >
             <Mail className="w-4 h-4 mr-2" />

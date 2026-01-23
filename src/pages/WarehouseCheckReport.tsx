@@ -23,7 +23,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Download, Filter, RefreshCw, Calendar, Box } from "lucide-react";
+import { Loader2, Download, Filter, RefreshCw, Calendar, Box, Check, ChevronsUpDown } from "lucide-react";
 import { exportToExcel } from "@/utils/tableExport";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 
@@ -42,34 +42,115 @@ interface ScanRecord {
     scan_qty: number;
     note: string;
     user_email?: string; // Loaded via join if possible, or separate fetch
+    checker_name?: string;
+    checker_id?: string;
 }
 
-const ColumnFilter = ({ value, onChange, placeholder }: { value: string, onChange: (val: string) => void, placeholder: string }) => {
+
+
+interface AdvancedFilterState {
+    mode: 'contains' | 'in' | 'not_in';
+    keyword: string;
+    selectedValues: string[];
+}
+
+const AdvancedColumnFilter = ({
+    value,
+    onChange,
+    placeholder,
+    options
+}: {
+    value: AdvancedFilterState,
+    onChange: (val: AdvancedFilterState) => void,
+    placeholder: string,
+    options: string[]
+}) => {
     const [open, setOpen] = useState(false);
+
+    const toggleValue = (val: string) => {
+        const currentSet = new Set(value.selectedValues);
+        if (currentSet.has(val)) currentSet.delete(val);
+        else currentSet.add(val);
+        onChange({ ...value, selectedValues: Array.from(currentSet) });
+    };
+
+    const selectAll = () => onChange({ ...value, selectedValues: options });
+    const clearAll = () => onChange({ ...value, selectedValues: [] });
+
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button variant="ghost" size="sm" className={`h-6 w-6 p-0 hover:bg-slate-200 ${value ? 'text-blue-600 bg-blue-50' : 'text-gray-400'}`}>
+                <Button variant="ghost" size="sm" className={`h-6 w-6 p-0 hover:bg-slate-200 ${value.keyword || value.selectedValues.length > 0 ? 'text-blue-600 bg-blue-50' : 'text-gray-400'}`}>
                     <Filter className="h-3 w-3" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-60 p-2" align="start">
-                <div className="space-y-2">
-                    <h4 className="font-medium text-xs text-gray-500">{placeholder}</h4>
-                    <div className="flex gap-1">
-                        <Input
-                            autoFocus
-                            className="h-8 text-xs"
-                            placeholder={placeholder}
-                            value={value}
-                            onChange={e => onChange(e.target.value)}
-                        />
-                        {value && (
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onChange('')}>
-                                <X className="h-3 w-3" />
-                            </Button>
-                        )}
+            <PopoverContent className="w-[280px] p-3" align="start">
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                        <h4 className="font-medium text-xs text-gray-500">{placeholder}</h4>
+                        {/* Mode Toggler */}
+                        <Select
+                            value={value.mode}
+                            onValueChange={(m: any) => onChange({ ...value, mode: m })}
+                        >
+                            <SelectTrigger className="h-7 w-[110px] text-xs">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="contains">Chứa</SelectItem>
+                                <SelectItem value="in">Trong DS</SelectItem>
+                                <SelectItem value="not_in">Không trong DS</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
+
+                    {value.mode === 'contains' ? (
+                        <div className="flex gap-1">
+                            <Input
+                                autoFocus
+                                className="h-8 text-xs"
+                                placeholder={`Tìm ${placeholder}...`}
+                                value={value.keyword}
+                                onChange={e => onChange({ ...value, keyword: e.target.value })}
+                            />
+                            {value.keyword && (
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onChange({ ...value, keyword: '' })}>
+                                    <X className="h-3 w-3" />
+                                </Button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="space-y-2">
+                            <div className="flex gap-2">
+                                <Input
+                                    className="h-7 text-xs"
+                                    placeholder="Tìm trong danh sách..."
+                                    onChange={(e) => {
+                                        // Simple local filter for the list visualization could be added here if list is long
+                                        // For now, let's keep it simple
+                                    }}
+                                />
+                                <div className="flex gap-1">
+                                    <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={selectAll}>All</Button>
+                                    <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={clearAll}>None</Button>
+                                </div>
+                            </div>
+                            <div className="max-h-[200px] overflow-y-auto border rounded-md p-1 space-y-1">
+                                {options.map(opt => (
+                                    <div
+                                        key={opt}
+                                        className="flex items-center space-x-2 p-1 hover:bg-slate-100 rounded cursor-pointer"
+                                        onClick={() => toggleValue(opt)}
+                                    >
+                                        <div className={`w-4 h-4 border rounded flex items-center justify-center ${value.selectedValues.includes(opt) ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'}`}>
+                                            {value.selectedValues.includes(opt) && <Check className="w-3 h-3" />}
+                                        </div>
+                                        <span className="text-xs break-all">{opt || '(Trống)'}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </PopoverContent>
         </Popover>
@@ -81,8 +162,10 @@ export default function WarehouseCheckReport() {
     const [loading, setLoading] = useState(true);
     const [scans, setScans] = useState<any[]>([]); // Use any for flexibility with join
     const [selectedWarehouse, setSelectedWarehouse] = useState<string>('all');
+    const [selectedChecker, setSelectedChecker] = useState<string>('all');
     const [searchTerm, setSearchTerm] = useState('');
     const [warehouses, setWarehouses] = useState<{ code: string, name: string }[]>([]);
+    const [employees, setEmployees] = useState<{ id: string, full_name: string }[]>([]);
 
     // Fetch Data from Real Inventory Tables
     const fetchData = async () => {
@@ -98,7 +181,17 @@ export default function WarehouseCheckReport() {
             if (ws) {
                 setWarehouses(ws); // Store full objects {code, name}
             }
-            const warehouseList = ws || [];
+
+            // Fetch Employees for Checker Filter
+            const { data: emps } = await supabase
+                .from('employees')
+                .select('id, full_name')
+                .eq('status', 'active')
+                .order('full_name');
+
+            if (emps) {
+                setEmployees(emps);
+            }
 
             // Fetch items with ticket info to get Warehouse
             const { data, error } = await supabase
@@ -109,6 +202,10 @@ export default function WarehouseCheckReport() {
                         warehouse,
                         status,
                         created_by
+                    ),
+                    employees (
+                        id,
+                        full_name
                     )
                 `)
                 .order('scanned_at', { ascending: false });
@@ -126,7 +223,9 @@ export default function WarehouseCheckReport() {
                 note: item.raw_content,
                 warehouse: item.inventory_tickets?.warehouse || 'Unknown',
                 status: item.inventory_tickets?.status,
-                user_id: item.inventory_tickets?.created_by || 'system'
+                user_id: item.inventory_tickets?.created_by || 'system',
+                checker_name: item.employees?.full_name || 'N/A',
+                checker_id: item.employees?.id || ''
             })) || [];
 
             setScans(flatten);
@@ -144,30 +243,59 @@ export default function WarehouseCheckReport() {
     }, []);
 
     // Filter Logic
-    const [detailFilters, setDetailFilters] = useState({
-        warehouse: '',
-        sku: '',
-        product_name: '',
-        lot_no: ''
+    // Filter Logic
+    const [detailFilters, setDetailFilters] = useState<Record<string, AdvancedFilterState>>({
+        warehouse: { mode: 'contains', keyword: '', selectedValues: [] },
+        sku: { mode: 'contains', keyword: '', selectedValues: [] },
+        product_name: { mode: 'contains', keyword: '', selectedValues: [] },
+        lot_no: { mode: 'contains', keyword: '', selectedValues: [] },
+        checker: { mode: 'contains', keyword: '', selectedValues: [] }
     });
+
+    // Helper to extract unique options for a column
+    const getUniqueOptions = (key: string) => {
+        const unique = new Set(scans.map(s => {
+            if (key === 'checker') return s.checker_name;
+            if (key === 'warehouse') return getWarehouseName(s.warehouse); // Filter by name not code for UI matching
+            return s[key];
+        }));
+        return Array.from(unique).filter(Boolean).sort();
+    };
+
+    // Helper check advanced match
+    const checkAdvancedMatch = (itemValue: string, filter: AdvancedFilterState) => {
+        const val = String(itemValue || '').toLowerCase();
+
+        if (filter.mode === 'in') {
+            return filter.selectedValues.length === 0 || filter.selectedValues.some(v => String(v).toLowerCase() === val);
+        }
+        if (filter.mode === 'not_in') {
+            return filter.selectedValues.length === 0 || !filter.selectedValues.some(v => String(v).toLowerCase() === val);
+        }
+        // contains
+        return val.includes(filter.keyword.toLowerCase());
+    };
 
     const filteredScans = useMemo(() => {
         return scans.filter(s => {
             const matchWarehouse = selectedWarehouse === 'all' || s.warehouse === selectedWarehouse;
+            const matchChecker = selectedChecker === 'all' || s.checker_id === selectedChecker;
             const matchSearch = searchTerm === '' ||
                 s.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 s.product_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 s.lot_no?.toLowerCase().includes(searchTerm.toLowerCase());
 
             // Detail specific filters
-            const matchDetWarehouse = s.warehouse.toLowerCase().includes(detailFilters.warehouse.toLowerCase());
-            const matchDetSku = s.sku.toLowerCase().includes(detailFilters.sku.toLowerCase());
-            const matchDetName = s.product_name.toLowerCase().includes(detailFilters.product_name.toLowerCase());
-            const matchDetLot = s.lot_no.toLowerCase().includes(detailFilters.lot_no.toLowerCase());
+            // Note: For warehouse column filter, we compare against name because options are names
+            const matchDetWarehouse = checkAdvancedMatch(getWarehouseName(s.warehouse), detailFilters.warehouse);
+            const matchDetSku = checkAdvancedMatch(s.sku, detailFilters.sku);
+            const matchDetName = checkAdvancedMatch(s.product_name, detailFilters.product_name);
+            const matchDetLot = checkAdvancedMatch(s.lot_no, detailFilters.lot_no);
+            const matchDetChecker = checkAdvancedMatch(s.checker_name, detailFilters.checker);
 
-            return matchWarehouse && matchSearch && matchDetWarehouse && matchDetSku && matchDetName && matchDetLot;
+            return matchWarehouse && matchChecker && matchSearch && matchDetWarehouse && matchDetSku && matchDetName && matchDetLot && matchDetChecker;
         });
-    }, [scans, selectedWarehouse, searchTerm, detailFilters]);
+    }, [scans, selectedWarehouse, selectedChecker, searchTerm, detailFilters]);
 
     // Filter State for Summary
     const [summaryFilters, setSummaryFilters] = useState({
@@ -271,8 +399,51 @@ export default function WarehouseCheckReport() {
                                 'Tổng SL': item.total_qty,
                                 'Số lần quét': item.scan_count
                             }));
-                            exportToExcel(exportData, { filename: 'Bao_Cao_Tong_Hop_Kiem_Ke' });
-                            toast({ title: "Đã xuất file Excel" });
+                            exportToExcel(exportData, { filename: 'Bao_Cao_Tong_Hop_Kiem_Ke' }); // Sheet 1: Summary
+
+                            // Create separate export for Details
+                            /*
+                            const detailExport = filteredScans.map((item, idx) => ({
+                                STT: idx + 1,
+                                'Thời gian': new Date(item.created_at).toLocaleString('vi-VN'),
+                                'Kho hàng': getWarehouseName(item.warehouse),
+                                'NV Kiểm kho': item.checker_name,
+                                'Mã SKU': item.sku,
+                                'Tên sản phẩm': item.product_name,
+                                'Lot No': item.lot_no,
+                                'SL Quét': item.scan_qty,
+                                'Ghi chú': item.note
+                            }));
+                            */
+                            // Since tableExport utils is simple, we might need a better way to export multi-sheet or just export the current view.
+                            // The user asked for "export excel must have checker".
+                            // If the user exports from Summary tab, it makes sense to export summary.
+                            // But if they want "Checker", it's usually in Detail.
+                            // Let's assume they want the current view or maybe both?
+                            // Given the button is global, let's export both if possible or just Detail if that's what contains the checker.
+                            // Actually, the previous implementation only exported Summary. The user requirement specifically mentions "Báo cáo này cần bổ sung thêm cột nhân viên kiểm kho và xuất file excel phải có nhân viên kiểm kho".
+                            // Summary doesn't usually have "Checker" because it's aggregated by (Warehouse, SKU, Lot). A checker checks specific items.
+                            // One SKU/Lot in a Warehouse could be checked by multiple people.
+                            // So "Checker" only makes sense in Detail export.
+
+                            // Let's change the export to export Detail data because that's where the Checker column is valid.
+                            // Or better, check which tab is active?
+                            // For now, I will change the default export to be Detail data as it contains the requested "Checker" column.
+
+                            const detailExport = filteredScans.map((item, idx) => ({
+                                STT: idx + 1,
+                                'Thời gian': new Date(item.created_at).toLocaleString('vi-VN'),
+                                'Kho hàng': getWarehouseName(item.warehouse),
+                                'NV Kiểm kho': item.checker_name, // Added
+                                'Mã SKU': item.sku,
+                                'Tên sản phẩm': item.product_name,
+                                'Lot No': item.lot_no,
+                                'SL Quét': item.scan_qty,
+                                'Ghi chú': item.note
+                            }));
+                            exportToExcel(detailExport, { filename: 'Bao_Cao_Chi_Tiet_Kiem_Ke' });
+
+                            toast({ title: "Đã xuất file Excel chi tiết" });
                         }}
                     >
                         <Download className="w-4 h-4" />
@@ -289,13 +460,25 @@ export default function WarehouseCheckReport() {
                     </div>
 
                     <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
-                        <SelectTrigger className="w-[220px] bg-white border-blue-200">
+                        <SelectTrigger className="w-[200px] bg-white border-blue-200">
                             <SelectValue placeholder="Chọn kho hàng" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">Tất cả kho</SelectItem>
                             {warehouses.map(w => (
                                 <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <Select value={selectedChecker} onValueChange={setSelectedChecker}>
+                        <SelectTrigger className="w-[200px] bg-white border-blue-200">
+                            <SelectValue placeholder="Nhân viên kiểm kho" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Tất cả nhân viên</SelectItem>
+                            {employees.map(e => (
+                                <SelectItem key={e.id} value={e.id}>{e.full_name}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
@@ -397,11 +580,62 @@ export default function WarehouseCheckReport() {
                                 <TableHeader>
                                     <TableRow className="bg-gray-50/50">
                                         <TableHead className="w-[50px] text-center">STT</TableHead>
-                                        <TableHead className="w-[150px]">Thời gian</TableHead>
-                                        <TableHead className="w-[150px]">Kho hàng</TableHead>
-                                        <TableHead className="w-[140px]">SKU</TableHead>
-                                        <TableHead>Tên sản phẩm</TableHead>
-                                        <TableHead className="w-[100px]">Lot No</TableHead>
+                                        <TableHead className="w-[120px]">Thời gian</TableHead>
+                                        <TableHead className="w-[150px]">
+                                            <div className="flex items-center gap-1">
+                                                Kho hàng
+                                                <AdvancedColumnFilter
+                                                    value={detailFilters.warehouse}
+                                                    onChange={v => setDetailFilters(prev => ({ ...prev, warehouse: v }))}
+                                                    placeholder="Lọc kho"
+                                                    options={getUniqueOptions('warehouse')}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[150px]">
+                                            <div className="flex items-center gap-1">
+                                                NV Kiểm kho
+                                                <AdvancedColumnFilter
+                                                    value={detailFilters.checker}
+                                                    onChange={v => setDetailFilters(prev => ({ ...prev, checker: v }))}
+                                                    placeholder="Lọc NV"
+                                                    options={getUniqueOptions('checker')}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[140px]">
+                                            <div className="flex items-center gap-1">
+                                                Mã SKU
+                                                <AdvancedColumnFilter
+                                                    value={detailFilters.sku}
+                                                    onChange={v => setDetailFilters(prev => ({ ...prev, sku: v }))}
+                                                    placeholder="Lọc SKU"
+                                                    options={getUniqueOptions('sku')}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead>
+                                            <div className="flex items-center gap-1">
+                                                Tên sản phẩm
+                                                <AdvancedColumnFilter
+                                                    value={detailFilters.product_name}
+                                                    onChange={v => setDetailFilters(prev => ({ ...prev, product_name: v }))}
+                                                    placeholder="Lọc tên"
+                                                    options={getUniqueOptions('product_name')}
+                                                />
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="w-[100px]">
+                                            <div className="flex items-center gap-1">
+                                                Lot No
+                                                <AdvancedColumnFilter
+                                                    value={detailFilters.lot_no}
+                                                    onChange={v => setDetailFilters(prev => ({ ...prev, lot_no: v }))}
+                                                    placeholder="Lọc Lot"
+                                                    options={getUniqueOptions('lot_no')}
+                                                />
+                                            </div>
+                                        </TableHead>
                                         <TableHead className="text-right w-[100px]">SL Quét</TableHead>
                                         <TableHead className="w-[150px]">Ghi chú</TableHead>
                                     </TableRow>
@@ -430,6 +664,7 @@ export default function WarehouseCheckReport() {
                                                     </div>
                                                 </TableCell>
                                                 <TableCell className="text-xs text-gray-600">{getWarehouseName(scan.warehouse)}</TableCell>
+                                                <TableCell className="text-xs font-medium text-purple-700">{scan.checker_name}</TableCell>
                                                 <TableCell className="font-mono text-xs text-blue-700">{scan.sku}</TableCell>
                                                 <TableCell className="max-w-[200px] truncate text-xs font-medium" title={scan.product_name}>{scan.product_name}</TableCell>
                                                 <TableCell className="font-mono text-xs text-gray-500">{scan.lot_no}</TableCell>

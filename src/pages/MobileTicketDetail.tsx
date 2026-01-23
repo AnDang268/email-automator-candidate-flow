@@ -439,7 +439,7 @@ export default function MobileTicketDetail() {
 
             {/* Manual Input Dialog */}
             <Dialog open={isManualOpen} onOpenChange={setIsManualOpen}>
-                <DialogContent className="sm:max-w-md w-[95%] rounded-xl flex flex-col max-h-[calc(100dvh-32px)] p-0 gap-0 overflow-hidden">
+                <DialogContent className="w-[95%] max-w-md rounded-xl flex flex-col max-h-[85vh] p-0 gap-0 overflow-hidden" style={{ margin: '0 auto' }}>
                     <DialogHeader className="p-4 border-b space-y-1 bg-white shrink-0">
                         <DialogTitle className="text-xl text-center">Nhập mã thủ công</DialogTitle>
                         <DialogDescription className="text-center">
@@ -662,7 +662,7 @@ export default function MobileTicketDetail() {
 
             {/* Confirmation Dialog */}
             <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                <DialogContent className="sm:max-w-md w-[95%] rounded-xl flex flex-col max-h-[calc(100dvh-32px)] p-0 gap-0 overflow-hidden">
+                <DialogContent className="w-[95%] max-w-md rounded-xl flex flex-col max-h-[85vh] p-0 gap-0 overflow-hidden" style={{ margin: '0 auto' }}>
                     <DialogHeader className="p-4 border-b space-y-1 bg-white shrink-0">
                         <DialogTitle className="text-xl text-center">Xác nhận thông tin</DialogTitle>
                         <DialogDescription className="text-center">
