@@ -86,12 +86,37 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedModule, setSelectedModule] = useState<string>("all");
 
-  // Form state for adding new permission
+  // Form state for adding new permissions
   const [showAddForm, setShowAddForm] = useState(false);
-  const [selectedPermission, setSelectedPermission] = useState("");
+  const [selectedPermissions, setSelectedPermissions] = useState<Set<string>>(new Set());
   const [grantPermission, setGrantPermission] = useState(true);
   const [reason, setReason] = useState("");
   const [expiryDays, setExpiryDays] = useState<string>("");
+
+  // Toggle permission selection
+  const togglePermissionSelection = (code: string) => {
+    const newSet = new Set(selectedPermissions);
+    if (newSet.has(code)) {
+      newSet.delete(code);
+    } else {
+      newSet.add(code);
+    }
+    setSelectedPermissions(newSet);
+  };
+
+  const selectAllFiltered = () => {
+    const newSet = new Set(selectedPermissions); // Keep existing
+    filteredPermissions.forEach(p => newSet.add(p.code));
+    setSelectedPermissions(newSet);
+  };
+
+  const deselectAllFiltered = () => {
+    const newSet = new Set(selectedPermissions); // Keep existing other than filtered? Or just clear?
+    // User expects to clear selection from current view usually, or clear all?
+    // Let's clear filtered items.
+    filteredPermissions.forEach(p => newSet.delete(p.code));
+    setSelectedPermissions(newSet);
+  };
 
   // Load user permission overrides
   const loadOverrides = async () => {
@@ -181,10 +206,10 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
 
   // Grant or revoke permission
   const handleGrantPermission = async () => {
-    if (!selectedPermission) {
+    if (selectedPermissions.size === 0) {
       toast({
         title: "Lỗi",
-        description: "Vui lòng chọn permission",
+        description: "Vui lòng chọn ít nhất một permission",
         variant: "destructive",
       });
       return;
@@ -204,32 +229,35 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
         }
       }
 
-      const { data, error } = await supabase.rpc("grant_user_permission", {
-        p_user_id: userId,
-        p_permission_code: selectedPermission,
-        p_granted: grantPermission,
-        p_reason: reason || null,
-        p_expires_at: expiresAt,
-      });
+      let successCount = 0;
+      let failCount = 0;
 
-      if (error) {
-        console.error("RPC Error Details:", {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code,
+      // Process all selected permissions
+      for (const permissionCode of Array.from(selectedPermissions)) {
+        const { data, error } = await supabase.rpc("grant_user_permission", {
+          p_user_id: userId,
+          p_permission_code: permissionCode,
+          p_granted: grantPermission,
+          p_reason: reason || null,
+          p_expires_at: expiresAt,
         });
-        throw error;
+
+        if (!error && data && data.length > 0 && data[0].success) {
+          successCount++;
+        } else {
+          failCount++;
+          console.error(`Failed to grant ${permissionCode}`, error);
+        }
       }
 
-      if (data && data.length > 0 && data[0].success) {
+      if (successCount > 0) {
         toast({
           title: "Thành công",
-          description: data[0].message,
+          description: `Đã cập nhật ${successCount} quyền. ${failCount > 0 ? `(${failCount} thất bại)` : ''}`,
         });
 
         // Reset form
-        setSelectedPermission("");
+        setSelectedPermissions(new Set());
         setReason("");
         setExpiryDays("");
         setShowAddForm(false);
@@ -242,33 +270,25 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
           onPermissionsChanged();
         }
       } else {
-        throw new Error(data?.[0]?.message || "Failed to grant permission");
+        throw new Error("Không thể cấp quyền nào.");
       }
     } catch (error: any) {
       console.error("Error granting permission:", error);
 
-      // More detailed error message
-      let errorMessage = "Không thể cấp quyền";
-      if (error?.message) {
-        errorMessage = error.message;
-      }
-      if (error?.details) {
-        errorMessage += ` - ${error.details}`;
-      }
-      if (error?.hint) {
-        errorMessage += ` (${error.hint})`;
-      }
-
       // Check if it's a network/connection error
       if (error?.message?.includes("Failed to fetch") || error?.message?.includes("NetworkError")) {
-        errorMessage = "Lỗi kết nối database. Vui lòng thử lại sau (có thể do Neon incident).";
+        toast({
+          title: "Lỗi kết nối",
+          description: "Lỗi kết nối database. Vui lòng thử lại sau.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Lỗi",
+          description: "Có lỗi xảy ra khi cấp quyền: " + (error.message || ""),
+          variant: "destructive",
+        });
       }
-
-      toast({
-        title: "Lỗi",
-        description: errorMessage,
-        variant: "destructive",
-      });
     } finally {
       setLoading(false);
     }
@@ -460,9 +480,9 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
               <CardHeader>
                 <CardTitle className="text-base">Cấp quyền mới cho user</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 flex flex-col h-[500px]">
                 {/* Search and filter */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-4 flex-none">
                   <div className="space-y-2">
                     <Label>Tìm kiếm permission</Label>
                     <Input
@@ -489,36 +509,51 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                   </div>
                 </div>
 
-                {/* Permission selection */}
-                <div className="space-y-2">
-                  <Label>Chọn permission *</Label>
-                  <Select value={selectedPermission} onValueChange={setSelectedPermission}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn permission..." />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-[300px]">
-                      {filteredPermissions.map((perm) => (
-                        <SelectItem key={perm.code} value={perm.code}>
-                          <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="text-xs">
-                              {perm.module}
-                            </Badge>
-                            <span>{perm.name}</span>
-                            <span className="text-xs text-muted-foreground">
-                              ({perm.code})
-                            </span>
+                {/* Permission Selection List */}
+                <div className="flex-1 flex flex-col min-h-0 border rounded-md">
+                  <div className="p-2 border-b bg-muted/50 flex justify-between items-center">
+                    <span className="text-sm font-medium">{filteredPermissions.length} permissions</span>
+                    <div className="space-x-2">
+                      <Button variant="ghost" size="sm" onClick={selectAllFiltered} className="h-7 text-xs">Chọn tất cả</Button>
+                      <Button variant="ghost" size="sm" onClick={deselectAllFiltered} className="h-7 text-xs">Bỏ chọn</Button>
+                    </div>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                    {filteredPermissions.map((perm) => {
+                      const isSelected = selectedPermissions.has(perm.code);
+                      // Check if already granted in current overrides to possibly disable or mark
+                      const isAlreadyGranted = overrides.some(o => o.permission_code === perm.code && o.granted && !o.is_expired);
+
+                      return (
+                        <div
+                          key={perm.code}
+                          className={`flex items-center space-x-3 p-2 rounded hover:bg-slate-100 cursor-pointer ${isSelected ? 'bg-blue-50' : ''}`}
+                          onClick={() => togglePermissionSelection(perm.code)}
+                        >
+                          <div className={`w-4 h-4 border rounded flex items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'}`}>
+                            {isSelected && <CheckCircle2 className="w-3 h-3" />}
                           </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    Tìm thấy {filteredPermissions.length} permissions
-                  </p>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-sm">{perm.name}</span>
+                              {isAlreadyGranted && <Badge variant="outline" className="text-[10px] bg-green-50 text-green-700">Đã có</Badge>}
+                            </div>
+                            <div className="text-xs text-muted-foreground flex gap-2">
+                              <Badge variant="secondary" className="text-[10px] h-4 px-1">{perm.module}</Badge>
+                              <span>{perm.code}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="p-2 border-t bg-muted/20 text-xs text-muted-foreground">
+                    Đã chọn: {selectedPermissions.size} permission(s)
+                  </div>
                 </div>
 
                 {/* Grant/Revoke switch */}
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-2 flex-none">
                   <Switch
                     id="grant-mode"
                     checked={grantPermission}
@@ -533,48 +568,42 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                   </Label>
                 </div>
 
-                {/* Reason */}
-                <div className="space-y-2">
-                  <Label>Lý do (optional)</Label>
-                  <Textarea
-                    placeholder="Ghi chú lý do cấp/thu hồi quyền này..."
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    rows={3}
-                  />
+                {/* Reason & Expiry */}
+                <div className="grid grid-cols-2 gap-4 flex-none">
+                  <div className="space-y-2">
+                    <Label>Lý do (optional)</Label>
+                    <Input
+                      placeholder="Ghi chú..."
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Thời hạn (ngày)</Label>
+                    <Input
+                      type="number"
+                      placeholder="Vĩnh viễn"
+                      value={expiryDays}
+                      onChange={(e) => setExpiryDays(e.target.value)}
+                      min="1"
+                    />
+                  </div>
                 </div>
 
-                {/* Expiry */}
-                <div className="space-y-2">
-                  <Label>Thời hạn (optional)</Label>
-                  <Input
-                    type="number"
-                    placeholder="Số ngày (để trống = vĩnh viễn)"
-                    value={expiryDays}
-                    onChange={(e) => setExpiryDays(e.target.value)}
-                    min="1"
-                  />
-                  {expiryDays && (
-                    <p className="text-xs text-muted-foreground">
-                      Quyền sẽ hết hạn sau {expiryDays} ngày
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex justify-end gap-2 pt-4">
+                <div className="flex justify-end gap-2 pt-2 flex-none">
                   <Button
                     variant="outline"
                     onClick={() => {
-                      setSelectedPermission("");
+                      setSelectedPermissions(new Set());
                       setReason("");
                       setExpiryDays("");
                     }}
                   >
                     Xóa form
                   </Button>
-                  <Button onClick={handleGrantPermission} disabled={loading || !selectedPermission}>
+                  <Button onClick={handleGrantPermission} disabled={loading || selectedPermissions.size === 0}>
                     <Plus className="h-4 w-4 mr-2" />
-                    {grantPermission ? "Cấp quyền" : "Thu hồi quyền"}
+                    Thực hiện ({selectedPermissions.size})
                   </Button>
                 </div>
               </CardContent>

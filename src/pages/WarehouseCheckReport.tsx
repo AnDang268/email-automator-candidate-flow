@@ -157,8 +157,13 @@ const AdvancedColumnFilter = ({
     );
 };
 
+import { usePermissions } from "@/hooks/usePermissions";
+
 export default function WarehouseCheckReport() {
     const { toast } = useToast();
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+    const { can } = usePermissions();
+
     const [loading, setLoading] = useState(true);
     const [scans, setScans] = useState<any[]>([]); // Use any for flexibility with join
     const [selectedWarehouse, setSelectedWarehouse] = useState<string>('all');
@@ -167,10 +172,22 @@ export default function WarehouseCheckReport() {
     const [warehouses, setWarehouses] = useState<{ code: string, name: string }[]>([]);
     const [employees, setEmployees] = useState<{ id: string, full_name: string }[]>([]);
 
+    useEffect(() => {
+        supabase.auth.getUser().then(({ data }) => {
+            setCurrentUserId(data.user?.id || null);
+        });
+    }, []);
+
+    // Fetch Data from Real Inventory Tables
+
+    // Fetch Data from Real Inventory Tables
     // Fetch Data from Real Inventory Tables
     const fetchData = async () => {
+        if (!currentUserId && !can.check) return; // Wait for user/permissions
+
         setLoading(true);
         try {
+            // ... (fetch warehouses, employees)
             // Fetch Warehouses Master Data
             const { data: ws } = await supabase
                 .from('inventory_warehouses')
@@ -178,9 +195,7 @@ export default function WarehouseCheckReport() {
                 .eq('is_active', true)
                 .order('name');
 
-            if (ws) {
-                setWarehouses(ws); // Store full objects {code, name}
-            }
+            if (ws) setWarehouses(ws);
 
             // Fetch Employees for Checker Filter
             const { data: emps } = await supabase
@@ -189,28 +204,39 @@ export default function WarehouseCheckReport() {
                 .eq('status', 'active')
                 .order('full_name');
 
-            if (emps) {
-                setEmployees(emps);
-            }
+            if (emps) setEmployees(emps);
 
-            // Fetch items with ticket info to get Warehouse
-            const { data, error } = await supabase
+            // Fetch items
+            let query = supabase
                 .from('inventory_ticket_items')
                 .select(`
                     *,
-                    inventory_tickets (
+                    inventory_tickets!inner (
                         warehouse,
                         status,
-                        created_by
-                    ),
-                    employees (
-                        id,
-                        full_name
+                        created_by,
+                        employees (
+                            id,
+                            full_name
+                        )
                     )
                 `)
                 .order('scanned_at', { ascending: false });
 
+            // PERMISSION CHECK: If cannot view all, filter by own tickets
+            const canViewAll = can.check("mobile_scanner.view_all");
+
+            // Set Default Filters based on permissions
+            // If user restricted, ensure selectedChecker is them (if we want to force UI filter too)
+            // But strict data filtering is safer.
+
+            if (!canViewAll && currentUserId) {
+                query = query.eq('inventory_tickets.created_by', currentUserId);
+            }
+
+            const { data, error } = await query;
             if (error) throw error;
+
 
             // Flatten data slightly for easier consumption
             const flatten = data?.map((item: any) => ({
@@ -224,11 +250,21 @@ export default function WarehouseCheckReport() {
                 warehouse: item.inventory_tickets?.warehouse || 'Unknown',
                 status: item.inventory_tickets?.status,
                 user_id: item.inventory_tickets?.created_by || 'system',
-                checker_name: item.employees?.full_name || 'N/A',
-                checker_id: item.employees?.id || ''
+                checker_name: item.inventory_tickets?.employees?.full_name || 'N/A',
+                checker_id: item.inventory_tickets?.employees?.id || ''
             })) || [];
 
             setScans(flatten);
+
+            // If user is restricted, set their name in the filter UI automatically
+            if (!canViewAll && currentUserId) {
+                // Find employee ID for current user... might involve looking up profile vs employee table linkage
+                // The current checker filter users employees.id. 
+                // We assume employees.id == auth.users.id OR employees table is linked.
+                // In flatten logic: checker_id comes from inventory_tickets.employees.id.
+                // We will assume for now detailed linkage is handled by the join.
+                // We won't force-set UI state here to avoid confusion, but specific data is filtered.
+            }
 
         } catch (error: any) {
             console.error("Fetch error", error);
@@ -239,8 +275,10 @@ export default function WarehouseCheckReport() {
     };
 
     useEffect(() => {
-        fetchData();
-    }, []);
+        if (currentUserId) {
+            fetchData();
+        }
+    }, [currentUserId, can]); // Re-run when user or permissions loaded
 
     // Filter Logic
     // Helper to get warehouse name
@@ -402,7 +440,24 @@ export default function WarehouseCheckReport() {
                     </p>
                 </div>
 
-                <div className="flex gap-2">
+                import {Checkbox} from "@/components/ui/checkbox";
+                import {Label} from "@/components/ui/label";
+
+                // ... inside component ...
+                const [isExportSummary, setIsExportSummary] = useState(false);
+
+                // ... in UI ...
+
+                <div className="flex items-center gap-4">
+                    <div className="flex items-center space-x-2">
+                        <Checkbox
+                            id="export-mode"
+                            checked={isExportSummary}
+                            onCheckedChange={(checked) => setIsExportSummary(checked as boolean)}
+                        />
+                        <Label htmlFor="export-mode" className="text-sm cursor-pointer">Xuất tổng hợp (theo Mã/Kho)</Label>
+                    </div>
+
                     <Button variant="outline" onClick={fetchData} disabled={loading} className="gap-2">
                         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
                         Tải lại
@@ -412,61 +467,51 @@ export default function WarehouseCheckReport() {
                         disabled={loading || scans.length === 0}
                         className="gap-2 bg-green-600 hover:bg-green-700 text-white"
                         onClick={() => {
-                            // Implement export logic (reusing Utils.exportToExcel)
-                            const exportData = summaryData.map((item, idx) => ({
-                                STT: idx + 1,
-                                'Kho hàng': getWarehouseName(item.warehouse),
-                                'Mã SKU': item.sku,
-                                'Tên sản phẩm': item.product_name,
-                                'Lot No': item.lot_no,
-                                'Tổng SL': item.total_qty,
-                                'Số lần quét': item.scan_count
-                            }));
-                            exportToExcel(exportData, { filename: 'Bao_Cao_Tong_Hop_Kiem_Ke' }); // Sheet 1: Summary
+                            if (isExportSummary) {
+                                // Group by Warehouse + SKU (ignoring Lot and Checker)
+                                const groups: Record<string, any> = {};
 
-                            // Create separate export for Details
-                            /*
-                            const detailExport = filteredScans.map((item, idx) => ({
-                                STT: idx + 1,
-                                'Thời gian': new Date(item.created_at).toLocaleString('vi-VN'),
-                                'Kho hàng': getWarehouseName(item.warehouse),
-                                'NV Kiểm kho': item.checker_name,
-                                'Mã SKU': item.sku,
-                                'Tên sản phẩm': item.product_name,
-                                'Lot No': item.lot_no,
-                                'SL Quét': item.scan_qty,
-                                'Ghi chú': item.note
-                            }));
-                            */
-                            // Since tableExport utils is simple, we might need a better way to export multi-sheet or just export the current view.
-                            // The user asked for "export excel must have checker".
-                            // If the user exports from Summary tab, it makes sense to export summary.
-                            // But if they want "Checker", it's usually in Detail.
-                            // Let's assume they want the current view or maybe both?
-                            // Given the button is global, let's export both if possible or just Detail if that's what contains the checker.
-                            // Actually, the previous implementation only exported Summary. The user requirement specifically mentions "Báo cáo này cần bổ sung thêm cột nhân viên kiểm kho và xuất file excel phải có nhân viên kiểm kho".
-                            // Summary doesn't usually have "Checker" because it's aggregated by (Warehouse, SKU, Lot). A checker checks specific items.
-                            // One SKU/Lot in a Warehouse could be checked by multiple people.
-                            // So "Checker" only makes sense in Detail export.
+                                // Use filteredScans to respect current filters
+                                filteredScans.forEach(item => {
+                                    // Key by Warehouse + SKU
+                                    const key = `${item.warehouse}|${item.sku}`;
+                                    if (!groups[key]) {
+                                        groups[key] = {
+                                            warehouse: item.warehouse,
+                                            sku: item.sku,
+                                            product_name: item.product_name,
+                                            total_qty: 0
+                                        };
+                                    }
+                                    groups[key].total_qty += (Number(item.scan_qty) || 0);
+                                });
 
-                            // Let's change the export to export Detail data because that's where the Checker column is valid.
-                            // Or better, check which tab is active?
-                            // For now, I will change the default export to be Detail data as it contains the requested "Checker" column.
+                                const summaryExport = Object.values(groups).map((item, idx) => ({
+                                    STT: idx + 1,
+                                    'Kho hàng': getWarehouseName(item.warehouse),
+                                    'Mã SKU': item.sku,
+                                    'Tên sản phẩm': item.product_name,
+                                    'Tổng số lượng': item.total_qty
+                                }));
 
-                            const detailExport = filteredScans.map((item, idx) => ({
-                                STT: idx + 1,
-                                'Thời gian': new Date(item.created_at).toLocaleString('vi-VN'),
-                                'Kho hàng': getWarehouseName(item.warehouse),
-                                'NV Kiểm kho': item.checker_name, // Added
-                                'Mã SKU': item.sku,
-                                'Tên sản phẩm': item.product_name,
-                                'Lot No': item.lot_no,
-                                'SL Quét': item.scan_qty,
-                                'Ghi chú': item.note
-                            }));
-                            exportToExcel(detailExport, { filename: 'Bao_Cao_Chi_Tiet_Kiem_Ke' });
-
-                            toast({ title: "Đã xuất file Excel chi tiết" });
+                                exportToExcel(summaryExport, { filename: 'Bao_Cao_Tong_Hop_Theo_Ma' });
+                                toast({ title: "Đã xuất file tổng hợp (SKU/Kho)" });
+                            } else {
+                                // Default Detail Export
+                                const detailExport = filteredScans.map((item, idx) => ({
+                                    STT: idx + 1,
+                                    'Thời gian': new Date(item.created_at).toLocaleString('vi-VN'),
+                                    'Kho hàng': getWarehouseName(item.warehouse),
+                                    'NV Kiểm kho': item.checker_name,
+                                    'Mã SKU': item.sku,
+                                    'Tên sản phẩm': item.product_name,
+                                    'Lot No': item.lot_no,
+                                    'SL Quét': item.scan_qty,
+                                    'Ghi chú': item.note
+                                }));
+                                exportToExcel(detailExport, { filename: 'Bao_Cao_Chi_Tiet_Kiem_Ke' });
+                                toast({ title: "Đã xuất file chi tiết" });
+                            }
                         }}
                     >
                         <Download className="w-4 h-4" />

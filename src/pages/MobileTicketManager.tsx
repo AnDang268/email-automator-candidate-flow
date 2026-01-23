@@ -68,8 +68,10 @@ export default function MobileTicketManager() {
     const [showFilters, setShowFilters] = useState(false);
     const [filters, setFilters] = useState({
         warehouse: "all",
-        status: "all"
+        status: "all",
+        creator: "all"
     });
+    const [creators, setCreators] = useState<any[]>([]);
 
     // Create Form State
     const [isOpen, setIsOpen] = useState(false);
@@ -88,41 +90,33 @@ export default function MobileTicketManager() {
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
     const [ticketToDelete, setTicketToDelete] = useState<string | null>(null);
 
+    const [userIdToEmployeeId, setUserIdToEmployeeId] = useState<Record<string, string>>({});
+
     const fetchMasterData = async () => {
         const { data: ws } = await supabase.from('inventory_warehouses').select('*').eq('is_active', true).order('name');
         if (ws) setWarehouses(ws);
 
-        const { data: us } = await supabase.from('employees').select('id, full_name, employee_code, email, phone').eq('employment_status', 'ACTIVE').order('full_name');
+        // Fetch employees for Checker assignment AND mapping
+        // We need user_id to map profile -> employee
+        const { data: us } = await supabase.from('employees').select('id, full_name, employee_code, email, phone, user_id').eq('employment_status', 'ACTIVE').order('full_name');
         if (us) {
             setCheckers(us);
+            // Create map
+            const map: Record<string, string> = {};
+            us.forEach(u => {
+                if (u.user_id) map[u.user_id] = u.id;
+            });
+            setUserIdToEmployeeId(map);
+        }
+
+        // Fetch profiles for Creator filter
+        const { data: pros } = await supabase.from('profiles').select('id, full_name').order('full_name');
+        if (pros) {
+            setCreators(pros);
         }
     };
 
-    useEffect(() => {
-        fetchMasterData();
-    }, []);
-
-    // Also fetch when dialog opens to get latest data
-    useEffect(() => {
-        if (isOpen || isEditOpen) {
-            fetchMasterData();
-        }
-    }, [isOpen, isEditOpen]);
-
-    const [page, setPage] = useState(0);
-    const [hasMore, setHasMore] = useState(true);
-    const [isLoadingMore, setIsLoadingMore] = useState(false);
-    const PAGE_SIZE = 20;
-
-    // ... (Filter State) ...
-
-    // Reset pagination when filters change
-    useEffect(() => {
-        setPage(0);
-        setHasMore(true);
-        setTickets([]); // Clear existing
-        fetchTickets(false); // Fetch first page
-    }, [filters]);
+    // ...
 
     const fetchTickets = async (isLoadMore = false) => {
         if (isLoadMore) {
@@ -147,6 +141,20 @@ export default function MobileTicketManager() {
             }
             if (filters.status !== "all") {
                 query = query.eq('status', filters.status);
+            }
+
+            // "Safest" Creator OR Checker Filter
+            if (filters.creator !== "all") {
+                const targetUserId = filters.creator;
+                const targetEmployeeId = userIdToEmployeeId[targetUserId];
+
+                if (targetEmployeeId) {
+                    // Match either Created By User OR Assigned as Checker (Employee)
+                    query = query.or(`created_by.eq.${targetUserId},checker_id.eq.${targetEmployeeId}`);
+                } else {
+                    // Fallback to just creator if no employee link found
+                    query = query.eq('created_by', targetUserId);
+                }
             }
             return await query;
         };
@@ -433,7 +441,7 @@ export default function MobileTicketManager() {
 
                 {/* Filter Section */}
                 {showFilters && (
-                    <div className="px-4 py-3 bg-zinc-50 border-t border-zinc-100 grid grid-cols-2 gap-3 animate-in fade-in slide-in-from-top-2">
+                    <div className="px-4 py-3 bg-zinc-50 border-t border-zinc-100 grid grid-cols-1 md:grid-cols-3 gap-3 animate-in fade-in slide-in-from-top-2">
                         <div className="space-y-1">
                             <Label className="text-xs text-zinc-500">Kho</Label>
                             <Select
@@ -447,6 +455,23 @@ export default function MobileTicketManager() {
                                     <SelectItem value="all">Tất cả</SelectItem>
                                     {warehouses.map(w => (
                                         <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-1">
+                            <Label className="text-xs text-zinc-500">Người tạo / Kiểm kê</Label>
+                            <Select
+                                value={filters.creator}
+                                onValueChange={(v) => setFilters(prev => ({ ...prev, creator: v }))}
+                            >
+                                <SelectTrigger className="h-9 bg-white">
+                                    <SelectValue placeholder="Tất cả" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Tất cả</SelectItem>
+                                    {creators.map(c => (
+                                        <SelectItem key={c.id} value={c.id}>{c.full_name}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -476,7 +501,7 @@ export default function MobileTicketManager() {
                 {tickets.length === 0 ? (
                     <div className="text-center py-10 text-zinc-500">
                         <p>Không tìm thấy phiếu nào.</p>
-                        <Button variant="link" onClick={() => setFilters({ warehouse: 'all', status: 'all' })}>Xóa bộ lọc</Button>
+                        <Button variant="link" onClick={() => setFilters({ warehouse: 'all', status: 'all', creator: 'all' })}>Xóa bộ lọc</Button>
                     </div>
                 ) : (
                     tickets.map(ticket => (
