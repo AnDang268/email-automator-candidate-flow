@@ -52,6 +52,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function MobileTicketManager() {
     const navigate = useNavigate();
@@ -98,6 +99,71 @@ export default function MobileTicketManager() {
 
     const [userIdToEmployeeId, setUserIdToEmployeeId] = useState<Record<string, string>>({});
     const [isInitialized, setIsInitialized] = useState(false);
+
+    // Bulk Delete State
+    const [selectedTickets, setSelectedTickets] = useState<Set<string>>(new Set());
+    const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+    // Toggle Selection
+    const toggleSelectTicket = (id: string, checked: boolean) => {
+        const newSet = new Set(selectedTickets);
+        if (checked) {
+            newSet.add(id);
+        } else {
+            newSet.delete(id);
+        }
+        setSelectedTickets(newSet);
+    };
+
+    // Toggle Select All
+    const toggleSelectAll = (checked: boolean) => {
+        if (checked) {
+            const allIds = new Set(tickets.map(t => t.id));
+            setSelectedTickets(allIds);
+        } else {
+            setSelectedTickets(new Set());
+        }
+    };
+
+    // Handle Bulk Delete
+    const handleBulkDelete = async () => {
+        if (selectedTickets.size === 0) return;
+        setLoading(true);
+        try {
+            if (!can.check("mobile_scanner.delete")) {
+                throw new Error("Bạn không có quyền xóa phiếu.");
+            }
+
+            const { error } = await supabase
+                .from('inventory_tickets')
+                .delete()
+                .in('id', Array.from(selectedTickets));
+
+            if (error) throw error;
+
+            toast({ title: "Đã xóa thành công", description: `Đã xóa ${selectedTickets.size} phiếu.` });
+            setSelectedTickets(new Set());
+            setIsBulkDeleteOpen(false);
+
+            // Reload data
+            setPage(0);
+            setTickets([]);
+            // setHasMore(true); // Will be handled by useEffect
+            // Trigger reload
+            const { data } = await supabase
+                .from('inventory_tickets')
+                .select('*')
+                .limit(PAGE_SIZE)
+                .order('created_at', { ascending: false });
+            if (data) setTickets(data);
+
+        } catch (error: any) {
+            console.error("Delete error", error);
+            toast({ title: "Lỗi", description: error.message, variant: "destructive" });
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const fetchMasterData = async () => {
         const { data: ws } = await supabase.from('inventory_warehouses').select('*').eq('is_active', true).order('name');
@@ -530,6 +596,28 @@ export default function MobileTicketManager() {
                 )}
             </div>
 
+            {/* Action Bar */}
+            <div className="px-4 py-2 flex items-center justify-between bg-white/50 border-b border-zinc-100">
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                        checked={tickets.length > 0 && selectedTickets.size === tickets.length}
+                        onCheckedChange={(c) => toggleSelectAll(!!c)}
+                    />
+                    <span className="text-sm text-zinc-600">Chọn tất cả</span>
+                </div>
+                {selectedTickets.size > 0 && can.check("mobile_scanner.delete") && (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => setIsBulkDeleteOpen(true)}
+                    >
+                        <Trash2 className="w-4 h-4 mr-1" />
+                        Xóa ({selectedTickets.size})
+                    </Button>
+                )}
+            </div>
+
             {/* Ticket List */}
             <div className="p-4 space-y-4">
                 {tickets.length === 0 ? (
@@ -540,7 +628,12 @@ export default function MobileTicketManager() {
                 ) : (
                     tickets.map(ticket => (
                         <Card key={ticket.id} className="active:scale-[0.98] transition-transform" onClick={() => navigate(`/mobile-ticket/${ticket.id}`)}>
-                            <CardContent className="p-4 flex justify-between items-center">
+                            <CardContent className="p-4 flex items-center gap-3">
+                                <Checkbox
+                                    checked={selectedTickets.has(ticket.id)}
+                                    onCheckedChange={(c) => toggleSelectTicket(ticket.id, !!c)}
+                                    onClick={(e) => e.stopPropagation()}
+                                />
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-1">
                                         <Badge variant="outline" className={cn(
@@ -712,6 +805,20 @@ export default function MobileTicketManager() {
                     <AlertDialogFooter>
                         <AlertDialogCancel>Hủy</AlertDialogCancel>
                         <AlertDialogAction onClick={handleDeleteTicket} className="bg-red-600">Xóa</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+            <AlertDialog open={isBulkDeleteOpen} onOpenChange={setIsBulkDeleteOpen}>
+                <AlertDialogContent className="max-w-xs rounded-xl">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Xác nhận xóa hàng loạt</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Bạn có chắc muốn xóa {selectedTickets.size} phiếu đã chọn?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleBulkDelete} className="bg-red-600 hover:bg-red-700">Xóa</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

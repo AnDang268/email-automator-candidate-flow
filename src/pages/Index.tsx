@@ -30,10 +30,9 @@ const Index = () => {
     return <Navigate to="/bulk-qr-print" replace />;
   }
 
-  // 3. Wiki / Employee -> Redirect to Wiki
-  return <Navigate to="/wiki" replace />;
-
+  // 3. Falling through to Dashboard for all users (View Page)
   return <Dashboard />;
+
 };
 
 export default Index;

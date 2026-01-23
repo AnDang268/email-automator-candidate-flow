@@ -26,6 +26,7 @@ initializeSecurity();
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
+const HRDashboard = lazy(() => import("./pages/HRDashboard"));
 const EmailConfig = lazy(() => import("./pages/EmailConfig"));
 // const MasterDataPage = lazy(() => import("./pages/MasterDataPage"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
@@ -375,6 +376,15 @@ const App = () => {
                     }
                   />
                   <Route path="/" element={<RootRoute />} />
+                  <Route path="/hr" element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải HR Dashboard..." />}>
+                          <HRDashboard />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  } />
                   <Route path="/warehouse-check-report" element={<WarehouseCheckReport />} />
                   <Route path="/master-data" element={
                     <ProtectedRoute adminOnly>
