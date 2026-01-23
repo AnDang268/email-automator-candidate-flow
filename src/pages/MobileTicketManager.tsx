@@ -64,6 +64,12 @@ export default function MobileTicketManager() {
     const [warehouses, setWarehouses] = useState<any[]>([]);
     const [checkers, setCheckers] = useState<any[]>([]);
 
+    // Pagination State
+    const PAGE_SIZE = 10;
+    const [page, setPage] = useState(0);
+    const [hasMore, setHasMore] = useState(false);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+
     // Filter State
     const [showFilters, setShowFilters] = useState(false);
     const [filters, setFilters] = useState({
@@ -91,6 +97,7 @@ export default function MobileTicketManager() {
     const [ticketToDelete, setTicketToDelete] = useState<string | null>(null);
 
     const [userIdToEmployeeId, setUserIdToEmployeeId] = useState<Record<string, string>>({});
+    const [isInitialized, setIsInitialized] = useState(false);
 
     const fetchMasterData = async () => {
         const { data: ws } = await supabase.from('inventory_warehouses').select('*').eq('is_active', true).order('name');
@@ -116,7 +123,7 @@ export default function MobileTicketManager() {
         }
     };
 
-    // ...
+
 
     const fetchTickets = async (isLoadMore = false) => {
         if (isLoadMore) {
@@ -212,6 +219,30 @@ export default function MobileTicketManager() {
         setLoading(false);
         setIsLoadingMore(false);
     };
+
+    // Load Master Data
+    useEffect(() => {
+        fetchMasterData();
+    }, []);
+
+    // Set Default Filter to Current User
+    useEffect(() => {
+        if (!isInitialized && profile?.id && Object.keys(userIdToEmployeeId).length > 0) {
+            setFilters(prev => ({ ...prev, creator: profile.id }));
+            setIsInitialized(true);
+        } else if (!isInitialized && profile?.id) {
+            // Also try to set if map is not ready but we want to fail-safe?
+            // Actually, better wait for map if we want precise filter logic, 
+            // but for "Creator" filter, it works with user_id too.
+            setFilters(prev => ({ ...prev, creator: profile.id }));
+            setIsInitialized(true);
+        }
+    }, [profile, isInitialized, userIdToEmployeeId]);
+
+    // Fetch Tickets when filters change
+    useEffect(() => {
+        fetchTickets();
+    }, [filters, page]); // Page dependency if we support paging triggers
 
     const handleCreateTicket = async () => {
         if (!profile) return;

@@ -30,6 +30,8 @@ import { PaginationControls } from "@/components/ui/pagination-controls";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 interface ScanRecord {
     id: string;
@@ -171,6 +173,7 @@ export default function WarehouseCheckReport() {
     const [searchTerm, setSearchTerm] = useState('');
     const [warehouses, setWarehouses] = useState<{ code: string, name: string }[]>([]);
     const [employees, setEmployees] = useState<{ id: string, full_name: string }[]>([]);
+    const [isExportSummary, setIsExportSummary] = useState(false);
 
     useEffect(() => {
         supabase.auth.getUser().then(({ data }) => {
@@ -439,14 +442,6 @@ export default function WarehouseCheckReport() {
                         Tổng hợp số liệu từ các phiếu kiểm kê mobile
                     </p>
                 </div>
-
-                import {Checkbox} from "@/components/ui/checkbox";
-                import {Label} from "@/components/ui/label";
-
-                // ... inside component ...
-                const [isExportSummary, setIsExportSummary] = useState(false);
-
-                // ... in UI ...
 
                 <div className="flex items-center gap-4">
                     <div className="flex items-center space-x-2">
