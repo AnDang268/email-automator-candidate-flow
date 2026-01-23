@@ -1044,40 +1044,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   }, []);
 
 
-  // Helper function to get nested permission value
-  const getNestedPermission = (path: string): boolean => {
-    if (!path) return false;
-    const parts = path.split('.');
-    let current: any = editRolePermissions;
-    for (const part of parts) {
-      if (current === undefined || current === null) return false;
-      current = current[part];
-    }
-    return typeof current === 'boolean' ? current : false;
-  };
 
-  // Helper function to set nested permission value
-  const setNestedPermission = useCallback((path: string, value: boolean) => {
-    if (!path) return;
-    const parts = path.split('.');
-    setEditRolePermissions(prev => {
-      // CRITICAL FIX: Deep clone to avoid mutation issues
-      const newPerms = JSON.parse(JSON.stringify(prev));
-      let current: any = newPerms;
-
-      // Navigate to the parent of the target property
-      for (let i = 0; i < parts.length - 1; i++) {
-        if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
-          current[parts[i]] = {};
-        }
-        current = current[parts[i]];
-      }
-
-      // Set the final property
-      current[parts[parts.length - 1]] = value;
-      return newPerms;
-    });
-  }, []);
 
   // Toggle all permissions for a module (cascade to all pages, tabs, actions)
   const toggleModulePermissions = (moduleKey: string, value: boolean) => {
