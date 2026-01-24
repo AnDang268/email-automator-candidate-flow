@@ -21,6 +21,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Download, Filter, RefreshCw, Calendar as CalendarIcon, Box, Check, ChevronsUpDown } from "lucide-react";
@@ -81,6 +82,11 @@ const AdvancedColumnFilter = ({
     options: string[]
 }) => {
     const [open, setOpen] = useState(false);
+    const [listSearch, setListSearch] = useState("");
+
+    const filteredOptions = options.filter(opt =>
+        (opt || "").toLowerCase().includes(listSearch.toLowerCase())
+    );
 
     const toggleValue = (val: string) => {
         const currentSet = new Set(value.selectedValues);
@@ -140,10 +146,8 @@ const AdvancedColumnFilter = ({
                                 <Input
                                     className="h-7 text-xs"
                                     placeholder="Tìm trong danh sách..."
-                                    onChange={(e) => {
-                                        // Simple local filter for the list visualization could be added here if list is long
-                                        // For now, let's keep it simple
-                                    }}
+                                    value={listSearch}
+                                    onChange={(e) => setListSearch(e.target.value)}
                                 />
                                 <div className="flex gap-1">
                                     <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={selectAll}>All</Button>
@@ -151,7 +155,7 @@ const AdvancedColumnFilter = ({
                                 </div>
                             </div>
                             <div className="max-h-[200px] overflow-y-auto border rounded-md p-1 space-y-1">
-                                {options.map(opt => (
+                                {filteredOptions.map(opt => (
                                     <div
                                         key={opt}
                                         className="flex items-center space-x-2 p-1 hover:bg-slate-100 rounded cursor-pointer"
@@ -190,6 +194,8 @@ export default function WarehouseCheckReport() {
     const [isFilterInitialized, setIsFilterInitialized] = useState(false);
     const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
     const [toDate, setToDate] = useState<Date | undefined>(undefined);
+    const [openWarehouseCombo, setOpenWarehouseCombo] = useState(false);
+    const [openCheckerCombo, setOpenCheckerCombo] = useState(false);
 
     useEffect(() => {
         supabase.auth.getUser().then(({ data }) => {
@@ -668,29 +674,125 @@ export default function WarehouseCheckReport() {
                         <span className="text-sm font-medium text-blue-900">Bộ lọc:</span>
                     </div>
 
-                    <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
-                        <SelectTrigger className="w-[200px] bg-white border-blue-200">
-                            <SelectValue placeholder="Chọn kho hàng" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Tất cả kho</SelectItem>
-                            {warehouses.map(w => (
-                                <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    {/* Warehouse Combobox */}
+                    <Popover open={openWarehouseCombo} onOpenChange={setOpenWarehouseCombo}>
+                        <PopoverTrigger asChild>
+                            <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={openWarehouseCombo}
+                                className="w-[200px] justify-between bg-white border-blue-200"
+                            >
+                                {selectedWarehouse === 'all'
+                                    ? "Tất cả kho"
+                                    : warehouses.find((w) => w.code === selectedWarehouse)?.name || selectedWarehouse}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[200px] p-0">
+                            <Command>
+                                <CommandInput placeholder="Tìm kho..." />
+                                <CommandList>
+                                    <CommandEmpty>Không tìm thấy kho.</CommandEmpty>
+                                    <CommandGroup>
+                                        <CommandItem
+                                            value="all"
+                                            onSelect={() => {
+                                                setSelectedWarehouse("all");
+                                                setOpenWarehouseCombo(false);
+                                            }}
+                                        >
+                                            <Check
+                                                className={cn(
+                                                    "mr-2 h-4 w-4",
+                                                    selectedWarehouse === "all" ? "opacity-100" : "opacity-0"
+                                                )}
+                                            />
+                                            Tất cả kho
+                                        </CommandItem>
+                                        {warehouses.map((w) => (
+                                            <CommandItem
+                                                key={w.code}
+                                                value={w.name} // Search by Name
+                                                onSelect={() => {
+                                                    setSelectedWarehouse(w.code);
+                                                    setOpenWarehouseCombo(false);
+                                                }}
+                                            >
+                                                <Check
+                                                    className={cn(
+                                                        "mr-2 h-4 w-4",
+                                                        selectedWarehouse === w.code ? "opacity-100" : "opacity-0"
+                                                    )}
+                                                />
+                                                {w.name}
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
 
-                    <Select value={selectedChecker} onValueChange={setSelectedChecker}>
-                        <SelectTrigger className="w-[200px] bg-white border-blue-200">
-                            <SelectValue placeholder="Nhân viên kiểm kho" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Tất cả nhân viên</SelectItem>
-                            {employees.map(e => (
-                                <SelectItem key={e.id} value={e.id}>{e.full_name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    {/* Checker Combobox */}
+                    <Popover open={openCheckerCombo} onOpenChange={setOpenCheckerCombo}>
+                        <PopoverTrigger asChild>
+                            <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={openCheckerCombo}
+                                className="w-[200px] justify-between bg-white border-blue-200"
+                            >
+                                {selectedChecker === 'all'
+                                    ? "Tất cả nhân viên"
+                                    : employees.find((e) => e.id === selectedChecker)?.full_name || "Nhân viên..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[200px] p-0">
+                            <Command>
+                                <CommandInput placeholder="Tìm nhân viên..." />
+                                <CommandList>
+                                    <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                                    <CommandGroup>
+                                        <CommandItem
+                                            value="all"
+                                            onSelect={() => {
+                                                setSelectedChecker("all");
+                                                setOpenCheckerCombo(false);
+                                            }}
+                                        >
+                                            <Check
+                                                className={cn(
+                                                    "mr-2 h-4 w-4",
+                                                    selectedChecker === "all" ? "opacity-100" : "opacity-0"
+                                                )}
+                                            />
+                                            Tất cả nhân viên
+                                        </CommandItem>
+                                        {employees.map((e) => (
+                                            <CommandItem
+                                                key={e.id}
+                                                value={e.full_name}
+                                                onSelect={() => {
+                                                    setSelectedChecker(e.id);
+                                                    setOpenCheckerCombo(false);
+                                                }}
+                                            >
+                                                <Check
+                                                    className={cn(
+                                                        "mr-2 h-4 w-4",
+                                                        selectedChecker === e.id ? "opacity-100" : "opacity-0"
+                                                    )}
+                                                />
+                                                {e.full_name}
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
 
                     <div className="flex items-center gap-2">
                         <Popover>
