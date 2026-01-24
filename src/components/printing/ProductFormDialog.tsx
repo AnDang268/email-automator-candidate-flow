@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
@@ -37,6 +38,16 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
 
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
+    const [warehouses, setWarehouses] = useState<any[]>([]);
+
+    useEffect(() => {
+        const fetchWarehouses = async () => {
+            const { data } = await supabase.from('inventory_warehouses').select('*').eq('is_active', true).order('name');
+            if (data) setWarehouses(data);
+        };
+        fetchWarehouses();
+    }, []);
+
     const [formData, setFormData] = useState<FormData>({
         sku: "",
         product_name: "",
@@ -47,7 +58,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
         vendor: "",
         origin: "",
         unit: "",
-        warehouse: "KHO 1", // Default to KHO 1 or empty
+        warehouse: "", // Default to empty, force user to select
         stock_qty: 0,
         print_qty: 1, // Default
         po_number: "",
@@ -91,7 +102,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                 vendor: "",
                 origin: "",
                 unit: "",
-                warehouse: "KHO 1",
+                warehouse: "",
                 stock_qty: 0,
                 print_qty: 1, // Default to 1
                 po_number: "",
@@ -185,7 +196,21 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
 
                     <div className="space-y-2">
                         <Label>Warehouse (Kho)</Label>
-                        <Input value={formData.warehouse} onChange={(e) => handleChange('warehouse', e.target.value)} placeholder="e.g. KHO 1" />
+                        <Select
+                            value={formData.warehouse}
+                            onValueChange={(val) => handleChange('warehouse', val)}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select Warehouse" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {warehouses.map((w) => (
+                                    <SelectItem key={w.id} value={w.name}>
+                                        {w.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div className="grid grid-cols-3 gap-4">

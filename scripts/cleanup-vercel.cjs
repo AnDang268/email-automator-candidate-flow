@@ -9,13 +9,10 @@ const IS_CI = process.env.CI === 'true';
 // Authentication args for Vercel CLI
 const TOKEN = process.env.VERCEL_TOKEN;
 const ORG_ID = process.env.VERCEL_ORG_ID;
-const PROJECT_ID = process.env.VERCEL_PROJECT_ID;
 
 let authArgs = '';
 if (TOKEN) authArgs += ` --token ${TOKEN}`;
 if (ORG_ID) authArgs += ` --scope ${ORG_ID}`;
-// Project ID is implicit if we are in the folder linked, but for safety in CI we might need to link or just rely on scope + project name query.
-// vercel list [project-name] usually works with just token + scope.
 
 const sleepSync = (ms) => {
     const end = Date.now() + ms;
@@ -27,11 +24,6 @@ function stripAnsi(str) {
 }
 
 function runCmd(cmdStr) {
-    // Append auth args if not already present (script logic might add them manually too)
-    const fullCmd = `${cmdStr} ${authArgs}`;
-    // console.log(`Running: ${fullCmd.replace(TOKEN, '***')}`); // Debug masking token
-
-    // In CI, spawnSync shell: true might need explicit shell path or just works on Ubuntu.
     const res = spawnSync(cmdStr + authArgs, { encoding: 'utf8', shell: true });
     return {
         success: res.status === 0,
@@ -41,7 +33,7 @@ function runCmd(cmdStr) {
 }
 
 function inspectDeployment(url) {
-    sleepSync(200); // Rate limit
+    sleepSync(200);
     const res = runCmd(`vercel inspect ${url} --no-color`);
     const out = stripAnsi(res.output);
 
@@ -53,8 +45,8 @@ function inspectDeployment(url) {
     const createdMatch = out.match(/created\s+(.+)/);
     let createdTime = 0;
     if (createdMatch) {
-        let dateStr = createdMatch[1].trim();
-        dateStr = dateStr.replace(/\[.*\]$/, '').trim();
+        // remove brackets at end
+        let dateStr = createdMatch[1].trim().replace(/\[.*\]$/, '').trim();
         createdTime = Date.parse(dateStr);
     }
 
@@ -63,15 +55,13 @@ function inspectDeployment(url) {
 
 let nextCursor = null;
 let checkedCount = 0;
-const MAX_CHECK = IS_CI ? 5000 : 1000; // Allow deeper check in CI
+const MAX_CHECK = IS_CI ? 5000 : 2000;
 let deletedCount = 0;
 
-console.log(`Starting cleanup for ${PROJECT_NAME}`);
-console.log(`Environment: PREVIEW only`);
+console.log(`Starting DEEP PREVIEW cleanup for ${PROJECT_NAME}`);
 console.log(`Cutoff: < ${CUTOFF_DATE_STR}`);
 
 while (checkedCount < MAX_CHECK) {
-    // List deployments. Environment filter supported by CLI.
     const cmd = `vercel list ${PROJECT_NAME} --environment preview ${nextCursor ? `--next ${nextCursor}` : ''} --no-color`;
 
     const res = runCmd(cmd);
@@ -81,7 +71,7 @@ while (checkedCount < MAX_CHECK) {
         break;
     }
 
-    const lines = res.output.split('\n').map(l => l.trim()).filter(l => l && l.includes('http'));
+    const lines = res.output.split('\n').filter(l => l.includes('https://'));
     if (lines.length === 0) {
         console.log("No URLs found in this page.");
         break;
@@ -89,7 +79,10 @@ while (checkedCount < MAX_CHECK) {
 
     let lastTimeInBatch = 0;
 
-    for (const url of lines) {
+    for (const line of lines) {
+        const urlMatch = line.match(/(https:\/\/[^\s]+)/);
+        if (!urlMatch) continue;
+        const url = urlMatch[1];
         if (!url.includes('.vercel.app')) continue;
 
         process.stdout.write(`Checking ${url} ... `);
@@ -101,43 +94,34 @@ while (checkedCount < MAX_CHECK) {
 
         checkedCount++;
 
-        const dateObj = new Date(info.createdTime);
         const isOld = info.createdTime < CUTOFF_DATE;
         const isPreview = info.target === 'preview';
 
+        const dateObj = new Date(info.createdTime);
         const dateStr = info.createdTime > 0 ? dateObj.toISOString().split('T')[0] : 'nodate';
         process.stdout.write(`[${info.target}, ${dateStr}] `);
 
-        if (isOld) {
-            // Confirm environment is preview (redundant check but safe)
-            if (isPreview) {
-                process.stdout.write("-> DELETING... ");
-                const delRes = runCmd(`vercel remove ${url} --yes`);
-                if (delRes.success) {
-                    console.log("Deleted.");
-                    deletedCount++;
-                } else {
-                    console.log("Failed to delete.");
-                }
+        if (isOld && isPreview) {
+            process.stdout.write("-> DELETING... ");
+            const delRes = runCmd(`vercel remove ${url} --yes`);
+            if (delRes.success) {
+                console.log("Deleted.");
+                deletedCount++;
             } else {
-                console.log("-> Skipped (Not Preview?!)");
+                console.log("Failed to delete.");
             }
         } else {
-            console.log("-> Skipped (Not old enough)");
+            console.log("-> Skipped");
         }
     }
 
-    if (lastTimeInBatch > 0) {
-        nextCursor = lastTimeInBatch;
+    // Fallback Next Cursor
+    const nextMatch = res.output.match(/--next (\d+)/);
+    if (nextMatch) {
+        nextCursor = nextMatch[1];
     } else {
-        // Fallback to CLI parsing for next cursor if date fails
-        const nextMatch = res.output.match(/--next (\d+)/);
-        if (nextMatch) {
-            nextCursor = nextMatch[1];
-        } else {
-            console.log("Could not determine next cursor.");
-            break;
-        }
+        console.log("No next cursor. Finished.");
+        break;
     }
 }
 

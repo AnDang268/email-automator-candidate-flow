@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,15 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
     const [loading, setLoading] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [isUpdateMode, setIsUpdateMode] = useState(false);
+    const [dbWarehouses, setDbWarehouses] = useState<any[]>([]);
+
+    useEffect(() => {
+        const fetchWarehouses = async () => {
+            const { data } = await supabase.from('inventory_warehouses').select('*').eq('is_active', true);
+            if (data) setDbWarehouses(data);
+        };
+        fetchWarehouses();
+    }, []);
 
     // Analyzed Data
     const [previewData, setPreviewData] = useState<any[]>([]);
@@ -126,9 +135,28 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
 
                 let lotVal = getVal(['lotno', 'lot', 'solo']);
                 let whVal = getVal(['warehouse', 'kho', 'khohang', 'wh']);
+
+                // Smart Normalization via DB
+                if (whVal) {
+                    const cleanWh = whVal.trim().toLowerCase();
+                    const match = dbWarehouses.find(w =>
+                        w.name.toLowerCase() === cleanWh ||
+                        w.code.toLowerCase() === cleanWh
+                    );
+                    if (match) {
+                        whVal = match.name;
+                    }
+                }
+
+                // Fallback / Smart Inference if not explicit
                 if (!whVal && sheetName) {
                     const sn = sheetName.toUpperCase();
-                    if (sn.includes('66A')) whVal = '66A';
+                    if (sn.includes('66A')) whVal = '66A'; // Keep legacy hardcodes if needed, or remove if DB covers it
+                    // Check DB for matches in sheet name?
+                    const matchBySheet = dbWarehouses.find(w => sn.includes(w.name.toUpperCase()) || sn.includes(w.code.toUpperCase()));
+                    if (matchBySheet) whVal = matchBySheet.name;
+
+                    // Legacy Fallbacks (Optional - keep if you have unmigrated legacy codes)
                     else if (sn.includes('KHO B') || sn.startsWith('B ') || sn.startsWith('B_')) whVal = 'KHO B';
                 }
 

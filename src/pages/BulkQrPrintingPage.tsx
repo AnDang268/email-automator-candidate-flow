@@ -46,6 +46,7 @@ import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
 import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
 import { PrintingFilters, PrintingTable } from "./PrintingHelpers";
 import { Product, QRConfig } from "@/types/printing";
+import { FilterValue } from "@/components/ui/column-filter";
 
 const CUSTOM_TEMPLATE_UI = {
     id: 'custom',
@@ -349,16 +350,21 @@ export default function BulkQrPrintingPage() {
 
     const loadFiltersRpc = async () => {
         try {
-            const { data, error } = await supabase.rpc('get_printing_table_filters');
-            if (error) {
-                console.warn("RPC loadFilters failed, trying fallback...", error);
+            // Parallel fetch: RPC stats + Official Warehouses
+            const [rpcRes, whRes] = await Promise.all([
+                supabase.rpc('get_printing_table_filters'),
+                supabase.from('inventory_warehouses').select('name').eq('is_active', true).order('name')
+            ]);
+
+            const dbWarehouses = whRes.data?.map(w => w.name) || [];
+
+            if (rpcRes.error) {
+                console.warn("RPC loadFilters failed, trying fallback...", rpcRes.error);
                 return false;
             }
-            if (data) {
-                const filters = data as any;
-                // Check if we got valid arrays, otherwise use fallback
-                // Also check if they are suspiciously empty (all empty) while we likely have data
-                // If all main filters are empty, assume RPC is stale/broken and force fallback
+
+            if (rpcRes.data) {
+                const filters = rpcRes.data as any;
                 const isEmpty = (arr: any[]) => !Array.isArray(arr) || arr.length === 0;
 
                 if (isEmpty(filters.product_groups) && isEmpty(filters.lots) && isEmpty(filters.warehouses) && isEmpty(filters.notes)) {
@@ -372,7 +378,12 @@ export default function BulkQrPrintingPage() {
 
                 setProductGroups(filters.product_groups.map(String));
                 setLotNos(filters.lots.map(String));
-                setWarehouses(filters.warehouses.map(String));
+
+                // Merge DB Warehouses with Used Warehouses
+                const usedWarehouses = filters.warehouses.map(String);
+                const mergedWarehouses = Array.from(new Set([...dbWarehouses, ...usedWarehouses])).sort();
+                setWarehouses(mergedWarehouses);
+
                 setNotes(filters.notes.map(String));
                 return true;
             }
@@ -399,8 +410,6 @@ export default function BulkQrPrintingPage() {
         const step = 1000;
         let hasMore = true;
 
-        // console.log(`Fetching distinct values for ${column}...`);
-
         while (hasMore) {
             // Order by ID for stable pagination
             const { data, error } = await supabase
@@ -415,7 +424,6 @@ export default function BulkQrPrintingPage() {
             }
 
             if (data && data.length > 0) {
-                // Robust extraction: Handle potentially nested objects or different casing (though Postgres is lowercase)
                 const values = data.map((item: any) => {
                     const val = item[column];
                     if (val === null || val === undefined || val === '') return null;
@@ -431,22 +439,25 @@ export default function BulkQrPrintingPage() {
             }
         }
         const uniqueValues = Array.from(new Set(allValues)).sort();
-        console.log(`Fetched ${uniqueValues.length} distinct values for ${column}`, uniqueValues);
         return uniqueValues;
     };
 
     const loadFiltersManualFallback = async () => {
         // Fallback: Fetch all data in chunks to ensure we don't miss any values due to 1000 limit
-        const [groups, lots, whs, ns] = await Promise.all([
+        const [groups, lots, whs, ns, dbWhRes] = await Promise.all([
             fetchDistinctValues('product_group'),
             fetchDistinctValues('lot_no'),
             fetchDistinctValues('warehouse'),
-            fetchDistinctValues('note')
+            fetchDistinctValues('note'),
+            supabase.from('inventory_warehouses').select('name').eq('is_active', true).order('name')
         ]);
+
+        const dbWarehouses = dbWhRes.data?.map(w => w.name) || [];
+        const mergedWarehouses = Array.from(new Set([...dbWarehouses, ...whs])).sort();
 
         setProductGroups(groups);
         setLotNos(lots);
-        setWarehouses(whs);
+        setWarehouses(mergedWarehouses);
         setNotes(ns);
     };
 

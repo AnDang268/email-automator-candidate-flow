@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { WarehouseNormalizationDialog } from "@/components/warehouse/WarehouseNormalizationDialog";
 
 export default function WarehouseManagement() {
     const { toast } = useToast();
@@ -44,6 +45,7 @@ export default function WarehouseManagement() {
     // Dialog States
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [isEditOpen, setIsEditOpen] = useState(false);
+    const [isNormalizationOpen, setIsNormalizationOpen] = useState(false);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
     // Form States
@@ -180,164 +182,178 @@ export default function WarehouseManagement() {
                     <h1 className="text-2xl font-bold tracking-tight">Quản lý Kho</h1>
                     <p className="text-muted-foreground">Danh sách các kho hàng trong hệ thống.</p>
                 </div>
-                <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-                    <DialogTrigger asChild>
-                        <Button>
-                            <Plus className="mr-2 h-4 w-4" /> Thêm Kho
-                        </Button>
-                    </DialogTrigger>
+                <div className="flex gap-2">
+                    <Button variant="outline" onClick={() => setIsNormalizationOpen(true)}>
+                        <h1 className="text-sm">Chuẩn hóa dữ liệu</h1>
+                    </Button>
+                    <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+                        <DialogTrigger asChild>
+                            <Button>
+                                <Plus className="mr-2 h-4 w-4" /> Thêm Kho
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Thêm Kho Mới</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-4 py-4">
+                                <div className="space-y-2">
+                                    <Label>Mã Kho (*)</Label>
+                                    <Input
+                                        placeholder="VD: KHO_HCM"
+                                        value={newItem.code}
+                                        onChange={(e) => setNewItem({ ...newItem, code: e.target.value })}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Tên Kho (*)</Label>
+                                    <Input
+                                        placeholder="VD: Kho Hồ Chí Minh"
+                                        value={newItem.name}
+                                        onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Địa chỉ</Label>
+                                    <Input
+                                        placeholder="Địa chỉ kho..."
+                                        value={newItem.address}
+                                        onChange={(e) => setNewItem({ ...newItem, address: e.target.value })}
+                                    />
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <Switch
+                                        id="active-mode"
+                                        checked={newItem.is_active}
+                                        onCheckedChange={(checked) => setNewItem({ ...newItem, is_active: checked })}
+                                    />
+                                    <Label htmlFor="active-mode">Đang hoạt động</Label>
+                                </div>
+                            </div>
+                            <DialogFooter>
+                                <Button onClick={handleCreate}>Lưu lại</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                </div>
+
+                <div className="border rounded-lg">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Mã Kho</TableHead>
+                                <TableHead>Tên Kho</TableHead>
+                                <TableHead>Địa chỉ</TableHead>
+                                <TableHead>Trạng thái</TableHead>
+                                <TableHead className="text-right">Thao tác</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {warehouses.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
+                                        Chưa có dữ liệu kho.
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                warehouses.map((item) => (
+                                    <TableRow key={item.id}>
+                                        <TableCell className="font-medium">{item.code}</TableCell>
+                                        <TableCell>{item.name}</TableCell>
+                                        <TableCell>{item.address || '-'}</TableCell>
+                                        <TableCell>
+                                            {item.is_active ? (
+                                                <Badge variant="default" className="bg-green-600 hover:bg-green-700">
+                                                    Hoạt động
+                                                </Badge>
+                                            ) : (
+                                                <Badge variant="secondary">Ngưng hoạt động</Badge>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <div className="flex justify-end gap-2">
+                                                <Button variant="ghost" size="icon" onClick={() => openEdit(item)}>
+                                                    <Edit className="h-4 w-4" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => confirmDelete(item.id)}>
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
+
+                {/* Edit Dialog */}
+                <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Thêm Kho Mới</DialogTitle>
+                            <DialogTitle>Sửa Thông Tin Kho</DialogTitle>
                         </DialogHeader>
-                        <div className="space-y-4 py-4">
-                            <div className="space-y-2">
-                                <Label>Mã Kho (*)</Label>
-                                <Input
-                                    placeholder="VD: KHO_HCM"
-                                    value={newItem.code}
-                                    onChange={(e) => setNewItem({ ...newItem, code: e.target.value })}
-                                />
+                        {editingItem && (
+                            <div className="space-y-4 py-4">
+                                <div className="space-y-2">
+                                    <Label>Mã Kho</Label>
+                                    <Input value={editingItem.code} disabled className="bg-muted" />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Tên Kho (*)</Label>
+                                    <Input
+                                        value={editingItem.name}
+                                        onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Địa chỉ</Label>
+                                    <Input
+                                        value={editingItem.address || ''}
+                                        onChange={(e) => setEditingItem({ ...editingItem, address: e.target.value })}
+                                    />
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <Switch
+                                        id="edit-active-mode"
+                                        checked={editingItem.is_active}
+                                        onCheckedChange={(checked) => setEditingItem({ ...editingItem, is_active: checked })}
+                                    />
+                                    <Label htmlFor="edit-active-mode">Đang hoạt động</Label>
+                                </div>
                             </div>
-                            <div className="space-y-2">
-                                <Label>Tên Kho (*)</Label>
-                                <Input
-                                    placeholder="VD: Kho Hồ Chí Minh"
-                                    value={newItem.name}
-                                    onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Địa chỉ</Label>
-                                <Input
-                                    placeholder="Địa chỉ kho..."
-                                    value={newItem.address}
-                                    onChange={(e) => setNewItem({ ...newItem, address: e.target.value })}
-                                />
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <Switch
-                                    id="active-mode"
-                                    checked={newItem.is_active}
-                                    onCheckedChange={(checked) => setNewItem({ ...newItem, is_active: checked })}
-                                />
-                                <Label htmlFor="active-mode">Đang hoạt động</Label>
-                            </div>
-                        </div>
+                        )}
                         <DialogFooter>
-                            <Button onClick={handleCreate}>Lưu lại</Button>
+                            <Button onClick={handleUpdate}>Cập nhật</Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
+
+                {/* Delete Alert */}
+                <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Bạn có chắc chắn muốn xóa kho này? Hành động này không thể hoàn tác.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Hủy</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleDelete} className="bg-red-600">Xóa</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+
+                <WarehouseNormalizationDialog
+                    open={isNormalizationOpen}
+                    onOpenChange={setIsNormalizationOpen}
+                    onSuccess={() => {
+                        toast({ title: "Done", description: "Normalization complete." });
+                        // Optionally refresh logic if needed
+                    }}
+                />
             </div>
-
-            <div className="border rounded-lg">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Mã Kho</TableHead>
-                            <TableHead>Tên Kho</TableHead>
-                            <TableHead>Địa chỉ</TableHead>
-                            <TableHead>Trạng thái</TableHead>
-                            <TableHead className="text-right">Thao tác</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {warehouses.length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
-                                    Chưa có dữ liệu kho.
-                                </TableCell>
-                            </TableRow>
-                        ) : (
-                            warehouses.map((item) => (
-                                <TableRow key={item.id}>
-                                    <TableCell className="font-medium">{item.code}</TableCell>
-                                    <TableCell>{item.name}</TableCell>
-                                    <TableCell>{item.address || '-'}</TableCell>
-                                    <TableCell>
-                                        {item.is_active ? (
-                                            <Badge variant="default" className="bg-green-600 hover:bg-green-700">
-                                                Hoạt động
-                                            </Badge>
-                                        ) : (
-                                            <Badge variant="secondary">Ngưng hoạt động</Badge>
-                                        )}
-                                    </TableCell>
-                                    <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button variant="ghost" size="icon" onClick={() => openEdit(item)}>
-                                                <Edit className="h-4 w-4" />
-                                            </Button>
-                                            <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => confirmDelete(item.id)}>
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
-
-            {/* Edit Dialog */}
-            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Sửa Thông Tin Kho</DialogTitle>
-                    </DialogHeader>
-                    {editingItem && (
-                        <div className="space-y-4 py-4">
-                            <div className="space-y-2">
-                                <Label>Mã Kho</Label>
-                                <Input value={editingItem.code} disabled className="bg-muted" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Tên Kho (*)</Label>
-                                <Input
-                                    value={editingItem.name}
-                                    onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Địa chỉ</Label>
-                                <Input
-                                    value={editingItem.address || ''}
-                                    onChange={(e) => setEditingItem({ ...editingItem, address: e.target.value })}
-                                />
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <Switch
-                                    id="edit-active-mode"
-                                    checked={editingItem.is_active}
-                                    onCheckedChange={(checked) => setEditingItem({ ...editingItem, is_active: checked })}
-                                />
-                                <Label htmlFor="edit-active-mode">Đang hoạt động</Label>
-                            </div>
-                        </div>
-                    )}
-                    <DialogFooter>
-                        <Button onClick={handleUpdate}>Cập nhật</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {/* Delete Alert */}
-            <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Bạn có chắc chắn muốn xóa kho này? Hành động này không thể hoàn tác.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Hủy</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-red-600">Xóa</AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
         </div>
     );
 }
