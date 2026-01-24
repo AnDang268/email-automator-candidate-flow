@@ -225,50 +225,97 @@ export default function WarehouseCheckReport() {
 
             if (emps) setEmployees(emps);
 
-            // Fetch items
-            let query = supabase
-                .from('inventory_ticket_items')
-                .select(`
-                    *,
-                    inventory_tickets!inner (
-                        warehouse,
-                        status,
-                        created_by,
-                        employees (
-                            id,
-                            full_name
+            // Fetch items with Loop for ALL Data
+            let allData: any[] = [];
+            let from = 0;
+            const FETCH_SIZE = 1000;
+
+            while (true) {
+                let query = supabase
+                    .from('inventory_ticket_items')
+                    .select(`
+                        *,
+                        inventory_tickets!inner (
+                            warehouse,
+                            status,
+                            created_by,
+                            employees (
+                                id,
+                                full_name
+                            )
                         )
-                    )
-                `)
-                .order('scanned_at', { ascending: false });
+                    `)
+                    .order('scanned_at', { ascending: false })
+                    .order('id', { ascending: true }) // Stable sort
+                    .range(from, from + FETCH_SIZE - 1);
 
-            // Date Range Filter
-            if (fromDate) {
-                query = query.gte('scanned_at', startOfDay(fromDate).toISOString());
+                // Date Range Filter
+                if (fromDate) {
+                    query = query.gte('scanned_at', startOfDay(fromDate).toISOString());
+                }
+                if (toDate) {
+                    query = query.lte('scanned_at', endOfDay(toDate).toISOString());
+                }
+
+                const { data, error } = await query;
+                if (error) throw error;
+
+                if (!data || data.length === 0) break;
+                allData = [...allData, ...data];
+
+                if (data.length < FETCH_SIZE) break;
+                from += FETCH_SIZE;
             }
-            if (toDate) {
-                query = query.lte('scanned_at', endOfDay(toDate).toISOString());
+
+            const data = allData;
+
+
+            // Create Map for fast Employee lookup
+            const empMap = new Map<string, { full_name: string, id: string }>();
+            if (emps) {
+                emps.forEach((e: any) => empMap.set(e.id, { full_name: e.full_name, id: e.id }));
             }
-
-            const { data, error } = await query;
-            if (error) throw error;
-
 
             // Flatten data slightly for easier consumption
-            const flatten = data?.map((item: any) => ({
-                id: item.id,
-                created_at: item.scanned_at || new Date().toISOString(), // Fallback
-                sku: item.sku,
-                product_name: item.product_name,
-                lot_no: item.lot_no,
-                scan_qty: item.quantity,
-                note: item.raw_content,
-                warehouse: item.inventory_tickets?.warehouse || 'Unknown',
-                status: item.inventory_tickets?.status,
-                user_id: item.inventory_tickets?.created_by || 'system',
-                checker_name: item.inventory_tickets?.employees?.full_name || 'N/A',
-                checker_id: item.inventory_tickets?.employees?.id || ''
-            })) || [];
+            const flatten = data?.map((item: any) => {
+                // Resolve Actual Scanner Name
+                // 1. Try to find employee by 'scanned_by' (which stores employee_id usually)
+                let actualScannerName = 'N/A';
+                let actualScannerId = '';
+
+                if (item.scanned_by) {
+                    const foundEmp = empMap.get(item.scanned_by);
+                    if (foundEmp) {
+                        actualScannerName = foundEmp.full_name;
+                        actualScannerId = foundEmp.id;
+                    } else {
+                        // Fallback if scanned_by is set but not found in active employees list (e.g. inactive)
+                        // Or if scanned_by stores a raw user_id instead of employee_id (depends on app logic)
+                        // For now we assume scanned_by IS employee_id as per MobileTicket logic
+                        actualScannerName = 'Unknown (' + item.scanned_by + ')';
+                        actualScannerId = item.scanned_by;
+                    }
+                } else {
+                    // Fallback to Ticket Owner if scanned_by is null (old data)
+                    actualScannerName = item.inventory_tickets?.employees?.full_name || 'N/A';
+                    actualScannerId = item.inventory_tickets?.employees?.id || '';
+                }
+
+                return {
+                    id: item.id,
+                    created_at: item.scanned_at || new Date().toISOString(), // Fallback
+                    sku: item.sku,
+                    product_name: item.product_name,
+                    lot_no: item.lot_no,
+                    scan_qty: item.quantity,
+                    note: item.raw_content,
+                    warehouse: item.inventory_tickets?.warehouse || 'Unknown',
+                    status: item.inventory_tickets?.status,
+                    user_id: item.inventory_tickets?.created_by || 'system',
+                    checker_name: actualScannerName,
+                    checker_id: actualScannerId
+                };
+            }) || [];
 
             setScans(flatten);
 
