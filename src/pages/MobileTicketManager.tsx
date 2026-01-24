@@ -308,6 +308,27 @@ export default function MobileTicketManager() {
         }
     }, [profile, isInitialized, userIdToEmployeeId]);
 
+    // NEW: Auto-select Current User as Checker when Open Create Dialog
+    useEffect(() => {
+        if (isOpen && !newTicket.checker_id && profile?.id) {
+            // 1. Try to find employee linked to this user
+            const myEmployeeId = userIdToEmployeeId[profile.id];
+
+            if (myEmployeeId) {
+                console.log("Auto-selecting checker (linked employee):", myEmployeeId);
+                setNewTicket(prev => ({ ...prev, checker_id: myEmployeeId }));
+            } else {
+                // 2. Fallback: If no link map yet, try to find in checkers list by user_id
+                // This is a safety check in case userIdToEmployeeId isn't fully ready or structure differs
+                const foundChecker = checkers.find(c => c.user_id === profile.id);
+                if (foundChecker) {
+                    console.log("Auto-selecting checker (found in list):", foundChecker.id);
+                    setNewTicket(prev => ({ ...prev, checker_id: foundChecker.id }));
+                }
+            }
+        }
+    }, [isOpen, profile, userIdToEmployeeId, checkers]);
+
     // Fetch Tickets when filters change
     useEffect(() => {
         fetchTickets();
