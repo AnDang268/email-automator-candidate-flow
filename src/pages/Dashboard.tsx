@@ -66,7 +66,7 @@ const Dashboard = () => {
       icon: Users,
       colorClass: 'bg-blue-500', // Will be used as bg-opacity-10 and text-color
       path: '/hr',
-      visible: true
+      visible: can.viewCandidates()
     },
     {
       id: 'warehouse',
