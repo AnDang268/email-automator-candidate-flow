@@ -2,15 +2,13 @@ name: Cleanup Old Vercel Deployments
 
 on:
   schedule:
-    # Chạy mỗi Chủ nhật lúc 02:00 UTC (9:00 sáng giờ Việt Nam)
-    - cron: '0 2 * * 0'
-  workflow_dispatch: # Cho phép trigger thủ công
+    # Run daily at 00:00 UTC
+    - cron: '0 0 * * *'
+  workflow_dispatch: # Allow manual trigger
 
 jobs:
-  cleanup-vercel:
-    name: Delete Old Vercel Deployments
+  cleanup:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -23,90 +21,11 @@ jobs:
       - name: Install Vercel CLI
         run: npm install -g vercel@latest
 
-      - name: Delete Vercel deployments older than 1/10/2025
+      - name: Run Cleanup Script
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: |
-          echo "🧹 Dọn dẹp Vercel deployments cũ trước 1/10/2025..."
-
-          # Cutoff date: 2025-10-01 00:00:00 UTC (timestamp in milliseconds)
-          CUTOFF_TIMESTAMP=1727740800000  # 2025-10-01 00:00:00 UTC
-
-          # Lấy danh sách tất cả deployments
-          echo "📋 Đang lấy danh sách deployments..."
-
-          DEPLOYMENTS=$(vercel ls --token $VERCEL_TOKEN --scope $VERCEL_ORG_ID 2>/dev/null | tail -n +3 | awk '{print $1}' || echo "")
-
-          if [ -z "$DEPLOYMENTS" ]; then
-            echo "ℹ️  Không tìm thấy deployments nào"
-            exit 0
-          fi
-
-          DELETED_COUNT=0
-          KEPT_COUNT=0
-          ERROR_COUNT=0
-
-          # Duyệt qua từng deployment
-          for DEPLOYMENT_URL in $DEPLOYMENTS; do
-            # Lấy thông tin deployment
-            DEPLOYMENT_INFO=$(vercel inspect $DEPLOYMENT_URL --token $VERCEL_TOKEN --scope $VERCEL_ORG_ID 2>/dev/null || echo "")
-
-            if [ -z "$DEPLOYMENT_INFO" ]; then
-              echo "⚠️  Không lấy được info: $DEPLOYMENT_URL"
-              ERROR_COUNT=$((ERROR_COUNT + 1))
-              continue
-            fi
-
-            # Lấy timestamp (created time)
-            DEPLOYMENT_TIMESTAMP=$(echo "$DEPLOYMENT_INFO" | grep -i "created:" | awk '{print $2}' | xargs -I {} date -d {} +%s 2>/dev/null || echo "0")
-            DEPLOYMENT_TIMESTAMP_MS=$((DEPLOYMENT_TIMESTAMP * 1000))
-
-            # Lấy state (production/preview)
-            DEPLOYMENT_STATE=$(echo "$DEPLOYMENT_INFO" | grep -i "state:" | awk '{print $2}' | tr -d ',' || echo "unknown")
-
-            # Lấy created date cho display
-            CREATED_DATE=$(date -d @$DEPLOYMENT_TIMESTAMP +"%Y-%m-%d %H:%M:%S" 2>/dev/null || echo "unknown")
-
-            # Skip production deployments (giữ lại production)
-            if [ "$DEPLOYMENT_STATE" = "READY" ] && echo "$DEPLOYMENT_INFO" | grep -qi "production"; then
-              echo "🔒 Production: $DEPLOYMENT_URL ($CREATED_DATE) - KEPT"
-              KEPT_COUNT=$((KEPT_COUNT + 1))
-              continue
-            fi
-
-            # So sánh với cutoff date
-            if [ "$DEPLOYMENT_TIMESTAMP_MS" -lt "$CUTOFF_TIMESTAMP" ] && [ "$DEPLOYMENT_TIMESTAMP_MS" -ne "0" ]; then
-              echo "🗑️  Deleting: $DEPLOYMENT_URL ($CREATED_DATE)"
-
-              # Xóa deployment
-              vercel rm $DEPLOYMENT_URL --yes --token $VERCEL_TOKEN --scope $VERCEL_ORG_ID 2>/dev/null
-
-              if [ $? -eq 0 ]; then
-                DELETED_COUNT=$((DELETED_COUNT + 1))
-                echo "   ✅ Deleted successfully"
-              else
-                ERROR_COUNT=$((ERROR_COUNT + 1))
-                echo "   ❌ Failed to delete"
-              fi
-
-              # Rate limiting - đợi 1 giây giữa các requests
-              sleep 1
-            else
-              echo "✅ Keeping: $DEPLOYMENT_URL ($CREATED_DATE)"
-              KEPT_COUNT=$((KEPT_COUNT + 1))
-            fi
-          done
-
-          echo ""
-          echo "📊 Cleanup Summary:"
-          echo "  🗑️  Deleted: $DELETED_COUNT deployments"
-          echo "  ✅ Kept: $KEPT_COUNT deployments"
-          echo "  ❌ Errors: $ERROR_COUNT deployments"
-          echo "  ⏰ Cleanup time: $(date)"
-
-      - name: Report status
-        run: |
-          echo "✅ Đã hoàn tất dọn dẹp Vercel deployments"
-          echo "🔄 Next cleanup: Chủ nhật tuần sau"
+          VERCEL_PROJECT_NAME: 'email-automator-candidate-flow'
+          CUTOFF_DATE: '2026-01-01T00:00:00Z'
+        run: node scripts/cleanup-vercel.cjs

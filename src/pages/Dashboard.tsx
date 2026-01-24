@@ -1,12 +1,21 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   Users, Box, Book, Vote, Calendar, Printer, Settings,
-  Monitor, FileText, Search, Bell, Grid
+  Monitor, FileText, Search, Bell, Grid, User, LogOut
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 
 const PortalCard = ({
   icon: Icon,
@@ -55,7 +64,8 @@ const PortalCard = ({
 const Dashboard = () => {
   const navigate = useNavigate();
   const { can } = usePermissions();
-  const { user, profile } = useAuth();
+  const { user, profile, signOut } = useAuth();
+  const [searchTerm, setSearchTerm] = useState('');
 
   // Define available apps with updated colors and descriptions
   const apps = [
@@ -142,7 +152,11 @@ const Dashboard = () => {
     }
   ];
 
-  const visibleApps = apps.filter(app => app.visible);
+  const visibleApps = apps.filter(app => {
+    const matchesSearch = app.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      app.description.toLowerCase().includes(searchTerm.toLowerCase());
+    return app.visible && matchesSearch;
+  });
 
   return (
     <div className="min-h-screen w-full bg-slate-50 font-sans text-slate-900">
@@ -162,6 +176,8 @@ const Dashboard = () => {
               <Input
                 placeholder="Tìm kiếm chức năng..."
                 className="w-full bg-slate-100 border-transparent focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 pl-9 transition-all text-sm rounded-lg"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
           </div>
@@ -170,19 +186,41 @@ const Dashboard = () => {
             <Button variant="ghost" size="icon" className="text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-full">
               <Bell className="w-5 h-5" />
             </Button>
-            <div className="flex items-center gap-3 pl-4 border-l border-slate-200">
-              <div className="text-right hidden md:block">
-                <p className="text-sm font-semibold text-slate-900 leading-none">
-                  {profile?.full_name || user?.email?.split('@')[0]}
-                </p>
-                <p className="text-xs text-slate-500 mt-1 uppercase tracking-wide">
-                  {profile?.role || 'User'}
-                </p>
-              </div>
-              <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold border border-blue-200">
-                {profile?.full_name?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
-              </div>
-            </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <div className="flex items-center gap-3 pl-4 border-l border-slate-200 cursor-pointer hover:opacity-80 transition-opacity">
+                  <div className="text-right hidden md:block">
+                    <p className="text-sm font-semibold text-slate-900 leading-none">
+                      {profile?.full_name || user?.email?.split('@')[0]}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1 uppercase tracking-wide">
+                      {profile?.role || 'User'}
+                    </p>
+                  </div>
+                  <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold border border-blue-200">
+                    {profile?.full_name?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
+                  </div>
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>Tài khoản của tôi</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate('/profile')}>
+                  <User className="mr-2 h-4 w-4" />
+                  <span>Hồ sơ cá nhân</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>Cài đặt</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => signOut()} className="text-red-600 focus:text-red-600 focus:bg-red-50">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Đăng xuất</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>
@@ -210,6 +248,15 @@ const Dashboard = () => {
                 onClick={() => navigate(app.path)}
               />
             ))}
+            {visibleApps.length === 0 && (
+              <div className="col-span-full text-center py-12">
+                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Search className="w-8 h-8 text-slate-400" />
+                </div>
+                <h3 className="text-lg font-medium text-slate-900">Không tìm thấy ứng dụng</h3>
+                <p className="text-slate-500">Thử tìm kiếm với từ khóa khác</p>
+              </div>
+            )}
           </div>
         </div>
       </main>

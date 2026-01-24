@@ -623,19 +623,17 @@ export default function MobileTicketDetail() {
                                             >
                                                 <Pencil className="h-5 w-5 text-zinc-500" />
                                             </Button>
-                                            {can.check("mobile_scanner.delete") && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="h-10 w-10 p-0 hover:bg-red-50 text-red-500 hover:text-red-700 rounded-full"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleDeleteItem(item.id);
-                                                    }}
-                                                >
-                                                    <Trash2 className="h-5 w-5" />
-                                                </Button>
-                                            )}
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-10 w-10 p-0 hover:bg-red-50 text-red-500 hover:text-red-700 rounded-full"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleDeleteItem(item.id);
+                                                }}
+                                            >
+                                                <Trash2 className="h-5 w-5" />
+                                            </Button>
                                         </div>
                                     </div>
                                 </div>
