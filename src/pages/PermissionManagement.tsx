@@ -48,6 +48,7 @@ import {
 import { useTableExport } from "@/hooks/useTableExport";
 import { TableActionButtons } from "@/components/ui/table-action-buttons";
 import { formatters } from "@/utils/tableExport";
+import { BulkAssignRoleDialog } from "@/components/permissions/BulkAssignRoleDialog";
 
 interface Profile {
   id: string;
@@ -69,6 +70,10 @@ const PermissionManagement = () => {
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [isEditRoleDialogOpen, setIsEditRoleDialogOpen] = useState(false);
   const [newRoleData, setNewRoleData] = useState<Partial<Role>>({});
+
+  // Bulk Assign State
+  const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
+  const [roleToAssign, setRoleToAssign] = useState<Role | null>(null);
 
   // Export functionality for Users
   const usersExport = useTableExport({
@@ -366,6 +371,34 @@ const PermissionManagement = () => {
       toast({
         title: "Lỗi",
         description: "Không thể cập nhật trạng thái người dùng",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleBulkAssign = async (userIds: string[], roleCode: string) => {
+    try {
+      console.log("🔄 Bulk assigning role:", { roleCode, userCount: userIds.length });
+
+      const { error } = await supabase
+        .from("profiles")
+        .update({ role_code: roleCode })
+        .in("id", userIds);
+
+      if (error) throw error;
+
+      toast({
+        title: "Thành công",
+        description: `Đã thêm ${userIds.length} người dùng vào nhóm.`,
+      });
+
+      setIsBulkAssignOpen(false);
+      fetchData();
+    } catch (error: any) {
+      console.error("Bulk assign error:", error);
+      toast({
+        title: "Lỗi",
+        description: error.message,
         variant: "destructive",
       });
     }
@@ -1090,6 +1123,20 @@ const PermissionManagement = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         {getRoleBadge(role.role_code || '')}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setRoleToAssign(role);
+                            setIsBulkAssignOpen(true);
+                          }}
+                          disabled={!isAdmin}
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Gán thành viên
+                        </Button>
                         <Button
                           variant="default"
                           size="sm"
@@ -1131,8 +1178,21 @@ const PermissionManagement = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {roleToAssign && (
+          <BulkAssignRoleDialog
+            open={isBulkAssignOpen}
+            onOpenChange={setIsBulkAssignOpen}
+            targetRole={{
+              code: roleToAssign.role_code,
+              name: (roleToAssign as any).role_name || (roleToAssign as any).name || roleToAssign.role_code
+            }}
+            allUsers={users}
+            onConfirm={handleBulkAssign}
+          />
+        )}
       </Tabs>
-    </div>
+    </div >
   );
 };
 
