@@ -629,7 +629,7 @@ export default function WikiDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 select-none [user-select:none] [-webkit-user-select:none] pb-20 md:pb-8">
+    <div className="min-h-screen bg-slate-50 select-none [user-select:none] [-webkit-user-select:none] pb-20 md:pb-8">
       {/* Breadcrumb Navigation - Clean & Minimal */}
       <div className="bg-white/80 backdrop-blur-md border-b sticky top-0 z-20">
         <div className="container mx-auto px-4 md:px-6 py-3">
@@ -641,8 +641,8 @@ export default function WikiDetail() {
               <ArrowLeft className="h-4 w-4" />
               Wiki
             </button>
-            <span className="text-gray-300">/</span>
-            <span className="text-gray-900 font-medium truncate max-w-[200px] md:max-w-md">{post.title}</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-slate-900 font-medium truncate max-w-[200px] md:max-w-md">{post.title}</span>
           </div>
         </div>
       </div>
@@ -701,7 +701,7 @@ export default function WikiDetail() {
                 {post.is_important && <Badge variant="destructive" className="text-xs">⚠️ Quan trọng</Badge>}
               </div>
 
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-4 leading-tight tracking-tight">
+              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 mb-4 leading-tight tracking-tight">
                 {post.title}
               </h1>
 
@@ -720,7 +720,7 @@ export default function WikiDetail() {
                 )}
                 <span className="flex items-center gap-1.5">
                   <Calendar className="h-4 w-4 text-gray-400" />
-                  {formatDate(post.published_at)}
+                  {formatDate(post.published_at || '')}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Eye className="h-4 w-4 text-gray-400" />
@@ -847,7 +847,7 @@ export default function WikiDetail() {
                     size="sm"
                     onClick={() => {
                       const link = document.createElement('a');
-                      link.href = pdfPublicUrl || post.pdf_url;
+                      link.href = pdfPublicUrl || post.pdf_url || '';
                       link.download = `${post.slug}.pdf`;
                       link.click();
                     }}

@@ -404,224 +404,140 @@ export default function WikiList() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50/50 pb-24 md:pb-8 font-sans relative">
+    <div className="min-h-screen bg-slate-50 font-sans pb-20 md:pb-8 relative">
       {/* Pull to Refresh Spinner */}
       <div
         id="ptr-spinner"
         className="fixed top-0 left-0 right-0 flex justify-center pt-16 transition-transform duration-300 pointer-events-none z-[100] -translate-y-full"
       >
-        <div className="bg-white p-2 rounded-full shadow-lg border border-gray-100 flex items-center justify-center">
-          <div className="animate-spin rounded-full h-5 w-5 border-2 border-brand-red-600 border-t-transparent"></div>
+        <div className="bg-white p-2 rounded-full shadow-lg border border-slate-100 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent"></div>
         </div>
       </div>
 
-      {/* Gradient Header */}
-      <header className="bg-gradient-to-r from-brand-red-600 via-brand-red-600 to-brand-red-700 shadow-sm sticky top-0 z-40">
-        <div className="container mx-auto px-4 py-4 md:py-6">
-          {/* Title with icon and notification */}
-          <div className="flex items-center justify-between mb-4">
+      {/* Header - Clean White */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between gap-4">
+            {/* Title & Back */}
             <div className="flex items-center gap-3">
-              <div className="bg-white/10 p-2.5 rounded-xl backdrop-blur-md border border-white/10 shadow-inner">
-                <span className="text-xl">📚</span>
-              </div>
+              <Button variant="ghost" size="icon" className="shrink-0 text-slate-500 hover:text-slate-900 -ml-2" onClick={() => navigate('/')}>
+                <ChevronLeft className="w-6 h-6" />
+              </Button>
               <div>
-                <h1 className="text-lg md:text-2xl font-bold !text-white flex items-center gap-2 tracking-tight">
-                  <span style={{ color: '#ffffff' }}>Wiki KIEN THANH TIN</span> ✨ <span className="text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-mono font-bold ml-1 border border-white">v1.0.5</span>
+                <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2 tracking-tight">
+                  Wiki Thư Viện <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-mono border border-slate-200">v1.0.6</span>
                 </h1>
-                <p className="text-xs md:text-sm text-white/90 font-medium" style={{ color: 'rgba(255, 255, 255, 0.9)' }}>Chính sách & Quy định nội bộ</p>
+                <p className="text-xs text-slate-500 font-medium hidden md:block">Kiến thức & Quy định công ty</p>
               </div>
             </div>
 
-            {/* Notification Bell */}
-            <DropdownMenu open={showNotifications} onOpenChange={setShowNotifications}>
-              <DropdownMenuTrigger asChild>
-                <button className="relative bg-white/10 p-2.5 rounded-full hover:bg-white/20 transition-all active:scale-95 border border-white/10">
-                  <Bell className="h-5 w-5 text-white" />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-sm border-2 border-brand-red-600">
-                      {unreadCount}
-                    </span>
-                  )}
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80 max-h-[80vh] overflow-y-auto shadow-xl border-gray-100 rounded-xl">
-                <div className="px-4 py-3 border-b bg-gray-50/50 sticky top-0 backdrop-blur-sm z-10">
-                  <div className="flex items-center justify-between">
-                    <p className="font-semibold text-gray-900 text-sm">
-                      {showAllNotifications ? `Tất cả tin (${posts.length})` : `Tin chưa đọc (${unreadCount})`}
-                    </p>
+            {/* Actions */}
+            <div className="flex items-center gap-2">
+              {/* Search Trigger (Mobile) or Input (Desktop) */}
+              <div className="hidden md:block relative w-64 lg:w-80">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Input
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Tìm kiếm tài liệu..."
+                  className="pl-9 bg-slate-50 border-slate-200 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all"
+                />
+              </div>
+
+              {/* Notification Bell */}
+              <DropdownMenu open={showNotifications} onOpenChange={setShowNotifications}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="relative text-slate-500 hover:bg-slate-50 rounded-full">
+                    <Bell className="w-5 h-5" />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80 p-0 rounded-xl border-slate-200 shadow-xl">
+                  {/* Notification Content */}
+                  <div className="px-4 py-3 border-b border-slate-100 bg-white rounded-t-xl flex justify-between items-center">
+                    <span className="font-semibold text-sm">Thông báo</span>
                     {unreadNotificationIds.length > 0 && (
-                      <button
-                        onClick={handleClearHistory}
-                        className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1 font-medium px-2 py-1 rounded-md hover:bg-red-50 transition-colors"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                        Xóa lịch sử
-                      </button>
+                      <button onClick={handleClearHistory} className="text-xs text-red-600 hover:underline">Xóa đọc</button>
                     )}
                   </div>
-                </div>
-
-                {!showAllNotifications && unreadCount === 0 ? (
-                  <div className="px-4 py-12 text-center text-gray-500">
-                    <div className="bg-gray-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Bell className="h-8 w-8 text-gray-300" />
-                    </div>
-                    <p className="text-sm font-medium text-gray-900">Bạn đã xem hết!</p>
-                    <p className="text-xs text-gray-500 mt-1">Không có thông báo mới nào.</p>
-                  </div>
-                ) : (
-                  posts
-                    .filter(p => showAllNotifications || unreadNotificationIds.includes(p.id))
-                    .slice(0, 10)
-                    .map(post => {
-                      const isUnread = unreadNotificationIds.includes(post.id);
-
-                      const handleToggleRead = async (e: React.MouseEvent) => {
-                        e.stopPropagation();
-                        try {
-                          if (isUnread) {
-                            const result = await wikiNotificationReadService.markAsRead(post.id, deviceFingerprint);
-                            if (result.success) {
-                              setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
-                              try {
-                                const channel = new BroadcastChannel('wiki-notifications');
-                                channel.postMessage({ type: 'notification-update' });
-                                channel.close();
-                              } catch (error) { console.warn('BroadcastChannel failed:', error); }
-                              toast({ title: "Đã đánh dấu đã đọc", description: post.title.substring(0, 50) + '...' });
-                            }
-                          } else {
-                            const result = await wikiNotificationReadService.unmarkAsRead(post.id, deviceFingerprint);
-                            if (result.success) {
-                              setUnreadNotificationIds(prev => [...prev, post.id]);
-                              try {
-                                const channel = new BroadcastChannel('wiki-notifications');
-                                channel.postMessage({ type: 'notification-update' });
-                                channel.close();
-                              } catch (error) { console.warn('BroadcastChannel failed:', error); }
-                              toast({ title: "Đã đánh dấu chưa đọc", description: post.title.substring(0, 50) + '...' });
-                            }
-                          }
-                        } catch (error) { console.error('Error toggling read status:', error); }
-                      };
-
-                      const handleNavigate = () => {
-                        // Clear cache to ensure fresh data on return (update "New" badges)
-                        sessionStorage.removeItem('wiki-cache');
-
-                        const urlParam = post.slug || post.id;
-                        navigate(`/wiki/${urlParam}`);
-                        setShowNotifications(false);
-                      };
-
-                      return (
+                  <div className="max-h-[60vh] overflow-y-auto">
+                    {posts
+                      .filter(p => showAllNotifications || unreadNotificationIds.includes(p.id))
+                      .slice(0, 5)
+                      .map(post => (
                         <div
                           key={post.id}
-                          className={`px-4 py-3 hover:bg-gray-50 border-b last:border-b-0 transition-colors ${isUnread ? 'bg-blue-50/30' : ''}`}
-                          onClick={handleNavigate}
+                          className="px-4 py-3 hover:bg-slate-50 border-b border-slate-100 last:border-0 cursor-pointer"
+                          onClick={() => {
+                            navigate(`/wiki/${post.slug || post.id}`);
+                            setShowNotifications(false);
+                          }}
                         >
-                          <div className="flex items-start gap-3 w-full">
-                            <div className="relative cursor-pointer mt-0.5">
-                              <span className="text-xl flex-shrink-0 block">{post.icon_emoji || '📄'}</span>
-                              {isUnread && (
-                                <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-blue-500 rounded-full border-2 border-white ring-1 ring-blue-100"></span>
-                              )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className={`text-sm line-clamp-2 mb-0.5 ${isUnread ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>
-                                {post.title}
-                              </p>
-                              <p className="text-xs text-gray-500 flex items-center gap-1.5">
-                                <span className={`inline-block w-1.5 h-1.5 rounded-full ${isUnread ? 'bg-blue-400' : 'bg-gray-300'}`}></span>
-                                {CATEGORY_LABELS[post.category]}
-                              </p>
-                            </div>
-                            <div className="flex flex-col gap-1 flex-shrink-0">
-                              <button
-                                onClick={handleToggleRead}
-                                onMouseDown={(e) => e.stopPropagation()}
-                                onTouchStart={(e) => e.stopPropagation()}
-                                className={`
-                                  h-10 w-10 rounded-full flex items-center justify-center transition-all
-                                  ${isUnread
-                                    ? 'text-blue-600 hover:bg-blue-100 bg-blue-50'
-                                    : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600'
-                                  }
-                                `}
-                                title={isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc'}
-                              >
-                                {isUnread ? <CheckCircle className="h-5 w-5" /> : <div className="h-3 w-3 rounded-full bg-gray-300 ring-4 ring-gray-100" />}
-                              </button>
+                          <div className="flex gap-3">
+                            <div className="mt-1">{post.icon_emoji || '📄'}</div>
+                            <div>
+                              <p className="text-sm font-medium text-slate-900 line-clamp-2">{post.title}</p>
+                              <p className="text-xs text-slate-500 mt-1">{formatDate(post.created_at)}</p>
                             </div>
                           </div>
                         </div>
-                      );
-                    })
-                )}
-
-                {!showAllNotifications && unreadCount > 0 && (
-                  <div className="p-2 bg-gray-50 border-t sticky bottom-0">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="w-full text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-200 h-8"
-                      onClick={() => setShowAllNotifications(true)}
-                    >
-                      Xem tất cả ({posts.length})
-                    </Button>
+                      ))}
+                    {unreadCount === 0 && (
+                      <div className="p-8 text-center text-slate-400 text-sm">Không có thông báo mới</div>
+                    )}
                   </div>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  {/* View All Button */}
+                  {!showAllNotifications && unreadCount > 0 && (
+                    <div className="p-2 border-t border-slate-100">
+                      <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setShowAllNotifications(true)}>Xem tất cả</Button>
+                    </div>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 group-focus-within:text-brand-red-500 transition-colors" />
-            <Input
-              id="wiki-search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Tìm kiếm tài liệu, thông báo..."
-              className="pl-12 py-6 text-base bg-white rounded-2xl shadow-sm border-0 ring-1 ring-black/5 focus-visible:ring-2 focus-visible:ring-white/50 placeholder:text-gray-400"
-            />
+          {/* Mobile Search Bar (Below Header) */}
+          <div className="mt-3 md:hidden">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Input
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Tìm kiếm..."
+                className="pl-9 bg-slate-50 border-slate-200 w-full"
+              />
+            </div>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <div className="container mx-auto px-4 py-6 max-w-3xl">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 gap-1.5 mb-6">
-          <Card className="p-4 bg-white shadow-sm border border-gray-100 hover:border-red-100 hover:shadow-md transition-all cursor-pointer group">
-            <div className="flex items-center gap-3">
-              <div className="bg-red-50 p-2.5 rounded-xl group-hover:bg-red-100 transition-colors">
-                <Flame className="h-5 w-5 text-red-600" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Quan trọng</p>
-                <p className="text-xl font-bold text-gray-900">{importantCount}</p>
-              </div>
-            </div>
-          </Card>
+      <main className="container mx-auto px-4 py-6 max-w-5xl">
 
-          <Card className="p-4 bg-white shadow-sm border border-gray-100 hover:border-blue-100 hover:shadow-md transition-all cursor-pointer relative overflow-hidden group">
-            <div className="flex items-center gap-3">
-              <div className="bg-blue-50 p-2.5 rounded-xl group-hover:bg-blue-100 transition-colors relative">
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-[8px] font-bold px-1 py-0.5 rounded-full shadow-sm ring-1 ring-white">
-                    NEW
-                  </span>
-                )}
-                <FileText className="h-5 w-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Chưa đọc</p>
-                <p className="text-xl font-bold text-gray-900">{unreadCount}</p>
-              </div>
+        {/* Stats Cards - Modern Clean */}
+        <div className="grid grid-cols-2 gap-4 mb-8">
+          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+            <div>
+              <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">Quan trọng</p>
+              <p className="text-2xl font-bold text-slate-900">{importantCount}</p>
             </div>
-          </Card>
+            <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-red-600">
+              <Flame className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+            <div>
+              <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">Chưa đọc</p>
+              <p className="text-2xl font-bold text-slate-900">{unreadCount}</p>
+            </div>
+            <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+              <FileText className="w-5 h-5" />
+            </div>
+          </div>
         </div>
 
         {/* Category Filter (Horizontal Scrollable Tabs) */}
@@ -832,10 +748,10 @@ export default function WikiList() {
             </Button>
           </div>
         )}
-      </div>
+      </main>
 
       {/* Bottom Navigation (Mobile) */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-t border-gray-200 shadow-lg md:hidden z-50 pb-safe">
+      <nav className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-t border-slate-200 shadow-lg md:hidden z-50 pb-safe">
         <div className="grid grid-cols-3 h-16">
           {/* Tab 1: Trang chủ */}
           <button
@@ -843,9 +759,9 @@ export default function WikiList() {
               navigate('/wiki');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex flex-col items-center justify-center gap-1 text-brand-red-600 relative group"
+            className="flex flex-col items-center justify-center gap-1 text-slate-900 relative group"
           >
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-brand-red-600 rounded-b-full"></div>
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-slate-900 rounded-b-full"></div>
             <Home className="h-6 w-6" />
             <span className="text-[10px] font-bold">Trang chủ</span>
           </button>
@@ -856,7 +772,7 @@ export default function WikiList() {
               document.getElementById('wiki-search')?.focus();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-gray-600 transition-colors"
+            className="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600 transition-colors"
           >
             <Search className="h-6 w-6" />
             <span className="text-[10px] font-medium">Tìm kiếm</span>
@@ -865,7 +781,7 @@ export default function WikiList() {
           {/* Tab 3: Thông báo */}
           <button
             onClick={() => setShowNotifications(!showNotifications)}
-            className="flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-gray-600 transition-colors relative"
+            className="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600 transition-colors relative"
           >
             <div className="relative">
               <Bell className="h-6 w-6" />
@@ -893,6 +809,6 @@ export default function WikiList() {
           padding-bottom: env(safe-area-inset-bottom);
         }
       `}</style>
-    </div>
+    </div >
   );
 }

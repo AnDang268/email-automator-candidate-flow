@@ -84,7 +84,7 @@ const Dashboard = () => {
       icon: Book,
       colorClass: 'bg-orange-500',
       path: '/wiki',
-      visible: false
+      visible: true
     },
     {
       id: 'voting',
