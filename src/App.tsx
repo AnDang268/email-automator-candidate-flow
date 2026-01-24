@@ -101,6 +101,10 @@ const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail").catch(() => {
   return { default: () => <></> };
 }));
 
+// User Pages
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+
 // Warehouse Management (Used as component)
 // const WarehouseManagement = lazy(() => import("./pages/WarehouseManagement"));
 
@@ -444,6 +448,24 @@ const App = () => {
                           <WikiDetail />
                         </WikiLayout>
                       </Suspense>
+                    }
+                  />
+
+                  {/* User Routes - Profile & Settings */}
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute>
+                        <ProfilePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/settings"
+                    element={
+                      <ProtectedRoute>
+                        <SettingsPage />
+                      </ProtectedRoute>
                     }
                   />
                   {/* ========== END WIKI ROUTES ========== */}
