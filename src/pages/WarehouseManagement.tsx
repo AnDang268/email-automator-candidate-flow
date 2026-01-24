@@ -4,6 +4,7 @@ import { Plus, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import { PageLoading } from "@/components/ui/loading-states";
 import {
@@ -39,6 +40,7 @@ import { WarehouseNormalizationDialog } from "@/components/warehouse/WarehouseNo
 
 export default function WarehouseManagement() {
     const { toast } = useToast();
+    const { can } = usePermissions();
     const [loading, setLoading] = useState(true);
     const [warehouses, setWarehouses] = useState<any[]>([]);
 
@@ -183,12 +185,16 @@ export default function WarehouseManagement() {
                     <p className="text-muted-foreground">Danh sách các kho hàng trong hệ thống.</p>
                 </div>
                 <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => setIsNormalizationOpen(true)}>
+                    <Button
+                        variant="outline"
+                        onClick={() => setIsNormalizationOpen(true)}
+                        disabled={!can.check('master_data.edit')}
+                    >
                         <h1 className="text-sm">Chuẩn hóa dữ liệu</h1>
                     </Button>
                     <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                         <DialogTrigger asChild>
-                            <Button>
+                            <Button disabled={!can.check('master_data.add')}>
                                 <Plus className="mr-2 h-4 w-4" /> Thêm Kho
                             </Button>
                         </DialogTrigger>
@@ -272,10 +278,21 @@ export default function WarehouseManagement() {
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-2">
-                                                <Button variant="ghost" size="icon" onClick={() => openEdit(item)}>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => openEdit(item)}
+                                                    disabled={!can.check('master_data.edit')}
+                                                >
                                                     <Edit className="h-4 w-4" />
                                                 </Button>
-                                                <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => confirmDelete(item.id)}>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                                                    onClick={() => confirmDelete(item.id)}
+                                                    disabled={!can.check('master_data.delete')}
+                                                >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
                                             </div>

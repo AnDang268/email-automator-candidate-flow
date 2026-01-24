@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { QRParser } from "@/utils/QRParser";
@@ -40,6 +41,7 @@ interface ScanSessionItem {
 
 export default function DesktopScannerPage() {
     const { user } = useAuth();
+    const { can } = usePermissions();
     const { toast } = useToast();
     const [warehouse, setWarehouse] = useState<string>(localStorage.getItem('selected_warehouse') || 'KHO_TONG');
     const [recentScans, setRecentScans] = useState<ScanSessionItem[]>([]);
@@ -173,6 +175,27 @@ export default function DesktopScannerPage() {
     // If we include it, listener is removed/added on change, which is fine.
 
     if (!user) return <PageLoading message="Đang kiểm tra quyền..." />;
+
+    if (!can.check('mobile_scanner.add')) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Card className="w-[400px]">
+                    <CardHeader>
+                        <CardTitle className="text-red-600 flex items-center gap-2">
+                            <AlertTriangle className="h-5 w-5" />
+                            Truy cập bị từ chối
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-gray-600">
+                            Bạn không có quyền truy cập chức năng quét Desktop.
+                            Vui lòng liên hệ quản trị viên để cấp quyền <code>mobile_scanner.add</code>.
+                        </p>
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
 
     return (
         <div className="p-6 max-w-6xl mx-auto space-y-6">
