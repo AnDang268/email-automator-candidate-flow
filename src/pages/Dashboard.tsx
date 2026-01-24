@@ -106,7 +106,7 @@ const Dashboard = () => {
     },
     {
       id: 'print',
-      label: 'In nợ QR',
+      label: 'In QR',
       description: 'In tem nhãn QR code cho sản phẩm',
       icon: Printer,
       colorClass: 'bg-cyan-500',
