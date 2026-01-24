@@ -554,7 +554,7 @@ const PermissionManagement = () => {
   }) => {
     // Safe access to permissions with proper typing
     const resourcePermissions = permissions?.[resource as keyof UserPermissions];
-    const isChecked = Boolean(resourcePermissions?.[action as keyof Permission]);
+    const isChecked = Boolean((resourcePermissions as any)?.[action]);
 
     console.log(`🔍 PermissionSwitch ${resource}.${action}:`, {
       permissions,
@@ -619,22 +619,29 @@ const PermissionManagement = () => {
       const resourcePermissions = currentPermissions[resource as keyof UserPermissions] ||
         { view: false, add: false, edit: false, delete: false };
 
-      // Check if all actions are currently enabled
-      const allEnabled = ["view", "add", "edit", "delete"].every(
-        (action) => resourcePermissions[action as keyof Permission]
+      // Determine valid keys for this resource (boolean values only)
+      const validKeys = Object.keys(resourcePermissions).filter(key =>
+        typeof (resourcePermissions as any)[key] === 'boolean'
       );
 
-      // Toggle: if all enabled → disable all, otherwise → enable all
+      // Determine if currently all valid (boolean) keys are true
+      const allEnabled = validKeys.every(
+        (key) => (resourcePermissions as any)[key] === true
+      );
+
+      // Toggle value
       const newValue = !allEnabled;
+
+      const updatedResourcePerms = { ...resourcePermissions };
+
+      // Update all boolean keys
+      validKeys.forEach(key => {
+        (updatedResourcePerms as any)[key] = newValue;
+      });
 
       const updatedPermissions = {
         ...currentPermissions,
-        [resource]: {
-          view: newValue,
-          add: newValue,
-          edit: newValue,
-          delete: newValue,
-        },
+        [resource]: updatedResourcePerms
       };
 
       console.log(`🔄 Toggle all for ${resource}:`, newValue);
@@ -651,8 +658,14 @@ const PermissionManagement = () => {
     if (!permissions) return false;
     const resourcePermissions = permissions[resource as keyof UserPermissions];
     if (!resourcePermissions) return false;
-    return ["view", "add", "edit", "delete"].every(
-      (action) => resourcePermissions[action as keyof Permission]
+
+    // Check all boolean keys
+    const validKeys = Object.keys(resourcePermissions).filter(key =>
+      typeof (resourcePermissions as any)[key] === 'boolean'
+    );
+
+    return validKeys.every(
+      (action) => (resourcePermissions as any)[action]
     );
   };
 
@@ -661,8 +674,14 @@ const PermissionManagement = () => {
     if (!permissions) return false;
     const resourcePermissions = permissions[resource as keyof UserPermissions];
     if (!resourcePermissions) return false;
-    return ["view", "add", "edit", "delete"].some(
-      (action) => resourcePermissions[action as keyof Permission]
+
+    // Check all boolean keys
+    const validKeys = Object.keys(resourcePermissions).filter(key =>
+      typeof (resourcePermissions as any)[key] === 'boolean'
+    );
+
+    return validKeys.some(
+      (action) => (resourcePermissions as any)[action]
     );
   };
 
@@ -1045,8 +1064,19 @@ const PermissionManagement = () => {
                                 </CardHeader>
                                 <CardContent className="py-2">
                                   <div className="grid grid-cols-4 gap-3">
-                                    {["view", "add", "edit", "delete"].map(
-                                      (action) => (
+                                    {/* Dynamically render all boolean permission keys */}
+                                    {Object.keys((newRoleData.permissions as any)?.[category.key] || {})
+                                      .filter(key => {
+                                        const val = ((newRoleData.permissions as any)?.[category.key] as any)?.[key];
+                                        return typeof val === 'boolean';
+                                      })
+                                      .sort((a, b) => {
+                                        const order: any = { view: 1, add: 2, edit: 3, delete: 4, export: 5, import: 6 };
+                                        const qa = order[a] || 99;
+                                        const qb = order[b] || 99;
+                                        return qa - qb;
+                                      })
+                                      .map((action) => (
                                         <div
                                           key={action}
                                           className="flex items-center space-x-2"
@@ -1055,7 +1085,7 @@ const PermissionManagement = () => {
                                             resource={category.key}
                                             action={action}
                                             permissions={
-                                              newRoleData.permissions as UserPermissions || null
+                                              newRoleData.permissions as any
                                             }
                                             onChange={handlePermissionChange}
                                           />
@@ -1066,8 +1096,7 @@ const PermissionManagement = () => {
                                             {action}
                                           </Label>
                                         </div>
-                                      ),
-                                    )}
+                                      ))}
                                   </div>
                                 </CardContent>
                               </Card>
@@ -1146,14 +1175,14 @@ const PermissionManagement = () => {
                             // This ensures new categories appear even if role doesn't have them yet
                             const defaultPerms = generateDefaultPermissions();
                             const existingPerms = role.permissions || {};
-                            const mergedPerms: Record<string, Permission> = { ...defaultPerms };
+                            const mergedPerms: any = { ...defaultPerms };
 
                             // Override defaults with existing permissions
                             Object.keys(existingPerms).forEach(key => {
-                              if (mergedPerms[key] && existingPerms[key as keyof UserPermissions]) {
+                              if (mergedPerms[key] && (existingPerms as any)[key]) {
                                 mergedPerms[key] = {
                                   ...mergedPerms[key],
-                                  ...(existingPerms[key as keyof UserPermissions] as Permission)
+                                  ...((existingPerms as any)[key] as any)
                                 };
                               }
                             });
