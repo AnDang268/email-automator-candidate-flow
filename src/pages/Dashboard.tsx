@@ -8,39 +8,47 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 
-const PortalIcon = ({
+const PortalCard = ({
   icon: Icon,
   label,
-  color,
+  description,
+  colorClass,
   onClick,
   count
 }: {
   icon: any,
   label: string,
-  color: string,
+  description?: string,
+  colorClass: string,
   onClick: () => void,
   count?: number
 }) => (
   <div
     onClick={onClick}
-    className="group flex flex-col items-center gap-3 cursor-pointer transition-transform hover:scale-105"
+    className="group relative flex flex-col p-6 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden"
   >
-    <div
-      className={`w-16 h-16 md:w-20 md:h-20 rounded-[24px] flex items-center justify-center shadow-lg text-white relative ${color} transition-all group-hover:shadow-xl group-hover:brightness-110`}
-    >
-      <Icon className="w-8 h-8 md:w-10 md:h-10" strokeWidth={1.5} />
-      {count && (
-        <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-md animate-pulse">
-          {count}
-        </span>
-      )}
-      <div className="absolute bottom-2 right-2 bg-white/20 p-1 rounded-full">
-        <div className="w-2 h-2 bg-green-400 rounded-full animate-ping" />
-      </div>
+    <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${colorClass} bg-opacity-10 transition-colors`}>
+      <Icon className={`w-6 h-6 ${colorClass.replace('bg-', 'text-')}`} strokeWidth={1.5} />
     </div>
-    <span className="text-white font-medium text-sm md:text-base text-center drop-shadow-md group-hover:text-white/90">
-      {label}
-    </span>
+
+    <div className="flex-1">
+      <h3 className="font-semibold text-slate-900 text-lg mb-1 group-hover:text-blue-600 transition-colors">
+        {label}
+      </h3>
+      {description && (
+        <p className="text-slate-500 text-sm line-clamp-2">
+          {description}
+        </p>
+      )}
+    </div>
+
+    {count && (
+      <span className="absolute top-4 right-4 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-sm animate-pulse">
+        {count}
+      </span>
+    )}
+
+    <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-transparent to-slate-50 opacity-0 group-hover:opacity-100 transition-opacity rounded-bl-[100px] pointer-events-none" />
   </div>
 );
 
@@ -49,77 +57,86 @@ const Dashboard = () => {
   const { can } = usePermissions();
   const { user, profile } = useAuth();
 
-  // Define available apps
+  // Define available apps with updated colors and descriptions
   const apps = [
     {
       id: 'hr',
       label: 'Nhân sự (HR)',
+      description: 'Quản lý hồ sơ, tuyển dụng và đánh giá nhân sự',
       icon: Users,
-      color: 'bg-gradient-to-br from-blue-500 to-blue-600',
+      colorClass: 'bg-blue-500', // Will be used as bg-opacity-10 and text-color
       path: '/hr',
-      visible: true // Everyone (redirects to Login if fail, but here we are logged in) - or check can.viewCandidates?
+      visible: true
     },
     {
       id: 'warehouse',
       label: 'Kho hàng',
+      description: 'Quản lý xuất nhập kho, kiểm kê và báo cáo',
       icon: Box,
-      color: 'bg-gradient-to-br from-indigo-500 to-indigo-600',
+      colorClass: 'bg-indigo-500',
       path: '/mobile-ticket',
-      visible: true // can.check('mobile_scanner.view') is ideal but let's allow click and let route handle
+      visible: true
     },
     {
       id: 'wiki',
       label: 'Tri thức (Wiki)',
+      description: 'Tài liệu, quy trình và hướng dẫn nội bộ',
       icon: Book,
-      color: 'bg-gradient-to-br from-orange-400 to-orange-500',
+      colorClass: 'bg-orange-500',
       path: '/wiki',
-      visible: false // Hidden as per user request: points to old/unsuitable wiki page
+      visible: false
     },
     {
       id: 'voting',
       label: 'Bình chọn',
+      description: 'Hệ thống bình chọn và đánh giá trực tuyến',
       icon: Vote,
-      color: 'bg-gradient-to-br from-purple-500 to-purple-600',
+      colorClass: 'bg-purple-500',
       path: '/voting',
       visible: true
     },
     {
       id: 'calendar',
       label: 'Lịch biểu',
+      description: 'Lịch làm việc, sự kiện và phòng họp',
       icon: Calendar,
-      color: 'bg-gradient-to-br from-green-500 to-green-600',
+      colorClass: 'bg-green-500',
       path: '/calendar',
       visible: true
     },
     {
       id: 'print',
       label: 'In nợ QR',
+      description: 'In tem nhãn QR code cho sản phẩm',
       icon: Printer,
-      color: 'bg-gradient-to-br from-cyan-500 to-cyan-600',
+      colorClass: 'bg-cyan-500',
       path: '/bulk-printing',
       visible: can.check('bulk_printing.view') || profile?.role_code === 'print_staff'
     },
     {
       id: 'assets',
       label: 'Tài sản',
+      description: 'Quản lý tài sản, thiết bị và cấp phát',
       icon: Monitor,
-      color: 'bg-gradient-to-br from-slate-500 to-slate-600',
+      colorClass: 'bg-slate-500',
       path: '/assets',
       visible: can.check('assets.view')
     },
     {
       id: 'report',
       label: 'Báo cáo kho',
+      description: 'Tổng hợp báo cáo tồn kho và biến động',
       icon: FileText,
-      color: 'bg-gradient-to-br from-teal-500 to-teal-600',
+      colorClass: 'bg-teal-500',
       path: '/warehouse-check-report',
       visible: true
     },
     {
       id: 'admin',
       label: 'Hệ thống',
+      description: 'Cấu hình hệ thống và phân quyền người dùng',
       icon: Settings,
-      color: 'bg-gradient-to-br from-gray-700 to-gray-800',
+      colorClass: 'bg-slate-700',
       path: '/system-admin',
       visible: can.accessAdminFeatures()
     }
@@ -128,78 +145,79 @@ const Dashboard = () => {
   const visibleApps = apps.filter(app => app.visible);
 
   return (
-    <div className="min-h-screen w-full relative overflow-hidden bg-slate-900">
-      {/* Background Image - MISA Style Nature Background */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-80"
-        style={{
-          backgroundImage: 'url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=2070&auto=format&fit=crop")',
-        }}
-      />
-      <div className="absolute inset-0 z-0 bg-black/30 backdrop-blur-[2px]" />
-
+    <div className="min-h-screen w-full bg-slate-50 font-sans text-slate-900">
       {/* Header */}
-      <div className="relative z-10 flex items-center justify-between px-6 py-4 bg-white/10 backdrop-blur-md border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center">
-            <Grid className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-white font-bold text-xl tracking-tight">HR PORTAL</span>
-        </div>
-
-        <div className="hidden md:flex items-center gap-4 flex-1 max-w-lg mx-8">
-          <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
-            <Input
-              placeholder="Tìm kiếm chức năng..."
-              className="bg-white/10 border-white/20 text-white placeholder:text-white/60 pl-9 hover:bg-white/20 focus:bg-white/20 transition-all font-light"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" className="text-white hover:bg-white/20 rounded-full">
-            <Bell className="w-5 h-5" />
-          </Button>
-          <div className="flex items-center gap-2 pl-4 border-l border-white/20">
-            <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold shadow-inner">
-              {profile?.full_name?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
+      <header className="sticky top-0 z-50 w-full bg-white border-b border-slate-200">
+        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-sm">
+              <Grid className="w-5 h-5 text-white" />
             </div>
-            <span className="text-white text-sm font-medium hidden md:block">
-              {profile?.full_name || user?.email?.split('@')[0]}
-            </span>
+            <span className="font-bold text-lg tracking-tight text-slate-900">HR PORTAL</span>
+          </div>
+
+          <div className="hidden md:flex items-center flex-1 max-w-md mx-8">
+            <div className="relative w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Input
+                placeholder="Tìm kiếm chức năng..."
+                className="w-full bg-slate-100 border-transparent focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 pl-9 transition-all text-sm rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" className="text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-full">
+              <Bell className="w-5 h-5" />
+            </Button>
+            <div className="flex items-center gap-3 pl-4 border-l border-slate-200">
+              <div className="text-right hidden md:block">
+                <p className="text-sm font-semibold text-slate-900 leading-none">
+                  {profile?.full_name || user?.email?.split('@')[0]}
+                </p>
+                <p className="text-xs text-slate-500 mt-1 uppercase tracking-wide">
+                  {profile?.role || 'User'}
+                </p>
+              </div>
+              <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold border border-blue-200">
+                {profile?.full_name?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Main Content (Grid) */}
-      <div className="relative z-10 container mx-auto px-4 py-12 md:py-20">
-        <div className="mb-8 md:mb-12 text-center md:text-left">
-          <h1 className="text-3xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg">
-            Xin chào, {profile?.full_name || 'User'}! 👋
-          </h1>
-          <p className="text-white/80 text-lg drop-shadow-md">
-            Chọn ứng dụng để bắt đầu làm việc
-          </p>
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-12">
+        <div className="max-w-6xl mx-auto">
+          <div className="mb-10">
+            <h1 className="text-3xl font-bold text-slate-900 mb-3 tracking-tight">
+              Xin chào, {profile?.full_name || 'User'}! 👋
+            </h1>
+            <p className="text-slate-500 text-lg">
+              Chào mừng trở lại. Chọn ứng dụng để bắt đầu làm việc hôm nay.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {visibleApps.map(app => (
+              <PortalCard
+                key={app.id}
+                icon={app.icon}
+                label={app.label}
+                description={app.description}
+                colorClass={app.colorClass}
+                onClick={() => navigate(app.path)}
+              />
+            ))}
+          </div>
         </div>
+      </main>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-10 justify-items-center">
-          {visibleApps.map(app => (
-            <PortalIcon
-              key={app.id}
-              icon={app.icon}
-              label={app.label}
-              color={app.color}
-              onClick={() => navigate(app.path)}
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* Footer / Branding */}
-      <div className="absolute bottom-6 left-0 right-0 z-10 text-center">
-        <p className="text-white/40 text-sm">Powered by Email Automator System</p>
-      </div>
+      {/* Footer */}
+      <footer className="py-8 text-center text-slate-400 text-sm">
+        <p>&copy; {new Date().getFullYear()} Email Automator System. All rights reserved.</p>
+      </footer>
     </div>
   );
 };
