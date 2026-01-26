@@ -1,15 +1,25 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { User, Mail, Shield, Briefcase, Calendar, LogOut, ArrowLeft } from "lucide-react";
+import { User, Mail, Shield, Briefcase, Calendar, LogOut, ArrowLeft, Key } from "lucide-react";
+import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 
 export default function ProfilePage() {
     const { user, profile, signOut } = useAuth();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+
+    useEffect(() => {
+        if (searchParams.get('action') === 'change-password') {
+            setIsPasswordDialogOpen(true);
+        }
+    }, [searchParams]);
 
     const formatDate = (dateString?: string) => {
         if (!dateString) return "N/A";
@@ -120,6 +130,23 @@ export default function ProfilePage() {
                             <CardTitle className="text-lg font-semibold text-slate-900">Tác vụ</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
+                            <ChangePasswordDialog
+                                userId={user?.id || ""}
+                                userEmail={user?.email || ""}
+                                userName={profile?.full_name || ""}
+                                open={isPasswordDialogOpen}
+                                onOpenChange={setIsPasswordDialogOpen}
+                                trigger={
+                                    <Button
+                                        variant="outline"
+                                        className="w-full justify-start text-slate-700 hover:text-slate-900 hover:bg-slate-50 border-slate-200"
+                                        onClick={() => setIsPasswordDialogOpen(true)}
+                                    >
+                                        <Key className="w-4 h-4 mr-2" />
+                                        Đổi mật khẩu
+                                    </Button>
+                                }
+                            />
                             <Button
                                 variant="outline"
                                 className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"

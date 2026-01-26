@@ -15,11 +15,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { Lock } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
+import { useAuth } from "@/hooks/useAuth";
+
 interface ChangePasswordDialogProps {
   userId: string;
   userEmail: string;
   userName: string;
   onPasswordChanged?: () => void;
+  trigger?: React.ReactNode;
 }
 
 const ChangePasswordDialog = ({
@@ -27,7 +30,10 @@ const ChangePasswordDialog = ({
   userEmail,
   userName,
   onPasswordChanged,
+  trigger,
 }: ChangePasswordDialogProps) => {
+  const { user: currentUser } = useAuth();
+  const isSelf = currentUser?.id === userId;
   const [open, setOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -86,41 +92,58 @@ const ChangePasswordDialog = ({
         return;
       }
 
-      // Call Edge Function to update password using Supabase Admin API
-      const { data, error } = await supabase.functions.invoke('admin-update-password', {
-        body: {
-          targetUserId: userId,
-          newPassword: newPassword
+      if (isSelf) {
+        // Direct update for self
+        const { error } = await supabase.auth.updateUser({
+          password: newPassword
+        });
+
+        if (error) {
+          console.error("Error updating own password:", error);
+          toast.error(`Lỗi: ${error.message}`);
+          return;
         }
-      });
 
-      if (error) {
-        console.error("Error calling Edge Function:", error);
-        toast.error(`Lỗi: ${error.message}`);
-        return;
-      }
-
-      // Check Edge Function result
-      if (data && data.success === false) {
-        console.error("Edge Function returned error:", data.error || data.message);
-        toast.error(data.message || data.error || "Không thể đổi mật khẩu");
-        return;
-      }
-
-      if (data && data.success === true) {
-        toast.success(`✅ Đã đổi mật khẩu thành công cho ${userName}!`);
-
-        // Reset form
-        setNewPassword("");
-        setConfirmPassword("");
-        setOpen(false);
-
-        // Callback
-        if (onPasswordChanged) {
-          onPasswordChanged();
-        }
+        toast.success(`✅ Đã đổi mật khẩu của bạn thành công!`);
       } else {
-        toast.error("Không thể đổi mật khẩu: Phản hồi không hợp lệ");
+        // Call Edge Function to update password using Supabase Admin API
+        const { data, error } = await supabase.functions.invoke('admin-update-password', {
+          body: {
+            targetUserId: userId,
+            newPassword: newPassword
+          }
+        });
+
+        if (error) {
+          console.error("Error calling Edge Function:", error);
+          toast.error(`Lỗi: ${error.message}`);
+          return;
+        }
+
+        // Check Edge Function result
+        if (data && data.success === false) {
+          console.error("Edge Function returned error:", data.error || data.message);
+          toast.error(data.message || data.error || "Không thể đổi mật khẩu");
+          return;
+        }
+
+        if (data && data.success === true) {
+          toast.success(`✅ Đã đổi mật khẩu thành công cho ${userName}!`);
+        } else {
+          toast.error("Không thể đổi mật khẩu: Phản hồi không hợp lệ");
+          return;
+        }
+      }
+
+      // Shared success logic
+      // Reset form
+      setNewPassword("");
+      setConfirmPassword("");
+      setOpen(false);
+
+      // Callback
+      if (onPasswordChanged) {
+        onPasswordChanged();
       }
     } catch (error) {
       console.error("Exception changing password:", error);
@@ -140,28 +163,35 @@ const ChangePasswordDialog = ({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          title="Đặt mật khẩu mới (không qua email)"
-          className="px-2"
-        >
-          <Lock className="w-4 h-4" />
-        </Button>
+        {trigger || (
+          <Button
+            variant="outline"
+            size="sm"
+            title="Đặt mật khẩu mới"
+            className="px-2"
+          >
+            <Lock className="w-4 h-4" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Đặt mật khẩu mới</DialogTitle>
+          <DialogTitle>{isSelf ? "Đổi mật khẩu của bạn" : "Đặt mật khẩu mới"}</DialogTitle>
           <DialogDescription>
-            Đặt mật khẩu mới cho người dùng: <strong>{userName}</strong> ({userEmail})
+            {isSelf
+              ? "Cập nhật mật khẩu để bảo mật tài khoản của bạn."
+              : <span>Đặt mật khẩu mới cho người dùng: <strong>{userName}</strong> ({userEmail})</span>
+            }
           </DialogDescription>
         </DialogHeader>
 
-        <Alert>
-          <AlertDescription>
-            ⚠️ Mật khẩu mới sẽ được áp dụng ngay lập tức mà không cần gửi email xác nhận.
-          </AlertDescription>
-        </Alert>
+        {!isSelf && (
+          <Alert>
+            <AlertDescription>
+              ⚠️ Mật khẩu mới sẽ được áp dụng ngay lập tức mà không cần gửi email xác nhận.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">

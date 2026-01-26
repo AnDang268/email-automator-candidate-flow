@@ -9,8 +9,9 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
   UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
-  LogOut as LogOutIcon, User as UserIcon, MoreVertical, CircleUser, LucideIcon, ClipboardList
+  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key
 } from "lucide-react";
+import ChangePasswordDialog from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -167,6 +168,19 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === masterDataItem.url)) {
               // Insert after System or at the end
               grp.items.push(masterDataItem);
+            }
+
+            // Also inject Change Password for all users in the admin group or just as a general item
+            const changePasswordItem = {
+              title: 'Đổi mật khẩu',
+              url: '/profile?action=change-password', // Redirect to profile with action
+              icon: Key,
+              description: 'Thay đổi mật khẩu tài khoản',
+              adminOnly: false,
+              color: 'text-orange-500'
+            };
+            if (!grp.items.some(i => 'url' in i && i.url === changePasswordItem.url)) {
+              grp.items.push(changePasswordItem);
             }
           }
 
@@ -667,6 +681,17 @@ export function OperaStyleSidebar({
                 <CircleUser className="mr-2 h-4 w-4" />
                 <span>Hồ sơ cá nhân</span>
               </DropdownMenuItem>
+              <ChangePasswordDialog
+                userId={profile?.id || ""}
+                userEmail={profile?.email || ""}
+                userName={profile?.full_name || ""}
+                trigger={
+                  <DropdownMenuItem className="cursor-pointer" onSelect={(e) => e.preventDefault()}>
+                    <Key className="mr-2 h-4 w-4" />
+                    <span>Đổi mật khẩu</span>
+                  </DropdownMenuItem>
+                }
+              />
               <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50" onClick={handleSignOut}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Đăng xuất</span>

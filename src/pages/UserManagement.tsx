@@ -28,7 +28,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
 import { CreateUserFromEmployeeDialog } from "@/components/CreateUserFromEmployeeDialog";
-import { Mail, KeyRound, UserCog } from "lucide-react";
+import { Mail, KeyRound, UserCog, Lock } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
@@ -556,10 +556,10 @@ const UserManagement = () => {
                           {new Date(profile.created_at).toLocaleDateString("vi-VN")}
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-2 min-w-[200px]">
+                          <div className="flex flex-wrap gap-1">
                             {profile.id !== user?.id && (
                               <>
-                                <div className="flex items-center justify-between">
+                                <div className="flex items-center justify-between w-full mb-1">
                                   <Label
                                     htmlFor={`user-status-${profile.id}`}
                                     className="text-sm whitespace-nowrap"
@@ -580,94 +580,106 @@ const UserManagement = () => {
                                     aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
                                   />
                                 </div>
-                                <div className="flex flex-wrap gap-1">
-                                  <EditUserDialog
-                                    profile={profile}
-                                    onUserUpdated={fetchProfiles}
-                                  />
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => {
-                                      const currentRole = profile.role_code || profile.role;
-                                      const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                      updateUserRole(
-                                        profile.id,
-                                        isAdmin ? "user" : "admin",
-                                      );
-                                    }}
-                                    disabled={updating.has(profile.id)}
-                                    className="text-xs"
-                                    title={
-                                      updating.has(profile.id)
-                                        ? "Đang cập nhật..."
-                                        : (() => {
-                                          const currentRole = profile.role_code || profile.role;
-                                          const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                          return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
-                                        })()
-                                    }
-                                  >
-                                    {(() => {
-                                      const currentRole = profile.role_code || profile.role;
-                                      const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                      return isAdmin ? "Hạ quyền" : "Nâng quyền";
-                                    })()}
+                                <EditUserDialog
+                                  profile={profile}
+                                  onUserUpdated={fetchProfiles}
+                                />
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const currentRole = profile.role_code || profile.role;
+                                    const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                    updateUserRole(
+                                      profile.id,
+                                      isAdmin ? "user" : "admin",
+                                    );
+                                  }}
+                                  disabled={updating.has(profile.id)}
+                                  className="text-xs"
+                                  title={
+                                    updating.has(profile.id)
+                                      ? "Đang cập nhật..."
+                                      : (() => {
+                                        const currentRole = profile.role_code || profile.role;
+                                        const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                        return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
+                                      })()
+                                  }
+                                >
+                                  {(() => {
+                                    const currentRole = profile.role_code || profile.role;
+                                    const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                    return isAdmin ? "Hạ quyền" : "Nâng quyền";
+                                  })()}
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => sendActivationEmail(profile.email)}
+                                  disabled={updating.has(profile.id)}
+                                  title="Gửi email kích hoạt tài khoản"
+                                  className="px-2"
+                                >
+                                  <Mail className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => sendPasswordResetEmail(profile.email)}
+                                  disabled={updating.has(profile.id)}
+                                  title="Gửi email đặt lại mật khẩu"
+                                  className="px-2"
+                                >
+                                  <KeyRound className="w-4 h-4" />
+                                </Button>
+                              </>
+                            )}
+                            <ChangePasswordDialog
+                              userId={profile.id}
+                              userEmail={profile.email}
+                              userName={profile.full_name || profile.email}
+                              onPasswordChanged={fetchProfiles}
+                              trigger={
+                                profile.id === user?.id ? (
+                                  <Button variant="outline" size="sm" className="gap-2 text-primary border-primary/30 hover:bg-primary/5">
+                                    <Lock className="w-4 h-4" />
+                                    Đổi mật khẩu
                                   </Button>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => sendActivationEmail(profile.email)}
-                                    disabled={updating.has(profile.id)}
-                                    title="Gửi email kích hoạt tài khoản"
-                                    className="px-2"
-                                  >
-                                    <Mail className="w-4 h-4" />
-                                  </Button>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => sendPasswordResetEmail(profile.email)}
-                                    disabled={updating.has(profile.id)}
-                                    title="Gửi email đặt lại mật khẩu"
-                                    className="px-2"
-                                  >
-                                    <KeyRound className="w-4 h-4" />
-                                  </Button>
-                                  <ChangePasswordDialog
+                                ) : undefined
+                              }
+                            />
+                            {profile.id !== user?.id && (
+                              <>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openPermissionDialog(profile.id, profile.email)}
+                                  disabled={updating.has(profile.id)}
+                                  title="Quản lý quyền cá nhân của user"
+                                  className="px-2"
+                                >
+                                  <UserCog className="w-4 h-4" />
+                                </Button>
+                                {/* Delete button - Only visible to super_admin */}
+                                {currentUserRoleCode === "super_admin" && (
+                                  <DeleteUserDialog
                                     userId={profile.id}
                                     userEmail={profile.email}
                                     userName={profile.full_name || profile.email}
-                                    onPasswordChanged={fetchProfiles}
+                                    onUserDeleted={fetchProfiles}
                                   />
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => openPermissionDialog(profile.id, profile.email)}
-                                    disabled={updating.has(profile.id)}
-                                    title="Quản lý quyền cá nhân của user"
-                                    className="px-2"
-                                  >
-                                    <UserCog className="w-4 h-4" />
-                                  </Button>
-                                  {/* Delete button - Only visible to super_admin */}
-                                  {currentUserRoleCode === "super_admin" && (
-                                    <DeleteUserDialog
-                                      userId={profile.id}
-                                      userEmail={profile.email}
-                                      userName={profile.full_name || profile.email}
-                                      onUserDeleted={fetchProfiles}
-                                    />
-                                  )}
-                                </div>
+                                )}
                               </>
                             )}
-                            {profile.id === user?.id && (
-                              <span className="text-sm text-muted-foreground">
+                          </div>
+                          {profile.id === user?.id && (
+                            <div className="mt-1">
+                              <span className="text-xs text-muted-foreground bg-slate-100 px-2 py-0.5 rounded-full">
                                 Bản thân
                               </span>
-                            )}
-                          </div>
+                            </div>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))
@@ -695,16 +707,18 @@ const UserManagement = () => {
       </div>
 
       {/* User Permission Override Dialog */}
-      {selectedUserForPermissions && (
-        <UserPermissionOverrideDialog
-          userId={selectedUserForPermissions.id}
-          userEmail={selectedUserForPermissions.email}
-          open={permissionDialogOpen}
-          onOpenChange={setPermissionDialogOpen}
-          onPermissionsChanged={handlePermissionsChanged}
-        />
-      )}
-    </div>
+      {
+        selectedUserForPermissions && (
+          <UserPermissionOverrideDialog
+            userId={selectedUserForPermissions.id}
+            userEmail={selectedUserForPermissions.email}
+            open={permissionDialogOpen}
+            onOpenChange={setPermissionDialogOpen}
+            onPermissionsChanged={handlePermissionsChanged}
+          />
+        )
+      }
+    </div >
   );
 };
 
