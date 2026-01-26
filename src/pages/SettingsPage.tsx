@@ -1,13 +1,16 @@
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, Bell, Lock, Moon, Shield } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 
 export default function SettingsPage() {
     const navigate = useNavigate();
+    const { user, profile } = useAuth();
 
     return (
         <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans">
@@ -88,7 +91,12 @@ export default function SettingsPage() {
                                     <Label className="text-base font-medium">Đổi mật khẩu</Label>
                                     <p className="text-sm text-slate-500">Cập nhật mật khẩu định kỳ để bảo mật tài khoản</p>
                                 </div>
-                                <Button variant="outline">Đổi mật khẩu</Button>
+                                <ChangePasswordDialog
+                                    userId={user?.id || ""}
+                                    userEmail={user?.email || ""}
+                                    userName={profile?.full_name || ""}
+                                    trigger={<Button variant="outline">Đổi mật khẩu</Button>}
+                                />
                             </div>
                             <Separator />
                             <div className="flex items-center justify-between">

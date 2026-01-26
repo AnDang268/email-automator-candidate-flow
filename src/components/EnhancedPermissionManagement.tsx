@@ -40,7 +40,9 @@ import {
   Maximize2,
   Minimize2,
   Grid3x3,
+  Lock,
 } from "lucide-react";
+import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 import {
   Dialog,
   DialogContent,
@@ -1341,6 +1343,18 @@ const EnhancedPermissionManagement: React.FC = () => {
                                   Copy roles từ user này
                                 </DropdownMenuItem>
                               )}
+                              <ChangePasswordDialog
+                                userId={user.id}
+                                userEmail={user.email}
+                                userName={user.full_name || user.email}
+                                onPasswordChanged={fetchData}
+                                trigger={
+                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                    <Lock className="w-4 h-4 mr-2" />
+                                    Đổi mật khẩu
+                                  </DropdownMenuItem>
+                                }
+                              />
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </div>
