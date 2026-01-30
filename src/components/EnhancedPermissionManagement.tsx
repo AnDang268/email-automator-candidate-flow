@@ -136,6 +136,29 @@ interface RoleTemplate {
   is_public: boolean;
 }
 
+// Interfaces for Granular Permissions
+interface PermissionMetadata {
+  ui_label?: string;
+  ui_order?: number;
+  [key: string]: unknown;
+}
+
+interface GranularTabConfig {
+  label: string;
+  actions?: string[];
+}
+
+interface GranularPageConfig {
+  label: string;
+  actions?: string[];
+  tabs?: Record<string, GranularTabConfig>;
+}
+
+interface GranularModuleConfig {
+  label: string;
+  pages?: Record<string, GranularPageConfig>;
+}
+
 
 interface UserRoleWithRelations {
   user_id: string;
@@ -155,6 +178,33 @@ interface UserRoleWithRelations {
   };
 }
 
+// Permission category labels (moved from component)
+const categoryLabels: Record<string, string> = {
+  users: 'Người dùng',
+  candidates: 'Ứng viên',
+  applications: 'Đơn ứng tuyển',
+  email_templates: 'Email Templates',
+  email_logs: 'Email Logs',
+  reports: 'Báo cáo',
+  talent_pool: 'Talent Pool',
+  system: 'Hệ thống',
+  vote_show: 'Vote Show',
+  email_automation: 'Email Automation',
+  assets: 'Tài sản',
+  contracts: 'Hợp đồng',
+  network: 'Mạng lưới',
+  user_resources: 'Tài nguyên người dùng',
+  analytics: 'Thống kê',
+  evaluation: 'Đánh giá',
+  calendar: 'Lịch',
+  routing_templates: 'Routing Templates',
+  master_data: 'Master Data',
+  company_wiki: 'Wiki Công ty',
+  employees: 'Nhân viên',
+  bulk_printing: 'Tiện ích in QR',
+  mobile_scanner: 'Mobile Scanner',
+};
+
 const EnhancedPermissionManagement: React.FC = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -165,7 +215,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [userRoles, setUserRoles] = useState<UserRole[]>([]);
 
   // DYNAMIC PERMISSION STRUCTURE - loaded from database (not hardcoded!)
-  const [granularPermissionStructure, setGranularPermissionStructure] = useState<Record<string, any>>({});
+  const [granularPermissionStructure, setGranularPermissionStructure] = useState<Record<string, GranularModuleConfig>>({});
   const [roleTemplates, setRoleTemplates] = useState<RoleTemplate[]>([]);
   const [users, setUsers] = useState<Array<{
     id: string;
@@ -205,31 +255,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [editDialogTab, setEditDialogTab] = useState<string>("info"); // "info" | "basic" | "granular"
 
   // Permission category labels (Vietnamese translations)
-  const categoryLabels: Record<string, string> = {
-    users: 'Người dùng',
-    candidates: 'Ứng viên',
-    applications: 'Đơn ứng tuyển',
-    email_templates: 'Email Templates',
-    email_logs: 'Email Logs',
-    reports: 'Báo cáo',
-    talent_pool: 'Talent Pool',
-    system: 'Hệ thống',
-    vote_show: 'Vote Show',
-    email_automation: 'Email Automation',
-    assets: 'Tài sản',
-    contracts: 'Hợp đồng',
-    network: 'Mạng lưới',
-    user_resources: 'Tài nguyên người dùng',
-    analytics: 'Thống kê',
-    evaluation: 'Đánh giá',
-    calendar: 'Lịch',
-    routing_templates: 'Routing Templates',
-    master_data: 'Master Data',
-    company_wiki: 'Wiki Công ty',
-    employees: 'Nhân viên',
-    bulk_printing: 'Tiện ích in QR',
-    mobile_scanner: 'Mobile Scanner',
-  };
+  // Moved outside component to avoid dependency issues
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
   // No more hardcoding! Structure comes from get_permission_structure() RPC
@@ -262,16 +288,19 @@ const EnhancedPermissionManagement: React.FC = () => {
           const categories = data
             .sort((a, b) => {
               // Sort by ui_order if available, otherwise alpha
-              const orderA = (a.metadata as any)?.ui_order ?? 999;
-              const orderB = (b.metadata as any)?.ui_order ?? 999;
+              const orderA = (a.metadata as PermissionMetadata)?.ui_order ?? 999;
+              const orderB = (b.metadata as PermissionMetadata)?.ui_order ?? 999;
               if (orderA !== orderB) return orderA - orderB;
               return a.code.localeCompare(b.code);
             })
-            .map(p => ({
-              key: p.code,
-              // Prioritize UI Label from DB, then fallback to translation map, then raw name
-              label: (p.metadata as any)?.ui_label || categoryLabels[p.code] || p.name
-            }));
+            .map(p => {
+              const metadata = p.metadata as PermissionMetadata;
+              return {
+                key: p.code,
+                // Prioritize UI Label from DB, then fallback to translation map, then raw name
+                label: metadata?.ui_label || categoryLabels[p.code] || p.name
+              };
+            })
 
           console.log('✅ Loaded dynamic categories:', categories.length);
           setPermissionCategories(categories);
@@ -332,7 +361,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     };
 
     loadPermissionStructure();
-  }, []); // Load once on mount
+  }, [toast]); // Load once on mount
 
   // ✅ BASIC_MODULES: Show ALL modules in basic section (with view/add/edit/delete checkboxes)
   // Modules with granular permissions will ALSO appear in the detailed section below
@@ -839,7 +868,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   };
 
   // Open edit role dialog
-  const openEditRoleDialog = (role?: Role) => {
+  const openEditRoleDialog = useCallback((role?: Role) => {
     // Reset collapsed state and tab
     // setCollapsedBasicModules(new Set(basicCategories.map(cat => cat.key)));
     setCollapsedGranularModules(new Set(Object.keys(granularPermissionStructure)));
@@ -858,7 +887,7 @@ const EnhancedPermissionManagement: React.FC = () => {
       });
 
       // Prepare permissions (clone existing)
-      const perms: Record<string, any> = JSON.parse(JSON.stringify(role.permissions || {}));
+      const perms: Record<string, Record<string, boolean>> = JSON.parse(JSON.stringify(role.permissions || {}));
 
       // Initialize basic structures if missing
       // CRITICAL FIX: Always ensure category exists in perms, regardless of granular structure
@@ -882,7 +911,7 @@ const EnhancedPermissionManagement: React.FC = () => {
         role_group_id: '',
       });
       // Initialize basic structures for new role to prevent crashes
-      const initialPerms: Record<string, any> = {};
+      const initialPerms: Record<string, Record<string, boolean>> = {};
       permissionCategories.forEach(cat => {
         initialPerms[cat.key] = {};
       });
@@ -890,7 +919,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     }
 
     setEditRoleDialog(true);
-  };
+  }, [granularPermissionStructure, permissionCategories]);
 
   // Check if role code exists
   const checkRoleCodeExists = (code: string) => {
@@ -1012,6 +1041,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   const getNestedPermission = (path: string): boolean => {
     if (!path) return false;
     const parts = path.split('.');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let current: any = editRolePermissions;
     for (const part of parts) {
       if (current === undefined || current === null) return false;
@@ -1027,6 +1057,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     setEditRolePermissions(prev => {
       // CRITICAL FIX: Deep clone to avoid mutation issues
       const newPerms = JSON.parse(JSON.stringify(prev));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let current: any = newPerms;
 
       // Navigate to the parent of the target property
@@ -1050,7 +1081,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
   // Toggle all permissions for a module (cascade to all pages, tabs, actions)
   const toggleModulePermissions = (moduleKey: string, value: boolean) => {
-    const moduleConfig = granularPermissionStructure[moduleKey];
+    const moduleConfig = granularPermissionStructure[moduleKey] as GranularModuleConfig;
     if (!moduleConfig) {
       // Fallback for basic modules (no granular structure)
       toggleAllForCategory(moduleKey, value);
@@ -1060,7 +1091,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     // Collect all permission paths in this module
     const allPaths: string[] = [];
 
-    Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+    Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
       if (!pageConfig) return;
       // Page-level actions
       if (pageConfig.actions) {
@@ -1071,7 +1102,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       // Tab-level actions
       if (pageConfig.tabs) {
-        Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+        Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
           if (tabConfig.actions) {
             tabConfig.actions.forEach((action: string) => {
               allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.${action}`);
@@ -1092,6 +1123,7 @@ const EnhancedPermissionManagement: React.FC = () => {
         // Enable all permissions - create nested structure
         allPaths.forEach(path => {
           const parts = path.split('.');
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           let current: any = newPerms;
 
           for (let i = 0; i < parts.length; i++) {
@@ -1141,7 +1173,7 @@ const EnhancedPermissionManagement: React.FC = () => {
         window.history.replaceState({}, '', url.toString());
       }
     }
-  }, [roles]); // Run when roles are loaded
+  }, [roles, openEditRoleDialog]); // Run when roles are loaded
 
   // Get role icon based on group
   const getRoleIcon = (groupName: string) => {
@@ -2054,7 +2086,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
                 {/* Granular Permissions for All Modules */}
                 {isStructureLoaded && Object.entries(granularPermissionStructure)
-                  .filter(([_moduleKey, moduleConfig]: [string, any]) => {
+                  .filter(([_moduleKey, moduleConfig]: [string, GranularModuleConfig]) => {
                     // Only show modules that have actual pages with content
                     // CRITICAL FIX: Add safety checks for moduleConfig
                     return moduleConfig &&
@@ -2065,29 +2097,27 @@ const EnhancedPermissionManagement: React.FC = () => {
                   .map(([moduleKey, moduleConfig]) => {
                     // Check if any permission exists for this module
                     // Fix: Calculate full/partial/none checked for module
-                    const moduleConfigPages = moduleConfig.pages || {};
                     const allPermissionPaths: string[] = [];
                     // Safe iteration
-                    if (moduleConfigPages && typeof moduleConfigPages === 'object') {
-                      Object.entries(moduleConfigPages).forEach(([pageKey, pageConfig]: [string, any]) => {
-                        if (!pageConfig) return;
+                    Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
+                      if (!pageConfig) return;
 
-                        if (pageConfig.actions && Array.isArray(pageConfig.actions)) {
-                          pageConfig.actions.forEach((action: string) => {
-                            allPermissionPaths.push(`${moduleKey}.${pageKey}.${action}`);
-                          });
-                        }
-                        if (pageConfig.tabs && typeof pageConfig.tabs === 'object') {
-                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-                            if (tabConfig && tabConfig.actions && Array.isArray(tabConfig.actions)) {
-                              tabConfig.actions.forEach((action: string) => {
-                                allPermissionPaths.push(`${moduleKey}.${pageKey}.${tabKey}.${action}`);
-                              });
-                            }
-                          });
-                        }
-                      });
-                    }
+                      if (pageConfig.actions && Array.isArray(pageConfig.actions)) {
+                        pageConfig.actions.forEach((action: string) => {
+                          allPermissionPaths.push(`${moduleKey}.${pageKey}.${action}`);
+                        });
+                      }
+                      if (pageConfig.tabs && typeof pageConfig.tabs === 'object') {
+                        Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
+                          if (tabConfig && tabConfig.actions && Array.isArray(tabConfig.actions)) {
+                            tabConfig.actions.forEach((action: string) => {
+                              allPermissionPaths.push(`${moduleKey}.${pageKey}.${tabKey}.${action}`);
+                            });
+                          }
+                        });
+                      }
+                    });
+
                     const checkedCount = allPermissionPaths.filter(path => getNestedPermission(path)).length;
                     const hasAnyPermission = checkedCount > 0;
                     const isFullyChecked = checkedCount === allPermissionPaths.length && allPermissionPaths.length > 0;
@@ -2130,14 +2160,15 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         className="w-4 h-4 rounded cursor-pointer"
                                         checked={(() => {
                                           // Check if all view permissions are enabled in this module
+                                          const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
                                             if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('view')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.view`);
                                             }
                                             if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
                                                 if (tabConfig.actions?.includes('view')) {
                                                   allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.view`);
                                                 }
@@ -2149,13 +2180,13 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         onChange={(e) => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
                                             if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('view')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.view`);
                                             }
                                             if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
                                                 if (tabConfig.actions?.includes('view')) {
                                                   allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.view`);
                                                 }
@@ -2168,6 +2199,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                             const newPerms = JSON.parse(JSON.stringify(prev));
                                             allPaths.forEach(path => {
                                               const parts = path.split('.');
+                                              // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                               let current: any = newPerms;
                                               for (let i = 0; i < parts.length - 1; i++) {
                                                 if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
@@ -2188,14 +2220,15 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         type="checkbox"
                                         className="w-4 h-4 rounded cursor-pointer"
                                         checked={(() => {
+                                          const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
                                             if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('add')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.add`);
                                             }
                                             if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
                                                 if (tabConfig.actions?.includes('add')) {
                                                   allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.add`);
                                                 }
@@ -2207,13 +2240,13 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         onChange={(e) => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
                                             if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('add')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.add`);
                                             }
                                             if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
                                                 if (tabConfig.actions?.includes('add')) {
                                                   allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.add`);
                                                 }
@@ -2225,6 +2258,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                             const newPerms = JSON.parse(JSON.stringify(prev));
                                             allPaths.forEach(path => {
                                               const parts = path.split('.');
+                                              // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                               let current: any = newPerms;
                                               for (let i = 0; i < parts.length - 1; i++) {
                                                 if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
@@ -2245,14 +2279,15 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         type="checkbox"
                                         className="w-4 h-4 rounded cursor-pointer"
                                         checked={(() => {
+                                          const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
                                             if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('edit')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.edit`);
                                             }
                                             if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
                                                 if (tabConfig.actions?.includes('edit')) {
                                                   allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.edit`);
                                                 }
@@ -2264,13 +2299,13 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         onChange={(e) => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
                                             if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('edit')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.edit`);
                                             }
                                             if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
                                                 if (tabConfig.actions?.includes('edit')) {
                                                   allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.edit`);
                                                 }
@@ -2282,6 +2317,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                             const newPerms = JSON.parse(JSON.stringify(prev));
                                             allPaths.forEach(path => {
                                               const parts = path.split('.');
+                                              // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                               let current: any = newPerms;
                                               for (let i = 0; i < parts.length - 1; i++) {
                                                 if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
@@ -2302,14 +2338,15 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         type="checkbox"
                                         className="w-4 h-4 rounded cursor-pointer"
                                         checked={(() => {
+                                          const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
                                             if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('delete')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.delete`);
                                             }
                                             if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
                                                 if (tabConfig.actions?.includes('delete')) {
                                                   allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.delete`);
                                                 }
@@ -2321,13 +2358,13 @@ const EnhancedPermissionManagement: React.FC = () => {
                                         onChange={(e) => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
                                             if (!pageConfig) return;
                                             if (pageConfig.actions?.includes('delete')) {
                                               allPaths.push(`${moduleKey}.${pageKey}.delete`);
                                             }
                                             if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
                                                 if (tabConfig.actions?.includes('delete')) {
                                                   allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.delete`);
                                                 }
@@ -2339,6 +2376,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                             const newPerms = JSON.parse(JSON.stringify(prev));
                                             allPaths.forEach(path => {
                                               const parts = path.split('.');
+                                              // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                               let current: any = newPerms;
                                               for (let i = 0; i < parts.length - 1; i++) {
                                                 if (!current[parts[i]] || typeof current[parts[i]] !== 'object') current[parts[i]] = {};
@@ -2356,7 +2394,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
-                                {Object.entries(moduleConfig.pages).map(([pageKey, pageConfig]: [string, any]) => {
+                                {Object.entries((moduleConfig as GranularModuleConfig).pages || {}).map(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
                                   if (!pageConfig) return null; // Safety check
                                   const hasTabs = pageConfig.tabs && Object.keys(pageConfig.tabs).length > 0;
                                   const actionLabels: Record<string, string> = {
@@ -2439,7 +2477,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                       </TableRow>
 
                                       {/* Tab rows */}
-                                      {hasTabs && Object.entries(pageConfig.tabs).map(([tabKey, tabConfig]: [string, any]) => (
+                                      {hasTabs && Object.entries(pageConfig.tabs || {}).map(([tabKey, tabConfig]: [string, GranularTabConfig]) => (
                                         <TableRow key={`${pageKey}-${tabKey}`} className="bg-gray-50">
                                           <TableCell className="pl-8 text-sm text-gray-700">
                                             <span className="mr-2">↳</span>{tabConfig.label}

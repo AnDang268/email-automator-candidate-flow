@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +36,9 @@ import {
   CheckCircle,
   Zap,
   Settings,
+  Search,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   Dialog,
@@ -74,6 +77,17 @@ const PermissionManagement = () => {
   // Bulk Assign State
   const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
   const [roleToAssign, setRoleToAssign] = useState<Role | null>(null);
+
+  // Users Tab Filters & Pagination State
+  const [userSearch, setUserSearch] = useState("");
+  const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [userRoleFilter, setUserRoleFilter] = useState<string>("all");
+  const [userPage, setUserPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
+
+  // Roles Tab Filters & Pagination State
+  const [roleSearch, setRoleSearch] = useState("");
+  const [rolePage, setRolePage] = useState(1);
 
   // Export functionality for Users
   const usersExport = useTableExport({
@@ -306,6 +320,51 @@ const PermissionManagement = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Derived data for Users
+  const filteredUsers = useMemo(() => {
+    return users.filter(user => {
+      const matchesSearch = user.email?.toLowerCase().includes(userSearch.toLowerCase());
+      const matchesStatus = userStatusFilter === 'all' ? true :
+        userStatusFilter === 'active' ? user.is_active : !user.is_active;
+      const matchesRole = userRoleFilter === 'all' ? true : user.role_code === userRoleFilter;
+      return matchesSearch && matchesStatus && matchesRole;
+    });
+  }, [users, userSearch, userStatusFilter, userRoleFilter]);
+
+  const paginatedUsers = useMemo(() => {
+    const startIndex = (userPage - 1) * ITEMS_PER_PAGE;
+    return filteredUsers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredUsers, userPage]);
+
+  const userTotalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE);
+
+  // Derived data for Roles
+  const filteredRoles = useMemo(() => {
+    return roles.filter(role => {
+      const searchLower = roleSearch.toLowerCase();
+      const nameMatch = (role.role_name || (role as any).name || '').toLowerCase().includes(searchLower);
+      const codeMatch = (role.role_code || (role as any).code || '').toLowerCase().includes(searchLower);
+      return nameMatch || codeMatch;
+    });
+  }, [roles, roleSearch]);
+
+  const paginatedRoles = useMemo(() => {
+    const startIndex = (rolePage - 1) * ITEMS_PER_PAGE;
+    return filteredRoles.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredRoles, rolePage]);
+
+  const roleTotalPages = Math.ceil(filteredRoles.length / ITEMS_PER_PAGE);
+
+  // Reset user page when filters change
+  useEffect(() => {
+    setUserPage(1);
+  }, [userSearch, userStatusFilter, userRoleFilter]);
+
+  // Reset role page when filters change
+  useEffect(() => {
+    setRolePage(1);
+  }, [roleSearch]);
 
   // Check if current user can access this page
   if (!can.accessAdminFeatures()) {
@@ -872,13 +931,56 @@ const PermissionManagement = () => {
               </p>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex justify-end">
-                <TableActionButtons
-                  onExportCSV={() => usersExport.exportCSV(users)}
-                  onExportExcel={() => usersExport.exportExcel(users)}
-                  showImport={false}
-                  showResetColumns={false}
-                />
+              <div className="flex flex-col md:flex-row gap-4 mb-4 items-end">
+                <div className="flex-1 space-y-2">
+                  <Label>Tìm kiếm email</Label>
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Nhập email để tìm..."
+                      className="pl-9"
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="w-full md:w-40 space-y-2">
+                  <Label>Trạng thái</Label>
+                  <Select value={userStatusFilter} onValueChange={(value: any) => setUserStatusFilter(value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Tất cả" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả</SelectItem>
+                      <SelectItem value="active">Đang hoạt động</SelectItem>
+                      <SelectItem value="inactive">Vô hiệu hóa</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="w-full md:w-48 space-y-2">
+                  <Label>Lọc theo Role</Label>
+                  <Select value={userRoleFilter} onValueChange={setUserRoleFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Tất cả Role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả Role</SelectItem>
+                      {roles.map((role) => (
+                        <SelectItem key={role.id} value={role.role_code || ''}>
+                          {role.role_name || role.role_code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <TableActionButtons
+                    onExportCSV={() => usersExport.exportCSV(filteredUsers)}
+                    onExportExcel={() => usersExport.exportExcel(filteredUsers)}
+                    showImport={false}
+                    showResetColumns={false}
+                  />
+                </div>
               </div>
               <Table>
                 <TableHeader>
@@ -891,52 +993,101 @@ const PermissionManagement = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {users.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell>{user.email}</TableCell>
-                      <TableCell>{getRoleBadge(user.role_code)}</TableCell>
-                      <TableCell>{getStatusBadge(user.is_active)}</TableCell>
-                      <TableCell>
-                        {new Date(user.created_at).toLocaleDateString("vi-VN")}
-                      </TableCell>
-                      <TableCell className="space-x-2">
-                        <Select
-                          value={user.role_code}
-                          onValueChange={(value) =>
-                            updateUserRole(user.id, value)
-                          }
-                          disabled={!isAdmin}
-                        >
-                          <SelectTrigger className="w-40">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {roles.map((role) => (
-                              <SelectItem
-                                key={role.role_code || role.id}
-                                value={role.role_code || ''}
-                              >
-                                {role.role_name || role.role_code || ''}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            toggleUserStatus(user.id, !user.is_active)
-                          }
-                          disabled={!isAdmin}
-                        >
-                          {user.is_active ? "Vô hiệu" : "Kích hoạt"}
-                        </Button>
+                  {paginatedUsers.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                        Không tìm thấy người dùng nào phù hợp
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    paginatedUsers.map((user) => (
+                      <TableRow key={user.id}>
+                        <TableCell>{user.email}</TableCell>
+                        <TableCell>{getRoleBadge(user.role_code)}</TableCell>
+                        <TableCell>{getStatusBadge(user.is_active)}</TableCell>
+                        <TableCell>
+                          {new Date(user.created_at).toLocaleDateString("vi-VN")}
+                        </TableCell>
+                        <TableCell className="space-x-2">
+                          <Select
+                            value={user.role_code}
+                            onValueChange={(value) =>
+                              updateUserRole(user.id, value)
+                            }
+                            disabled={!isAdmin}
+                          >
+                            <SelectTrigger className="w-40">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {roles.map((role) => (
+                                <SelectItem
+                                  key={role.role_code || role.id}
+                                  value={role.role_code || ''}
+                                >
+                                  {role.role_name || role.role_code || ''}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              toggleUserStatus(user.id, !user.is_active)
+                            }
+                            disabled={!isAdmin}
+                          >
+                            {user.is_active ? "Vô hiệu" : "Kích hoạt"}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
+
+              {userTotalPages > 1 && (
+                <div className="flex items-center justify-between mt-4 border-t pt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Hiển thị {((userPage - 1) * ITEMS_PER_PAGE) + 1} đến {Math.min(userPage * ITEMS_PER_PAGE, filteredUsers.length)} trong số {filteredUsers.length} người dùng
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setUserPage(p => Math.max(1, p - 1))}
+                      disabled={userPage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4 mr-1" />
+                      Trước
+                    </Button>
+                    <div className="flex items-center gap-1 overflow-x-auto max-w-[200px] sm:max-w-none">
+                      {Array.from({ length: userTotalPages }, (_, i) => i + 1).map((p) => (
+                        <Button
+                          key={p}
+                          variant={userPage === p ? "default" : "outline"}
+                          size="sm"
+                          className="w-8 shrink-0"
+                          onClick={() => setUserPage(p)}
+                        >
+                          {p}
+                        </Button>
+                      ))}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setUserPage(p => Math.min(userTotalPages, p + 1))}
+                      disabled={userPage === userTotalPages}
+                    >
+                      Sau
+                      <ChevronRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -1130,80 +1281,142 @@ const PermissionManagement = () => {
                 </Dialog>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex justify-end">
-                <TableActionButtons
-                  onExportCSV={() => rolesExport.exportCSV(roles)}
-                  onExportExcel={() => rolesExport.exportExcel(roles)}
-                  showImport={false}
-                  showResetColumns={false}
-                />
+              <div className="flex flex-col md:flex-row gap-4 mb-4 items-end">
+                <div className="flex-1 space-y-2">
+                  <Label>Tìm kiếm Role</Label>
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Nhập tên hoặc mã role để tìm..."
+                      className="pl-9"
+                      value={roleSearch}
+                      onChange={(e) => setRoleSearch(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <TableActionButtons
+                    onExportCSV={() => rolesExport.exportCSV(filteredRoles)}
+                    onExportExcel={() => rolesExport.exportExcel(filteredRoles)}
+                    showImport={false}
+                    showResetColumns={false}
+                  />
+                </div>
               </div>
+
               <div className="grid gap-4">
-                {roles.map((role) => (
-                  <Card key={role.id}>
-                    <CardHeader className="flex flex-row items-center justify-between">
-                      <div>
-                        <CardTitle className="text-base">
-                          {(role as Role & { role_name?: string; name?: string }).role_name || (role as Role & { role_name?: string; name?: string }).name || role.role_code}
-                        </CardTitle>
-                        <p className="text-sm text-muted-foreground">
-                          {role.description || 'No description available'}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {getRoleBadge(role.role_code || '')}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setRoleToAssign(role);
-                            setIsBulkAssignOpen(true);
-                          }}
-                          disabled={!isAdmin}
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          Gán thành viên
-                        </Button>
-                        <Button
-                          variant="default"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedRole(role);
-                            // Merge existing role permissions with all default categories
-                            // This ensures new categories appear even if role doesn't have them yet
-                            const defaultPerms = generateDefaultPermissions();
-                            const existingPerms = role.permissions || {};
-                            const mergedPerms: any = { ...defaultPerms };
-
-                            // Override defaults with existing permissions
-                            Object.keys(existingPerms).forEach(key => {
-                              if (mergedPerms[key] && (existingPerms as any)[key]) {
-                                mergedPerms[key] = {
-                                  ...mergedPerms[key],
-                                  ...((existingPerms as any)[key] as any)
-                                };
-                              }
-                            });
-
-                            setNewRoleData({
-                              ...role,
-                              permissions: mergedPerms as UserPermissions,
-                            });
-                            setIsEditRoleDialogOpen(true);
-                          }}
-                          disabled={!isAdmin}
-                          className="bg-primary text-primary-foreground hover:bg-primary/90"
-                        >
-                          <Edit className="h-4 w-4 mr-2" />
-                          Chỉnh sửa quyền
-                        </Button>
-                      </div>
-                    </CardHeader>
+                {paginatedRoles.length === 0 ? (
+                  <Card className="p-8 text-center text-muted-foreground">
+                    Không tìm thấy role nào phù hợp
                   </Card>
-                ))}
+                ) : (
+                  paginatedRoles.map((role) => (
+                    <Card key={role.id}>
+                      <CardHeader className="flex flex-row items-center justify-between">
+                        <div>
+                          <CardTitle className="text-base">
+                            {(role as Role & { role_name?: string; name?: string }).role_name || (role as Role & { role_name?: string; name?: string }).name || role.role_code}
+                          </CardTitle>
+                          <p className="text-sm text-muted-foreground">
+                            {role.description || 'No description available'}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {getRoleBadge(role.role_code || '')}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setRoleToAssign(role);
+                              setIsBulkAssignOpen(true);
+                            }}
+                            disabled={!isAdmin}
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Gán thành viên
+                          </Button>
+                          <Button
+                            variant="default"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedRole(role);
+                              // Merge existing role permissions with all default categories
+                              // This ensures new categories appear even if role doesn't have them yet
+                              const defaultPerms = generateDefaultPermissions();
+                              const existingPerms = role.permissions || {};
+                              const mergedPerms: any = { ...defaultPerms };
+
+                              // Override defaults with existing permissions
+                              Object.keys(existingPerms).forEach(key => {
+                                if (mergedPerms[key] && (existingPerms as any)[key]) {
+                                  mergedPerms[key] = {
+                                    ...mergedPerms[key],
+                                    ...((existingPerms as any)[key] as any)
+                                  };
+                                }
+                              });
+
+                              setNewRoleData({
+                                ...role,
+                                permissions: mergedPerms as UserPermissions,
+                              });
+                              setIsEditRoleDialogOpen(true);
+                            }}
+                            disabled={!isAdmin}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90"
+                          >
+                            <Edit className="h-4 w-4 mr-2" />
+                            Chỉnh sửa quyền
+                          </Button>
+                        </div>
+                      </CardHeader>
+                    </Card>
+                  ))
+                )}
               </div>
+
+              {roleTotalPages > 1 && (
+                <div className="flex items-center justify-between mt-4 border-t pt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Hiển thị {((rolePage - 1) * ITEMS_PER_PAGE) + 1} đến {Math.min(rolePage * ITEMS_PER_PAGE, filteredRoles.length)} trong số {filteredRoles.length} quyên hạn
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setRolePage(p => Math.max(1, p - 1))}
+                      disabled={rolePage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4 mr-1" />
+                      Trước
+                    </Button>
+                    <div className="flex items-center gap-1">
+                      {Array.from({ length: roleTotalPages }, (_, i) => i + 1).map((p) => (
+                        <Button
+                          key={p}
+                          variant={rolePage === p ? "default" : "outline"}
+                          size="sm"
+                          className="w-8"
+                          onClick={() => setRolePage(p)}
+                        >
+                          {p}
+                        </Button>
+                      ))}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setRolePage(p => Math.min(roleTotalPages, p + 1))}
+                      disabled={rolePage === roleTotalPages}
+                    >
+                      Sau
+                      <ChevronRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
