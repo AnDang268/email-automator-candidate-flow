@@ -1,6 +1,0 @@
-email,full_name,phone,employee_code,position,department,team,office_location,hire_date,employment_status
-nhansu@kienthanhtin.com,Trần Thúy Ngọc,0909123456,NV02,HR Manager,HR,HR Team,HCM Office,2024-01-15,ACTIVE
-it.support@kienthanhtin.com,Nguyễn Văn A,0912345678,NV10,IT Support,IT,Support Team,HN Office,2024-03-01,ACTIVE
-developer1@kienthanhtin.com,Lê Thị B,0987654321,NV11,Developer,IT,Dev Team,HCM Office,2024-02-10,ACTIVE
-tester1@kienthanhtin.com,Phạm Văn C,0901234567,NV12,QA Tester,QA,QA Team,HN Office,2024-04-05,ACTIVE
-sales1@kienthanhtin.com,Hoàng Thị D,0909876543,NV13,Sales Executive,SALES,Sales Team,HCM Office,2024-05-20,ACTIVE
