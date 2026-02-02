@@ -22,8 +22,8 @@ jobs:
         with:
           token: ${{ github.token }}
           repository: ${{ github.repository }}
-          retain_days: 30
-          keep_minimum_runs: 10
+          retain_days: 7
+          keep_minimum_runs: 5
 
       - name: Report
         run: echo "✅ Workflow runs cleanup completed"
@@ -137,7 +137,7 @@ jobs:
           echo "🎉 Weekly Cleanup Completed!"
           echo ""
           echo "📊 What was cleaned:"
-          echo "  ✅ GitHub Actions workflow runs (older than 30 days)"
+          echo "  ✅ GitHub Actions workflow runs (older than 7 days)"
           echo "  ✅ Git branches (last commit before 1/10/2025)"
           echo "  ✅ Vercel deployments (created before 1/10/2025)"
           echo ""
