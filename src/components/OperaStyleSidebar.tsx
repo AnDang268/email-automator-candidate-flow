@@ -9,7 +9,7 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
   UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
-  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key
+  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock
 } from "lucide-react";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
@@ -217,6 +217,14 @@ export function OperaStyleSidebar({
             adminOnly: false, // Access controlled by page
             color: 'text-indigo-600'
           };
+          const credentialVaultItem = {
+            title: 'Credential Vault',
+            url: '/vault',
+            icon: Lock,
+            description: 'Kho mật khẩu & thông tin đăng nhập bảo mật',
+            adminOnly: false,
+            color: 'text-emerald-600'
+          };
 
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
@@ -233,13 +241,16 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/it-summary-report')) {
               grp.items.push(itSummaryReportItem);
             }
+            if (!grp.items.some(i => 'url' in i && i.url === '/vault')) {
+              grp.items.push(credentialVaultItem);
+            }
           } else {
             // Create group if missing
             transformedMenu.push({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem]
             });
           }
 

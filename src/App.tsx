@@ -51,6 +51,7 @@ const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement
 const EmployeeManagementPage = lazy(() => import("./components/EmployeeManagement").then(m => ({ default: m.EmployeeManagement })));
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 const ITSummaryReport = lazy(() => import("./pages/ITSummaryReport"));
+const CredentialVault = lazy(() => import("./pages/CredentialVault"));
 
 // Debug Pages
 const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
@@ -870,6 +871,19 @@ const App = () => {
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải báo cáo tồn kho..." />}>
                             <InventoryReport />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Credential Vault Route */}
+                  <Route
+                    path="/vault"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Credential Vault..." />}>
+                            <CredentialVault />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>

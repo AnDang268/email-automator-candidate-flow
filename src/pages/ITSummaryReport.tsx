@@ -30,8 +30,7 @@ interface AssetData {
     department: string;
     status: string;
     purchase_price: number;
-    quantity: number;
-    quantity_allocated: number;
+    assigned_to: string | null;
 }
 
 interface DigitalResourceData {
@@ -62,7 +61,7 @@ export default function ITSummaryReport() {
             // 1. Fetch Hardware
             const { data: assetsData, error: assetsError } = await supabase
                 .from('basic_assets')
-                .select('id, category, department, status, purchase_price, quantity, quantity_allocated');
+                .select('id, category, department, status, purchase_price, assigned_to');
             if (assetsError) throw assetsError;
 
             // 2. Fetch Digital Resources
@@ -103,9 +102,9 @@ export default function ITSummaryReport() {
 
     // --- Calculators ---
     const hardwareSummary = useMemo(() => {
-        const totalQuantity = assets.reduce((sum, a) => sum + (a.quantity || 1), 0);
-        const totalAllocated = assets.reduce((sum, a) => sum + (a.quantity_allocated || 0), 0);
-        const totalValue = assets.reduce((sum, a) => sum + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
+        const totalQuantity = assets.length;
+        const totalAllocated = assets.filter(a => a.assigned_to).length;
+        const totalValue = assets.reduce((sum, a) => sum + (a.purchase_price || 0), 0);
         return { totalQuantity, totalAllocated, totalValue, activeCount: assets.filter(a => a.status === 'ACTIVE').length };
     }, [assets]);
 
@@ -126,7 +125,7 @@ export default function ITSummaryReport() {
         const map = new Map<string, number>();
         assets.forEach(a => {
             const cat = a.category || 'Khác';
-            map.set(cat, (map.get(cat) || 0) + (a.quantity || 1));
+            map.set(cat, (map.get(cat) || 0) + 1);
         });
         return Array.from(map.entries()).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5);
     }, [assets]);
