@@ -951,7 +951,7 @@ export const UserResourcesManager = () => {
 
         if (selectedId) {
           const emp = employeesList.find(e => e.id === selectedId);
-          const prof = profilesList.find(p => p.id === selectedId);
+          const prof = profiles.find(p => p.id === selectedId);
           if (emp) {
             empName = emp.full_name || 'Unknown';
             empDept = emp.department || 'Unknown';
