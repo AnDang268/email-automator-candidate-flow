@@ -76,12 +76,14 @@ export function AssetAssignmentWizard({
         try {
             setLoading(true);
             const { data, error } = await supabase
-                .from('employees')
-                .select('id, name, department, position')
-                .eq('active', true);
+                .from('profiles')
+                .select('id, full_name, department, position')
+                .eq('is_active', true);
 
             if (error) throw error;
-            setEmployees(data || []);
+            // Map full_name to name to maintain UI compatibility
+            const mappedData = (data || []).map(p => ({ ...p, name: p.full_name as string }));
+            setEmployees(mappedData as Employee[]);
         } catch (err: any) {
             console.error(err);
             toast({ title: "Lỗi tải nhân sự", description: err.message, variant: "destructive" });
