@@ -906,6 +906,46 @@ export const UserResourcesManager = () => {
     }
   };
 
+  // ─── Resilient DB helpers ────────────────────────────────────────────────
+  // Tries the full payload; if 400 (new columns missing pre-migration), strips
+  // them and retries with only the original-schema columns that are guaranteed.
+  const NEW_COLS = ['user_id', 'related_asset_id', 'related_network_device_id',
+    'related_contract_id', 'access_url', 'details', 'handover_to_user_id', 'employee_id',
+    'updated_by'];
+
+  const stripToCoreCols = (row: Record<string, unknown>) => {
+    const stripped = { ...row };
+    for (const col of NEW_COLS) delete stripped[col];
+    return stripped;
+  };
+
+  const safeInsertUserResources = async (payload: Record<string, unknown>[]) => {
+    const { error } = await supabase.from('user_resources').insert(payload);
+    if (error && (error as any).code === 'PGRST204') {
+      // PGRST204 = column not found; strip new cols and retry
+      const { error: e2 } = await supabase.from('user_resources').insert(payload.map(stripToCoreCols));
+      return e2 ?? null;
+    }
+    if (error && error.message?.includes('column') && error.message?.includes('does not exist')) {
+      const { error: e2 } = await supabase.from('user_resources').insert(payload.map(stripToCoreCols));
+      return e2 ?? null;
+    }
+    return error ?? null;
+  };
+
+  const safeUpdateUserResource = async (row: Record<string, unknown>, id: string) => {
+    const { error } = await supabase.from('user_resources').update(row).eq('id', id);
+    if (error && (error as any).code === 'PGRST204') {
+      const { error: e2 } = await supabase.from('user_resources').update(stripToCoreCols(row)).eq('id', id);
+      return e2 ?? null;
+    }
+    if (error && error.message?.includes('column') && error.message?.includes('does not exist')) {
+      const { error: e2 } = await supabase.from('user_resources').update(stripToCoreCols(row)).eq('id', id);
+      return e2 ?? null;
+    }
+    return error ?? null;
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1040,11 +1080,9 @@ export const UserResourcesManager = () => {
           );
         });
 
-        const { error } = await supabase
-          .from('user_resources')
-          .insert(payload);
-
-        if (error) throw error;
+        // Try full insert; if 400 (column missing before migration), strip new cols and retry
+        const bulkError = await safeInsertUserResources(payload);
+        if (bulkError) throw bulkError;
         toast({
           title: "Cấp phát thành công",
           description: `Đã cấp phát ${payload.length} tài nguyên cho nhân viên.`
@@ -1060,12 +1098,8 @@ export const UserResourcesManager = () => {
         resourceData.updated_by = user.id;
         delete resourceData.created_by;
 
-        const { error } = await supabase
-          .from('user_resources')
-          .update(resourceData)
-          .eq('id', editingResource.id);
-
-        if (error) throw error;
+        const updateError = await safeUpdateUserResource(resourceData, editingResource.id);
+        if (updateError) throw updateError;
         toast({ title: "Cập nhật thành công", description: "Thông tin tài nguyên đã được cập nhật" });
 
       } else {
@@ -1076,11 +1110,8 @@ export const UserResourcesManager = () => {
           formData.quantity || 1
         );
 
-        const { error } = await supabase
-          .from('user_resources')
-          .insert([resourceData]);
-
-        if (error) throw error;
+        const singleError = await safeInsertUserResources([resourceData]);
+        if (singleError) throw singleError;
         toast({ title: "Tạo mới thành công", description: "Tài nguyên mới đã được thêm vào hệ thống" });
       }
 
