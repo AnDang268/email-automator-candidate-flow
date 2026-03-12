@@ -76,9 +76,9 @@ export function AssetAssignmentWizard({
         try {
             setLoading(true);
             const { data, error } = await supabase
-                .from('profiles')
+                .from('employees')
                 .select('id, full_name, department, position')
-                .eq('is_active', true);
+                .eq('employment_status', 'ACTIVE');
 
             if (error) throw error;
             // Map full_name to name to maintain UI compatibility

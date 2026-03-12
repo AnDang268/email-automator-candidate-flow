@@ -329,11 +329,11 @@ export const BasicAssetsManager = () => {
 
   const loadEmployeesAndDepartments = useCallback(async () => {
     try {
-      // 1. Load employees from profiles table
+      // 1. Load employees from employees table using correct columns
       const { data: empData, error: empError } = await supabase
-        .from('profiles')
+        .from('employees')
         .select('id, full_name, employee_code, department, email')
-        .eq('is_active', true)
+        .eq('employment_status', 'ACTIVE')
         .order('full_name');
 
       if (empError) throw empError;
