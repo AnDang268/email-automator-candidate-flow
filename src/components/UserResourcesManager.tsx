@@ -941,9 +941,13 @@ export const UserResourcesManager = () => {
           cost_center: formData.cost_center?.trim() || null,
           permissions: formData.permissions || null,
           employee_id_legacy: formData.employee_id?.trim() || null,
+          // Store denormalized info in details since columns were dropped
+          _employee_name: undefined as string | undefined,
+          _employee_dept: undefined as string | undefined,
+          _employee_pos: undefined as string | null | undefined,
         };
 
-        // Find the selected employee/user info
+        // Find the selected employee/user info (for details only)
         const selectedId = formData.employee_id?.trim() || formData.user_id?.trim() || null;
         let empName = 'Unknown';
         let empDept = 'Unknown';
@@ -962,11 +966,13 @@ export const UserResourcesManager = () => {
           }
         }
 
+        // Populate employee info into details after lookup
+        mergedDetails._employee_name = empName;
+        mergedDetails._employee_dept = empDept;
+        mergedDetails._employee_pos = empPos ?? undefined;
+
         const data: any = {
-          employee_user_id: selectedId,
-          employee_name: empName,
-          department: empDept,
-          position: empPos,
+          user_id: selectedId,
 
           related_asset_id: assetId || formData.related_asset_id || null,
           related_network_device_id: formData.related_network_device_id || null,
