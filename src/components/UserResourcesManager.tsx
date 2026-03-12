@@ -253,7 +253,7 @@ const defaultFormData: FormData = {
   username: '',
   password: '', // ✅ Init
   access_url: '',
-  access_level: 'read',
+  access_level: 'READ',
   license_key: '',
   allocated_date: new Date().toISOString().split('T')[0],
   expiry_date: '',
@@ -972,28 +972,36 @@ export const UserResourcesManager = () => {
         mergedDetails._employee_pos = empPos ?? undefined;
 
         const data: any = {
+          // ── New schema columns ──────────────────────────────────────────
           user_id: selectedId,
-
           related_asset_id: assetId || formData.related_asset_id || null,
           related_network_device_id: formData.related_network_device_id || null,
           related_contract_id: formData.related_contract_id || null,
+          access_url: formData.access_url?.trim() || null,
+          details: mergedDetails,
+          handover_to_user_id: formData.handover_to_user_id?.trim() || null,
 
+          // ── Original schema columns (backward-compat, kept for NOT NULL) ─
+          // These satisfy NOT NULL constraints on the original schema and are
+          // also useful as searchable denormalized columns.
+          employee_id: formData.employee_id?.trim() || selectedId?.slice(0, 20) || 'N/A',
+          employee_name: empName,
+          department: empDept,
+          position: empPos || null,
+
+          // ── Shared columns ───────────────────────────────────────────────
           resource_type: type,
           resource_name: name.trim(),
           resource_description: formData.resource_description?.trim() || null,
           username: formData.username?.trim() || null,
           password: formData.password?.trim() || null,
-          access_url: formData.access_url?.trim() || null,
 
-          details: mergedDetails,
-
-          access_level: formData.access_level || null,
+          access_level: formData.access_level ? formData.access_level.toUpperCase() : null,
           license_key: formData.license_key?.trim() || null,
           allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
           expiry_date: formData.expiry_date || null,
           status: formData.status,
           handover_status: formData.handover_status,
-          handover_to_user_id: formData.handover_to_user_id?.trim() || null,
           handover_date: formData.handover_date || null,
           handover_notes: formData.handover_notes?.trim() || null,
           notes: formData.notes?.trim() || null,
