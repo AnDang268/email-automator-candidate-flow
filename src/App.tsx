@@ -52,6 +52,7 @@ const EmployeeManagementPage = lazy(() => import("./components/EmployeeManagemen
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 const ITSummaryReport = lazy(() => import("./pages/ITSummaryReport"));
 const CredentialVault = lazy(() => import("./pages/CredentialVault"));
+const PurchaseRequestManager = lazy(() => import("./components/PurchaseRequestManager").then(m => ({ default: m.PurchaseRequestManager })));
 
 // Debug Pages
 const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
@@ -884,6 +885,19 @@ const App = () => {
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải Credential Vault..." />}>
                             <CredentialVault />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* Purchase Requests Route */}
+                  <Route
+                    path="/purchase-requests"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Yêu cầu Mua sắm..." />}>
+                            <PurchaseRequestManager />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>

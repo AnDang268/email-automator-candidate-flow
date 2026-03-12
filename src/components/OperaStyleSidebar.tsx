@@ -9,7 +9,7 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
   UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
-  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock
+  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock, ShoppingCart
 } from "lucide-react";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
@@ -226,6 +226,15 @@ export function OperaStyleSidebar({
             color: 'text-emerald-600'
           };
 
+          const purchaseRequestItem = {
+            title: 'Yêu cầu Mua sắm',
+            url: '/purchase-requests',
+            icon: ShoppingCart,
+            description: 'Quản lý yêu cầu & phê duyệt mua sắm',
+            adminOnly: false,
+            color: 'text-orange-500'
+          };
+
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
             const grp = transformedMenu[utilityGroupIndex];
@@ -243,6 +252,9 @@ export function OperaStyleSidebar({
             }
             if (!grp.items.some(i => 'url' in i && i.url === '/vault')) {
               grp.items.push(credentialVaultItem);
+            }
+            if (!grp.items.some(i => 'url' in i && i.url === '/purchase-requests')) {
+              grp.items.push(purchaseRequestItem);
             }
           } else {
             // Create group if missing
