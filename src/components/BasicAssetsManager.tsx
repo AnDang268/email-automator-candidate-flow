@@ -192,6 +192,7 @@ export const BasicAssetsManager = () => {
   // State
   const [assets, setAssets] = useState<BasicAsset[]>([]);
   const [employees, setEmployees] = useState<Array<{ id: string; full_name: string; employee_code: string; department: string; email: string }>>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
   const [categoryOptions, setCategoryOptions] = useState(defaultCategoryOptions);
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -326,9 +327,36 @@ export const BasicAssetsManager = () => {
     }
   }, [currentPage, pageSize, statusFilter, categoryFilter, purchaseYearFilter, searchTerm, toast]);
 
+  const loadEmployeesAndDepartments = useCallback(async () => {
+    try {
+      // 1. Load employees
+      const { data: empData, error: empError } = await supabase
+        .from('employees')
+        .select('id, full_name, employee_code, department, email')
+        .eq('active', true)
+        .order('full_name');
+
+      if (empError) throw empError;
+      setEmployees(empData || []);
+
+      // 2. Load unique departments
+      const uniqueDepartments = Array.from(new Set((empData || []).map(e => e.department).filter(Boolean))) as string[];
+      setDepartments(uniqueDepartments.sort());
+
+    } catch (error) {
+      console.error('Error loading employees and departments:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể tải danh sách nhân viên và phòng ban",
+        variant: "destructive"
+      });
+    }
+  }, [toast]);
+
   useEffect(() => {
     loadAssets();
-  }, [loadAssets]);
+    loadEmployeesAndDepartments();
+  }, [loadAssets, loadEmployeesAndDepartments]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
