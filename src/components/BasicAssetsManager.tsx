@@ -1258,6 +1258,15 @@ export const BasicAssetsManager = () => {
           assetName={selectedAssetForMaintenance.name}
         />
       )}
+
+      {/* Asset Assignment Wizard */}
+      <AssetAssignmentWizard
+        open={showAssignmentWizard}
+        onOpenChange={setShowAssignmentWizard}
+        onSuccess={() => {
+          loadAssets();
+        }}
+      />
     </div>
   );
 };

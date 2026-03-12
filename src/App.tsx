@@ -50,6 +50,7 @@ const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfras
 const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
 const EmployeeManagementPage = lazy(() => import("./components/EmployeeManagement").then(m => ({ default: m.EmployeeManagement })));
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
+const ITSummaryReport = lazy(() => import("./pages/ITSummaryReport"));
 
 // Debug Pages
 const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
@@ -678,6 +679,19 @@ const App = () => {
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải báo cáo đánh giá..." />}>
                             <EvaluationReport />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* IT Summary Report */}
+                  <Route
+                    path="/it-summary-report"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải báo cáo tổng hợp IT..." />}>
+                            <ITSummaryReport />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>

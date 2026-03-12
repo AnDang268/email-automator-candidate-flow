@@ -209,6 +209,14 @@ export function OperaStyleSidebar({
             adminOnly: false, // Access controlled by page
             color: 'text-indigo-600'
           };
+          const itSummaryReportItem = {
+            title: 'Báo cáo Tổng hợp IT',
+            url: '/it-summary-report',
+            icon: BarChart3,
+            description: 'Tổng quan tài sản, thiết bị, phần mềm',
+            adminOnly: false, // Access controlled by page
+            color: 'text-indigo-600'
+          };
 
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
@@ -222,13 +230,16 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/warehouse-report')) {
               grp.items.push(warehouseReportItem);
             }
+            if (!grp.items.some(i => 'url' in i && i.url === '/it-summary-report')) {
+              grp.items.push(itSummaryReportItem);
+            }
           } else {
             // Create group if missing
             transformedMenu.push({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem]
             });
           }
 
