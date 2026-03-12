@@ -118,7 +118,7 @@ interface UserResource {
   related_network_device_id?: string | null;
   related_contract_id?: string | null;
 
-  resource_type: 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
+  resource_type: 'HARDWARE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
   resource_name: string;
   resource_description?: string;
   username?: string;
@@ -190,7 +190,7 @@ interface FormData {
   related_network_device_id: string;
   related_contract_id: string;
 
-  resource_type: 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
+  resource_type: 'HARDWARE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
   resource_name: string;
   resource_description: string;
   username: string;
@@ -273,6 +273,7 @@ const defaultFormData: FormData = {
 
 // Resource type options
 const resourceTypeOptions = [
+  { value: 'HARDWARE', label: 'Phần cứng', icon: '💻', color: 'bg-teal-100 text-teal-800' },
   { value: 'EMAIL_ACCOUNT', label: 'Tài khoản Email', icon: '📧', color: 'bg-blue-100 text-blue-800' },
   { value: 'SYSTEM_ACCESS', label: 'Truy cập Hệ thống', icon: '🖥️', color: 'bg-green-100 text-green-800' },
   { value: 'SOFTWARE_LICENSE', label: 'License Phần mềm', icon: '🔑', color: 'bg-purple-100 text-purple-800' },
@@ -320,6 +321,7 @@ export const UserResourcesManager = () => {
   const [typeFilter, setTypeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [expiryFilter, setExpiryFilter] = useState('all');
+  const [allocationDateFilter, setAllocationDateFilter] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'active' | 'expiring' | 'expired' | 'handover'>('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [activeTabInner, setActiveTabInner] = useState("basic");
@@ -471,6 +473,11 @@ export const UserResourcesManager = () => {
         query = query.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,resource_description.ilike.%${searchTerm}%`);
       }
 
+      // Apply allocation date filter
+      if (allocationDateFilter) {
+        query = query.eq('allocated_date', allocationDateFilter);
+      }
+
       const { data, count, error } = await query;
 
       if (error) {
@@ -551,7 +558,7 @@ export const UserResourcesManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, searchTerm, toast]);
+  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, allocationDateFilter, searchTerm, toast]);
 
   // Load dropdown options for form
   const loadDropdownOptions = useCallback(async () => {
@@ -640,7 +647,7 @@ export const UserResourcesManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set());
-  }, [searchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter]);
+  }, [searchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter, allocationDateFilter]);
 
   // Calculate expiry statistics
   const expiryStats = useMemo(() => {
@@ -1863,6 +1870,17 @@ export const UserResourcesManager = () => {
                       <option value="expired">❌ Đã hết hạn</option>
                     </select>
                   </div>
+
+                  <div>
+                    <Label htmlFor="allocation-date-filter" className="text-xs font-medium mb-1.5 block">Ngày cấp phát</Label>
+                    <Input
+                      id="allocation-date-filter"
+                      type="date"
+                      value={allocationDateFilter}
+                      onChange={(e) => setAllocationDateFilter(e.target.value)}
+                      className="w-full h-[38px] text-sm bg-white"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -2527,13 +2545,13 @@ export const UserResourcesManager = () => {
                     </div>
 
                     <div className="md:col-span-2">
-                      <Label htmlFor="resource_name">Tên tài nguyên *</Label>
+                      <Label htmlFor="resource_name">Tên tài nguyên {(!formData.allocation_items.length || editingResource) && '*'}</Label>
                       <Input
                         id="resource_name"
                         value={formData.resource_name}
                         onChange={(e) => setFormData(prev => ({ ...prev, resource_name: e.target.value }))}
                         placeholder="Adobe Creative Suite, Office 365, MacBook Pro..."
-                        required
+                        required={!formData.allocation_items.length || !!editingResource}
                       />
 
 

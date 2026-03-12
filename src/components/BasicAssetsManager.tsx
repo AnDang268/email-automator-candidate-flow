@@ -197,6 +197,7 @@ export const BasicAssetsManager = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all'); // Added category filter
+  const [purchaseYearFilter, setPurchaseYearFilter] = useState('all'); // Added purchase year filter
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<BasicAsset | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
@@ -312,6 +313,13 @@ export const BasicAssetsManager = () => {
         query = query.eq('category', categoryFilter);
       }
 
+      // Apply purchase year filter
+      if (purchaseYearFilter && purchaseYearFilter !== 'all') {
+        const startOfYear = `${purchaseYearFilter}-01-01`;
+        const endOfYear = `${purchaseYearFilter}-12-31`;
+        query = query.gte('purchase_date', startOfYear).lte('purchase_date', endOfYear);
+      }
+
       if (searchTerm) {
         query = query.or(`asset_name.ilike.%${searchTerm}%,asset_code.ilike.%${searchTerm}%,department.ilike.%${searchTerm}%`);
       }
@@ -381,7 +389,7 @@ export const BasicAssetsManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, categoryFilter, searchTerm, toast]);
+  }, [currentPage, pageSize, statusFilter, categoryFilter, purchaseYearFilter, searchTerm, toast]);
 
   useEffect(() => {
     loadAssets();
@@ -391,7 +399,7 @@ export const BasicAssetsManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set()); // Clear selection on filter change
-  }, [searchTerm, statusFilter, categoryFilter]);
+  }, [searchTerm, statusFilter, categoryFilter, purchaseYearFilter]);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -648,6 +656,10 @@ export const BasicAssetsManager = () => {
     { value: 'RETIRED', label: 'Ngừng dùng' },
   ];
 
+  // Generate Year Options
+  const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear - i); // Last 10 years + current year
+
   if (loading && currentPage === 1) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -702,7 +714,7 @@ export const BasicAssetsManager = () => {
               onFilterChange={setStatusFilter}
             />
             {/* Added Category Filter */}
-            <div className="mt-4 flex gap-2">
+            <div className="mt-4 flex gap-2 flex-wrap">
               <select
                 className="h-9 w-[150px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={categoryFilter}
@@ -711,6 +723,18 @@ export const BasicAssetsManager = () => {
                 <option value="all">Tất cả danh mục</option>
                 {categoryOptions.map(opt => (
                   <option key={opt.value} value={opt.value}>{opt.icon} {opt.label}</option>
+                ))}
+              </select>
+
+              {/* Added Purchase Year Filter */}
+              <select
+                className="h-9 w-[150px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                value={purchaseYearFilter}
+                onChange={(e) => setPurchaseYearFilter(e.target.value)}
+              >
+                <option value="all">Tất cả năm mua</option>
+                {yearOptions.map(year => (
+                  <option key={year} value={year.toString()}>{year}</option>
                 ))}
               </select>
             </div>
