@@ -1012,17 +1012,25 @@ export const UserResourcesManager = () => {
         mergedDetails._employee_pos = empPos ?? undefined;
 
         const data: any = {
-          // ── New schema columns ──────────────────────────────────────────
-          user_id: selectedId,
+          // ── FK columns — must match their respective FK targets ───────────
+          // user_id -> profiles(id): ONLY set from profiles picker
+          user_id: formData.user_id?.trim() || null,
+          // employee_id -> employees(id): ONLY set from employees picker
+          // stored in details too so we can still look up the employee
           related_asset_id: assetId || formData.related_asset_id || null,
           related_network_device_id: formData.related_network_device_id || null,
           related_contract_id: formData.related_contract_id || null,
           access_url: formData.access_url?.trim() || null,
-          details: mergedDetails,
+          details: {
+            ...mergedDetails,
+            // Store whichever ID was used to select the person
+            _source_id: selectedId,
+            _selected_from: formData.employee_id ? 'employees' : 'profiles',
+          },
           handover_to_user_id: formData.handover_to_user_id?.trim() || null,
 
-          // ── Backward-compat: employee_id is UUID in live DB ─────────────
-          ...(selectedId ? { employee_id: selectedId } : {}),
+          // employee_id: only include if it's actually from employees list (UUID)
+          ...(formData.employee_id?.trim() ? { employee_id: formData.employee_id.trim() } : {}),
 
           // ── Shared columns ───────────────────────────────────────────────
           resource_type: type,
