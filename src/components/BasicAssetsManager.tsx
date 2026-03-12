@@ -91,6 +91,7 @@ import { useResizableColumns } from "@/hooks/useResizableColumns";
 import { ResizableTableHead } from "@/components/ui/resizable-table-head";
 import { AssetImportWizard } from "@/components/AssetImportWizard";
 import { AssetMaintenanceDialog } from "@/components/AssetMaintenanceDialog";
+import { AssetAssignmentWizard } from "@/components/AssetAssignmentWizard";
 
 
 
@@ -208,78 +209,12 @@ export const BasicAssetsManager = () => {
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
 
-  // Derived departments list from employees
-  const departments = Array.from(new Set(employees.map(e => e.department).filter(Boolean))).sort();
-
-  // Load employees table and categories
-  useEffect(() => {
-    const fetchEmployees = async () => {
-      try {
-        console.log('Fetching employees for assets...');
-        const { data, error } = await supabase
-          .from('employees')
-          .select('id, full_name, employee_code, department, email')
-          .order('full_name');
-
-        if (error) {
-          console.error('Error fetching employees:', error);
-          toast({
-            title: "Lỗi tải nhân viên",
-            description: `Không thể tải danh sách nhân viên: ${error.message}`,
-            variant: "destructive"
-          });
-          return;
-        }
-
-        if (data) {
-          if (data.length === 0) {
-            toast({
-              title: "Cảnh báo dữ liệu",
-              description: "Bảng nhân viên trống.",
-            });
-          }
-          setEmployees(data);
-        }
-      } catch (error) {
-        console.error('Error fetching employees:', error);
-      }
-    };
-
-    const fetchAppCategories = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('app_categories')
-          .select('code, name, icon')
-          .eq('type', 'ASSET')
-          .order('sort_order');
-
-        if (error) {
-          console.warn("Could not fetch app_categories for assets", error);
-          return;
-        }
-
-        if (data && data.length > 0) {
-          const options = data.map(c => ({
-            value: c.code,
-            label: c.name,
-            icon: c.icon || '📦'
-          }));
-          // Keep default/fallback if fetch fails? No, replace if success
-          setCategoryOptions(options);
-        }
-      } catch (e) { console.error(e) }
-    };
-
-    fetchEmployees();
-    fetchAppCategories();
-  }, [toast]);
-
   // Bulk selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [selectedAssetForMaintenance, setSelectedAssetForMaintenance] = useState<{ id: string, name: string } | null>(null);
-
+  const [showAssignmentWizard, setShowAssignmentWizard] = useState(false);
 
 
   // Calculate totalPages
@@ -694,6 +629,11 @@ export const BasicAssetsManager = () => {
             Reset Cột
           </HeaderActionButton>
           {can.addAsset() && (
+            <HeaderActionButton icon={Plus} onClick={() => setShowAssignmentWizard(true)}>
+              Cấp phát Hàng loạt
+            </HeaderActionButton>
+          )}
+          {can.addAsset() && (
             <HeaderActionButton icon={Plus} onClick={() => handleOpenDialog()}>
               Thêm Tài Sản
             </HeaderActionButton>
@@ -896,10 +836,10 @@ export const BasicAssetsManager = () => {
                           <TableCell style={{ width: `${columnWidths.asset_name}px` }}>
                             <div>
                               <div className="font-medium truncate">{asset.asset_name}</div>
-                              {asset.assigned_to && (
+                              {asset.employee_id && (
                                 <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
                                   <User className="h-3 w-3 flex-shrink-0" />
-                                  {asset.assigned_to}
+                                  {employees.find(e => e.id === asset.employee_id)?.full_name || 'N/A'}
                                 </div>
                               )}
                             </div>

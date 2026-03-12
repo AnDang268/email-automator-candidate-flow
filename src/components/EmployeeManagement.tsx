@@ -20,6 +20,7 @@ import { EmployeeImportService, EmployeeData } from '@/services/employeeImportSe
 import { CreateEmployeeFromCandidateDialog } from '@/components/CreateEmployeeFromCandidateDialog';
 import { positionsService, PositionOption } from '@/services/positionsService';
 import { ImportExportService } from '@/services/importExportService';
+import { EmployeeAssetDetailDialog } from '@/components/EmployeeAssetDetailDialog';
 
 interface Employee {
   id: string;
@@ -56,11 +57,13 @@ export function EmployeeManagement() {
   const [itemsPerPage] = useState(20);
 
   // Bulk selection state
-  // Bulk selection state
   const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(new Set());
 
   // Sorting state
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+
+  // Asset detail state
+  const [detailEmployee, setDetailEmployee] = useState<Employee | null>(null);
 
   const { toast } = useToast();
 
@@ -642,6 +645,15 @@ export function EmployeeManagement() {
                             <div className="flex gap-2">
                               <Button
                                 size="sm"
+                                variant="outline"
+                                className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                                onClick={() => setDetailEmployee(employee)}
+                                title="Xem tài sản & tài khoản"
+                              >
+                                Thống kê TS
+                              </Button>
+                              <Button
+                                size="sm"
                                 variant="ghost"
                                 onClick={() => openEditDialog(employee)}
                               >
@@ -811,11 +823,17 @@ export function EmployeeManagement() {
               Hủy
             </Button>
             <Button onClick={handleSave}>
-              Lưu
+              Lưu thay đổi
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EmployeeAssetDetailDialog
+        open={!!detailEmployee}
+        onOpenChange={(open) => !open && setDetailEmployee(null)}
+        employee={detailEmployee}
+      />
 
       {/* Import Dialog */}
       <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>

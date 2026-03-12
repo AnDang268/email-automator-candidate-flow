@@ -321,7 +321,7 @@ export const UserResourcesManager = () => {
   const [typeFilter, setTypeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [expiryFilter, setExpiryFilter] = useState('all');
-  const [allocationDateFilter, setAllocationDateFilter] = useState('');
+  const [allocationYearFilter, setAllocationYearFilter] = useState('all');
   const [activeTab, setActiveTab] = useState<'all' | 'active' | 'expiring' | 'expired' | 'handover'>('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [activeTabInner, setActiveTabInner] = useState("basic");
@@ -473,9 +473,11 @@ export const UserResourcesManager = () => {
         query = query.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,resource_description.ilike.%${searchTerm}%`);
       }
 
-      // Apply allocation date filter
-      if (allocationDateFilter) {
-        query = query.eq('allocated_date', allocationDateFilter);
+      // Apply allocation year filter
+      if (allocationYearFilter && allocationYearFilter !== 'all') {
+        const startOfYear = `${allocationYearFilter}-01-01`;
+        const endOfYear = `${allocationYearFilter}-12-31`;
+        query = query.gte('allocated_date', startOfYear).lte('allocated_date', endOfYear);
       }
 
       const { data, count, error } = await query;
@@ -558,7 +560,7 @@ export const UserResourcesManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, allocationDateFilter, searchTerm, toast]);
+  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, allocationYearFilter, searchTerm, toast]);
 
   // Load dropdown options for form
   const loadDropdownOptions = useCallback(async () => {
@@ -647,7 +649,7 @@ export const UserResourcesManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set());
-  }, [searchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter, allocationDateFilter]);
+  }, [searchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter, allocationYearFilter]);
 
   // Calculate expiry statistics
   const expiryStats = useMemo(() => {
@@ -948,7 +950,6 @@ export const UserResourcesManager = () => {
           related_network_device_id: formData.related_network_device_id || null,
           related_contract_id: formData.related_contract_id || null,
 
-          quantity: qty,
           resource_type: type,
           resource_name: name.trim(),
           resource_description: formData.resource_description?.trim() || null,
@@ -1872,14 +1873,21 @@ export const UserResourcesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="allocation-date-filter" className="text-xs font-medium mb-1.5 block">Ngày cấp phát</Label>
-                    <Input
-                      id="allocation-date-filter"
-                      type="date"
-                      value={allocationDateFilter}
-                      onChange={(e) => setAllocationDateFilter(e.target.value)}
-                      className="w-full h-[38px] text-sm bg-white"
-                    />
+                    <Label htmlFor="allocation-year-filter" className="text-xs font-medium mb-1.5 block">Năm cấp phát</Label>
+                    <select
+                      id="allocation-year-filter"
+                      title="Năm cấp phát"
+                      value={allocationYearFilter}
+                      onChange={(e) => setAllocationYearFilter(e.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded-md text-sm bg-white"
+                    >
+                      <option value="all">Tất cả các năm</option>
+                      {Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                        <option key={year} value={year.toString()}>
+                          Năm {year}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>
