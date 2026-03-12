@@ -943,9 +943,31 @@ export const UserResourcesManager = () => {
           employee_id_legacy: formData.employee_id?.trim() || null,
         };
 
+        // Find the selected employee/user info
+        const selectedId = formData.employee_id?.trim() || formData.user_id?.trim() || null;
+        let empName = 'Unknown';
+        let empDept = 'Unknown';
+        let empPos = null;
+
+        if (selectedId) {
+          const emp = employeesList.find(e => e.id === selectedId);
+          const prof = profilesList.find(p => p.id === selectedId);
+          if (emp) {
+            empName = emp.full_name || 'Unknown';
+            empDept = emp.department || 'Unknown';
+            empPos = emp.position || null;
+          } else if (prof) {
+            empName = prof.full_name || 'Unknown';
+            empDept = prof.department || 'Unknown';
+          }
+        }
+
         const data: any = {
-          user_id: formData.user_id?.trim() || null,
-          employee_id: formData.employee_id?.trim() || null, // Explicitly map employee_id
+          employee_user_id: selectedId,
+          employee_name: empName,
+          department: empDept,
+          position: empPos,
+
           related_asset_id: assetId || formData.related_asset_id || null,
           related_network_device_id: formData.related_network_device_id || null,
           related_contract_id: formData.related_contract_id || null,
