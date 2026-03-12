@@ -1021,10 +1021,8 @@ export const UserResourcesManager = () => {
           details: mergedDetails,
           handover_to_user_id: formData.handover_to_user_id?.trim() || null,
 
-          // ── Backward-compat: employee_id may still exist as a nullable col ─
-          ...(formData.employee_id?.trim()
-            ? { employee_id: formData.employee_id.trim().slice(0, 20) }
-            : {}),
+          // ── Backward-compat: employee_id is UUID in live DB ─────────────
+          ...(selectedId ? { employee_id: selectedId } : {}),
 
           // ── Shared columns ───────────────────────────────────────────────
           resource_type: type,
