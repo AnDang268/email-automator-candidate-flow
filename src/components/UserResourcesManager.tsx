@@ -981,13 +981,10 @@ export const UserResourcesManager = () => {
           details: mergedDetails,
           handover_to_user_id: formData.handover_to_user_id?.trim() || null,
 
-          // ── Original schema columns (backward-compat, kept for NOT NULL) ─
-          // These satisfy NOT NULL constraints on the original schema and are
-          // also useful as searchable denormalized columns.
-          employee_id: formData.employee_id?.trim() || selectedId?.slice(0, 20) || 'N/A',
-          employee_name: empName,
-          department: empDept,
-          position: empPos || null,
+          // ── Backward-compat: employee_id may still exist as a nullable col ─
+          ...(formData.employee_id?.trim()
+            ? { employee_id: formData.employee_id.trim().slice(0, 20) }
+            : {}),
 
           // ── Shared columns ───────────────────────────────────────────────
           resource_type: type,
