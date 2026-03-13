@@ -1590,11 +1590,17 @@ const EnhancedPermissionManagement: React.FC = () => {
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-wrap gap-1">
-                              {Object.entries(role.permissions || {}).slice(0, 3).map(([key, value]) => (
-                                <Badge key={key} variant="outline" className="text-xs">
-                                  {key}: {String(value)}
-                                </Badge>
-                              ))}
+                              {Object.entries(role.permissions || {}).slice(0, 3).map(([key, value]) => {
+                                // If value is an object (granular perms), show its key count
+                                const displayValue = typeof value === 'object' && value !== null 
+                                  ? `${Object.keys(value).length} quyền chi tiết`
+                                  : String(value);
+                                return (
+                                  <Badge key={key} variant="outline" className="text-xs">
+                                    {key}: {displayValue}
+                                  </Badge>
+                                );
+                              })}
                               {Object.keys(role.permissions || {}).length > 3 && (
                                 <span className="text-xs text-gray-500">
                                   +{Object.keys(role.permissions || {}).length - 3} more
@@ -2123,16 +2129,31 @@ const EnhancedPermissionManagement: React.FC = () => {
                       {basicCategories.map(cat => (
                         <TableRow key={cat.key}>
                           <TableCell className="font-medium">{cat.label}</TableCell>
-                          {permissionActions.map(action => (
-                            <TableCell key={action.key} className="text-center">
-                              <input
-                                type="checkbox"
-                                className="w-4 h-4 rounded"
-                                checked={editRolePermissions[cat.key]?.[action.key] || false}
-                                onChange={() => togglePermission(cat.key, action.key)}
-                              />
-                            </TableCell>
-                          ))}
+                          {permissionActions.map(action => {
+                            const isChecked = editRolePermissions[cat.key]?.[action.key] || false;
+                            
+                            // Check if there are OTHER granular permissions in this category
+                            // that are not part of the standard 4 actions
+                            const catPerms = editRolePermissions[cat.key] || {};
+                            const hasOtherPerms = Object.keys(catPerms).some(
+                              k => !['view', 'add', 'edit', 'delete'].includes(k) && catPerms[k] === true
+                            );
+
+                            return (
+                              <TableCell key={action.key} className="text-center">
+                                <input
+                                  type="checkbox"
+                                  className={cn(
+                                    "w-4 h-4 rounded",
+                                    action.key === 'view' && !isChecked && hasOtherPerms ? "accent-purple-500 opacity-70" : ""
+                                  )}
+                                  checked={isChecked}
+                                  onChange={() => togglePermission(cat.key, action.key)}
+                                  title={action.key === 'view' && !isChecked && hasOtherPerms ? "Có quyền chi tiết khác trong module này" : ""}
+                                />
+                              </TableCell>
+                            );
+                          })}
                           <TableCell className="text-center">
                             <Button
                               variant="ghost"
