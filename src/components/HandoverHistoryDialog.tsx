@@ -115,15 +115,18 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
             // Based on user feedback: "Lây các thông tin chi tiết trong userresource điền vào"
 
             let mappedResources: any[] = [];
-            if (Array.isArray(item.resources)) {
-                mappedResources = item.resources.map((res: any) => {
+            if (item.resources) {
+                // Handle cases where resources is a snapshot object or just an array
+                const resourcesArray = item.resources.resources || (Array.isArray(item.resources) ? item.resources : []);
+                
+                mappedResources = resourcesArray.map((res: any) => {
                     if (typeof res === 'string') {
                         return { resource_name: res, quantity: 1, status: 'New' };
                     }
                     return {
                         resource_name: res.resource_name || res.name || 'Unknown Asset',
                         resource_code: res.resource_code || res.asset_code || '',
-                        status: res.status || 'Good',
+                        status: res.condition || res.status || 'Good',
                         quantity: res.quantity || 1,
                         notes: res.notes || res.handover_notes || '',
                         warranty_info: res.warranty_info || ''

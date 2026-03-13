@@ -124,7 +124,14 @@ export default function HandoverSigningPage() {
     if (loading) return <div className="p-8 text-center">Đang tải...</div>;
     if (!handoverData) return <div className="p-8 text-center text-red-500">Yêu cầu không hợp lệ hoặc đã hết hạn.</div>;
 
-    const resources = handoverData.resources || [];
+    const resourcesSnapshot = handoverData.resources?.resources || handoverData.resources || [];
+    const resources = Array.isArray(resourcesSnapshot) ? resourcesSnapshot : [];
+
+    // Use snapshot info if available, fallback to joined data or state
+    const displayReceiverName = handoverData.resources?.employee_name || receiverName || '....................';
+    const displayEmployeeCode = handoverData.resources?.employee_code || handoverData.employees?.employee_code || '';
+    const displayDepartment = handoverData.resources?.department || department || '....................';
+    const displayDate = handoverData.resources?.created_at || handoverData.created_at;
 
     return (
         <div className="min-h-screen bg-gray-100 p-4 md:p-8 flex flex-col items-center">
@@ -153,22 +160,22 @@ export default function HandoverSigningPage() {
                             <span className="font-bold">1/</span>
                             <div className="flex justify-between items-baseline">
                                 <span>
-                                    <b>Bên A - Người bàn giao:</b> <span className="inline-block w-48 border-b border-dotted border-gray-400 text-center">IT Support</span>
+                                    <b>Bên A - Người bàn giao:</b> <span className="inline-block w-48 border-b border-dotted border-gray-400 text-center">{handoverData.resources?.senderName || 'IT Support'}</span>
                                 </span>
-                                <span>Bộ phận: <b>HCNS/IT</b></span>
+                                <span>Bộ phận: <b>{handoverData.resources?.senderDept || 'HCNS/IT'}</b></span>
                             </div>
 
                             <span className="font-bold">2/</span>
                             <div className="flex justify-between items-baseline">
                                 <span>
-                                    <b>Bên B - Người nhận bàn giao:</b> <b>{receiverName} ({handoverData.employees?.employee_code})</b>
+                                    <b>Bên B - Người nhận bàn giao:</b> <b>{displayReceiverName} ({displayEmployeeCode})</b>
                                 </span>
-                                <span>Bộ phận: <b>{department}</b></span>
+                                <span>Bộ phận: <b>{displayDepartment}</b></span>
                             </div>
 
                             <span className="font-bold">3/</span>
                             <div>
-                                <b>Ngày bàn giao:</b> {new Date(handoverData.created_at).toLocaleDateString('vi-VN')}
+                                <b>Ngày bàn giao:</b> {new Date(displayDate).toLocaleDateString('vi-VN')}
                             </div>
                         </div>
                     </div>
@@ -204,7 +211,7 @@ export default function HandoverSigningPage() {
                                             </div>
                                         </td>
                                         <td className="border border-black p-2 text-center align-middle">
-                                            {item.status === 'ACTIVE' || item.status === 'USED' ? 'Used' : 'New'}
+                                            {item.condition || (item.status === 'ACTIVE' || item.status === 'USED' ? 'Used' : 'New')}
                                         </td>
                                         <td className="border border-black p-2 text-center align-middle">
                                             {item.quantity ? String(item.quantity).padStart(2, '0') : '01'}
