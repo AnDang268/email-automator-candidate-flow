@@ -609,8 +609,15 @@ export function OperaStyleSidebar({
           ) : (
             <>
               {menuConfig.map((group, groupIndex) => {
-                // No filtering needed - RPC already filtered menu items based on permissions
-                if (!group.items || group.items.length === 0) return null;
+                // Check if the group has ANY visible items after permission checks
+                const hasVisibleItems = group.items.some(item => {
+                  if ('subgroup' in item) {
+                    return item.items.some(subItem => checkPermission(subItem));
+                  }
+                  return checkPermission(item);
+                });
+
+                if (!hasVisibleItems) return null;
 
                 const groupKey = group.group;
                 const isGroupCollapsed = group.collapsible ? (collapsedState[groupKey] ?? false) : false;
