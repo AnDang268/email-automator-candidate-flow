@@ -207,6 +207,7 @@ interface FormData {
   handover_date: string;
   handover_notes: string;
   notes: string;
+  condition: string; // ✅ Added support for condition
 
   // Optional fields to fix TS errors if used in UI
   permissions?: string;
@@ -266,6 +267,7 @@ const defaultFormData: FormData = {
   handover_date: '',
   handover_notes: '',
   notes: '',
+  condition: 'Tốt', // ✅ Init
 
   details: {},
 
@@ -1114,7 +1116,11 @@ export const UserResourcesManager = () => {
         const resourceData = constructResourceData(
           formData.resource_name,
           formData.resource_type,
-          formData.quantity || 1
+          formData.quantity || 1,
+          null,
+          null,
+          formData.condition,
+          formData.notes
         );
         resourceData.updated_by = user.id;
         delete resourceData.created_by;
@@ -1130,7 +1136,11 @@ export const UserResourcesManager = () => {
         const resourceData = constructResourceData(
           formData.resource_name,
           formData.resource_type,
-          formData.quantity || 1
+          formData.quantity || 1,
+          null,
+          null,
+          formData.condition,
+          formData.notes
         );
 
         const { data: insertedData, error: singleError } = await safeInsertUserResources([resourceData]);
@@ -1219,6 +1229,7 @@ export const UserResourcesManager = () => {
         handover_date: resource.handover_date || '',
         handover_notes: resource.handover_notes || '',
         notes: resource.notes || '',
+        condition: resource.details?.condition || 'Tốt',
         details: resource.details || {}
       });
     } else {
@@ -2179,8 +2190,20 @@ export const UserResourcesManager = () => {
                                     <span className="text-sm">{typeInfo.icon}</span>
                                     <span className="font-medium max-w-xs truncate">{resource.resource_name}</span>
                                   </div>
-                                  <div className="text-xs text-muted-foreground">
-                                    {typeInfo.label}
+                                  <div className="text-xs text-muted-foreground space-y-0.5 mt-0.5">
+                                    <div className="flex items-center gap-2">
+                                      <span>{typeInfo.label}</span>
+                                      {resource.details?.condition && (
+                                        <Badge variant="outline" className="h-4 px-1 text-[10px] bg-teal-50 text-teal-700 border-teal-200">
+                                          {resource.details.condition}
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    {resource.notes && (
+                                      <div className="text-[10px] italic line-clamp-1 opacity-80" title={resource.notes}>
+                                        Note: {resource.notes}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </TableCell>
@@ -2819,6 +2842,27 @@ export const UserResourcesManager = () => {
                             </option>
                           ))}
                         </select>
+                      </div>
+
+                      <div>
+                        <Label htmlFor="condition">Hiện trạng thiết bị</Label>
+                        <Input
+                          id="condition"
+                          value={formData.condition}
+                          onChange={(e) => setFormData(prev => ({ ...prev, condition: e.target.value }))}
+                          placeholder="Mới 100%, Đã qua sử dụng, Tốt..."
+                        />
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <Label htmlFor="notes">Ghi chú bổ sung</Label>
+                        <Textarea
+                          id="notes"
+                          value={formData.notes}
+                          onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                          rows={2}
+                          placeholder="Ghi chú thêm về tài nguyên này (Số serial phụ, phụ kiện kèm theo...)"
+                        />
                       </div>
                     </div>
                   </TabsContent >
