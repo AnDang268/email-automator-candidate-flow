@@ -405,22 +405,17 @@ export function OperaStyleSidebar({
   const checkPermission = (item: MenuItem): boolean => {
     // 1. Admin restricted?
     if (item.adminOnly) {
-      // Allow if super_admin or hr_admin (simplified for now, matches existing RPC logic usually)
       if (profile?.role_code !== 'super_admin' && profile?.role_code !== 'hr_admin') return false;
     }
 
     // 2. Resource-based permission?
     if (item.requirePermission) {
       const { resource, action } = item.requirePermission;
-      // Use the 'can' helper if possible, or fallback to direct permissions object check
-      // We can construct the method name dynamically or use a switch, but sticking to 'view' is safest for now
-      if (resource === 'user_resources' && action === 'view') {
-        if (!can.viewUserResources()) return false;
-      }
-      if (resource === 'bulk_printing' && action === 'view') {
-        if (!can.check('bulk_printing.view')) return false;
-      }
-      // Add other cases here if needed in future
+      const actionName = action || 'view';
+      
+      // Use the generic check method for all resources
+      // This ensures that if it's not explicitly handled, it respects DB permissions
+      if (!can.check(`${resource}.${actionName}`)) return false;
     }
 
     // 3. Custom check function?

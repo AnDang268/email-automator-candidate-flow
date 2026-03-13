@@ -85,7 +85,7 @@ const Dashboard = () => {
       icon: Box,
       colorClass: 'bg-indigo-500',
       path: '/mobile-ticket',
-      visible: true
+      visible: can.check('mobile_scanner.view')
     },
     {
       id: 'wiki',
@@ -94,7 +94,7 @@ const Dashboard = () => {
       icon: Book,
       colorClass: 'bg-orange-500',
       path: '/wiki',
-      visible: true
+      visible: true // Wiki is public for all logged in users
     },
     {
       id: 'voting',
@@ -103,7 +103,7 @@ const Dashboard = () => {
       icon: Vote,
       colorClass: 'bg-purple-500',
       path: '/voting',
-      visible: true
+      visible: can.check('voting.view') || can.check('evaluation.view')
     },
     {
       id: 'calendar',
@@ -112,7 +112,7 @@ const Dashboard = () => {
       icon: Calendar,
       colorClass: 'bg-green-500',
       path: '/calendar',
-      visible: true
+      visible: can.check('calendar.view')
     },
     {
       id: 'print',
@@ -139,7 +139,7 @@ const Dashboard = () => {
       icon: FileText,
       colorClass: 'bg-teal-500',
       path: '/warehouse-check-report',
-      visible: true
+      visible: can.check('mobile_scanner.view')
     },
     {
       id: 'admin',
