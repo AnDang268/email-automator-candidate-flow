@@ -41,7 +41,10 @@ import {
   Minimize2,
   Grid3x3,
   Lock,
+  Check,
+  ChevronsUpDown
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 import {
   Dialog,
@@ -58,6 +61,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 // Collapsible removed as it's unused
 
 // Helper component for indeterminate checkboxes
@@ -224,6 +240,16 @@ const EnhancedPermissionManagement: React.FC = () => {
     is_active: boolean;
     role_code?: string;
   }>>([]);
+
+  // Filter state
+  const [userFilter, setUserFilter] = useState<string>("all");
+  const [openUserFilterCombobox, setOpenUserFilterCombobox] = useState(false);
+
+  // Memoized filtered users list
+  const filteredUsers = useMemo(() => {
+    if (userFilter === "all") return users;
+    return users.filter(user => user.id === userFilter);
+  }, [users, userFilter]);
 
   // State for dialogs and forms
   const [selectedUser, setSelectedUser] = useState<string>("");
@@ -1324,19 +1350,92 @@ const EnhancedPermissionManagement: React.FC = () => {
         {/* Users Tab */}
         <TabsContent value="users">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Quản lý người dùng và quyền ({users.length} người dùng)</CardTitle>
+              <div className="flex items-center gap-2">
+                <Popover open={openUserFilterCombobox} onOpenChange={setOpenUserFilterCombobox}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={openUserFilterCombobox}
+                      className="w-[300px] justify-between"
+                    >
+                      {userFilter === "all"
+                        ? "Tất cả người dùng"
+                        : users.find((user) => user.id === userFilter)?.full_name ||
+                        users.find((user) => user.id === userFilter)?.email ||
+                        "Chọn người dùng..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0">
+                    <Command>
+                      <CommandInput placeholder="Tìm người dùng..." />
+                      <CommandList>
+                        <CommandEmpty>Không tìm thấy người dùng.</CommandEmpty>
+                        <CommandGroup>
+                          <CommandItem
+                            value="all"
+                            onSelect={() => {
+                              setUserFilter("all");
+                              setOpenUserFilterCombobox(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                userFilter === "all" ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            Tất cả người dùng
+                          </CommandItem>
+                          {users.map((user) => (
+                            <CommandItem
+                              key={user.id}
+                              value={user.full_name || user.email}
+                              onSelect={() => {
+                                setUserFilter(user.id);
+                                setOpenUserFilterCombobox(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  userFilter === user.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              <div className="flex flex-col">
+                                <span>{user.full_name || "Chưa đặt tên"}</span>
+                                <span className="text-xs text-muted-foreground">{user.email}</span>
+                              </div>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {users.length === 0 ? (
+                {filteredUsers.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>Không có người dùng nào</p>
-                    <p className="text-sm">Vui lòng kiểm tra kết nối database</p>
+                    <p>{userFilter === "all" ? "Không có người dùng nào" : "Không tìm thấy người dùng phù hợp"}</p>
+                    {userFilter !== "all" && (
+                      <Button
+                        variant="link"
+                        onClick={() => setUserFilter("all")}
+                        className="mt-2"
+                      >
+                        Xóa bộ lọc
+                      </Button>
+                    )}
                   </div>
                 ) : (
-                  users.map((user) => {
+                  filteredUsers.map((user) => {
                     const userRolesList = userRoles.filter(ur => ur.user_id === user.id);
                     return (
                       <div key={user.id} className="border rounded-lg p-4">

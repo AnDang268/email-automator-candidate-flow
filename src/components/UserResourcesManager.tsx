@@ -327,6 +327,7 @@ export const UserResourcesManager = () => {
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [expiryFilter, setExpiryFilter] = useState('all');
   const [allocationYearFilter, setAllocationYearFilter] = useState('all');
+  const [employeeFilter, setEmployeeFilter] = useState('all');
   const [activeTab, setActiveTab] = useState<'all' | 'active' | 'expiring' | 'expired' | 'handover'>('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [activeTabInner, setActiveTabInner] = useState("basic");
@@ -417,6 +418,7 @@ export const UserResourcesManager = () => {
     }
   };
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
+  const [openEmployeeFilterCombobox, setOpenEmployeeFilterCombobox] = useState(false); // ✅ Added state for filter combobox
   const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
 
   // Import state
@@ -481,6 +483,11 @@ export const UserResourcesManager = () => {
         const startOfYear = `${allocationYearFilter}-01-01`;
         const endOfYear = `${allocationYearFilter}-12-31`;
         query = query.gte('allocated_date', startOfYear).lte('allocated_date', endOfYear);
+      }
+
+      // Apply employee filter
+      if (employeeFilter && employeeFilter !== 'all') {
+        query = query.eq('employee_id', employeeFilter);
       }
 
       const { data, count, error } = await query;
@@ -563,7 +570,7 @@ export const UserResourcesManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, allocationYearFilter, searchTerm, toast]);
+  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, allocationYearFilter, employeeFilter, searchTerm, toast]);
 
   // Load dropdown options for form
   const loadDropdownOptions = useCallback(async () => {
@@ -652,7 +659,7 @@ export const UserResourcesManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set());
-  }, [searchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter, allocationYearFilter]);
+  }, [searchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter, allocationYearFilter, employeeFilter]);
 
   // Calculate expiry statistics
   const expiryStats = useMemo(() => {
@@ -2014,7 +2021,72 @@ export const UserResourcesManager = () => {
                 />
 
                 {/* Additional filters */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-3 rounded-md">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 bg-slate-50 p-3 rounded-md">
+                  <div>
+                    <Label className="text-xs font-medium mb-1.5 block">Nhân viên</Label>
+                    <Popover open={openEmployeeFilterCombobox} onOpenChange={setOpenEmployeeFilterCombobox}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={openEmployeeFilterCombobox}
+                          className="w-full justify-between font-normal h-9 text-sm bg-white"
+                        >
+                          {employeeFilter !== 'all'
+                            ? employeesList.find((e) => e.id === employeeFilter)?.full_name || "Chọn nhân viên..."
+                            : "Tất cả nhân viên"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[300px] p-0" align="start">
+                        <Command>
+                          <CommandInput placeholder="Tìm kiếm nhân viên..." />
+                          <CommandList>
+                            <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                            <CommandGroup>
+                              <CommandItem
+                                value="all"
+                                onSelect={() => {
+                                  setEmployeeFilter('all');
+                                  setOpenEmployeeFilterCombobox(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    employeeFilter === 'all' ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                Tất cả nhân viên
+                              </CommandItem>
+                              {employeesList.map((employee) => (
+                                <CommandItem
+                                  key={employee.id}
+                                  value={`${employee.full_name} ${employee.employee_code || ''}`}
+                                  onSelect={() => {
+                                    setEmployeeFilter(employee.id);
+                                    setOpenEmployeeFilterCombobox(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      employeeFilter === employee.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <div className="flex flex-col">
+                                    <span>{employee.full_name} {employee.employee_code ? `(${employee.employee_code})` : ''}</span>
+                                    <span className="text-xs text-muted-foreground">{employee.department}</span>
+                                  </div>
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
                   <div>
                     <Label htmlFor="type-filter" className="text-xs font-medium mb-1.5 block">Loại tài nguyên</Label>
                     <select

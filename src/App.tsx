@@ -535,7 +535,7 @@ const App = () => {
                   <Route
                     path="/warehouse-report"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner' }}>
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải báo cáo kiểm kho..." />}>
                             <WarehouseCheckReport />

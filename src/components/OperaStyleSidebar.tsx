@@ -191,7 +191,8 @@ export function OperaStyleSidebar({
             icon: Scan,
             description: 'Quản lý phiếu & Quét QR',
             adminOnly: false,
-            color: 'text-indigo-600'
+            color: 'text-indigo-600',
+            requirePermission: { resource: 'mobile_scanner' as any }
           };
           const bulkPrintItem = {
             title: 'In Tem QR (Hàng loạt)',
@@ -199,7 +200,8 @@ export function OperaStyleSidebar({
             icon: Printer,
             description: 'In tem mã vạch hàng loạt',
             adminOnly: false,
-            color: 'text-indigo-600'
+            color: 'text-indigo-600',
+            requirePermission: { resource: 'bulk_printing' as any }
           };
           const warehouseReportItem = {
             title: 'Báo cáo Kiểm Kho',
@@ -207,7 +209,8 @@ export function OperaStyleSidebar({
             icon: ClipboardList,
             description: 'Xem báo cáo kiểm kê kho',
             adminOnly: false, // Access controlled by page
-            color: 'text-indigo-600'
+            color: 'text-indigo-600',
+            requirePermission: { resource: 'mobile_scanner' as any }
           };
           const itSummaryReportItem = {
             title: 'Báo cáo Tổng hợp IT',
@@ -215,7 +218,8 @@ export function OperaStyleSidebar({
             icon: BarChart3,
             description: 'Tổng quan tài sản, thiết bị, phần mềm',
             adminOnly: false, // Access controlled by page
-            color: 'text-indigo-600'
+            color: 'text-indigo-600',
+            requirePermission: { resource: 'assets' as any }
           };
           const credentialVaultItem = {
             title: 'Credential Vault',
@@ -223,7 +227,8 @@ export function OperaStyleSidebar({
             icon: Lock,
             description: 'Kho mật khẩu & thông tin đăng nhập bảo mật',
             adminOnly: false,
-            color: 'text-emerald-600'
+            color: 'text-emerald-600',
+            requirePermission: { resource: 'assets' as any }
           };
 
           const purchaseRequestItem = {
@@ -232,7 +237,8 @@ export function OperaStyleSidebar({
             icon: ShoppingCart,
             description: 'Quản lý yêu cầu & phê duyệt mua sắm',
             adminOnly: false,
-            color: 'text-orange-500'
+            color: 'text-orange-500',
+            requirePermission: { resource: 'assets' as any }
           };
 
           if (utilityGroupIndex !== -1) {
