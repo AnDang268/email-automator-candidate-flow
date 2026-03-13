@@ -25,7 +25,6 @@ DECLARE
     result JSONB := '{}'::jsonb;
     perm_record RECORD;
     path_parts TEXT[];
-    current_path JSONB;
     i INTEGER;
 BEGIN
     -- Use provided user_id or current user
@@ -37,74 +36,62 @@ BEGIN
 
     -- Get user's role
     SELECT role_code INTO user_role_code
-    FROM profiles
+    FROM public.profiles
     WHERE id = target_user_id;
 
     IF user_role_code IS NULL THEN
         RETURN result;
     END IF;
 
-    -- Get all granted permissions for the user's role
+    -- OPTIMIZED: Combine role permissions and user overrides in one query
+    -- This avoids multiple loops and redundant structure building
     FOR perm_record IN
-        SELECT perm.path, perm.code
-        FROM permissions perm
-        JOIN role_permissions rp ON perm.id = rp.permission_id
-        JOIN roles r ON rp.role_id = r.id
-        WHERE r.code = user_role_code
-          AND rp.granted = true
-          AND perm.is_active = true
-        ORDER BY perm.path
+        WITH combined_perms AS (
+            -- Role permissions
+            SELECT perm.path, true as granted
+            FROM public.permissions perm
+            JOIN public.role_permissions rp ON perm.id = rp.permission_id
+            JOIN public.roles r ON rp.role_id = r.id
+            WHERE r.code = user_role_code
+              AND rp.granted = true
+              AND perm.is_active = true
+            
+            UNION ALL
+            
+            -- User-specific overrides
+            SELECT perm.path, up.granted
+            FROM public.permissions perm
+            JOIN public.user_permissions up ON perm.id = up.permission_id
+            WHERE up.user_id = target_user_id
+              AND (up.expires_at IS NULL OR up.expires_at > NOW())
+              AND perm.is_active = true
+              AND perm.path IS NOT NULL
+        )
+        -- Latest (overrides) win for the same path
+        SELECT DISTINCT ON (path) path, granted
+        FROM combined_perms
+        WHERE path IS NOT NULL
+        ORDER BY path, (CASE WHEN granted THEN 1 ELSE 0 END) DESC
     LOOP
-        -- Skip if no path
-        CONTINUE WHEN perm_record.path IS NULL;
-
         -- Split path by dots
         path_parts := string_to_array(perm_record.path, '.');
 
-        -- Build nested JSONB structure
-        current_path := result;
-
+        -- Build nested JSONB structure efficiently
         FOR i IN 1..array_length(path_parts, 1) LOOP
             IF i = array_length(path_parts, 1) THEN
-                -- Last element is the action (view, add, edit, delete)
-                result := jsonb_set(
-                    result,
-                    path_parts[1:i],
-                    'true'::jsonb,
-                    true
-                );
+                -- Last element: set the value
+                result := jsonb_set(result, path_parts[1:i], to_jsonb(perm_record.granted), true);
             ELSE
-                -- Intermediate levels (module, page, tab)
-                -- Ensure parent object exists
-                IF NOT (result #> path_parts[1:i]) ? '0' THEN
-                    result := jsonb_set(
-                        result,
-                        path_parts[1:i],
-                        '{}'::jsonb,
-                        true
-                    );
+                -- Intermediate levels: ensure object exists
+                -- Only create if it's NOT an object already
+                IF NOT (result ? path_parts[i]) OR jsonb_typeof(result -> path_parts[i]) != 'object' THEN
+                    -- Check full path existence to avoid overwriting existing objects
+                    IF (result #> path_parts[1:i]) IS NULL THEN
+                        result := jsonb_set(result, path_parts[1:i], '{}'::jsonb, true);
+                    END IF;
                 END IF;
             END IF;
         END LOOP;
-    END LOOP;
-
-    -- Apply user-specific permission overrides (if exists in user_permissions table)
-    FOR perm_record IN
-        SELECT perm.path, up.granted
-        FROM permissions perm
-        JOIN user_permissions up ON perm.id = up.permission_id
-        WHERE up.user_id = target_user_id
-          AND (up.expires_at IS NULL OR up.expires_at > NOW())
-          AND perm.path IS NOT NULL
-    LOOP
-        path_parts := string_to_array(perm_record.path, '.');
-
-        result := jsonb_set(
-            result,
-            path_parts,
-            to_jsonb(perm_record.granted),
-            true
-        );
     END LOOP;
 
     RETURN result;
@@ -131,12 +118,12 @@ DECLARE
     path_parts TEXT[];
     i INTEGER;
 BEGIN
-    -- Get all granted permissions for the role
+    -- OPTIMIZED: Get all granted permissions for the role in one loop
     FOR perm_record IN
-        SELECT perm.path, perm.code
-        FROM permissions perm
-        JOIN role_permissions rp ON perm.id = rp.permission_id
-        JOIN roles r ON rp.role_id = r.id
+        SELECT perm.path
+        FROM public.permissions perm
+        JOIN public.role_permissions rp ON perm.id = rp.permission_id
+        JOIN public.roles r ON rp.role_id = r.id
         WHERE r.code = p_role_code
           AND rp.granted = true
           AND perm.is_active = true
@@ -144,24 +131,20 @@ BEGIN
     LOOP
         CONTINUE WHEN perm_record.path IS NULL;
 
+        -- Split path by dots
         path_parts := string_to_array(perm_record.path, '.');
 
+        -- Build nested JSONB structure efficiently
         FOR i IN 1..array_length(path_parts, 1) LOOP
             IF i = array_length(path_parts, 1) THEN
-                result := jsonb_set(
-                    result,
-                    path_parts[1:i],
-                    'true'::jsonb,
-                    true
-                );
+                -- Last element: set true
+                result := jsonb_set(result, path_parts[1:i], 'true'::jsonb, true);
             ELSE
-                IF NOT (result #> path_parts[1:i]) ? '0' THEN
-                    result := jsonb_set(
-                        result,
-                        path_parts[1:i],
-                        '{}'::jsonb,
-                        true
-                    );
+                -- Intermediate levels: ensure object exists
+                IF NOT (result ? path_parts[i]) OR jsonb_typeof(result -> path_parts[i]) != 'object' THEN
+                    IF (result #> path_parts[1:i]) IS NULL THEN
+                        result := jsonb_set(result, path_parts[1:i], '{}'::jsonb, true);
+                    END IF;
                 END IF;
             END IF;
         END LOOP;

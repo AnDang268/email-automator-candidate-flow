@@ -2158,25 +2158,14 @@ const EnhancedPermissionManagement: React.FC = () => {
                                       <input
                                         type="checkbox"
                                         className="w-4 h-4 rounded cursor-pointer"
-                                        checked={(() => {
-                                          // Check if all view permissions are enabled in this module
-                                          const isChecked = e.target.checked;
-                                          const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
-                                            if (!pageConfig) return;
-                                            if (pageConfig.actions?.includes('view')) {
-                                              allPaths.push(`${moduleKey}.${pageKey}.view`);
-                                            }
-                                            if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
-                                                if (tabConfig.actions?.includes('view')) {
-                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.view`);
-                                                }
-                                              });
-                                            }
-                                          });
-                                          return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
-                                        })()}
+                                        checked={Object.entries(moduleConfig.pages || {}).every(([pageKey, pageConfig]) => {
+                                          if (!pageConfig) return true;
+                                          const pageActions = pageConfig.actions?.includes('view') ? [getNestedPermission(`${moduleKey}.${pageKey}.view`)] : [];
+                                          const tabActions = Object.entries(pageConfig.tabs || {}).map(([tabKey, tabConfig]) => 
+                                            tabConfig.actions?.includes('view') ? getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.view`) : true
+                                          );
+                                          return [...pageActions, ...tabActions].every(Boolean);
+                                        })}
                                         onChange={(e) => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
@@ -2219,24 +2208,14 @@ const EnhancedPermissionManagement: React.FC = () => {
                                       <input
                                         type="checkbox"
                                         className="w-4 h-4 rounded cursor-pointer"
-                                        checked={(() => {
-                                          const isChecked = e.target.checked;
-                                          const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
-                                            if (!pageConfig) return;
-                                            if (pageConfig.actions?.includes('add')) {
-                                              allPaths.push(`${moduleKey}.${pageKey}.add`);
-                                            }
-                                            if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
-                                                if (tabConfig.actions?.includes('add')) {
-                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.add`);
-                                                }
-                                              });
-                                            }
-                                          });
-                                          return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
-                                        })()}
+                                        checked={Object.entries(moduleConfig.pages || {}).every(([pageKey, pageConfig]) => {
+                                          if (!pageConfig) return true;
+                                          const pageActions = pageConfig.actions?.includes('add') ? [getNestedPermission(`${moduleKey}.${pageKey}.add`)] : [];
+                                          const tabActions = Object.entries(pageConfig.tabs || {}).map(([tabKey, tabConfig]) => 
+                                            tabConfig.actions?.includes('add') ? getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.add`) : true
+                                          );
+                                          return [...pageActions, ...tabActions].every(Boolean);
+                                        })}
                                         onChange={(e) => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
@@ -2278,24 +2257,14 @@ const EnhancedPermissionManagement: React.FC = () => {
                                       <input
                                         type="checkbox"
                                         className="w-4 h-4 rounded cursor-pointer"
-                                        checked={(() => {
-                                          const isChecked = e.target.checked;
-                                          const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
-                                            if (!pageConfig) return;
-                                            if (pageConfig.actions?.includes('edit')) {
-                                              allPaths.push(`${moduleKey}.${pageKey}.edit`);
-                                            }
-                                            if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
-                                                if (tabConfig.actions?.includes('edit')) {
-                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.edit`);
-                                                }
-                                              });
-                                            }
-                                          });
-                                          return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
-                                        })()}
+                                        checked={Object.entries(moduleConfig.pages || {}).every(([pageKey, pageConfig]) => {
+                                          if (!pageConfig) return true;
+                                          const pageActions = pageConfig.actions?.includes('edit') ? [getNestedPermission(`${moduleKey}.${pageKey}.edit`)] : [];
+                                          const tabActions = Object.entries(pageConfig.tabs || {}).map(([tabKey, tabConfig]) => 
+                                            tabConfig.actions?.includes('edit') ? getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.edit`) : true
+                                          );
+                                          return [...pageActions, ...tabActions].every(Boolean);
+                                        })}
                                         onChange={(e) => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];
@@ -2337,24 +2306,14 @@ const EnhancedPermissionManagement: React.FC = () => {
                                       <input
                                         type="checkbox"
                                         className="w-4 h-4 rounded cursor-pointer"
-                                        checked={(() => {
-                                          const isChecked = e.target.checked;
-                                          const allPaths: string[] = [];
-                                          Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, GranularPageConfig]) => {
-                                            if (!pageConfig) return;
-                                            if (pageConfig.actions?.includes('delete')) {
-                                              allPaths.push(`${moduleKey}.${pageKey}.delete`);
-                                            }
-                                            if (pageConfig.tabs) {
-                                              Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]: [string, GranularTabConfig]) => {
-                                                if (tabConfig.actions?.includes('delete')) {
-                                                  allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.delete`);
-                                                }
-                                              });
-                                            }
-                                          });
-                                          return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
-                                        })()}
+                                        checked={Object.entries(moduleConfig.pages || {}).every(([pageKey, pageConfig]) => {
+                                          if (!pageConfig) return true;
+                                          const pageActions = pageConfig.actions?.includes('delete') ? [getNestedPermission(`${moduleKey}.${pageKey}.delete`)] : [];
+                                          const tabActions = Object.entries(pageConfig.tabs || {}).map(([tabKey, tabConfig]) => 
+                                            tabConfig.actions?.includes('delete') ? getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.delete`) : true
+                                          );
+                                          return [...pageActions, ...tabActions].every(Boolean);
+                                        })}
                                         onChange={(e) => {
                                           const isChecked = e.target.checked;
                                           const allPaths: string[] = [];

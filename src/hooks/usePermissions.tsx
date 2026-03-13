@@ -372,152 +372,82 @@ export const usePermissions = () => {
   }, []);
 
   const fetchUserPermissions = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
     try {
-      setLoading(true);
-      setError(null);
-
-      // Check if this role has ANY explicit permissions set in the database
-      // This determines if smart bypass should be used
-      const { data: roleData } = await supabase
-        .from("roles")
-        .select("id, code")
-        .eq("code", profile?.role_code)
-        .single();
-
-      let hasExplicitPermissions = false;
-      if (roleData) {
-        // Check if there are any role_permissions records for this role
-        const { data: rolePermCount } = await supabase
-          .from("role_permissions")
-          .select("id", { count: 'exact', head: true })
-          .eq("role_id", roleData.id);
-
-        // If there are ANY permission records, admin has customized this role
-        hasExplicitPermissions = (rolePermCount !== null);
-        console.log(`🔍 Role ${profile?.role_code} has explicit permissions:`, hasExplicitPermissions);
+      if (!profile?.id) {
+        console.warn("⚠️ No profile ID available for permissions fetch");
+        setLoading(false);
+        return;
       }
 
-      // ONLY SOURCE: Get permissions from relational tables via RPC
-      // NO MORE JSONB FALLBACK - relational is single source of truth
-      const { data: relationalPerms, error: rpcError } = await supabase
-        .rpc('get_user_permissions_relational', { p_user_id: profile?.id });
+      const roleCode = profile.role_code || profile.role;
+      console.log(`🔄 Fetching permissions/role for user ${profile.id} (${roleCode})...`);
+      
+      // 1. Prepare Role Data Fetch
+      const rolePromise = supabase
+        .from("roles")
+        .select("id, code, name, description, is_active")
+        .eq("code", roleCode)
+        .maybeSingle();
+
+      // 2. Prepare Permissions Fetch (RPC)
+      const fetchPromise = supabase.rpc('get_user_permissions_relational', { 
+        p_user_id: profile.id 
+      });
+
+      // 3. Timeout simulation
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('TIMEOUT')), 10000)
+      );
+
+      // Execute both in parallel
+      const [roleResult, raceResult] = await Promise.all([
+        rolePromise,
+        Promise.race([fetchPromise, timeoutPromise])
+      ]);
+
+      const { data: roleData } = roleResult;
+      const { data: rpcData, error: rpcError } = raceResult as any;
+
+      if (roleData) {
+        setRole({
+          ...roleData,
+          role_code: roleData.code,
+          role_name: roleData.name
+        } as any);
+      }
 
       if (rpcError) {
         console.error("❌ RPC get_user_permissions_relational failed:", rpcError);
-        console.error("Details:", {
-          message: rpcError.message,
-          details: rpcError.details,
-          hint: rpcError.hint,
-          code: rpcError.code
-        });
-        throw new Error(`RPC function failed: ${rpcError.message}`);
+        throw rpcError;
       }
 
-      if (!relationalPerms) {
-        console.warn("⚠️ RPC returned null/undefined permissions");
-        throw new Error("RPC returned no data");
-      }
-
-      console.log("✅ Loaded permissions from relational tables:", relationalPerms);
-
-      // Get role metadata (name, description, etc.) - reuse roleData from above
-      if (roleData) {
-        // Fetch full role data
-        const { data: fullRoleData } = await supabase
-          .from("roles")
-          .select("id, code, name, description, is_active")
-          .eq("id", roleData.id)
-          .single();
-
-        if (fullRoleData) {
-          setRole(fullRoleData as any);
-        }
-      }
-
-      // Merge with defaults to ensure all categories exist
-      const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
-      const dbPerms = relationalPerms as Partial<UserPermissions>;
-
-      // Deep merge function for nested permission structures
-      // Database values ALWAYS take priority over defaults (even if false)
-      const deepMergePermissions = (defaultObj: any, dbObj: any): any => {
-        // If database has explicit value (including false), use it
-        if (dbObj === null || dbObj === undefined) {
-          return defaultObj;
-        }
-
-        // If dbObj is a boolean or primitive, use it directly (database priority)
-        if (typeof dbObj !== 'object' || dbObj === null) {
-          return dbObj;
-        }
-
-        // If dbObj is an object, deep merge
-        const result: any = Array.isArray(dbObj) ? [...dbObj] : { ...defaultObj };
-
-        Object.keys(dbObj).forEach(key => {
-          if (dbObj[key] !== undefined) {
-            // Check if both are objects and need deep merge
-            if (
-              typeof dbObj[key] === 'object' &&
-              dbObj[key] !== null &&
-              !Array.isArray(dbObj[key]) &&
-              typeof defaultObj?.[key] === 'object' &&
-              defaultObj[key] !== null &&
-              !Array.isArray(defaultObj[key])
-            ) {
-              // Deep merge nested objects
-              result[key] = deepMergePermissions(defaultObj[key], dbObj[key]);
-            } else {
-              // Direct assignment for primitives (database priority)
-              result[key] = dbObj[key];
-            }
-          }
-        });
-
-        return result;
-      };
-
-      // Dynamic merge: iterate over all categories from defaults and database
-      const allCategories = new Set([
-        ...Object.keys(defaultPerms),
-        ...Object.keys(dbPerms)
-      ]);
-
-      const mergedPermissions: Record<string, any> = {};
-      allCategories.forEach(category => {
-        const defaultPerm = defaultPerms[category as keyof UserPermissions];
-        const dbPerm = dbPerms[category as keyof UserPermissions];
-
-        // Use deep merge for all permissions (handles both flat and nested)
-        mergedPermissions[category] = deepMergePermissions(defaultPerm, dbPerm);
-      });
-
-      console.log("✅ Final merged permissions:", mergedPermissions);
-      setPermissions(mergedPermissions as UserPermissions);
-
-      // ⭐ IMPROVED SMART CHECK: Check if role has ANY explicit permissions in database
-      // If there are explicit permission records, admin has customized this role
-      // This is more reliable than comparing values
-      setIsUsingCustomPermissions(hasExplicitPermissions);
-
-      if (hasExplicitPermissions) {
-        console.log("📝 Using CUSTOM permissions - Admin has set explicit permissions in database");
+      if (rpcData && typeof rpcData === 'object') {
+        console.log("✅ Successfully loaded permissions from database");
+        setPermissions(rpcData as UserPermissions);
+        setIsUsingCustomPermissions(true);
       } else {
-        console.log("📝 Using DEFAULT permissions - No explicit permissions found, super_admin bypass active");
+        console.warn("⚠️ RPC returned empty or invalid data:", rpcData);
+        const defaults = createDefaultPermissions(roleCode);
+        setPermissions(defaults);
+        setIsUsingCustomPermissions(false);
       }
 
-    } catch (error) {
-      console.error("❌ Error in fetchUserPermissions:", error);
-      setError("Không thể tải quyền từ database. Vui lòng kiểm tra RPC function.");
+    } catch (error: any) {
+      if (error.message === 'TIMEOUT') {
+        console.error("🕒 Permission fetch TIMED OUT after 10s");
+      } else {
+        console.error("❌ Error in fetchUserPermissions:", error);
+      }
+      
+      setError("Không thể tải quyền từ database. Sử dụng quyền mặc định.");
 
-      // Use defaults as last resort
-      console.warn("⚠️ Using default permissions due to error");
+      // Use defaults as last resort fallback
       const fallbackPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
       setPermissions(fallbackPermissions);
-
-      // Mark as NOT custom (using defaults)
       setIsUsingCustomPermissions(false);
-      console.log("📝 Using DEFAULT permissions (fallback)");
     } finally {
       setLoading(false);
     }
