@@ -1525,7 +1525,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                                     : user.role_code === 'hr_staff' ? '👥 HR Staff'
                                       : user.role_code === 'vote_admin' ? '🗳️ Vote Admin'
                                         : user.role_code}
-                                <span className="ml-1 text-xs opacity-70">(Kế thừa)</span>
+                                <span className="ml-1 text-xs opacity-70">(Mặc định - Không có quyền)</span>
                               </Badge>
                             ) : (
                               <span className="text-sm text-gray-500 italic">Chưa có quyền - click menu để thêm</span>

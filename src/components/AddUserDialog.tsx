@@ -122,7 +122,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
             data: {
               full_name: formData.full_name,
               role: formData.role,
-              role_code: formData.role === "admin" ? "hr_admin" : "user",
+              role_code: "user",
             }
           }
         });

@@ -145,225 +145,187 @@ export const usePermissions = () => {
   // Track if permissions are custom (from DB) or default (fallback)
   const [isUsingCustomPermissions, setIsUsingCustomPermissions] = useState(false);
 
-  // Create default permissions based on role
+  // Create default permissions (Locked down by default)
   const createDefaultPermissions = useCallback((roleCode: string | undefined): UserPermissions => {
-    const isAdmin = roleCode === 'super_admin' || roleCode === 'hr_admin' || roleCode === 'admin';
-    const isStaff = roleCode === 'hr_staff';
-
+    // Only super_admin gets a bypass in the 'can' object if no DB permissions are found.
+    // All other roles MUST have explicit permissions assigned in the database.
     return {
       candidates: {
-        // Module-level (backward compatible)
-        view: isAdmin || isStaff, // Was true, changed to restrict access
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
-        export: isAdmin || isStaff,
-        import: isAdmin,
-        // Sub-pages
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        export: false,
+        import: false,
         scheduled_emails: {
-          view: false, // Must be explicitly enabled in database
-          add: isAdmin || isStaff,
-          edit: isAdmin || isStaff,
-          delete: isAdmin,
+          view: false,
+          add: false,
+          edit: false,
+          delete: false,
         },
       },
       applications: {
-        view: isAdmin || isStaff, // Was true, changed to restrict access
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
-        status_change: isAdmin || isStaff,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        status_change: false,
       },
       users: {
-        view: isAdmin,
-        add: isAdmin,
-        edit: isAdmin,
-        delete: isAdmin,
-        role_change: isAdmin,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        role_change: false,
       },
       employees: {
-        view: isAdmin || isStaff,
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
-        export: isAdmin || isStaff,
-        import: isAdmin,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        export: false,
+        import: false,
       },
       email_templates: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin,
-        edit: isAdmin,
-        delete: isAdmin,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
       },
       email_logs: {
-        view: false, // Must be explicitly enabled in database
+        view: false,
         add: false,
         edit: false,
         delete: false,
       },
       reports: {
-        view: true,
+        view: false,
         add: false,
         edit: false,
         delete: false,
-        export: isAdmin || isStaff,
+        export: false,
       },
       talent_pool: {
-        view: true,
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
       },
       system: {
-        view: isAdmin,
+        view: false,
         add: false,
-        edit: isAdmin,
+        edit: false,
         delete: false,
-        backup: isAdmin,
-        settings: isAdmin,
+        backup: false,
+        settings: false,
       },
       vote_show: {
-        // Module-level (backward compatible)
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin || roleCode === 'vote_admin',
-        edit: isAdmin || roleCode === 'vote_admin',
-        delete: isAdmin || roleCode === 'vote_admin',
-        export: isAdmin || roleCode === 'vote_admin',
-
-        // Sub-pages - all default to false for granular control
-        dashboard: {
-          view: false,
-        },
-        results: {
-          view: false,
-          export: false,
-        },
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        export: false,
+        dashboard: { view: false },
+        results: { view: false, export: false },
         admin: {
           view: false,
-          settings: {
-            view: false,
-            edit: false,
-          },
-          judges: {
-            view: false,
-            add: false,
-            edit: false,
-            delete: false,
-            invite: false,
-          },
-          acts: {
-            view: false,
-            add: false,
-            edit: false,
-            delete: false,
-            reorder: false,
-          },
-          categories: {
-            view: false,
-            add: false,
-            edit: false,
-            delete: false,
-          },
+          settings: { view: false, edit: false },
+          judges: { view: false, add: false, edit: false, delete: false, invite: false },
+          acts: { view: false, add: false, edit: false, delete: false, reorder: false },
+          categories: { view: false, add: false, edit: false, delete: false },
         },
-        analytics: {
-          view: false,
-          export: false,
-        },
+        analytics: { view: false, export: false },
       },
-      // Email Automation - NESTED STRUCTURE to match database
       email_automation: {
-        // Scheduled email permissions
         scheduled: {
-          view: false, // Must be explicitly enabled in database
-          add: isAdmin || isStaff,
-          edit: isAdmin || isStaff,
-          delete: isAdmin,
+          view: false,
+          add: false,
+          edit: false,
+          delete: false,
         },
-        // Worker settings permissions
         worker: {
-          view: false, // Must be explicitly enabled in database
-          edit: isAdmin,
+          view: false,
+          edit: false,
         },
       },
       assets: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
-        export: isAdmin || isStaff,
-      },
-      contracts: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
-        export: isAdmin || isStaff,
-      },
-      network: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin,
-        edit: isAdmin,
-        delete: isAdmin,
-      },
-      user_resources: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
-      },
-      analytics: {
-        view: false, // Must be explicitly enabled in database
+        view: false,
         add: false,
         edit: false,
         delete: false,
-        export: isAdmin || isStaff,
+        export: false,
+      },
+      contracts: {
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        export: false,
+      },
+      network: {
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+      },
+      user_resources: {
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+      },
+      analytics: {
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        export: false,
       },
       evaluation: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
-        export: isAdmin || isStaff,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        export: false,
       },
       calendar: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
       },
       routing_templates: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin,
-        edit: isAdmin,
-        delete: isAdmin,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
       },
       bulk_printing: {
-        view: isAdmin || isStaff,
-        add: isAdmin || isStaff,
-        edit: isAdmin,
-        delete: isAdmin,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
       },
       mobile_scanner: {
-        view: isAdmin || isStaff,
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
       },
-      // Additional admin resource types
       master_data: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin,
-        edit: isAdmin,
-        delete: isAdmin,
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
       },
       migrations: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin,
-        edit: isAdmin,
-        delete: false, // No delete for migrations
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
       },
       system_debug: {
-        view: false, // Must be explicitly enabled in database
+        view: false,
         add: false,
         edit: false,
         delete: false,
