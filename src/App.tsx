@@ -983,7 +983,7 @@ const App = () => {
                   <Route
                     path="/wiki/admin"
                     element={
-                      <ProtectedRoute adminOnly>
+                      <ProtectedRoute requirePermissionPath="company_wiki.admin.view">
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải Wiki Admin..." />}>
                             <WikiAdmin />

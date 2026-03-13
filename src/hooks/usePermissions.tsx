@@ -88,6 +88,38 @@ export interface VoteShowPermission {
   };
 }
 
+// Granular permission structure for Wiki module
+export interface WikiPermission {
+  admin?: {
+    view: boolean;
+    create: boolean;
+    edit: boolean;
+    delete: boolean;
+    upload: boolean;
+    publish: boolean;
+    categories: boolean;
+  } | boolean;
+  detail?: {
+    view: boolean;
+    share: boolean;
+    download: boolean;
+    acknowledge: boolean;
+  } | boolean;
+  public?: {
+    view: boolean;
+    filter: boolean;
+    search: boolean;
+  } | boolean;
+  notifications?: {
+    read: boolean;
+    view: boolean;
+    delete: boolean;
+  } | boolean;
+  // Fallback
+  view?: boolean;
+  edit?: boolean;
+}
+
 export interface UserPermissions {
   candidates: CandidatesPermission;  // Now uses granular structure
   applications: Permission;
@@ -99,8 +131,8 @@ export interface UserPermissions {
   talent_pool: Permission;
   system: Permission;
   vote_show?: VoteShowPermission;  // Now uses granular structure
-  wiki?: Permission;  // Wiki Công ty
-  company_wiki?: Permission;  // Granular wiki permissions
+  wiki?: WikiPermission;  // Wiki Công ty
+  company_wiki?: WikiPermission;  // Granular wiki permissions
   // New resource types for new screens
   calendar?: Permission;
   routing_templates?: Permission;
@@ -146,7 +178,7 @@ export const usePermissions = () => {
   const [isUsingCustomPermissions, setIsUsingCustomPermissions] = useState(false);
 
   // Create default permissions (Locked down by default)
-  const createDefaultPermissions = useCallback((roleCode: string | undefined): UserPermissions => {
+  const createDefaultPermissions = useCallback((): UserPermissions => {
     // Only super_admin gets a bypass in the 'can' object if no DB permissions are found.
     // All other roles MUST have explicit permissions assigned in the database.
     return {
@@ -392,7 +424,7 @@ export const usePermissions = () => {
         setIsUsingCustomPermissions(true);
       } else {
         console.warn("⚠️ RPC returned empty or invalid data:", rpcData);
-        const defaults = createDefaultPermissions(roleCode);
+        const defaults = createDefaultPermissions();
         setPermissions(defaults);
         setIsUsingCustomPermissions(false);
       }
@@ -407,7 +439,7 @@ export const usePermissions = () => {
       setError("Không thể tải quyền từ database. Sử dụng quyền mặc định.");
 
       // Use defaults as last resort fallback
-      const fallbackPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
+      const fallbackPermissions = createDefaultPermissions();
       setPermissions(fallbackPermissions);
       setIsUsingCustomPermissions(false);
     } finally {
@@ -503,10 +535,10 @@ export const usePermissions = () => {
         },
 
         accessAdminFeatures: () => {
-          // Use smart bypass for admin access
-          if (shouldBypassPermissions) return true;
+          // Super admin always has access to admin features
+          if (profile?.role_code === "super_admin") return true;
 
-          // Otherwise check role-based access (for non-super-admin users)
+          // Otherwise check role-based access
           const role_code = profile?.role_code;
           const role = profile?.role;
           return role_code === "hr_admin" ||
@@ -677,7 +709,20 @@ export const usePermissions = () => {
         // Wiki permissions
         viewWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,  // Public access by default
         canAccessWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,
-        canAccessWikiAdmin: () => shouldBypassPermissions || permissions?.wiki?.edit || permissions?.company_wiki?.edit || false,
+        canAccessWikiAdmin: () => {
+          if (shouldBypassPermissions) return true;
+          if (permissions?.wiki?.edit) return true;
+          
+          // Support new granular structure from DB
+          // Check for company_wiki.admin.view or specific sub-permissions
+          const wikiAdmin = permissions?.company_wiki?.admin;
+          if (typeof wikiAdmin === 'boolean') return wikiAdmin;
+          if (typeof wikiAdmin === 'object') {
+            return wikiAdmin.view || wikiAdmin.create || wikiAdmin.edit || false;
+          }
+          
+          return permissions?.company_wiki?.edit || false;
+        },
 
         // Additional access checks
         canAccessMasterData: () => can.viewMasterData(),
