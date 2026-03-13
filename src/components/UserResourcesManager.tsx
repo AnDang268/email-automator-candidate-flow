@@ -404,7 +404,7 @@ export const UserResourcesManager = () => {
       const link = `${window.location.origin}/handover/sign/${token}`;
       setHandoverLink(link);
       setShowHandoverDialog(true);
-      toast.success("Đã tạo link ký bàn giao thành công!");
+      toast({ title: "Thành công", description: "Đã tạo link ký bàn giao thành công!" });
 
       // Optional: clear selection? 
       // setSelectedIds(new Set()); 
@@ -427,9 +427,7 @@ export const UserResourcesManager = () => {
     success: boolean;
   } | null>(null);
 
-  // Signing Link State
-  const [showLinkDialog, setShowLinkDialog] = useState(false);
-  const [generatedLink, setGeneratedLink] = useState('');
+  // Signing Link states consolidated into Handover states
 
   // Dropdown options state
   const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
@@ -1050,8 +1048,14 @@ export const UserResourcesManager = () => {
           allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
           expiry_date: formData.expiry_date || null,
           status: formData.status,
-          handover_status: formData.handover_status,
-          handover_date: formData.handover_date || null,
+          // ✅ AUTOMATION: If printing, auto-set status to IN_PROGRESS if not already started
+          handover_status: shouldPrint && formData.handover_status === 'NOT_STARTED' 
+            ? 'IN_PROGRESS' 
+            : formData.handover_status,
+          // ✅ AUTOMATION: If printing, auto-set date to today if blank
+          handover_date: (shouldPrint && !formData.handover_date) 
+            ? new Date().toISOString().split('T')[0] 
+            : (formData.handover_date || null),
           handover_notes: formData.handover_notes?.trim() || null,
           notes: itemNotes?.trim() || formData.notes?.trim() || null,
 
@@ -1777,6 +1781,17 @@ export const UserResourcesManager = () => {
       const data = await prepareHandoverData(resource);
       if (!data) return;
 
+      // Ensure we have a valid employee_id (UUID)
+      const empId = resource.employee_id;
+      if (!empId) {
+        toast({ 
+          title: "Thiếu thông tin nhân viên", 
+          description: "Tài nguyên cần được liên kết với một bản ghi Nhân viên để tạo link ký online.", 
+          variant: "destructive" 
+        });
+        return;
+      }
+
       // 1. Generate Token
       const token = crypto.randomUUID();
 
@@ -1784,14 +1799,7 @@ export const UserResourcesManager = () => {
       const { error } = await supabase
         .from('asset_handovers')
         .insert([{
-          employee_id: resource.employee_id || resource.user_id, // Ensure we have a valid ID that matches table constraints? check FK
-          // WARNING: asset_handovers.employee_id expects UUID from employees table? or profiles? 
-          // Migration says: REFERENCES "public"."employees" ("id")
-          // So we MUST have a valid Employee ID. `resource.employee_id` should be it.
-          // If resource.employee_id is null (only user_id set), and we don't have an employee record, this might fail or we need to find the employee_id.
-          // logic in prepareHandoverData finds `emp`. We should pass it or re-find it.
-          // For simplicity, let's assume resource.employee_id is present if we are in this flow, or try to use what we found.
-
+          employee_id: empId,
           created_by: user?.id,
           resources: data, // Store the snapshot of data to be signed
           token: token,
@@ -1799,23 +1807,28 @@ export const UserResourcesManager = () => {
         }]);
 
       if (error) {
-        // If constraint fails (e.g. invalid employee_id), warn user
         if (error.message.includes('foreign key constraint')) {
           toast({ title: "Lỗi tạo link", description: "Không tìm thấy hồ sơ nhân viên hợp lệ để liên kết.", variant: "destructive" });
         } else {
+          console.error("Supabase Error:", error);
           throw error;
         }
         return;
       }
 
-      // 3. Show Link
+      // 3. Show Link (Use shared handover states)
       const link = `${window.location.origin}/handover/sign/${token}`;
-      setGeneratedLink(link);
-      setShowLinkDialog(true);
+      setHandoverLink(link);
+      setShowHandoverDialog(true);
+      toast({ title: "Thành công", description: "Đã tạo link ký online thành công!" });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Create Link Error", error);
-      toast({ title: "Lỗi tạo link ký", description: "Không thể tạo link ký online", variant: "destructive" });
+      toast({ 
+        title: "Lỗi tạo link ký", 
+        description: error.message || "Không thể tạo link ký online", 
+        variant: "destructive" 
+      });
     }
   };
 
@@ -2345,7 +2358,7 @@ export const UserResourcesManager = () => {
                 <Input value={handoverLink} readOnly />
                 <Button onClick={() => {
                   navigator.clipboard.writeText(handoverLink);
-                  toast.success("Đã sao chép link!");
+                  toast({ title: "Đã sao chép", description: "Link bàn giao đã được copy vào clipboard" });
                 }} size="icon">
                   <span className="sr-only">Copy</span>
                   📋
