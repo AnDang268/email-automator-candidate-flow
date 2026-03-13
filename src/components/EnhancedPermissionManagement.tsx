@@ -273,7 +273,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     role_group_id: '',
   });
   const [isCreatingRole, setIsCreatingRole] = useState(false);
-  const [editRolePermissions, setEditRolePermissions] = useState<Record<string, Record<string, boolean>>>({});
+  const [editRolePermissions, setEditRolePermissions] = useState<Record<string, any>>({});
 
   // State for collapsible sections in dialog
   // const [collapsedBasicModules, setCollapsedBasicModules] = useState<Set<string>>(new Set());
@@ -1036,22 +1036,60 @@ const EnhancedPermissionManagement: React.FC = () => {
     }
   };
 
-  // Toggle permission for a category
+  // Toggle permission for a category - IMPROVED WITH GRANULAR CASCADING
   const togglePermission = (category: string, action: string) => {
-    setEditRolePermissions(prev => ({
-      ...prev,
-      [category]: {
-        ...prev[category],
-        [action]: !prev[category]?.[action],
+    setEditRolePermissions(prev => {
+      const newPerms = JSON.parse(JSON.stringify(prev));
+      const newValue = !prev[category]?.[action];
+      
+      // 1. Set the basic permission
+      if (!newPerms[category]) newPerms[category] = {};
+      newPerms[category][action] = newValue;
+      
+      // 2. Cascade to granular structure if it exists
+      const moduleConfig = granularPermissionStructure[category] as GranularModuleConfig;
+      if (moduleConfig) {
+        console.log(`🔗 Cascading basic action "${action}" to granular module "${category}" = ${newValue}`);
+        
+        // Help map standard basic actions to granular actions if needed
+        // e.g. 'add' in UI might map to 'create' in some granular schemas
+        const targetActions = [action];
+        if (action === 'add') targetActions.push('create');
+        
+        Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]) => {
+          if (!pageConfig) return;
+          
+          // Page level actions
+          pageConfig.actions?.forEach(a => {
+            if (targetActions.includes(a)) {
+              if (!newPerms[category][pageKey]) newPerms[category][pageKey] = {};
+              newPerms[category][pageKey][a] = newValue;
+            }
+          });
+          
+          // Tab level actions
+          Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]) => {
+            tabConfig.actions?.forEach(a => {
+              if (targetActions.includes(a)) {
+                if (!newPerms[category][pageKey]) newPerms[category][pageKey] = {};
+                if (!newPerms[category][pageKey][tabKey]) newPerms[category][pageKey][tabKey] = {};
+                newPerms[category][pageKey][tabKey][a] = newValue;
+              }
+            });
+          });
+        });
       }
-    }));
+      
+      return newPerms;
+    });
   };
 
-  // Toggle all permissions for a category (Basic table)
+  // Toggle all permissions for a category (Basic table) - IMPROVED WITH CASCADING
   const toggleAllForCategory = (category: string, value: boolean) => {
     setEditRolePermissions(prev => {
       const newPerms = JSON.parse(JSON.stringify(prev));
-      // Merge with existing permissions to preserve granular sub-keys
+      
+      // 1. Set standard 4 actions
       newPerms[category] = {
         ...(newPerms[category] || {}),
         view: value,
@@ -1059,6 +1097,36 @@ const EnhancedPermissionManagement: React.FC = () => {
         edit: value,
         delete: value,
       };
+      
+      // 2. Cascade to granular structure if it exists
+      const moduleConfig = granularPermissionStructure[category] as GranularModuleConfig;
+      if (moduleConfig) {
+        console.log(`🔗 Cascading "All" toggle to granular module "${category}" = ${value}`);
+        
+        Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]) => {
+          if (!pageConfig) return;
+          
+          // Page level actions
+          pageConfig.actions?.forEach(a => {
+            if (['view', 'add', 'edit', 'delete', 'create'].includes(a)) {
+              if (!newPerms[category][pageKey]) newPerms[category][pageKey] = {};
+              newPerms[category][pageKey][a] = value;
+            }
+          });
+          
+          // Tab level actions
+          Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]) => {
+            tabConfig.actions?.forEach(a => {
+              if (['view', 'add', 'edit', 'delete', 'create'].includes(a)) {
+                if (!newPerms[category][pageKey]) newPerms[category][pageKey] = {};
+                if (!newPerms[category][pageKey][tabKey]) newPerms[category][pageKey][tabKey] = {};
+                newPerms[category][pageKey][tabKey][a] = value;
+              }
+            });
+          });
+        });
+      }
+      
       return newPerms;
     });
   };
@@ -2053,14 +2121,39 @@ const EnhancedPermissionManagement: React.FC = () => {
                   </div>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => {
-                      // Select ALL basic permissions - MERGE MODE
+                      // Select ALL basic permissions - MERGE MODE WITH CASCADING
                       setEditRolePermissions(prev => {
                         const newPerms = JSON.parse(JSON.stringify(prev));
                         basicCategories.forEach(cat => {
-                          newPerms[cat.key] = {
-                            ...(newPerms[cat.key] || {}),
+                          const catKey = cat.key;
+                          // 1. Basic actions
+                          newPerms[catKey] = {
+                            ...(newPerms[catKey] || {}),
                             view: true, add: true, edit: true, delete: true
                           };
+                          
+                          // 2. Cascade
+                          const moduleConfig = granularPermissionStructure[catKey] as GranularModuleConfig;
+                          if (moduleConfig) {
+                            Object.entries(moduleConfig.pages || {}).forEach(([pKey, pConfig]) => {
+                              if (!pConfig) return;
+                              pConfig.actions?.forEach(a => {
+                                if (['view', 'add', 'edit', 'delete', 'create'].includes(a)) {
+                                  if (!newPerms[catKey][pKey]) newPerms[catKey][pKey] = {};
+                                  newPerms[catKey][pKey][a] = true;
+                                }
+                              });
+                              Object.entries(pConfig.tabs || {}).forEach(([tKey, tConfig]) => {
+                                tConfig.actions?.forEach(a => {
+                                  if (['view', 'add', 'edit', 'delete', 'create'].includes(a)) {
+                                    if (!newPerms[catKey][pKey]) newPerms[catKey][pKey] = {};
+                                    if (!newPerms[catKey][pKey][tKey]) newPerms[catKey][pKey][tKey] = {};
+                                    newPerms[catKey][pKey][tKey][a] = true;
+                                  }
+                                });
+                              });
+                            });
+                          }
                         });
                         return newPerms;
                       });
@@ -2073,14 +2166,39 @@ const EnhancedPermissionManagement: React.FC = () => {
                       </div>
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => {
-                      // Deselect ALL basic permissions - MERGE MODE (set to false)
+                      // Deselect ALL basic permissions - MERGE MODE (set to false) WITH CASCADING
                       setEditRolePermissions(prev => {
                         const newPerms = JSON.parse(JSON.stringify(prev));
                         basicCategories.forEach(cat => {
-                          newPerms[cat.key] = {
-                            ...(newPerms[cat.key] || {}),
+                          const catKey = cat.key;
+                          // 1. Basic actions
+                          newPerms[catKey] = {
+                            ...(newPerms[catKey] || {}),
                             view: false, add: false, edit: false, delete: false
                           };
+                          
+                          // 2. Cascade
+                          const moduleConfig = granularPermissionStructure[catKey] as GranularModuleConfig;
+                          if (moduleConfig) {
+                            Object.entries(moduleConfig.pages || {}).forEach(([pKey, pConfig]) => {
+                              if (!pConfig) return;
+                              pConfig.actions?.forEach(a => {
+                                if (['view', 'add', 'edit', 'delete', 'create'].includes(a)) {
+                                  if (!newPerms[catKey][pKey]) newPerms[catKey][pKey] = {};
+                                  newPerms[catKey][pKey][a] = false;
+                                }
+                              });
+                              Object.entries(pConfig.tabs || {}).forEach(([tKey, tConfig]) => {
+                                tConfig.actions?.forEach(a => {
+                                  if (['view', 'add', 'edit', 'delete', 'create'].includes(a)) {
+                                    if (!newPerms[catKey][pKey]) newPerms[catKey][pKey] = {};
+                                    if (!newPerms[catKey][pKey][tKey]) newPerms[catKey][pKey][tKey] = {};
+                                    newPerms[catKey][pKey][tKey][a] = false;
+                                  }
+                                });
+                              });
+                            });
+                          }
                         });
                         return newPerms;
                       });
@@ -2104,16 +2222,64 @@ const EnhancedPermissionManagement: React.FC = () => {
                               <input
                                 type="checkbox"
                                 className="w-4 h-4 rounded cursor-pointer"
-                                checked={basicCategories.length > 0 && basicCategories.every(cat => editRolePermissions[cat.key]?.[action.key])}
+                                checked={basicCategories.length > 0 && basicCategories.every(cat => {
+                                  const isBasicChecked = editRolePermissions[cat.key]?.[action.key] === true;
+                                  if (isBasicChecked) return true;
+                                  
+                                  const moduleConfig = granularPermissionStructure[cat.key] as GranularModuleConfig;
+                                  if (!moduleConfig) return false;
+                                  
+                                  const targetActions = [action.key];
+                                  if (action.key === 'add') targetActions.push('create');
+                                  
+                                  let isGranularChecked = false;
+                                  Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]) => {
+                                    if (isGranularChecked) return;
+                                    pageConfig.actions?.forEach(a => {
+                                      if (targetActions.includes(a) && editRolePermissions[cat.key]?.[pageKey]?.[a]) isGranularChecked = true;
+                                    });
+                                    Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]) => {
+                                      if (isGranularChecked) return;
+                                      tabConfig.actions?.forEach(a => {
+                                        if (targetActions.includes(a) && editRolePermissions[cat.key]?.[pageKey]?.[tabKey]?.[a]) isGranularChecked = true;
+                                      });
+                                    });
+                                  });
+                                  return isGranularChecked;
+                                })}
                                 onChange={(e) => {
                                   const isChecked = e.target.checked;
                                   setEditRolePermissions(prev => {
                                     const newPerms = JSON.parse(JSON.stringify(prev));
                                     basicCategories.forEach(cat => {
-                                      newPerms[cat.key] = {
-                                        ...(newPerms[cat.key] || {}),
-                                        [action.key]: isChecked,
-                                      };
+                                      const catKey = cat.key;
+                                      if (!newPerms[catKey]) newPerms[catKey] = {};
+                                      newPerms[catKey][action.key] = isChecked;
+                                      
+                                      const moduleConfig = granularPermissionStructure[catKey] as GranularModuleConfig;
+                                      if (moduleConfig) {
+                                        const targetActions = [action.key];
+                                        if (action.key === 'add') targetActions.push('create');
+                                        
+                                        Object.entries(moduleConfig.pages || {}).forEach(([pKey, pConfig]) => {
+                                          if (!pConfig) return;
+                                          pConfig.actions?.forEach(a => {
+                                            if (targetActions.includes(a)) {
+                                              if (!newPerms[catKey][pKey]) newPerms[catKey][pKey] = {};
+                                              newPerms[catKey][pKey][a] = isChecked;
+                                            }
+                                          });
+                                          Object.entries(pConfig.tabs || {}).forEach(([tKey, tConfig]) => {
+                                            tConfig.actions?.forEach(a => {
+                                              if (targetActions.includes(a)) {
+                                                if (!newPerms[catKey][pKey]) newPerms[catKey][pKey] = {};
+                                                if (!newPerms[catKey][pKey][tKey]) newPerms[catKey][pKey][tKey] = {};
+                                                newPerms[catKey][pKey][tKey][a] = isChecked;
+                                              }
+                                            });
+                                          });
+                                        });
+                                      }
                                     });
                                     return newPerms;
                                   });
@@ -2130,7 +2296,41 @@ const EnhancedPermissionManagement: React.FC = () => {
                         <TableRow key={cat.key}>
                           <TableCell className="font-medium">{cat.label}</TableCell>
                           {permissionActions.map(action => {
-                            const isChecked = editRolePermissions[cat.key]?.[action.key] || false;
+                            // IMPROVED CHECK: Check if the basic action OR any related granular action is enabled
+                            const isBasicChecked = editRolePermissions[cat.key]?.[action.key] === true;
+                            
+                            // For granular modules, we also check if any child permission is enabled
+                            let isGranularChecked = false;
+                            const moduleConfig = granularPermissionStructure[cat.key] as GranularModuleConfig;
+                            
+                            if (moduleConfig) {
+                              const targetActions = [action.key];
+                              if (action.key === 'add') targetActions.push('create');
+                              
+                              // Check all pages/tabs
+                              Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]) => {
+                                if (isGranularChecked) return;
+                                
+                                // Page level
+                                pageConfig.actions?.forEach(a => {
+                                  if (targetActions.includes(a) && editRolePermissions[cat.key]?.[pageKey]?.[a]) {
+                                    isGranularChecked = true;
+                                  }
+                                });
+                                
+                                // Tab level
+                                Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]) => {
+                                  if (isGranularChecked) return;
+                                  tabConfig.actions?.forEach(a => {
+                                    if (targetActions.includes(a) && editRolePermissions[cat.key]?.[pageKey]?.[tabKey]?.[a]) {
+                                      isGranularChecked = true;
+                                    }
+                                  });
+                                });
+                              });
+                            }
+
+                            const isChecked = isBasicChecked || isGranularChecked;
                             
                             // Check if there are OTHER granular permissions in this category
                             // that are not part of the standard 4 actions
@@ -2160,13 +2360,59 @@ const EnhancedPermissionManagement: React.FC = () => {
                               size="sm"
                               className="h-6 px-2 text-xs"
                               onClick={() => {
-                                const allChecked = permissionActions.every(
-                                  a => editRolePermissions[cat.key]?.[a.key]
-                                );
+                                const allChecked = permissionActions.every(a => {
+                                  const isBasicChecked = editRolePermissions[cat.key]?.[a.key] === true;
+                                  if (isBasicChecked) return true;
+                                  
+                                  const moduleConfig = granularPermissionStructure[cat.key] as GranularModuleConfig;
+                                  if (!moduleConfig) return false;
+                                  
+                                  const targetActions = [a.key];
+                                  if (a.key === 'add') targetActions.push('create');
+                                  
+                                  let isGranularChecked = false;
+                                  Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]) => {
+                                    if (isGranularChecked) return;
+                                    pageConfig.actions?.forEach(act => {
+                                      if (targetActions.includes(act) && editRolePermissions[cat.key]?.[pageKey]?.[act]) isGranularChecked = true;
+                                    });
+                                    Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]) => {
+                                      if (isGranularChecked) return;
+                                      tabConfig.actions?.forEach(act => {
+                                        if (targetActions.includes(act) && editRolePermissions[cat.key]?.[pageKey]?.[tabKey]?.[act]) isGranularChecked = true;
+                                      });
+                                    });
+                                  });
+                                  return isGranularChecked;
+                                });
                                 toggleAllForCategory(cat.key, !allChecked);
                               }}
                             >
-                              {permissionActions.every(a => editRolePermissions[cat.key]?.[a.key]) ? 'Bỏ hết' : 'Chọn hết'}
+                              {permissionActions.every(a => {
+                                const isBasicChecked = editRolePermissions[cat.key]?.[a.key] === true;
+                                if (isBasicChecked) return true;
+                                
+                                const moduleConfig = granularPermissionStructure[cat.key] as GranularModuleConfig;
+                                if (!moduleConfig) return false;
+                                
+                                const targetActions = [a.key];
+                                if (a.key === 'add') targetActions.push('create');
+                                
+                                let isGranularChecked = false;
+                                Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]) => {
+                                  if (isGranularChecked) return;
+                                  pageConfig.actions?.forEach(act => {
+                                    if (targetActions.includes(act) && editRolePermissions[cat.key]?.[pageKey]?.[act]) isGranularChecked = true;
+                                  });
+                                  Object.entries(pageConfig.tabs || {}).forEach(([tabKey, tabConfig]) => {
+                                    if (isGranularChecked) return;
+                                    tabConfig.actions?.forEach(act => {
+                                      if (targetActions.includes(act) && editRolePermissions[cat.key]?.[pageKey]?.[tabKey]?.[act]) isGranularChecked = true;
+                                    });
+                                  });
+                                });
+                                return isGranularChecked;
+                              }) ? 'Bỏ hết' : 'Chọn hết'}
                             </Button>
                           </TableCell>
                         </TableRow>
