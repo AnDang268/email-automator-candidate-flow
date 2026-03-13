@@ -1738,7 +1738,11 @@ export const UserResourcesManager = () => {
       };
     }));
 
-    // 3. Construct Final Data
+    // 3. Find Handover Representatives (A side)
+    const hrRep = employeesList.find(e => e.full_name?.includes('Trần Thúy Ngọc'));
+    const itRep = employeesList.find(e => e.full_name?.includes('Đặng Hoàng Ân'));
+
+    // 4. Construct Final Data
     return {
       id: firstResource.id || crypto.randomUUID(),
       created_at: firstResource.allocated_date || new Date().toISOString(),
@@ -1746,6 +1750,10 @@ export const UserResourcesManager = () => {
       employee_name: receiverName || '....................',
       department: receiverDept || '....................',
       position: emp?.position || firstResource.profiles?.position || '',
+      senderName: hrRep?.full_name || 'Trần Thúy Ngọc',
+      senderDept: hrRep?.department || 'Nhân sự',
+      itName: itRep?.full_name || 'Đặng Hoàng Ân',
+      itDept: itRep?.department || 'IT',
       manager: '',
       resources: handoverResources
     };

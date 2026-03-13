@@ -76,7 +76,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     if (!open || !data) return null;
 
     // Defaults match the reference file
-    const senderName = data.senderName || 'Trần Thị Thúy Ngọc';
+    const senderName = data.senderName || 'Trần Thúy Ngọc';
     const senderDept = data.senderDept || 'Nhân sự';
     const itName     = data.itName     || 'Đặng Hoàng Ân';
     const itDept     = data.itDept     || 'IT';
