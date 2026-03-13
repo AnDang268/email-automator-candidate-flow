@@ -238,6 +238,8 @@ export interface AllocationItem {
   quantity: number;
   resource_type: string;
   details?: Record<string, any>;
+  condition?: string;
+  notes?: string;
   // We can add specific overrides here if needed, but keeping it simple for now
 }
 
@@ -972,12 +974,15 @@ export const UserResourcesManager = () => {
         type: string,
         qty: number = 1,
         assetId?: string | null,
-        detailsOverride?: any
+        detailsOverride?: any,
+        condition?: string,
+        itemNotes?: string
       ) => {
         // Prepare dynamic details including displaced columns
         const mergedDetails = {
           ...formData.details,
           ...detailsOverride,
+          condition: condition || 'Tốt',
           monthly_cost: (formData.unit_monthly_cost || 0) * qty,
           cost_center: formData.cost_center?.trim() || null,
           permissions: formData.permissions || null,
@@ -1048,7 +1053,7 @@ export const UserResourcesManager = () => {
           handover_status: formData.handover_status,
           handover_date: formData.handover_date || null,
           handover_notes: formData.handover_notes?.trim() || null,
-          notes: formData.notes?.trim() || null,
+          notes: itemNotes?.trim() || formData.notes?.trim() || null,
 
           created_by: user!.id
         };
@@ -1085,7 +1090,9 @@ export const UserResourcesManager = () => {
             item.resource_type || formData.resource_type,
             item.quantity,
             item.asset_id,
-            item.details
+            item.details,
+            item.condition,
+            item.notes
           );
         });
 
@@ -1725,7 +1732,9 @@ export const UserResourcesManager = () => {
         version: resource.details?.version || '',
         edition: resource.details?.edition || '',
         allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
-        expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có'
+        expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
+        condition: resource.details?.condition || 'Tốt',
+        notes: resource.notes || ''
       };
     }));
 
@@ -2510,7 +2519,9 @@ export const UserResourcesManager = () => {
                                   type: 'CUSTOM',
                                   resource_name: '',
                                   quantity: 1,
-                                  resource_type: formData.resource_type // Use current dropdown selection as default
+                                  resource_type: formData.resource_type, // Use current dropdown selection as default
+                                  condition: 'Tốt',
+                                  notes: ''
                                 };
                                 setFormData(prev => ({
                                   ...prev,
@@ -2554,6 +2565,30 @@ export const UserResourcesManager = () => {
                                     className="h-8"
                                   />
                                 )}
+                              </div>
+                              <div className="w-[120px]">
+                                <Input
+                                  value={item.condition || 'Tốt'}
+                                  onChange={(e) => {
+                                    const newItems = [...formData.allocation_items];
+                                    newItems[index].condition = e.target.value;
+                                    setFormData({ ...formData, allocation_items: newItems });
+                                  }}
+                                  placeholder="Hiện trạng"
+                                  className="h-8"
+                                />
+                              </div>
+                              <div className="flex-1">
+                                <Input
+                                  value={item.notes || ''}
+                                  onChange={(e) => {
+                                    const newItems = [...formData.allocation_items];
+                                    newItems[index].notes = e.target.value;
+                                    setFormData({ ...formData, allocation_items: newItems });
+                                  }}
+                                  placeholder="Ghi chú"
+                                  className="h-8"
+                                />
                               </div>
                               <div className="w-[100px] flex items-center gap-1">
                                 <span className="text-xs text-muted-foreground whitespace-nowrap">SL:</span>

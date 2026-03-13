@@ -217,7 +217,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                 </div>
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>
-                                                {res.condition || 'Tốt'}
+                                                {res.condition}
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>
                                                 {res.quantity ?? '01'}
