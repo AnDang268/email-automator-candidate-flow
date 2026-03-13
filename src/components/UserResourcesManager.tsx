@@ -1061,6 +1061,7 @@ export const UserResourcesManager = () => {
           handover_notes: formData.handover_notes?.trim() || null,
           notes: itemNotes?.trim() || formData.notes?.trim() || null,
 
+          quantity: qty,
           created_by: user!.id
         };
         return data;
@@ -2042,11 +2043,9 @@ export const UserResourcesManager = () => {
                       className="w-full p-2 border border-gray-300 rounded-md text-sm bg-white"
                     >
                       <option value="all">Tất cả phòng ban</option>
-                      <option value="IT">IT</option>
-                      <option value="HR">HR</option>
-                      <option value="Finance">Finance</option>
-                      <option value="Marketing">Marketing</option>
-                      <option value="Sales">Sales</option>
+                      {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(dept => (
+                        <option key={dept} value={dept}>{dept}</option>
+                      ))}
                     </select>
                   </div>
 
