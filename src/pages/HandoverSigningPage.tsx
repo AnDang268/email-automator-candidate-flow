@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '../integrations/supabase/client';
 import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
-import { ExternalLink } from "lucide-react"; // Import icon
+
 import SignatureCanvas from 'react-signature-canvas';
 import { toast } from 'sonner';
 
@@ -81,7 +81,7 @@ export default function HandoverSigningPage() {
 
             const blob = await (await fetch(dataURL!)).blob();
             const fileName = `${token}_${Date.now()}.png`;
-            const { data: uploadData, error: uploadError } = await supabase.storage
+            const { error: uploadError } = await supabase.storage
                 .from('handovers')
                 .upload(fileName, blob);
 
@@ -136,143 +136,193 @@ export default function HandoverSigningPage() {
     return (
         <div className="min-h-screen bg-gray-100 p-4 md:p-8 flex flex-col items-center">
             <Card className="max-w-4xl w-full shadow-lg print:shadow-none print:w-full print:max-w-none">
-                <CardContent className="p-8 md:p-12 bg-white font-serif text-black relative">
+                <CardContent className="p-8 md:p-12 bg-white relative" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
 
-                    {/* Header */}
-                    <div className="flex justify-between items-start mb-8 border-b-2 border-black pb-4">
-                        <div className="text-center">
-                            <h1 className="text-xl font-bold uppercase text-red-600">Kiến Thành Tín</h1>
-                            <p className="text-sm">CTY TNHH KIẾN THÀNH TÍN</p>
-                        </div>
-                        <div className="text-right text-sm">
-                            <p>Mã số: KTT-P.NSHC-QT01-F06</p>
-                            <p>Ngày hiệu lực: 26/12/2025</p>
-                        </div>
-                    </div>
+                    {/* ═══ HEADER TABLE (Matching Print Template) ═══ */}
+                    {(() => {
+                        const dateObj = new Date(displayDate);
+                        const dateStr = `${String(dateObj.getDate()).padStart(2, '0')}/${String(dateObj.getMonth() + 1).padStart(2, '0')}/${dateObj.getFullYear()}`;
+                        const cell = (extra: React.CSSProperties = {}): React.CSSProperties => ({
+                            border: '1px solid #000',
+                            padding: '3px 7px',
+                            verticalAlign: 'middle',
+                            ...extra,
+                        });
 
-                    <h2 className="text-2xl font-bold text-center mb-8 uppercase">Biên bản Bàn giao Tài sản</h2>
+                        return (
+                            <>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 12 }}>
+                                    <tbody>
+                                        <tr>
+                                            <td rowSpan={4} style={cell({ width: 130, textAlign: 'center' })}>
+                                                <img
+                                                    src="/logo-ktt-do.png"
+                                                    alt="KTT Logo"
+                                                    style={{ maxWidth: 110, height: 'auto', display: 'block', margin: '0 auto' }}
+                                                    onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                                                />
+                                            </td>
+                                            <td style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt' })}>
+                                                CTY TNHH KIÊN THÀNH TÍN
+                                            </td>
+                                            <td style={cell({ fontSize: '9pt', color: '#333' })}>Mã số Tài liệu:</td>
+                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>KTT-P.NSHC-QT01-F06</td>
+                                        </tr>
+                                        <tr>
+                                            <td style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt' })}>
+                                                BIÊN BẢN BÀN GIAO TÀI SẢN
+                                            </td>
+                                            <td style={cell({ fontSize: '9pt', color: '#333' })}>Phiên bản:</td>
+                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
+                                        </tr>
+                                        <tr>
+                                            <td style={cell()}></td>
+                                            <td style={cell({ fontSize: '9pt', color: '#333' })}>Ngày hiệu lực:</td>
+                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>{dateStr}</td>
+                                        </tr>
+                                        <tr>
+                                            <td style={cell()}></td>
+                                            <td style={cell({ fontSize: '9pt', color: '#333' })}>Số trang:</td>
+                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
 
-                    {/* Participants */}
-                    <div className="mb-6">
-                        <h3 className="font-bold uppercase border-b border-gray-400 pb-1 mb-4">I. Thành phần tham dự</h3>
-
-                        <div className="grid grid-cols-[30px_1fr] gap-y-2 mb-2">
-                            <span className="font-bold">1/</span>
-                            <div className="flex justify-between items-baseline">
-                                <span>
-                                    <b>Bên A - Người bàn giao:</b> <span className="inline-block w-48 border-b border-dotted border-gray-400 text-center">{handoverData.resources?.senderName || 'IT Support'}</span>
-                                </span>
-                                <span>Bộ phận: <b>{handoverData.resources?.senderDept || 'HCNS/IT'}</b></span>
-                            </div>
-
-                            <span className="font-bold">2/</span>
-                            <div className="flex justify-between items-baseline">
-                                <span>
-                                    <b>Bên B - Người nhận bàn giao:</b> <b>{displayReceiverName} ({displayEmployeeCode})</b>
-                                </span>
-                                <span>Bộ phận: <b>{displayDepartment}</b></span>
-                            </div>
-
-                            <span className="font-bold">3/</span>
-                            <div>
-                                <b>Ngày bàn giao:</b> {new Date(displayDate).toLocaleDateString('vi-VN')}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="mb-6">
-                        <h3 className="font-bold uppercase border-b border-gray-400 pb-1 mb-4">II. Nội dung bàn giao</h3>
-                        <p className="mb-4 italic">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
-
-                        <table className="w-full border-collapse border border-black text-sm">
-                            <thead>
-                                <tr>
-                                    <th className="border border-black p-2 bg-gray-100 w-12 text-center">STT</th>
-                                    <th className="border border-black p-2 bg-gray-100 text-left">Tên tài sản / Thông tin chi tiết</th>
-                                    <th className="border border-black p-2 bg-gray-100 w-24 text-center">Hiện trạng</th>
-                                    <th className="border border-black p-2 bg-gray-100 w-20 text-center">Số lượng</th>
-                                    <th className="border border-black p-2 bg-gray-100 text-center">Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {resources.map((item: any, index: number) => (
-                                    <tr key={index}>
-                                        <td className="border border-black p-2 text-center align-top">{index + 1}</td>
-                                        <td className="border border-black p-2 align-top">
-                                            <div className="font-bold text-base mb-1">{item.resource_name}</div>
-                                            <div className="space-y-1 text-gray-700">
-                                                {item.email && <div>- Email: {item.email}</div>}
-                                                {item.username && <div>- User: {item.username}</div>}
-                                                {item.password && <div>- Pass: {item.password}</div>}
-                                                {item.device_serial && <div>- S/N: {item.device_serial}</div>}
-                                                {item.license_key && <div>- Key: {item.license_key}</div>}
-                                                {item.version && <div>- Ver: {item.version}</div>}
-                                            </div>
-                                        </td>
-                                        <td className="border border-black p-2 text-center align-middle">
-                                            {item.condition || (item.status === 'ACTIVE' || item.status === 'USED' ? 'Used' : 'New')}
-                                        </td>
-                                        <td className="border border-black p-2 text-center align-middle">
-                                            {item.quantity ? String(item.quantity).padStart(2, '0') : '01'}
-                                        </td>
-                                        <td className="border border-black p-2 align-middle text-center">
-                                            {item.notes}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {/* Footer / Notes */}
-                    <div className="mb-8">
-                        <p className="italic text-sm mb-4">
-                            * Bên B có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc.<br />
-                            * Bằng việc ký nhận dưới đây, Bên B xác nhận đã nhận đầy đủ các tài sản / tài khoản nêu trên.
-                        </p>
-                    </div>
-
-                    {/* Signatures */}
-                    <div className="flex flex-col md:flex-row justify-between mt-12 gap-8">
-                        <div className="text-center md:w-1/2">
-                            <p className="font-bold mb-4">BÊN GIAO</p>
-                            <div className="h-32 flex items-center justify-center text-gray-400 italic">
-                                (Đã xác nhận bởi hệ thống)
-                            </div>
-                        </div>
-
-                        <div className="text-center md:w-1/2">
-                            <p className="font-bold mb-4">BÊN NHẬN</p>
-
-                            {handoverData.status === 'SIGNED' ? (
-                                <div className="flex flex-col items-center">
-                                    {handoverData.signature_url && (
-                                        <img src={handoverData.signature_url} alt="Signature" className="h-24 object-contain mb-2" />
-                                    )}
-                                    <div className="border border-green-500 bg-green-50 p-2 rounded w-full">
-                                        <p className="text-green-700 font-bold">ĐÃ KÝ NHẬN DIGITAL</p>
-                                        <p className="text-xs text-gray-600">vào {new Date(handoverData.signed_at).toLocaleString('vi-VN')}</p>
+                                {/* ═══ SECTION I: THÀNH PHẦN THAM DỰ ═══ */}
+                                <div style={{ fontWeight: 'bold', margin: '14px 0 8px', fontSize: '12pt' }}>
+                                    I/ THÀNH PHẦN THAM DỰ:
+                                </div>
+                                <div style={{ marginLeft: 32, lineHeight: 1.9, fontSize: '12pt' }}>
+                                    <div>
+                                        1/ Bên A - Người bàn giao:&nbsp;
+                                        <strong>{handoverData.resources?.senderName || 'Trần Thúy Ngọc'}</strong>
+                                        &nbsp;&nbsp;&nbsp;Bộ phận: {handoverData.resources?.senderDept || 'Nhân sự'}
+                                    </div>
+                                    <div>
+                                        &nbsp;- Người bàn giao:&nbsp;
+                                        <strong>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</strong>
+                                        &nbsp;&nbsp;&nbsp;Bộ phận: {handoverData.resources?.itDept || 'IT'}
+                                    </div>
+                                    <div>
+                                        2/ Bên B - Người nhận bàn giao:&nbsp;
+                                        <strong>{displayReceiverName}{displayEmployeeCode ? ` (${displayEmployeeCode})` : ''}</strong>
+                                        &nbsp;&nbsp;&nbsp;Bộ phận: {displayDepartment}
+                                    </div>
+                                    <div>
+                                        3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
                                     </div>
                                 </div>
-                            ) : (
-                                <div className="border border-gray-300 rounded p-2 bg-gray-50 print:hidden">
-                                    <SignatureCanvas
-                                        ref={sigCanvas}
-                                        penColor="blue"
-                                        canvasProps={{ width: 300, height: 150, className: 'sigCanvas mx-auto border bg-white' }}
-                                    />
-                                    <div className="mt-2 flex justify-center gap-2">
-                                        <Button variant="outline" size="sm" onClick={clearSignature}>Ký lại</Button>
-                                        <Button size="sm" onClick={saveSignature} disabled={signing}>
-                                            {signing ? 'Đang lưu...' : 'Xác nhận & Ký'}
-                                        </Button>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
 
+                                {/* ═══ SECTION II: NỘI DUNG BÀN GIAO ═══ */}
+                                <div style={{ fontWeight: 'bold', margin: '16px 0 8px', fontSize: '12pt' }}>
+                                    II/ NỘI DUNG BÀN GIAO:
+                                </div>
+                                <div style={{ marginBottom: 10, fontSize: '12pt' }}>
+                                    Bên A tiến hành bàn giao tài sản cho Bên B như sau:
+                                </div>
+
+                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11pt' }}>
+                                    <thead>
+                                        <tr style={{ background: '#d9d9d9', fontWeight: 'bold', textAlign: 'center' }}>
+                                            {['STT', 'Tên tài sản / Thông tin chi tiết', 'Hiện trạng', 'Số lượng', 'Ghi chú'].map(h => (
+                                                <th key={h} style={{ border: '1px solid #000', padding: '6px 8px', fontWeight: 'bold', textAlign: 'center' }}>{h}</th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {resources.length > 0 ? (
+                                            resources.map((item: any, index: number) => (
+                                                <tr key={index}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', textAlign: 'center', verticalAlign: 'middle' }}>{index + 1}</td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 10px', verticalAlign: 'top' }}>
+                                                        <div style={{ fontWeight: 'bold' }}>{item.resource_name}</div>
+                                                        <div style={{ fontSize: '10pt', marginTop: 4, color: '#444' }}>
+                                                            {item.email && <div>• Email: {item.email}</div>}
+                                                            {item.username && <div>• User: {item.username}</div>}
+                                                            {item.device_serial && <div>• S/N: {item.device_serial}</div>}
+                                                            {item.license_key && <div>• Key: {item.license_key}</div>}
+                                                            {item.version && <div>• Phiên bản: {item.version}</div>}
+                                                        </div>
+                                                    </td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', textAlign: 'center', verticalAlign: 'middle' }}>
+                                                        {item.condition || 'Tốt'}
+                                                    </td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', textAlign: 'center', verticalAlign: 'middle' }}>
+                                                        {item.quantity ? String(item.quantity).padStart(2, '0') : '01'}
+                                                    </td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', verticalAlign: 'middle' }}>
+                                                        {item.notes}
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        ) : (
+                                            <tr>
+                                                <td colSpan={5} style={{ border: '1px solid #000', padding: 20, textAlign: 'center', fontStyle: 'italic' }}>Không có dữ liệu tài sản</td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+
+                                {/* Terms & Footer */}
+                                <div style={{ margin: '14px 0', fontSize: '12pt' }}>
+                                    Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc.
+                                </div>
+                                <div style={{ fontStyle: 'italic', fontWeight: 'bold', fontSize: '12pt', margin: '8px 0 20px' }}>
+                                    Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.
+                                </div>
+
+                                {/* Signatures Table (Matching Print Template) */}
+                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                    <tbody>
+                                        <tr>
+                                            <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '11pt', width: '50%' }}>
+                                                CHỮ KÝ BÊN GIAO
+                                            </td>
+                                            <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '11pt' }}>
+                                                CHỮ KÝ BÊN NHẬN
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 12, verticalAlign: 'bottom', textAlign: 'center' }}>
+                                                <div className="flex flex-col items-center justify-center mb-1">
+                                                    <p className="text-gray-400 italic text-xs mb-1">(Đã xác nhận bởi hệ thống)</p>
+                                                    <p style={{ fontSize: '10pt', fontWeight: 'bold' }}>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</p>
+                                                </div>
+                                            </td>
+                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 12, verticalAlign: 'bottom', textAlign: 'center' }}>
+                                                {handoverData.status === 'SIGNED' ? (
+                                                    <div className="flex flex-col items-center justify-center mb-1">
+                                                        {handoverData.signature_url && (
+                                                            <img src={handoverData.signature_url} alt="Signature" style={{ height: 60, objectFit: 'contain', marginBottom: 4 }} />
+                                                        )}
+                                                        <p style={{ fontSize: '10pt', fontWeight: 'bold' }}>{displayReceiverName}</p>
+                                                        <p className="text-[10px] text-green-600 font-bold uppercase mt-1">Đã ký Digital {dateStr}</p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="print:hidden">
+                                                        <div className="border border-dashed border-gray-300 rounded mb-2 bg-gray-50 flex flex-col items-center p-1">
+                                                            <SignatureCanvas
+                                                                ref={sigCanvas}
+                                                                penColor="blue"
+                                                                canvasProps={{ width: 300, height: 120, className: 'sigCanvas border bg-white rounded' }}
+                                                            />
+                                                            <div className="flex gap-2 mt-2">
+                                                                <Button variant="ghost" size="sm" onClick={clearSignature} className="h-7 text-xs">Ký lại</Button>
+                                                                <Button size="sm" onClick={saveSignature} disabled={signing} className="h-7 text-xs bg-blue-600 hover:bg-blue-700">
+                                                                    {signing ? '...' : 'Xác nhận & Ký'}
+                                                                </Button>
+                                                            </div>
+                                                        </div>
+                                                        <p style={{ fontSize: '10pt', fontWeight: 'bold' }}>{displayReceiverName}</p>
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </>
+                        );
+                    })()}
                 </CardContent>
             </Card>
 
