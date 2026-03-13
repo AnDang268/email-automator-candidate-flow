@@ -151,7 +151,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                 <tr>
                                     <td style={cell()}></td>
                                     <td style={cell({ fontSize: '9pt', color: '#333' })}>Ngày hiệu lực:</td>
-                                    <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>26/12/2025</td>
+                                    <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>{dateStr}</td>
                                 </tr>
                                 <tr>
                                     <td style={cell()}></td>
