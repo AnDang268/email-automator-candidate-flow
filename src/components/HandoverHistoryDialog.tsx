@@ -187,7 +187,7 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                                 {handovers.map((item) => {
                                     const employee = employees.find(e => e.id === item.employee_id);
                                     const isEditing = editingId === item.id;
-                                    const link = `${window.location.origin}/handover/${item.token}`;
+                                    const link = `${window.location.origin}/handover/sign/${item.token}`;
 
                                     return (
                                         <TableRow key={item.id}>

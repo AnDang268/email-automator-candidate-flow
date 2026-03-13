@@ -475,7 +475,7 @@ const App = () => {
 
                   {/* Digital Handover Signing (Public Access via Token) */}
                   <Route
-                    path="/handover/:token"
+                    path="/handover/sign/:token"
                     element={
                       <Suspense fallback={<PageLoading message="Đang tải trang ký nhận..." />}>
                         <HandoverSigningPage />
