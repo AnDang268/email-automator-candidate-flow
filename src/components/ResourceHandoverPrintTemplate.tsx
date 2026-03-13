@@ -68,8 +68,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     const componentRef = useRef<HTMLDivElement>(null);
 
     const handlePrint = useReactToPrint({
-        // @ts-ignore
-        content: () => componentRef.current,
+        contentRef: componentRef,
         documentTitle: `BB_BanGiao_${data?.employee_name?.replace(/\s+/g, '_') || 'NV'}`,
         onAfterPrint: () => onOpenChange(false),
     });
