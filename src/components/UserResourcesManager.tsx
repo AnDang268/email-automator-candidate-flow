@@ -8,6 +8,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom"; // Added useNavigate
+import * as XLSX from 'xlsx';
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   Card,
@@ -101,7 +102,7 @@ import { UserResourceImportService } from "../services/userResourceImportService
 import { PaginationControls } from "./ui/pagination-controls";
 import { BulkActionToolbar } from "./ui/bulk-action-toolbar";
 import { AssetTableHeader } from "./ui/asset-table-header";
-import { AssetHandoverPrintTemplate } from "./AssetHandoverPrintTemplate";
+// Redundant import removed
 // TEMPORARILY DISABLED: Causing bundling errors
 // import { ImportButton, ExportButton } from "./ImportExport";
 // import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
@@ -512,7 +513,7 @@ export const UserResourcesManager = () => {
         if (userIds.length > 0) {
           const { data: profilesData } = await supabase
             .from('profiles')
-            .select('id, full_name, email, department, position')
+            .select('id, full_name, email, department, position, employee_code')
             .in('id', userIds);
           profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
         }
@@ -920,34 +921,34 @@ export const UserResourcesManager = () => {
   };
 
   const safeInsertUserResources = async (payload: Record<string, unknown>[]) => {
-    const { error } = await supabase.from('user_resources').insert(payload);
+    const { data, error } = await supabase.from('user_resources').insert(payload).select();
     if (error && (error as any).code === 'PGRST204') {
       // PGRST204 = column not found; strip new cols and retry
-      const { error: e2 } = await supabase.from('user_resources').insert(payload.map(stripToCoreCols));
-      return e2 ?? null;
+      const { data: d2, error: e2 } = await supabase.from('user_resources').insert(payload.map(stripToCoreCols)).select();
+      return { data: d2, error: e2 ?? null };
     }
     if (error && error.message?.includes('column') && error.message?.includes('does not exist')) {
-      const { error: e2 } = await supabase.from('user_resources').insert(payload.map(stripToCoreCols));
-      return e2 ?? null;
+      const { data: d2, error: e2 } = await supabase.from('user_resources').insert(payload.map(stripToCoreCols)).select();
+      return { data: d2, error: e2 ?? null };
     }
-    return error ?? null;
+    return { data, error: error ?? null };
   };
 
   const safeUpdateUserResource = async (row: Record<string, unknown>, id: string) => {
-    const { error } = await supabase.from('user_resources').update(row).eq('id', id);
+    const { data, error } = await supabase.from('user_resources').update(row).eq('id', id).select();
     if (error && (error as any).code === 'PGRST204') {
-      const { error: e2 } = await supabase.from('user_resources').update(stripToCoreCols(row)).eq('id', id);
-      return e2 ?? null;
+      const { data: d2, error: e2 } = await supabase.from('user_resources').update(stripToCoreCols(row)).eq('id', id).select();
+      return { data: d2, error: e2 ?? null };
     }
     if (error && error.message?.includes('column') && error.message?.includes('does not exist')) {
-      const { error: e2 } = await supabase.from('user_resources').update(stripToCoreCols(row)).eq('id', id);
-      return e2 ?? null;
+      const { data: d2, error: e2 } = await supabase.from('user_resources').update(stripToCoreCols(row)).eq('id', id).select();
+      return { data: d2, error: e2 ?? null };
     }
-    return error ?? null;
+    return { data, error: error ?? null };
   };
 
   // Handle form submission
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, shouldPrint: boolean = false) => {
     e.preventDefault();
     if (!user) return;
 
@@ -1073,6 +1074,8 @@ export const UserResourcesManager = () => {
         }
       }
 
+      let savedResources: UserResource[] = [];
+
       // 3. Execution Logic
       if (isMultiAllocation) {
         // CREATE MULTIPLE (Bulk Allocation)
@@ -1086,9 +1089,10 @@ export const UserResourcesManager = () => {
           );
         });
 
-        // Try full insert; if 400 (column missing before migration), strip new cols and retry
-        const bulkError = await safeInsertUserResources(payload);
+        const { data: insertedData, error: bulkError } = await safeInsertUserResources(payload);
         if (bulkError) throw bulkError;
+        savedResources = insertedData as UserResource[] || [];
+        
         toast({
           title: "Cấp phát thành công",
           description: `Đã cấp phát ${payload.length} tài nguyên cho nhân viên.`
@@ -1104,8 +1108,10 @@ export const UserResourcesManager = () => {
         resourceData.updated_by = user.id;
         delete resourceData.created_by;
 
-        const updateError = await safeUpdateUserResource(resourceData, editingResource.id);
+        const { data: updatedData, error: updateError } = await safeUpdateUserResource(resourceData, editingResource.id);
         if (updateError) throw updateError;
+        savedResources = updatedData as UserResource[] || [];
+        
         toast({ title: "Cập nhật thành công", description: "Thông tin tài nguyên đã được cập nhật" });
 
       } else {
@@ -1116,12 +1122,24 @@ export const UserResourcesManager = () => {
           formData.quantity || 1
         );
 
-        const singleError = await safeInsertUserResources([resourceData]);
+        const { data: insertedData, error: singleError } = await safeInsertUserResources([resourceData]);
         if (singleError) throw singleError;
+        savedResources = insertedData as UserResource[] || [];
+        
         toast({ title: "Tạo mới thành công", description: "Tài nguyên mới đã được thêm vào hệ thống" });
       }
 
       await loadResources();
+      
+      // If print was requested, trigger it before closing dialog
+      if (shouldPrint && savedResources.length > 0) {
+        const printData = await prepareHandoverData(savedResources);
+        if (printData) {
+          setPrintData(printData);
+          setShowPrintDialog(true);
+        }
+      }
+
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving user resource:', error);
@@ -1281,6 +1299,62 @@ export const UserResourcesManager = () => {
   // Print handover form
 
 
+  // Export to Excel
+  const handleExportExcel = () => {
+    try {
+      const exportData = filteredResourcesByExpiry.map(resource => {
+        const typeInfo = getTypeInfo(resource.resource_type);
+        const statusInfo = getStatusInfo(resource.status);
+        
+        return {
+          'Mã NV': resource.profiles?.employee_code || '---',
+          'Nhân viên': resource.profiles?.full_name || 'N/A',
+          'Phòng ban': resource.profiles?.department || 'N/A',
+          'Chức vụ': resource.profiles?.position || '-',
+          'Loại tài nguyên': typeInfo.label,
+          'Tên tài nguyên': resource.resource_name,
+          'Trạng thái': statusInfo.label,
+          'Ngày cấp phát': new Date(resource.allocated_date).toLocaleDateString('vi-VN'),
+          'Ngày hết hạn': resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
+          'Ghi chú': resource.notes || ''
+        };
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Resources");
+
+      // Auto-size columns
+      const colWidths = [
+        { wch: 15 }, // Mã NV
+        { wch: 25 }, // Nhân viên
+        { wch: 20 }, // Phòng ban
+        { wch: 20 }, // Chức vụ
+        { wch: 20 }, // Loại tài nguyên
+        { wch: 30 }, // Tên tài nguyên
+        { wch: 15 }, // Trạng thái
+        { wch: 15 }, // Ngày cấp phát
+        { wch: 15 }, // Ngày hết hạn
+        { wch: 30 }  // Ghi chú
+      ];
+      worksheet['!cols'] = colWidths;
+
+      XLSX.writeFile(workbook, `Danh_sach_tai_nguyen_${new Date().toISOString().split('T')[0]}.xlsx`);
+      
+      toast({
+        title: "Export thành công",
+        description: "File Excel đã được tải xuống.",
+      });
+    } catch (error) {
+      console.error('Export error:', error);
+      toast({
+        title: "Lỗi Export",
+        description: "Không thể tạo file Excel.",
+        variant: "destructive"
+      });
+    }
+  };
+
   // Print functionality (uses current page resources)
   const handlePrintList = () => {
     const printWindow = window.open('', '_blank');
@@ -1322,7 +1396,7 @@ export const UserResourcesManager = () => {
             <tbody>
               ${resources.map(resource => `
                 <tr>
-                  <td>${resource.user_id}</td>
+                  <td>${resource.profiles?.employee_code || '---'}</td>
                   <td>${resource.profiles?.full_name || 'N/A'}</td>
                   <td>${resource.profiles?.department || 'N/A'}</td>
                   <td>${resourceTypeOptions.find(t => t.value === resource.resource_type)?.label || resource.resource_type}</td>
@@ -1594,9 +1668,13 @@ export const UserResourcesManager = () => {
   };
 
   // Helper to prepare data for Print or Digital Signature
-  const prepareHandoverData = async (resource: UserResource): Promise<ResourceHandoverData | null> => {
+  const prepareHandoverData = async (resourceOrResources: UserResource | UserResource[]): Promise<ResourceHandoverData | null> => {
+    const resources = Array.isArray(resourceOrResources) ? resourceOrResources : [resourceOrResources];
+    if (resources.length === 0) return null;
+
+    const firstResource = resources[0];
     // 1. Get Employee Info (Receiver)
-    const employeeId = resource.employee_id || resource.user_id;
+    const employeeId = firstResource.employee_id || firstResource.user_id;
     if (!employeeId) {
       toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
       return null;
@@ -1610,47 +1688,34 @@ export const UserResourcesManager = () => {
       receiverName = emp.full_name;
       receiverDept = emp.department;
     } else {
-      const { data: profile } = await supabase.from('profiles').select('full_name, department').eq('id', resource.user_id).single();
+      const { data: profile } = await supabase.from('profiles').select('full_name, department').eq('id', firstResource.user_id).single();
       if (profile) {
         receiverName = profile.full_name;
         receiverDept = profile.department || '';
       }
     }
 
-    // 2. Get Deliverer Info (Current User)
-    // For digital signature, we might just store the creator ID, but for the document content:
-    // ... logic remains same ...
+    // 2. Fetch Details for ALL resources
+    const handoverResources = await Promise.all(resources.map(async (resource) => {
+      // Fetch Asset Details if needed
+      let assetSerial = '';
+      if (resource.related_asset_id && resource.related_asset_id.length > 20) {
+        const { data: assetData } = await supabase
+          .from('assets')
+          .select('asset_code, asset_name, serial_number, model, notes')
+          .eq('id', resource.related_asset_id)
+          .single();
 
-    // 3. Fetch Asset Details
-    let assetCode = resource.related_asset_id || '';
-    let assetSerial = '';
-    if (resource.related_asset_id && resource.related_asset_id.length > 20) {
-      const { data: assetData } = await supabase
-        .from('assets')
-        .select('asset_code, asset_name, serial_number, model, notes')
-        .eq('id', resource.related_asset_id)
-        .single();
-
-      if (assetData) {
-        assetCode = assetData.asset_code;
-        assetSerial = assetData.serial_number || '';
+        if (assetData) {
+          assetSerial = assetData.serial_number || '';
+        }
       }
-    }
 
-    // 4. Construct Data
-    const resourceNameDisplay = resource.resource_type === 'EMAIL_ACCOUNT'
-      ? `${resource.resource_name} / Email: ${resource.username || resource.details?.email_address || ''}`
-      : resource.resource_name;
+      const resourceNameDisplay = resource.resource_type === 'EMAIL_ACCOUNT'
+        ? `${resource.resource_name} / Email: ${resource.username || resource.details?.email_address || ''}`
+        : resource.resource_name;
 
-    return {
-      id: resource.id,
-      created_at: resource.allocated_date || new Date().toISOString(),
-      employee_code: emp?.employee_code || resource.user_id || resource.employee_id || '',
-      employee_name: receiverName || '....................',
-      department: receiverDept || '....................',
-      position: emp?.position || resource.profiles?.position || '',
-      manager: '',
-      resources: [{
+      return {
         resource_name: resourceNameDisplay,
         resource_type: resource.resource_type,
         username: resource.username || '',
@@ -1661,7 +1726,19 @@ export const UserResourcesManager = () => {
         edition: resource.details?.edition || '',
         allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
         expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có'
-      }]
+      };
+    }));
+
+    // 3. Construct Final Data
+    return {
+      id: firstResource.id || crypto.randomUUID(),
+      created_at: firstResource.allocated_date || new Date().toISOString(),
+      employee_code: emp?.employee_code || firstResource.user_id || firstResource.employee_id || '',
+      employee_name: receiverName || '....................',
+      department: receiverDept || '....................',
+      position: emp?.position || firstResource.profiles?.position || '',
+      manager: '',
+      resources: handoverResources
     };
   };
 
@@ -1778,6 +1855,12 @@ export const UserResourcesManager = () => {
             onClick={handlePrintList}
           >
             In Danh Sách
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={Download}
+            onClick={handleExportExcel}
+          >
+            Xuất Excel
           </HeaderActionButton>
           <HeaderActionButton
             icon={RefreshCw}
@@ -2046,7 +2129,7 @@ export const UserResourcesManager = () => {
                               )}
                               <TableCell>
                                 <div className="font-mono text-sm font-medium">
-                                  {resource.user_id}
+                                  {resource.profiles?.employee_code || '---'}
                                 </div>
                               </TableCell>
                               <TableCell>
@@ -2225,7 +2308,7 @@ export const UserResourcesManager = () => {
 
           {/* Print Dialog */}
           {printData && (
-            <AssetHandoverPrintTemplate
+            <ResourceHandoverPrintTemplate
               data={printData}
               open={showPrintDialog}
               onOpenChange={setShowPrintDialog}
@@ -2977,19 +3060,35 @@ export const UserResourcesManager = () => {
                   </TabsContent>
                 </Tabs >
 
-                <DialogFooter className="mt-6">
+                <DialogFooter className="mt-6 flex justify-between sm:justify-between w-full">
                   <Button type="button" variant="outline" onClick={handleCloseDialog}>
                     <X className="h-4 w-4 mr-2" />
                     Hủy
                   </Button>
-                  <Button type="submit" disabled={saving}>
-                    {saving ? (
-                      <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                    ) : (
-                      <Save className="h-4 w-4 mr-2" />
-                    )}
-                    {editingResource ? 'Cập nhật' : 'Tạo mới'}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button 
+                      type="button" 
+                      variant="secondary" 
+                      onClick={(e) => handleSubmit(e, true)} 
+                      disabled={saving}
+                      className="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200"
+                    >
+                      {saving ? (
+                        <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                      ) : (
+                        <Printer className="h-4 w-4 mr-2" />
+                      )}
+                      Xác nhận & In phiếu
+                    </Button>
+                    <Button type="submit" disabled={saving}>
+                      {saving ? (
+                        <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                      ) : (
+                        <Save className="h-4 w-4 mr-2" />
+                      )}
+                      {editingResource ? 'Cập nhật' : 'Xác nhận'}
+                    </Button>
+                  </div>
                 </DialogFooter>
               </form >
             </DialogContent >
