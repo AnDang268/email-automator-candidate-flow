@@ -229,26 +229,24 @@ export default function HandoverSigningPage() {
                                                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                                 />
                                             </td>
-                                            <td style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt' })}>
+                                            <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt' })}>
                                                 CTY TNHH KIÊN THÀNH TÍN
                                             </td>
-                                            <td style={cell({ fontSize: '9pt', color: '#333' })}>Mã số Tài liệu:</td>
-                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>KTT-P.NSHC-QT01-F06</td>
+                                            <td style={cell({ fontSize: '9pt', color: '#333', width: 120 })}>Mã số Tài liệu:</td>
+                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt', width: 150 })}>KTT-P.NSHC-QT01-F06</td>
                                         </tr>
                                         <tr>
-                                            <td style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt' })}>
-                                                BIÊN BẢN BÀN GIAO TÀI SẢN
-                                            </td>
                                             <td style={cell({ fontSize: '9pt', color: '#333' })}>Phiên bản:</td>
                                             <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
                                         </tr>
                                         <tr>
-                                            <td style={cell()}></td>
+                                            <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt' })}>
+                                                BIÊN BẢN BÀN GIAO TÀI SẢN
+                                            </td>
                                             <td style={cell({ fontSize: '9pt', color: '#333' })}>Ngày hiệu lực:</td>
                                             <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>{dateStr}</td>
                                         </tr>
                                         <tr>
-                                            <td style={cell()}></td>
                                             <td style={cell({ fontSize: '9pt', color: '#333' })}>Số trang:</td>
                                             <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
                                         </tr>
