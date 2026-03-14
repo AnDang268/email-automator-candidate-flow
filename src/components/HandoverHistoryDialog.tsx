@@ -141,7 +141,9 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                 receiver_department: employee?.department || '',
                 deliverer_name: delivererName,
                 deliverer_department: delivererDept,
-                resources: mappedResources
+                resources: mappedResources,
+                status: item.status,
+                signature_url: item.signature_url
             });
             setShowPrintDialog(true);
         } catch (error) {
@@ -151,6 +153,7 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
     };
 
     return (
+        <>
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-5xl max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
@@ -300,5 +303,13 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+        {printData && (
+            <AssetHandoverPrintTemplate
+                data={printData}
+                open={showPrintDialog}
+                onOpenChange={setShowPrintDialog}
+            />
+        )}
+        </>
     );
 }

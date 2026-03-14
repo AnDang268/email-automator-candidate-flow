@@ -17,6 +17,7 @@ export default function HandoverSigningPage() {
     const [department, setDepartment] = useState('');
     const [loading, setLoading] = useState(true);
     const [signing, setSigning] = useState(false);
+    const [isConfirming, setIsConfirming] = useState(false);
     const [driveUrl, setDriveUrl] = useState('');
     const sigCanvas = useRef<SignatureCanvas>(null);
     const printRef = useRef<HTMLDivElement>(null);
@@ -73,12 +74,22 @@ export default function HandoverSigningPage() {
         }
     };
 
-    const saveSignature = async () => {
+    const handleConfirmSignature = () => {
         if (sigCanvas.current?.isEmpty()) {
-            toast.error("Vui lòng ký tên trước khi xác nhận.");
+            toast.error("Vui lòng ký tên trước khi tiếp tục.");
             return;
         }
+        setIsConfirming(true);
+    };
 
+    const handleCancelConfirmation = () => {
+        setIsConfirming(false);
+        if (sigCanvas.current) {
+            sigCanvas.current.clear();
+        }
+    };
+
+    const saveSignature = async () => {
         setSigning(true);
         try {
             const canvas = sigCanvas.current?.getTrimmedCanvas();
@@ -124,6 +135,7 @@ export default function HandoverSigningPage() {
 
             toast.success("Đã ký nhận thành công!");
             setHandoverData({ ...handoverData, status: 'SIGNED', signed_at: new Date().toISOString(), signature_url: publicUrl });
+            setIsConfirming(false);
 
         } catch (error) {
             console.error('Error saving signature:', error);
@@ -373,8 +385,15 @@ export default function HandoverSigningPage() {
                                             <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 12, verticalAlign: 'bottom', textAlign: 'center' }}>
                                                 {handoverData.status === 'SIGNED' ? (
                                                     <div className="flex flex-col items-center justify-center mb-1">
-                                                        {handoverData.signature_url && (
-                                                            <img src={handoverData.signature_url} alt="Signature" style={{ height: 60, objectFit: 'contain', marginBottom: 4 }} />
+                                                        {handoverData.signature_url ? (
+                                                            <img 
+                                                                src={handoverData.signature_url} 
+                                                                alt="Signature" 
+                                                                style={{ height: 80, objectFit: 'contain', marginBottom: 4 }} 
+                                                                crossOrigin="anonymous"
+                                                            />
+                                                        ) : (
+                                                            <div className="h-[80px] flex items-center justify-center text-gray-400 italic text-xs">Không tìm thấy chữ ký</div>
                                                         )}
                                                         <p style={{ fontSize: '10pt', fontWeight: 'bold' }}>{displayReceiverName}</p>
                                                         <p className="text-[10px] text-green-600 font-bold uppercase mt-1">Đã ký Digital {dateStr}</p>
@@ -382,17 +401,35 @@ export default function HandoverSigningPage() {
                                                 ) : (
                                                     <div className="print:hidden">
                                                         <div className="border border-dashed border-gray-300 rounded mb-2 bg-gray-50 flex flex-col items-center p-1">
-                                                            <SignatureCanvas
-                                                                ref={sigCanvas}
-                                                                penColor="blue"
-                                                                canvasProps={{ width: 300, height: 120, className: 'sigCanvas border bg-white rounded' }}
-                                                            />
-                                                            <div className="flex gap-2 mt-2">
-                                                                <Button variant="ghost" size="sm" onClick={clearSignature} className="h-7 text-xs">Ký lại</Button>
-                                                                <Button size="sm" onClick={saveSignature} disabled={signing} className="h-7 text-xs bg-blue-600 hover:bg-blue-700">
-                                                                    {signing ? '...' : 'Xác nhận & Ký'}
-                                                                </Button>
+                                                            <div className={isConfirming ? 'hidden' : 'block'}>
+                                                                <SignatureCanvas
+                                                                    ref={sigCanvas}
+                                                                    penColor="blue"
+                                                                    canvasProps={{ width: 300, height: 120, className: 'sigCanvas border bg-white rounded' }}
+                                                                />
                                                             </div>
+                                                            
+                                                            {isConfirming && (
+                                                                <div className="flex flex-col items-center justify-center h-[120px] bg-blue-50 w-full rounded border border-blue-200 px-4 text-center">
+                                                                    <p className="text-blue-800 font-bold text-sm mb-2">Xác nhận gửi biên bản này?</p>
+                                                                    <p className="text-[10px] text-blue-600 mb-3">Sau khi xác nhận bạn sẽ không thể chỉnh sửa.</p>
+                                                                    <div className="flex gap-2">
+                                                                        <Button variant="outline" size="sm" onClick={handleCancelConfirmation} className="h-7 text-xs border-blue-300 text-blue-700 bg-white">Xóa ký lại</Button>
+                                                                        <Button size="sm" onClick={saveSignature} disabled={signing} className="h-7 text-xs bg-blue-600 hover:bg-blue-700 text-white">
+                                                                            {signing ? 'Đang lưu...' : 'Xác nhận gửi'}
+                                                                        </Button>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+
+                                                            {!isConfirming && (
+                                                                <div className="flex gap-2 mt-2">
+                                                                    <Button variant="ghost" size="sm" onClick={clearSignature} className="h-7 text-xs">Ký lại</Button>
+                                                                    <Button size="sm" onClick={handleConfirmSignature} className="h-7 text-xs bg-blue-600 hover:bg-blue-700">
+                                                                        Ký xong
+                                                                    </Button>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                         <p style={{ fontSize: '10pt', fontWeight: 'bold' }}>{displayReceiverName}</p>
                                                     </div>

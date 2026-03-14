@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { Button } from "@/components/ui/button";
-import { Printer } from "lucide-react";
+import { Printer, CheckCircle2 } from "lucide-react";
 
 interface HandoverResource {
     resource_name: string;
@@ -18,6 +18,8 @@ interface HandoverData {
     id: string;
     type?: 'ALLOCATION' | 'RETURN'; // Added type
     created_at: string;
+    status?: string;
+    signature_url?: string;
     department?: string;
 
     receiver_name: string;
@@ -94,63 +96,59 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
 
                 {/* Printable Content Area */}
                 <div className="flex justify-center bg-gray-100 p-8 overflow-auto">
-                    <div
-                        ref={componentRef}
-                        className="bg-white p-8 box-border"
-                        style={{ width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif', fontSize: '12pt' }} // A4 size
-                    >
-                        {/* Header Box - Table Structure Match */}
+                        <div
+                            ref={componentRef}
+                            className="bg-white p-8 box-border"
+                            style={{ width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif', fontSize: '12pt' }} // A4 size
+                        >
+                            {/* Status Banner (Small, for internal view) */}
+                            {data.status === 'SIGNED' && (
+                                <div className="mb-4 bg-green-50 border border-green-200 rounded p-2 flex items-center gap-2 text-green-800 print:hidden">
+                                     <CheckCircle2 className="w-5 h-5 text-green-600" />
+                                     <span className="text-sm font-bold">Biên bản đã có chữ ký digital</span>
+                                </div>
+                            )}
+
+                            {/* Header Box - Table Structure Match */}
                         <table className="w-full border-collapse border border-black mb-6">
                             <tbody>
                                 <tr>
                                     {/* Logo Col */}
-                                    <td className="border-r border-black p-2 w-[150px] text-center align-middle" rowSpan={3}>
+                                    <td className="border-r border-black p-2 w-[150px] text-center align-middle" rowSpan={4}>
                                         <div className="flex flex-col items-center justify-center h-full">
                                             <img
                                                 src="/lovable-uploads/ktt-logo.png"
                                                 alt="Logo"
-                                                className="h-16 mb-2 object-contain" // Larger logo
+                                                className="h-16 mb-2 object-contain"
                                                 onError={(e) => {
                                                     (e.target as HTMLImageElement).style.display = 'none';
-                                                    (e.target as HTMLImageElement).parentElement!.innerHTML += '<span style="color:red; font-weight:bold; font-size: 14pt;">KTT LOGO</span>';
                                                 }}
                                             />
                                             <div className="text-red-600 font-bold text-xs uppercase text-center leading-tight">KIẾN THÀNH TÍN</div>
                                         </div>
                                     </td>
                                     {/* Company Name */}
-                                    <td className="border-b border-r border-black p-2 text-center font-bold uppercase text-sm h-[40px] align-middle">
-                                        CTY TNHH KIẾN THÀNH TÍN
+                                    <td className="border-b border-r border-black p-2 text-center font-bold uppercase text-base h-[45px] align-middle" rowSpan={2}>
+                                        CTY TNHH KIÊN THÀNH TÍN
                                     </td>
                                     {/* Right Side Info */}
-                                    <td className="border-b border-black p-0 w-[250px]" rowSpan={3}>
-                                        <table className="w-full h-full text-xs">
-                                            <tbody>
-                                                <tr className="border-b border-black">
-                                                    <td className="border-r border-black p-1 pl-2 w-[40%]">Mã số Tài liệu:</td>
-                                                    <td className="p-1 pl-2 font-semibold">KTT-P.NSHC-QT01-F06</td>
-                                                </tr>
-                                                <tr className="border-b border-black">
-                                                    <td className="border-r border-black p-1 pl-2">Phiên bản:</td>
-                                                    <td className="p-1 pl-2">01</td>
-                                                </tr>
-                                                <tr className="border-b border-black">
-                                                    <td className="border-r border-black p-1 pl-2">Ngày hiệu lực:</td>
-                                                    <td className="p-1 pl-2 font-bold">26/12/2025</td>
-                                                </tr>
-                                                <tr>
-                                                    <td className="border-r border-black p-1 pl-2">Số trang:</td>
-                                                    <td className="p-1 pl-2 font-bold">01</td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </td>
+                                    <td className="border-b border-black p-1 pl-2 w-[120px] text-xs">Mã số Tài liệu:</td>
+                                    <td className="border-b border-black p-1 pl-2 font-semibold text-xs">KTT-P.NSHC-QT01-F06</td>
                                 </tr>
                                 <tr>
-                                    {/* Title - Occupies the middle cell, ensuring height */}
-                                    <td className="border-r border-black p-4 text-center font-bold uppercase text-2xl h-[100px] align-middle" rowSpan={2}>
+                                    <td className="border-b border-black p-1 pl-2 text-xs">Phiên bản:</td>
+                                    <td className="border-b border-black p-1 pl-2 text-xs">01</td>
+                                </tr>
+                                <tr>
+                                    <td className="border-b border-r border-black p-4 text-center font-bold uppercase text-xl h-[80px] align-middle" rowSpan={2}>
                                         {title}
                                     </td>
+                                    <td className="border-b border-black p-1 pl-2 text-xs">Ngày hiệu lực:</td>
+                                    <td className="border-b border-black p-1 pl-2 font-bold text-xs">26/12/2025</td>
+                                </tr>
+                                <tr>
+                                    <td className="p-1 pl-2 text-xs">Số trang:</td>
+                                    <td className="p-1 pl-2 font-bold text-xs">01</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -164,26 +162,26 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                                 <div className="font-bold">1/</div>
                                 <div>
                                     <div className="flex justify-between items-baseline mb-1">
-                                        <div>
+                                        <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
                                             <span className="underline font-bold">Bên A</span> - Người bàn giao: {partyAName}
                                         </div>
-                                        <div>Bộ phận: {partyADept || 'HCNS/IT'}</div>
+                                        <div style={{ width: '250px' }}>Bộ phận: {partyADept || 'HCNS/IT'}</div>
                                     </div>
                                     <div className="flex justify-between items-baseline pl-4">
-                                        <div>
+                                        <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
                                             - Người bàn giao: <span className="inline-block border-b border-dotted border-black min-w-[150px]">&nbsp;</span>
                                         </div>
-                                        <div>Bộ phận: ....................</div>
+                                        <div style={{ width: '250px' }}>Bộ phận: ....................</div>
                                     </div>
                                 </div>
 
                                 {/* Party B */}
                                 <div className="font-bold">2/</div>
                                 <div className="flex justify-between items-baseline">
-                                    <div>
+                                    <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
                                         <span className="underline font-bold">Bên B</span> - Người nhận bàn giao: {partyBName}
                                     </div>
-                                    <div>Bộ phận: {partyBDept}</div>
+                                    <div style={{ width: '250px' }}>Bộ phận: {partyBDept}</div>
                                 </div>
 
                                 {/* Date */}
@@ -260,16 +258,34 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                         </div>
 
                         {/* Signatures */}
-                        <div className="flex justify-between text-base uppercase font-bold px-12 mt-16">
-                            <div className="text-center w-[40%]">
-                                <div className="mb-32">CHỮ KÝ BÊN GIAO</div>
-                                {/* <div>{partyAName}</div> */}
+                            <div className="text-center w-[40%] flex flex-col items-center">
+                                <div className="mb-4">CHỮ KÝ BÊN GIAO</div>
+                                <div className="h-24 flex items-end justify-center italic text-xs text-gray-400 mb-2 invisible">
+                                    {/* Placeholder for symmetry */}
+                                </div>
+                                <div className="font-bold">{partyAName}</div>
                             </div>
-                            <div className="text-center w-[40%]">
-                                <div className="mb-32">CHỮ KÝ BÊN NHẬN</div>
-                                {/* <div>{partyBName}</div> */}
+                            <div className="text-center w-[40%] flex flex-col items-center">
+                                <div className="mb-4">CHỮ KÝ BÊN NHẬN</div>
+                                <div className="h-24 flex items-center justify-center mb-2">
+                                    {data.status === 'SIGNED' && data.signature_url ? (
+                                        <img 
+                                            src={data.signature_url} 
+                                            alt="Signature" 
+                                            className="h-20 object-contain" 
+                                            crossOrigin="anonymous"
+                                        />
+                                    ) : (
+                                        <div className="italic text-xs text-gray-400">................................</div>
+                                    )}
+                                </div>
+                                <div className="font-bold">{partyBName}</div>
+                                {data.status === 'SIGNED' && (
+                                    <div className="text-[10px] text-green-600 font-bold uppercase mt-1">
+                                        Đã ký Digital {day}/{month}/{year}
+                                    </div>
+                                )}
                             </div>
-                        </div>
 
                     </div>
                 </div>

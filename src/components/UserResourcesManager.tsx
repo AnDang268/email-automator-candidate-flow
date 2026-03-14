@@ -175,7 +175,6 @@ interface UserResource {
   // Dynamic details
   details?: Record<string, any>;
   password?: string;
-  password?: string;
   quantity?: number;
 }
 
@@ -223,7 +222,6 @@ interface FormData {
   cost_center?: string;
 
   // Dynamic details
-  details: Record<string, any>;
   details: Record<string, any>;
   quantity: number;
   unit_monthly_cost?: number; // Helper for UI calculation

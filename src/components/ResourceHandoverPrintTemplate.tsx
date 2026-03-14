@@ -2,11 +2,13 @@
 import React, { useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { Button } from "@/components/ui/button";
-import { Printer } from "lucide-react";
+import { Printer, CheckCircle2 } from "lucide-react";
 
 export interface ResourceHandoverData {
     id: string;
     created_at: string;
+    status?: string;
+    signature_url?: string;
 
     // Bên B — Người nhận
     employee_code: string;
@@ -122,6 +124,14 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             color: '#1a1a1a',
                         }}
                     >
+                        {/* Status Banner (Small, for internal view) */}
+                        {data.status === 'SIGNED' && (
+                            <div style={{ marginBottom: 16, backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 6, padding: 8, display: 'flex', alignItems: 'center', gap: 8, color: '#166534' }} className="print:hidden">
+                                 <CheckCircle2 style={{ width: 20, height: 20, color: '#16a34a' }} />
+                                 <span style={{ fontSize: '10pt', fontWeight: 'bold' }}>Biên bản đã có chữ ký digital</span>
+                            </div>
+                        )}
+
                         {/* ═══ HEADER TABLE (4 rows, logo spans all) ═══ */}
                         <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 12 }}>
                             <tbody>
@@ -134,16 +144,14 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                         />
                                     </td>
-                                    <td style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt' })}>
-                                        CTY TNHH KIÊN THÀNH TÍN
+                                    <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold' })}>
+                                        <div style={{ fontSize: '13pt' }}>CTY TNHH KIÊN THÀNH TÍN</div>
+                                        <div style={{ fontSize: '14pt', marginTop: 4 }}>BIÊN BẢN BÀN GIAO TÀI SẢN</div>
                                     </td>
-                                    <td style={cell({ fontSize: '9pt', color: '#333' })}>Mã số Tài liệu:</td>
-                                    <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>KTT-P.NSHC-QT01-F06</td>
+                                    <td style={cell({ fontSize: '9pt', color: '#333', width: 120 })}>Mã số Tài liệu:</td>
+                                    <td style={cell({ fontWeight: 'bold', fontSize: '10pt', width: 150 })}>KTT-P.NSHC-QT01-F06</td>
                                 </tr>
                                 <tr>
-                                    <td style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt' })}>
-                                        BIÊN BẢN BÀN GIAO TÀI SẢN
-                                    </td>
                                     <td style={cell({ fontSize: '9pt', color: '#333' })}>Phiên bản:</td>
                                     <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
                                 </tr>
@@ -165,20 +173,26 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             I/ THÀNH PHẦN THAM DỰ:
                         </div>
                         <div style={{ marginLeft: 24, lineHeight: 1.9, fontSize: '12pt' }}>
-                            <div>
-                                1/ Bên A - Người bàn giao:&nbsp;
-                                <strong>{senderName}</strong>
-                                &nbsp;&nbsp;&nbsp;Bộ phận: {senderDept}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                                <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
+                                    1/ Bên A - Người bàn giao:&nbsp;
+                                    <strong>{senderName}</strong>
+                                </div>
+                                <div style={{ width: '250px' }}>Bộ phận: {senderDept}</div>
                             </div>
-                            <div>
-                                &nbsp;- Người bàn giao:&nbsp;
-                                <strong>{itName}</strong>
-                                &nbsp;&nbsp;&nbsp;Bộ phận: {itDept}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                                <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
+                                    &nbsp;- Người bàn giao:&nbsp;
+                                    <strong>{itName}</strong>
+                                </div>
+                                <div style={{ width: '250px' }}>Bộ phận: {itDept}</div>
                             </div>
-                            <div>
-                                2/ Bên B - Người nhận bàn giao:&nbsp;
-                                <strong>{data.employee_name}</strong>
-                                &nbsp;&nbsp;&nbsp;Bộ phận: {data.department}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                                <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
+                                    2/ Bên B - Người nhận bàn giao:&nbsp;
+                                    <strong>{data.employee_name}</strong>
+                                </div>
+                                <div style={{ width: '250px' }}>Bộ phận: {data.department}</div>
                             </div>
                             <div>
                                 3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
@@ -258,8 +272,21 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                     <td style={{ border: '1px solid #000', borderTop: 'none', height: 70, padding: 6, verticalAlign: 'bottom', textAlign: 'center', fontSize: '10pt', color: '#555' }}>
                                         {itName}
                                     </td>
-                                    <td style={{ border: '1px solid #000', borderTop: 'none', height: 70, padding: 6, verticalAlign: 'bottom', textAlign: 'center', fontSize: '10pt', color: '#555' }}>
-                                        {data.employee_name}
+                                    <td style={{ border: '1px solid #000', borderTop: 'none', height: 100, padding: 6, verticalAlign: 'bottom', textAlign: 'center' }}>
+                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                            {data.status === 'SIGNED' && data.signature_url && (
+                                                <img 
+                                                    src={data.signature_url} 
+                                                    alt="Signature" 
+                                                    style={{ height: 60, objectFit: 'contain', marginBottom: 4 }} 
+                                                    crossOrigin="anonymous"
+                                                />
+                                            )}
+                                            <div style={{ fontSize: '10pt', fontWeight: 'bold', marginTop: 'auto' }}>{data.employee_name}</div>
+                                            {data.status === 'SIGNED' && (
+                                                <div style={{ fontSize: '8pt', color: '#16a34a', fontWeight: 'bold' }}>ĐÃ KÝ DIGITAL {dateStr}</div>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             </tbody>
