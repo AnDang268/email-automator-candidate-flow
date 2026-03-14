@@ -234,7 +234,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                 {res.condition}
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>
-                                                {res.quantity ?? '01'}
+                                                {res.quantity ? String(res.quantity).padStart(2, '0') : '01'}
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>
                                                 {res.notes || (res.expiry_date && res.expiry_date !== 'Không có' ? `Hạn: ${res.expiry_date}` : '')}

@@ -1563,6 +1563,7 @@ export const UserResourcesManager = () => {
         handover_date: resource.handover_date || '',
         handover_notes: resource.handover_notes || '',
         notes: resource.notes || '',
+        quantity: resource.quantity ?? 1,
         condition: resource.details?.condition || 'Tốt',
         details: resource.details || {},
         // Prevent batch detach on update
@@ -2140,6 +2141,7 @@ export const UserResourcesManager = () => {
         expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
         condition: resource.details?.condition || 'Tốt',
         notes: resource.notes || '',
+        quantity: resource.quantity ?? 1,
         id: resource.id // Add ID for synchronization
       };
     }));
