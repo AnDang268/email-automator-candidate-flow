@@ -136,18 +136,26 @@ export default function HandoverSigningPage() {
         if (!printRef.current) return;
 
         try {
-            const toastId = toast.loading("Đang chuẩn bị tống tin PDF...");
+            const toastId = toast.loading("Đang chuẩn bị bản PDF...");
             const element = printRef.current;
             
-            // Prepare for high resolution
+            // Temporary styles to ensure clean capture
+            const originalStyle = element.style.cssText;
+            element.style.width = "800px"; // Fixed width for consistent aspect ratio
+            element.style.padding = "20px"; // Internal margin for the capture
+            
             const canvas = await html2canvas(element, {
                 scale: 2,
                 useCORS: true,
                 allowTaint: true,
                 logging: false,
-                backgroundColor: "#ffffff"
+                backgroundColor: "#ffffff",
+                windowWidth: 800
             });
             
+            // Restore original styles
+            element.style.cssText = originalStyle;
+
             const imgData = canvas.toDataURL('image/png');
             const pdf = new jsPDF({
                 orientation: 'portrait',
@@ -156,11 +164,15 @@ export default function HandoverSigningPage() {
             });
 
             const pdfWidth = pdf.internal.pageSize.getWidth();
-            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            
+            // Standard A4 margin (mm)
+            const margin = 10;
+            const contentWidth = pdfWidth - (2 * margin);
+            const contentHeight = (canvas.height * contentWidth) / canvas.width;
 
-            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            // Add the image with margins
+            pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, contentHeight);
 
-            // BBBG [Employee Name], [Date].pdf
             const dateObj = new Date(displayDate);
             const dateStr = `${String(dateObj.getDate()).padStart(2, '0')}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${dateObj.getFullYear()}`;
             const fileName = `BBBG ${displayReceiverName}, ${dateStr}.pdf`;
