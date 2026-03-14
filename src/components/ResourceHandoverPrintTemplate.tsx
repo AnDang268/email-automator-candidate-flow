@@ -172,27 +172,27 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                         <div style={{ fontWeight: 'bold', margin: '10px 0 6px', fontSize: '12pt' }}>
                             I/ THÀNH PHẦN THAM DỰ:
                         </div>
-                        <div style={{ marginLeft: 24, lineHeight: 1.9, fontSize: '12pt' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                                <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
+                        <div style={{ marginLeft: 32, lineHeight: 1.9, fontSize: '12pt' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 250px', alignItems: 'baseline' }}>
+                                <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     1/ Bên A - Người bàn giao:&nbsp;
                                     <strong>{senderName}</strong>
                                 </div>
-                                <div style={{ width: '250px' }}>Bộ phận: {senderDept}</div>
+                                <div>Bộ phận: {senderDept}</div>
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                                <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 250px', alignItems: 'baseline' }}>
+                                <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     &nbsp;- Người bàn giao:&nbsp;
                                     <strong>{itName}</strong>
                                 </div>
-                                <div style={{ width: '250px' }}>Bộ phận: {itDept}</div>
+                                <div>Bộ phận: {itDept}</div>
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                                <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 250px', alignItems: 'baseline' }}>
+                                <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     2/ Bên B - Người nhận bàn giao:&nbsp;
                                     <strong>{data.employee_name}</strong>
                                 </div>
-                                <div style={{ width: '250px' }}>Bộ phận: {data.department}</div>
+                                <div>Bộ phận: {data.department}</div>
                             </div>
                             <div>
                                 3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
@@ -220,7 +220,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                     data.resources.map((res, idx) => (
                                         <tr key={idx}>
                                             <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>{idx + 1}</td>
-                                            <td style={{ border: '1px solid #000', padding: '5px 8px', verticalAlign: 'top' }}>
+                                            <td style={{ border: '1px solid #000', padding: '5px 8px', verticalAlign: 'middle' }}>
                                                 <div style={{ fontWeight: 'bold' }}>{res.resource_name}</div>
                                                 <div style={{ fontSize: '10pt', marginTop: 2 }}>
                                                     <DetailLine label="Email" value={res.email} />

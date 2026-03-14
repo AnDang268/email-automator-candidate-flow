@@ -13,15 +13,12 @@ import { usePermissions } from "@/hooks/usePermissions";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from "./ui/card";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "./ui/header-action-button";
 import { ResourceHandoverPrintTemplate, ResourceHandoverData } from "./ResourceHandoverPrintTemplate";
-import { format } from "date-fns";
 import { HandoverHistoryDialog } from "./HandoverHistoryDialog";
 import { HandoverConfigDialog } from "./HandoverConfigDialog";
 import { Input } from "./ui/input";
@@ -51,22 +48,12 @@ import {
   TabsTrigger,
 } from "./ui/tabs";
 import {
-  MoreHorizontal,
   Plus,
   Trash2,
-  Search,
-  DollarSign,
-  Users,
   Settings, // ✅ Added Settings
-  ChevronDown,
-  ChevronRight,
   Printer,
-  FileCheck2,
   Download,
   Upload,
-  ExternalLink,
-  Copy,
-  Edit2,
   RefreshCw,
   AlertTriangle,
   FileText,
@@ -97,7 +84,6 @@ import {
 import { supabase } from "../integrations/supabase/client";
 import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../hooks/useAuth";
-import { DatabaseSetupService } from "../services/databaseSetupService";
 import { UserResourceImportService } from "../services/userResourceImportService";
 import { PaginationControls } from "./ui/pagination-controls";
 import { BulkActionToolbar } from "./ui/bulk-action-toolbar";
@@ -111,11 +97,11 @@ import { AssetTableHeader } from "./ui/asset-table-header";
 interface UserResource {
   id: string;
   user_id?: string;
-  employee_id?: string; // ✅ Added support for employee_id
+  employee_id?: string;
 
-  // Linked resources (NEW)
+  // Linked resources
   related_asset_id?: string | null;
-  related_asset_ids?: string[]; // ✅ Added support for array
+  related_asset_ids?: string[];
   related_network_device_id?: string | null;
   related_contract_id?: string | null;
 
@@ -131,7 +117,7 @@ interface UserResource {
   expiry_date?: string;
   status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'REVOKED' | 'PENDING';
   handover_status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'NA';
-  handover_to_user_id?: string | null;  // ✅ Changed from handover_to_employee_id
+  handover_to_user_id?: string | null;
   handover_date?: string;
   handover_notes?: string;
   alert_status?: string;
@@ -141,7 +127,7 @@ interface UserResource {
   updated_at: string;
   device_serial?: string;
 
-  // Joined data from profiles table
+  // Joined data
   profiles?: {
     full_name?: string;
     email?: string;
@@ -150,31 +136,15 @@ interface UserResource {
     employee_code?: string;
   };
 
-  // Joined handover user
-  handover_profiles?: {
-    full_name?: string;
-    email?: string;
-  };
-
-  // Joined related resources
-  assets?: {
-    asset_name?: string;
-    asset_code?: string;
-  };
-
-  network_devices?: {
-    location?: string;
-    ip_address?: string;
-  };
-
-  contracts?: {
-    contract_title?: string;
-    contract_number?: string;
-  };
+  // Batch assignment fields
+  batch_id?: string;
+  assigned_at?: string;
+  it_name?: string;
+  sender_name?: string;
+  sender_dept?: string;
 
   // Dynamic details
   details?: Record<string, any>;
-  password?: string;
   quantity?: number;
 }
 
@@ -226,6 +196,13 @@ interface FormData {
   quantity: number;
   unit_monthly_cost?: number; // Helper for UI calculation
   allocation_items: AllocationItem[]; // ✅ New field for multi-allocation
+
+  // Batch assignment fields
+  batch_id?: string;
+  assigned_at?: string;
+  it_name?: string;
+  sender_name?: string;
+  sender_dept?: string;
 }
 
 // Helper interface for allocation list
@@ -271,7 +248,14 @@ const defaultFormData: FormData = {
 
   quantity: 1,
   unit_monthly_cost: 0,
-  allocation_items: []
+  allocation_items: [],
+
+  // Batch assignment fields
+  batch_id: '',
+  assigned_at: new Date().toISOString(),
+  it_name: 'Đặng Hoàng Ân',
+  sender_name: 'Trần Thúy Ngọc',
+  sender_dept: 'Nhân sự'
 };
 
 // Resource type options
@@ -328,7 +312,6 @@ export const UserResourcesManager = () => {
   const [employeeFilter, setEmployeeFilter] = useState('all');
   const [activeTab, setActiveTab] = useState<'all' | 'active' | 'expiring' | 'expired' | 'handover'>('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [activeTabInner, setActiveTabInner] = useState("basic");
   const [editingResource, setEditingResource] = useState<UserResource | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
@@ -350,71 +333,6 @@ export const UserResourcesManager = () => {
   const [printData, setPrintData] = useState<any>(null);
   const [handoverLink, setHandoverLink] = useState('');
 
-  const handleCreateHandover = async () => {
-    try {
-      if (selectedIds.size === 0) {
-        toast.error("Vui lòng chọn ít nhất một tài nguyên để tạo biên bản.");
-        return;
-      }
-
-      const selectedResources = resources.filter(r => selectedIds.has(r.id));
-      if (selectedResources.length === 0) {
-        toast.error("Không tìm thấy tài nguyên đã chọn.");
-        return;
-      }
-
-      // Ensure all belong to same employee ? 
-      // Ideally yes, but for flexibility we'll take the first one's employee_id as the primary receiver.
-      const employeeId = selectedResources[0]?.employee_id;
-      // Also check user_id if employee_id is missing (backward compatibility)
-      const userId = selectedResources[0]?.user_id;
-
-      if (!employeeId && !userId) {
-        toast.error("Tài nguyên chọn không có người sở hữu hợp lệ (thiếu Employee ID hoặc User ID).");
-        return;
-      }
-
-      // Generate simple token
-      const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-
-      // Construct handover data
-      // We need to match the schema of `asset_handovers` table
-      // Ensure 'resources' column can take jsonb of the items
-      const { data, error } = await supabase
-        .from('asset_handovers')
-        .insert({
-          employee_id: employeeId,
-          // user_id: userId, // Uncomment if your schema uses user_id as fallback
-          created_by: user?.id,
-          resources: selectedResources, // Store snapshot
-          status: 'PENDING',
-          token: token,
-          // Add other required fields if any. 
-          // created_at is usually default now()
-        })
-        .select()
-        .single();
-
-      if (error) {
-        console.error("Supabase Insert Error:", error);
-        throw error;
-      }
-
-      // Use the actual App Route for handover signing
-      // Assuming it's /handover/sign/:token or similar
-      const link = `${window.location.origin}/handover/sign/${token}`;
-      setHandoverLink(link);
-      setShowHandoverDialog(true);
-      toast({ title: "Thành công", description: "Đã tạo link ký bàn giao thành công!" });
-
-      // Optional: clear selection? 
-      // setSelectedIds(new Set()); 
-
-    } catch (error: any) {
-      console.error('Error creating handover:', error);
-      toast.error(`Lỗi tạo bàn giao: ${error.message || "Lỗi không xác định"}`);
-    }
-  };
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
   const [openEmployeeFilterCombobox, setOpenEmployeeFilterCombobox] = useState(false); // ✅ Added state for filter combobox
   const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
@@ -764,7 +682,8 @@ export const UserResourcesManager = () => {
             resource_code: resource.related_asset_id || '', // Placeholder logic
             quantity: 1,
             status: 'Returning',
-            notes: 'Thu hồi tài nguyên'
+            notes: 'Thu hồi tài nguyên',
+            id: resource.id
           }],
           status: 'PENDING',
           // Generate unique token
@@ -887,39 +806,13 @@ export const UserResourcesManager = () => {
     }
   };
 
-  const handleAssetSelect = (assetId: string) => {
-    if (editingResource) {
-      // Single select mode for edit
-      setFormData(prev => ({ ...prev, related_asset_id: assetId, related_asset_ids: [] }));
-    } else {
-      // Multi select mode for create
-      setFormData(prev => {
-        const currentIds = prev.related_asset_ids || [];
-        const exists = currentIds.includes(assetId);
-        let newIds;
-        if (exists) {
-          newIds = currentIds.filter(id => id !== assetId);
-        } else {
-          newIds = [...currentIds, assetId];
-        }
-
-        // Also update the 'main' related_asset_id as the last selected one for backward compatibility or simple logic
-        const lastSelected = newIds.length > 0 ? newIds[newIds.length - 1] : '';
-        return {
-          ...prev,
-          related_asset_ids: newIds,
-          related_asset_id: lastSelected
-        };
-      });
-    }
-  };
 
   // ─── Resilient DB helpers ────────────────────────────────────────────────
   // Tries the full payload; if 400 (new columns missing pre-migration), strips
   // them and retries with only the original-schema columns that are guaranteed.
   const NEW_COLS = ['user_id', 'related_asset_id', 'related_network_device_id',
     'related_contract_id', 'access_url', 'details', 'handover_to_user_id', 'employee_id',
-    'updated_by'];
+    'updated_by', 'batch_id', 'assigned_at', 'it_name', 'sender_name', 'sender_dept'];
 
   const stripToCoreCols = (row: Record<string, unknown>) => {
     const stripped = { ...row };
@@ -981,7 +874,8 @@ export const UserResourcesManager = () => {
         assetId?: string | null,
         detailsOverride?: any,
         condition?: string,
-        itemNotes?: string
+        itemNotes?: string,
+        batchId?: string
       ) => {
         // Prepare dynamic details including displaced columns
         const mergedDetails = {
@@ -1067,7 +961,14 @@ export const UserResourcesManager = () => {
           notes: itemNotes?.trim() || formData.notes?.trim() || null,
 
           quantity: qty,
-          created_by: user!.id
+          created_by: user!.id,
+
+          // Batch info
+          batch_id: batchId || formData.batch_id || null,
+          assigned_at: formData.assigned_at || new Date().toISOString(),
+          it_name: formData.it_name || null,
+          sender_name: formData.sender_name || null,
+          sender_dept: formData.sender_dept || null
         };
         return data;
       };
@@ -1096,6 +997,7 @@ export const UserResourcesManager = () => {
       // 3. Execution Logic
       if (isMultiAllocation) {
         // CREATE MULTIPLE (Bulk Allocation)
+        const batchId = `BG-${new Date().getTime().toString().substr(-7)}`;
         const payload = formData.allocation_items.map(item => {
           return constructResourceData(
             item.resource_name,
@@ -1104,7 +1006,8 @@ export const UserResourcesManager = () => {
             item.asset_id,
             item.details,
             item.condition,
-            item.notes
+            item.notes,
+            batchId
           );
         });
 
@@ -1114,7 +1017,7 @@ export const UserResourcesManager = () => {
         
         toast({
           title: "Cấp phát thành công",
-          description: `Đã cấp phát ${payload.length} tài nguyên cho nhân viên.`
+          description: `Đã cấp phát ${payload.length} tài nguyên cho nhân viên (Batch: ${batchId}).`
         });
 
       } else if (editingResource) {
@@ -1126,7 +1029,8 @@ export const UserResourcesManager = () => {
           null,
           null,
           formData.condition,
-          formData.notes
+          formData.notes,
+          formData.batch_id
         );
         resourceData.updated_by = user.id;
         delete resourceData.created_by;
@@ -1342,7 +1246,7 @@ export const UserResourcesManager = () => {
           'Loại tài nguyên': typeInfo.label,
           'Tên tài nguyên': resource.resource_name,
           'Trạng thái': statusInfo.label,
-          'Ngày cấp phát': new Date(resource.allocated_date).toLocaleDateString('vi-VN'),
+          'Ngày cấp phát': resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---',
           'Ngày hết hạn': resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
           'Ghi chú': resource.notes || ''
         };
@@ -1430,7 +1334,7 @@ export const UserResourcesManager = () => {
                   <td>${resourceTypeOptions.find(t => t.value === resource.resource_type)?.label || resource.resource_type}</td>
                   <td>${resource.resource_name}</td>
                   <td class="status ${resource.status.toLowerCase()}">${statusOptions.find(s => s.value === resource.status)?.label || resource.status}</td>
-                  <td>${new Date(resource.allocated_date).toLocaleDateString('vi-VN')}</td>
+                  <td>${resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---'}</td>
                   <td>${resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có'}</td>
                 </tr>
               `).join('')}
@@ -1755,7 +1659,8 @@ export const UserResourcesManager = () => {
         allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
         expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
         condition: resource.details?.condition || 'Tốt',
-        notes: resource.notes || ''
+        notes: resource.notes || '',
+        id: resource.id // Add ID for synchronization
       };
     }));
 
@@ -1765,17 +1670,16 @@ export const UserResourcesManager = () => {
 
     // 4. Construct Final Data
     return {
-      id: firstResource.id || crypto.randomUUID(),
-      created_at: firstResource.allocated_date || new Date().toISOString(),
+      id: firstResource.batch_id || firstResource.id || crypto.randomUUID(),
+      created_at: firstResource.assigned_at || firstResource.allocated_date || new Date().toISOString(),
       employee_code: emp?.employee_code || firstResource.user_id || firstResource.employee_id || '',
       employee_name: receiverName || '....................',
       department: receiverDept || '....................',
       position: emp?.position || firstResource.profiles?.position || '',
-      senderName: hrRep?.full_name || 'Trần Thúy Ngọc',
-      senderDept: hrRep?.department || 'Nhân sự',
-      itName: itRep?.full_name || 'Đặng Hoàng Ân',
+      senderName: firstResource.sender_name || hrRep?.full_name || 'Trần Thúy Ngọc',
+      senderDept: firstResource.sender_dept || hrRep?.department || 'Nhân sự',
+      itName: firstResource.it_name || itRep?.full_name || 'Đặng Hoàng Ân',
       itDept: itRep?.department || 'IT',
-      manager: '',
       resources: handoverResources
     };
   };
@@ -1820,7 +1724,8 @@ export const UserResourcesManager = () => {
           created_by: user?.id,
           resources: data, // Store the snapshot of data to be signed
           token: token,
-          status: 'PENDING'
+          status: 'PENDING',
+          batch_id: resource.batch_id || null
         }]);
 
       if (error) {
@@ -1849,6 +1754,68 @@ export const UserResourcesManager = () => {
     }
   };
 
+  // Create signing link for a specific batch (Added for Grouping Feature)
+  const handleCreateBatchSigningLink = async (batchId: string) => {
+    try {
+      const batchResourcesList = resources.filter(r => r.batch_id === batchId);
+      if (batchResourcesList.length === 0) {
+        toast({ title: "Lỗi", description: "Không tìm thấy tài nguyên trong đợt này.", variant: "destructive" });
+        return;
+      }
+      
+      const data = await prepareHandoverData(batchResourcesList);
+      if (!data) return;
+
+      const employeeId = batchResourcesList[0].employee_id;
+      if (!employeeId) {
+        toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
+        return;
+      }
+
+      const token = crypto.randomUUID();
+      const { error } = await supabase
+        .from('asset_handovers')
+        .insert([{
+          employee_id: employeeId,
+          created_by: user?.id,
+          resources: data,
+          token: token,
+          status: 'PENDING',
+          batch_id: batchId
+        }]);
+
+      if (error) throw error;
+
+      const link = `${window.location.origin}/handover/sign/${token}`;
+      setHandoverLink(link);
+      setShowHandoverDialog(true);
+      toast({ title: "Thành công", description: `Đã tạo link ký cho đợt bàn giao ${batchId}!` });
+    } catch (error: any) {
+      console.error("Create Batch Link Error", error);
+      toast({ title: "Lỗi tạo link ký", description: error.message, variant: "destructive" });
+    }
+  };
+
+  // Group Print for selected resources (Added for Batch Printing Feature)
+  const handleBulkPrintHandover = async () => {
+    try {
+      if (selectedIds.size === 0) {
+        toast({ title: "Thông báo", description: "Vui lòng chọn ít nhất một tài nguyên để in." });
+        return;
+      }
+      
+      const selectedResources = resources.filter(r => selectedIds.has(r.id));
+      const data = await prepareHandoverData(selectedResources);
+      if (data) {
+        setPrintData(data);
+        setShowPrintDialog(true);
+      }
+    } catch (error: any) {
+      console.error("Bulk Print Error", error);
+      toast({ title: "Lỗi in ấn", description: error.message, variant: "destructive" });
+    }
+  };
+
 
 
 
@@ -1856,7 +1823,7 @@ export const UserResourcesManager = () => {
     setIsDialogOpen(false);
     setEditingResource(null);
     setFormData(defaultFormData);
-    setActiveTabInner("basic"); // Reset tab
+    setActiveTab("active"); // Reset tab
   };
 
   if (loading) {
@@ -2175,10 +2142,16 @@ export const UserResourcesManager = () => {
                     itemName="tài nguyên"
                   />
                   {selectedIds.size > 0 && (
-                    <Button size="sm" variant="secondary" onClick={handleBulkAddToPrintQueue}>
-                      <Printer className="w-4 h-4 mr-2" />
-                      Thêm vào hàng đợi in ({selectedIds.size})
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="secondary" onClick={handleBulkAddToPrintQueue}>
+                        <Printer className="w-4 h-4 mr-2" />
+                        Thêm vào hàng đợi in ({selectedIds.size})
+                      </Button>
+                      <Button size="sm" variant="default" onClick={handleBulkPrintHandover} className="bg-blue-600 hover:bg-blue-700">
+                        <FileText className="w-4 h-4 mr-2" />
+                        In gộp đã chọn ({selectedIds.size})
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
@@ -2288,13 +2261,13 @@ export const UserResourcesManager = () => {
                               </TableCell>
                               <TableCell>
                                 <div className="text-sm">
-                                  {new Date(resource.allocated_date).toLocaleDateString('vi-VN')}
+                                  {new Date(resource.allocated_date || Date.now()).toLocaleDateString('vi-VN')}
                                 </div>
                               </TableCell>
                               <TableCell>
                                 {resource.expiry_date ? (
                                   <div className={`text-sm ${daysUntilExpiry && daysUntilExpiry <= 30 ? 'text-orange-600 font-medium' : ''}`}>
-                                    {new Date(resource.expiry_date).toLocaleDateString('vi-VN')}
+                                    {resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'N/A'}
                                     {daysUntilExpiry && daysUntilExpiry <= 30 && (
                                       <div className="text-xs text-orange-600">
                                         Còn {daysUntilExpiry} ngày
@@ -2324,6 +2297,19 @@ export const UserResourcesManager = () => {
                                   >
                                     <LinkIcon className="h-4 w-4" />
                                   </Button>
+
+                                  {resource.batch_id && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleCreateBatchSigningLink(resource.batch_id!)}
+                                      title={`Tạo link ký cho đợt ${resource.batch_id}`}
+                                      className="text-blue-600 hover:bg-blue-50"
+                                    >
+                                      <LinkIcon className="h-4 w-4 mr-1" />
+                                      <Badge variant="outline" className="h-4 px-1 text-[10px] border-blue-200">Đợt</Badge>
+                                    </Button>
+                                  )}
 
                                   {/* Asset Recovery Button */}
                                   {resource.status === 'ACTIVE' && can.editUserResource() && (

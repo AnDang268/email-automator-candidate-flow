@@ -157,36 +157,30 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                         <div className="mb-4">
                             <h2 className="font-bold uppercase text-sm mb-4">I/ THÀNH PHẦN THAM DỰ:</h2>
 
-                            <div className="grid grid-cols-[30px_1fr] gap-y-4 text-sm">
+                            <div style={{ display: 'grid', gridTemplateColumns: 'min-content 1fr 250px', gap: '4px 12px', fontSize: '12pt' }}>
                                 {/* Party A */}
                                 <div className="font-bold">1/</div>
-                                <div>
-                                    <div className="flex justify-between items-baseline mb-1">
-                                        <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
-                                            <span className="underline font-bold">Bên A</span> - Người bàn giao: {partyAName}
-                                        </div>
-                                        <div style={{ width: '250px' }}>Bộ phận: {partyADept || 'HCNS/IT'}</div>
-                                    </div>
-                                    <div className="flex justify-between items-baseline pl-4">
-                                        <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
-                                            - Người bàn giao: <span className="inline-block border-b border-dotted border-black min-w-[150px]">&nbsp;</span>
-                                        </div>
-                                        <div style={{ width: '250px' }}>Bộ phận: ....................</div>
-                                    </div>
+                                <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    <span className="underline font-bold">Bên A</span> - Người bàn giao: {partyAName}
                                 </div>
+                                <div>Bộ phận: {partyADept || 'HCNS/IT'}</div>
+
+                                <div className="font-bold"></div>
+                                <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    - Người bàn giao: <span className="inline-block border-b border-dotted border-black min-w-[150px]">&nbsp;</span>
+                                </div>
+                                <div>Bộ phận: ....................</div>
 
                                 {/* Party B */}
                                 <div className="font-bold">2/</div>
-                                <div className="flex justify-between items-baseline">
-                                    <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
-                                        <span className="underline font-bold">Bên B</span> - Người nhận bàn giao: {partyBName}
-                                    </div>
-                                    <div style={{ width: '250px' }}>Bộ phận: {partyBDept}</div>
+                                <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    <span className="underline font-bold">Bên B</span> - Người nhận bàn giao: {partyBName}
                                 </div>
+                                <div>Bộ phận: {partyBDept}</div>
 
                                 {/* Date */}
                                 <div className="font-bold">3/</div>
-                                <div>
+                                <div style={{ gridColumn: 'span 2' }}>
                                     <span className="underline font-bold">Ngày bàn giao</span>: <span className="font-bold">{day}/{month}/{year}</span>
                                 </div>
                             </div>
@@ -211,8 +205,8 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                                     {data.resources && data.resources.length > 0 ? (
                                         data.resources.map((res: any, index: number) => (
                                             <tr key={index}>
-                                                <td className="border border-black p-2 text-center align-top h-[40px]">{index + 1}</td>
-                                                <td className="border border-black p-2 align-top">
+                                                <td className="border border-black p-2 text-center align-middle h-[40px]">{index + 1}</td>
+                                                <td className="border border-black p-2 align-middle">
                                                     <div className="font-bold text-base mb-1">{res.resource_name}</div>
                                                     <div className="space-y-1 text-xs">
                                                         {res.email && <div>- Email: {res.email}</div>}

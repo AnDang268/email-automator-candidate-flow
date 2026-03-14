@@ -291,14 +291,12 @@ export default function HandoverSigningPage() {
                                         { label: '   - Người bàn giao:', name: handoverData.resources?.itName || 'Đặng Hoàng Ân', dept: handoverData.resources?.itDept || 'IT' },
                                         { label: '2/ Bên B - Người nhận bàn giao:', name: `${displayReceiverName}${displayEmployeeCode ? ` (${displayEmployeeCode})` : ''}`, dept: displayDepartment }
                                     ].map((row, idx) => (
-                                        <div key={idx} style={{ display: 'flex', alignItems: 'baseline', marginBottom: 2 }}>
-                                            <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
+                                        <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 250px', alignItems: 'baseline', marginBottom: 2 }}>
+                                            <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                                 <span style={{ whiteSpace: 'pre' }}>{row.label}</span>&nbsp;
                                                 <strong>{row.name}</strong>
                                             </div>
-                                            <div style={{ width: '250px', display: 'flex', justifyContent: 'flex-start' }}>
-                                                <span>Bộ phận: {row.dept}</span>
-                                            </div>
+                                            <div>Bộ phận: {row.dept}</div>
                                         </div>
                                     ))}
                                     <div>
@@ -327,7 +325,7 @@ export default function HandoverSigningPage() {
                                             resources.map((item: any, index: number) => (
                                                 <tr key={index}>
                                                     <td style={{ border: '1px solid #000', padding: '6px', textAlign: 'center', verticalAlign: 'middle' }}>{index + 1}</td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px 10px', verticalAlign: 'top' }}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 10px', verticalAlign: 'middle' }}>
                                                         <div style={{ fontWeight: 'bold' }}>{item.resource_name}</div>
                                                         <div style={{ fontSize: '10pt', marginTop: 4, color: '#444' }}>
                                                             {item.email && <div>• Email: {item.email}</div>}
