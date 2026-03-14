@@ -199,10 +199,11 @@ export default function HandoverSigningPage() {
     const displayDate = handoverData.resources?.created_at || handoverData.created_at;
 
     return (
-        <div className="min-h-screen bg-gray-100 p-4 md:p-8 flex flex-col items-center">
-            <Card className="max-w-4xl w-full shadow-lg print:shadow-none print:w-full print:max-w-none">
+        <div className="min-h-screen bg-gray-200 p-4 md:p-12 flex flex-col items-center overflow-auto">
+            {/* Simulation of A4 Portrait Paper */}
+            <Card className="shadow-2xl print:shadow-none w-full md:w-[210mm] min-h-[297mm] bg-white mx-auto overflow-hidden">
                 <div ref={printRef}>
-                    <CardContent className="p-8 md:p-12 bg-white relative" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
+                    <CardContent className="p-8 md:p-14 bg-white relative" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
 
                     {/* ═══ HEADER TABLE (Matching Print Template) ═══ */}
                     {(() => {
