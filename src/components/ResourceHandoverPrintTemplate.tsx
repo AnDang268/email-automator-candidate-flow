@@ -114,13 +114,13 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                         ref={componentRef}
                         style={{
                             background: '#fff',
-                            padding: '18mm 15mm',
+                            padding: '10mm',
                             boxSizing: 'border-box',
                             width: '210mm',
                             minHeight: '297mm',
                             fontFamily: '"Times New Roman", Times, serif',
                             fontSize: '12pt',
-                            lineHeight: 1.4,
+                            lineHeight: 1.3,
                             color: '#1a1a1a',
                         }}
                     >
@@ -144,9 +144,8 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                         />
                                     </td>
-                                    <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold' })}>
-                                        <div style={{ fontSize: '13pt' }}>CTY TNHH KIÊN THÀNH TÍN</div>
-                                        <div style={{ fontSize: '14pt', marginTop: 4 }}>BIÊN BẢN BÀN GIAO TÀI SẢN</div>
+                                    <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', verticalAlign: 'middle' })}>
+                                        <div style={{ fontSize: '12pt' }}>CTY TNHH KIÊN THÀNH TÍN</div>
                                     </td>
                                     <td style={cell({ fontSize: '9pt', color: '#333', width: 120 })}>Mã số Tài liệu:</td>
                                     <td style={cell({ fontWeight: 'bold', fontSize: '10pt', width: 150 })}>KTT-P.NSHC-QT01-F06</td>
@@ -156,12 +155,13 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                     <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
                                 </tr>
                                 <tr>
-                                    <td style={cell()}></td>
+                                    <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', verticalAlign: 'middle' })}>
+                                        <div style={{ fontSize: '13pt', marginTop: 4 }}>BIÊN BẢN BÀN GIAO TÀI SẢN</div>
+                                    </td>
                                     <td style={cell({ fontSize: '9pt', color: '#333' })}>Ngày hiệu lực:</td>
                                     <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>{dateStr}</td>
                                 </tr>
                                 <tr>
-                                    <td style={cell()}></td>
                                     <td style={cell({ fontSize: '9pt', color: '#333' })}>Số trang:</td>
                                     <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
                                 </tr>

@@ -231,7 +231,7 @@ export default function HandoverSigningPage() {
             {/* Simulation of A4 Portrait Paper */}
             <Card className="shadow-2xl print:shadow-none w-full md:w-[210mm] min-h-[297mm] bg-white mx-auto overflow-hidden">
                 <div ref={printRef}>
-                    <CardContent className="p-8 md:p-14 bg-white relative" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
+                    <CardContent className="p-6 md:p-10 bg-white relative" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
 
                     {/* ═══ HEADER TABLE (Matching Print Template) ═══ */}
                     {(() => {
@@ -253,11 +253,11 @@ export default function HandoverSigningPage() {
                                                 <img
                                                     src="/logo-ktt-do.png"
                                                     alt="KTT Logo"
-                                                    style={{ maxWidth: 110, height: 'auto', display: 'block', margin: '0 auto' }}
+                                                    style={{ maxWidth: 100, height: 'auto', display: 'block', margin: '0 auto' }}
                                                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                                 />
                                             </td>
-                                            <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt' })}>
+                                            <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', verticalAlign: 'middle' })}>
                                                 CTY TNHH KIÊN THÀNH TÍN
                                             </td>
                                             <td style={cell({ fontSize: '9pt', color: '#333', width: 120 })}>Mã số Tài liệu:</td>
@@ -268,7 +268,7 @@ export default function HandoverSigningPage() {
                                             <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
                                         </tr>
                                         <tr>
-                                            <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '14pt' })}>
+                                            <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt', verticalAlign: 'middle' })}>
                                                 BIÊN BẢN BÀN GIAO TÀI SẢN
                                             </td>
                                             <td style={cell({ fontSize: '9pt', color: '#333' })}>Ngày hiệu lực:</td>

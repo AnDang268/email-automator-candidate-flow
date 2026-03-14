@@ -98,8 +98,8 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                 <div className="flex justify-center bg-gray-100 p-8 overflow-auto">
                         <div
                             ref={componentRef}
-                            className="bg-white p-8 box-border"
-                            style={{ width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif', fontSize: '12pt' }} // A4 size
+                            className="bg-white p-6 box-border"
+                            style={{ width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif', fontSize: '12pt', padding: '10mm' }} // A4 size
                         >
                             {/* Status Banner (Small, for internal view) */}
                             {data.status === 'SIGNED' && (
@@ -128,7 +128,7 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                                         </div>
                                     </td>
                                     {/* Company Name */}
-                                    <td className="border-b border-r border-black p-2 text-center font-bold uppercase text-base h-[45px] align-middle" rowSpan={2}>
+                                    <td className="border-b border-r border-black p-2 text-center font-bold uppercase align-middle" rowSpan={2} style={{ fontSize: '12pt' }}>
                                         CTY TNHH KIÊN THÀNH TÍN
                                     </td>
                                     {/* Right Side Info */}
@@ -140,7 +140,7 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                                     <td className="border-b border-black p-1 pl-2 text-xs">01</td>
                                 </tr>
                                 <tr>
-                                    <td className="border-b border-r border-black p-4 text-center font-bold uppercase text-xl h-[80px] align-middle" rowSpan={2}>
+                                    <td className="border-b border-r border-black p-2 text-center font-bold uppercase align-middle" rowSpan={2} style={{ fontSize: '13pt' }}>
                                         {title}
                                     </td>
                                     <td className="border-b border-black p-1 pl-2 text-xs">Ngày hiệu lực:</td>
