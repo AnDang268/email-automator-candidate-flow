@@ -8,6 +8,7 @@ import SignatureCanvas from 'react-signature-canvas';
 import { toast } from 'sonner';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { CheckCircle2 } from 'lucide-react';
 
 export default function HandoverSigningPage() {
     const { token } = useParams<{ token: string }>();
@@ -200,6 +201,21 @@ export default function HandoverSigningPage() {
 
     return (
         <div className="min-h-screen bg-gray-200 p-4 md:p-12 flex flex-col items-center overflow-auto">
+            {/* Status Banner */}
+            {handoverData.status === 'SIGNED' && (
+                <div className="w-full md:w-[210mm] mb-6 bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-4 animate-in fade-in slide-in-from-top-4 duration-500 shadow-sm print:hidden">
+                    <div className="bg-green-100 p-2 rounded-full">
+                        <CheckCircle2 className="w-6 h-6 text-green-600" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-green-900">Biên bản đã được ký nhận thành công</h4>
+                        <p className="text-sm text-green-700">
+                            Xác nhận hoàn tất vào lúc: {new Date(handoverData.signed_at).toLocaleString('vi-VN')}
+                        </p>
+                    </div>
+                </div>
+            )}
+
             {/* Simulation of A4 Portrait Paper */}
             <Card className="shadow-2xl print:shadow-none w-full md:w-[210mm] min-h-[297mm] bg-white mx-auto overflow-hidden">
                 <div ref={printRef}>
