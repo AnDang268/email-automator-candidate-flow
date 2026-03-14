@@ -144,6 +144,9 @@ import {
   CommandSeparator,
 } from "./ui/command";
 import { supabase } from "../integrations/supabase/client";
+import { useToast } from "../hooks/use-toast";
+import { useAuth } from "../hooks/useAuth";
+import { UserResourceImportService } from "../services/userResourceImportService";
 // Redundant import removed
 // TEMPORARILY DISABLED: Causing bundling errors
 // import { ImportButton, ExportButton } from "./ImportExport";
