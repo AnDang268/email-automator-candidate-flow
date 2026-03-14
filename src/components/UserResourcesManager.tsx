@@ -2177,7 +2177,7 @@ export const UserResourcesManager = () => {
         const { data: hData } = await supabase
           .from('asset_handovers')
           .select('status, signature_url')
-          .contains('resources', [{ id: firstResource.id }])
+          .contains('resources', { resources: [{ id: firstResource.id }] })
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -2242,7 +2242,7 @@ export const UserResourcesManager = () => {
       const { data: existingHandover, error: searchError } = await supabase
         .from('asset_handovers')
         .select('token, status')
-        .contains('resources', [{ id: resource.id }])
+        .contains('resources', { resources: [{ id: resource.id }] })
         .order('status', { ascending: false }) // 'SIGNED' first
         .order('created_at', { ascending: false })
         .limit(1)
