@@ -264,12 +264,12 @@ export default function HandoverSigningPage() {
                                         { label: '   - Người bàn giao:', name: handoverData.resources?.itName || 'Đặng Hoàng Ân', dept: handoverData.resources?.itDept || 'IT' },
                                         { label: '2/ Bên B - Người nhận bàn giao:', name: `${displayReceiverName}${displayEmployeeCode ? ` (${displayEmployeeCode})` : ''}`, dept: displayDepartment }
                                     ].map((row, idx) => (
-                                        <div key={idx} style={{ display: 'flex', alignItems: 'baseline' }}>
+                                        <div key={idx} style={{ display: 'flex', alignItems: 'baseline', marginBottom: 2 }}>
                                             <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
                                                 <span style={{ whiteSpace: 'pre' }}>{row.label}</span>&nbsp;
                                                 <strong>{row.name}</strong>
                                             </div>
-                                            <div style={{ width: '220px', textAlign: 'left' }}>
+                                            <div style={{ width: '250px', display: 'flex', justifyContent: 'flex-start' }}>
                                                 <span>Bộ phận: {row.dept}</span>
                                             </div>
                                         </div>
