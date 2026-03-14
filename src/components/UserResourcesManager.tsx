@@ -2952,7 +2952,7 @@ export const UserResourcesManager = () => {
                           )}
 
                           {formData.allocation_items.map((item, index) => (
-                            <div key={item.id} className="flex gap-2 items-center bg-white p-2 rounded border shadow-sm">
+                            <div key={item.id || index} className="flex gap-2 items-center bg-white p-2 rounded border shadow-sm">
                               <div className="w-[100px]">
                                 <Badge variant={item.type === 'ASSET' ? 'default' : 'secondary'}>
                                   {item.type === 'ASSET' ? 'Asset' : 'Custom'}
@@ -2963,13 +2963,13 @@ export const UserResourcesManager = () => {
                                   <span className="font-medium text-sm">{item.resource_name}</span>
                                 ) : (
                                   <Input
-                                    value={item.resource_name}
+                                    value={item.resource_name || ''}
                                     onChange={(e) => {
                                       const val = e.target.value;
                                       setFormData(prev => {
-                                        const nextItems = [...prev.allocation_items];
-                                        nextItems[index] = { ...nextItems[index], resource_name: val };
-                                        return { ...prev, allocation_items: nextItems };
+                                        const newItems = [...prev.allocation_items];
+                                        newItems[index] = { ...newItems[index], resource_name: val };
+                                        return { ...prev, allocation_items: newItems };
                                       });
                                     }}
                                     placeholder="Tên tài nguyên..."
@@ -2979,11 +2979,14 @@ export const UserResourcesManager = () => {
                               </div>
                               <div className="w-[120px]">
                                 <Input
-                                  value={item.condition || 'Tốt'}
+                                  value={item.condition || ''}
                                   onChange={(e) => {
-                                    const newItems = [...formData.allocation_items];
-                                    newItems[index].condition = e.target.value;
-                                    setFormData({ ...formData, allocation_items: newItems });
+                                    const val = e.target.value;
+                                    setFormData(prev => {
+                                      const newItems = [...prev.allocation_items];
+                                      newItems[index] = { ...newItems[index], condition: val };
+                                      return { ...prev, allocation_items: newItems };
+                                    });
                                   }}
                                   placeholder="Hiện trạng"
                                   className="h-8"
@@ -2993,9 +2996,12 @@ export const UserResourcesManager = () => {
                                 <Input
                                   value={item.notes || ''}
                                   onChange={(e) => {
-                                    const newItems = [...formData.allocation_items];
-                                    newItems[index].notes = e.target.value;
-                                    setFormData({ ...formData, allocation_items: newItems });
+                                    const val = e.target.value;
+                                    setFormData(prev => {
+                                      const newItems = [...prev.allocation_items];
+                                      newItems[index] = { ...newItems[index], notes: val };
+                                      return { ...prev, allocation_items: newItems };
+                                    });
                                   }}
                                   placeholder="Ghi chú"
                                   className="h-8"
@@ -3006,11 +3012,14 @@ export const UserResourcesManager = () => {
                                 <Input
                                   type="number"
                                   min="1"
-                                  value={item.quantity}
+                                  value={item.quantity || 1}
                                   onChange={(e) => {
-                                    const newItems = [...formData.allocation_items];
-                                    newItems[index].quantity = parseInt(e.target.value) || 1;
-                                    setFormData({ ...formData, allocation_items: newItems });
+                                    const val = parseInt(e.target.value) || 1;
+                                    setFormData(prev => {
+                                      const newItems = [...prev.allocation_items];
+                                      newItems[index] = { ...newItems[index], quantity: val };
+                                      return { ...prev, allocation_items: newItems };
+                                    });
                                   }}
                                   className="h-8 w-16"
                                 />

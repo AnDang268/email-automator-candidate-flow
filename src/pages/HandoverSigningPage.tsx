@@ -351,7 +351,7 @@ export default function HandoverSigningPage() {
                                     <thead>
                                         <tr style={{ background: '#d9d9d9', fontWeight: 'bold', textAlign: 'center' }}>
                                             {['STT', 'Tên tài sản / Thông tin chi tiết', 'Hiện trạng', 'Số lượng', 'Ghi chú'].map(h => (
-                                                <th key={h} style={{ border: '1px solid #000', padding: '6px 8px', fontWeight: 'bold', textAlign: 'center' }}>{h}</th>
+                                                <th key={h} style={{ border: '1px solid #000', padding: '6px 8px', fontWeight: 'bold', textAlign: 'center', verticalAlign: 'middle' }}>{h}</th>
                                             ))}
                                         </tr>
                                     </thead>
@@ -360,7 +360,7 @@ export default function HandoverSigningPage() {
                                             resources.map((item: any, index: number) => (
                                                 <tr key={index}>
                                                     <td style={{ border: '1px solid #000', padding: '6px', textAlign: 'center', verticalAlign: 'middle' }}>{index + 1}</td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px 10px', verticalAlign: 'middle' }}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 10px', textAlign: 'center', verticalAlign: 'middle' }}>
                                                         <div style={{ fontWeight: 'bold' }}>{item.resource_name}</div>
                                                         <div style={{ fontSize: '10pt', marginTop: 4, color: '#444' }}>
                                                             {item.email && <div>• Email: {item.email}</div>}
@@ -370,13 +370,13 @@ export default function HandoverSigningPage() {
                                                             {item.version && <div>• Phiên bản: {item.version}</div>}
                                                         </div>
                                                     </td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px', textAlign: 'center', verticalAlign: 'middle' }}>
-                                                        {item.condition || 'Tốt'}
+                                                    <td style={{ border: '1px solid #000', padding: '6px 2px', textAlign: 'center', verticalAlign: 'middle' }}>
+                                                        {item.condition}
                                                     </td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px', textAlign: 'center', verticalAlign: 'middle' }}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 2px', textAlign: 'center', verticalAlign: 'middle' }}>
                                                         {item.quantity ? String(item.quantity).padStart(2, '0') : '01'}
                                                     </td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px', verticalAlign: 'middle' }}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 2px', textAlign: 'center', verticalAlign: 'middle' }}>
                                                         {item.notes}
                                                     </td>
                                                 </tr>

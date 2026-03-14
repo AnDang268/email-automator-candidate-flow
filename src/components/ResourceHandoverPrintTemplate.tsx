@@ -211,7 +211,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             <thead>
                                 <tr style={{ background: '#d9d9d9', fontWeight: 'bold', textAlign: 'center' }}>
                                     {['STT', 'Tên tài sản', 'Hiện trạng', 'Số lượng', 'Ghi chú'].map(h => (
-                                        <th key={h} style={{ border: '1px solid #000', padding: '5px 6px', fontWeight: 'bold', textAlign: 'center', fontSize: '11pt' }}>{h}</th>
+                                        <th key={h} style={{ border: '1px solid #000', padding: '5px 6px', fontWeight: 'bold', textAlign: 'center', verticalAlign: 'middle', fontSize: '11pt' }}>{h}</th>
                                     ))}
                                 </tr>
                             </thead>
@@ -220,7 +220,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                     data.resources.map((res, idx) => (
                                         <tr key={idx}>
                                             <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>{idx + 1}</td>
-                                            <td style={{ border: '1px solid #000', padding: '5px 8px', verticalAlign: 'middle' }}>
+                                            <td style={{ border: '1px solid #000', padding: '5px 8px', textAlign: 'center', verticalAlign: 'middle' }}>
                                                 <div style={{ fontWeight: 'bold' }}>{res.resource_name}</div>
                                                 <div style={{ fontSize: '10pt', marginTop: 2 }}>
                                                     <DetailLine label="Email" value={res.email} />
@@ -236,7 +236,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                             <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>
                                                 {res.quantity ?? '01'}
                                             </td>
-                                            <td style={{ border: '1px solid #000', padding: '5px 6px', verticalAlign: 'middle' }}>
+                                            <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>
                                                 {res.notes || (res.expiry_date && res.expiry_date !== 'Không có' ? `Hạn: ${res.expiry_date}` : '')}
                                             </td>
                                         </tr>
@@ -279,7 +279,6 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                     src={data.signature_url} 
                                                     alt="Signature" 
                                                     style={{ height: 60, objectFit: 'contain', marginBottom: 4 }} 
-                                                    crossOrigin="anonymous"
                                                 />
                                             )}
                                             <div style={{ fontSize: '10pt', fontWeight: 'bold', marginTop: 'auto' }}>{data.employee_name}</div>
