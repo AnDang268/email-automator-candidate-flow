@@ -1564,6 +1564,9 @@ export const UserResourcesManager = () => {
         notes: resource.notes || '',
         condition: resource.details?.condition || 'Tốt',
         details: resource.details || {},
+        // Prevent batch detach on update
+        batch_id: resource.batch_id || '',
+        assigned_at: resource.assigned_at || '',
         // Populate reps if missing
         it_user_id: resource.it_user_id || itRep?.id || '',
         sender_user_id: resource.sender_user_id || hrRep?.id || '',
@@ -1599,7 +1602,7 @@ export const UserResourcesManager = () => {
         ...formData,
         employee_id: value,
         user_id: '', // Clear user_id if selecting from employees list
-        handover_to_user_id: value // ✅ Auto-sync Handover Side B
+        handover_to_user_id: '' // ❌ Do NOT sync to handover_to_user_id because it references `profiles` table, not `employees`
       });
       return;
     }
@@ -1611,7 +1614,7 @@ export const UserResourcesManager = () => {
         ...formData,
         user_id: value,
         employee_id: '', // Clear employee_id if selecting from profiles list
-        handover_to_user_id: value // ✅ Auto-sync Handover Side B
+        handover_to_user_id: value // ✅ Safe to sync here because `value` is from profiles
       });
       return;
     }
@@ -2255,6 +2258,19 @@ export const UserResourcesManager = () => {
 
       // 1. Generate Token
       const token = crypto.randomUUID();
+
+      // 2. Save to database
+      const { error } = await supabase
+        .from('asset_handovers')
+        .insert([{
+          employee_id: empId,
+          created_by: user?.id,
+          resources: data,
+          token: token,
+          status: 'PENDING'
+        }]);
+
+      if (error) throw error;
 
       // 3. Show Link (Use shared handover states)
       const link = `${window.location.origin}/handover/sign/${token}`;
@@ -3389,24 +3405,6 @@ export const UserResourcesManager = () => {
                           value={formData.handover_date}
                           onChange={(e) => setFormData(prev => ({ ...prev, handover_date: e.target.value }))}
                         />
-                      </div>
-
-                      <div>
-                        <Label htmlFor="handover_to_user_id">Nhân viên nhận bàn giao (Bên B)</Label>
-                        <select
-                          id="handover_to_user_id"
-                          title="Select user to handover to"
-                          value={formData.handover_to_user_id}
-                          onChange={(e) => setFormData(prev => ({ ...prev, handover_to_user_id: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded-md bg-yellow-50/30"
-                        >
-                          <option value="">Chọn nhân viên...</option>
-                          {employeesList.map(emp => (
-                            <option key={emp.id} value={emp.id}>
-                              {emp.full_name} - {emp.department} ({emp.employee_code || 'No Code'})
-                            </option>
-                          ))}
-                        </select>
                       </div>
 
                       <div className="md:col-span-2 pt-2 border-t mt-2">
