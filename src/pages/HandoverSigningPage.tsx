@@ -77,9 +77,21 @@ export default function HandoverSigningPage() {
 
         setSigning(true);
         try {
-            const dataURL = sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png');
+            const canvas = sigCanvas.current?.getTrimmedCanvas();
+            if (!canvas) {
+                toast.error("Không thể chuẩn bị chữ ký.");
+                return;
+            }
 
-            const blob = await (await fetch(dataURL!)).blob();
+            const blob = await new Promise<Blob | null>((resolve) => {
+                canvas.toBlob(resolve, 'image/png');
+            });
+
+            if (!blob) {
+                toast.error("Không thể xử lý chữ ký.");
+                return;
+            }
+
             const fileName = `${token}_${Date.now()}.png`;
             const { error: uploadError } = await supabase.storage
                 .from('handovers')

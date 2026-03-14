@@ -362,6 +362,12 @@ export const usePermissions = () => {
         edit: false,
         delete: false,
       },
+      company_wiki: {
+        public: { view: false, search: false, filter: false },
+        detail: { view: false, acknowledge: false, download: false, share: false },
+        admin: { view: false, create: false, edit: false, delete: false, publish: false, upload: false, categories: false },
+        notifications: { view: false, read: false, delete: false }
+      }
     };
   }, []);
 
@@ -448,12 +454,15 @@ export const usePermissions = () => {
   }, [profile?.role_code, profile?.role, profile?.id, createDefaultPermissions]);
 
   useEffect(() => {
-    if (profile?.role_code) {
+    // TRIGGER: We need either a role_code OR a role from the profile to fetch permissions
+    // lethikimyen reported issues where permissions didn't load; likely missing role_code
+    if (profile?.id && (profile?.role_code || profile?.role)) {
       fetchUserPermissions();
-    } else {
+    } else if (!profile) {
+      // If no profile, we can't do anything yet
       setLoading(false);
     }
-  }, [profile?.role_code, fetchUserPermissions]);
+  }, [profile?.id, profile?.role_code, profile?.role, fetchUserPermissions]);
 
   // Helper functions for common permission checks - MEMOIZED to prevent infinite re-renders
   const can = useMemo(
@@ -571,6 +580,11 @@ export const usePermissions = () => {
           let current: any = permissions;
 
           for (const part of parts) {
+            // If we hit a 'true' boolean anywhere in the path, it means
+            // the user has full access to this branch and all its children.
+            // This is robust against flattened structures from the DB.
+            if (current === true) return true;
+            
             if (current === undefined || current === null) return false;
             current = current[part];
           }
@@ -707,21 +721,21 @@ export const usePermissions = () => {
         viewSystemDebug: () => shouldBypassPermissions || permissions?.system_debug?.view || false,
 
         // Wiki permissions
-        viewWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,  // Public access by default
-        canAccessWiki: () => shouldBypassPermissions || permissions?.wiki?.view || permissions?.company_wiki?.view || true,
+        viewWiki: () => shouldBypassPermissions || can.check('company_wiki.view') || can.check('wiki.view') || true,  // Public access by default
+        canAccessWiki: () => shouldBypassPermissions || can.check('company_wiki.view') || can.check('wiki.view') || true,
         canAccessWikiAdmin: () => {
           if (shouldBypassPermissions) return true;
+          
+          // Use the robust check method which handles parent-level grants (booleans) 
+          // and granular objects correctly.
+          if (can.check('company_wiki.admin')) return true;
+          if (can.check('wiki.admin')) return true;
+          
+          // Compatibility fallbacks
           if (permissions?.wiki?.edit) return true;
+          if (permissions?.company_wiki?.edit) return true;
           
-          // Support new granular structure from DB
-          // Check for company_wiki.admin.view or specific sub-permissions
-          const wikiAdmin = permissions?.company_wiki?.admin;
-          if (typeof wikiAdmin === 'boolean') return wikiAdmin;
-          if (typeof wikiAdmin === 'object') {
-            return wikiAdmin.view || wikiAdmin.create || wikiAdmin.edit || false;
-          }
-          
-          return permissions?.company_wiki?.edit || false;
+          return false;
         },
 
         // Additional access checks
@@ -780,6 +794,7 @@ export const getPermissionCategories = (): string[] => {
     'google_sheets',
     'migrations',
     'system_debug',
+    'company_wiki',
   ];
 };
 

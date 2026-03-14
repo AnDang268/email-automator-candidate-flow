@@ -993,11 +993,11 @@ const App = () => {
                     }
                   />
 
-                  {/* Wiki Analytics - Protected Route (Admin Only) */}
+                  {/* Wiki Analytics - Protected Route */}
                   <Route
                     path="/wiki/analytics"
                     element={
-                      <ProtectedRoute adminOnly>
+                      <ProtectedRoute requirePermissionPath="company_wiki.admin.analytics">
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải Wiki Analytics..." />}>
                             <WikiAnalytics />
