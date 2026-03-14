@@ -402,35 +402,36 @@ const ResourceRow = ({
       </div>
 
       <div className="flex flex-col min-w-0">
-        <span className="text-[11px] font-mono font-medium text-slate-500">{item.profiles?.employee_code || "—"}</span>
         <span className="text-xs font-semibold truncate" title={item.profiles?.full_name}>{item.profiles?.full_name || "—"}</span>
+        <span className="text-[10px] font-mono font-medium text-slate-500">{item.profiles?.employee_code || "—"}</span>
       </div>
 
       <div className="flex flex-col min-w-0 pr-2">
         <span className="text-[10px] text-muted-foreground truncate">{item.profiles?.department}</span>
-        <span className="text-[10px] text-muted-foreground truncate">{item.profiles?.position}</span>
+        <span className="text-[10px] text-muted-foreground truncate opacity-70">{item.profiles?.position}</span>
       </div>
 
       <div className="flex flex-col min-w-0">
-        <span className="text-xs font-medium truncate">{item.resource_name}</span>
+        <span className="text-xs font-semibold truncate text-slate-800">{item.resource_name}</span>
         <div className="flex gap-1.5 mt-1">
-          <Badge variant="outline" className="text-[9px] px-1 h-4">{typeLabel}</Badge>
-          {item.details?.condition && <Badge variant="secondary" className="text-[9px] px-1 h-4 bg-teal-50 text-teal-700 border-teal-100">{item.details.condition}</Badge>}
+          <Badge variant="outline" className="text-[9px] px-1 h-4 font-normal border-slate-200">{typeLabel}</Badge>
+          {item.details?.condition && <Badge variant="secondary" className="text-[9px] px-1 h-4 bg-teal-50 text-teal-700 border-teal-100 font-medium">{item.details.condition}</Badge>}
+          {item.quantity > 1 && <span className="text-[9px] text-slate-400 font-medium ml-1">SL: {item.quantity}</span>}
         </div>
       </div>
 
       <div><InternalStatusBadge status={item.status} /></div>
       <div><InternalHandoverBadge status={item.handover_status} /></div>
 
-      <div className="text-[11px] font-mono text-slate-600">{fmtDate(item.allocated_date)}</div>
+      <div className="text-[11px] font-mono text-slate-500">{fmtDate(item.allocated_date)}</div>
       <div><InternalExpiryCell date={item.expiry_date} /></div>
 
       <div className="flex items-center gap-1 justify-end">
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-primary" onClick={() => onPrint(item)} title="In biểu mẫu"><FileText className="h-3.5 w-3.5" /></Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-primary" onClick={() => onSign(item)} title="Ký online"><LinkIcon className="h-3.5 w-3.5" /></Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-amber-600" onClick={() => onRecall(item)} title="Thu hồi"><RefreshCw className="h-3.5 w-3.5" /></Button>
-        {canEdit && <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-blue-600" onClick={() => onEdit(item)} title="Sửa"><Edit className="h-3.5 w-3.5" /></Button>}
-        {canDelete && <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-600" onClick={() => onDelete(item.id)} title="Xóa"><Trash2 className="h-3.5 w-3.5" /></Button>}
+        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-primary transition-colors" onClick={() => onPrint(item)} title="In biểu mẫu"><FileText className="h-3.5 w-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-primary transition-colors" onClick={() => onSign(item)} title="Ký online"><LinkIcon className="h-3.5 w-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-amber-600 transition-colors" onClick={() => onRecall(item)} title="Thu hồi"><RefreshCw className="h-3.5 w-3.5" /></Button>
+        {canEdit && <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-blue-600 transition-colors" onClick={() => onEdit(item)} title="Sửa"><Edit className="h-3.5 w-3.5" /></Button>}
+        {canDelete && <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-600 transition-colors" onClick={() => onDelete(item.id)} title="Xóa"><Trash2 className="h-3.5 w-3.5" /></Button>}
       </div>
     </div>
   );
@@ -474,47 +475,75 @@ const BatchGroupComponent = ({
   const anySelected = resources.some((r) => selectedIds.has(r.id));
   const firstItem = resources[0];
 
+  // Logic: determine batch-level handover status
+  const statuses = resources.map(r => r.handover_status);
+  const isAllCompleted = statuses.every(s => s === 'COMPLETED');
+  const isAnyInProgress = statuses.some(s => s === 'IN_PROGRESS');
+  const batchStatus = isAllCompleted ? 'COMPLETED' : (isAnyInProgress ? 'IN_PROGRESS' : 'NOT_STARTED');
+  
+  // Format batch display code
+  const displayCode = (batchId?.startsWith('BB-') || batchId?.startsWith('BG-')) 
+    ? batchId 
+    : (batchId ? `BB-${batchId.substr(-4)}` : "KHÔNG CÓ ĐỢT");
+
   return (
     <div className="border-b border-slate-200">
-      <div className="batch-hdr-styled" onClick={() => onToggleExpand(batchId)}>
-        <input 
-          type="checkbox" 
-          checked={allSelected}
-          ref={el => el && (el.indeterminate = anySelected && !allSelected)}
-          onChange={(e) => {
-            e.stopPropagation();
-            resources.forEach(r => {
-              if (allSelected) {
-                if (selectedIds.has(r.id)) onToggleItem(r.id);
-              } else {
-                if (!selectedIds.has(r.id)) onToggleItem(r.id);
-              }
-            });
-          }}
-          className="h-4 w-4 rounded border-gray-300 text-primary"
-        />
-        <span className="batch-code-styled">{batchId || "KHÔNG CÓ ĐỢT"}</span>
-        <span className="batch-sep-styled">·</span>
-        <span className="batch-date-styled">{fmtDate(firstItem.allocated_date)}</span>
-        <span className="batch-cnt-styled">{resources.length} tài nguyên</span>
-        
-        <div className="ml-auto flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
-            <span className="font-medium">IT: {firstItem.it_name || "—"}</span>
-            {firstItem.sender_name && <><span className="text-slate-200">|</span><span>HR: {firstItem.sender_name}</span></>}
+      <div className="batch-hdr-styled group" onClick={() => onToggleExpand(batchId)}>
+        <div className="flex items-center gap-3">
+          <input 
+            type="checkbox" 
+            checked={allSelected}
+            ref={el => el && (el.indeterminate = anySelected && !allSelected)}
+            onChange={(e) => {
+              e.stopPropagation();
+              resources.forEach(r => {
+                if (allSelected) {
+                  if (selectedIds.has(r.id)) onToggleItem(r.id);
+                } else {
+                  if (!selectedIds.has(r.id)) onToggleItem(r.id);
+                }
+              });
+            }}
+            className="h-4 w-4 rounded border-gray-300 text-primary"
+          />
+          <div className="flex flex-col">
+            <span className="batch-code-styled text-slate-800 font-bold">{displayCode}</span>
+            <span className="batch-date-styled opacity-70">{fmtDate(firstItem.allocated_date)}</span>
           </div>
-          <Button variant="outline" size="sm" className="h-7 text-[10px] gap-1 px-2 border-slate-200" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
-            <Printer className="h-3 w-3" /> In đợt
-          </Button>
-          <Button variant="outline" size="sm" className="h-7 text-[10px] gap-1 px-2 border-slate-200" onClick={(e) => { e.stopPropagation(); onSignBatch(batchId); }}>
-            <LinkIcon className="h-3 w-3" /> Ký đợt
-          </Button>
-          <ChevronsUpDown className={cn("h-3.5 w-3.5 text-slate-400 transition-transform", isOpen ? "rotate-180" : "")} />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="text-[10px] h-5 bg-slate-50 border-slate-200 text-slate-500 font-medium">
+            {resources.length} tài nguyên
+          </Badge>
+          <InternalHandoverBadge status={batchStatus} />
+        </div>
+        
+        <div className="ml-auto flex items-center gap-4">
+          <div className="hidden md:flex flex-col items-end gap-0.5 text-[10px] text-slate-400">
+            <div className="flex items-center gap-1.5">
+               <span className="opacity-60">IT:</span>
+               <span className="font-medium text-slate-500">{firstItem.it_name || "—"}</span>
+            </div>
+            {firstItem.sender_name && (
+              <div className="flex items-center gap-1.5">
+                <span className="opacity-60">HR:</span>
+                <span className="font-medium text-slate-500">{firstItem.sender_name}</span>
+              </div>
+            )}
+          </div>
+          
+          <div className="flex items-center gap-1.5 h-full border-l border-slate-100 pl-4">
+            <Button variant="outline" size="sm" className="h-8 text-[11px] gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
+              <Printer className="h-3.5 w-3.5" /> In biên bản
+            </Button>
+            <ChevronsUpDown className={cn("h-4 w-4 text-slate-300 transition-all duration-200 group-hover:text-slate-500", isOpen ? "rotate-180" : "")} />
+          </div>
         </div>
       </div>
 
       {isOpen && (
-        <div className="bg-white">
+        <div className="bg-slate-50/20">
           {resources.map((item) => (
             <ResourceRow
               key={item.id}
@@ -1160,7 +1189,8 @@ export const UserResourcesManager = () => {
   // them and retries with only the original-schema columns that are guaranteed.
   const NEW_COLS = ['user_id', 'related_asset_id', 'related_network_device_id',
     'related_contract_id', 'access_url', 'details', 'handover_to_user_id', 'employee_id',
-    'updated_by', 'batch_id', 'assigned_at', 'it_name', 'sender_name', 'sender_dept'];
+    'updated_by', 'batch_id', 'assigned_at', 'it_name', 'sender_name', 'sender_dept',
+    'it_user_id', 'sender_user_id', 'it_dept'];
 
   const stripToCoreCols = (row: Record<string, unknown>) => {
     const stripped = { ...row };
@@ -1348,7 +1378,7 @@ export const UserResourcesManager = () => {
       // 3. Execution Logic
       if (isMultiAllocation) {
         // CREATE MULTIPLE (Bulk Allocation)
-        const batchId = `BG-${new Date().getTime().toString().substr(-7)}`;
+        const batchId = `BB-${new Date().getTime().toString().substr(-7)}`;
 
         // ─── PART A: Auto-create Assets for CUSTOM items ───
         const finalPayload = [];
@@ -1492,6 +1522,10 @@ export const UserResourcesManager = () => {
 
   // Handle dialog open
   const handleOpenDialog = (resource?: UserResource) => {
+    // Find default representatives
+    const itRep = employeesList.find(e => e.full_name === 'Đặng Hoàng Ân');
+    const hrRep = employeesList.find(e => e.full_name === 'Trần Thúy Ngọc');
+
     if (resource) {
       setEditingResource(resource);
       setFormData({
@@ -1520,19 +1554,23 @@ export const UserResourcesManager = () => {
         handover_notes: resource.handover_notes || '',
         notes: resource.notes || '',
         condition: resource.details?.condition || 'Tốt',
-        details: resource.details || {}
+        details: resource.details || {},
+        // Populate reps if missing
+        it_user_id: resource.it_user_id || itRep?.id || '',
+        sender_user_id: resource.sender_user_id || hrRep?.id || '',
+        it_name: resource.it_name || itRep?.full_name || '',
+        sender_name: resource.sender_name || hrRep?.full_name || '',
+        it_dept: resource.it_dept || itRep?.department || '',
+        sender_dept: resource.sender_dept || hrRep?.department || 'Nhân sự'
       });
     } else {
       setEditingResource(null);
-      // Find default representatives
-      const itRep = employeesList.find(e => e.full_name === 'Đặng Hoàng Ân');
-      const hrRep = employeesList.find(e => e.full_name === 'Trần Thúy Ngọc');
-
       setFormData({
         ...defaultFormData,
         it_user_id: itRep?.id || '',
         sender_user_id: hrRep?.id || '',
-        // Also auto-select it_dept, sender_dept if found
+        it_name: itRep?.full_name || '',
+        sender_name: hrRep?.full_name || '',
         it_dept: itRep?.department || '',
         sender_dept: hrRep?.department || 'Nhân sự'
       });
@@ -2150,30 +2188,29 @@ export const UserResourcesManager = () => {
         return;
       }
 
-      // 1. Generate Token
-      const token = crypto.randomUUID();
-
-      // 2. Save to Asset Handovers
-      const { error } = await supabase
+      // 1. Check for existing PENDING or SIGNED handover for this resource
+      const { data: existingHandover, error: searchError } = await supabase
         .from('asset_handovers')
-        .insert([{
-          employee_id: empId,
-          created_by: user?.id,
-          resources: data, // Store the snapshot of data to be signed
-          token: token,
-          status: 'PENDING',
-          batch_id: resource.batch_id || null
-        }]);
+        .select('token, status')
+        .contains('resources', [{ id: resource.id }])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
-      if (error) {
-        if (error.message.includes('foreign key constraint')) {
-          toast({ title: "Lỗi tạo link", description: "Không tìm thấy hồ sơ nhân viên hợp lệ để liên kết.", variant: "destructive" });
-        } else {
-          console.error("Supabase Error:", error);
-          throw error;
-        }
+      if (existingHandover) {
+        // Reuse existing token
+        const link = `${window.location.origin}/handover/sign/${existingHandover.token}`;
+        setHandoverLink(link);
+        setShowHandoverDialog(true);
+        toast({ 
+          title: existingHandover.status === 'SIGNED' ? "Đã ký" : "Link hiện có", 
+          description: existingHandover.status === 'SIGNED' ? "Tài nguyên này đã được ký biên bản." : "Sử dụng lại link ký cũ đang chờ." 
+        });
         return;
       }
+
+      // 1. Generate Token
+      const token = crypto.randomUUID();
 
       // 3. Show Link (Use shared handover states)
       const link = `${window.location.origin}/handover/sign/${token}`;
@@ -2206,6 +2243,26 @@ export const UserResourcesManager = () => {
       const employeeId = batchResourcesList[0].employee_id;
       if (!employeeId) {
         toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
+        return;
+      }
+
+      // 1. Check for existing batch handover
+      const { data: existingBatch, error: batchSearchErr } = await supabase
+        .from('asset_handovers')
+        .select('token, status')
+        .eq('batch_id', batchId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (existingBatch) {
+        const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
+        setHandoverLink(link);
+        setShowHandoverDialog(true);
+        toast({ 
+          title: existingBatch.status === 'SIGNED' ? "Đã ký" : "Link hiện có", 
+          description: existingBatch.status === 'SIGNED' ? "Đợt này đã được ký biên bản gộp." : "Sử dụng lại link ký đợt cũ." 
+        });
         return;
       }
 
@@ -2286,8 +2343,8 @@ export const UserResourcesManager = () => {
           
           <div className="flex items-center gap-2">
             {can.addUserResource() && (
-              <Button onClick={() => handleOpenDialog()} className="bg-acc text-white hover:opacity-90 h-8 text-xs gap-1.5 px-3">
-                <Plus className="w-3.5 h-3.5" /> Cấp phát mới
+              <Button onClick={() => handleOpenDialog()} variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 text-xs gap-1.5 px-3 font-medium shadow-sm">
+                <Plus className="w-3.5 h-3.5" /> Cấp phát tài nguyên
               </Button>
             )}
             <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handlePrintList}><Printer className="w-3.5 h-3.5" /> In danh sách</Button>
@@ -2727,9 +2784,12 @@ export const UserResourcesManager = () => {
                                   <Input
                                     value={item.resource_name}
                                     onChange={(e) => {
-                                      const newItems = [...formData.allocation_items];
-                                      newItems[index].resource_name = e.target.value;
-                                      setFormData({ ...formData, allocation_items: newItems });
+                                      const val = e.target.value;
+                                      setFormData(prev => {
+                                        const nextItems = [...prev.allocation_items];
+                                        nextItems[index] = { ...nextItems[index], resource_name: val };
+                                        return { ...prev, allocation_items: nextItems };
+                                      });
                                     }}
                                     placeholder="Tên tài nguyên..."
                                     className="h-8"
@@ -3195,7 +3255,16 @@ export const UserResourcesManager = () => {
                               id="sender_user_id"
                               title="Select HR/Sender representative"
                               value={formData.sender_user_id}
-                              onChange={(e) => setFormData(prev => ({ ...prev, sender_user_id: e.target.value }))}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const emp = employeesList.find(e => e.id === val);
+                                setFormData(prev => ({ 
+                                  ...prev, 
+                                  sender_user_id: val,
+                                  sender_name: emp?.full_name || '',
+                                  sender_dept: emp?.department || 'Nhân sự'
+                                }));
+                              }}
                               className="w-full p-2 border border-gray-300 rounded-md"
                             >
                               <option value="">Chọn người bàn giao...</option>
@@ -3212,7 +3281,16 @@ export const UserResourcesManager = () => {
                               id="it_user_id"
                               title="Select IT representative"
                               value={formData.it_user_id}
-                              onChange={(e) => setFormData(prev => ({ ...prev, it_user_id: e.target.value }))}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const emp = employeesList.find(e => e.id === val);
+                                setFormData(prev => ({ 
+                                  ...prev, 
+                                  it_user_id: val,
+                                  it_name: emp?.full_name || '',
+                                  it_dept: emp?.department || 'IT'
+                                }));
+                              }}
                               className="w-full p-2 border border-gray-300 rounded-md"
                             >
                               <option value="">Chọn người bàn giao IT...</option>
