@@ -140,8 +140,11 @@ interface UserResource {
   batch_id?: string;
   assigned_at?: string;
   it_name?: string;
+  it_dept?: string;
+  it_user_id?: string;
   sender_name?: string;
   sender_dept?: string;
+  sender_user_id?: string;
 
   // Dynamic details
   details?: Record<string, any>;
@@ -201,8 +204,11 @@ interface FormData {
   batch_id?: string;
   assigned_at?: string;
   it_name?: string;
+  it_dept?: string;
+  it_user_id?: string;
   sender_name?: string;
   sender_dept?: string;
+  sender_user_id?: string;
 }
 
 // Helper interface for allocation list
@@ -967,8 +973,11 @@ export const UserResourcesManager = () => {
           batch_id: batchId || formData.batch_id || null,
           assigned_at: formData.assigned_at || new Date().toISOString(),
           it_name: formData.it_name || null,
+          it_dept: formData.it_dept || null,
+          it_user_id: formData.it_user_id || null,
           sender_name: formData.sender_name || null,
-          sender_dept: formData.sender_dept || null
+          sender_dept: formData.sender_dept || null,
+          sender_user_id: formData.sender_user_id || null
         };
         return data;
       };
@@ -1701,8 +1710,16 @@ export const UserResourcesManager = () => {
     }));
 
     // 3. Find Handover Representatives (A side)
-    const hrRep = employeesList.find(e => e.full_name?.includes('Trần Thúy Ngọc'));
-    const itRep = employeesList.find(e => e.full_name?.includes('Đặng Hoàng Ân'));
+    // Preference: 1. Values stored in the resource, 2. Values from linked employee records, 3. Hardcoded defaults (legacy)
+    const storedSenderId = firstResource.sender_user_id;
+    const storedItId = firstResource.it_user_id;
+
+    const dbSenderRep = storedSenderId ? employeesList.find(e => e.id === storedSenderId) : null;
+    const dbItRep = storedItId ? employeesList.find(e => e.id === storedItId) : null;
+
+    // Legacy Fallback (keeping it safe)
+    const legacyHrRep = employeesList.find(e => e.full_name?.includes('Trần Thúy Ngọc'));
+    const legacyItRep = employeesList.find(e => e.full_name?.includes('Đặng Hoàng Ân'));
 
     // 4. Construct Final Data
     return {
@@ -1712,10 +1729,10 @@ export const UserResourcesManager = () => {
       employee_name: receiverName || '....................',
       department: receiverDept || '....................',
       position: emp?.position || firstResource.profiles?.position || '',
-      senderName: firstResource.sender_name || hrRep?.full_name || 'Trần Thúy Ngọc',
-      senderDept: firstResource.sender_dept || hrRep?.department || 'Nhân sự',
-      itName: firstResource.it_name || itRep?.full_name || 'Đặng Hoàng Ân',
-      itDept: itRep?.department || 'IT',
+      senderName: firstResource.sender_name || dbSenderRep?.full_name || legacyHrRep?.full_name || 'Trần Thúy Ngọc',
+      senderDept: firstResource.sender_dept || dbSenderRep?.department || legacyHrRep?.department || 'Nhân sự',
+      itName: firstResource.it_name || dbItRep?.full_name || legacyItRep?.full_name || 'Đặng Hoàng Ân',
+      itDept: firstResource.it_dept || dbItRep?.department || legacyItRep?.department || 'IT',
       resources: handoverResources
     };
   };
@@ -3150,21 +3167,63 @@ export const UserResourcesManager = () => {
                       </div>
 
                       <div>
-                        <Label htmlFor="handover_to_user_id">Nhân viên nhận bàn giao</Label>
+                        <Label htmlFor="handover_to_user_id">Nhân viên nhận bàn giao (Bên B)</Label>
                         <select
                           id="handover_to_user_id"
                           title="Select user to handover to"
                           value={formData.handover_to_user_id}
                           onChange={(e) => setFormData(prev => ({ ...prev, handover_to_user_id: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded-md"
+                          className="w-full p-2 border border-gray-300 rounded-md bg-yellow-50/30"
                         >
                           <option value="">Chọn nhân viên...</option>
-                          {profiles.map(profile => (
-                            <option key={profile.id} value={profile.id}>
-                              {profile.full_name} - {profile.department} ({profile.email})
+                          {employeesList.map(emp => (
+                            <option key={emp.id} value={emp.id}>
+                              {emp.full_name} - {emp.department} ({emp.employee_code || 'No Code'})
                             </option>
                           ))}
                         </select>
+                      </div>
+
+                      <div className="md:col-span-2 pt-2 border-t mt-2">
+                        <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                          📋 Thành phần bàn giao (Bên A)
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <Label htmlFor="sender_user_id">Người bàn giao (HR/Sender)</Label>
+                            <select
+                              id="sender_user_id"
+                              title="Select HR/Sender representative"
+                              value={formData.sender_user_id}
+                              onChange={(e) => setFormData(prev => ({ ...prev, sender_user_id: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded-md"
+                            >
+                              <option value="">Chọn người bàn giao...</option>
+                              {employeesList.map(emp => (
+                                <option key={emp.id} value={emp.id}>
+                                  {emp.full_name} - {emp.department}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <Label htmlFor="it_user_id">Người bàn giao (IT)</Label>
+                            <select
+                              id="it_user_id"
+                              title="Select IT representative"
+                              value={formData.it_user_id}
+                              onChange={(e) => setFormData(prev => ({ ...prev, it_user_id: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded-md"
+                            >
+                              <option value="">Chọn người bàn giao IT...</option>
+                              {employeesList.map(emp => (
+                                <option key={emp.id} value={emp.id}>
+                                  {emp.full_name} - {emp.department}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
                       </div>
 
                       <div className="md:col-span-2">
