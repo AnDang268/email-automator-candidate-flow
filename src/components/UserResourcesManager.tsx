@@ -689,6 +689,7 @@ export const UserResourcesManager = () => {
   const [handoverLink, setHandoverLink] = useState('');
 
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
+  const [openFormEmployeeCombobox, setOpenFormEmployeeCombobox] = useState(false); // For modal form
   const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
   const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
 
@@ -2786,12 +2787,12 @@ export const UserResourcesManager = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="user_id">Nhân viên *</Label>
-                        <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
+                        <Popover open={openFormEmployeeCombobox} onOpenChange={setOpenFormEmployeeCombobox}>
                           <PopoverTrigger asChild>
                             <Button
                               variant="outline"
                               role="combobox"
-                              aria-expanded={openEmployeeCombobox}
+                              aria-expanded={openFormEmployeeCombobox}
                               className="w-full justify-between font-normal"
                             >
                               {formData.employee_id
@@ -2814,7 +2815,7 @@ export const UserResourcesManager = () => {
                                       value={`${employee.full_name} ${employee.employee_code || ''} ${employee.email || ''}`}
                                       onSelect={() => {
                                         handleEmployeeSelect(employee.id);
-                                        setOpenEmployeeCombobox(false);
+                                        setOpenFormEmployeeCombobox(false);
                                       }}
                                     >
                                       <Check
@@ -2840,7 +2841,7 @@ export const UserResourcesManager = () => {
                                         value={`${profile.full_name} ${profile.email}`}
                                         onSelect={() => {
                                           handleEmployeeSelect(profile.id);
-                                          setOpenEmployeeCombobox(false);
+                                          setOpenFormEmployeeCombobox(false);
                                         }}
                                       >
                                         <Check
