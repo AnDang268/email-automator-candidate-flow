@@ -259,21 +259,21 @@ export default function HandoverSigningPage() {
                                     I/ THÀNH PHẦN THAM DỰ:
                                 </div>
                                 <div style={{ marginLeft: 32, lineHeight: 1.9, fontSize: '12pt' }}>
-                                    <div>
-                                        1/ Bên A - Người bàn giao:&nbsp;
-                                        <strong>{handoverData.resources?.senderName || 'Trần Thúy Ngọc'}</strong>
-                                        &nbsp;&nbsp;&nbsp;Bộ phận: {handoverData.resources?.senderDept || 'Nhân sự'}
-                                    </div>
-                                    <div>
-                                        &nbsp;- Người bàn giao:&nbsp;
-                                        <strong>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</strong>
-                                        &nbsp;&nbsp;&nbsp;Bộ phận: {handoverData.resources?.itDept || 'IT'}
-                                    </div>
-                                    <div>
-                                        2/ Bên B - Người nhận bàn giao:&nbsp;
-                                        <strong>{displayReceiverName}{displayEmployeeCode ? ` (${displayEmployeeCode})` : ''}</strong>
-                                        &nbsp;&nbsp;&nbsp;Bộ phận: {displayDepartment}
-                                    </div>
+                                    {[
+                                        { label: '1/ Bên A - Người bàn giao:', name: handoverData.resources?.senderName || 'Trần Thúy Ngọc', dept: handoverData.resources?.senderDept || 'Nhân sự' },
+                                        { label: '   - Người bàn giao:', name: handoverData.resources?.itName || 'Đặng Hoàng Ân', dept: handoverData.resources?.itDept || 'IT' },
+                                        { label: '2/ Bên B - Người nhận bàn giao:', name: `${displayReceiverName}${displayEmployeeCode ? ` (${displayEmployeeCode})` : ''}`, dept: displayDepartment }
+                                    ].map((row, idx) => (
+                                        <div key={idx} style={{ display: 'flex', alignItems: 'baseline' }}>
+                                            <div style={{ flex: 1, whiteSpace: 'nowrap' }}>
+                                                <span style={{ whiteSpace: 'pre' }}>{row.label}</span>&nbsp;
+                                                <strong>{row.name}</strong>
+                                            </div>
+                                            <div style={{ width: '220px', textAlign: 'left' }}>
+                                                <span>Bộ phận: {row.dept}</span>
+                                            </div>
+                                        </div>
+                                    ))}
                                     <div>
                                         3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
                                     </div>
