@@ -2241,6 +2241,7 @@ export const UserResourcesManager = () => {
         .from('asset_handovers')
         .select('token, status')
         .contains('resources', [{ id: resource.id }])
+        .order('status', { ascending: false }) // 'SIGNED' first
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -2312,6 +2313,7 @@ export const UserResourcesManager = () => {
         .from('asset_handovers')
         .select('token, status')
         .eq('batch_id', batchId)
+        .order('status', { ascending: false }) // 'SIGNED' first
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();

@@ -377,7 +377,12 @@ export default function HandoverSigningPage() {
                                                         {item.quantity ? String(item.quantity).padStart(2, '0') : '01'}
                                                     </td>
                                                     <td style={{ border: '1px solid #000', padding: '6px 2px', textAlign: 'center', verticalAlign: 'middle' }}>
-                                                        {item.notes}
+                                                        {item.notes ? item.notes.split(/\\n|\n/).map((line: string, i: number) => (
+                                                            <React.Fragment key={i}>
+                                                                {line}
+                                                                {i < item.notes.split(/\\n|\n/).length - 1 && <br />}
+                                                            </React.Fragment>
+                                                        )) : ''}
                                                     </td>
                                                 </tr>
                                             ))
