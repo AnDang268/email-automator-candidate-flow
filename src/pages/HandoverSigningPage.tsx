@@ -133,9 +133,13 @@ export default function HandoverSigningPage() {
 
             if (error) throw error;
 
-            toast.success("Đã ký nhận thành công!");
-            setHandoverData({ ...handoverData, status: 'SIGNED', signed_at: new Date().toISOString(), signature_url: publicUrl });
-            setIsConfirming(false);
+      toast.success("Đã ký nhận thành công!");
+      const now = new Date().toISOString();
+      setHandoverData({ ...handoverData, status: 'SIGNED', signed_at: now, signature_url: publicUrl });
+      setIsConfirming(false);
+      
+      // Force reload or redirect after success to ensure state is completely clean
+      // but keeping it simple for now as we updated local state.
 
         } catch (error) {
             console.error('Error saving signature:', error);
@@ -146,7 +150,7 @@ export default function HandoverSigningPage() {
     };
 
     const handleDownloadPDF = async () => {
-        if (!printRef.current) return;
+        if (!printRef.current || !handoverData) return;
 
         try {
             const toastId = toast.loading("Đang chuẩn bị bản PDF...");
@@ -186,9 +190,12 @@ export default function HandoverSigningPage() {
             // Add the image with margins
             pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, contentHeight);
 
-            const dateObj = new Date(displayDate);
+            const snapshot = handoverData.resources || {};
+            const rName = snapshot.employee_name || receiverName || 'Nguoi Nhan';
+            const rDate = snapshot.created_at || handoverData.created_at;
+            const dateObj = new Date(rDate);
             const dateStr = `${String(dateObj.getDate()).padStart(2, '0')}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${dateObj.getFullYear()}`;
-            const fileName = `BBBG ${displayReceiverName}, ${dateStr}.pdf`;
+            const fileName = `BBBG ${rName}, ${dateStr}.pdf`;
 
             pdf.save(fileName);
             toast.dismiss(toastId);

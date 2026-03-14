@@ -46,9 +46,9 @@ const NEW_UI_CSS = `
 /* Stats */
 .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .stat-card { background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r2); padding: 12px 14px; box-shadow: var(--shadow); }
-.stat-label { font-size: 11px; color: var(--tx3); font-weight: 500; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
-.stat-val { font-size: 22px; font-weight: 600; color: var(--tx1); line-height: 1; margin-bottom: 3px; }
-.stat-sub { font-size: 11px; color: var(--tx3); }
+.stat-label { font-size: 12px; color: var(--tx3); font-weight: 500; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+.stat-val { font-size: 24px; font-weight: 600; color: var(--tx1); line-height: 1; margin-bottom: 3px; }
+.stat-sub { font-size: 12px; color: var(--tx3); }
 .stat-val.green { color: var(--grn); }
 .stat-val.amber { color: var(--amb); }
 .stat-val.red { color: var(--red); }
@@ -59,18 +59,18 @@ const NEW_UI_CSS = `
 /* Batch header */
 .batch-hdr-styled { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--bg2); border-bottom: 1px solid var(--b1); cursor: pointer; user-select: none; }
 .batch-hdr-styled:hover { background: var(--bg); }
-.batch-code-styled { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--tx1); }
-.batch-sep-styled { color: var(--b1); font-size: 12px; }
-.batch-date-styled { font-size: 11px; color: var(--tx3); }
-.batch-cnt-styled { font-size: 10px; padding: 1px 7px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--b1); color: var(--tx3); font-weight: 500; }
+.batch-code-styled { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--tx1); }
+.batch-sep-styled { color: var(--b1); font-size: 13px; }
+.batch-date-styled { font-size: 12px; color: var(--tx3); }
+.batch-cnt-styled { font-size: 11px; padding: 1px 7px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--b1); color: var(--tx3); font-weight: 500; }
 
 /* Segment Control */
 .seg-styled { display: flex; background: var(--bg2); border: 1px solid var(--b1); border-radius: var(--r); padding: 2px; gap: 2px; }
-.seg-btn-styled { padding: 2px 9px; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--tx3); transition: all 0.1s; white-space: nowrap; }
+.seg-btn-styled { padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--tx3); transition: all 0.1s; white-space: nowrap; }
 .seg-btn-styled.on { background: var(--bg3); color: var(--tx1); box-shadow: var(--shadow); }
 
 /* Row Styling */
-.data-row-styled { display: grid; grid-template-columns: 40px 120px 130px 1fr 130px 130px 110px 110px 150px; gap: 0; padding: 0 12px; min-height: 46px; align-items: center; border-bottom: 1px solid var(--b1); transition: background 0.07s; }
+.data-row-styled { display: grid; grid-template-columns: 40px 140px 140px 1fr 140px 140px 120px 120px 160px; gap: 0; padding: 0 12px; min-height: 52px; align-items: center; border-bottom: 1px solid var(--b1); transition: background 0.07s; }
 .data-row-styled:hover { background: var(--bg2); }
 `;
 import * as XLSX from 'xlsx';
@@ -402,36 +402,36 @@ const ResourceRow = ({
       </div>
 
       <div className="flex flex-col min-w-0">
-        <span className="text-xs font-semibold truncate" title={item.profiles?.full_name}>{item.profiles?.full_name || "—"}</span>
-        <span className="text-[10px] font-mono font-medium text-slate-500">{item.profiles?.employee_code || "—"}</span>
+        <span className="text-sm font-semibold truncate" title={item.profiles?.full_name}>{item.profiles?.full_name || "—"}</span>
+        <span className="text-xs font-mono font-medium text-slate-500">{item.profiles?.employee_code || "—"}</span>
       </div>
 
       <div className="flex flex-col min-w-0 pr-2">
-        <span className="text-[10px] text-muted-foreground truncate">{item.profiles?.department}</span>
-        <span className="text-[10px] text-muted-foreground truncate opacity-70">{item.profiles?.position}</span>
+        <span className="text-xs text-muted-foreground truncate">{item.profiles?.department}</span>
+        <span className="text-xs text-muted-foreground truncate opacity-70">{item.profiles?.position}</span>
       </div>
 
       <div className="flex flex-col min-w-0">
-        <span className="text-xs font-semibold truncate text-slate-800">{item.resource_name}</span>
+        <span className="text-sm font-semibold truncate text-slate-800">{item.resource_name}</span>
         <div className="flex gap-1.5 mt-1">
-          <Badge variant="outline" className="text-[9px] px-1 h-4 font-normal border-slate-200">{typeLabel}</Badge>
-          {item.details?.condition && <Badge variant="secondary" className="text-[9px] px-1 h-4 bg-teal-50 text-teal-700 border-teal-100 font-medium">{item.details.condition}</Badge>}
-          {item.quantity > 1 && <span className="text-[9px] text-slate-400 font-medium ml-1">SL: {item.quantity}</span>}
+          <Badge variant="outline" className="text-[10px] px-1.5 h-4.5 font-normal border-slate-200">{typeLabel}</Badge>
+          {item.details?.condition && <Badge variant="secondary" className="text-[10px] px-1.5 h-4.5 bg-teal-50 text-teal-700 border-teal-100 font-medium">{item.details.condition}</Badge>}
+          {item.quantity > 1 && <span className="text-[10px] text-slate-400 font-medium ml-1">SL: {item.quantity}</span>}
         </div>
       </div>
 
       <div><InternalStatusBadge status={item.status} /></div>
       <div><InternalHandoverBadge status={item.handover_status} /></div>
 
-      <div className="text-[11px] font-mono text-slate-500">{fmtDate(item.allocated_date)}</div>
+      <div className="text-xs font-mono text-slate-500">{fmtDate(item.allocated_date)}</div>
       <div><InternalExpiryCell date={item.expiry_date} /></div>
 
       <div className="flex items-center gap-1 justify-end">
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-primary transition-colors" onClick={() => onPrint(item)} title="In biểu mẫu"><FileText className="h-3.5 w-3.5" /></Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-primary transition-colors" onClick={() => onSign(item)} title="Ký online"><LinkIcon className="h-3.5 w-3.5" /></Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-amber-600 transition-colors" onClick={() => onRecall(item)} title="Thu hồi"><RefreshCw className="h-3.5 w-3.5" /></Button>
-        {canEdit && <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-blue-600 transition-colors" onClick={() => onEdit(item)} title="Sửa"><Edit className="h-3.5 w-3.5" /></Button>}
-        {canDelete && <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-600 transition-colors" onClick={() => onDelete(item.id)} title="Xóa"><Trash2 className="h-3.5 w-3.5" /></Button>}
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onPrint(item)} title="In biểu mẫu"><FileText className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onSign(item)} title="Ký online"><LinkIcon className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-amber-600 transition-colors" onClick={() => onRecall(item)} title="Thu hồi"><RefreshCw className="h-4 w-4" /></Button>
+        {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-600 transition-colors" onClick={() => onEdit(item)} title="Sửa"><Edit className="h-4 w-4" /></Button>}
+        {canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 transition-colors" onClick={() => onDelete(item.id)} title="Xóa"><Trash2 className="h-4 w-4" /></Button>}
       </div>
     </div>
   );
@@ -482,9 +482,9 @@ const BatchGroupComponent = ({
   const batchStatus = isAllCompleted ? 'COMPLETED' : (isAnyInProgress ? 'IN_PROGRESS' : 'NOT_STARTED');
   
   // Format batch display code
-  const displayCode = (batchId?.startsWith('BB-') || batchId?.startsWith('BG-')) 
+  const displayCode = (batchId?.startsWith('BBBG-') || batchId?.startsWith('BB-') || batchId?.startsWith('BG-')) 
     ? batchId 
-    : (batchId ? `BB-${batchId.substr(-4)}` : "KHÔNG CÓ ĐỢT");
+    : (batchId ? `BBBG-${batchId.padStart(5, '0')}` : "KHÔNG CÓ ĐỢT");
 
   return (
     <div className="border-b border-slate-200">
@@ -520,7 +520,7 @@ const BatchGroupComponent = ({
         </div>
         
         <div className="ml-auto flex items-center gap-4">
-          <div className="hidden md:flex flex-col items-end gap-0.5 text-[10px] text-slate-400">
+          <div className="hidden md:flex flex-col items-end gap-0.5 text-[11px] text-slate-400">
             <div className="flex items-center gap-1.5">
                <span className="opacity-60">IT:</span>
                <span className="font-medium text-slate-500">{firstItem.it_name || "—"}</span>
@@ -534,8 +534,11 @@ const BatchGroupComponent = ({
           </div>
           
           <div className="flex items-center gap-1.5 h-full border-l border-slate-100 pl-4">
-            <Button variant="outline" size="sm" className="h-8 text-[11px] gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
-              <Printer className="h-3.5 w-3.5" /> In biên bản
+            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
+              <Printer className="h-4 w-4" /> In biên bản
+            </Button>
+            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onSignBatch(batchId); }}>
+              <LinkIcon className="h-4 w-4" /> Ký online
             </Button>
             <ChevronsUpDown className={cn("h-4 w-4 text-slate-300 transition-all duration-200 group-hover:text-slate-500", isOpen ? "rotate-180" : "")} />
           </div>
@@ -741,6 +744,12 @@ export const UserResourcesManager = () => {
       // Apply type filter
       if (typeFilter && typeFilter !== 'all') {
         query = query.eq('resource_type', typeFilter);
+      }
+
+      // Apply employee filter
+      if (employeeFilter && employeeFilter !== 'all') {
+        // Search in both employee_id and user_id to be safe
+        query = query.or(`employee_id.eq.${employeeFilter},user_id.eq.${employeeFilter}`);
       }
 
       // TEMPORARY: Disable department filter (requires JOIN)
@@ -1378,7 +1387,7 @@ export const UserResourcesManager = () => {
       // 3. Execution Logic
       if (isMultiAllocation) {
         // CREATE MULTIPLE (Bulk Allocation)
-        const batchId = `BB-${new Date().getTime().toString().substr(-7)}`;
+        const batchId = await generateNextBatchId();
 
         // ─── PART A: Auto-create Assets for CUSTOM items ───
         const finalPayload = [];
@@ -1393,7 +1402,7 @@ export const UserResourcesManager = () => {
               .insert([{
                 asset_name: item.resource_name,
                 asset_code: assetCode,
-                quantity: item.quantity,
+                quantity: (item.quantity !== undefined && item.quantity !== null) ? item.quantity : 1,
                 quantity_allocated: item.quantity,
                 status: 'Allocated',
                 created_by: user.id
@@ -2132,21 +2141,55 @@ export const UserResourcesManager = () => {
     }));
 
     // 3. Find Handover Representatives (A side)
-    // Preference: 1. Values stored in the resource, 2. Values from linked employee records, 3. Hardcoded defaults (legacy)
     const storedSenderId = firstResource.sender_user_id;
     const storedItId = firstResource.it_user_id;
 
     const dbSenderRep = storedSenderId ? employeesList.find(e => e.id === storedSenderId) : null;
     const dbItRep = storedItId ? employeesList.find(e => e.id === storedItId) : null;
 
-    // Legacy Fallback (keeping it safe)
     const legacyHrRep = employeesList.find(e => e.full_name?.includes('Trần Thúy Ngọc'));
     const legacyItRep = employeesList.find(e => e.full_name?.includes('Đặng Hoàng Ân'));
 
-    // 4. Construct Final Data
+    // 4. Check for existing Digital Signature / Status
+    let existingStatus = 'PENDING';
+    let existingSigUrl = undefined;
+
+    try {
+      if (firstResource.batch_id) {
+        // Query by Batch ID
+        const { data: hData } = await supabase
+          .from('asset_handovers')
+          .select('status, signature_url')
+          .eq('batch_id', firstResource.batch_id)
+          .maybeSingle();
+        if (hData) {
+          existingStatus = hData.status;
+          existingSigUrl = hData.signature_url;
+        }
+      } else {
+        // Query by specific item ID
+        const { data: hData } = await supabase
+          .from('asset_handovers')
+          .select('status, signature_url')
+          .contains('resources', [{ id: firstResource.id }])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (hData) {
+          existingStatus = hData.status;
+          existingSigUrl = hData.signature_url;
+        }
+      }
+    } catch (err) {
+      console.warn("Could not fetch existing signature status", err);
+    }
+
+    // 5. Construct Final Data
     return {
       id: firstResource.batch_id || firstResource.id || crypto.randomUUID(),
       created_at: firstResource.assigned_at || firstResource.allocated_date || new Date().toISOString(),
+      status: existingStatus,
+      signature_url: existingSigUrl,
       employee_code: emp?.employee_code || firstResource.user_id || firstResource.employee_id || '',
       employee_name: receiverName || '....................',
       department: receiverDept || '....................',
@@ -2158,6 +2201,7 @@ export const UserResourcesManager = () => {
       resources: handoverResources
     };
   };
+
 
   const handlePrintHandoverForm = async (resource: UserResource) => {
     try {
@@ -2290,6 +2334,59 @@ export const UserResourcesManager = () => {
     }
   };
 
+  const generateNextBatchId = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('user_resources')
+        .select('batch_id')
+        .ilike('batch_id', 'BBBG-%')
+        .order('batch_id', { ascending: false })
+        .limit(1);
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        return 'BBBG-00001';
+      }
+
+      const lastId = data[0].batch_id || "";
+      const match = lastId.match(/BBBG-(\d+)/);
+      if (match) {
+        const nextNum = parseInt(match[1]) + 1;
+        return `BBBG-${nextNum.toString().padStart(5, '0')}`;
+      }
+      return 'BBBG-00001';
+    } catch (err) {
+      console.error('Error generating batch ID:', err);
+      return `BBBG-${Math.floor(Math.random() * 90000) + 10000}`; 
+    }
+  };
+
+  const handlePrintBatchHandover = async (batchId: string) => {
+    try {
+      const { data: batchRes, error } = await supabase
+        .from('user_resources')
+        .select(`
+          *,
+          profiles:user_id (*),
+          assets:related_asset_id (*)
+        `)
+        .eq('batch_id', batchId);
+        
+      if (error) throw error;
+      if (!batchRes || batchRes.length === 0) return;
+      
+      const data = await prepareHandoverData(batchRes as UserResource[]);
+      if (data) {
+        setPrintData(data);
+        setShowPrintDialog(true);
+      }
+    } catch (error: any) {
+      console.error("Print Batch Error", error);
+      toast({ title: "Lỗi in ấn", description: error.message, variant: "destructive" });
+    }
+  };
+
   // Group Print for selected resources (Added for Batch Printing Feature)
   const handleBulkPrintHandover = async () => {
     try {
@@ -2379,14 +2476,82 @@ export const UserResourcesManager = () => {
 
         {/* Filter Bar */}
         <div className="filter-card">
-          <div className="relative flex-1 min-w-[200px]">
+          {/* Employee Filter Combobox */}
+          <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                aria-expanded={openEmployeeCombobox}
+                className="h-9 w-[220px] justify-between text-xs font-normal border-slate-200 bg-white"
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <Settings className="w-3.5 h-3.5 text-slate-400" />
+                  <span className="truncate">
+                    {employeeFilter !== "all"
+                      ? employeesList.find((emp) => emp.id === employeeFilter)?.full_name
+                      : "Mọi nhân viên"}
+                  </span>
+                </div>
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[220px] p-0">
+              <Command>
+                <CommandInput placeholder="Tìm nhân viên..." className="h-9" />
+                <CommandList className="max-h-[300px]">
+                  <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                  <CommandGroup>
+                    <CommandItem
+                      value="all"
+                      onSelect={() => {
+                        setEmployeeFilter("all");
+                        setOpenEmployeeCombobox(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          employeeFilter === "all" ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      Mọi nhân viên
+                    </CommandItem>
+                    {employeesList.map((emp) => (
+                      <CommandItem
+                        key={emp.id}
+                        value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
+                        onSelect={() => {
+                          setEmployeeFilter(emp.id);
+                          setOpenEmployeeCombobox(false);
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            employeeFilter === emp.id ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        <div className="flex flex-col">
+                          <span className="text-xs font-medium">{emp.full_name}</span>
+                          <span className="text-[10px] text-slate-400">{emp.employee_code || "N/A"}</span>
+                        </div>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+
+          <div className="relative flex-1 min-w-[180px]">
             <Input 
-              placeholder="Tìm nhân viên, mã NV, tên tài nguyên..." 
+              placeholder="Tìm tên tài nguyên, nội dung..." 
               value={searchTerm} 
               onChange={e => setSearchTerm(e.target.value)}
-              className="h-8 text-xs pl-8 border-slate-200 shadow-none focus-visible:ring-0"
+              className="h-9 text-xs pl-8 border-slate-200 shadow-none focus-visible:ring-0"
             />
-            <Settings className="w-3.5 h-3.5 absolute left-2.5 top-2.25 text-slate-400" />
+            <Settings className="w-3.5 h-3.5 absolute left-2.5 top-2.75 text-slate-400" />
           </div>
 
           <div className="seg-styled">
@@ -2397,23 +2562,23 @@ export const UserResourcesManager = () => {
             <button className={cn("seg-btn-styled", activeTab==='handover' && "on")} onClick={()=>setActiveTab('handover')}>Bàn giao</button>
           </div>
 
-          <select title="Phòng ban" className="h-8 text-[11px] border border-slate-200 rounded px-2 bg-white" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
+          <select title="Phòng ban" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
             <option value="all">Mọi phòng ban</option>
             {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(d => <option key={d} value={d}>{d}</option>)}
           </select>
 
-          <select title="Loại" className="h-8 text-[11px] border border-slate-200 rounded px-2 bg-white" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+          <select title="Loại" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
             <option value="all">Mọi loại hình</option>
             {Object.entries(RESOURCE_TYPE_LABELS).map(([v,l]) => <option key={v} value={v}>{l}</option>)}
           </select>
 
-          <select title="Năm" className="h-8 text-[11px] border border-slate-200 rounded px-2 bg-white" value={allocationYearFilter} onChange={e => setAllocationYearFilter(e.target.value)}>
+          <select title="Năm" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[100px]" value={allocationYearFilter} onChange={e => setAllocationYearFilter(e.target.value)}>
             <option value="all">Mọi năm</option>
             {[...Array(5)].map((_,i) => { const y = new Date().getFullYear()-i; return <option key={y} value={y.toString()}>Năm {y}</option>; })}
           </select>
 
-          <Button variant="ghost" size="sm" className="h-8 text-[11px] text-slate-400" onClick={() => {
-             setSearchTerm(''); setDepartmentFilter('all'); setTypeFilter('all'); setAllocationYearFilter('all'); setExpiryFilter('all');
+          <Button variant="ghost" size="sm" className="h-9 text-xs text-slate-400 px-3" onClick={() => {
+             setSearchTerm(''); setEmployeeFilter('all'); setDepartmentFilter('all'); setTypeFilter('all'); setAllocationYearFilter('all'); setExpiryFilter('all');
           }}>Xóa lọc</Button>
         </div>
 
@@ -2435,7 +2600,7 @@ export const UserResourcesManager = () => {
           )}
 
           {/* Table Header */}
-          <div className="grid grid-cols-[40px_120px_130px_1fr_130px_130px_110px_110px_150px] bg-slate-50/50 border-bottom border-slate-200 py-2.5 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <div className="grid grid-cols-[40px_140px_140px_1fr_140px_140px_120px_120px_160px] bg-slate-50/50 border-bottom border-slate-200 py-3 px-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
             <div className="flex justify-center">
               <input type="checkbox" checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0} onChange={handleSelectAll} className="h-4 w-4 rounded border-gray-300 text-primary" />
             </div>
@@ -2459,7 +2624,7 @@ export const UserResourcesManager = () => {
               <>
                 {/* Batches */}
                 {Object.entries(groupedBatches.groups).map(([bid, res]) => (
-                  <BatchGroupComponent 
+                   <BatchGroupComponent 
                     key={bid}
                     batchId={bid}
                     resources={res}
@@ -2467,7 +2632,7 @@ export const UserResourcesManager = () => {
                     onToggleItem={handleSelectToggle}
                     isOpen={expandedBatches.has(bid)}
                     onToggleExpand={toggleBatch}
-                    onPrintBatch={handleCreateBatchSigningLink} // Re-using batch handling
+                    onPrintBatch={handlePrintBatchHandover} 
                     onSignBatch={handleCreateBatchSigningLink}
                     onRecall={handleRecoverResource}
                     onEdit={(r) => handleOpenDialog(r)}
