@@ -1292,6 +1292,51 @@ export const UserResourcesManager = () => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
+    // Sort resources by employee name for grouping
+    const sortedResources = [...resources].sort((a, b) => {
+      const nameA = a.profiles?.full_name || '';
+      const nameB = b.profiles?.full_name || '';
+      return nameA.localeCompare(nameB);
+    });
+
+    let currentEmployeeId = '';
+    const tableRows = sortedResources.map(resource => {
+      const empId = resource.profiles?.employee_code || resource.user_id || 'unknown';
+      const empName = resource.profiles?.full_name || 'N/A';
+      const dept = resource.profiles?.department || 'N/A';
+      
+      let groupHeader = '';
+      if (empId !== currentEmployeeId) {
+        currentEmployeeId = empId;
+        groupHeader = `
+          <tr style="background-color: #f1f5f9; font-weight: bold;">
+            <td colspan="8" style="padding: 10px 8px; border-bottom: 2px solid #cbd5e1;">
+              👤 Nhân viên: ${empName} (${empId}) - Phòng ban: ${dept}
+            </td>
+          </tr>
+        `;
+      }
+
+      const typeLabel = resourceTypeOptions.find(t => t.value === resource.resource_type)?.label || resource.resource_type;
+      const statusLabel = statusOptions.find(s => s.value === resource.status)?.label || resource.status;
+      const allocatedDate = resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---';
+      const expiryDate = resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có';
+
+      return `
+        ${groupHeader}
+        <tr>
+          <td>${resource.profiles?.employee_code || '---'}</td>
+          <td>${empName}</td>
+          <td>${dept}</td>
+          <td>${typeLabel}</td>
+          <td>${resource.resource_name}</td>
+          <td class="status ${resource.status.toLowerCase()}">${statusLabel}</td>
+          <td>${allocatedDate}</td>
+          <td>${expiryDate}</td>
+        </tr>
+      `;
+    }).join('');
+
     const printContent = `
       <html>
         <head>
@@ -1305,6 +1350,8 @@ export const UserResourcesManager = () => {
             .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
             .active { background-color: #d4edda; color: #155724; }
             .inactive { background-color: #f8d7da; color: #721c24; }
+            .expired { background-color: #f8d7da; color: #721c24; }
+            .pending { background-color: #fff3cd; color: #856404; }
             @media print { body { margin: 0; } }
           </style>
         </head>
@@ -1326,18 +1373,7 @@ export const UserResourcesManager = () => {
               </tr>
             </thead>
             <tbody>
-              ${resources.map(resource => `
-                <tr>
-                  <td>${resource.profiles?.employee_code || '---'}</td>
-                  <td>${resource.profiles?.full_name || 'N/A'}</td>
-                  <td>${resource.profiles?.department || 'N/A'}</td>
-                  <td>${resourceTypeOptions.find(t => t.value === resource.resource_type)?.label || resource.resource_type}</td>
-                  <td>${resource.resource_name}</td>
-                  <td class="status ${resource.status.toLowerCase()}">${statusOptions.find(s => s.value === resource.status)?.label || resource.status}</td>
-                  <td>${resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---'}</td>
-                  <td>${resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có'}</td>
-                </tr>
-              `).join('')}
+              ${tableRows}
             </tbody>
           </table>
         </body>
