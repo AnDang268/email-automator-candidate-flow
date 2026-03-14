@@ -57,6 +57,34 @@ export default function HandoverSigningPage() {
         if (error) {
             toast.error("Không tìm thấy yêu cầu bàn giao.");
         } else {
+            // Override static Handover details with live dynamic values from db if available
+            try {
+                let filterId = data.batch_id;
+                let queryCol = 'batch_id';
+                if (!filterId) {
+                    if (data.resources?.resources?.length > 0) {
+                        filterId = data.resources.resources[0].id;
+                        queryCol = 'id';
+                    } else if (data.resources?.id) {
+                        filterId = data.resources.id;
+                        queryCol = 'id';
+                    }
+                }
+                
+                if (filterId) {
+                    const { data: ud } = await supabase.from('user_resources').select('sender_name, sender_dept, it_name, it_dept, handover_date').eq(queryCol, filterId).limit(1).maybeSingle();
+                    if (ud) {
+                        if (ud.sender_name) data.resources.senderName = ud.sender_name;
+                        if (ud.sender_dept) data.resources.senderDept = ud.sender_dept;
+                        if (ud.it_name) data.resources.itName = ud.it_name;
+                        if (ud.it_dept) data.resources.itDept = ud.it_dept;
+                        if (ud.handover_date) data.resources.created_at = ud.handover_date;
+                    }
+                }
+            } catch (err) {
+                console.warn("Could not fetch dynamic sender details", err);
+            }
+
             setHandoverData(data);
             if (data.employees) {
                 // Handle array or object based on join
@@ -395,7 +423,6 @@ export default function HandoverSigningPage() {
                                                                 src={handoverData.signature_url} 
                                                                 alt="Signature" 
                                                                 style={{ height: 80, objectFit: 'contain', marginBottom: 4 }} 
-                                                                crossOrigin="anonymous"
                                                             />
                                                         ) : (
                                                             <div className="h-[80px] flex items-center justify-center text-gray-400 italic text-xs">Không tìm thấy chữ ký</div>

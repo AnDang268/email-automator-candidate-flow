@@ -2190,17 +2190,17 @@ export const UserResourcesManager = () => {
     // 5. Construct Final Data
     return {
       id: firstResource.batch_id || firstResource.id || crypto.randomUUID(),
-      created_at: firstResource.assigned_at || firstResource.allocated_date || new Date().toISOString(),
+      created_at: firstResource.handover_date || firstResource.assigned_at || firstResource.allocated_date || new Date().toISOString(),
       status: existingStatus,
       signature_url: existingSigUrl,
       employee_code: emp?.employee_code || firstResource.user_id || firstResource.employee_id || '',
       employee_name: receiverName || '....................',
       department: receiverDept || '....................',
       position: emp?.position || firstResource.profiles?.position || '',
-      senderName: firstResource.sender_name || dbSenderRep?.full_name || legacyHrRep?.full_name || 'Trần Thúy Ngọc',
-      senderDept: firstResource.sender_dept || dbSenderRep?.department || legacyHrRep?.department || 'Nhân sự',
-      itName: firstResource.it_name || dbItRep?.full_name || legacyItRep?.full_name || 'Đặng Hoàng Ân',
-      itDept: firstResource.it_dept || dbItRep?.department || legacyItRep?.department || 'IT',
+      senderName: dbSenderRep?.full_name || firstResource.sender_name || legacyHrRep?.full_name || 'Trần Thúy Ngọc',
+      senderDept: dbSenderRep?.department || firstResource.sender_dept || legacyHrRep?.department || 'Nhân sự',
+      itName: dbItRep?.full_name || firstResource.it_name || legacyItRep?.full_name || 'Đặng Hoàng Ân',
+      itDept: dbItRep?.department || firstResource.it_dept || legacyItRep?.department || 'IT',
       resources: handoverResources
     };
   };
