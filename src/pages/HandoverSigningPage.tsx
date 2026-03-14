@@ -6,6 +6,8 @@ import { Card, CardContent } from "../components/ui/card";
 
 import SignatureCanvas from 'react-signature-canvas';
 import { toast } from 'sonner';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 export default function HandoverSigningPage() {
     const { token } = useParams<{ token: string }>();
@@ -16,6 +18,7 @@ export default function HandoverSigningPage() {
     const [signing, setSigning] = useState(false);
     const [driveUrl, setDriveUrl] = useState('');
     const sigCanvas = useRef<SignatureCanvas>(null);
+    const printRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         fetchSystemSettings();
@@ -129,8 +132,46 @@ export default function HandoverSigningPage() {
         }
     };
 
-    const handleDownloadPDF = () => {
-        window.print();
+    const handleDownloadPDF = async () => {
+        if (!printRef.current) return;
+
+        try {
+            const toastId = toast.loading("Đang chuẩn bị tống tin PDF...");
+            const element = printRef.current;
+            
+            // Prepare for high resolution
+            const canvas = await html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                logging: false,
+                backgroundColor: "#ffffff"
+            });
+            
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+
+            // BBBG [Employee Name], [Date].pdf
+            const dateObj = new Date(displayDate);
+            const dateStr = `${String(dateObj.getDate()).padStart(2, '0')}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${dateObj.getFullYear()}`;
+            const fileName = `BBBG ${displayReceiverName}, ${dateStr}.pdf`;
+
+            pdf.save(fileName);
+            toast.dismiss(toastId);
+            toast.success("Đã tải xuống PDF!");
+        } catch (error) {
+            console.error("PDF generation failed:", error);
+            toast.error("Lỗi khi tạo PDF.");
+        }
     };
 
     if (loading) return <div className="p-8 text-center">Đang tải...</div>;
@@ -148,7 +189,8 @@ export default function HandoverSigningPage() {
     return (
         <div className="min-h-screen bg-gray-100 p-4 md:p-8 flex flex-col items-center">
             <Card className="max-w-4xl w-full shadow-lg print:shadow-none print:w-full print:max-w-none">
-                <CardContent className="p-8 md:p-12 bg-white relative" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
+                <div ref={printRef}>
+                    <CardContent className="p-8 md:p-12 bg-white relative" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
 
                     {/* ═══ HEADER TABLE (Matching Print Template) ═══ */}
                     {(() => {
@@ -336,6 +378,7 @@ export default function HandoverSigningPage() {
                         );
                     })()}
                 </CardContent>
+            </div>
             </Card>
 
             {/* Action Bar (Hidden in Print) */}
@@ -349,8 +392,8 @@ export default function HandoverSigningPage() {
                     </div>
 
                     <div className="flex flex-wrap gap-4 justify-center mt-2">
-                        <Button onClick={handleDownloadPDF} className="flex gap-2">
-                            🖨️ 1. Tải về / In (PDF)
+                        <Button onClick={handleDownloadPDF} className="flex gap-2 bg-green-600 hover:bg-green-700">
+                            📥 1. Tải về File PDF
                         </Button>
                         <Button
                             variant="secondary"
