@@ -2193,12 +2193,12 @@ export const UserResourcesManager = () => {
               )}
               <div className="overflow-visible">
 
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
+                <div className="overflow-x-auto border rounded-md">
+                  <Table className="min-w-[1200px]">
+                    <TableHeader className="bg-slate-50/50">
                       <TableRow>
                         {can.deleteUserResource() && (
-                          <TableHead className="w-[50px]">
+                          <TableHead className="w-[40px] px-2 text-center">
                             <input
                               type="checkbox"
                               checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0}
@@ -2208,21 +2208,21 @@ export const UserResourcesManager = () => {
                             />
                           </TableHead>
                         )}
-                        <TableHead>Mã NV</TableHead>
-                        <TableHead>Nhân viên</TableHead>
-                        <TableHead>Phòng ban</TableHead>
-                        <TableHead>Tài nguyên</TableHead>
-                        <TableHead>Trạng thái</TableHead>
-                        <TableHead>Bàn giao</TableHead>
-                        <TableHead>Ngày cấp phát</TableHead>
-                        <TableHead>Hết hạn</TableHead>
-                        <TableHead>Thao tác</TableHead>
+                        <TableHead className="w-[80px] px-2">Mã NV</TableHead>
+                        <TableHead className="w-[180px] px-2">Nhân viên</TableHead>
+                        <TableHead className="w-[120px] px-2">Phòng ban</TableHead>
+                        <TableHead className="min-w-[200px] px-2">Tài nguyên</TableHead>
+                        <TableHead className="w-[130px] px-2">Trạng thái</TableHead>
+                        <TableHead className="w-[120px] px-2">Bàn giao</TableHead>
+                        <TableHead className="w-[110px] px-2">Ngày cấp phát</TableHead>
+                        <TableHead className="w-[100px] px-2 text-center">Hết hạn</TableHead>
+                        <TableHead className="w-[120px] px-2 text-right">Thao tác</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredResourcesByExpiry.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={can.deleteUserResource() ? 10 : 9} className="text-center py-8 text-muted-foreground">
+                          <TableCell colSpan={can.deleteUserResource() ? 10 : 9} className="text-center py-8 text-muted-foreground italic">
                             {expiryFilter !== 'all' ? 'Không có tài nguyên nào phù hợp với bộ lọc' : 'Không có tài nguyên nào được tìm thấy'}
                           </TableCell>
                         </TableRow>
@@ -2234,9 +2234,9 @@ export const UserResourcesManager = () => {
                           const daysUntilExpiry = resource.expiry_date ? getDaysUntilExpiry(resource.expiry_date) : null;
 
                           return (
-                            <TableRow key={resource.id}>
+                            <TableRow key={resource.id} className="hover:bg-slate-50/50 transition-colors">
                               {can.deleteUserResource() && (
-                                <TableCell>
+                                <TableCell className="px-2 text-center">
                                   <input
                                     type="checkbox"
                                     checked={selectedIds.has(resource.id)}
@@ -2246,79 +2246,93 @@ export const UserResourcesManager = () => {
                                   />
                                 </TableCell>
                               )}
-                              <TableCell>
-                                <div className="font-mono text-sm font-medium">
+                              <TableCell className="px-2">
+                                <div className="font-mono text-[13px] font-medium text-slate-500">
                                   {resource.profiles?.employee_code || '---'}
                                 </div>
                               </TableCell>
-                              <TableCell>
-                                <div>
-                                  <div className="font-medium">{resource.profiles?.full_name || 'N/A'}</div>
-                                  <div className="text-xs text-muted-foreground">
+                              <TableCell className="px-2">
+                                <div className="max-w-[170px]">
+                                  <div className="font-semibold text-sm line-clamp-1" title={resource.profiles?.full_name}>{resource.profiles?.full_name || 'N/A'}</div>
+                                  <div className="text-[11px] text-muted-foreground line-clamp-1">
                                     {resource.profiles?.position || '-'}
                                   </div>
                                 </div>
                               </TableCell>
-                              <TableCell>
-                                <Badge variant="outline">{resource.profiles?.department || 'N/A'}</Badge>
+                              <TableCell className="px-2">
+                                <Badge variant="outline" className="text-[11px] px-1.5 py-0 font-normal truncate max-w-[110px]" title={resource.profiles?.department}>
+                                  {resource.profiles?.department || 'N/A'}
+                                </Badge>
                               </TableCell>
-                              <TableCell>
-                                <div>
-                                  <div className="flex items-center gap-1">
-                                    <span className="text-sm">{typeInfo.icon}</span>
-                                    <span className="font-medium max-w-xs truncate">{resource.resource_name}</span>
+                              <TableCell className="px-2">
+                                <div className="max-w-[250px]">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-base leading-none">{typeInfo.icon}</span>
+                                    <span className="font-medium text-sm line-clamp-1" title={resource.resource_name}>{resource.resource_name}</span>
                                   </div>
-                                  <div className="text-xs text-muted-foreground space-y-0.5 mt-0.5">
+                                  <div className="text-[11px] text-muted-foreground space-y-0.5 mt-0.5 ml-5">
                                     <div className="flex items-center gap-2">
-                                      <span>{typeInfo.label}</span>
+                                      <span className="opacity-70">{typeInfo.label}</span>
                                       {resource.details?.condition && (
-                                        <Badge variant="outline" className="h-4 px-1 text-[10px] bg-teal-50 text-teal-700 border-teal-200">
+                                        <Badge variant="outline" className="h-3.5 px-1 text-[9px] bg-teal-50 text-teal-700 border-teal-200">
                                           {resource.details.condition}
                                         </Badge>
                                       )}
+                                      {resource.details?.version && (
+                                        <span className="text-[9px] px-1 bg-slate-100 rounded">v{resource.details.version}</span>
+                                      )}
                                     </div>
                                     {resource.notes && (
-                                      <div className="text-[10px] italic line-clamp-1 opacity-80" title={resource.notes}>
+                                      <div className="text-[10px] italic line-clamp-1 opacity-60" title={resource.notes}>
                                         Note: {resource.notes}
                                       </div>
                                     )}
                                   </div>
                                 </div>
                               </TableCell>
-                              <TableCell>
-                                <Badge className={statusInfo.color}>
-                                  {statusInfo.icon} {statusInfo.label}
-                                </Badge>
-                              </TableCell>
-                              <TableCell>
-                                <Badge className={handoverInfo.color}>
-                                  {handoverInfo.icon} {handoverInfo.label}
-                                </Badge>
-                              </TableCell>
-                              <TableCell>
-                                <div className="text-sm">
-                                  {new Date(resource.allocated_date || Date.now()).toLocaleDateString('vi-VN')}
+                              <TableCell className="px-2">
+                                <div className="flex">
+                                  <Badge className={cn(statusInfo.color, "text-[11px] px-1.5 py-0 border-none flex items-center gap-1 whitespace-nowrap")}>
+                                    <span>{statusInfo.icon}</span>
+                                    <span>{statusInfo.label}</span>
+                                  </Badge>
                                 </div>
                               </TableCell>
-                              <TableCell>
-                                {resource.expiry_date ? (
-                                  <div className={`text-sm ${daysUntilExpiry && daysUntilExpiry <= 30 ? 'text-orange-600 font-medium' : ''}`}>
-                                    {resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'N/A'}
-                                    {daysUntilExpiry && daysUntilExpiry <= 30 && (
-                                      <div className="text-xs text-orange-600">
-                                        Còn {daysUntilExpiry} ngày
-                                      </div>
-                                    )}
-                                  </div>
-                                ) : (
-                                  <span className="text-muted-foreground text-sm">Không có</span>
-                                )}
+                              <TableCell className="px-2">
+                                <div className="flex">
+                                  <Badge className={cn(handoverInfo.color, "text-[11px] px-1.5 py-0 border-none flex items-center gap-1 whitespace-nowrap")}>
+                                    <span>{handoverInfo.icon}</span>
+                                    <span>{handoverInfo.label}</span>
+                                  </Badge>
+                                </div>
                               </TableCell>
-                              <TableCell>
-                                <div className="flex items-center gap-2">
+                              <TableCell className="px-2">
+                                <div className="text-xs font-medium text-slate-600 whitespace-nowrap">
+                                  {resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---'}
+                                </div>
+                              </TableCell>
+                              <TableCell className="px-2">
+                                <div className="text-center">
+                                  {resource.expiry_date ? (
+                                    <div className={`text-xs ${daysUntilExpiry && daysUntilExpiry <= 30 ? 'text-orange-600 font-bold' : 'text-slate-600'}`}>
+                                      <div className="whitespace-nowrap">{new Date(resource.expiry_date).toLocaleDateString('vi-VN')}</div>
+                                      {daysUntilExpiry !== null && daysUntilExpiry <= 30 && (
+                                        <div className="text-[10px] text-orange-600 mt-0.5">
+                                          ({daysUntilExpiry}n)
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-muted-foreground text-xs opacity-50">---</span>
+                                  )}
+                                </div>
+                              </TableCell>
+                              <TableCell className="px-2 text-right">
+                                <div className="flex items-center justify-end gap-0.5">
                                   <Button
                                     variant="ghost"
-                                    size="sm"
+                                    size="icon"
+                                    className="h-8 w-8 text-slate-500 hover:text-primary hover:bg-slate-100"
                                     onClick={() => handlePrintHandoverForm(resource)}
                                     title="In biểu mẫu bàn giao"
                                   >
@@ -2327,7 +2341,8 @@ export const UserResourcesManager = () => {
 
                                   <Button
                                     variant="ghost"
-                                    size="sm"
+                                    size="icon"
+                                    className="h-8 w-8 text-slate-500 hover:text-primary hover:bg-slate-100"
                                     onClick={() => handleCreateSigningLink(resource)}
                                     title="Tạo link ký online"
                                   >
@@ -2340,39 +2355,42 @@ export const UserResourcesManager = () => {
                                       size="sm"
                                       onClick={() => handleCreateBatchSigningLink(resource.batch_id!)}
                                       title={`Tạo link ký cho đợt ${resource.batch_id}`}
-                                      className="text-blue-600 hover:bg-blue-50"
+                                      className="h-8 px-2 text-blue-600 hover:bg-blue-50 border-none shadow-none"
                                     >
-                                      <LinkIcon className="h-4 w-4 mr-1" />
-                                      <Badge variant="outline" className="h-4 px-1 text-[10px] border-blue-200">Đợt</Badge>
+                                      <LinkIcon className="h-3.5 w-3.5" />
+                                      <span className="text-[10px] font-bold ml-0.5">Đợt</span>
                                     </Button>
                                   )}
 
-                                  {/* Asset Recovery Button */}
                                   {resource.status === 'ACTIVE' && can.editUserResource() && (
                                     <Button
                                       variant="ghost"
-                                      size="sm"
+                                      size="icon"
+                                      className="h-8 w-8 text-orange-500 hover:text-orange-600 hover:bg-orange-50"
                                       onClick={() => handleRecoverResource(resource)}
                                       title="Thu hồi tài nguyên"
-                                      className="text-orange-600 hover:text-orange-700 hover:bg-orange-50"
                                     >
                                       <ArrowRightLeft className="h-4 w-4" />
                                     </Button>
                                   )}
+                                  
                                   {can.editUserResource() && (
                                     <Button
                                       variant="ghost"
-                                      size="sm"
+                                      size="icon"
+                                      className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-slate-100"
                                       onClick={() => handleOpenDialog(resource)}
                                       title="Chỉnh sửa"
                                     >
                                       <Edit className="h-4 w-4" />
                                     </Button>
                                   )}
+                                  
                                   {can.deleteUserResource() && (
                                     <Button
                                       variant="ghost"
-                                      size="sm"
+                                      size="icon"
+                                      className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
                                       onClick={() => {
                                         if (confirm('Bạn có chắc chắn muốn xóa tài nguyên này?')) {
                                           handleDelete(resource.id);
