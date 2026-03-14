@@ -8,6 +8,71 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom"; // Added useNavigate
+
+// ─── NEW UI CSS ──────────────────────────────────────────────────────────
+const NEW_UI_CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+.ur-page-container { 
+  --bg: #FAFAFA; --bg2: #F4F4F5; --bg3: #FFFFFF;
+  --b1: #E4E4E7; --b2: #D4D4D8; --b3: #A1A1AA;
+  --tx1: #09090B; --tx2: #52525B; --tx3: #A1A1AA;
+  --acc: #18181B;
+  --blue: #2563EB; --blue-bg: #EFF6FF; --blue-bd: #BFDBFE; --blue-tx: #1D4ED8;
+  --grn: #16A34A; --grn-bg: #F0FDF4; --grn-bd: #BBF7D0; --grn-tx: #15803D;
+  --amb: #D97706; --amb-bg: #FFFBEB; --amb-bd: #FDE68A; --amb-tx: #B45309;
+  --red: #DC2626; --red-bg: #FEF2F2; --red-bd: #FECACA; --red-tx: #B91C1C;
+  --purp: #7C3AED; --purp-bg: #F5F3FF; --purp-bd: #DDD6FE; --purp-tx: #6D28D9;
+  --r: 6px; --r2: 8px; --r3: 10px;
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+}
+
+.dark .ur-page-container {
+  --bg: #09090B; --bg2: #18181B; --bg3: #27272A;
+  --b1: #27272A; --b2: #3F3F46; --b3: #71717A;
+  --tx1: #FAFAFA; --tx2: #A1A1AA; --tx3: #52525B;
+  --acc: #FAFAFA;
+  --blue-bg: #1E3A5F; --blue-bd: #1D4ED8; --blue-tx: #93C5FD;
+  --grn-bg: #14532D; --grn-bd: #15803D; --grn-tx: #86EFAC;
+  --amb-bg: #451A03; --amb-bd: #B45309; --amb-tx: #FCD34D;
+  --red-bg: #450A0A; --red-bd: #B91C1C; --red-tx: #FCA5A5;
+  --purp-bg: #2E1065; --purp-bd: #6D28D9; --purp-tx: #C4B5FD;
+}
+
+.ur-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+/* Stats */
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stat-card { background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r2); padding: 12px 14px; box-shadow: var(--shadow); }
+.stat-label { font-size: 11px; color: var(--tx3); font-weight: 500; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+.stat-val { font-size: 22px; font-weight: 600; color: var(--tx1); line-height: 1; margin-bottom: 3px; }
+.stat-sub { font-size: 11px; color: var(--tx3); }
+.stat-val.green { color: var(--grn); }
+.stat-val.amber { color: var(--amb); }
+.stat-val.red { color: var(--red); }
+
+/* Filter bar */
+.filter-card { background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r2); padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; box-shadow: var(--shadow); }
+
+/* Batch header */
+.batch-hdr-styled { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--bg2); border-bottom: 1px solid var(--b1); cursor: pointer; user-select: none; }
+.batch-hdr-styled:hover { background: var(--bg); }
+.batch-code-styled { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--tx1); }
+.batch-sep-styled { color: var(--b1); font-size: 12px; }
+.batch-date-styled { font-size: 11px; color: var(--tx3); }
+.batch-cnt-styled { font-size: 10px; padding: 1px 7px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--b1); color: var(--tx3); font-weight: 500; }
+
+/* Segment Control */
+.seg-styled { display: flex; background: var(--bg2); border: 1px solid var(--b1); border-radius: var(--r); padding: 2px; gap: 2px; }
+.seg-btn-styled { padding: 2px 9px; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--tx3); transition: all 0.1s; white-space: nowrap; }
+.seg-btn-styled.on { background: var(--bg3); color: var(--tx1); box-shadow: var(--shadow); }
+
+/* Row Styling */
+.data-row-styled { display: grid; grid-template-columns: 40px 120px 130px 1fr 130px 130px 110px 110px 150px; gap: 0; padding: 0 12px; min-height: 46px; align-items: center; border-bottom: 1px solid var(--b1); transition: background 0.07s; }
+.data-row-styled:hover { background: var(--bg2); }
+`;
 import * as XLSX from 'xlsx';
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -55,11 +120,8 @@ import {
   Download,
   Upload,
   RefreshCw,
-  AlertTriangle,
   FileText,
-  CheckCircle,
   X,
-  ArrowRightLeft,
   Edit,
   ChevronsUpDown,
   Check,
@@ -82,12 +144,6 @@ import {
   CommandSeparator,
 } from "./ui/command";
 import { supabase } from "../integrations/supabase/client";
-import { useToast } from "../hooks/use-toast";
-import { useAuth } from "../hooks/useAuth";
-import { UserResourceImportService } from "../services/userResourceImportService";
-import { PaginationControls } from "./ui/pagination-controls";
-import { BulkActionToolbar } from "./ui/bulk-action-toolbar";
-import { AssetTableHeader } from "./ui/asset-table-header";
 // Redundant import removed
 // TEMPORARILY DISABLED: Causing bundling errors
 // import { ImportButton, ExportButton } from "./ImportExport";
@@ -225,6 +281,258 @@ export interface AllocationItem {
   // We can add specific overrides here if needed, but keeping it simple for now
 }
 
+// ─── HELPERS ──────────────────────────────────────────────────────────────
+const fmtDate = (d: string | undefined) => {
+  if (!d) return "—";
+  const dt = new Date(d);
+  return `${String(dt.getDate()).padStart(2,"0")}/${String(dt.getMonth()+1).padStart(2,"0")}/${dt.getFullYear()}`;
+};
+
+const daysUntilExp = (d: string | undefined) => {
+  if (!d) return null;
+  return Math.ceil((new Date(d).getTime() - new Date().getTime()) / 86400000);
+};
+
+const isExpiredDate  = (d: string | undefined) => {
+  const days = daysUntilExp(d);
+  return days !== null && days < 0;
+};
+
+const isExpiringSoon = (d: string | undefined) => {
+  const days = daysUntilExp(d);
+  return days !== null && days >= 0 && days <= 60;
+};
+
+const RESOURCE_TYPE_LABELS: Record<string, string> = {
+  HARDWARE: "Phần cứng",
+  HARDWARE_DEVICE: "Thiết bị",
+  EMAIL_ACCOUNT: "Tài khoản Email",
+  SYSTEM_ACCESS: "Truy cập Hệ thống",
+  SOFTWARE_LICENSE: "License Phần mềm",
+  VPN_ACCESS: "Truy cập VPN",
+  CLOUD_SERVICE: "Dịch vụ Cloud",
+  DATABASE_ACCESS: "Truy cập Database",
+  APPLICATION_ACCESS: "Truy cập Ứng dụng",
+  OTHER: "Khác",
+};
+
+// ─── BADGE COMPONENTS ─────────────────────────────────────────────────────
+const InternalStatusBadge = ({ status }: { status: string }) => {
+  const map: Record<string, [string, string]> = {
+    ACTIVE:   ["bg-green-100 text-green-700 border-green-200", "Đang hoạt động"],
+    INACTIVE: ["bg-gray-100 text-gray-700 border-gray-200",  "Không hoạt động"],
+    EXPIRED:  ["bg-red-100 text-red-700 border-red-200",   "Đã hết hạn"],
+    REVOKED:  ["bg-red-50 text-red-600 border-red-100",  "Đã thu hồi"],
+    PENDING:  ["bg-yellow-100 text-yellow-700 border-yellow-200", "Chờ xử lý"],
+  };
+  const [cls, label] = map[status] ?? ["bg-gray-100 text-gray-600", status];
+  return (
+    <Badge className={cn("font-semibold border", cls)}>
+      <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5" />
+      {label}
+    </Badge>
+  );
+};
+
+const InternalHandoverBadge = ({ status }: { status: string }) => {
+  const map: Record<string, [string, string]> = {
+    COMPLETED:   ["bg-green-100 text-green-700 border-green-200", "Đã hoàn thành"],
+    IN_PROGRESS: ["bg-yellow-100 text-yellow-700 border-yellow-200", "Đang thực hiện"],
+    NOT_STARTED: ["bg-blue-50 text-blue-700 border-blue-200",  "Chờ bàn giao"],
+    NA:          ["bg-gray-100 text-gray-500 border-gray-200", "N/A"],
+  };
+  const [cls, label] = map[status] ?? ["bg-gray-100 text-gray-600", status];
+  return (
+    <Badge className={cn("font-semibold border", cls)}>
+      <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5" />
+      {label}
+    </Badge>
+  );
+};
+
+const InternalExpiryCell = ({ date }: { date: string | undefined }) => {
+  if (!date) return <span className="text-xs text-muted-foreground">—</span>;
+  const days = daysUntilExp(date);
+  if (days === null) return <span className="text-xs text-muted-foreground">—</span>;
+  
+  if (days < 0) return <Badge variant="destructive" className="font-bold">{fmtDate(date)}</Badge>;
+  if (days <= 30) return <Badge variant="destructive" className="font-bold">Còn {days}n</Badge>;
+  if (days <= 60) return <Badge variant="outline" className="text-orange-600 border-orange-200 bg-orange-50">{fmtDate(date)}</Badge>;
+  return <span className="text-xs text-muted-foreground">{fmtDate(date)}</span>;
+};
+
+// ─── SINGLE RESOURCE ROW ──────────────────────────────────────────────────
+const ResourceRow = ({ 
+  item, 
+  selected, 
+  onToggle, 
+  onRecall, 
+  onEdit, 
+  onDelete,
+  onPrint,
+  onSign,
+  canEdit,
+  canDelete
+}: { 
+  item: UserResource, 
+  selected: boolean, 
+  onToggle: (id: string) => void, 
+  onRecall: (item: UserResource) => void, 
+  onEdit: (item: UserResource) => void,
+  onDelete: (id: string) => void,
+  onPrint: (item: UserResource) => void,
+  onSign: (item: UserResource) => void,
+  canEdit: boolean,
+  canDelete: boolean
+}) => {
+  const typeLabel = RESOURCE_TYPE_LABELS[item.resource_type] ?? item.resource_type;
+  
+  return (
+    <div className={cn("data-row-styled", selected && "bg-blue-50/50")}>
+      <div className="flex justify-center">
+        <input 
+          type="checkbox" 
+          checked={selected} 
+          onChange={() => onToggle(item.id)} 
+          className="h-4 w-4 rounded border-gray-300 text-primary"
+        />
+      </div>
+
+      <div className="flex flex-col min-w-0">
+        <span className="text-[11px] font-mono font-medium text-slate-500">{item.profiles?.employee_code || "—"}</span>
+        <span className="text-xs font-semibold truncate" title={item.profiles?.full_name}>{item.profiles?.full_name || "—"}</span>
+      </div>
+
+      <div className="flex flex-col min-w-0 pr-2">
+        <span className="text-[10px] text-muted-foreground truncate">{item.profiles?.department}</span>
+        <span className="text-[10px] text-muted-foreground truncate">{item.profiles?.position}</span>
+      </div>
+
+      <div className="flex flex-col min-w-0">
+        <span className="text-xs font-medium truncate">{item.resource_name}</span>
+        <div className="flex gap-1.5 mt-1">
+          <Badge variant="outline" className="text-[9px] px-1 h-4">{typeLabel}</Badge>
+          {item.details?.condition && <Badge variant="secondary" className="text-[9px] px-1 h-4 bg-teal-50 text-teal-700 border-teal-100">{item.details.condition}</Badge>}
+        </div>
+      </div>
+
+      <div><InternalStatusBadge status={item.status} /></div>
+      <div><InternalHandoverBadge status={item.handover_status} /></div>
+
+      <div className="text-[11px] font-mono text-slate-600">{fmtDate(item.allocated_date)}</div>
+      <div><InternalExpiryCell date={item.expiry_date} /></div>
+
+      <div className="flex items-center gap-1 justify-end">
+        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-primary" onClick={() => onPrint(item)} title="In biểu mẫu"><FileText className="h-3.5 w-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-primary" onClick={() => onSign(item)} title="Ký online"><LinkIcon className="h-3.5 w-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-amber-600" onClick={() => onRecall(item)} title="Thu hồi"><RefreshCw className="h-3.5 w-3.5" /></Button>
+        {canEdit && <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-blue-600" onClick={() => onEdit(item)} title="Sửa"><Edit className="h-3.5 w-3.5" /></Button>}
+        {canDelete && <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-600" onClick={() => onDelete(item.id)} title="Xóa"><Trash2 className="h-3.5 w-3.5" /></Button>}
+      </div>
+    </div>
+  );
+};
+
+// ─── BATCH GROUP ──────────────────────────────────────────────────────────
+const BatchGroupComponent = ({ 
+  batchId,
+  resources,
+  selectedIds, 
+  onToggleItem, 
+  isOpen, 
+  onToggleExpand,
+  onPrintBatch,
+  onSignBatch,
+  onRecall, 
+  onEdit,
+  onDelete,
+  onPrintSingle,
+  onSignSingle,
+  canEdit,
+  canDelete
+}: { 
+  batchId: string,
+  resources: UserResource[],
+  selectedIds: Set<string>, 
+  onToggleItem: (id: string) => void, 
+  isOpen: boolean,
+  onToggleExpand: (id: string) => void,
+  onPrintBatch: (batchId: string) => void,
+  onSignBatch: (batchId: string) => void,
+  onRecall: (item: UserResource) => void, 
+  onEdit: (item: UserResource) => void,
+  onDelete: (id: string) => void,
+  onPrintSingle: (item: UserResource) => void,
+  onSignSingle: (item: UserResource) => void,
+  canEdit: boolean,
+  canDelete: boolean
+}) => {
+  const allSelected = resources.every((r) => selectedIds.has(r.id));
+  const anySelected = resources.some((r) => selectedIds.has(r.id));
+  const firstItem = resources[0];
+
+  return (
+    <div className="border-b border-slate-200">
+      <div className="batch-hdr-styled" onClick={() => onToggleExpand(batchId)}>
+        <input 
+          type="checkbox" 
+          checked={allSelected}
+          ref={el => el && (el.indeterminate = anySelected && !allSelected)}
+          onChange={(e) => {
+            e.stopPropagation();
+            resources.forEach(r => {
+              if (allSelected) {
+                if (selectedIds.has(r.id)) onToggleItem(r.id);
+              } else {
+                if (!selectedIds.has(r.id)) onToggleItem(r.id);
+              }
+            });
+          }}
+          className="h-4 w-4 rounded border-gray-300 text-primary"
+        />
+        <span className="batch-code-styled">{batchId || "KHÔNG CÓ ĐỢT"}</span>
+        <span className="batch-sep-styled">·</span>
+        <span className="batch-date-styled">{fmtDate(firstItem.allocated_date)}</span>
+        <span className="batch-cnt-styled">{resources.length} tài nguyên</span>
+        
+        <div className="ml-auto flex items-center gap-3">
+          <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+            <span className="font-medium">IT: {firstItem.it_name || "—"}</span>
+            {firstItem.sender_name && <><span className="text-slate-200">|</span><span>HR: {firstItem.sender_name}</span></>}
+          </div>
+          <Button variant="outline" size="sm" className="h-7 text-[10px] gap-1 px-2 border-slate-200" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
+            <Printer className="h-3 w-3" /> In đợt
+          </Button>
+          <Button variant="outline" size="sm" className="h-7 text-[10px] gap-1 px-2 border-slate-200" onClick={(e) => { e.stopPropagation(); onSignBatch(batchId); }}>
+            <LinkIcon className="h-3 w-3" /> Ký đợt
+          </Button>
+          <ChevronsUpDown className={cn("h-3.5 w-3.5 text-slate-400 transition-transform", isOpen ? "rotate-180" : "")} />
+        </div>
+      </div>
+
+      {isOpen && (
+        <div className="bg-white">
+          {resources.map((item) => (
+            <ResourceRow
+              key={item.id}
+              item={item}
+              selected={selectedIds.has(item.id)}
+              onToggle={onToggleItem}
+              onRecall={onRecall}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onPrint={onPrintSingle}
+              onSign={onSignSingle}
+              canEdit={canEdit}
+              canDelete={canDelete}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const defaultFormData: FormData = {
   user_id: '',
   employee_id: '',
@@ -326,6 +634,12 @@ export const UserResourcesManager = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
+  const [globalStats, setGlobalStats] = useState({
+    active: 0,
+    expiring: 0,
+    expired: 0,
+    batches: 0
+  });
   const totalPages = Math.ceil(totalCount / pageSize);
 
   // Bulk selection state
@@ -340,8 +654,16 @@ export const UserResourcesManager = () => {
   const [handoverLink, setHandoverLink] = useState('');
 
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
-  const [openEmployeeFilterCombobox, setOpenEmployeeFilterCombobox] = useState(false); // ✅ Added state for filter combobox
   const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
+  const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
+
+  const toggleBatch = (id: string) => {
+    setExpandedBatches(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
 
   // Import state
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -412,7 +734,25 @@ export const UserResourcesManager = () => {
         query = query.eq('employee_id', employeeFilter);
       }
 
-      const { data, count, error } = await query;
+      // ─── PART 1: Fetch Global Stats for Filtered Set (No pagination) ───
+      let statsQuery = supabase
+        .from('user_resources')
+        .select('status, expiry_date, batch_id');
+      
+      // Mirror the same filters to statsQuery
+      if (statusFilter && statusFilter !== 'all') statsQuery = statsQuery.eq('status', statusFilter);
+      if (typeFilter && typeFilter !== 'all') statsQuery = statsQuery.eq('resource_type', typeFilter);
+      if (searchTerm) statsQuery = statsQuery.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,resource_description.ilike.%${searchTerm}%`);
+      if (allocationYearFilter && allocationYearFilter !== 'all') {
+        const start = `${allocationYearFilter}-01-01`; const end = `${allocationYearFilter}-12-31`;
+        statsQuery = statsQuery.gte('allocated_date', start).lte('allocated_date', end);
+      }
+      if (employeeFilter && employeeFilter !== 'all') statsQuery = statsQuery.eq('employee_id', employeeFilter);
+
+      const [{ data, count, error }, { data: allMatching }] = await Promise.all([
+        query,
+        statsQuery
+      ]);
 
       if (error) {
         if (error.message.includes('does not exist') || error.code === 'PGRST204') {
@@ -480,6 +820,16 @@ export const UserResourcesManager = () => {
         setResources(data || []);
       }
       setTotalCount(count || 0);
+
+      // Update global stats
+      if (allMatching) {
+        setGlobalStats({
+          active: allMatching.filter(r => r.status === 'ACTIVE').length,
+          expiring: allMatching.filter(r => isExpiringSoon(r.expiry_date)).length,
+          expired: allMatching.filter(r => isExpiredDate(r.expiry_date)).length,
+          batches: new Set(allMatching.map(r => r.batch_id).filter(Boolean)).size
+        });
+      }
     } catch (error) {
       console.error('Error loading user resources:', error);
       toast({
@@ -583,33 +933,15 @@ export const UserResourcesManager = () => {
     setSelectedIds(new Set());
   }, [searchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter, allocationYearFilter, employeeFilter]);
 
-  // Calculate expiry statistics
-  const expiryStats = useMemo(() => {
-    const stats = {
-      expiringSoon: 0,      // <= 30 days
-      expiringUrgent: 0,    // <= 7 days
-      expired: 0,           // <= 0 days
+  const stats = useMemo(() => {
+    return {
+      total: totalCount,
+      active: globalStats.active,
+      expiring: globalStats.expiring,
+      expired: globalStats.expired,
+      batches: globalStats.batches
     };
-
-    resources.forEach(resource => {
-      if (!resource.expiry_date) return;
-
-      const today = new Date();
-      const expiry = new Date(resource.expiry_date);
-      const diffTime = expiry.getTime() - today.getTime();
-      const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-      if (days <= 0) {
-        stats.expired++;
-      } else if (days <= 7) {
-        stats.expiringUrgent++;
-      } else if (days <= 30) {
-        stats.expiringSoon++;
-      }
-    });
-
-    return stats;
-  }, [resources]);
+  }, [totalCount, globalStats]);
 
   // Apply client-side expiry filter
   const filteredResourcesByExpiry = useMemo(() => {
@@ -625,28 +957,35 @@ export const UserResourcesManager = () => {
     // Handle expiry filter
     if (expiryFilter !== 'all') {
       filtered = filtered.filter(resource => {
-        if (!resource.expiry_date) return false;
-
-        const today = new Date();
-        const expiry = new Date(resource.expiry_date);
-        const diffTime = expiry.getTime() - today.getTime();
-        const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-        switch (expiryFilter) {
-          case 'expiring_urgent':
-            return days > 0 && days <= 7;
-          case 'expiring_soon':
-            return days > 0 && days <= 30;
-          case 'expired':
-            return days <= 0;
-          default:
-            return true;
+        if (expiryFilter === 'expired') return isExpiredDate(resource.expiry_date);
+        if (expiryFilter === 'expiring_urgent') {
+          const days = daysUntilExp(resource.expiry_date);
+          return days !== null && days >= 0 && days <= 7;
         }
+        if (expiryFilter === 'expiring_soon') return isExpiringSoon(resource.expiry_date);
+        return true;
       });
     }
 
     return filtered;
   }, [resources, expiryFilter, activeTab]);
+
+  // Group by batch
+  const groupedBatches = useMemo(() => {
+    const groups: Record<string, UserResource[]> = {};
+    const noBatch: UserResource[] = [];
+    
+    filteredResourcesByExpiry.forEach(r => {
+      if (r.batch_id) {
+        if (!groups[r.batch_id]) groups[r.batch_id] = [];
+        groups[r.batch_id].push(r);
+      } else {
+        noBatch.push(r);
+      }
+    });
+
+    return { groups, noBatch };
+  }, [filteredResourcesByExpiry]);
 
   // Bulk selection handlers
   const handleSelectToggle = (id: string) => {
@@ -678,7 +1017,7 @@ export const UserResourcesManager = () => {
       }
 
       // 1. Create 'RETURN' Handover Record
-      const { data: handover, error: handoverError } = await supabase
+      const { error: handoverError } = await supabase
         .from('asset_handovers')
         .insert([{
           employee_id: resource.employee_id, // Ensure this exists or fallback to logic finding employee from user_id if needed
@@ -1007,26 +1346,55 @@ export const UserResourcesManager = () => {
       if (isMultiAllocation) {
         // CREATE MULTIPLE (Bulk Allocation)
         const batchId = `BG-${new Date().getTime().toString().substr(-7)}`;
-        const payload = formData.allocation_items.map(item => {
-          return constructResourceData(
+
+        // ─── PART A: Auto-create Assets for CUSTOM items ───
+        const finalPayload = [];
+        for (const item of formData.allocation_items) {
+          let assetId = item.asset_id;
+          
+          if (item.type === 'CUSTOM') {
+            // Create in assets table first
+            const assetCode = `AS-${new Date().getTime().toString().substr(-6)}-${Math.floor(Math.random() * 100)}`;
+            const { data: newAsset, error: assetErr } = await supabase
+              .from('assets')
+              .insert([{
+                asset_name: item.resource_name,
+                asset_code: assetCode,
+                quantity: item.quantity,
+                quantity_allocated: item.quantity,
+                status: 'Allocated',
+                created_by: user.id
+              }])
+              .select()
+              .single();
+              
+            if (!assetErr && newAsset) {
+              assetId = newAsset.id;
+              console.log('Auto-created asset:', assetId);
+            } else {
+              console.error('Failed to auto-create asset:', assetErr);
+            }
+          }
+          
+          finalPayload.push(constructResourceData(
             item.resource_name,
             item.resource_type || formData.resource_type,
             item.quantity,
-            item.asset_id,
+            assetId,
             item.details,
             item.condition,
             item.notes,
             batchId
-          );
-        });
+          ));
+        }
 
-        const { data: insertedData, error: bulkError } = await safeInsertUserResources(payload);
+        const { data: insertedData, error: bulkError } = await safeInsertUserResources(finalPayload);
         if (bulkError) throw bulkError;
         savedResources = insertedData as UserResource[] || [];
         
         toast({
           title: "Cấp phát thành công",
-          description: `Đã cấp phát ${payload.length} tài nguyên cho nhân viên (Batch: ${batchId}).`
+          description: `Đã cấp phát ${finalPayload.length} tài nguyên cho nhân viên (Batch: ${batchId}).`
         });
 
       } else if (editingResource) {
@@ -1153,7 +1521,18 @@ export const UserResourcesManager = () => {
       });
     } else {
       setEditingResource(null);
-      setFormData(defaultFormData);
+      // Find default representatives
+      const itRep = employeesList.find(e => e.full_name === 'Đặng Hoàng Ân');
+      const hrRep = employeesList.find(e => e.full_name === 'Trần Thúy Ngọc');
+
+      setFormData({
+        ...defaultFormData,
+        it_user_id: itRep?.id || '',
+        sender_user_id: hrRep?.id || '',
+        // Also auto-select it_dept, sender_dept if found
+        it_dept: itRep?.department || '',
+        sender_dept: hrRep?.department || 'Nhân sự'
+      });
     }
     setIsDialogOpen(true);
   };
@@ -1169,7 +1548,8 @@ export const UserResourcesManager = () => {
       setFormData({
         ...formData,
         employee_id: value,
-        user_id: '' // Clear user_id if selecting from employees list
+        user_id: '', // Clear user_id if selecting from employees list
+        handover_to_user_id: value // ✅ Auto-sync Handover Side B
       });
       return;
     }
@@ -1180,7 +1560,8 @@ export const UserResourcesManager = () => {
       setFormData({
         ...formData,
         user_id: value,
-        employee_id: '' // Clear employee_id if selecting from profiles list
+        employee_id: '', // Clear employee_id if selecting from profiles list
+        handover_to_user_id: value // ✅ Auto-sync Handover Side B
       });
       return;
     }
@@ -1888,636 +2269,252 @@ export const UserResourcesManager = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header with Action Buttons */}
-      {/* Header with Action Buttons */}
-      <div className="flex flex-col lg:flex-row justify-end items-start lg:items-center gap-4">
-        <HeaderActionButtonGroup>
-          {can.addUserResource() && (
-            <HeaderActionButton
-              icon={Plus}
-              onClick={() => handleOpenDialog()}
-            >
-              Cấp phát Tài nguyên
-            </HeaderActionButton>
+    <>
+      <div className="ur-page-container">
+      <style>{NEW_UI_CSS}</style>
+      
+      <div className="ur-body">
+        {/* Top Header */}
+        <div className="flex justify-between items-center mb-2">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-acc rounded-md flex items-center justify-center text-white font-bold text-lg">H</div>
+            <h1 className="text-lg font-semibold tracking-tight">Tài Nguyên Người Dùng</h1>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            {can.addUserResource() && (
+              <Button onClick={() => handleOpenDialog()} className="bg-acc text-white hover:opacity-90 h-8 text-xs gap-1.5 px-3">
+                <Plus className="w-3.5 h-3.5" /> Cấp phát mới
+              </Button>
+            )}
+            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handlePrintList}><Printer className="w-3.5 h-3.5" /> In danh sách</Button>
+            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handleExportExcel}><Download className="w-3.5 h-3.5" /> Xuất Excel</Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => loadResources()}><RefreshCw className="w-3.5 h-3.5" /></Button>
+          </div>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="stat-grid">
+          <div className="stat-card">
+            <div className="stat-label">Tổng tài nguyên</div>
+            <div className="stat-val">{stats.total}</div>
+            <div className="stat-sub">Đã được cấp phát</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Đang hoạt động</div>
+            <div className="stat-val green">{stats.active}</div>
+            <div className="stat-sub">Sử dụng ổn định</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Đợt bàn giao</div>
+            <div className="stat-val amber">{stats.batches}</div>
+            <div className="stat-sub">Tổng số đợt cấp phát</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Hết hạn / Sắp hết</div>
+            <div className="stat-val red">{stats.expired + stats.expiring}</div>
+            <div className="stat-sub">{stats.expired} đã hết, {stats.expiring} sắp hết</div>
+          </div>
+        </div>
+
+        {/* Filter Bar */}
+        <div className="filter-card">
+          <div className="relative flex-1 min-w-[200px]">
+            <Input 
+              placeholder="Tìm nhân viên, mã NV, tên tài nguyên..." 
+              value={searchTerm} 
+              onChange={e => setSearchTerm(e.target.value)}
+              className="h-8 text-xs pl-8 border-slate-200 shadow-none focus-visible:ring-0"
+            />
+            <Settings className="w-3.5 h-3.5 absolute left-2.5 top-2.25 text-slate-400" />
+          </div>
+
+          <div className="seg-styled">
+            <button className={cn("seg-btn-styled", activeTab==='all' && "on")} onClick={()=>setActiveTab('all')}>Tất cả</button>
+            <button className={cn("seg-btn-styled", activeTab==='active' && "on")} onClick={()=>setActiveTab('active')}>Đang hoạt động</button>
+            <button className={cn("seg-btn-styled", activeTab==='expiring' && "on")} onClick={()=>setActiveTab('expiring')}>Sắp hết hạn</button>
+            <button className={cn("seg-btn-styled", activeTab==='expired' && "on")} onClick={()=>setActiveTab('expired')}>Hết hạn</button>
+            <button className={cn("seg-btn-styled", activeTab==='handover' && "on")} onClick={()=>setActiveTab('handover')}>Bàn giao</button>
+          </div>
+
+          <select title="Phòng ban" className="h-8 text-[11px] border border-slate-200 rounded px-2 bg-white" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
+            <option value="all">Mọi phòng ban</option>
+            {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(d => <option key={d} value={d}>{d}</option>)}
+          </select>
+
+          <select title="Loại" className="h-8 text-[11px] border border-slate-200 rounded px-2 bg-white" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+            <option value="all">Mọi loại hình</option>
+            {Object.entries(RESOURCE_TYPE_LABELS).map(([v,l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+
+          <select title="Năm" className="h-8 text-[11px] border border-slate-200 rounded px-2 bg-white" value={allocationYearFilter} onChange={e => setAllocationYearFilter(e.target.value)}>
+            <option value="all">Mọi năm</option>
+            {[...Array(5)].map((_,i) => { const y = new Date().getFullYear()-i; return <option key={y} value={y.toString()}>Năm {y}</option>; })}
+          </select>
+
+          <Button variant="ghost" size="sm" className="h-8 text-[11px] text-slate-400" onClick={() => {
+             setSearchTerm(''); setDepartmentFilter('all'); setTypeFilter('all'); setAllocationYearFilter('all'); setExpiryFilter('all');
+          }}>Xóa lọc</Button>
+        </div>
+
+        {/* Main Resource List */}
+        <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden flex flex-col">
+          {selectedIds.size > 0 && (
+            <div className="bg-blue-50/80 px-4 py-2 flex justify-between items-center border-b border-blue-100 animate-in fade-in slide-in-from-top-1">
+              <span className="text-xs font-semibold text-blue-700">Đã chọn {selectedIds.size} tài nguyên</span>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" className="h-7 text-[10px] border-blue-200 bg-white" onClick={() => handleBulkPrintHandover()}>
+                  <Printer className="w-3 h-3 mr-1" /> In gộp biên bản
+                </Button>
+                <Button size="sm" variant="destructive" className="h-7 text-[10px]" onClick={() => setShowBulkDeleteDialog(true)}>
+                  <Trash2 className="w-3 h-3 mr-1" /> Xóa hàng loạt
+                </Button>
+                <Button size="sm" variant="ghost" className="h-7 text-[10px]" onClick={() => setSelectedIds(new Set())}>Hủy</Button>
+              </div>
+            </div>
           )}
 
-          {/* TEMPORARILY DISABLED: Unified Import/Export - Causing bundling errors */}
-          {/* <ImportButton
-            config={userResourcesImportConfig}
-            onImportComplete={() => loadResources()}
-          />
-          <ExportButton
-            exportConfig={userResourcesImportConfig}
-          /> */}
+          {/* Table Header */}
+          <div className="grid grid-cols-[40px_120px_130px_1fr_130px_130px_110px_110px_150px] bg-slate-50/50 border-bottom border-slate-200 py-2.5 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            <div className="flex justify-center">
+              <input type="checkbox" checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0} onChange={handleSelectAll} className="h-4 w-4 rounded border-gray-300 text-primary" />
+            </div>
+            <div>Mã NV / Nhân viên</div>
+            <div>Phòng ban</div>
+            <div>Thông tin tài nguyên</div>
+            <div>Trạng thái</div>
+            <div>Bàn giao</div>
+            <div>Ngày cấp</div>
+            <div>Hạn dùng</div>
+            <div className="text-right">Thao tác</div>
+          </div>
 
-          <HeaderActionButton
-            icon={Printer}
-            onClick={() => navigate('/printing')} // Updated to navigate
-          >
-            In Tem QR
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={FileText} // Changed icon since Printer is used for QR
-            onClick={handlePrintList}
-          >
-            In Danh Sách
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={Download}
-            onClick={handleExportExcel}
-          >
-            Xuất Excel
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={RefreshCw}
-            onClick={() => loadResources()}
-          >
-            Làm mới
-          </HeaderActionButton>
-        </HeaderActionButtonGroup>
+          <div className="flex-1 overflow-y-auto max-h-[calc(100vh-380px)]">
+            {filteredResourcesByExpiry.length === 0 ? (
+              <div className="p-12 text-center flex flex-col items-center gap-2">
+                <FileText className="w-8 h-8 text-slate-200" />
+                <p className="text-sm text-slate-400">Không tìm thấy dữ liệu tài nguyên phù hợp</p>
+              </div>
+            ) : (
+              <>
+                {/* Batches */}
+                {Object.entries(groupedBatches.groups).map(([bid, res]) => (
+                  <BatchGroupComponent 
+                    key={bid}
+                    batchId={bid}
+                    resources={res}
+                    selectedIds={selectedIds}
+                    onToggleItem={handleSelectToggle}
+                    isOpen={expandedBatches.has(bid)}
+                    onToggleExpand={toggleBatch}
+                    onPrintBatch={handleCreateBatchSigningLink} // Re-using batch handling
+                    onSignBatch={handleCreateBatchSigningLink}
+                    onRecall={handleRecoverResource}
+                    onEdit={(r) => handleOpenDialog(r)}
+                    onDelete={handleDelete}
+                    onPrintSingle={handlePrintHandoverForm}
+                    onSignSingle={handleCreateSigningLink}
+                    canEdit={can.editUserResource()}
+                    canDelete={can.deleteUserResource()}
+                  />
+                ))}
+                
+                {/* No Batch Items */}
+                {groupedBatches.noBatch.length > 0 && (
+                  <div className="bg-slate-50/30">
+                    <div className="px-5 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 flex items-center gap-2">
+                       <div className="w-1.5 h-1.5 rounded-full bg-slate-300" /> Tài nguyên lẻ (Không thuộc đợt)
+                    </div>
+                    {groupedBatches.noBatch.map(item => (
+                      <ResourceRow
+                        key={item.id}
+                        item={item}
+                        selected={selectedIds.has(item.id)}
+                        onToggle={handleSelectToggle}
+                        onRecall={handleRecoverResource}
+                        onEdit={(r) => handleOpenDialog(r)}
+                        onDelete={handleDelete}
+                        onPrint={handlePrintHandoverForm}
+                        onSign={handleCreateSigningLink}
+                        canEdit={can.editUserResource()}
+                        canDelete={can.deleteUserResource()}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
       </div>
+      
+      {/* Bulk Delete Confirmation Dialog */}
+      <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
+            <DialogDescription>
+              Bạn có chắc chắn muốn xóa {selectedIds.size} tài nguyên đã chọn?
+              Hành động này không thể hoàn tác.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
+              Hủy
+            </Button>
+            <Button variant="destructive" onClick={handleBulkDelete}>
+              Xóa {selectedIds.size} tài nguyên
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {/* Expiry Alert Banner */}
-      {(expiryStats.expired > 0 || expiryStats.expiringUrgent > 0 || expiryStats.expiringSoon > 0) && (
-        <Alert variant={expiryStats.expired > 0 || expiryStats.expiringUrgent > 0 ? "destructive" : "default"} className="border-orange-200 bg-orange-50">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle className="font-semibold">⚠️ Cảnh báo hết hạn</AlertTitle>
-          <AlertDescription className="mt-2 space-y-1">
-            {expiryStats.expired > 0 && (
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center px-2 py-1 rounded-md bg-red-100 text-red-800 text-sm font-medium">
-                  ❌ {expiryStats.expired} tài nguyên đã hết hạn
-                </span>
-                <Button
-                  variant="link"
-                  size="sm"
-                  onClick={() => setExpiryFilter('expired')}
-                  className="h-auto p-0 text-red-700 hover:text-red-900"
-                >
-                  Xem chi tiết →
-                </Button>
-              </div>
-            )}
-            {expiryStats.expiringUrgent > 0 && (
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center px-2 py-1 rounded-md bg-orange-100 text-orange-800 text-sm font-medium">
-                  🔴 {expiryStats.expiringUrgent} tài nguyên sắp hết hạn (≤ 7 ngày)
-                </span>
-                <Button
-                  variant="link"
-                  size="sm"
-                  onClick={() => setExpiryFilter('expiring_urgent')}
-                  className="h-auto p-0 text-orange-700 hover:text-orange-900"
-                >
-                  Xem chi tiết →
-                </Button>
-              </div>
-            )}
-            {expiryStats.expiringSoon > 0 && (
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center px-2 py-1 rounded-md bg-yellow-100 text-yellow-800 text-sm font-medium">
-                  ⚠️ {expiryStats.expiringSoon} tài nguyên sắp hết hạn (≤ 30 ngày)
-                </span>
-                <Button
-                  variant="link"
-                  size="sm"
-                  onClick={() => setExpiryFilter('expiring_soon')}
-                  className="h-auto p-0 text-yellow-700 hover:text-yellow-900"
-                >
-                  Xem chi tiết →
-                </Button>
-              </div>
-            )}
-          </AlertDescription>
-        </Alert>
+      {/* Handover History Dialog */}
+      <HandoverHistoryDialog
+        open={showHandoverHistory}
+        onOpenChange={setShowHandoverHistory}
+        employees={employeesList}
+      />
+
+      {/* Handover Config Dialog */}
+      <HandoverConfigDialog
+        open={showHandoverConfig}
+        onOpenChange={setShowHandoverConfig}
+      />
+
+      {/* Print Dialog */}
+      {printData && (
+        <ResourceHandoverPrintTemplate
+          data={printData}
+          open={showPrintDialog}
+          onOpenChange={setShowPrintDialog}
+        />
       )}
 
-      {/* Main Tabs */}
-      <Tabs value={activeTab} onValueChange={(value) => handleTabChange(value as typeof activeTab)} className="w-full">
-        <TabsList className="grid w-full grid-cols-5 mb-6">
-          <TabsTrigger value="all" className="flex items-center gap-2">
-            <FileText className="h-4 w-4" />
-            <span>Tất cả</span>
-            {activeTab === 'all' && <Badge variant="secondary" className="ml-1">{totalCount}</Badge>}
-          </TabsTrigger>
-          <TabsTrigger value="active" className="flex items-center gap-2">
-            <CheckCircle className="h-4 w-4" />
-            <span>Đang hoạt động</span>
-          </TabsTrigger>
-          <TabsTrigger value="expiring" className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-orange-500" />
-            <span>Sắp hết hạn</span>
-            {expiryStats.expiringSoon > 0 && <Badge variant="destructive" className="ml-1">{expiryStats.expiringSoon}</Badge>}
-          </TabsTrigger>
-          <TabsTrigger value="expired" className="flex items-center gap-2">
-            <X className="h-4 w-4 text-red-500" />
-            <span>Đã hết hạn</span>
-            {expiryStats.expired > 0 && <Badge variant="destructive" className="ml-1">{expiryStats.expired}</Badge>}
-          </TabsTrigger>
-          <TabsTrigger value="handover" className="flex items-center gap-2">
-            <ArrowRightLeft className="h-4 w-4" />
-            <span>Bàn giao</span>
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value={activeTab} className="space-y-6">
-          {/* Unified Main Card */}
-          <Card className="border-t-4 border-t-primary/20 shadow-md">
-            <CardHeader className="p-4 sm:p-6 space-y-4">
-              <div className="space-y-4">
-                <AssetTableHeader
-                  searchValue={searchTerm}
-                  onSearchChange={setSearchTerm}
-                  searchPlaceholder="Tìm kiếm (tên NV, mã NV, tài nguyên)..."
-                  filters={[
-                    { value: 'all', label: 'Tất cả trạng thái' },
-                    ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
-                  ]}
-                  activeFilter={statusFilter}
-                  onFilterChange={setStatusFilter}
-                />
-
-                {/* Additional filters */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 bg-slate-50 p-3 rounded-md">
-                  <div>
-                    <Label className="text-xs font-medium mb-1.5 block">Nhân viên</Label>
-                    <Popover open={openEmployeeFilterCombobox} onOpenChange={setOpenEmployeeFilterCombobox}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={openEmployeeFilterCombobox}
-                          className="w-full justify-between font-normal h-9 text-sm bg-white"
-                        >
-                          {employeeFilter !== 'all'
-                            ? employeesList.find((e) => e.id === employeeFilter)?.full_name || "Chọn nhân viên..."
-                            : "Tất cả nhân viên"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[300px] p-0" align="start">
-                        <Command>
-                          <CommandInput placeholder="Tìm kiếm nhân viên..." />
-                          <CommandList>
-                            <CommandEmpty>Không tìm thấy.</CommandEmpty>
-                            <CommandGroup>
-                              <CommandItem
-                                value="all"
-                                onSelect={() => {
-                                  setEmployeeFilter('all');
-                                  setOpenEmployeeFilterCombobox(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    employeeFilter === 'all' ? "opacity-100" : "opacity-0"
-                                  )}
-                                />
-                                Tất cả nhân viên
-                              </CommandItem>
-                              {employeesList.map((employee) => (
-                                <CommandItem
-                                  key={employee.id}
-                                  value={`${employee.full_name} ${employee.employee_code || ''}`}
-                                  onSelect={() => {
-                                    setEmployeeFilter(employee.id);
-                                    setOpenEmployeeFilterCombobox(false);
-                                  }}
-                                >
-                                  <Check
-                                    className={cn(
-                                      "mr-2 h-4 w-4",
-                                      employeeFilter === employee.id ? "opacity-100" : "opacity-0"
-                                    )}
-                                  />
-                                  <div className="flex flex-col">
-                                    <span>{employee.full_name} {employee.employee_code ? `(${employee.employee_code})` : ''}</span>
-                                    <span className="text-xs text-muted-foreground">{employee.department}</span>
-                                  </div>
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="type-filter" className="text-xs font-medium mb-1.5 block">Loại tài nguyên</Label>
-                    <select
-                      id="type-filter"
-                      title="Resource type"
-                      value={typeFilter}
-                      onChange={(e) => setTypeFilter(e.target.value)}
-                      className="w-full p-2 border border-gray-300 rounded-md text-sm bg-white"
-                    >
-                      <option value="all">Tất cả loại</option>
-                      {resourceTypeOptions.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="department-filter" className="text-xs font-medium mb-1.5 block">Phòng ban</Label>
-                    <select
-                      id="department-filter"
-                      title="Resource department"
-                      value={departmentFilter}
-                      onChange={(e) => setDepartmentFilter(e.target.value)}
-                      className="w-full p-2 border border-gray-300 rounded-md text-sm bg-white"
-                    >
-                      <option value="all">Tất cả phòng ban</option>
-                      {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(dept => (
-                        <option key={dept} value={dept}>{dept}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="expiry-filter" className="text-xs font-medium mb-1.5 block">Cảnh báo hết hạn</Label>
-                    <select
-                      id="expiry-filter"
-                      title="Expiry filter"
-                      value={expiryFilter}
-                      onChange={(e) => setExpiryFilter(e.target.value)}
-                      className="w-full p-2 border border-gray-300 rounded-md text-sm bg-white"
-                    >
-                      <option value="all">Tất cả</option>
-                      <option value="expiring_urgent">🔴 Gấp (≤ 7 ngày)</option>
-                      <option value="expiring_soon">⚠️ Sắp hết hạn (≤ 30 ngày)</option>
-                      <option value="expired">❌ Đã hết hạn</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="allocation-year-filter" className="text-xs font-medium mb-1.5 block">Năm cấp phát</Label>
-                    <select
-                      id="allocation-year-filter"
-                      title="Năm cấp phát"
-                      value={allocationYearFilter}
-                      onChange={(e) => setAllocationYearFilter(e.target.value)}
-                      className="w-full p-2 border border-gray-300 rounded-md text-sm bg-white"
-                    >
-                      <option value="all">Tất cả các năm</option>
-                      {Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).map(year => (
-                        <option key={year} value={year.toString()}>
-                          Năm {year}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">Tổng: {totalCount} tài nguyên</span>
-                  <span>(Trang {currentPage} / {totalPages})</span>
-                  {expiryFilter !== 'all' && <span className="ml-2 text-orange-600 font-medium">(Đã lọc theo hết hạn)</span>}
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              {can.deleteUserResource() && (
-                <div className="bg-slate-50/50 border-b px-4 py-2 flex flex-wrap gap-2 justify-between items-center">
-                  <BulkActionToolbar
-                    selectedCount={selectedIds.size}
-                    totalCount={filteredResourcesByExpiry.length}
-                    allSelected={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0}
-                    onSelectAll={handleSelectAll}
-                    onBulkDelete={() => setShowBulkDeleteDialog(true)}
-                    itemName="tài nguyên"
-                  />
-                  {selectedIds.size > 0 && (
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="secondary" onClick={handleBulkAddToPrintQueue}>
-                        <Printer className="w-4 h-4 mr-2" />
-                        Thêm vào hàng đợi in ({selectedIds.size})
-                      </Button>
-                      <Button size="sm" variant="default" onClick={handleBulkPrintHandover} className="bg-blue-600 hover:bg-blue-700">
-                        <FileText className="w-4 h-4 mr-2" />
-                        In gộp đã chọn ({selectedIds.size})
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-              <div className="overflow-visible">
-
-                <div className="overflow-x-auto border rounded-md">
-                  <Table className="min-w-[1200px]">
-                    <TableHeader className="bg-slate-50/50">
-                      <TableRow>
-                        {can.deleteUserResource() && (
-                          <TableHead className="w-[40px] px-2 text-center">
-                            <input
-                              type="checkbox"
-                              checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0}
-                              onChange={handleSelectAll}
-                              className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                              aria-label="Select all resources"
-                            />
-                          </TableHead>
-                        )}
-                        <TableHead className="w-[80px] px-2">Mã NV</TableHead>
-                        <TableHead className="w-[180px] px-2">Nhân viên</TableHead>
-                        <TableHead className="w-[120px] px-2">Phòng ban</TableHead>
-                        <TableHead className="min-w-[200px] px-2">Tài nguyên</TableHead>
-                        <TableHead className="w-[130px] px-2">Trạng thái</TableHead>
-                        <TableHead className="w-[120px] px-2">Bàn giao</TableHead>
-                        <TableHead className="w-[110px] px-2">Ngày cấp phát</TableHead>
-                        <TableHead className="w-[100px] px-2 text-center">Hết hạn</TableHead>
-                        <TableHead className="w-[120px] px-2 text-right">Thao tác</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredResourcesByExpiry.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={can.deleteUserResource() ? 10 : 9} className="text-center py-8 text-muted-foreground italic">
-                            {expiryFilter !== 'all' ? 'Không có tài nguyên nào phù hợp với bộ lọc' : 'Không có tài nguyên nào được tìm thấy'}
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        filteredResourcesByExpiry.map((resource) => {
-                          const statusInfo = getStatusInfo(resource.status);
-                          const typeInfo = getTypeInfo(resource.resource_type);
-                          const handoverInfo = getHandoverStatusInfo(resource.handover_status);
-                          const daysUntilExpiry = resource.expiry_date ? getDaysUntilExpiry(resource.expiry_date) : null;
-
-                          return (
-                            <TableRow key={resource.id} className="hover:bg-slate-50/50 transition-colors">
-                              {can.deleteUserResource() && (
-                                <TableCell className="px-2 text-center">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedIds.has(resource.id)}
-                                    onChange={() => handleSelectToggle(resource.id)}
-                                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                                    aria-label={`Select ${resource.resource_name}`}
-                                  />
-                                </TableCell>
-                              )}
-                              <TableCell className="px-2">
-                                <div className="font-mono text-[13px] font-medium text-slate-500">
-                                  {resource.profiles?.employee_code || '---'}
-                                </div>
-                              </TableCell>
-                              <TableCell className="px-2">
-                                <div className="max-w-[170px]">
-                                  <div className="font-semibold text-sm line-clamp-1" title={resource.profiles?.full_name}>{resource.profiles?.full_name || 'N/A'}</div>
-                                  <div className="text-[11px] text-muted-foreground line-clamp-1">
-                                    {resource.profiles?.position || '-'}
-                                  </div>
-                                </div>
-                              </TableCell>
-                              <TableCell className="px-2">
-                                <Badge variant="outline" className="text-[11px] px-1.5 py-0 font-normal truncate max-w-[110px]" title={resource.profiles?.department}>
-                                  {resource.profiles?.department || 'N/A'}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="px-2">
-                                <div className="max-w-[250px]">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-base leading-none">{typeInfo.icon}</span>
-                                    <span className="font-medium text-sm line-clamp-1" title={resource.resource_name}>{resource.resource_name}</span>
-                                  </div>
-                                  <div className="text-[11px] text-muted-foreground space-y-0.5 mt-0.5 ml-5">
-                                    <div className="flex items-center gap-2">
-                                      <span className="opacity-70">{typeInfo.label}</span>
-                                      {resource.details?.condition && (
-                                        <Badge variant="outline" className="h-3.5 px-1 text-[9px] bg-teal-50 text-teal-700 border-teal-200">
-                                          {resource.details.condition}
-                                        </Badge>
-                                      )}
-                                      {resource.details?.version && (
-                                        <span className="text-[9px] px-1 bg-slate-100 rounded">v{resource.details.version}</span>
-                                      )}
-                                    </div>
-                                    {resource.notes && (
-                                      <div className="text-[10px] italic line-clamp-1 opacity-60" title={resource.notes}>
-                                        Note: {resource.notes}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              </TableCell>
-                              <TableCell className="px-2">
-                                <div className="flex">
-                                  <Badge className={cn(statusInfo.color, "text-[11px] px-1.5 py-0 border-none flex items-center gap-1 whitespace-nowrap")}>
-                                    <span>{statusInfo.icon}</span>
-                                    <span>{statusInfo.label}</span>
-                                  </Badge>
-                                </div>
-                              </TableCell>
-                              <TableCell className="px-2">
-                                <div className="flex">
-                                  <Badge className={cn(handoverInfo.color, "text-[11px] px-1.5 py-0 border-none flex items-center gap-1 whitespace-nowrap")}>
-                                    <span>{handoverInfo.icon}</span>
-                                    <span>{handoverInfo.label}</span>
-                                  </Badge>
-                                </div>
-                              </TableCell>
-                              <TableCell className="px-2">
-                                <div className="text-xs font-medium text-slate-600 whitespace-nowrap">
-                                  {resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---'}
-                                </div>
-                              </TableCell>
-                              <TableCell className="px-2">
-                                <div className="text-center">
-                                  {resource.expiry_date ? (
-                                    <div className={`text-xs ${daysUntilExpiry && daysUntilExpiry <= 30 ? 'text-orange-600 font-bold' : 'text-slate-600'}`}>
-                                      <div className="whitespace-nowrap">{new Date(resource.expiry_date).toLocaleDateString('vi-VN')}</div>
-                                      {daysUntilExpiry !== null && daysUntilExpiry <= 30 && (
-                                        <div className="text-[10px] text-orange-600 mt-0.5">
-                                          ({daysUntilExpiry}n)
-                                        </div>
-                                      )}
-                                    </div>
-                                  ) : (
-                                    <span className="text-muted-foreground text-xs opacity-50">---</span>
-                                  )}
-                                </div>
-                              </TableCell>
-                              <TableCell className="px-2 text-right">
-                                <div className="flex items-center justify-end gap-0.5">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-slate-500 hover:text-primary hover:bg-slate-100"
-                                    onClick={() => handlePrintHandoverForm(resource)}
-                                    title="In biểu mẫu bàn giao"
-                                  >
-                                    <FileText className="h-4 w-4" />
-                                  </Button>
-
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-slate-500 hover:text-primary hover:bg-slate-100"
-                                    onClick={() => handleCreateSigningLink(resource)}
-                                    title="Tạo link ký online"
-                                  >
-                                    <LinkIcon className="h-4 w-4" />
-                                  </Button>
-
-                                  {resource.batch_id && (
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleCreateBatchSigningLink(resource.batch_id!)}
-                                      title={`Tạo link ký cho đợt ${resource.batch_id}`}
-                                      className="h-8 px-2 text-blue-600 hover:bg-blue-50 border-none shadow-none"
-                                    >
-                                      <LinkIcon className="h-3.5 w-3.5" />
-                                      <span className="text-[10px] font-bold ml-0.5">Đợt</span>
-                                    </Button>
-                                  )}
-
-                                  {resource.status === 'ACTIVE' && can.editUserResource() && (
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 text-orange-500 hover:text-orange-600 hover:bg-orange-50"
-                                      onClick={() => handleRecoverResource(resource)}
-                                      title="Thu hồi tài nguyên"
-                                    >
-                                      <ArrowRightLeft className="h-4 w-4" />
-                                    </Button>
-                                  )}
-                                  
-                                  {can.editUserResource() && (
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-slate-100"
-                                      onClick={() => handleOpenDialog(resource)}
-                                      title="Chỉnh sửa"
-                                    >
-                                      <Edit className="h-4 w-4" />
-                                    </Button>
-                                  )}
-                                  
-                                  {can.deleteUserResource() && (
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
-                                      onClick={() => {
-                                        if (confirm('Bạn có chắc chắn muốn xóa tài nguyên này?')) {
-                                          handleDelete(resource.id);
-                                        }
-                                      }}
-                                      title="Xóa"
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                  )}
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-
-                {/* Pagination */}
-                <PaginationControls
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  pageSize={pageSize}
-                  totalCount={totalCount}
-                  onPageChange={setCurrentPage}
-                  onPageSizeChange={(newSize) => {
-                    setPageSize(newSize);
-                    setCurrentPage(1);
-                  }}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Bulk Delete Confirmation Dialog */}
-          <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
-                <DialogDescription>
-                  Bạn có chắc chắn muốn xóa {selectedIds.size} tài nguyên đã chọn?
-                  Hành động này không thể hoàn tác.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
-                  Hủy
-                </Button>
-                <Button variant="outline" onClick={() => setShowHandoverHistory(true)} title="Lịch sử bàn giao">
-                  📜 Lịch sử
-                </Button>
-
-                <Button variant="ghost" size="icon" onClick={() => setShowHandoverConfig(true)} title="Cấu hình hệ thống">
-                  <Settings className="h-4 w-4" />
-                </Button>
-                <Button variant="destructive" onClick={handleBulkDelete}>
-                  Xóa {selectedIds.size} tài nguyên
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-          {/* Handover History Dialog */}
-          <HandoverHistoryDialog
-            open={showHandoverHistory}
-            onOpenChange={setShowHandoverHistory}
-            employees={employeesList}
-          />
-
-          {/* Handover Config Dialog */}
-          <HandoverConfigDialog
-            open={showHandoverConfig}
-            onOpenChange={setShowHandoverConfig}
-          />
-
-          {/* Print Dialog */}
-          {printData && (
-            <ResourceHandoverPrintTemplate
-              data={printData}
-              open={showPrintDialog}
-              onOpenChange={setShowPrintDialog}
-            />
-          )}
-
-          {/* Handover Link Dialog */}
-          <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>✅ Link Bàn giao đã tạo</DialogTitle>
-                <DialogDescription>
-                  Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex items-center space-x-2 mt-4">
-                <Input value={handoverLink} readOnly />
-                <Button onClick={() => {
-                  navigator.clipboard.writeText(handoverLink);
-                  toast({ title: "Đã sao chép", description: "Link bàn giao đã được copy vào clipboard" });
-                }} size="icon">
-                  <span className="sr-only">Copy</span>
-                  📋
-                </Button>
-              </div>
-              <DialogFooter>
-                <Button onClick={() => setShowHandoverDialog(false)}>Đóng</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+      {/* Handover Link Dialog */}
+      <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>✅ Link Bàn giao đã tạo</DialogTitle>
+            <DialogDescription>
+              Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center space-x-2 mt-4">
+            <Input value={handoverLink} readOnly />
+            <Button onClick={() => {
+              navigator.clipboard.writeText(handoverLink);
+              toast({ title: "Đã sao chép", description: "Link bàn giao đã được copy vào clipboard" });
+            }} size="icon">
+              <span className="sr-only">Copy</span>
+              📋
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setShowHandoverDialog(false)}>Đóng</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
           {/* Resource Dialog */}
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -3467,14 +3464,9 @@ export const UserResourcesManager = () => {
                 )}
               </div>
             </DialogContent>
-          </Dialog >
-        </TabsContent >
-      </Tabs >
-      <ResourceHandoverPrintTemplate
-        open={showPrintDialog}
-        onOpenChange={setShowPrintDialog}
-        data={printData}
-      />
-    </div >
+          </Dialog>
+        </div>
+      </div>
+    </>
   );
 };
