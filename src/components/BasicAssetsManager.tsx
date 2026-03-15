@@ -67,7 +67,6 @@ import {
   ChevronsUpDown,
   Upload,
   Wrench,
-  BarChart,
   ClipboardList
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -202,6 +201,38 @@ const tableColumns = [
   { key: 'actions', minWidth: 120, defaultWidth: 150 },
 ];
 
+const ASSET_MANAGER_STYLE = `
+  .asset-container {
+    background: #fafafa;
+    min-height: 100vh;
+  }
+  .asset-card {
+    border-radius: 24px;
+    border: 1px solid #f4f4f5;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  }
+  .header-gradient {
+    background: linear-gradient(to bottom, #fff, #fafafa);
+    border-bottom: 1px solid #f4f4f5;
+    padding: 32px 32px 24px;
+  }
+  .asset-table-row {
+    transition: all 0.2s ease;
+  }
+  .asset-table-row:hover {
+    background: #fafafa !important;
+  }
+  .asset-badge-new {
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 8px;
+  }
+`;
+
 export const BasicAssetsManager = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -218,7 +249,7 @@ export const BasicAssetsManager = () => {
   const [assets, setAssets] = useState<BasicAsset[]>([]);
   const [employees, setEmployees] = useState<Array<{ id: string; full_name: string; employee_code: string; department: string; email: string }>>([]);
   const [departments, setDepartments] = useState<string[]>([]);
-  const [categoryOptions, setCategoryOptions] = useState(defaultCategoryOptions);
+  const [categoryOptions] = useState(defaultCategoryOptions);
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -574,6 +605,13 @@ export const BasicAssetsManager = () => {
         supplier: asset.supplier || '',
         current_value: asset.current_value || 0,
         quantity_allocated: asset.quantity_allocated || 0,
+        software_license_id: asset.software_license_id || '',
+        licensing_type: asset.licensing_type || 'SUBSCRIPTION',
+        seat_count: asset.seat_count || 1,
+        billing_cycle: asset.billing_cycle || 'YEARLY',
+        vendor_name: asset.vendor_name || '',
+        subscription_renew_date: asset.subscription_renew_date || '',
+        is_subscription: asset.is_subscription !== undefined ? asset.is_subscription : true,
       });
     } else {
       setEditingAsset(null);
@@ -597,8 +635,14 @@ export const BasicAssetsManager = () => {
       'Bộ phận',
       'Trạng thái',
       'Tình trạng',
+      'Số lượng',
       'Giá mua',
       'Ngày mua',
+      'Bản quyền ID',
+      'Nhà cung cấp',
+      'Số Seat',
+      'Loại License',
+      'Ngày gia hạn',
       'Người sử dụng',
       'Ghi chú'
     ].join(',');
@@ -610,9 +654,14 @@ export const BasicAssetsManager = () => {
       asset.department || '',
       asset.status || '',
       asset.condition || '',
+      asset.quantity || 1,
       asset.purchase_price || 0,
       asset.purchase_date || '',
-      asset.purchase_date || '',
+      `"${asset.software_license_id || ''}"`,
+      `"${asset.vendor_name || ''}"`,
+      asset.seat_count || '',
+      asset.licensing_type || '',
+      asset.subscription_renew_date || '',
       `"${asset.employee_id ? (employees.find(e => e.id === asset.employee_id)?.full_name || '') : ''}"`,
       `"${asset.notes || ''}"`
     ].join(','));
@@ -655,131 +704,129 @@ export const BasicAssetsManager = () => {
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear - i); // Last 10 years + current year
 
-  if (loading && currentPage === 1) {
-    return (
-      <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      {/* Header with Action Buttons */}
-      {/* Header with Action Buttons */}
-      <div className="flex flex-col lg:flex-row justify-end items-start lg:items-center gap-4">
-        <HeaderActionButtonGroup>
-          <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
-            Làm mới
-          </HeaderActionButton>
-          <HeaderActionButton icon={Upload} onClick={() => setShowImportDialog(true)}>
-            Import
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={Download}
-            onClick={handleExportCSV}
-          >
-            Export CSV
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={RotateCcw}
-            onClick={resetColumnWidths}
-            title="Reset độ rộng cột"
-          >
-            Reset Cột
-          </HeaderActionButton>
-          
-          <div className="hidden sm:block border-l border-border h-6 mx-2"></div>
-          
-          <HeaderActionButton
-            icon={ClipboardList}
-            onClick={() => navigate('/reports/inventory')}
-            className="text-primary hover:text-primary-focus bg-primary/5 hover:bg-primary/10 border-primary/20"
-          >
-            Báo cáo Tài sản
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={BarChart}
-            onClick={() => navigate('/reports/asset-maintenance')}
-            className="text-primary hover:text-primary-focus bg-primary/5 hover:bg-primary/10 border-primary/20"
-          >
-            Báo cáo Sửa chữa
-          </HeaderActionButton>
+    <div className="asset-container p-6 animate-in fade-in duration-500 overflow-x-hidden">
+      <style dangerouslySetInnerHTML={{ __html: ASSET_MANAGER_STYLE }} />
+      <div className="max-w-[1600px] mx-auto space-y-6">
+        <Card className="asset-card overflow-hidden border-none shadow-xl">
+          <div className="header-gradient">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="flex items-center gap-5">
+                <div className="h-14 w-14 rounded-3xl bg-zinc-900 flex items-center justify-center text-white shadow-lg shadow-zinc-200">
+                  <Package className="h-7 w-7" />
+                </div>
+                <div>
+                  <h1 className="text-3xl font-black tracking-tight text-zinc-900 leading-none mb-1.5 font-geist">Cửa hàng Tài sản</h1>
+                  <p className="text-zinc-500 font-medium tracking-tight">Hệ thống quản lý trang thiết bị doanh nghiệp</p>
+                </div>
+              </div>
 
-          <div className="hidden sm:block border-l border-border h-6 mx-2"></div>
+              <HeaderActionButtonGroup className="bg-zinc-100/50 p-1.5 rounded-2xl border border-zinc-100/50">
+                <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
+                  Làm mới
+                </HeaderActionButton>
+                <HeaderActionButton icon={Upload} onClick={() => setShowImportDialog(true)}>
+                  Import
+                </HeaderActionButton>
+                <HeaderActionButton icon={Download} onClick={handleExportCSV}>
+                  Export CSV
+                </HeaderActionButton>
+                <HeaderActionButton icon={RotateCcw} onClick={resetColumnWidths} title="Reset Columns">
+                  Reset
+                </HeaderActionButton>
+                
+                <div className="w-px h-6 bg-zinc-200 mx-1 hidden lg:block"></div>
+                
+                <HeaderActionButton 
+                  icon={ClipboardList} 
+                  onClick={() => navigate('/reports/inventory')}
+                  className="bg-primary/5 text-primary hover:bg-primary/10 border-transparent"
+                >
+                  Báo cáo
+                </HeaderActionButton>
 
-          {can.addAsset() && (
-            <HeaderActionButton icon={Plus} onClick={() => setShowAssignmentWizard(true)}>
-              Cấp phát Hàng loạt
-            </HeaderActionButton>
-          )}
-          {can.addAsset() && (
-            <HeaderActionButton icon={Plus} onClick={() => handleOpenDialog()}>
-              Thêm Tài Sản
-            </HeaderActionButton>
-          )}
-        </HeaderActionButtonGroup>
-      </div>
-
-      {/* Unified Main Card */}
-      <Card className="border-t-4 border-t-primary/20 shadow-md">
-        <CardHeader className="p-4 sm:p-6 space-y-4">
-          <div className="w-full">
-            <AssetTableHeader
-              searchValue={searchTerm}
-              onSearchChange={setSearchTerm}
-              searchPlaceholder="Tìm kiếm tài sản (tên, mã, bộ phận)..."
-              filters={filterOptions}
-              activeFilter={statusFilter}
-              onFilterChange={setStatusFilter}
-            />
-            {/* Added Category Filter */}
-            <div className="mt-4 flex gap-2 flex-wrap">
-              <select
-                className="h-9 w-[150px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-              >
-                <option value="all">Tất cả danh mục</option>
-                {categoryOptions.map(opt => (
-                  <option key={opt.value} value={opt.value}>{opt.icon} {opt.label}</option>
-                ))}
-              </select>
-
-              {/* Added Purchase Year Filter */}
-              <select
-                className="h-9 w-[150px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={purchaseYearFilter}
-                onChange={(e) => setPurchaseYearFilter(e.target.value)}
-              >
-                <option value="all">Tất cả năm mua</option>
-                {yearOptions.map(year => (
-                  <option key={year} value={year.toString()}>{year}</option>
-                ))}
-              </select>
+                {can.addAsset() && (
+                  <HeaderActionButton icon={Plus} onClick={() => setShowAssignmentWizard(true)}>
+                    Cấp phát
+                  </HeaderActionButton>
+                )}
+                {can.addAsset() && (
+                  <HeaderActionButton 
+                    icon={Plus} 
+                    onClick={() => handleOpenDialog()}
+                    className="bg-zinc-900 text-white hover:bg-zinc-800 border-transparent"
+                  >
+                    Thêm mới
+                  </HeaderActionButton>
+                )}
+              </HeaderActionButtonGroup>
             </div>
           </div>
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <span className="font-medium">Tổng: {totalCount} tài sản</span>
-              <span>(Trang {currentPage} / {totalPages})</span>
+
+          <CardHeader className="p-8 pb-4 space-y-6 border-b border-zinc-100">
+            <div className="flex flex-col md:flex-row items-center gap-4">
+              <div className="w-full md:flex-1">
+                <AssetTableHeader
+                  searchValue={searchTerm}
+                  onSearchChange={setSearchTerm}
+                  searchPlaceholder="Tìm kiếm tài sản (tên, mã, bộ phận)..."
+                  filters={filterOptions}
+                  activeFilter={statusFilter}
+                  onFilterChange={setStatusFilter}
+                />
+              </div>
+              
+              <div className="flex items-center gap-2 w-full md:w-auto">
+                <div className="bg-zinc-50 p-1 rounded-xl border border-zinc-100 flex items-center gap-2">
+                  <select
+                    className="h-9 w-[160px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                  >
+                    <option value="all">Tất cả danh mục</option>
+                    {categoryOptions.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.icon} {opt.label}</option>
+                    ))}
+                  </select>
+                  <div className="w-px h-4 bg-zinc-200"></div>
+                  <select
+                    className="h-9 w-[140px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer text-center"
+                    value={purchaseYearFilter}
+                    onChange={(e) => setPurchaseYearFilter(e.target.value)}
+                  >
+                    <option value="all">Năm mua</option>
+                    {yearOptions.map(year => (
+                      <option key={year} value={year.toString()}>{year}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
             </div>
-          </div>
-        </CardHeader>
 
-        <CardContent className="p-0">
-          <div className="bg-slate-50/50 border-y px-4 py-2">
-            <BulkActionToolbar
-              selectedCount={selectedIds.size}
-              totalCount={assets.length}
-              allSelected={selectedIds.size === assets.length}
-              onSelectAll={handleSelectAll}
-              onBulkDelete={() => setShowBulkDeleteDialog(true)}
-              itemName="tài sản"
-            />
-          </div>
+            <div className="flex items-center justify-between pt-2">
+              <div className="flex items-center gap-3">
+                <Badge variant="secondary" className="bg-zinc-100 text-zinc-600 border-none rounded-lg px-3 py-1 font-bold">
+                  {totalCount} TÀI SẢN
+                </Badge>
+                <span className="text-zinc-400 text-sm font-medium">
+                  Trang {currentPage} trên {totalPages}
+                </span>
+              </div>
+            </div>
+          </CardHeader>
 
-          <div className="overflow-visible">
+          <CardContent className="p-0">
+            <div className="bg-zinc-50/50">
+              <BulkActionToolbar
+                selectedCount={selectedIds.size}
+                totalCount={assets.length}
+                allSelected={selectedIds.size === assets.length && assets.length > 0}
+                onSelectAll={handleSelectAll}
+                onBulkDelete={() => setShowBulkDeleteDialog(true)}
+                itemName="tài sản"
+              />
+            </div>
+
             <div className="overflow-x-auto">
               <Table className="table-fixed">
                 <TableHeader>
@@ -1029,9 +1076,8 @@ export const BasicAssetsManager = () => {
                 }}
               />
             )}
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
       {/* Bulk Delete Confirmation Dialog */}
       <AlertDialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
@@ -1487,8 +1533,8 @@ export const BasicAssetsManager = () => {
         <AssetMaintenanceDialog
           open={!!selectedAssetForMaintenance}
           onOpenChange={(open) => !open && setSelectedAssetForMaintenance(null)}
-          assetId={selectedAssetForMaintenance.id}
-          assetName={selectedAssetForMaintenance.name}
+          assetId={selectedAssetForMaintenance?.id || ''}
+          assetName={selectedAssetForMaintenance?.name || ''}
         />
       )}
 
@@ -1501,5 +1547,6 @@ export const BasicAssetsManager = () => {
         }}
       />
     </div>
-  );
+  </div>
+);
 };

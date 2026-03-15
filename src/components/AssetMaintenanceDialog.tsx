@@ -13,11 +13,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Plus, Wrench, Trash2, Calendar } from "lucide-react";
+import { Loader2, Plus, Wrench, Trash2, Calendar, Edit } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 interface AssetMaintenanceDialogProps {
     open: boolean;
@@ -43,17 +44,16 @@ interface MaintenanceType {
     color: string;
 }
 
-// Default fallback in case DB fetch fails
 const defaultMaintenanceTypes: MaintenanceType[] = [
-    { value: 'WARRANTY', label: 'Bảo hành', color: 'bg-purple-100 text-purple-800' },
-    { value: 'REPAIR', label: 'Sửa chữa', color: 'bg-red-100 text-red-800' },
-    { value: 'MAINTENANCE', label: 'Bảo trì định kỳ', color: 'bg-blue-100 text-blue-800' },
-    { value: 'UPGRADE', label: 'Nâng cấp', color: 'bg-green-100 text-green-800' },
-    { value: 'INSPECTION', label: 'Kiểm kê / Kiểm tra', color: 'bg-gray-100 text-gray-800' },
-    { value: 'DISPOSAL', label: 'Hủy / Thanh lý', color: 'bg-gray-800 text-white' },
-    { value: 'LIQUIDATION', label: 'Thanh lý (Bán)', color: 'bg-yellow-100 text-yellow-800' },
-    { value: 'LOST', label: 'Báo mất', color: 'bg-orange-100 text-orange-800' },
-    { value: 'OTHER', label: 'Khác', color: 'bg-gray-100 text-gray-800' },
+    { value: 'WARRANTY', label: 'Bảo hành', color: 'bg-purple-50 text-purple-700 border-purple-100' },
+    { value: 'REPAIR', label: 'Sửa chữa', color: 'bg-red-50 text-red-700 border-red-100' },
+    { value: 'MAINTENANCE', label: 'Bảo trì định kỳ', color: 'bg-blue-50 text-blue-700 border-blue-100' },
+    { value: 'UPGRADE', label: 'Nâng cấp', color: 'bg-green-50 text-green-700 border-green-100' },
+    { value: 'INSPECTION', label: 'Kiểm kê / Kiểm tra', color: 'bg-zinc-50 text-zinc-700 border-zinc-100' },
+    { value: 'DISPOSAL', label: 'Hủy / Thanh lý', color: 'bg-zinc-900 text-white border-zinc-900' },
+    { value: 'LIQUIDATION', label: 'Thanh lý (Bán)', color: 'bg-amber-50 text-amber-700 border-amber-100' },
+    { value: 'LOST', label: 'Báo mất', color: 'bg-orange-50 text-orange-700 border-orange-100' },
+    { value: 'OTHER', label: 'Khác', color: 'bg-zinc-50 text-zinc-700 border-zinc-100' },
 ];
 
 export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
@@ -68,7 +68,6 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
     const [loading, setLoading] = useState(false);
     const [view, setView] = useState<'list' | 'add'>('list');
 
-    // Form state
     const [formData, setFormData] = useState({
         maintenance_date: new Date().toISOString().split('T')[0],
         maintenance_type: 'REPAIR',
@@ -98,14 +97,13 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                 .order('maintenance_date', { ascending: false });
 
             if (error) {
-                // If table doesn't exist yet, handle gracefully
                 if (error.code === '42P01') {
                     console.warn('Maintenance logs table not found');
                     setLogs([]);
                     return;
                 }
                 throw error;
-            };
+            }
             setLogs(data || []);
         } catch (error) {
             console.error('Error fetching maintenance logs:', error);
@@ -122,7 +120,7 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
     const handleEdit = (log: MaintenanceLog) => {
         setEditingLogId(log.id);
         setFormData({
-            maintenance_date: log.maintenance_date,
+            maintenance_date: log.maintenance_date.split('T')[0],
             maintenance_type: log.maintenance_type,
             cost: log.cost ? String(log.cost) : '',
             performed_by: log.performed_by || '',
@@ -166,14 +164,12 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
             let error;
 
             if (editingLogId) {
-                // Update existing query
                 const { error: updateError } = await supabase
                     .from('asset_maintenance_logs')
                     .update(payload)
                     .eq('id', editingLogId);
                 error = updateError;
             } else {
-                // Insert new query
                 const { error: insertError } = await supabase
                     .from('asset_maintenance_logs')
                     .insert([payload]);
@@ -187,8 +183,7 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                 description: editingLogId ? "Đã cập nhật ghi nhận bảo trì" : "Đã thêm ghi nhận bảo trì mới",
             });
 
-            // Reset form and reload
-            handleAddNew(); // Reset to default state
+            handleAddNew();
             setView('list');
             fetchLogs();
 
@@ -230,73 +225,138 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
     }
 
     const getTypeLabel = (type: string) => {
-        return defaultMaintenanceTypes.find(t => t.value === type) || { label: type, color: 'bg-gray-100' };
+        return defaultMaintenanceTypes.find(t => t.value === type) || { label: type, color: 'bg-zinc-50 text-zinc-700' };
     };
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[700px] max-h-[90vh] flex flex-col">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Wrench className="h-5 w-5" />
-                        Lịch sử bảo trì & sửa chữa
-                    </DialogTitle>
-                    <DialogDescription>
-                        Tài sản: <span className="font-semibold text-foreground">{assetName}</span>
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent className="sm:max-w-[700px] max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden border-none shadow-2xl rounded-3xl">
+                <style dangerouslySetInnerHTML={{ __html: `
+                    .maintenance-dialog-header {
+                        padding: 24px 24px 16px;
+                        background: #fff;
+                        border-bottom: 1px solid #f4f4f5;
+                    }
+                    .maintenance-content {
+                        background: #fafafa;
+                        flex: 1;
+                        overflow: hidden;
+                        display: flex;
+                        flex-direction: column;
+                    }
+                    .maintenance-scroll-area {
+                        padding: 20px 24px;
+                    }
+                    .maintenance-card {
+                        background: #fff;
+                        border: 1px solid #e4e4e7;
+                        border-radius: 16px;
+                        padding: 16px;
+                        margin-bottom: 12px;
+                        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                        box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+                        position: relative;
+                    }
+                    .maintenance-card:hover {
+                        border-color: #d4d4d8;
+                        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+                        transform: translateY(-2px);
+                    }
+                    .maintenance-label {
+                        font-size: 11px;
+                        font-weight: 700;
+                        color: #71717a;
+                        margin-bottom: 4px;
+                        text-transform: uppercase;
+                        letter-spacing: 0.05em;
+                    }
+                    .action-button {
+                        opacity: 0;
+                        transition: opacity 0.2s ease;
+                    }
+                    .maintenance-card:hover .action-button {
+                        opacity: 1;
+                    }
+                `}} />
 
-                <div className="flex-1 overflow-hidden flex flex-col min-h-[300px]">
+                <div className="maintenance-dialog-header">
+                    <DialogHeader>
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 bg-zinc-100 rounded-2xl">
+                                <Wrench className="h-6 w-6 text-zinc-900" />
+                            </div>
+                            <div>
+                                <DialogTitle className="text-xl font-bold tracking-tight text-[#18181b]">
+                                    Lịch sử bảo trì
+                                </DialogTitle>
+                                <DialogDescription className="text-sm text-[#71717a] mt-0.5 font-medium">
+                                    Thiết bị: <span className="text-[#18181b]">{assetName}</span>
+                                </DialogDescription>
+                            </div>
+                        </div>
+                    </DialogHeader>
+                </div>
+
+                <div className="maintenance-content">
                     {view === 'list' ? (
-                        <div className="flex flex-col h-full gap-4">
-                            <div className="flex justify-between items-center">
-                                <h3 className="text-sm font-medium text-muted-foreground">Danh sách ghi nhận</h3>
-                                <Button size="sm" onClick={handleAddNew}>
-                                    <Plus className="h-4 w-4 mr-1" />
-                                    Thêm mới
+                        <div className="flex flex-col h-full overflow-hidden">
+                            <div className="px-6 py-4 flex justify-between items-center bg-white border-b border-[#f4f4f5]">
+                                <Badge variant="secondary" className="bg-zinc-100 text-zinc-500 hover:bg-zinc-100 border-none font-bold px-3">
+                                    {logs.length} BẢN GHI
+                                </Badge>
+                                <Button 
+                                    size="sm" 
+                                    onClick={handleAddNew}
+                                    className="bg-[#18181b] hover:bg-zinc-800 text-white rounded-full px-5 font-bold h-9 transition-all active:scale-95"
+                                >
+                                    <Plus className="h-4 w-4 mr-2" />
+                                    Ghi nhận mới
                                 </Button>
                             </div>
 
                             {loading ? (
-                                <div className="flex items-center justify-center flex-1">
-                                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                                <div className="flex items-center justify-center flex-1 py-20">
+                                    <Loader2 className="h-8 w-8 animate-spin text-[#d4d4d8]" />
                                 </div>
                             ) : logs.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center flex-1 text-muted-foreground border-2 border-dashed rounded-lg p-8">
-                                    <Wrench className="h-8 w-8 mb-2 opacity-50" />
-                                    <p>Chưa có ghi nhận bảo trì nào</p>
+                                <div className="flex flex-col items-center justify-center flex-1 py-20 text-[#a1a1aa]">
+                                    <div className="w-20 h-20 bg-zinc-100 rounded-full flex items-center justify-center mb-6">
+                                        <Wrench className="h-10 w-10 opacity-20" />
+                                    </div>
+                                    <p className="text-base font-bold text-zinc-400">Chưa có lịch sử bảo trì</p>
+                                    <p className="text-sm text-zinc-400">Hãy thêm ghi nhận đầu tiên cho thiết bị này</p>
                                 </div>
                             ) : (
-                                <ScrollArea className="flex-1 -mx-6 px-6">
-                                    <div className="space-y-4 pb-4">
+                                <ScrollArea className="flex-1">
+                                    <div className="maintenance-scroll-area">
                                         {logs.map((log) => {
                                             const typeInfo = getTypeLabel(log.maintenance_type);
                                             return (
-                                                <div key={log.id} className="flex flex-col space-y-2 p-4 border rounded-lg bg-card hover:bg-accent/50 transition-colors">
-                                                    <div className="flex justify-between items-start">
-                                                        <div className="flex items-center gap-2">
-                                                            <Badge variant="secondary" className={typeInfo.color}>
+                                                <div key={log.id} className="maintenance-card group">
+                                                    <div className="flex justify-between items-start mb-4">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className={cn("px-2.5 py-1 rounded-full text-[10px] font-bold border", typeInfo.color)}>
                                                                 {typeInfo.label}
-                                                            </Badge>
-                                                            <span className="text-sm text-muted-foreground flex items-center gap-1">
-                                                                <Calendar className="h-3 w-3" />
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 text-xs text-[#71717a] font-bold">
+                                                                <Calendar className="h-3.5 w-3.5" />
                                                                 {format(new Date(log.maintenance_date), 'dd/MM/yyyy')}
-                                                            </span>
+                                                            </div>
                                                         </div>
 
-                                                        <div className="flex gap-1">
+                                                        <div className="flex gap-1 action-button">
                                                             <Button
                                                                 variant="ghost"
                                                                 size="icon"
-                                                                className="h-6 w-6 text-muted-foreground hover:text-primary"
+                                                                className="h-8 w-8 rounded-full hover:bg-zinc-100 text-zinc-500"
                                                                 onClick={() => handleEdit(log)}
                                                             >
-                                                                <Wrench className="h-3 w-3" />
+                                                                <Edit className="h-4 w-4" />
                                                             </Button>
                                                             <Button
                                                                 variant="ghost"
                                                                 size="icon"
-                                                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                                                className="h-8 w-8 rounded-full hover:bg-red-50 text-red-500"
                                                                 onClick={() => handleDelete(log.id)}
                                                             >
                                                                 <Trash2 className="h-4 w-4" />
@@ -304,23 +364,26 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                                                         </div>
                                                     </div>
 
-                                                    <div className="grid grid-cols-2 gap-4 text-sm mt-2">
+                                                    <div className="grid grid-cols-2 gap-8 mb-4">
                                                         <div>
-                                                            <span className="text-muted-foreground text-xs block">Chi phí</span>
-                                                            <span className="font-medium">
-                                                                {log.cost ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(log.cost) : '-'}
-                                                            </span>
+                                                            <p className="maintenance-label">Chi phí</p>
+                                                            <p className="text-lg font-black text-[#18181b]">
+                                                                {log.cost ? new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(log.cost) : '0 ₫'}
+                                                            </p>
                                                         </div>
                                                         <div>
-                                                            <span className="text-muted-foreground text-xs block">Thực hiện bởi</span>
-                                                            <span className="font-medium">{log.performed_by || '-'}</span>
+                                                            <p className="maintenance-label">Thực hiện bởi</p>
+                                                            <p className="text-sm font-bold text-zinc-700 truncate">
+                                                                {log.performed_by || 'Khác / Không rõ'}
+                                                            </p>
                                                         </div>
                                                     </div>
 
                                                     {log.notes && (
-                                                        <div className="text-sm bg-muted/50 p-2 rounded mt-2">
-                                                            <p className="text-muted-foreground text-xs mb-1">Ghi chú:</p>
-                                                            {log.notes}
+                                                        <div className="pt-3 border-t border-dashed border-zinc-100">
+                                                            <p className="text-xs text-zinc-500 leading-relaxed italic">
+                                                                "{log.notes}"
+                                                            </p>
                                                         </div>
                                                     )}
                                                 </div>
@@ -331,109 +394,127 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                             )}
                         </div>
                     ) : (
-                        <form onSubmit={handleSubmit} className="flex flex-col h-full gap-4">
-                            <div className="flex items-center justify-between pb-2 border-b">
-                                <h3 className="text-sm font-medium">
-                                    {editingLogId ? 'Cập nhật ghi nhận' : 'Thêm ghi nhận mới'}
-                                </h3>
-                            </div>
+                        <div className="flex flex-col h-full overflow-hidden bg-white">
+                            <ScrollArea className="flex-1">
+                                <div className="p-8">
+                                    <form onSubmit={handleSubmit} className="space-y-8 max-w-lg mx-auto pb-10">
+                                        <div className="flex items-center gap-3 pb-6 border-b border-zinc-100">
+                                            <div className="w-10 h-10 rounded-2xl bg-zinc-900 flex items-center justify-center text-white">
+                                                <Plus className="h-5 w-5" />
+                                            </div>
+                                            <h3 className="text-xl font-black text-[#18181b]">
+                                                {editingLogId ? 'Cập nhật ghi nhận' : 'Ghi nhận bảo trì mới'}
+                                            </h3>
+                                        </div>
 
-                            <ScrollArea className="flex-1 -mx-1 px-1">
-                                <div className="grid gap-4 py-4">
-                                    {/* Form fields remain same */}
-                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-2 gap-6">
+                                            <div className="space-y-2">
+                                                <Label className="maintenance-label">Ngày thực hiện</Label>
+                                                <Input
+                                                    type="date"
+                                                    required
+                                                    className="rounded-xl border-[#e4e4e7] h-11 px-4 focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 font-medium transition-all"
+                                                    value={formData.maintenance_date}
+                                                    onChange={(e) => setFormData({ ...formData, maintenance_date: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label className="maintenance-label">Loại hình</Label>
+                                                <Select
+                                                    value={formData.maintenance_type}
+                                                    onValueChange={(val) => setFormData({ ...formData, maintenance_type: val })}
+                                                >
+                                                    <SelectTrigger className="rounded-xl border-[#e4e4e7] h-11 px-4 focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 font-medium transition-all">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="rounded-xl border-[#e4e4e7] shadow-2xl p-2">
+                                                        {defaultMaintenanceTypes.map(t => (
+                                                            <SelectItem key={t.value} value={t.value} className="rounded-lg py-2 font-medium">{t.label}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </div>
+
                                         <div className="space-y-2">
-                                            <Label>Ngày thực hiện</Label>
+                                            <Label className="maintenance-label">Đơn vị / Người thực hiện</Label>
                                             <Input
-                                                type="date"
-                                                required
-                                                value={formData.maintenance_date}
-                                                onChange={(e) => setFormData({ ...formData, maintenance_date: e.target.value })}
+                                                placeholder="VD: Trung tâm bảo hành Apple, Kỹ thuật viên A..."
+                                                className="rounded-xl border-[#e4e4e7] h-11 px-4 focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 font-medium transition-all"
+                                                value={formData.performed_by}
+                                                onChange={(e) => setFormData({ ...formData, performed_by: e.target.value })}
                                             />
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label>Loại hình</Label>
-                                            <Select
-                                                value={formData.maintenance_type}
-                                                onValueChange={(val) => setFormData({ ...formData, maintenance_type: val })}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {defaultMaintenanceTypes.map(t => (
-                                                        <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
+
+                                        <div className="grid grid-cols-2 gap-6">
+                                            <div className="space-y-2">
+                                                <Label className="maintenance-label">Chi phí (VND)</Label>
+                                                <div className="relative group">
+                                                    <Input
+                                                        type="number"
+                                                        min="0"
+                                                        placeholder="0"
+                                                        className="rounded-xl border-[#e4e4e7] h-11 pl-10 pr-4 focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 font-bold transition-all"
+                                                        value={formData.cost}
+                                                        onChange={(e) => setFormData({ ...formData, cost: e.target.value })}
+                                                    />
+                                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-black text-zinc-400">₫</span>
+                                                </div>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label className="maintenance-label">Trạng thái</Label>
+                                                <Select
+                                                    value={formData.status}
+                                                    onValueChange={(val) => setFormData({ ...formData, status: val })}
+                                                >
+                                                    <SelectTrigger className="rounded-xl border-[#e4e4e7] h-11 px-4 focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 font-medium transition-all">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="rounded-xl border-[#e4e4e7] shadow-2xl p-2">
+                                                        <SelectItem value="SCHEDULED" className="rounded-lg py-2 font-medium">Lên lịch</SelectItem>
+                                                        <SelectItem value="IN_PROGRESS" className="rounded-lg py-2 font-medium">Đang thực hiện</SelectItem>
+                                                        <SelectItem value="COMPLETED" className="rounded-lg py-2 font-medium">Đã hoàn thành</SelectItem>
+                                                        <SelectItem value="CANCELLED" className="rounded-lg py-2 font-medium">Hủy bỏ</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    <div className="space-y-2">
-                                        <Label>Đơn vị thực hiện / Người thực hiện</Label>
-                                        <Input
-                                            placeholder="VD: Cửa hàng A, Nhân viên B..."
-                                            value={formData.performed_by}
-                                            onChange={(e) => setFormData({ ...formData, performed_by: e.target.value })}
-                                        />
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label>Chi phí (VND)</Label>
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                placeholder="0"
-                                                value={formData.cost}
-                                                onChange={(e) => setFormData({ ...formData, cost: e.target.value })}
+                                            <Label className="maintenance-label">Ghi chú chi tiết</Label>
+                                            <Textarea
+                                                placeholder="Mô tả cụ thể linh kiện thay thế, tình trạng lỗi và kết quả sau khi xử lý..."
+                                                className="min-h-[140px] rounded-2xl border-[#e4e4e7] focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 p-5 font-medium resize-none transition-all"
+                                                value={formData.notes}
+                                                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                                             />
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label>Trạng thái</Label>
-                                            <Select
-                                                value={formData.status}
-                                                onValueChange={(val) => setFormData({ ...formData, status: val })}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="SCHEDULED">Lên lịch</SelectItem>
-                                                    <SelectItem value="IN_PROGRESS">Đang thực hiện</SelectItem>
-                                                    <SelectItem value="COMPLETED">Đã hoàn thành</SelectItem>
-                                                    <SelectItem value="CANCELLED">Hủy bỏ</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </div>
 
-                                    <div className="space-y-2">
-                                        <Label>Ghi chú / Kết quả</Label>
-                                        <Textarea
-                                            placeholder="Mô tả chi tiết lỗi, linh kiện thay thế, v.v..."
-                                            className="h-24"
-                                            value={formData.notes}
-                                            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                                        />
-                                    </div>
+                                        <div className="flex justify-end gap-3 pt-8 pb-10">
+                                            <Button 
+                                                type="button" 
+                                                variant="ghost" 
+                                                onClick={() => setView('list')}
+                                                className="rounded-full px-8 h-12 font-bold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                                            >
+                                                Hủy bỏ
+                                            </Button>
+                                            <Button 
+                                                type="submit" 
+                                                disabled={submitting}
+                                                className="rounded-full px-10 h-12 bg-zinc-900 hover:bg-zinc-800 text-white font-bold shadow-xl shadow-zinc-900/10 transition-all active:scale-95"
+                                            >
+                                                {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                                                {editingLogId ? 'Cập nhật ngay' : 'Lưu ghi nhận'}
+                                            </Button>
+                                        </div>
+                                    </form>
                                 </div>
                             </ScrollArea>
-
-                            <div className="flex justify-end gap-2 pt-4 border-t">
-                                <Button type="button" variant="outline" onClick={() => setView('list')}>
-                                    Hủy
-                                </Button>
-                                <Button type="submit" disabled={submitting}>
-                                    {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                                    {editingLogId ? 'Cập nhật' : 'Lưu ghi nhận'}
-                                </Button>
-                            </div>
-                        </form>
+                        </div>
                     )}
                 </div>
             </DialogContent>
         </Dialog>
     );
 };
-

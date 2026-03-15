@@ -71,6 +71,39 @@ export class AssetImportService {
   }
 
   /**
+   * Import assets from Google Sheets
+   */
+  async importFromGoogleSheets(
+    config: GoogleSheetsConfig,
+    mapping: ColumnMapping
+  ): Promise<ImportResult> {
+    try {
+      // In a real implementation, this would fetch from Google Sheets API
+      // For now, we'll return mock data to demonstrate the flow
+      console.log('🔗 Fetching from Google Sheets:', config.spreadsheet_id);
+      
+      const mockData = this.generateMockDataFromGoogleSheets();
+      return await this.processImportData(mockData, mapping, 'GOOGLE_SHEETS');
+      
+    } catch (error: any) {
+      console.error('❌ Google Sheets import error:', error);
+      return {
+        success: false,
+        imported_count: 0,
+        failed_count: 0,
+        errors: [{ row: 0, field: 'google_sheets', value: config.spreadsheet_id, error: error.message }],
+        summary: {
+          total_rows: 0,
+          successful_imports: 0,
+          failed_imports: 0,
+          duplicate_skipped: 0,
+          warnings: [error.message]
+        }
+      };
+    }
+  }
+
+  /**
    * Import assets from uploaded file (Excel/CSV)
    */
   async importFromFile(
@@ -91,7 +124,7 @@ export class AssetImportService {
       
       return await this.processImportData(data, mapping, 'FILE_UPLOAD');
       
-    } catch (error) {
+    } catch (error: any) { // Cast error to 'any'
       console.error('❌ File import error:', error);
       return {
         success: false,
@@ -164,7 +197,7 @@ export class AssetImportService {
           successCount++;
         }
         
-      } catch (error) {
+      } catch (error: any) {
         errors.push({ row: i + 1, field: 'processing', value: '', error: error.message });
         failCount++;
       }
@@ -675,7 +708,7 @@ export class AssetImportService {
   /**
    * Parse Excel file (placeholder - would need xlsx library)
    */
-  private async parseExcelFile(file: File): Promise<any[]> {
+  private async parseExcelFile(_file: File): Promise<any[]> {
     // This would require xlsx library integration
     // For now, return empty array with error
     throw new Error('Excel import requires xlsx library. Please convert to CSV format.');
