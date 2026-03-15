@@ -44,6 +44,9 @@ interface Props {
     data: ResourceHandoverData | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    isRecall?: boolean;
+    recallReason?: string;
+    recallDate?: string;
 }
 
 // ────────────────────────────────────────────────────────────
@@ -66,6 +69,9 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     data,
     open,
     onOpenChange,
+    isRecall,
+    recallReason,
+    recallDate
 }) => {
     const componentRef = useRef<HTMLDivElement>(null);
 
@@ -84,7 +90,8 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     const itDept     = data.itDept     || 'IT';
 
     // Date
-    const dateObj = new Date(data.created_at);
+    const activeDateStr = isRecall && recallDate ? recallDate : data.created_at;
+    const dateObj = new Date(activeDateStr || new Date());
     const dateStr = `${String(dateObj.getDate()).padStart(2,'0')}/${String(dateObj.getMonth()+1).padStart(2,'0')}/${dateObj.getFullYear()}`;
 
     // Shared cell style
@@ -156,7 +163,9 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                 </tr>
                                 <tr>
                                     <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', verticalAlign: 'middle' })}>
-                                        <div style={{ fontSize: '13pt', marginTop: 4 }}>BIÊN BẢN BÀN GIAO TÀI SẢN</div>
+                                        <div style={{ fontSize: '13pt', marginTop: 4 }}>
+                                            {isRecall ? 'BIÊN BẢN THU HỒI TÀI SẢN' : 'BIÊN BẢN BÀN GIAO TÀI SẢN'}
+                                        </div>
                                     </td>
                                     <td style={cell({ fontSize: '9pt', color: '#333' })}>Ngày hiệu lực:</td>
                                     <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>{dateStr}</td>
@@ -197,6 +206,11 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             <div>
                                 3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
                             </div>
+                            {data.id && data.id.startsWith('BBBG') && (
+                            <div>
+                                4/ BBBG số:&nbsp;<strong>{data.id}</strong>
+                            </div>
+                            )}
                         </div>
 
                         {/* ═══ SECTION II: NỘI DUNG BÀN GIAO ═══ */}
@@ -204,7 +218,9 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             II/ NỘI DUNG BÀN GIAO:
                         </div>
                         <div style={{ marginBottom: 8, fontSize: '12pt' }}>
-                            Bên A tiến hành bàn giao tài sản cho Bên B như sau:
+                            {isRecall 
+                              ? (recallReason ? `Lý do thu hồi: ${recallReason}` : 'Bên B tiến hành bàn giao/hoàn trả tài sản cho Bên A như sau:')
+                              : 'Bên A tiến hành bàn giao tài sản cho Bên B như sau:'}
                         </div>
 
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11pt' }}>
@@ -256,7 +272,9 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 
                         {/* ═══ TERMS ═══ */}
                         <div style={{ margin: '8px 0', fontSize: '12pt' }}>
-                            Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc.
+                            {isRecall
+                              ? 'Bên A xác nhận đã nhận lại tài sản với hiện trạng như trên. Mọi trách nhiệm quản lý tài sản của Bên B đối với các mục trên chính thức chấm dứt.'
+                              : 'Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc.'}
                         </div>
                         <div style={{ fontStyle: 'italic', fontWeight: 'bold', fontSize: '12pt', margin: '5px 0 14px' }}>
                             Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.

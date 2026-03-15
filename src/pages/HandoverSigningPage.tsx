@@ -362,6 +362,11 @@ export default function HandoverSigningPage() {
                                     <div>
                                         3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
                                     </div>
+                                    {handoverData.id && handoverData.id.startsWith('BBBG') && (
+                                    <div>
+                                        4/ BBBG số:&nbsp;<strong>{handoverData.id}</strong>
+                                    </div>
+                                    )}
                                 </div>
 
                                 {/* ═══ SECTION II: NỘI DUNG BÀN GIAO ═══ */}

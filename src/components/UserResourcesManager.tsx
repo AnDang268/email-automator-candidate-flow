@@ -705,7 +705,12 @@ export const UserResourcesManager = () => {
   const [showPrintDialog, setShowPrintDialog] = useState(false);
   const [printData, setPrintData] = useState<any>(null);
   const [handoverLink, setHandoverLink] = useState('');
-
+  
+  // Recall State
+  const [showRecallDialog, setShowRecallDialog] = useState(false);
+  const [recallingResource, setRecallingResource] = useState<UserResource | null>(null);
+  const [recallReason, setRecallReason] = useState('Nhân viên nghỉ việc');
+  const [recallDate, setRecallDate] = useState(new Date().toISOString().split('T')[0]);
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
   const [openFormEmployeeCombobox, setOpenFormEmployeeCombobox] = useState(false); // For modal form
   const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
@@ -1067,67 +1072,7 @@ export const UserResourcesManager = () => {
   };
 
   // Bulk delete handler
-  const handleRecoverResource = async (resource: UserResource) => {
-    if (!confirm(`Xác nhận THU HỒI tài nguyên "${resource.resource_name}" từ nhân viên này?`)) return;
 
-    try {
-      if (!user) {
-        toast({ title: "Lỗi xác thực", description: "Vui lòng đăng nhập lại", variant: "destructive" });
-        return;
-      }
-
-      // 1. Create 'RETURN' Handover Record
-      const { error: handoverError } = await supabase
-        .from('asset_handovers')
-        .insert([{
-          employee_id: resource.employee_id, // Ensure this exists or fallback to logic finding employee from user_id if needed
-          created_by: user.id,
-          resources: [{
-            resource_name: resource.resource_name,
-            resource_code: resource.related_asset_id || '', // Placeholder logic
-            quantity: 1,
-            status: 'Returning',
-            notes: 'Thu hồi tài nguyên',
-            id: resource.id
-          }],
-          status: 'PENDING',
-          // Generate unique token
-          token: Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15),
-          type: 'RETURN' // Important
-        }])
-        .select()
-        .single();
-
-      if (handoverError) throw handoverError;
-
-      // 2. Update Resource Status to 'REVOKED' (or INACTIVE, based on business rule)
-      const { error: updateError } = await supabase
-        .from('user_resources')
-        .update({
-          status: 'REVOKED',
-          handover_status: 'COMPLETED', // Use logic if needed
-          notes: resource.notes ? resource.notes + `\n[${new Date().toLocaleDateString()}] Đã thu hồi.` : `[${new Date().toLocaleDateString()}] Đã thu hồi.`
-        })
-        .eq('id', resource.id);
-
-      if (updateError) throw updateError;
-
-      toast({
-        title: "Thu hồi thành công",
-        description: "Đã tạo phiếu thu hồi và cập nhật trạng thái.",
-      });
-
-      loadResources(); // Reload list
-
-    } catch (error) {
-      console.error("Recovery failed:", error);
-      toast({
-        title: "Lỗi thu hồi",
-        description: "Không thể thực hiện thu hồi tài nguyên.",
-        variant: "destructive"
-      });
-    }
-  };
 
   const handleBulkAddToPrintQueue = async () => {
     if (selectedIds.size === 0) return;
@@ -1406,7 +1351,7 @@ export const UserResourcesManager = () => {
       // 3. Execution Logic
       if (isMultiAllocation) {
         // CREATE MULTIPLE (Bulk Allocation)
-        const batchId = await generateNextBatchId();
+        const batchId = formData.batch_id || await generateNextBatchId();
 
         // ─── PART A: Auto-create Assets for CUSTOM items ───
         const finalPayload = [];
@@ -1667,6 +1612,67 @@ export const UserResourcesManager = () => {
     });
 
     setIsDialogOpen(true);
+  };
+
+  const handleRecoverResource = (resource: UserResource) => {
+    setRecallingResource(resource);
+    setRecallReason('Nhân viên nghỉ việc');
+    setRecallDate(new Date().toISOString().split('T')[0]);
+    setShowRecallDialog(true);
+  };
+
+  const handleConfirmRecall = async () => {
+    if (!recallingResource) return;
+    setSaving(true);
+    try {
+      // Create new note
+      const dateStr = fmtDate(recallDate);
+      const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` + 
+        (recallingResource.notes ? `\n--- Ghi chú cũ ---\n${recallingResource.notes}` : '');
+
+      const { error } = await supabase
+        .from('user_resources')
+        .update({
+          status: 'REVOKED',
+          handover_status: 'NA', // Thu hồi thì không còn chờ bàn giao nữa
+          notes: newNote,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', recallingResource.id);
+
+      if (error) throw error;
+
+      // TODO: Could also update related_asset quantity here if needed, but not doing it blindly
+
+      toast({
+        title: "Thu hồi thành công",
+        description: `Đã thu hồi tài nguyên: ${recallingResource.resource_name}`
+      });
+
+      await loadResources();
+      
+      // Setup print data for Recall Protocol
+      // We pass the recalled resource as if it was a handover, but the PrintTemplate will say "Biên bản thu hồi"
+      const recalledData = { ...recallingResource, status: 'REVOKED' };
+      const printData = await prepareHandoverData([recalledData]);
+      
+      if (printData) {
+        setPrintData({ ...printData, isRecall: true, recallReason, recallDate });
+        setShowPrintDialog(true);
+      }
+
+    } catch (error) {
+       console.error('Error recalling resource:', error);
+       toast({
+         title: "Lỗi thu hồi",
+         description: "Không thể thu hồi tài nguyên này.",
+         variant: "destructive"
+       });
+    } finally {
+      setSaving(false);
+      setShowRecallDialog(false);
+      setRecallingResource(null);
+    }
   };
 
   // Import handlers
@@ -2816,8 +2822,51 @@ export const UserResourcesManager = () => {
           data={printData}
           open={showPrintDialog}
           onOpenChange={setShowPrintDialog}
+          isRecall={printData.isRecall}
+          recallReason={printData.recallReason}
+          recallDate={printData.recallDate}
         />
       )}
+
+      {/* Recall Dialog */}
+      <Dialog open={showRecallDialog} onOpenChange={setShowRecallDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-red-600">Xác nhận Thu hồi Tài nguyên</DialogTitle>
+            <DialogDescription>
+              Bạn chuẩn bị thu hồi tài nguyên <span className="font-bold text-slate-800">{recallingResource?.resource_name}</span> từ nhân viên <span className="font-bold text-slate-800">{recallingResource?.profiles?.full_name}</span>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid items-center gap-2">
+              <Label htmlFor="recallReason">Lý do thu hồi</Label>
+              <Input
+                id="recallReason"
+                value={recallReason}
+                onChange={(e) => setRecallReason(e.target.value)}
+                placeholder="VD: Nhân viên nghỉ việc, Đổi thiết bị mới..."
+              />
+            </div>
+            <div className="grid items-center gap-2">
+              <Label htmlFor="recallDate">Ngày thu hồi</Label>
+              <Input
+                id="recallDate"
+                type="date"
+                value={recallDate}
+                onChange={(e) => setRecallDate(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRecallDialog(false)}>
+              Hủy
+            </Button>
+            <Button variant="destructive" onClick={handleConfirmRecall} disabled={saving || !recallReason.trim()}>
+              {saving ? 'Đang xử lý...' : 'Xác nhận thu hồi'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Handover Link Dialog */}
       <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
