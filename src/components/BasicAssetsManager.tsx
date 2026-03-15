@@ -66,9 +66,12 @@ import {
   Check,
   ChevronsUpDown,
   Upload,
-  Wrench
+  Wrench,
+  BarChart,
+  ClipboardList
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 import {
   Popover,
   PopoverContent,
@@ -186,6 +189,7 @@ const tableColumns = [
 ];
 
 export const BasicAssetsManager = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const { can } = usePermissions();
@@ -670,6 +674,26 @@ export const BasicAssetsManager = () => {
           >
             Reset Cột
           </HeaderActionButton>
+          
+          <div className="hidden sm:block border-l border-border h-6 mx-2"></div>
+          
+          <HeaderActionButton
+            icon={ClipboardList}
+            onClick={() => navigate('/reports/inventory')}
+            className="text-primary hover:text-primary-focus bg-primary/5 hover:bg-primary/10 border-primary/20"
+          >
+            Báo cáo Tài sản
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={BarChart}
+            onClick={() => navigate('/reports/asset-maintenance')}
+            className="text-primary hover:text-primary-focus bg-primary/5 hover:bg-primary/10 border-primary/20"
+          >
+            Báo cáo Sửa chữa
+          </HeaderActionButton>
+
+          <div className="hidden sm:block border-l border-border h-6 mx-2"></div>
+
           {can.addAsset() && (
             <HeaderActionButton icon={Plus} onClick={() => setShowAssignmentWizard(true)}>
               Cấp phát Hàng loạt
