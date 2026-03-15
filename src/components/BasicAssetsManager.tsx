@@ -124,6 +124,13 @@ interface BasicAsset {
   warranty_end_date?: string;
   supplier?: string;
   current_value?: number;
+  software_license_id?: string;
+  licensing_type?: string;
+  seat_count?: number;
+  billing_cycle?: string;
+  vendor_name?: string;
+  subscription_renew_date?: string;
+  is_subscription?: boolean;
 }
 
 type FormData = Omit<BasicAsset, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
@@ -144,6 +151,13 @@ const defaultFormData: FormData = {
   warranty_end_date: '',
   supplier: '',
   current_value: 0,
+  software_license_id: '',
+  licensing_type: 'SUBSCRIPTION',
+  seat_count: 1,
+  billing_cycle: 'YEARLY',
+  vendor_name: '',
+  subscription_renew_date: '',
+  is_subscription: true,
 };
 
 const defaultCategoryOptions = [
@@ -1136,6 +1150,87 @@ export const BasicAssetsManager = () => {
                       )}
                     </select>
                   </div>
+
+                  {formData.category === 'SOFTWARE' && (
+                    <div className="md:col-span-2 border-t pt-4 mt-2 space-y-4">
+                      <div className="flex items-center gap-2 text-primary font-semibold text-sm mb-1 uppercase tracking-wider">
+                        <ClipboardList className="h-4 w-4" />
+                        Thông tin bản quyền (Software License)
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="software_license_id">ID Bản quyền / License Key</Label>
+                          <Input
+                            id="software_license_id"
+                            value={formData.software_license_id || ''}
+                            onChange={(e) => setFormData(prev => ({ ...prev, software_license_id: e.target.value }))}
+                            placeholder="VD: ABCD-1234-..."
+                            className="min-h-[44px] md:min-h-[40px]"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="vendor_name">Tên Nhà cung cấp (Vendor)</Label>
+                          <Input
+                            id="vendor_name"
+                            value={formData.vendor_name || ''}
+                            onChange={(e) => setFormData(prev => ({ ...prev, vendor_name: e.target.value }))}
+                            placeholder="VD: Microsoft, JetBrains..."
+                            className="min-h-[44px] md:min-h-[40px]"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="seat_count">Số lượng Seat / User</Label>
+                          <Input
+                            id="seat_count"
+                            type="number"
+                            min="1"
+                            value={formData.seat_count || 1}
+                            onChange={(e) => setFormData(prev => ({ ...prev, seat_count: parseInt(e.target.value) || 1 }))}
+                            className="min-h-[44px] md:min-h-[40px]"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="licensing_type">Loại bản quyền</Label>
+                          <select
+                            id="licensing_type"
+                            value={formData.licensing_type || 'SUBSCRIPTION'}
+                            onChange={(e) => setFormData(prev => ({ ...prev, licensing_type: e.target.value }))}
+                            className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
+                          >
+                            <option value="PERPETUAL">Vĩnh viễn (Perpetual)</option>
+                            <option value="SUBSCRIPTION">Trả phí định kỳ (Subscription)</option>
+                          </select>
+                        </div>
+                        {formData.licensing_type === 'SUBSCRIPTION' && (
+                          <>
+                            <div>
+                              <Label htmlFor="billing_cycle">Chu kỳ thanh toán</Label>
+                              <select
+                                id="billing_cycle"
+                                value={formData.billing_cycle || 'YEARLY'}
+                                onChange={(e) => setFormData(prev => ({ ...prev, billing_cycle: e.target.value }))}
+                                className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
+                              >
+                                <option value="MONTHLY">Hàng tháng</option>
+                                <option value="QUARTERLY">Hàng quý</option>
+                                <option value="YEARLY">Hàng năm</option>
+                              </select>
+                            </div>
+                            <div>
+                              <Label htmlFor="subscription_renew_date">Ngày gia hạn tiếp theo</Label>
+                              <Input
+                                id="subscription_renew_date"
+                                type="date"
+                                value={formData.subscription_renew_date || ''}
+                                onChange={(e) => setFormData(prev => ({ ...prev, subscription_renew_date: e.target.value }))}
+                                className="min-h-[44px] md:min-h-[40px]"
+                              />
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </TabsContent>
 
