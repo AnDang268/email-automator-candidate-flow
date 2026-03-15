@@ -429,7 +429,7 @@ const ResourceRow = ({
       <div className="flex items-center gap-1 justify-end">
         <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onPrint(item)} title="In biểu mẫu"><FileText className="h-4 w-4" /></Button>
         <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onSign(item)} title="Ký online"><LinkIcon className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-amber-600 transition-colors" onClick={() => onRecall(item)} title="Thu hồi"><RefreshCw className="h-4 w-4" /></Button>
+        {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-amber-600 transition-colors" onClick={() => onRecall(item)} title="Thu hồi"><RefreshCw className="h-4 w-4" /></Button>}
         {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-600 transition-colors" onClick={() => onEdit(item)} title="Sửa"><Edit className="h-4 w-4" /></Button>}
         {canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 transition-colors" onClick={() => onDelete(item.id)} title="Xóa"><Trash2 className="h-4 w-4" /></Button>}
       </div>
@@ -509,8 +509,19 @@ const BatchGroupComponent = ({
             className="h-4 w-4 rounded border-gray-300 text-primary"
           />
           <div className="flex flex-col">
-            <span className="batch-code-styled text-slate-800 font-bold">{displayCode}</span>
-            <span className="batch-date-styled opacity-70">{fmtDate(firstItem.allocated_date)}</span>
+            <div className="flex items-center gap-2">
+              <span className="batch-code-styled text-slate-800 font-bold">{displayCode}</span>
+              <span className="text-sm font-semibold truncate text-slate-600">{firstItem.profiles?.full_name || "—"}</span>
+            </div>
+            <div className="flex items-center gap-2 opacity-70">
+              <span className="batch-date-styled">{fmtDate(firstItem.allocated_date)}</span>
+              {firstItem.profiles?.department && (
+                <>
+                  <span className="text-[10px]">•</span>
+                  <span className="text-[11px] truncate">{firstItem.profiles.department}</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -2732,6 +2743,37 @@ export const UserResourcesManager = () => {
             )}
           </div>
 
+
+          
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 sm:px-6">
+              <div className="flex flex-1 justify-between sm:hidden">
+                <Button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} variant="outline" size="sm">Trước</Button>
+                <Button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} variant="outline" size="sm">Sau</Button>
+              </div>
+              <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm text-slate-700">
+                    Hiển thị <span className="font-medium">{(currentPage - 1) * pageSize + 1}</span> đến <span className="font-medium">{Math.min(currentPage * pageSize, totalCount)}</span> trong số <span className="font-medium">{totalCount}</span> kết quả
+                  </p>
+                </div>
+                <div>
+                  <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                    <Button variant="outline" className="relative inline-flex items-center rounded-l-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
+                      <span className="sr-only">Previous</span>❮
+                    </Button>
+                    <span className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-300 focus:outline-offset-0">
+                      {currentPage} / {totalPages}
+                    </span>
+                    <Button variant="outline" className="relative inline-flex items-center rounded-r-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+                      <span className="sr-only">Next</span>❯
+                    </Button>
+                  </nav>
+                </div>
+              </div>
+            </div>
+          )}
       </div>
       
       {/* Bulk Delete Confirmation Dialog */}

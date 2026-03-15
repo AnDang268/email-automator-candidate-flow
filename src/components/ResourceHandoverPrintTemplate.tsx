@@ -220,7 +220,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                     data.resources.map((res, idx) => (
                                         <tr key={idx}>
                                             <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>{idx + 1}</td>
-                                            <td style={{ border: '1px solid #000', padding: '5px 8px', textAlign: 'center', verticalAlign: 'middle' }}>
+                                            <td style={{ border: '1px solid #000', padding: '5px 8px', textAlign: 'left', verticalAlign: 'middle' }}>
                                                 <div style={{ fontWeight: 'bold' }}>{res.resource_name}</div>
                                                 <div style={{ fontSize: '10pt', marginTop: 2 }}>
                                                     <DetailLine label="Email" value={res.email} />
