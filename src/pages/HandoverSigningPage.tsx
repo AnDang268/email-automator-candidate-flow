@@ -177,6 +177,31 @@ export default function HandoverSigningPage() {
         }
     };
 
+    const handleResign = async () => {
+        if (!confirm("Bạn có chắc chắn muốn ký lại? Chữ ký cũ sẽ bị xóa bỏ.")) return;
+        setSigning(true);
+        try {
+            const { error } = await supabase
+                .from('asset_handovers')
+                .update({
+                    status: 'PENDING',
+                    signed_at: null,
+                    signature_url: null,
+                })
+                .eq('id', handoverData.id);
+
+            if (error) throw error;
+            
+            setHandoverData({ ...handoverData, status: 'PENDING', signed_at: null, signature_url: null });
+            toast.success("Đã xóa chữ ký cũ, vui lòng ký lại.");
+        } catch (error) {
+            console.error('Error resetting signature:', error);
+            toast.error('Có lỗi khi yêu cầu ký lại.');
+        } finally {
+            setSigning(false);
+        }
+    };
+
     const handleDownloadPDF = async () => {
         if (!printRef.current || !handoverData) return;
 
@@ -433,7 +458,8 @@ export default function HandoverSigningPage() {
                                                             <div className="h-[80px] flex items-center justify-center text-gray-400 italic text-xs">Không tìm thấy chữ ký</div>
                                                         )}
                                                         <p style={{ fontSize: '10pt', fontWeight: 'bold' }}>{displayReceiverName}</p>
-                                                        <p className="text-[10px] text-green-600 font-bold uppercase mt-1">Đã ký Digital {dateStr}</p>
+                                                        <p className="text-[10px] text-green-600 font-bold uppercase mt-1 mb-2">Đã ký Digital {dateStr}</p>
+                                                        <Button variant="outline" size="sm" onClick={handleResign} className="print:hidden h-6 text-[10px] border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700">Yêu cầu ký lại</Button>
                                                     </div>
                                                 ) : (
                                                     <div className="print:hidden">
