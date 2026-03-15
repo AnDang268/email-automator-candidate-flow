@@ -7,7 +7,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom"; // Added useNavigate
+
 
 // ─── NEW UI CSS ──────────────────────────────────────────────────────────
 const NEW_UI_CSS = `
@@ -75,14 +75,7 @@ const NEW_UI_CSS = `
 `;
 import * as XLSX from 'xlsx';
 import { usePermissions } from "@/hooks/usePermissions";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "./ui/card";
-import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
-import { HeaderActionButton, HeaderActionButtonGroup } from "./ui/header-action-button";
 import { ResourceHandoverPrintTemplate, ResourceHandoverData } from "./ResourceHandoverPrintTemplate";
 import { HandoverHistoryDialog } from "./HandoverHistoryDialog";
 import { HandoverConfigDialog } from "./HandoverConfigDialog";
@@ -98,14 +91,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "./ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "./ui/table";
 import {
   Tabs,
   TabsContent,
@@ -452,7 +437,7 @@ const ResourceRow = ({
           <Badge variant="outline" className="text-[10px] px-1.5 h-4.5 font-normal border-slate-200">{typeLabel}</Badge>
           {item.registered_email && <Badge variant="outline" className="text-[10px] px-1.5 h-4.5 font-normal border-blue-100 bg-blue-50/30 text-blue-600 truncate max-w-[120px]" title={`Reg: ${item.registered_email}`}>Reg: {item.registered_email}</Badge>}
           {item.details?.condition && <Badge variant="secondary" className="text-[10px] px-1.5 h-4.5 bg-teal-50 text-teal-700 border-teal-100 font-medium">{item.details.condition}</Badge>}
-          {item.quantity > 1 && <span className="text-[10px] text-slate-400 font-medium ml-1">SL: {item.quantity}</span>}
+          {(item.quantity ?? 1) > 1 && <span className="text-[10px] text-slate-400 font-medium ml-1">SL: {item.quantity}</span>}
           {item.next_billing_date && <span className="text-[9px] bg-orange-100 text-orange-700 px-1 rounded flex items-center gap-1 font-bold"><RefreshCw className="w-2.5 h-2.5" /> {fmtDate(item.next_billing_date)}</span>}
         </div>
       </div>
@@ -718,14 +703,13 @@ const accessLevelOptions = [
 export const UserResourcesManager = () => {
   const { toast } = useToast();
   const { user } = useAuth();
-  const navigate = useNavigate(); // Initialize navigate
   const { can } = usePermissions();
 
   // State management
   const [resources, setResources] = useState<UserResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, _setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [expiryFilter, setExpiryFilter] = useState('all');
@@ -739,7 +723,7 @@ export const UserResourcesManager = () => {
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(50);
   const [totalCount, setTotalCount] = useState(0);
   const [globalStats, setGlobalStats] = useState({
     active: 0,
@@ -1003,7 +987,7 @@ export const UserResourcesManager = () => {
       // Load assets
       const { data: assetsData } = await supabase
         .from('assets')
-        .select('id, asset_name, asset_code, quantity, quantity_allocated')
+        .select('id, asset_name, asset_code, quantity, quantity_allocated, asset_type, renew_date, total_seats, billing_cycle, vendor')
         .order('asset_name');
 
       // Load network devices
@@ -1128,37 +1112,7 @@ export const UserResourcesManager = () => {
   // Bulk delete handler
 
 
-  const handleBulkAddToPrintQueue = async () => {
-    if (selectedIds.size === 0) return;
 
-    try {
-      const selectedResources = resources.filter(r => selectedIds.has(r.id));
-      const queueItems = selectedResources.map(r => ({
-        product_code: r.related_asset_id || r.id.substring(0, 8), // Fallback
-        product_name: r.resource_name,
-        lot_no: '', // Not applicable for general resources, or maybe map from details
-        print_qty: typeof r.quantity === 'number' ? r.quantity : 1, // Fix: Ensure number
-        vendor_name: '',
-        status: 'PENDING'
-      }));
-
-      const { error } = await supabase.from('print_label_queue').insert(queueItems);
-      if (error) throw error;
-
-      toast({
-        title: "Đã thêm vào hàng đợi in",
-        description: `Đã thêm ${queueItems.length} mục vào hàng đợi.`,
-      });
-
-      setSelectedIds(new Set()); // Clear selection
-    } catch (e: any) {
-      toast({
-        title: "Lỗi thêm vào hàng đợi",
-        description: e.message,
-        variant: "destructive"
-      });
-    }
-  };
 
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
@@ -1327,6 +1281,7 @@ export const UserResourcesManager = () => {
           user_id: formData.user_id?.trim() || null,
           // employee_id -> employees(id): ONLY set from employees picker
           // stored in details too so we can still look up the employee
+          asset_id: assetId || formData.related_asset_id || null,
           related_asset_id: assetId || formData.related_asset_id || null,
           related_network_device_id: formData.related_network_device_id || null,
           related_contract_id: formData.related_contract_id || null,
@@ -1562,6 +1517,32 @@ export const UserResourcesManager = () => {
     }
   };
 
+  const handleAssetSelect = (assetId: string) => {
+    const asset = assets.find(a => a.id === assetId);
+    if (!asset) {
+      setFormData(prev => ({ 
+        ...prev, 
+        related_asset_id: '',
+        vendor_name: '',
+        billing_cycle: 'na',
+        purchase_price: 0,
+        expiry_date: ''
+      }));
+      return;
+    }
+
+    // Auto-fill from asset, prioritize asset data as "Single Source of Truth"
+    setFormData(prev => ({
+      ...prev,
+      related_asset_id: assetId,
+      resource_name: prev.resource_name || asset.asset_name,
+      vendor_name: (asset as any).vendor || '',
+      billing_cycle: (asset as any).billing_cycle || 'na',
+      purchase_price: (asset as any).purchase_price || 0,
+      expiry_date: (asset as any).renew_date || '',
+    }));
+  };
+
   // Handle dialog open
   const handleOpenDialog = (resource?: UserResource) => {
     // Find default representatives
@@ -1742,7 +1723,7 @@ export const UserResourcesManager = () => {
       
       // Setup print data for Recall Protocol
       // We pass the recalled resource as if it was a handover, but the PrintTemplate will say "Biên bản thu hồi"
-      const recalledData = { ...recallingResource, status: 'REVOKED' };
+      const recalledData = { ...recallingResource, status: 'REVOKED' } as UserResource;
       const printData = await prepareHandoverData([recalledData]);
       
       if (printData) {
@@ -2079,45 +2060,7 @@ export const UserResourcesManager = () => {
     return resourceTypeOptions.find(opt => opt.value === type) || resourceTypeOptions[resourceTypeOptions.length - 1];
   };
 
-  const getHandoverStatusInfo = (status: string) => {
-    return handoverStatusOptions.find(opt => opt.value === status) || handoverStatusOptions[0];
-  };
 
-  // Handle tab change and sync with filters
-  const handleTabChange = (tab: typeof activeTab) => {
-    setActiveTab(tab);
-    // Reset filters when changing tabs
-    setExpiryFilter('all');
-    setStatusFilter('all');
-
-    // Set filters based on tab
-    switch (tab) {
-      case 'all':
-        // Show all resources
-        break;
-      case 'active':
-        setStatusFilter('ACTIVE');
-        break;
-      case 'expiring':
-        setExpiryFilter('expiring_soon');
-        break;
-      case 'expired':
-        setStatusFilter('EXPIRED');
-        break;
-      case 'handover':
-        // Will filter by handover_status in the filteredResourcesByExpiry useMemo
-        break;
-    }
-  };
-
-  // Calculate days until expiry
-  const getDaysUntilExpiry = (expiryDate: string) => {
-    const today = new Date();
-    const expiry = new Date(expiryDate);
-    const diffTime = expiry.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays;
-  };
 
   // Render dynamic fields based on resource type
   const renderDynamicFields = () => {
@@ -2137,19 +2080,35 @@ export const UserResourcesManager = () => {
                 onChange={(e) => setFormData(prev => ({ ...prev, registered_email: e.target.value }))}
               />
             </div>
+            <div className="col-span-2">
+              <Label>Liên kết với Gói License (từ Kho)</Label>
+              <select
+                className="flex h-10 w-full rounded-md border border-input bg-yellow-50 px-3 py-2 text-sm font-medium"
+                value={formData.related_asset_id || ''}
+                onChange={(e) => handleAssetSelect(e.target.value)}
+              >
+                <option value="">-- Cấp phát tự do (Không liên kết kho) --</option>
+                {assets.filter(a => (a as any).asset_type === 'software_license').map(a => (
+                  <option key={a.id} value={a.id}>
+                    📦 {a.asset_name} ({a.asset_code}) - Còn {(a as any).total_seats - (a as any).used_seats} seats
+                  </option>
+                ))}
+              </select>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                * Ưu tiên chọn từ kho để tự động đồng bộ ngày hết hạn và chi phí.
+              </p>
+            </div>
+
             <div>
               <Label htmlFor="provider">Nhà cung cấp</Label>
-              <select
+              <Input
                 id="provider"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                value={formData.details?.provider || 'Google'}
-                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, provider: e.target.value } }))}
-              >
-                <option value="Google">Google Workspace</option>
-                <option value="Outlook">Microsoft 365 / Outlook</option>
-                <option value="Zoho">Zoho Mail</option>
-                <option value="Other">Khác</option>
-              </select>
+                value={formData.vendor_name || ''}
+                readOnly={!!formData.related_asset_id}
+                placeholder="Google, Microsoft..."
+                onChange={(e) => setFormData(prev => ({ ...prev, vendor_name: e.target.value }))}
+                className={formData.related_asset_id ? "bg-slate-100" : ""}
+              />
             </div>
             
             <div className="col-span-2 border-t pt-2 mt-2">
@@ -2312,6 +2271,22 @@ export const UserResourcesManager = () => {
             <div className="col-span-2 text-sm font-semibold text-green-700 mb-1 flex items-center gap-2">
               <span className="text-lg">🔑</span> Thông tin License / App
             </div>
+            <div className="col-span-2">
+              <Label>Liên kết với Bản quyền Phần mềm (từ Kho)</Label>
+              <select
+                className="flex h-10 w-full rounded-md border border-input bg-yellow-50 px-3 py-2 text-sm font-medium"
+                value={formData.related_asset_id || ''}
+                onChange={(e) => handleAssetSelect(e.target.value)}
+              >
+                <option value="">-- Cấp phát tự do (Không liên kết kho) --</option>
+                {assets.filter(a => (a as any).asset_type === 'software_license').map(a => (
+                  <option key={a.id} value={a.id}>
+                    📦 {a.asset_name} ({a.asset_code}) - Còn {(a as any).total_seats - (a as any).used_seats} seats
+                  </option>
+                ))}
+              </select>
+            </div>
+            
             <div className="col-span-2">
               <Label htmlFor="license_key">License Key / Serial / Code</Label>
               <Input
@@ -2561,7 +2536,7 @@ export const UserResourcesManager = () => {
       }
 
       // 1. Check for existing PENDING or SIGNED handover for this resource
-      const { data: existingHandover, error: searchError } = await supabase
+      const { data: existingHandover } = await supabase
         .from('asset_handovers')
         .select('token, status')
         .contains('resources', { resources: [{ id: resource.id }] })
@@ -2633,7 +2608,7 @@ export const UserResourcesManager = () => {
       }
 
       // 1. Check for existing batch handover
-      const { data: existingBatch, error: batchSearchErr } = await supabase
+      const { data: existingBatch } = await supabase
         .from('asset_handovers')
         .select('token, status')
         .eq('batch_id', batchId)
@@ -3024,10 +2999,26 @@ export const UserResourcesManager = () => {
                 <Button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} variant="outline" size="sm">Sau</Button>
               </div>
               <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
-                <div>
+                <div className="flex items-center gap-4">
                   <p className="text-sm text-slate-700">
                     Hiển thị <span className="font-medium">{(currentPage - 1) * pageSize + 1}</span> đến <span className="font-medium">{Math.min(currentPage * pageSize, totalCount)}</span> trong số <span className="font-medium">{totalCount}</span> kết quả
                   </p>
+                  <div className="flex items-center gap-1.5 ml-4">
+                    <span className="text-xs text-slate-500">Số dòng:</span>
+                    <select
+                      className="h-8 rounded border-slate-200 bg-white text-xs"
+                      value={pageSize}
+                      onChange={(e) => {
+                        setPageSize(parseInt(e.target.value));
+                        setCurrentPage(1);
+                      }}
+                    >
+                      <option value="20">20</option>
+                      <option value="50">50</option>
+                      <option value="100">100</option>
+                      <option value="200">200</option>
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
@@ -3313,8 +3304,8 @@ export const UserResourcesManager = () => {
                                     <CommandInput placeholder="Tìm tài sản..." />
                                     <CommandList>
                                       <CommandEmpty>Không tìm thấy.</CommandEmpty>
-                                      <CommandGroup>
-                                        {assets.filter(a => (a.quantity || 0) - (a.quantity_allocated || 0) > 0).map((asset) => (
+                                      <CommandGroup heading="Thiết bị Vật lý">
+                                        {assets.filter(a => (a as any).asset_type !== 'software_license' && (a.quantity || 0) - (a.quantity_allocated || 0) > 0).map((asset) => (
                                           <CommandItem
                                             key={asset.id}
                                             value={`${asset.asset_name} ${asset.asset_code}`}
@@ -3337,6 +3328,43 @@ export const UserResourcesManager = () => {
                                             <div className="flex flex-col">
                                               <span>{asset.asset_name}</span>
                                               <span className="text-xs text-muted-foreground">code: {asset.asset_code} | Avail: {(asset.quantity || 0) - (asset.quantity_allocated || 0)}</span>
+                                            </div>
+                                          </CommandItem>
+                                        ))}
+                                      </CommandGroup>
+                                      <CommandSeparator />
+                                      <CommandGroup heading="Phần mềm / License (từ kho)">
+                                        {assets.filter(a => (a as any).asset_type === 'software_license').map((asset) => (
+                                          <CommandItem
+                                            key={asset.id}
+                                            value={`${asset.asset_name} ${asset.asset_code}`}
+                                            onSelect={() => {
+                                              const newItem: AllocationItem = {
+                                                id: Math.random().toString(36).substr(2, 9),
+                                                type: 'ASSET',
+                                                asset_id: asset.id,
+                                                resource_name: asset.asset_name,
+                                                quantity: 1,
+                                                resource_type: 'SOFTWARE_LICENSE',
+                                                details: {
+                                                   vendor: (asset as any).vendor,
+                                                   billing_cycle: (asset as any).billing_cycle,
+                                                   purchase_price: (asset as any).purchase_price,
+                                                   expiry_date: (asset as any).renew_date
+                                                }
+                                              };
+                                              setFormData(prev => ({
+                                                ...prev,
+                                                allocation_items: [...prev.allocation_items, newItem]
+                                              }));
+                                              setOpenAssetCombobox(false);
+                                            }}
+                                          >
+                                            <div className="flex flex-col">
+                                              <span className="font-semibold">{asset.asset_name} ({asset.asset_code})</span>
+                                              <span className="text-xs text-muted-foreground">
+                                                Seats: {(asset as any).used_seats}/{(asset as any).total_seats || '∞'} | Vendor: {(asset as any).vendor || 'N/A'}
+                                              </span>
                                             </div>
                                           </CommandItem>
                                         ))}
