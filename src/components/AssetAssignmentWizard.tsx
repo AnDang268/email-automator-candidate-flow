@@ -1,93 +1,100 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Check, ChevronRight, Printer, Search, Laptop, Loader2, X, CheckCircle, User, Users } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
+import { 
+    Laptop, Users, Check, Search, X, Printer, 
+    Loader2, CheckCircle, User 
+} from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { ResourceHandoverPrintTemplate, ResourceHandoverData } from './ResourceHandoverPrintTemplate';
 
 const WIZARD_UI_CSS = `
   .wizard-step-indicator {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
     position: relative;
-    padding: 0.5rem 0;
+    z-index: 10;
   }
   .wizard-dot {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: #f4f4f5;
+    color: #71717a;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
-    font-weight: 600;
-    transition: all 0.2s ease;
-    border: 1.5px solid #E4E4E7;
-    background: #FFFFFF;
-    color: #71717A;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 2px solid transparent;
   }
   .wizard-dot.active {
-    border-color: #18181B;
-    background: #18181B;
-    color: #FFFFFF;
-    box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.1);
+    background: #09090b;
+    color: white;
+    transform: scale(1.1);
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
   }
   .wizard-dot.completed {
-    border-color: #18181B;
-    background: #FFFFFF;
-    color: #18181B;
+    background: #09090b;
+    color: white;
   }
   .wizard-line {
-    width: 24px;
-    height: 1px;
-    background: #E4E4E7;
-    transition: all 0.2s ease;
+    height: 2px;
+    background: #f4f4f5;
+    transition: all 0.6s ease;
   }
   .wizard-line.active {
-    background: #18181B;
+    background: #09090b;
   }
   .wizard-step-label {
-    font-size: 13px;
-    font-weight: 500;
-    color: #71717A;
-    transition: all 0.2s ease;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #a1a1aa;
+    transition: color 0.3s ease;
   }
   .wizard-step-label.active {
-    color: #18181B;
+    color: #09090b;
   }
   .wizard-card {
-    border-radius: 12px;
-    border: 1px solid #E4E4E7;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    border-radius: 16px;
+    background: white;
+    border: 1px solid #f4f4f5;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
   .wizard-card:hover {
-    border-color: #A1A1AA;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    border-color: #e4e4e7;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -8px rgba(0,0,0,0.04);
   }
   .wizard-card.selected {
-    border-color: #18181B;
-    background: #FAFAFA;
-    ring: 1px solid #18181B;
+    border-color: #09090b;
+    background: #fafafa;
   }
   .wizard-scroll-container::-webkit-scrollbar {
-    width: 6px;
+    width: 5px;
   }
   .wizard-scroll-container::-webkit-scrollbar-track {
     background: transparent;
   }
   .wizard-scroll-container::-webkit-scrollbar-thumb {
-    background: #E4E4E7;
+    background: #e4e4e7;
     border-radius: 10px;
-  }
-  .wizard-scroll-container::-webkit-scrollbar-thumb:hover {
-    background: #D4D4D8;
   }
 `;
 
@@ -104,6 +111,13 @@ interface Asset {
     asset_name: string;
     category: string;
     status: string;
+    software_license_id?: string;
+    licensing_type?: string;
+    vendor_name?: string;
+    subscription_renew_date?: string;
+    condition?: string;
+    seat_count?: number; // ✅ Added for seat tracking
+    quantity_allocated?: number; // ✅ Added for seat tracking
 }
 
 export function AssetAssignmentWizard({
@@ -119,6 +133,7 @@ export function AssetAssignmentWizard({
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [showPrint, setShowPrint] = useState(false);
 
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [assets, setAssets] = useState<Asset[]>([]);
@@ -128,10 +143,10 @@ export function AssetAssignmentWizard({
 
     const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
     const [selectedAssets, setSelectedAssets] = useState<Asset[]>([]);
+    const [assetEmails, setAssetEmails] = useState<Record<string, string>>({}); // ✅ Track individual emails/accounts
     const [assignmentDate, setAssignmentDate] = useState<Date>(new Date());
     const [note, setNote] = useState('');
 
-    const [showReceipt, setShowReceipt] = useState(false);
     const [receiptData, setReceiptData] = useState<ResourceHandoverData | null>(null);
 
     useEffect(() => {
@@ -141,6 +156,7 @@ export function AssetAssignmentWizard({
             setSelectedAssets([]);
             setAssignmentDate(new Date());
             setNote('');
+            setShowPrint(false);
             loadEmployees();
         }
     }, [open]);
@@ -160,9 +176,13 @@ export function AssetAssignmentWizard({
                 .eq('employment_status', 'ACTIVE');
 
             if (error) throw error;
-            // Map full_name to name to maintain UI compatibility
-            const mappedData = (data || []).map(p => ({ ...p, name: p.full_name as string }));
-            setEmployees(mappedData as Employee[]);
+            const mappedData = (data || []).map((p: any) => ({ 
+                id: p.id,
+                name: p.full_name as string,
+                department: p.department as string,
+                position: p.position as string
+            }));
+            setEmployees(mappedData);
         } catch (err: any) {
             console.error(err);
             toast({ title: "Lỗi tải nhân sự", description: err.message, variant: "destructive" });
@@ -174,12 +194,10 @@ export function AssetAssignmentWizard({
     const loadAssets = async () => {
         try {
             setLoading(true);
-            // Fetch available assets (status = ACTIVE and not currently assigned in asset_assignments)
-            // For simplicity, we fetch ACTIVE assets. If your assets uses employee_id, we could also filter by employee_id is null.
             const { data, error } = await supabase
                 .from('assets')
-                .select('id, asset_code, asset_name, category, status')
-                .eq('status', 'ACTIVE') // or whatever status indicates available
+                .select('id, asset_code, asset_name, category, status, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity_allocated')
+                .eq('status', 'ACTIVE')
                 .is('employee_id', null);
 
             if (error) throw error;
@@ -215,20 +233,27 @@ export function AssetAssignmentWizard({
 
         try {
             setSubmitting(true);
-            const assignments = selectedAssets.map(asset => ({
-                resource_type: 'HARDWARE_DEVICE',
-                resource_name: asset.asset_name,
-                device_serial: asset.asset_code,
-                related_asset_id: asset.id,
-                employee_id: selectedEmployee.id,
-                employee_name: selectedEmployee.name,
-                department: selectedEmployee.department,
-                position: selectedEmployee.position,
-                allocated_date: format(assignmentDate, 'yyyy-MM-dd'),
-                notes: note,
-                status: 'ACTIVE',
-                handover_status: 'COMPLETED'
-            }));
+            const assignments = selectedAssets.map(asset => {
+                const isSoftware = asset.category === 'SOFTWARE';
+                return {
+                    resource_type: isSoftware ? 'SOFTWARE_LICENSE' : 'HARDWARE_DEVICE',
+                    resource_name: asset.asset_name,
+                    device_serial: isSoftware ? null : asset.asset_code,
+                    license_key: isSoftware ? asset.software_license_id : null,
+                    expiry_date: asset.subscription_renew_date,
+                    vendor_name: asset.vendor_name,
+                    related_asset_id: asset.id,
+                    employee_id: selectedEmployee.id,
+                    employee_name: selectedEmployee.name,
+                    department: selectedEmployee.department,
+                    position: selectedEmployee.position,
+                    allocated_date: format(assignmentDate, 'yyyy-MM-dd'),
+                    notes: note,
+                    status: 'ACTIVE',
+                    handover_status: 'COMPLETED',
+                    registered_email: assetEmails[asset.id] || null // ✅ Added email field
+                };
+            });
 
             const { error: insertError } = await supabase
                 .from('user_resources')
@@ -239,15 +264,18 @@ export function AssetAssignmentWizard({
             const assetIds = selectedAssets.map(a => a.id);
             const { error: updateError } = await supabase
                 .from('assets')
-                .update({ employee_id: selectedEmployee.id })
+                .update({ 
+                    employee_id: selectedEmployee.id,
+                    status: 'ACTIVE'
+                })
                 .in('id', assetIds);
 
             if (updateError) throw updateError;
 
-            toast({ title: "Cấp phát thành công!", description: `Đã bàn giao ${selectedAssets.length} thiết bị.` });
+            toast({ title: "Cấp phát thành công!", description: `Đã bàn giao ${selectedAssets.length} hạng mục.` });
 
             setReceiptData({
-                id: crypto.randomUUID(),
+                id: `BBBG-${format(new Date(), 'yyyyMMdd')}-${Math.floor(Math.random() * 1000)}`,
                 created_at: assignmentDate.toISOString(),
                 employee_code: '-',
                 employee_name: selectedEmployee.name,
@@ -255,12 +283,13 @@ export function AssetAssignmentWizard({
                 position: selectedEmployee.position,
                 resources: selectedAssets.map(a => ({
                     resource_name: a.asset_name,
-                    resource_type: 'HARDWARE_DEVICE',
+                    resource_type: a.category === 'SOFTWARE' ? 'SOFTWARE_LICENSE' : 'HARDWARE_DEVICE',
                     username: '',
-                    email: '',
-                    device_serial: a.asset_code,
+                    email: assetEmails[a.id] || '', // ✅ Pass individual email to receipt
+                    license_key: a.software_license_id,
+                    device_serial: a.category === 'SOFTWARE' ? '' : a.asset_code,
                     allocated_date: format(assignmentDate, 'dd/MM/yyyy'),
-                    expiry_date: 'Không có'
+                    expiry_date: a.subscription_renew_date ? format(new Date(a.subscription_renew_date), 'dd/MM/yyyy') : 'Không có'
                 }))
             });
 
@@ -277,36 +306,38 @@ export function AssetAssignmentWizard({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 border-none rounded-xl overflow-hidden shadow-2xl">
+            <DialogContent className="max-w-5xl max-h-[95vh] flex flex-col p-0 border-none rounded-2xl overflow-hidden shadow-2xl bg-white">
                 <style>{WIZARD_UI_CSS}</style>
-                <DialogHeader className="p-8 pb-4 bg-white">
+                <DialogHeader className="p-8 pb-4 bg-zinc-50/50 border-b">
                     <div className="flex justify-between items-start">
                         <div>
-                            <DialogTitle className="text-2xl font-semibold tracking-tight text-zinc-900 flex items-center gap-2">
-                                <Laptop className="w-6 h-6" />
+                            <DialogTitle className="text-2xl font-bold tracking-tight text-zinc-900 flex items-center gap-2.5">
+                                <div className="w-10 h-10 bg-zinc-900 rounded-xl flex items-center justify-center text-white">
+                                    <Laptop className="w-5 h-5" />
+                                </div>
                                 Cấp phát Tài sản
                             </DialogTitle>
-                            <DialogDescription className="text-zinc-500 mt-1.5 text-sm">
+                            <DialogDescription className="text-zinc-500 mt-2 text-sm ml-12">
                                 Bàn giao thiết bị cho nhân sự theo quy trình 3 bước chuyên nghiệp.
                             </DialogDescription>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4 mt-8">
+                    <div className="flex items-center justify-center gap-4 mt-8 max-w-2xl mx-auto px-4">
                         <div className="wizard-step-indicator">
                             <div className={`wizard-dot ${step === 1 ? 'active' : step > 1 ? 'completed' : ''}`}>
                                 {step > 1 ? <Check className="w-3.5 h-3.5" /> : '1'}
                             </div>
                             <span className={`wizard-step-label ${step === 1 ? 'active' : ''}`}>Chọn nhân sự</span>
                         </div>
-                        <div className={`wizard-line ${step > 1 ? 'active' : ''}`} />
+                        <div className={`wizard-line flex-1 ${step > 1 ? 'active' : ''}`} />
                         <div className="wizard-step-indicator">
                             <div className={`wizard-dot ${step === 2 ? 'active' : step > 2 ? 'completed' : ''}`}>
                                 {step > 2 ? <Check className="w-3.5 h-3.5" /> : '2'}
                             </div>
                             <span className={`wizard-step-label ${step === 2 ? 'active' : ''}`}>Chọn thiết bị</span>
                         </div>
-                        <div className={`wizard-line ${step > 2 ? 'active' : ''}`} />
+                        <div className={`wizard-line flex-1 ${step > 2 ? 'active' : ''}`} />
                         <div className="wizard-step-indicator">
                             <div className={`wizard-dot ${step === 3 ? 'active' : ''}`}>3</div>
                             <span className={`wizard-step-label ${step === 3 ? 'active' : ''}`}>Xác nhận</span>
@@ -314,96 +345,95 @@ export function AssetAssignmentWizard({
                     </div>
                 </DialogHeader>
 
-                <div className="flex-1 overflow-y-auto p-8 wizard-scroll-container">
+                <div className="flex-1 overflow-hidden">
                     {step === 1 && (
-                        <div className="space-y-6 max-w-3xl mx-auto">
-                            <div className="flex items-center justify-between mb-2">
-                                <h4 className="text-sm font-semibold text-zinc-900 flex items-center gap-2">
-                                    <Users className="w-4 h-4" />
-                                    Danh sách Nhân viên Active
-                                </h4>
-                                <Badge variant="secondary" className="font-normal text-xs bg-zinc-100 text-zinc-600 border-none">
-                                    {filteredEmployees.length} nhân sự
-                                </Badge>
-                            </div>
-                            
-                            <div className="relative group">
-                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-zinc-900 transition-colors" />
-                                <Input
-                                    placeholder="Tìm theo tên, mã hoặc phòng ban..."
-                                    value={searchEmployee}
-                                    onChange={(e) => setSearchEmployee(e.target.value)}
-                                    className="pl-10 h-11 bg-zinc-50 border-zinc-200 focus:bg-white focus:ring-2 focus:ring-zinc-900/5 transition-all rounded-xl"
-                                />
-                            </div>
+                        <div className="h-full overflow-y-auto p-8 wizard-scroll-container">
+                            <div className="max-w-4xl mx-auto space-y-6">
+                                <div className="flex items-center justify-between mb-2">
+                                    <h4 className="text-sm font-semibold text-zinc-900 flex items-center gap-2">
+                                        <Users className="w-4 h-4" />
+                                        Danh sách Nhân viên
+                                    </h4>
+                                    <Badge variant="secondary" className="font-normal text-xs bg-zinc-100 text-zinc-600 border-none">
+                                        {filteredEmployees.length} nhân sự
+                                    </Badge>
+                                </div>
+                                
+                                <div className="relative group">
+                                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-zinc-900 transition-colors" />
+                                    <Input
+                                        placeholder="Tìm theo tên, mã hoặc phòng ban..."
+                                        value={searchEmployee}
+                                        onChange={(e) => setSearchEmployee(e.target.value)}
+                                        className="pl-10 h-12 bg-zinc-100/50 border-zinc-200 focus:bg-white focus:ring-2 focus:ring-zinc-900/5 transition-all rounded-xl"
+                                    />
+                                </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                                {loading ? (
-                                    <div className="col-span-full py-20 text-center">
-                                        <Loader2 className="h-8 w-8 animate-spin mx-auto text-zinc-300" />
-                                        <p className="text-sm text-zinc-400 mt-2">Đang tải danh sách...</p>
-                                    </div>
-                                ) : filteredEmployees.length === 0 ? (
-                                    <div className="col-span-full py-20 text-center border-2 border-dashed border-zinc-100 rounded-2xl">
-                                        <p className="text-sm text-zinc-400">Không tìm thấy nhân sự phù hợp</p>
-                                    </div>
-                                ) : (
-                                    filteredEmployees.map(emp => (
-                                        <div
-                                            key={emp.id}
-                                            onClick={() => setSelectedEmployee(emp)}
-                                            className={`wizard-card p-5 cursor-pointer flex items-center gap-4 ${selectedEmployee?.id === emp.id ? 'selected bg-zinc-50 border-zinc-900 ring-1 ring-zinc-900' : ''}`}
-                                        >
-                                            <div className="w-12 h-12 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 overflow-hidden shrink-0">
-                                                <User className="w-6 h-6" />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="font-semibold text-[15px] text-zinc-900 truncate">{emp.name}</div>
-                                                <div className="text-xs text-zinc-500 mt-0.5 truncate uppercase tracking-wider font-medium">
-                                                    {emp.department}
-                                                </div>
-                                                <div className="text-xs text-zinc-400 mt-1 truncate">
-                                                    {emp.position}
-                                                </div>
-                                            </div>
-                                            <div className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all ${selectedEmployee?.id === emp.id ? 'bg-zinc-900 border-zinc-900 scale-110' : 'border-zinc-200'}`}>
-                                                {selectedEmployee?.id === emp.id && <Check className="h-3 w-3 text-white" />}
-                                            </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6 pb-4">
+                                    {loading ? (
+                                        <div className="col-span-full py-20 text-center">
+                                            <Loader2 className="h-8 w-8 animate-spin mx-auto text-zinc-300" />
+                                            <p className="text-sm text-zinc-400 mt-2">Đang tải danh sách...</p>
                                         </div>
-                                    ))
-                                )}
+                                    ) : filteredEmployees.length === 0 ? (
+                                        <div className="col-span-full py-20 text-center border-2 border-dashed border-zinc-100 rounded-2xl">
+                                            <p className="text-sm text-zinc-400">Không tìm thấy nhân sự phù hợp</p>
+                                        </div>
+                                    ) : (
+                                        filteredEmployees.map(emp => (
+                                            <div
+                                                key={emp.id}
+                                                onClick={() => setSelectedEmployee(emp)}
+                                                className={`wizard-card p-5 cursor-pointer flex items-center gap-4 ${selectedEmployee?.id === emp.id ? 'selected bg-zinc-50 border-zinc-900 ring-1 ring-zinc-900' : ''}`}
+                                            >
+                                                <div className="w-12 h-12 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 overflow-hidden shrink-0">
+                                                    <User className="w-6 h-6" />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="font-semibold text-[15px] text-zinc-900 truncate">{emp.name}</div>
+                                                    <div className="text-xs text-zinc-500 mt-0.5 truncate uppercase tracking-wider font-medium">
+                                                        {emp.department}
+                                                    </div>
+                                                </div>
+                                                <div className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all ${selectedEmployee?.id === emp.id ? 'bg-zinc-900 border-zinc-900' : 'border-zinc-200'}`}>
+                                                    {selectedEmployee?.id === emp.id && <Check className="h-3 w-3 text-white" />}
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
                             </div>
                         </div>
                     )}
 
                     {step === 2 && (
-                        <div className="flex gap-8 h-[520px]">
+                        <div className="flex h-full overflow-hidden bg-zinc-50/30">
                             {/* Assets Selection list */}
-                            <div className="flex-1 flex flex-col min-w-0">
-                                <div className="flex items-center justify-between mb-3">
+                            <div className="flex-1 flex flex-col min-w-0 p-8">
+                                <div className="flex items-center justify-between mb-4">
                                     <h4 className="text-sm font-semibold text-zinc-900 flex items-center gap-2">
                                         <Laptop className="w-4 h-4" />
-                                        Thiết bị sẵn sàng trong kho
+                                        Thiết bị / Tài khoản sẵn sàng
                                     </h4>
-                                    <Badge variant="outline" className="text-zinc-500 font-normal border-zinc-200">
-                                        {filteredAssets.length} thiết bị
+                                    <Badge variant="outline" className="text-zinc-500 font-normal border-zinc-200 bg-white">
+                                        {filteredAssets.length} hạng mục
                                     </Badge>
                                 </div>
-                                <div className="relative group mb-4">
+                                <div className="relative group mb-6">
                                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                                     <Input
                                         placeholder="Tìm mã hoặc tên thiết bị..."
                                         value={searchAsset}
                                         onChange={(e) => setSearchAsset(e.target.value)}
-                                        className="pl-10 h-10 bg-zinc-50 border-zinc-200 focus:bg-white rounded-xl transition-all"
+                                        className="pl-10 h-11 bg-white border-zinc-200 focus:ring-2 focus:ring-zinc-900/5 rounded-xl transition-all"
                                     />
                                 </div>
-                                <div className="flex-1 overflow-y-auto space-y-2 wizard-scroll-container pr-2">
+                                <div className="flex-1 overflow-y-auto space-y-2.5 wizard-scroll-container pr-2 pb-4">
                                     {loading ? (
                                         <div className="py-20 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto text-zinc-300" /></div>
                                     ) : filteredAssets.length === 0 ? (
-                                        <div className="py-20 text-center border-2 border-dashed border-zinc-50 rounded-2xl">
-                                            <p className="text-sm text-zinc-400">Kho hiện tại chưa có thiết bị sẵn sàng</p>
+                                        <div className="py-20 text-center border-2 border-dashed border-zinc-100 rounded-3xl bg-white">
+                                            <p className="text-sm text-zinc-400">Kho hiện tại chưa có hạng mục sẵn sàng</p>
                                         </div>
                                     ) : (
                                         filteredAssets.map(asset => {
@@ -412,19 +442,29 @@ export function AssetAssignmentWizard({
                                                 <div
                                                     key={asset.id}
                                                     onClick={() => toggleAssetSelection(asset)}
-                                                    className={`wizard-card p-4 flex items-center justify-between group cursor-pointer ${isSelected ? 'selected' : ''}`}
+                                                    className={`wizard-card p-4 flex items-center justify-between group cursor-pointer bg-white ${isSelected ? 'selected ring-1 ring-zinc-900 border-zinc-900' : ''}`}
                                                 >
-                                                    <div className="min-w-0">
-                                                        <div className="font-semibold text-sm text-zinc-900 truncate">
-                                                            {asset.asset_name}
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${asset.category === 'SOFTWARE' ? 'bg-indigo-50 text-indigo-600' : 'bg-zinc-100 text-zinc-600'}`}>
+                                                            {asset.category === 'SOFTWARE' ? <CheckCircle className="w-5 h-5" /> : <Laptop className="w-5 h-5" />}
                                                         </div>
-                                                        <div className="flex items-center gap-2 mt-1">
-                                                            <span className="text-[10px] font-mono py-0.5 px-1.5 bg-zinc-100 text-zinc-600 rounded">
-                                                                {asset.asset_code}
-                                                            </span>
-                                                            <span className="text-[10px] text-zinc-400 uppercase tracking-tight">
-                                                                {asset.category}
-                                                            </span>
+                                                        <div className="min-w-0">
+                                                            <div className="font-semibold text-[14px] text-zinc-900 truncate">
+                                                                {asset.asset_name}
+                                                            </div>
+                                                            <div className="flex items-center gap-2 mt-0.5">
+                                                                <span className="text-[10px] font-mono py-0.5 px-1.5 bg-zinc-100 text-zinc-600 rounded">
+                                                                    {asset.asset_code}
+                                                                </span>
+                                                                 <Badge variant="outline" className="text-[9px] py-0 h-4 border-zinc-200 text-zinc-400 uppercase tracking-tight">
+                                                                    {asset.category}
+                                                                </Badge>
+                                                                {asset.category === 'SOFTWARE' && asset.seat_count && (
+                                                                    <Badge variant="secondary" className="text-[9px] py-0 h-4 bg-blue-50 text-blue-600 border-none font-bold">
+                                                                        SEAT: {asset.quantity_allocated || 0}/{asset.seat_count}
+                                                                    </Badge>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     </div>
                                                     <div className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all ${isSelected ? 'bg-zinc-900 border-zinc-900' : 'border-zinc-200 group-hover:border-zinc-400'}`}>
@@ -438,53 +478,79 @@ export function AssetAssignmentWizard({
                             </div>
 
                             {/* Summary / Allocation Form */}
-                            <div className="w-[300px] flex flex-col bg-zinc-50 border border-zinc-200 rounded-2xl shadow-sm overflow-hidden">
-                                <div className="p-4 border-b bg-white flex justify-between items-center">
-                                    <span className="text-sm font-semibold text-zinc-900">Danh sách cấp</span>
-                                    <Badge className="bg-zinc-900 text-white border-none h-5 px-1.5">{selectedAssets.length}</Badge>
+                            <div className="w-[360px] flex flex-col bg-white border-l border-zinc-100 shadow-[-4px_0_20px_rgba(0,0,0,0.02)]">
+                                <div className="p-6 border-b flex justify-between items-center bg-zinc-50/50">
+                                    <div className="flex items-center gap-2">
+                                        <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-tight">Danh sách cấp</h4>
+                                        <Badge className="bg-zinc-900 text-white border-none h-5 px-2 text-[11px]">{selectedAssets.length}</Badge>
+                                    </div>
+                                    {selectedAssets.length > 0 && (
+                                        <button onClick={() => setSelectedAssets([])} className="text-xs text-zinc-400 hover:text-red-500 font-medium transition-colors">Xóa hết</button>
+                                    )}
                                 </div>
                                 
-                                <div className="flex-1 overflow-y-auto p-4 space-y-3 wizard-scroll-container">
+                                <div className="flex-1 overflow-y-auto p-6 space-y-3 wizard-scroll-container">
                                     {selectedAssets.length === 0 ? (
-                                        <div className="h-full flex flex-col items-center justify-center text-center opacity-40">
-                                            <Laptop className="w-8 h-8 mb-2 text-zinc-300" />
-                                            <p className="text-[11px] font-medium text-zinc-500">Chưa chọn thiết bị</p>
+                                        <div className="h-full flex flex-col items-center justify-center text-center py-10">
+                                            <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mb-4">
+                                                <Laptop className="w-8 h-8 text-zinc-200" />
+                                            </div>
+                                            <p className="text-sm font-medium text-zinc-400">Vui lòng chọn hạng mục<br/>từ danh sách bên trái</p>
                                         </div>
                                     ) : (
                                         selectedAssets.map(asset => (
-                                            <div key={asset.id} className="group p-2.5 bg-white border border-zinc-100 rounded-xl shadow-sm hover:border-zinc-300 transition-all flex items-center justify-between">
-                                                <div className="min-w-0 pr-2">
-                                                    <p className="text-xs font-medium text-zinc-900 truncate" title={asset.asset_name}>{asset.asset_name}</p>
-                                                    <p className="text-[10px] text-zinc-400 font-mono">{asset.asset_code}</p>
+                                                <div className="flex flex-col gap-2 w-full pr-2">
+                                                    <div className="flex items-center justify-between">
+                                                        <div className="flex items-center gap-3 min-w-0 pr-2">
+                                                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center border font-mono text-[10px] bg-white ${asset.category === 'SOFTWARE' ? 'text-indigo-500 border-indigo-100' : 'text-zinc-400 border-zinc-100'}`}>
+                                                                {asset.category === 'SOFTWARE' ? 'SW' : 'HW'}
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <p className="text-xs font-bold text-zinc-900 truncate" title={asset.asset_name}>{asset.asset_name}</p>
+                                                                <p className="text-[10px] text-zinc-400 font-mono mt-0.5">{asset.asset_code}</p>
+                                                            </div>
+                                                        </div>
+                                                        <button 
+                                                            onClick={() => toggleAssetSelection(asset)} 
+                                                            className="p-1.5 text-zinc-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                                        >
+                                                            <X className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    </div>
+                                                    
+                                                    {/* Software Details Input (Email/Account) */}
+                                                    {asset.category === 'SOFTWARE' && (
+                                                        <div className="pl-11 pr-1">
+                                                            <Input
+                                                                placeholder="Email / Tên tài khoản..."
+                                                                value={assetEmails[asset.id] || ''}
+                                                                onChange={(e) => setAssetEmails(prev => ({ ...prev, [asset.id]: e.target.value }))}
+                                                                className="h-8 text-[11px] bg-white border-zinc-200 focus:ring-zinc-900/5 rounded-lg"
+                                                            />
+                                                        </div>
+                                                    )}
                                                 </div>
-                                                <button 
-                                                    onClick={() => toggleAssetSelection(asset)} 
-                                                    className="p-1 text-zinc-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                                >
-                                                    <X className="h-3.5 w-3.5" />
-                                                </button>
-                                            </div>
                                         ))
                                     )}
                                 </div>
 
-                                <div className="p-5 border-t bg-white space-y-4">
-                                    <div className="space-y-1.5">
+                                <div className="p-6 border-t bg-zinc-50/30 space-y-5">
+                                    <div className="space-y-2">
                                         <Label className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest pl-1">Ngày bàn giao</Label>
                                         <Input
                                             type="date"
                                             value={format(assignmentDate, 'yyyy-MM-dd')}
                                             onChange={e => setAssignmentDate(new Date(e.target.value))}
-                                            className="h-10 bg-zinc-50/50 border-zinc-200 rounded-xl text-sm focus:ring-0 focus:border-zinc-900 transition-colors"
+                                            className="h-11 bg-white border-zinc-200 rounded-xl text-sm focus:ring-zinc-900 focus:border-zinc-900 transition-all font-medium"
                                         />
                                     </div>
-                                    <div className="space-y-1.5">
+                                    <div className="space-y-2">
                                         <Label className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest pl-1">Ghi chú cấp phát</Label>
                                         <textarea
-                                            placeholder="Ghi chú về mục đích, hiện trạng..."
+                                            placeholder="Mục đích sử dụng, hiện trạng..."
                                             value={note}
                                             onChange={e => setNote(e.target.value)}
-                                            className="w-full min-h-[80px] p-3 text-sm bg-zinc-50/50 border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-900 focus:bg-white transition-all resize-none placeholder:text-zinc-300"
+                                            className="w-full min-h-[100px] p-4 text-sm bg-white border border-zinc-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/5 focus:border-zinc-900 transition-all resize-none placeholder:text-zinc-300"
                                         />
                                     </div>
                                 </div>
@@ -493,48 +559,73 @@ export function AssetAssignmentWizard({
                     )}
 
                     {step === 3 && (
-                        <div className="max-w-2xl mx-auto py-10 space-y-8 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
-                            <div className="relative inline-block">
-                                <div className="absolute inset-0 bg-green-500/20 blur-2xl rounded-full scale-150 animate-pulse" />
-                                <div className="relative w-24 h-24 bg-zinc-900 rounded-full flex items-center justify-center mx-auto shadow-2xl ring-8 ring-white">
-                                    <CheckCircle className="w-12 h-12 text-white" />
-                                </div>
-                            </div>
-                            
-                            <div className="space-y-3">
-                                <h3 className="text-3xl font-bold tracking-tight text-zinc-900">Hoàn tất cấp phát</h3>
-                                <p className="text-zinc-500 text-base max-w-sm mx-auto leading-relaxed">
-                                    Đã bàn giao {selectedAssets.length} thiết bị cho <span className="font-semibold text-zinc-900">{selectedEmployee?.name}</span> thành công.
-                                </p>
-                            </div>
-
-                            <div className="bg-white border border-zinc-200 rounded-2xl shadow-xl p-8 text-left max-w-md mx-auto ring-1 ring-zinc-900/5">
-                                <div className="flex items-start justify-between mb-6">
-                                    <div className="space-y-1">
-                                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Người nhận bàn giao</p>
-                                        <p className="text-lg font-bold text-zinc-900">{selectedEmployee?.name}</p>
-                                        <p className="text-xs text-zinc-500 font-medium">{selectedEmployee?.department} · {selectedEmployee?.position}</p>
-                                    </div>
-                                    <div className="text-right">
-                                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Thời gian</p>
-                                        <p className="text-sm font-semibold text-zinc-900">{format(assignmentDate, 'dd/MM/yyyy')}</p>
+                        <div className="h-full overflow-y-auto p-8 wizard-scroll-container">
+                            <div className="max-w-2xl mx-auto py-6 space-y-8 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                <div className="relative inline-block">
+                                    <div className="absolute inset-0 bg-green-500/10 blur-3xl rounded-full scale-150" />
+                                    <div className="relative w-20 h-20 bg-zinc-900 rounded-3xl flex items-center justify-center mx-auto shadow-2xl rotate-3">
+                                        <CheckCircle className="w-10 h-10 text-white" />
                                     </div>
                                 </div>
+                                
+                                <div className="space-y-3">
+                                    <h3 className="text-3xl font-bold tracking-tight text-zinc-900">Hoàn tất cấp phát</h3>
+                                    <p className="text-zinc-500 text-base max-w-sm mx-auto leading-relaxed">
+                                        Đã bàn giao {selectedAssets.length} hạng mục cho <span className="font-bold text-zinc-900 underline decoration-zinc-200 underline-offset-4">{selectedEmployee?.name}</span>
+                                    </p>
+                                </div>
 
-                                <div className="space-y-4 pt-4 border-t border-zinc-100">
-                                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Danh mục thiết bị ({selectedAssets.length})</p>
-                                    <div className="max-h-[120px] overflow-y-auto space-y-2 pr-2 wizard-scroll-container">
-                                        {selectedAssets.map(a => (
-                                            <div key={a.id} className="flex items-center gap-3 p-2 bg-zinc-50 rounded-lg">
-                                                <div className="w-8 h-8 rounded-md bg-white border border-zinc-200 flex items-center justify-center">
-                                                    <Laptop className="w-4 h-4 text-zinc-600" />
+                                <div className="bg-white border border-zinc-100 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.05)] p-8 text-left max-w-md mx-auto relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-4 opacity-5">
+                                        <Printer className="w-20 h-20 text-zinc-900" />
+                                    </div>
+                                    <div className="flex items-start justify-between mb-8 relative">
+                                        <div className="space-y-1.5">
+                                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Người nhận</p>
+                                            <p className="text-xl font-bold text-zinc-900">{selectedEmployee?.name}</p>
+                                            <Badge variant="secondary" className="bg-zinc-100 text-zinc-600 border-none font-medium px-2 py-0.5">
+                                                {selectedEmployee?.department}
+                                            </Badge>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Ngày lập</p>
+                                            <p className="text-sm font-bold text-zinc-900">{format(assignmentDate, 'dd/MM/yyyy')}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-4 pt-6 border-t border-zinc-50 relative">
+                                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center justify-between">
+                                            Danh mục bàn giao 
+                                            <span className="text-zinc-900">{selectedAssets.length}</span>
+                                        </p>
+                                        <div className="max-h-[160px] overflow-y-auto space-y-2.5 pr-2 wizard-scroll-container">
+                                            {selectedAssets.map(a => (
+                                                <div key={a.id} className="flex items-center gap-3 p-3 bg-zinc-50/50 rounded-xl border border-zinc-50 hover:bg-white hover:border-zinc-100 transition-all">
+                                                    <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${a.category === 'SOFTWARE' ? 'bg-indigo-50 border-indigo-100 text-indigo-500' : 'bg-white border-zinc-100 text-zinc-400'}`}>
+                                                        {a.category === 'SOFTWARE' ? <CheckCircle className="w-4 h-4" /> : <Laptop className="w-4 h-4" />}
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="text-xs font-bold text-zinc-900 truncate">{a.asset_name}</p>
+                                                        <div className="flex items-center gap-2 mt-0.5">
+                                                            <p className="text-[10px] font-mono text-zinc-400 uppercase">{a.asset_code}</p>
+                                                            {a.software_license_id && (
+                                                                <span className="text-[9px] px-1.5 rounded bg-amber-50 text-amber-600 font-medium">LICENSE</span>
+                                                            )}
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div className="min-w-0">
-                                                    <p className="text-xs font-bold text-zinc-900 truncate">{a.asset_name}</p>
-                                                    <p className="text-[10px] font-mono text-zinc-400 uppercase tracking-tighter">{a.asset_code}</p>
-                                                </div>
-                                            </div>
-                                        ))}
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-8">
+                                        <Button 
+                                            onClick={() => setShowPrint(true)}
+                                            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-6 font-bold shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                                        >
+                                            <Printer className="w-5 h-5" />
+                                            In Phiếu Bàn Giao
+                                        </Button>
                                     </div>
                                 </div>
                             </div>
@@ -542,39 +633,58 @@ export function AssetAssignmentWizard({
                     )}
                 </div>
 
-                <DialogFooter className="p-6 pb-8 border-t bg-white flex items-center justify-end gap-3 sm:justify-end">
-                    {step === 1 && (
-                        <>
-                            <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 px-6 rounded-xl font-medium">Hủy</Button>
-                            <Button disabled={!selectedEmployee} onClick={() => setStep(2)} className="bg-zinc-900 hover:bg-zinc-800 text-white px-8 h-11 rounded-xl shadow-lg shadow-zinc-900/10 font-medium flex items-center gap-2 transition-all active:scale-95">Tiếp tục <ChevronRight className="w-4 h-4" /></Button>
-                        </>
-                    )}
-                    {step === 2 && (
-                        <>
-                            <Button variant="ghost" onClick={() => setStep(1)} className="text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 px-6 rounded-xl font-medium">Quay lại</Button>
-                            <Button disabled={selectedAssets.length === 0 || submitting} onClick={handleAssign} className="bg-zinc-900 hover:bg-zinc-800 text-white px-10 h-11 rounded-xl shadow-lg shadow-zinc-900/20 font-medium flex items-center gap-2 transition-all active:scale-95">
-                                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                                Xác nhận {selectedAssets.length} thiết bị
+                <div className="p-6 bg-zinc-50/50 border-t flex justify-between items-center">
+                    <Button
+                        variant="ghost"
+                        onClick={() => setStep(prev => Math.max(1, prev - 1))}
+                        disabled={step === 1 || submitting}
+                        className="rounded-xl px-6 h-11 font-semibold text-zinc-500"
+                    >
+                        Quay lại
+                    </Button>
+                    
+                    <div className="flex gap-3">
+                        {step < 3 ? (
+                            <Button
+                                onClick={() => {
+                                    if (step === 1 && !selectedEmployee) {
+                                        toast({ title: "Thông tin thiếu", description: "Vui lòng chọn nhân viên nhận bàn giao", variant: "destructive" });
+                                        return;
+                                    }
+                                    if (step === 2) {
+                                        if (selectedAssets.length === 0) {
+                                            toast({ title: "Thông tin thiếu", description: "Vui lòng chọn ít nhất 1 hạng mục bàn giao", variant: "destructive" });
+                                            return;
+                                        }
+                                        handleAssign();
+                                    } else {
+                                        setStep(prev => prev + 1);
+                                    }
+                                }}
+                                disabled={submitting}
+                                className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl px-8 h-11 font-semibold shadow-lg shadow-zinc-200"
+                            >
+                                {submitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                                {step === 1 ? 'Tiếp tục' : 'Xác nhận Bàn giao'}
                             </Button>
-                        </>
-                    )}
-                    {step === 3 && (
-                        <>
-                            <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 px-6 rounded-xl font-medium">Đóng</Button>
-                            <Button onClick={() => setShowReceipt(true)} className="bg-zinc-900 hover:bg-zinc-800 text-white px-8 h-11 rounded-xl shadow-lg font-medium flex items-center gap-2 transition-all active:scale-95">
-                                <Printer className="w-4 h-4" /> In Phiếu Bàn Giao
+                        ) : (
+                            <Button
+                                onClick={() => onOpenChange(false)}
+                                className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl px-8 h-11 font-semibold"
+                            >
+                                Hoàn tất & Đóng
                             </Button>
-                        </>
-                    )}
-                </DialogFooter>
-            </DialogContent>
-            {showReceipt && receiptData && (
-                <ResourceHandoverPrintTemplate
-                    open={showReceipt}
-                    onOpenChange={setShowReceipt}
+                        )}
+                    </div>
+                </div>
+
+                {/* Print Template Integration */}
+                <ResourceHandoverPrintTemplate 
+                    open={showPrint}
+                    onOpenChange={setShowPrint}
                     data={receiptData}
                 />
-            )}
+            </DialogContent>
         </Dialog>
     );
 }

@@ -50,6 +50,7 @@ interface AssetData {
     status: string;
     condition: string;
     purchase_price: number;
+    purchase_date?: string; // ✅ Added purchase_date
     quantity: number;
     quantity_allocated: number;
 }
@@ -69,13 +70,14 @@ export default function InventoryReport() {
     const [loading, setLoading] = useState(true);
     const [assets, setAssets] = useState<AssetData[]>([]);
     const [groupBy, setGroupBy] = useState<'category' | 'department' | 'status'>('category');
+    const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString()); // ✅ Default to current year
 
     const fetchInventoryData = async () => {
         try {
             setLoading(true);
             const { data, error } = await supabase
                 .from('assets')
-                .select('id, asset_code, asset_name, category, department, status, condition, purchase_price, quantity, quantity_allocated');
+                .select('id, asset_code, asset_name, category, department, status, condition, purchase_price, purchase_date, quantity, quantity_allocated');
 
             if (error) throw error;
 
@@ -97,12 +99,21 @@ export default function InventoryReport() {
         fetchInventoryData();
     }, []);
 
+    // Filter assets by year
+    const filteredAssets = useMemo(() => {
+        if (selectedYear === 'ALL') return assets;
+        return assets.filter(a => {
+            if (!a.purchase_date) return false;
+            return new Date(a.purchase_date).getFullYear().toString() === selectedYear;
+        });
+    }, [assets, selectedYear]);
+
     // Summary Calculations
     const summary: InventorySummary = useMemo(() => {
-        const totalAssets = assets.length; // Unique Records
-        const totalQuantity = assets.reduce((sum, a) => sum + (a.quantity || 1), 0);
-        const totalAllocated = assets.reduce((sum, a) => sum + (a.quantity_allocated || 0), 0);
-        const totalValue = assets.reduce((sum, a) => sum + ((a.purchase_price || 0) * (a.quantity || 1)), 0); // Price * Quantity? Usually price is per unit.
+        const totalAssets = filteredAssets.length; 
+        const totalQuantity = filteredAssets.reduce((sum, a) => sum + (a.quantity || 1), 0);
+        const totalAllocated = filteredAssets.reduce((sum, a) => sum + (a.quantity_allocated || 0), 0);
+        const totalValue = filteredAssets.reduce((sum, a) => sum + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
 
         return {
             totalAssets,
@@ -111,7 +122,7 @@ export default function InventoryReport() {
             totalValue,
             utilizationRate: totalQuantity > 0 ? (totalAllocated / totalQuantity) * 100 : 0
         };
-    }, [assets]);
+    }, [filteredAssets]);
 
     // Pivot / Grouping Logic
     const groupedData = useMemo(() => {
@@ -123,7 +134,7 @@ export default function InventoryReport() {
             value: number;
         }>();
 
-        assets.forEach(asset => {
+        filteredAssets.forEach(asset => {
             const key = asset[groupBy] || 'Unassigned';
             if (!map.has(key)) {
                 map.set(key, { name: key, count: 0, quantity: 0, allocated: 0, value: 0 });
@@ -136,7 +147,7 @@ export default function InventoryReport() {
         });
 
         return Array.from(map.values()).sort((a, b) => b.value - a.value);
-    }, [assets, groupBy]);
+    }, [filteredAssets, groupBy]);
 
     // Chart Data format
     const chartData = groupedData.map(item => ({
@@ -182,6 +193,17 @@ export default function InventoryReport() {
                     <p className="text-muted-foreground mt-1">Tổng hợp số lượng, giá trị và tình trạng phân bổ tài sản toàn công ty</p>
                 </div>
                 <div className="flex items-center gap-2">
+                    <Select value={selectedYear} onValueChange={setSelectedYear}>
+                        <SelectTrigger className="w-[140px] shadow-sm">
+                            <SelectValue placeholder="Chọn năm" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="ALL">Tất cả các năm</SelectItem>
+                            {[2026, 2025, 2024, 2023, 2022].map(y => (
+                                <SelectItem key={y} value={y.toString()}>Năm {y}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                     <Button variant="outline" size="sm" onClick={fetchInventoryData} className="shadow-sm">
                         <RefreshCw className="mr-2 h-4 w-4" /> Làm mới
                     </Button>

@@ -78,18 +78,28 @@ export default function AssetMaintenanceReport() {
     const [departments, setDepartments] = useState<string[]>([]);
     const [categoryOptions, setCategoryOptions] = useState<{ value: string, label: string }[]>(defaultCategoryOptions);
 
-    // Filters
     const [dateRange, setDateRange] = useState({
         from: format(startOfYear(new Date()), 'yyyy-MM-dd'),
         to: format(endOfYear(new Date()), 'yyyy-MM-dd')
     });
-
+    const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
     const [filters, setFilters] = useState({
         type: 'ALL',
         category: 'ALL',
         department: 'ALL',
         search: '',
     });
+
+    // Update date range when year changes
+    useEffect(() => {
+        if (selectedYear !== 'ALL') {
+             const year = parseInt(selectedYear);
+             setDateRange({
+                 from: format(startOfYear(new Date(year, 0, 1)), 'yyyy-MM-dd'),
+                 to: format(endOfYear(new Date(year, 0, 1)), 'yyyy-MM-dd')
+             });
+        }
+    }, [selectedYear]);
     const [maintenanceTypes, setMaintenanceTypes] = useState<MaintenanceType[]>(defaultMaintenanceTypes);
 
     useEffect(() => {
@@ -258,7 +268,20 @@ export default function AssetMaintenanceReport() {
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {/* Date Range Filters */}
+                        <div className="space-y-2">
+                            <Label>Năm báo cáo</Label>
+                            <Select value={selectedYear} onValueChange={setSelectedYear}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Chọn năm" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ALL">Tất cả các năm</SelectItem>
+                                    {[2026, 2025, 2024, 2023].map(y => (
+                                        <SelectItem key={y} value={y.toString()}>Năm {y}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
                         <div className="space-y-2">
                             <Label>Từ ngày</Label>
                             <Input

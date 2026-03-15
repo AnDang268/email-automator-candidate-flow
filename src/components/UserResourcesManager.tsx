@@ -301,7 +301,7 @@ export interface AllocationItem {
   details?: Record<string, any>;
   condition?: string;
   notes?: string;
-  // We can add specific overrides here if needed, but keeping it simple for now
+  registered_email?: string; // ✅ Individual email for this specific seat/item
 }
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────
@@ -1234,7 +1234,8 @@ export const UserResourcesManager = () => {
         detailsOverride?: any,
         condition?: string,
         itemNotes?: string,
-        batchId?: string
+        batchId?: string,
+        registeredEmailOverride?: string // ✅ New parameter
       ) => {
         // Prepare dynamic details including displaced columns
         const mergedDetails = {
@@ -1337,7 +1338,7 @@ export const UserResourcesManager = () => {
           purchase_price: formData.purchase_price || 0,
           software_license_id: formData.software_license_id || null,
           credential_vault_id: formData.credential_vault_id || null,
-          registered_email: formData.registered_email || null,
+          registered_email: registeredEmailOverride || formData.registered_email || null, // ✅ Use override if provided
           mfa_enabled: formData.mfa_enabled || false,
           mfa_method: formData.mfa_method || null,
           recovery_contact: formData.recovery_contact || null,
@@ -1414,7 +1415,8 @@ export const UserResourcesManager = () => {
             item.details,
             item.condition,
             item.notes,
-            batchId
+            batchId,
+            item.registered_email // ✅ Pass the individual email
           ));
         }
 
@@ -3399,95 +3401,136 @@ export const UserResourcesManager = () => {
                                 Chưa có tài nguyên nào được chọn.
                               </div>
                             )}
-                            {formData.allocation_items.map((item, index) => (
-                              <div key={item.id || index} className="flex gap-2 items-center bg-white p-2 rounded border shadow-sm">
-                                <div className="w-[100px]">
-                                  <Badge variant={item.type === 'ASSET' ? 'default' : 'secondary'}>
-                                    {item.type === 'ASSET' ? 'Asset' : 'Custom'}
-                                  </Badge>
-                                </div>
-                                <div className="flex-1">
-                                  {item.type === 'ASSET' ? (
-                                    <span className="font-medium text-sm">{item.resource_name}</span>
-                                  ) : (
-                                    <Input
-                                      value={item.resource_name || ''}
-                                      onChange={(e) => {
-                                        const val = e.target.value;
-                                        setFormData(prev => {
-                                          const newItems = [...prev.allocation_items];
-                                          newItems[index] = { ...newItems[index], resource_name: val };
-                                          return { ...prev, allocation_items: newItems };
-                                        });
+                            {formData.allocation_items.map((item, index) => {
+                              const asset = item.asset_id ? assets.find(a => a.id === item.asset_id) : null;
+                              const isSoftware = (item.resource_type === 'SOFTWARE_LICENSE' || (asset as any)?.asset_type === 'software_license' || item.resource_type === 'EMAIL_ACCOUNT');
+                              
+                              return (
+                                <div key={item.id || index} className="flex flex-col gap-2 bg-white p-3 rounded border shadow-sm border-slate-200">
+                                  <div className="flex gap-2 items-center">
+                                    <div className="w-[80px]">
+                                      <Badge variant={item.type === 'ASSET' ? 'default' : 'secondary'} className="text-[10px] h-5 px-1.5 uppercase tracking-tighter">
+                                        {item.type === 'ASSET' ? 'Asset' : 'Custom'}
+                                      </Badge>
+                                    </div>
+                                    <div className="flex-1">
+                                      {item.type === 'ASSET' ? (
+                                        <div className="flex flex-col">
+                                          <span className="font-semibold text-sm text-slate-800">{item.resource_name}</span>
+                                          {asset && (asset as any).asset_type === 'software_license' && (
+                                            <span className="text-[10px] text-blue-600 font-medium">
+                                              💺 Seat: {(asset as any).used_seats}/{(asset as any).total_seats || '∞'} (Đã dùng {(asset as any).used_seats} tài khoản)
+                                            </span>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <Input
+                                          value={item.resource_name || ''}
+                                          onChange={(e) => {
+                                            const val = e.target.value;
+                                            setFormData(prev => {
+                                              const newItems = [...prev.allocation_items];
+                                              newItems[index] = { ...newItems[index], resource_name: val };
+                                              return { ...prev, allocation_items: newItems };
+                                            });
+                                          }}
+                                          placeholder="Tên tài nguyên..."
+                                          className="h-8 text-xs"
+                                        />
+                                      )}
+                                    </div>
+                                    <div className="w-[120px]">
+                                      <Input
+                                        value={item.condition || ''}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          setFormData(prev => {
+                                            const newItems = [...prev.allocation_items];
+                                            newItems[index] = { ...newItems[index], condition: val };
+                                            return { ...prev, allocation_items: newItems };
+                                          });
+                                        }}
+                                        placeholder="Hiện trạng"
+                                        className="h-8 text-xs"
+                                      />
+                                    </div>
+                                    <div className="w-[80px] flex items-center gap-1">
+                                      <span className="text-[10px] text-muted-foreground font-bold">SL:</span>
+                                      <Input
+                                        type="number"
+                                        min="1"
+                                        value={item.quantity || 1}
+                                        onChange={(e) => {
+                                          const val = parseInt(e.target.value) || 1;
+                                          setFormData(prev => {
+                                            const newItems = [...prev.allocation_items];
+                                            newItems[index] = { ...newItems[index], quantity: val };
+                                            return { ...prev, allocation_items: newItems };
+                                          });
+                                        }}
+                                        className="h-8 w-14 text-xs"
+                                      />
+                                    </div>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                      onClick={() => {
+                                        setFormData(prev => ({
+                                          ...prev,
+                                          allocation_items: prev.allocation_items.filter(i => i.id !== item.id)
+                                        }));
                                       }}
-                                      placeholder="Tên tài nguyên..."
-                                      className="h-8"
-                                    />
+                                    >
+                                      <X className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+
+                                  {isSoftware && (
+                                    <div className="flex gap-2 items-center pl-[88px] border-t pt-2 mt-1 bg-blue-50/30 -mx-2 -mb-2 px-2 pb-2 rounded-b">
+                                      <div className="flex items-center gap-2 flex-1">
+                                        <Label className="text-[10px] font-bold text-blue-700 whitespace-nowrap">EMAIL CẤP PHÁT:</Label>
+                                        <Input
+                                          value={item.registered_email || ''}
+                                          onChange={(e) => {
+                                            const val = e.target.value;
+                                            setFormData(prev => {
+                                              const newItems = [...prev.allocation_items];
+                                              newItems[index] = { ...newItems[index], registered_email: val };
+                                              return { ...prev, allocation_items: newItems };
+                                            });
+                                          }}
+                                          placeholder="ví dụ: user@company.com"
+                                          className="h-7 text-xs bg-white border-blue-200 focus-visible:ring-blue-400"
+                                        />
+                                      </div>
+                                      <div className="flex-1">
+                                        <Input
+                                          value={item.notes || ''}
+                                          onChange={(e) => {
+                                            const val = e.target.value;
+                                            setFormData(prev => {
+                                              const newItems = [...prev.allocation_items];
+                                              newItems[index] = { ...newItems[index], notes: val };
+                                              return { ...prev, allocation_items: newItems };
+                                            });
+                                          }}
+                                          placeholder="Ghi chú riêng cho mục này..."
+                                          className="h-7 text-xs bg-white"
+                                        />
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {!isSoftware && item.notes && (
+                                    <div className="pl-[88px] text-[10px] italic text-muted-foreground truncate">
+                                      Ghi chú: {item.notes}
+                                    </div>
                                   )}
                                 </div>
-                                <div className="w-[120px]">
-                                  <Input
-                                    value={item.condition || ''}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      setFormData(prev => {
-                                        const newItems = [...prev.allocation_items];
-                                        newItems[index] = { ...newItems[index], condition: val };
-                                        return { ...prev, allocation_items: newItems };
-                                      });
-                                    }}
-                                    placeholder="Hiện trạng"
-                                    className="h-8"
-                                  />
-                                </div>
-                                  <div className="flex-1">
-                                    <Input
-                                      value={item.notes || ''}
-                                      onChange={(e) => {
-                                        const val = e.target.value;
-                                        setFormData(prev => {
-                                          const newItems = [...prev.allocation_items];
-                                          newItems[index] = { ...newItems[index], notes: val };
-                                          return { ...prev, allocation_items: newItems };
-                                        });
-                                      }}
-                                      placeholder="Ghi chú"
-                                      className="h-8"
-                                    />
-                                  </div>
-                                  <div className="w-[100px] flex items-center gap-1">
-                                    <span className="text-xs text-muted-foreground whitespace-nowrap">SL:</span>
-                                    <Input
-                                      type="number"
-                                      min="1"
-                                      value={item.quantity || 1}
-                                      onChange={(e) => {
-                                        const val = parseInt(e.target.value) || 1;
-                                        setFormData(prev => {
-                                          const newItems = [...prev.allocation_items];
-                                          newItems[index] = { ...newItems[index], quantity: val };
-                                          return { ...prev, allocation_items: newItems };
-                                        });
-                                      }}
-                                      className="h-8 w-16"
-                                    />
-                                  </div>
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                    onClick={() => {
-                                      setFormData(prev => ({
-                                        ...prev,
-                                        allocation_items: prev.allocation_items.filter(i => i.id !== item.id)
-                                      }));
-                                    }}
-                                  >
-                                    <X className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              ))}
+                              );
+                            })}
                             </div>
                           </div>
                         ) : (

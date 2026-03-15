@@ -52,6 +52,14 @@ import { PaginationControls } from "@/components/ui/pagination-controls";
 import { BulkActionToolbar } from "@/components/ui/bulk-action-toolbar";
 import { AssetTableHeader, FilterOption } from "@/components/ui/asset-table-header";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Plus,
   Edit,
   Trash2,
@@ -67,7 +75,10 @@ import {
   ChevronsUpDown,
   Upload,
   Wrench,
-  ClipboardList
+  ClipboardList,
+  BarChart3,
+  History,
+  FileText
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -254,8 +265,8 @@ export const BasicAssetsManager = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all'); // Added category filter
-  const [purchaseYearFilter, setPurchaseYearFilter] = useState('all'); // Added purchase year filter
+  const [categoryFilter, setCategoryFilter] = useState('all'); 
+  const [purchaseYearFilter, setPurchaseYearFilter] = useState(new Date().getFullYear().toString()); // ✅ Default to current year
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<BasicAsset | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
@@ -737,13 +748,41 @@ export const BasicAssetsManager = () => {
                 
                 <div className="w-px h-6 bg-zinc-200 mx-1 hidden lg:block"></div>
                 
-                <HeaderActionButton 
-                  icon={ClipboardList} 
-                  onClick={() => navigate('/reports/inventory')}
-                  className="bg-primary/5 text-primary hover:bg-primary/10 border-transparent"
-                >
-                  Báo cáo
-                </HeaderActionButton>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <HeaderActionButton 
+                      icon={ClipboardList} 
+                      className="bg-primary/5 text-primary hover:bg-primary/10 border-transparent"
+                    >
+                      Báo cáo
+                    </HeaderActionButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 rounded-xl shadow-xl border-zinc-100 p-2">
+                    <DropdownMenuLabel className="text-zinc-500 font-bold text-[10px] uppercase tracking-widest px-2 py-1.5">Hệ thống báo cáo</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => navigate('/reports/inventory')} className="rounded-lg gap-2 cursor-pointer py-2.5">
+                      <BarChart3 className="h-4 w-4 text-blue-500" />
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-sm">Báo cáo tồn kho</span>
+                        <span className="text-[10px] text-zinc-400">Số lượng & giá trị tài sản</span>
+                      </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/reports/maintenance')} className="rounded-lg gap-2 cursor-pointer py-2.5">
+                      <History className="h-4 w-4 text-orange-500" />
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-sm">Lịch sử bảo trì</span>
+                        <span className="text-[10px] text-zinc-400">Chi phí & nhật ký sửa chữa</span>
+                      </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/reports')} className="rounded-lg gap-2 cursor-pointer py-2.5">
+                      <FileText className="h-4 w-4 text-green-500" />
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-sm">Tổng hợp IT</span>
+                        <span className="text-[10px] text-zinc-400">Tóm tắt hạ tầng thiết bị</span>
+                      </div>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
                 {can.addAsset() && (
                   <HeaderActionButton icon={Plus} onClick={() => setShowAssignmentWizard(true)}>
@@ -764,8 +803,8 @@ export const BasicAssetsManager = () => {
           </div>
 
           <CardHeader className="p-8 pb-4 space-y-6 border-b border-zinc-100">
-            <div className="flex flex-col md:flex-row items-center gap-4">
-              <div className="w-full md:flex-1">
+            <div className="flex flex-col lg:flex-row items-center gap-4">
+              <div className="w-full lg:flex-1">
                 <AssetTableHeader
                   searchValue={searchTerm}
                   onSearchChange={setSearchTerm}
@@ -776,10 +815,10 @@ export const BasicAssetsManager = () => {
                 />
               </div>
               
-              <div className="flex items-center gap-2 w-full md:w-auto">
+              <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
                 <div className="bg-zinc-50 p-1 rounded-xl border border-zinc-100 flex items-center gap-2">
                   <select
-                    className="h-9 w-[160px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer"
+                    className="h-9 w-[150px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer"
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
                   >
@@ -794,7 +833,7 @@ export const BasicAssetsManager = () => {
                     value={purchaseYearFilter}
                     onChange={(e) => setPurchaseYearFilter(e.target.value)}
                   >
-                    <option value="all">Năm mua</option>
+                    <option value="all">Tất cả các năm</option>
                     {yearOptions.map(year => (
                       <option key={year} value={year.toString()}>{year}</option>
                     ))}
