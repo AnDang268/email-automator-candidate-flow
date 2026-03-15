@@ -363,9 +363,9 @@ export default function HandoverSigningPage() {
                                         <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                             3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
                                         </div>
-                                        {handoverData.id && handoverData.id.startsWith('BBBG') && (
+                                        {(handoverData.batch_id || handoverData.id) && String(handoverData.batch_id || handoverData.id).startsWith('BBBG') && (
                                         <div>
-                                            BBBG số:&nbsp;<strong>{handoverData.id}</strong>
+                                            BBBG số:&nbsp;<strong>{handoverData.batch_id || handoverData.id}</strong>
                                         </div>
                                         )}
                                     </div>
