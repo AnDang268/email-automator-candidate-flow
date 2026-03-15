@@ -447,6 +447,7 @@ const BatchGroupComponent = ({
   onToggleExpand,
   onPrintBatch,
   onSignBatch,
+  onAddToBatch,
   onRecall, 
   onEdit,
   onDelete,
@@ -463,6 +464,7 @@ const BatchGroupComponent = ({
   onToggleExpand: (id: string) => void,
   onPrintBatch: (batchId: string) => void,
   onSignBatch: (batchId: string) => void,
+  onAddToBatch: (batchId: string, resources: UserResource[]) => void,
   onRecall: (item: UserResource) => void, 
   onEdit: (item: UserResource) => void,
   onDelete: (id: string) => void,
@@ -534,6 +536,11 @@ const BatchGroupComponent = ({
           </div>
           
           <div className="flex items-center gap-1.5 h-full border-l border-slate-100 pl-4">
+            {canEdit && (
+              <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onAddToBatch(batchId, resources); }}>
+                <Plus className="h-4 w-4" /> Thêm vào đợt này
+              </Button>
+            )}
             <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
               <Printer className="h-4 w-4" /> In biên bản
             </Button>
@@ -1622,7 +1629,34 @@ export const UserResourcesManager = () => {
     }
   };
 
+  const handleAppendToBatch = (batchId: string, resources: UserResource[]) => {
+    if (!resources || resources.length === 0) return;
+    const firstResource = resources[0];
 
+    // Find default representatives
+    const itRep = employeesList.find(e => e.full_name === 'Đặng Hoàng Ân');
+    const hrRep = employeesList.find(e => e.full_name === 'Trần Thúy Ngọc');
+
+    setEditingResource(null); // Open as CREATE mode
+
+    setFormData({
+      ...defaultFormData,
+      user_id: firstResource.user_id || '',
+      employee_id: firstResource.employee_id || '',
+      batch_id: batchId, // Lock to target batch
+      allocated_date: firstResource.allocated_date ? new Date(firstResource.allocated_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0], // Match date
+
+      // Keep original sender/receiver details
+      it_user_id: firstResource.it_user_id || itRep?.id || '',
+      sender_user_id: firstResource.sender_user_id || hrRep?.id || '',
+      it_name: firstResource.it_name || itRep?.full_name || '',
+      sender_name: firstResource.sender_name || hrRep?.full_name || '',
+      it_dept: firstResource.it_dept || itRep?.department || '',
+      sender_dept: firstResource.sender_dept || hrRep?.department || 'Nhân sự'
+    });
+
+    setIsDialogOpen(true);
+  };
 
   // Import handlers
   const handleImportFile = async (file: File) => {
@@ -2459,10 +2493,9 @@ export const UserResourcesManager = () => {
       
       <div className="ur-body">
         {/* Top Header */}
-        <div className="flex justify-between items-center mb-2">
+        <div className="flex justify-between items-center mb-2 mt-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-acc rounded-md flex items-center justify-center text-white font-bold text-lg">H</div>
-            <h1 className="text-lg font-semibold tracking-tight">Tài Nguyên Người Dùng</h1>
+            <h1 className="text-xl font-bold tracking-tight text-slate-800">Tài Nguyên Người Dùng</h1>
           </div>
           
           <div className="flex items-center gap-2">
@@ -2661,6 +2694,7 @@ export const UserResourcesManager = () => {
                     onToggleExpand={toggleBatch}
                     onPrintBatch={handlePrintBatchHandover} 
                     onSignBatch={handleCreateBatchSigningLink}
+                    onAddToBatch={handleAppendToBatch}
                     onRecall={handleRecoverResource}
                     onEdit={(r) => handleOpenDialog(r)}
                     onDelete={handleDelete}
