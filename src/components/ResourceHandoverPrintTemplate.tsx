@@ -237,7 +237,12 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                 {res.quantity ? String(res.quantity).padStart(2, '0') : '01'}
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: '5px 6px', textAlign: 'center', verticalAlign: 'middle' }}>
-                                                {res.notes || (res.expiry_date && res.expiry_date !== 'Không có' ? `Hạn: ${res.expiry_date}` : '')}
+                                                {res.notes ? res.notes.split(/\\n|\n/).map((line: string, i: number, arr: string[]) => (
+                                                    <React.Fragment key={i}>
+                                                        {line}
+                                                        {i < arr.length - 1 && <br />}
+                                                    </React.Fragment>
+                                                )) : (res.expiry_date && res.expiry_date !== 'Không có' ? `Hạn: ${res.expiry_date}` : '')}
                                             </td>
                                         </tr>
                                     ))
@@ -269,7 +274,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style={{ border: '1px solid #000', borderTop: 'none', height: 70, padding: 6, verticalAlign: 'bottom', textAlign: 'center', fontSize: '10pt', color: '#555' }}>
+                                    <td style={{ border: '1px solid #000', borderTop: 'none', height: 70, padding: 6, verticalAlign: 'bottom', textAlign: 'center', fontSize: '10pt', fontWeight: 'bold', color: '#000' }}>
                                         {itName}
                                     </td>
                                     <td style={{ border: '1px solid #000', borderTop: 'none', height: 100, padding: 6, verticalAlign: 'bottom', textAlign: 'center' }}>
