@@ -2335,32 +2335,26 @@ export const UserResourcesManager = () => {
         return (
           <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-teal-50/50 mt-4">
             <div className="col-span-2 text-sm font-semibold text-teal-700 mb-1 flex items-center gap-2">
-              <span className="text-lg">💻</span> Thông tin thiết bị vật lý
+              <span className="text-lg">💻</span> Cấu hình & Vị trí thực tế
             </div>
             <div>
-              <Label htmlFor="os_environment">Hệ điều hành / Môi trường</Label>
-              <select
+              <Label htmlFor="os_environment">Thông số cấu hình / OS</Label>
+              <Input
                 id="os_environment"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                value={formData.os_environment || 'Windows 11'}
+                placeholder="Windows 11, Core i5, hoặc N/A..."
+                value={formData.os_environment || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, os_environment: e.target.value }))}
-              >
-                <option value="Windows 11">Windows 11</option>
-                <option value="Windows 10">Windows 10</option>
-                <option value="macOS">macOS</option>
-                <option value="Linux">Linux / Ubuntu</option>
-                <option value="Android">Android</option>
-                <option value="iOS">iOS</option>
-                <option value="Other">Khác</option>
-              </select>
+                className="bg-white"
+              />
             </div>
             <div>
-              <Label htmlFor="physical_location">Vị trí vật lý</Label>
+              <Label htmlFor="physical_location">Vị trí bàn giao / Chỗ làm việc</Label>
               <Input
                 id="physical_location"
-                placeholder="Văn phòng HCM, Kho tầng 2..."
+                placeholder="Văn phòng HCM, Phòng họp, Bàn làm việc số..."
                 value={formData.physical_location || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, physical_location: e.target.value }))}
+                className="bg-white"
               />
             </div>
           </div>
