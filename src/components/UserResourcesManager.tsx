@@ -2210,6 +2210,9 @@ export const UserResourcesManager = () => {
 
 
   const handlePrintHandoverForm = async (resource: UserResource) => {
+    if (resource.batch_id) {
+      return handlePrintBatchHandover(resource.batch_id);
+    }
     try {
       const data = await prepareHandoverData(resource);
       if (data) {
@@ -2223,6 +2226,9 @@ export const UserResourcesManager = () => {
   };
 
   const handleCreateSigningLink = async (resource: UserResource) => {
+    if (resource.batch_id) {
+      return handleCreateBatchSigningLink(resource.batch_id);
+    }
     try {
       const data = await prepareHandoverData(resource);
       if (!data) return;
