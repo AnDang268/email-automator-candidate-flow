@@ -18,7 +18,7 @@ export interface ImportColumnMapping {
 export interface ImportSheetConfig {
   sheetIndex: number;
   sheetName?: string;
-  targetTable: 'contracts' | 'basic_assets' | 'user_resources' | 'network_devices';
+  targetTable: 'contracts' | 'assets' | 'user_resources' | 'network_devices';
   skipRows: number;
   columnMappings: ImportColumnMapping[];
   defaultValues: Record<string, any>;

@@ -9,7 +9,7 @@ import { ImportConfig } from '@/components/ImportExport/types';
 // BASIC_ASSETS - Unified Config
 // ============================================
 export const basicAssetsImportConfig: ImportConfig = {
-  tableName: 'basic_assets',
+  tableName: 'assets',
   templateName: 'Assets (All Types)',
   columns: [
     // Core fields (required for all asset types)
@@ -63,7 +63,7 @@ export const basicAssetsImportConfig: ImportConfig = {
     },
     {
       csvHeader: 'Assigned To',
-      dbField: 'assigned_to',
+      dbField: 'employee_id',
       required: false,
       type: 'string'
     },
@@ -446,7 +446,7 @@ export const contractsImportConfig: ImportConfig = {
 
 // Export all configs
 export const unifiedImportConfigs = {
-  basic_assets: basicAssetsImportConfig,
+  assets: basicAssetsImportConfig,
   user_resources: userResourcesImportConfig,
   contracts: contractsImportConfig
 };

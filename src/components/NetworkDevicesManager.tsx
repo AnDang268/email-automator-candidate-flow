@@ -5,7 +5,7 @@
  *
  * Uses dedicated network_devices table with specialized fields:
  * - WiFi configuration, ISP details, Network config
- * - Profile linking (managed_by, assigned_to)
+ * - Profile linking (managed_by, employee_id)
  */
 
 import { useState, useEffect, useCallback } from "react";

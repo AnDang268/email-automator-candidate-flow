@@ -223,7 +223,7 @@ export async function logSensitiveDataAccess(
 export const SENSITIVE_FIELDS: Record<string, string[]> = {
   contracts: ['admin_password', 'ftp_password'],
   user_resources: ['password', 'license_key'],
-  basic_assets: ['admin_password', 'pin_code'],
+  assets: ['admin_password', 'pin_code'],
   network_devices: ['admin_password', 'wifi_password'] // Kept for legacy/safety
 };
 

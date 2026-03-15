@@ -30,7 +30,7 @@ interface AssetData {
     department: string;
     status: string;
     purchase_price: number;
-    assigned_to: string | null;
+    employee_id: string | null;
 }
 
 interface DigitalResourceData {
@@ -60,8 +60,8 @@ export default function ITSummaryReport() {
 
             // 1. Fetch Hardware
             const { data: assetsData, error: assetsError } = await supabase
-                .from('basic_assets')
-                .select('id, category, department, status, purchase_price, assigned_to');
+                .from('assets')
+                .select('id, category, department, status, purchase_price, employee_id');
             if (assetsError) throw assetsError;
 
             // 2. Fetch Digital Resources
@@ -103,7 +103,7 @@ export default function ITSummaryReport() {
     // --- Calculators ---
     const hardwareSummary = useMemo(() => {
         const totalQuantity = assets.length;
-        const totalAllocated = assets.filter(a => a.assigned_to).length;
+        const totalAllocated = assets.filter(a => a.employee_id).length;
         const totalValue = assets.reduce((sum, a) => sum + (a.purchase_price || 0), 0);
         return { totalQuantity, totalAllocated, totalValue, activeCount: assets.filter(a => a.status === 'ACTIVE').length };
     }, [assets]);

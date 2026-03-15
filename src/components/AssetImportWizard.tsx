@@ -53,7 +53,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
     { value: 'subcategory', label: 'Phân loại chi tiết', required: false },
     { value: 'department', label: 'Bộ phận', required: true },
     { value: 'location', label: 'Vị trí', required: false },
-    { value: 'assigned_to', label: 'Người sử dụng', required: false },
+    { value: 'employee_id', label: 'Người sử dụng', required: false },
     { value: 'purchase_date', label: 'Ngày mua', required: false },
     { value: 'purchase_price', label: 'Giá mua', required: false },
     { value: 'supplier', label: 'Nhà cung cấp', required: false },

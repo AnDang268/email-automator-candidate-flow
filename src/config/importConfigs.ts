@@ -15,7 +15,7 @@ const cameraCounter = 1
 // ============================================
 
 export const laptopImportConfig: ImportConfig = {
-  tableName: 'basic_assets',
+  tableName: 'assets',
   templateName: 'Laptops',
   columns: [
     {
@@ -135,7 +135,7 @@ export const laptopImportConfig: ImportConfig = {
     asset_code: 'LAPTOP-001',
     asset_name: 'Lenovo Thinkpad T450',
     department: 'Sales',
-    assigned_to: 'Nguyễn Văn A',
+    employee_id: 'Nguyễn Văn A',
     manufacturer: 'Lenovo',
     model: 'Thinkpad T450',
     serial_number: 'LT450-2024-001',
@@ -166,13 +166,13 @@ const addAssetMetadata = (config: ImportConfig, category: string, subcategory?: 
 })
 
 export const mobileImportConfig: ImportConfig = {
-  tableName: 'basic_assets',
+  tableName: 'assets',
   templateName: 'Mobiles',
   columns: [
     { csvHeader: 'Asset Code', dbField: 'asset_code', required: false, type: 'string' },
     { csvHeader: 'Asset Name', dbField: 'asset_name', required: true, type: 'string' },
     { csvHeader: 'Department', dbField: 'department', required: true, type: 'enum', enumValues: ['Sales', 'IT', 'HR', 'Marketing', 'Accounting', 'Purchasing', 'Warehouse', 'BOD'] },
-    { csvHeader: 'Assigned To', dbField: 'assigned_to', required: false, type: 'string' },
+    { csvHeader: 'Assigned To', dbField: 'employee_id', required: false, type: 'string' },
     { csvHeader: 'Manufacturer', dbField: 'manufacturer', required: false, type: 'string' },
     { csvHeader: 'Model', dbField: 'model', required: false, type: 'string' },
     { csvHeader: 'RAM/Storage', dbField: 'ram', required: false, type: 'string', transform: (value) => value?.split('/')[0] },
@@ -191,7 +191,7 @@ export const mobileImportConfig: ImportConfig = {
     asset_code: 'MOBILE-001',
     asset_name: 'Vivo Y02T',
     department: 'Sales',
-    assigned_to: 'Nguyễn Văn B',
+    employee_id: 'Nguyễn Văn B',
     manufacturer: 'Vivo',
     model: 'Y02T',
     'RAM/Storage': '4GB/64GB',
@@ -205,14 +205,14 @@ export const mobileImportConfig: ImportConfig = {
 }
 
 export const printerImportConfig: ImportConfig = {
-  tableName: 'basic_assets',
+  tableName: 'assets',
   templateName: 'Printers',
   columns: [
     { csvHeader: 'Asset Code', dbField: 'asset_code', required: false, type: 'string' },
     { csvHeader: 'Asset Name', dbField: 'asset_name', required: true, type: 'string' },
     { csvHeader: 'Department', dbField: 'department', required: true, type: 'enum', enumValues: ['Sales', 'IT', 'HR', 'Marketing', 'Accounting', 'Purchasing', 'Warehouse', 'BOD', 'Văn phòng', 'Kho'] },
     { csvHeader: 'Location', dbField: 'location', required: false, type: 'string' },
-    { csvHeader: 'Assigned To', dbField: 'assigned_to', required: false, type: 'string' },
+    { csvHeader: 'Assigned To', dbField: 'employee_id', required: false, type: 'string' },
     { csvHeader: 'Manufacturer', dbField: 'manufacturer', required: false, type: 'string' },
     { csvHeader: 'Model', dbField: 'model', required: false, type: 'string' },
     { csvHeader: 'IP Address', dbField: 'ip_address', required: false, type: 'string' },

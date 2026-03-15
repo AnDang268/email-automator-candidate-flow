@@ -12,12 +12,12 @@ import { safeSupabaseRpc, safeDatabaseSetup } from '@/utils/supabaseRpcWrapper';
 export class DatabaseSetupService {
   
   /**
-   * Check if basic_assets table exists
+   * Check if assets table exists
    */
   static async checkAssetsTableExists(): Promise<boolean> {
     try {
       const { data, error } = await supabase
-        .from('basic_assets')
+        .from('assets')
         .select('id')
         .limit(1);
 
@@ -30,7 +30,7 @@ export class DatabaseSetupService {
 
       return true;
     } catch (error) {
-      logger.error('Error checking basic_assets table:', error);
+      logger.error('Error checking assets table:', error);
       return false;
     }
   }
@@ -369,57 +369,55 @@ export class DatabaseSetupService {
     }
   }
 
-  /**
-   * Create basic assets table with essential columns only
-   * This is a simplified version for fallback purposes
-   */
-  static async createBasicAssetsTable(): Promise<{
+  static async createAssetsTable(): Promise<{
     success: boolean;
     error?: string;
   }> {
     try {
-      logger.info('🗄️ Creating basic assets table...');
+      logger.info('🗄️ Creating assets table...');
       
-      // Create basic_assets table with minimal schema
       const createTableSQL = `
-        -- Create basic_assets table for fallback
-        CREATE TABLE IF NOT EXISTS public.basic_assets (
-          id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-          asset_code VARCHAR(100) UNIQUE NOT NULL DEFAULT 'AST-' || gen_random_uuid(),
+        CREATE TABLE IF NOT EXISTS public.assets (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          asset_code TEXT UNIQUE,
           asset_name TEXT NOT NULL,
-          description TEXT,
-          category TEXT DEFAULT 'OTHER',
-          department TEXT DEFAULT 'ADMIN',
-          location TEXT,
-          status TEXT DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'MAINTENANCE', 'RETIRED', 'LOST', 'DAMAGED', 'DISPOSED', 'TRANSFERRED', 'RESERVED')),
-          condition TEXT DEFAULT 'GOOD' CHECK (condition IN ('NEW', 'EXCELLENT', 'GOOD', 'FAIR', 'POOR', 'BROKEN')),
+          category TEXT,
+          department TEXT,
+          status TEXT DEFAULT 'ACTIVE',
+          condition TEXT,
           purchase_date DATE,
-          purchase_price DECIMAL(15,2),
-          assigned_to TEXT,
-          manufacturer TEXT,
-          model TEXT,
-          serial_number TEXT,
+          purchase_price NUMERIC,
+          employee_id UUID,
           notes TEXT,
-          created_at TIMESTAMPTZ DEFAULT NOW(),
-          updated_at TIMESTAMPTZ DEFAULT NOW(),
-          created_by UUID
+          quantity INTEGER DEFAULT 1,
+          quantity_allocated INTEGER DEFAULT 0,
+          serial_number TEXT,
+          warranty_end_date DATE,
+          supplier TEXT,
+          current_value NUMERIC,
+          updated_at TIMESTAMPTZ DEFAULT now(),
+          created_by UUID,
+          created_at TIMESTAMPTZ DEFAULT now()
         );
 
-        -- Create indexes for performance
-        CREATE INDEX IF NOT EXISTS idx_basic_assets_status ON public.basic_assets(status);
-        CREATE INDEX IF NOT EXISTS idx_basic_assets_category ON public.basic_assets(category);
-        CREATE INDEX IF NOT EXISTS idx_basic_assets_created_at ON public.basic_assets(created_at);
+        -- Ensure RLS is enabled
+        ALTER TABLE public.assets ENABLE ROW LEVEL SECURITY;
+        
+        -- Create policies if they don't exist
+        DO $$ 
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'assets' AND policyname = 'Allow authenticated users to manage assets') THEN
+            CREATE POLICY "Allow authenticated users to manage assets" ON public.assets
+              FOR ALL USING (auth.role() = 'authenticated');
+          END IF;
+        END $$;
 
-        -- Enable RLS
-        ALTER TABLE public.basic_assets ENABLE ROW LEVEL SECURITY;
-
-        -- Create basic RLS policy (allow authenticated users)
-        DROP POLICY IF EXISTS "Allow authenticated users to manage assets" ON public.basic_assets;
-        CREATE POLICY "Allow authenticated users to manage assets" ON public.basic_assets
-          FOR ALL USING (auth.role() = 'authenticated');
+        -- Grant permissions
+        GRANT ALL ON public.assets TO authenticated;
+        GRANT ALL ON public.assets TO service_role;
 
         -- Create function to update updated_at timestamp
-        CREATE OR REPLACE FUNCTION public.update_basic_assets_updated_at_column()
+        CREATE OR REPLACE FUNCTION public.update_assets_updated_at_column()
         RETURNS TRIGGER AS $$
         BEGIN
           NEW.updated_at = NOW();
@@ -428,29 +426,32 @@ export class DatabaseSetupService {
         $$ language 'plpgsql';
 
         -- Create trigger to auto-update updated_at
-        DROP TRIGGER IF EXISTS update_basic_assets_updated_at ON public.basic_assets;
-        CREATE TRIGGER update_basic_assets_updated_at
-          BEFORE UPDATE ON public.basic_assets
+        DROP TRIGGER IF EXISTS update_assets_updated_at ON public.assets;
+        CREATE TRIGGER update_assets_updated_at
+          BEFORE UPDATE ON public.assets
           FOR EACH ROW
-          EXECUTE FUNCTION public.update_basic_assets_updated_at_column();
+          EXECUTE FUNCTION public.update_assets_updated_at_column();
       `;
 
-      // Execute the SQL using Supabase RPC
+      // Execute SQL via RPC
+      console.log('🔄 Executing SQL to create/fix assets table...');
       const result = await safeSupabaseRpc('exec_sql', {
         sql_query: createTableSQL
       });
-      const { error } = result;
 
-      if (error) {
-        throw error;
+      if (!result.success) {
+        console.error('❌ Failed to execute assets table setup via RPC:', result.error);
+        if (result.error?.message?.includes('Authentication required')) {
+          console.warn('⚠️ RPC authentication error. The exec_sql function might not be configured as SECURITY DEFINER.');
+        }
+        throw new Error(result.error?.message || 'Unknown error during table creation');
       }
 
-      logger.info('✅ Basic assets table created successfully');
-
+      console.log('✅ assets table setup successful');
       return { success: true };
 
     } catch (error) {
-      logger.error('❌ Failed to create basic assets table:', error);
+      logger.error('❌ Failed to create assets table:', error);
       return { 
         success: false, 
         error: error.message 
@@ -487,7 +488,7 @@ export class DatabaseSetupService {
       // Check and create assets table
       const assetsExists = await this.checkAssetsTableExists();
       if (!assetsExists) {
-        const assetsResult = await this.createBasicAssetsTable();
+        const assetsResult = await this.createAssetsTable();
         results.assets = assetsResult;
         if (!assetsResult.success) {
           errors.push(`Assets table: ${assetsResult.error}`);
@@ -590,7 +591,7 @@ export class DatabaseSetupService {
       ];
 
       const { data, error } = await supabase
-        .from('basic_assets')
+        .from('assets')
         .insert(sampleAssets)
         .select('id');
 

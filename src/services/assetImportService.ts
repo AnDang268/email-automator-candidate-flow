@@ -41,7 +41,7 @@ export interface AssetData {
   subcategory?: string;
   department: string;
   location?: string;
-  assigned_to?: string;
+  employee_id?: string;
   purchase_date?: string;
   purchase_price?: number;
   supplier?: string;
@@ -210,7 +210,7 @@ export class AssetImportService {
       'category': ['loại', 'category', 'type', 'phân loại'],
       'department': ['phòng ban', 'bộ phận', 'department', 'dept', 'division'],
       'location': ['vị trí', 'location', 'địa điểm', 'place', 'room'],
-      'assigned_to': ['người dùng', 'assigned', 'user', 'owner', 'sử dụng'],
+      'employee_id': ['người dùng', 'assigned', 'user', 'owner', 'sử dụng'],
       'purchase_date': ['ngày mua', 'purchase', 'bought', 'date', 'mua'],
       'purchase_price': ['giá', 'price', 'cost', 'tiền', 'value'],
       'supplier': ['nhà cung cấp', 'supplier', 'vendor', 'provider'],

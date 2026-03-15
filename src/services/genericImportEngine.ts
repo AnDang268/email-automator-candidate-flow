@@ -218,7 +218,7 @@ function parseRow(
     if (config.targetTable === 'contracts' && !record.contract_title) {
       record.contract_title = generateContractTitle(record, row);
     }
-    if (config.targetTable === 'basic_assets' && !record.asset_name) {
+    if (config.targetTable === 'assets' && !record.asset_name) {
       record.asset_name = generateAssetName(record, row);
     }
     if (config.targetTable === 'user_resources' && !record.resource_name) {
@@ -240,7 +240,7 @@ function getUniqueKeyField(table: string): string {
   switch (table) {
     case 'contracts':
       return 'contract_number';
-    case 'basic_assets':
+    case 'assets':
       return 'asset_code';
     case 'user_resources':
       return 'resource_id';

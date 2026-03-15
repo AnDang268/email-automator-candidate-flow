@@ -429,7 +429,7 @@ ${content.substring(0, 3000)}
       // For manuals/specs, suggest asset matches
       if (classification.category === 'manual') {
         const { data: assets } = await supabase
-          .from('basic_assets')
+          .from('assets')
           .select('id, asset_name, category')
           .limit(10);
 

@@ -96,12 +96,12 @@ export function AssetAssignmentWizard({
         try {
             setLoading(true);
             // Fetch available assets (status = ACTIVE and not currently assigned in asset_assignments)
-            // For simplicity, we fetch ACTIVE assets. If your basic_assets uses assigned_to, we could also filter by assigned_to is null.
+            // For simplicity, we fetch ACTIVE assets. If your assets uses employee_id, we could also filter by employee_id is null.
             const { data, error } = await supabase
-                .from('basic_assets')
+                .from('assets')
                 .select('id, asset_code, asset_name, category, status')
                 .eq('status', 'ACTIVE') // or whatever status indicates available
-                .is('assigned_to', null); // if basic_assets still has this field, otherwise check asset_assignments
+                .is('employee_id', null);
 
             if (error) throw error;
             setAssets(data || []);
@@ -161,11 +161,11 @@ export function AssetAssignmentWizard({
 
             if (insertError) throw insertError;
 
-            // 2. Update basic_assets status if needed (e.g. set assigned_to)
+            // 2. Update assets status if needed (e.g. set employee_id)
             const assetIds = selectedAssets.map(a => a.id);
             const { error: updateError } = await supabase
-                .from('basic_assets')
-                .update({ assigned_to: selectedEmployee.id })
+                .from('assets')
+                .update({ employee_id: selectedEmployee.id })
                 .in('id', assetIds);
 
             if (updateError) throw updateError;
