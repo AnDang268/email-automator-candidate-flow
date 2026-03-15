@@ -77,6 +77,7 @@ import {
   Mail,
   Building,
   Search,
+  Phone,
 } from "lucide-react";
 import SimplePositionsManagement from "@/components/SimplePositionsManagement";
 import { CreateInterviewerFromEmployeeDialog } from "@/components/CreateInterviewerFromEmployeeDialog";
@@ -1623,10 +1624,14 @@ const ImprovedMasterDataManagement = () => {
         return;
       }
 
+      // Generate a code if it's a new department
+      const deptCode = selectedDepartment?.code || 
+        departmentFormData.name.trim().toUpperCase().replace(/\s+/g, '_').substring(0, 50);
+
       const departmentData = {
+        code: deptCode,
         name: departmentFormData.name.trim(),
-        company_id: departmentFormData.company_id || null,
-        is_active: departmentFormData.is_active ?? true,
+        active: departmentFormData.is_active ?? true,
         sort_order: departmentFormData.sort_order || departments.length + 1
       };
 
@@ -1635,7 +1640,8 @@ const ImprovedMasterDataManagement = () => {
         tableName: "departments",
         data: departmentData,
         conflictFields: ["name"],
-        existingId: selectedDepartment?.id
+        idField: "code",
+        existingId: selectedDepartment?.code
       });
 
       const { error } = result;
@@ -1708,7 +1714,7 @@ const ImprovedMasterDataManagement = () => {
       const { error } = await supabase
         .from("departments")
         .delete()
-        .eq("id", dept.id);
+        .eq("code", dept.code || dept.id);
 
       if (error) {
         throw error;

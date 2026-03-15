@@ -118,6 +118,9 @@ interface BasicAsset {
   created_by?: string;
   quantity?: number;
   quantity_allocated?: number;
+  warranty_end_date?: string;
+  supplier?: string;
+  current_value?: number;
 }
 
 type FormData = Omit<BasicAsset, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
@@ -134,6 +137,10 @@ const defaultFormData: FormData = {
   employee_id: '',
   notes: '',
   quantity: 1,
+  serial_number: '',
+  warranty_end_date: '',
+  supplier: '',
+  current_value: 0,
 };
 
 const defaultCategoryOptions = [
@@ -381,6 +388,8 @@ export const BasicAssetsManager = () => {
         purchase_price: formData.purchase_price ? Number(formData.purchase_price) : null,
         purchase_date: formData.purchase_date || null,
         employee_id: formData.employee_id || null, // Ensure null if empty string
+        warranty_end_date: formData.warranty_end_date || null,
+        current_value: formData.current_value ? Number(formData.current_value) : null,
         updated_at: new Date().toISOString(),
       };
 
@@ -542,6 +551,11 @@ export const BasicAssetsManager = () => {
         employee_id: asset.employee_id || '',
         notes: asset.notes || '',
         quantity: asset.quantity || 1,
+        serial_number: asset.serial_number || '',
+        warranty_end_date: asset.warranty_end_date || '',
+        supplier: asset.supplier || '',
+        current_value: asset.current_value || 0,
+        quantity_allocated: asset.quantity_allocated || 0,
       });
     } else {
       setEditingAsset(null);
@@ -1050,6 +1064,17 @@ export const BasicAssetsManager = () => {
                   </div>
 
                   <div>
+                    <Label htmlFor="serial_number">Số serial</Label>
+                    <Input
+                      id="serial_number"
+                      value={formData.serial_number}
+                      onChange={(e) => setFormData(prev => ({ ...prev, serial_number: e.target.value }))}
+                      placeholder="VD: C02X..."
+                      className="min-h-[44px] md:min-h-[40px]"
+                    />
+                  </div>
+
+                  <div>
                     <Label htmlFor="category">Danh mục *</Label>
                     <select
                       id="category"
@@ -1131,7 +1156,10 @@ export const BasicAssetsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="quantity">Số lượng (Tổng) *</Label>
+                    <div className="flex justify-between items-center mb-1">
+                      <Label htmlFor="quantity">Số lượng (Tổng) *</Label>
+                      <span className="text-xs text-muted-foreground font-medium bg-slate-100 px-2 py-0.5 rounded">Đã dùng: {formData.quantity_allocated || 0} / {formData.quantity || 1}</span>
+                    </div>
                     <Input
                       id="quantity"
                       type="number"
@@ -1173,8 +1201,66 @@ export const BasicAssetsManager = () => {
                     />
                   </div>
 
+                  <div>
+                    <Label htmlFor="current_value">Khấu hao / Giá trị còn lại (VND)</Label>
+                    <Input
+                      id="current_value"
+                      type="number"
+                      min="0"
+                      value={formData.current_value}
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
+                        current_value: parseInt(e.target.value) || 0
+                      }))}
+                      placeholder="0"
+                      className="min-h-[44px] md:min-h-[40px]"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="warranty_end_date">Ngày hết bảo hành</Label>
+                    <Input
+                      id="warranty_end_date"
+                      type="date"
+                      value={formData.warranty_end_date}
+                      onChange={(e) => setFormData(prev => ({ ...prev, warranty_end_date: e.target.value }))}
+                      className="min-h-[44px] md:min-h-[40px]"
+                    />
+                  </div>
+
+                  <div>
+                    <Label>Số serial (Readonly)</Label>
+                    <Input
+                      readOnly
+                      value={formData.serial_number}
+                      className="min-h-[44px] md:min-h-[40px] bg-slate-50 text-slate-500 cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="supplier">Nhà cung cấp</Label>
+                    <Input
+                      id="supplier"
+                      value={formData.supplier}
+                      onChange={(e) => setFormData(prev => ({ ...prev, supplier: e.target.value }))}
+                      placeholder="Tên vendor"
+                      className="min-h-[44px] md:min-h-[40px]"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="location">Vị trí vật lý</Label>
+                    <Input
+                      id="location"
+                      value={formData.location}
+                      onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
+                      placeholder="Ví dụ: Tầng 3, Kho IT..."
+                      className="min-h-[44px] md:min-h-[40px]"
+                    />
+                  </div>
+
                   <div className="md:col-span-2 flex flex-col gap-2">
-                    <Label htmlFor="assigned_to">Người được giao</Label>
+                    <Label htmlFor="assigned_to">Người phụ trách (custodian)</Label>
                     <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
                       <PopoverTrigger asChild>
                         <button

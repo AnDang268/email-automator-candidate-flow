@@ -359,14 +359,16 @@ export default function HandoverSigningPage() {
                                             <div>Bộ phận: {row.dept}</div>
                                         </div>
                                     ))}
-                                    <div>
-                                        3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 250px', alignItems: 'baseline' }}>
+                                        <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                            3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
+                                        </div>
+                                        {handoverData.id && handoverData.id.startsWith('BBBG') && (
+                                        <div>
+                                            BBBG số:&nbsp;<strong>{handoverData.id}</strong>
+                                        </div>
+                                        )}
                                     </div>
-                                    {handoverData.id && handoverData.id.startsWith('BBBG') && (
-                                    <div>
-                                        4/ BBBG số:&nbsp;<strong>{handoverData.id}</strong>
-                                    </div>
-                                    )}
                                 </div>
 
                                 {/* ═══ SECTION II: NỘI DUNG BÀN GIAO ═══ */}

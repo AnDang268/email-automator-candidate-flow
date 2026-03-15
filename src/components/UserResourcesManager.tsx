@@ -1834,44 +1834,145 @@ export const UserResourcesManager = () => {
     }).join('');
 
     const printContent = `
+      <!DOCTYPE html>
       <html>
         <head>
+          <meta charset="utf-8">
           <title>Danh sách Tài nguyên Người dùng</title>
           <style>
-            body { font-family: Arial, sans-serif; margin: 20px; }
-            h1 { color: #333; text-align: center; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background-color: #f2f2f2; font-weight: bold; }
-            .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
-            .active { background-color: #d4edda; color: #155724; }
-            .inactive { background-color: #f8d7da; color: #721c24; }
-            .expired { background-color: #f8d7da; color: #721c24; }
-            .pending { background-color: #fff3cd; color: #856404; }
-            @media print { body { margin: 0; } }
+            @page {
+              size: landscape;
+              margin: 15mm 15mm 15mm 15mm;
+            }
+            body { 
+              font-family: 'Times New Roman', Times, serif; 
+              color: #333; 
+              margin: 0; 
+              padding: 0; 
+              font-size: 11pt;
+            }
+            /* Header */
+            .header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 2px solid #333;
+              padding-bottom: 10px;
+              margin-bottom: 20px;
+            }
+            .header-company {
+              font-weight: bold;
+              font-size: 14pt;
+              text-transform: uppercase;
+            }
+            .header-doc {
+              text-align: right;
+              font-size: 10pt;
+              color: #666;
+            }
+            
+            h1 { 
+              text-align: center; 
+              font-size: 18pt; 
+              margin: 20px 0;
+              text-transform: uppercase;
+            }
+            
+            .meta-info {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 15px;
+              font-style: italic;
+              font-size: 10pt;
+            }
+            
+            /* Table */
+            table { 
+              width: 100%; 
+              border-collapse: collapse; 
+              table-layout: fixed; /* Ensures the table fits the width */
+            }
+            th, td { 
+              border: 1px solid #000; 
+              padding: 6px 8px; 
+              text-align: left; 
+              word-wrap: break-word; /* Prevents long text from overflowing */
+              vertical-align: middle;
+            }
+            th { 
+              background-color: #f2f2f2; 
+              font-weight: bold; 
+              text-align: center;
+              font-size: 11pt;
+            }
+            td {
+              font-size: 10pt;
+            }
+            
+            /* Status Badges */
+            .status { 
+              font-weight: bold;
+              text-align: center;
+            }
+            .active { color: #15803d; }
+            .inactive { color: #b91c1c; }
+            .expired { color: #b91c1c; }
+            .pending { color: #b45309; }
+            
+            /* Footer */
+            .footer {
+              margin-top: 30px;
+              text-align: center;
+              font-size: 10pt;
+              font-style: italic;
+              position: fixed;
+              bottom: 0;
+              width: 100%;
+            }
+            
+            /* Print Specifics */
+            @media print {
+              body { margin: 0; }
+              .footer { position: fixed; bottom: 0; }
+              thead { display: table-header-group; }
+              tr { page-break-inside: avoid; }
+            }
           </style>
         </head>
         <body>
+          <div class="header">
+            <div class="header-company">CÔNG TY TNHH KIÊN THÀNH TÍN</div>
+            <div class="header-doc">Hệ thống quản lý tài sản & nhân sự</div>
+          </div>
+          
           <h1>DANH SÁCH TÀI NGUYÊN NGƯỜI DÙNG</h1>
-          <p>Ngày in: ${new Date().toLocaleDateString('vi-VN')}</p>
-          <p>Trang ${currentPage} / ${totalPages} - Tổng số: ${totalCount} tài nguyên</p>
+          
+          <div class="meta-info">
+            <div><strong>Ngày in:</strong> ${new Date().toLocaleDateString('vi-VN')}</div>
+            <div><strong>Tổng số:</strong> ${totalCount} tài nguyên</div>
+          </div>
+          
           <table>
             <thead>
               <tr>
-                <th>Mã NV</th>
-                <th>Tên nhân viên</th>
-                <th>Phòng ban</th>
-                <th>Loại tài nguyên</th>
-                <th>Tên tài nguyên</th>
-                <th>Trạng thái</th>
-                <th>Ngày cấp phát</th>
-                <th>Ngày hết hạn</th>
+                <th style="width: 8%;">Mã NV</th>
+                <th style="width: 15%;">Tên nhân viên</th>
+                <th style="width: 15%;">Phòng ban</th>
+                <th style="width: 12%;">Loại tài nguyên</th>
+                <th style="width: 25%;">Tên tài nguyên</th>
+                <th style="width: 10%;">Trạng thái</th>
+                <th style="width: 10%;">Ngày cấp</th>
+                <th style="width: 10%;">Ngày hết hạn</th>
               </tr>
             </thead>
             <tbody>
               ${tableRows}
             </tbody>
           </table>
+          
+          <div class="footer">
+             Tài liệu nội bộ - In từ Hệ thống
+          </div>
         </body>
       </html>
     `;
