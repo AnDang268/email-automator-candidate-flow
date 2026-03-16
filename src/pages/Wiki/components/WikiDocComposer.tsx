@@ -66,6 +66,33 @@ const DOCUMENT_TEMPLATES = [
   }
 ];
 
+const DocThumbnail = ({ type }: { type: string }) => (
+  <div className="w-full aspect-[1/1.414] bg-white border border-gray-200 shadow-sm relative overflow-hidden group-hover:border-blue-300 transition-colors">
+    {/* Mock Header Block */}
+    <div className="p-1 space-y-0.5 border-b bg-gray-50/50">
+      <div className="flex gap-0.5">
+        <div className="w-2 h-2 bg-gray-200 rounded-sm" />
+        <div className="flex-1 h-2 bg-gray-100 rounded-sm" />
+        <div className="w-3 h-2 bg-gray-200 rounded-sm" />
+      </div>
+    </div>
+    {/* Mock Content Lines */}
+    <div className="p-2 space-y-1">
+      <div className="w-2/3 h-1 bg-gray-100 rounded-full mx-auto" />
+      <div className="w-1/2 h-0.5 bg-gray-50 rounded-full mx-auto" />
+      <div className="space-y-0.5 pt-2">
+        <div className="w-full h-0.5 bg-gray-100 rounded-full" />
+        <div className="w-full h-0.5 bg-gray-100 rounded-full" />
+        <div className="w-4/5 h-0.5 bg-gray-100 rounded-full" />
+      </div>
+    </div>
+    {/* Type Overlay */}
+    <div className="absolute inset-0 flex items-center justify-center bg-blue-600/0 group-hover:bg-blue-600/5 transition-colors">
+      <span className="text-[8px] font-black text-blue-600 opacity-0 group-hover:opacity-100 uppercase tracking-tighter">Sử dụng</span>
+    </div>
+  </div>
+);
+
 export function WikiDocComposer({
   open,
   onOpenChange,
@@ -109,12 +136,12 @@ export function WikiDocComposer({
       category: tpl.id as any,
       content: tpl.content
     });
+    // Trigger scroll to form on mobile or smaller screens if needed
     toast({ title: "Đã áp dụng mẫu", description: `Đã tự động điền cấu trúc ${tpl.name}` });
   };
 
   const handleNext = async () => {
     if (step === 1) {
-      // Save draft first
       await handleSaveDraft();
     }
     setStep(s => Math.min(s + 1, 4));
@@ -136,15 +163,12 @@ export function WikiDocComposer({
         });
         if (result.success && result.data) {
           setDocumentId(result.data.id);
-          // Add signers
           await docSignService.addSigners(result.data.id, signers.map(s => ({
             signer_name: s.name,
             signer_role: s.role,
             signer_email: s.email
           })));
         }
-      } else {
-        // Update existing document proxy (can be added to service)
       }
     } catch (error) {
       toast({ title: "Lỗi", description: "Không thể lưu bản nháp", variant: "destructive" });
@@ -175,15 +199,11 @@ export function WikiDocComposer({
     if (!documentId) return;
     setLoading(true);
     try {
-      // 1. Get the current document data from DocSign
       const docResult = await docSignService.getDocumentById(documentId);
       if (!docResult.success || !docResult.data) {
         throw new Error(docResult.error || "Không tìm thấy văn bản DocSign");
       }
-
       const doc = docResult.data;
-
-      // 2. Create a new Wiki Post from this document
       const wikiResult = await wikiPortalService.createPost({
         title: doc.title,
         summary: doc.subject,
@@ -194,11 +214,9 @@ export function WikiDocComposer({
         docsign_id: doc.id,
         published_at: new Date().toISOString()
       });
-
       if (!wikiResult.success) {
         throw new Error(wikiResult.error || "Lỗi khi tạo bài viết Wiki");
       }
-
       toast({ 
         title: "Thành công", 
         description: "Văn bản đã được phê duyệt và phát hành lên Wiki Portal" 
@@ -235,7 +253,6 @@ export function WikiDocComposer({
   const renderStepIcon = (s: typeof steps[0]) => {
     const isActive = step === s.id;
     const isDone = step > s.id;
-    
     return (
       <div className={cn(
         "flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-medium transition-all shrink-0",
@@ -256,7 +273,7 @@ export function WikiDocComposer({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[1400px] w-[98vw] h-[95vh] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="max-w-none w-screen h-[100dvh] m-0 rounded-none border-none flex flex-col p-0 overflow-hidden bg-white">
         <DialogHeader className="px-6 py-4 border-b flex-row items-center justify-between space-y-0 bg-white sticky top-0 z-10">
           <div className="flex flex-col">
             <DialogTitle className="text-lg font-bold text-red-700 uppercase tracking-tight">DocSign — Hệ thống trình ký KTT</DialogTitle>
@@ -275,85 +292,122 @@ export function WikiDocComposer({
         <div className="flex-1 overflow-hidden flex bg-gray-50">
           {/* Main Content Area */}
           <div className="flex-1 min-w-0 overflow-y-auto">
-            <div className="min-h-full p-4 sm:p-8 w-full max-w-full">
+            <div className="min-h-full p-4 sm:p-8 w-full">
               {step === 1 && (
-                <div className="max-w-4xl mx-auto space-y-8 bg-white p-6 sm:p-8 rounded-2xl shadow-sm border w-full">
-                  <div className="flex items-center gap-3 pb-2 border-b">
-                    <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
-                      <FileEdit className="w-5 h-5" />
+                <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8 max-w-[1600px] mx-auto w-full">
+                  {/* Left Sidebar: Template Selection */}
+                  <div className="space-y-4 lg:sticky lg:top-0 h-fit max-h-[calc(95vh-180px)] overflow-hidden flex flex-col">
+                    <div className="flex items-center gap-2 px-1">
+                      <Label className="text-[10px] uppercase font-black text-blue-600 tracking-wider">Mẫu văn bản chuẩn</Label>
+                      <div className="h-[1px] flex-1 bg-blue-100" />
                     </div>
-                    <div>
-                      <h2 className="text-xl font-bold text-gray-900">Thiết lập văn bản</h2>
-                      <p className="text-sm text-gray-500">Chọn mẫu văn bản hoặc soạn thảo mới từ đầu</p>
+                    
+                    <ScrollArea className="flex-1 pr-3">
+                      <div className="space-y-3 pb-4">
+                        {DOCUMENT_TEMPLATES.map(tpl => (
+                          <button
+                            key={tpl.id}
+                            onClick={() => applyTemplate(tpl)}
+                            className={cn(
+                              "w-full flex gap-3 p-3 rounded-xl border-2 transition-all group text-left",
+                              formData.category === tpl.id 
+                                ? "bg-blue-50 border-blue-500 ring-2 ring-blue-100" 
+                                : "bg-white border-transparent hover:border-blue-200 hover:bg-gray-50/50"
+                            )}
+                          >
+                            <div className="w-16 shrink-0">
+                              <DocThumbnail type={tpl.id} />
+                            </div>
+                            <div className="flex flex-col justify-center min-w-0">
+                              <span className={cn(
+                                "font-bold text-sm truncate",
+                                formData.category === tpl.id ? "text-blue-700" : "text-gray-700"
+                              )}>
+                                {tpl.name}
+                              </span>
+                              <span className="text-[10px] text-gray-400 mt-0.5 uppercase tracking-tighter">Audit compliant</span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                    
+                    <div className="p-4 bg-amber-50 rounded-xl border border-amber-100 space-y-2 mt-auto">
+                      <div className="flex items-center gap-2 text-amber-700">
+                        <AlertCircle className="w-3 h-3" />
+                        <span className="text-[10px] font-bold uppercase">Lưu ý Layout</span>
+                      </div>
+                      <p className="text-[10px] text-amber-800 leading-relaxed italic">
+                        Toàn bộ mẫu được thiết lập sẵn lề 28/18/20/20 & tỷ lệ Header 21/41/38 theo Audit v2.1.
+                      </p>
                     </div>
                   </div>
 
-                  {/* Template Gallery */}
-                  <div className="space-y-3">
-                    <Label className="text-[10px] uppercase font-black text-blue-600 tracking-wider">Mẫu văn bản chuẩn (Audit v2.1)</Label>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      {DOCUMENT_TEMPLATES.map(tpl => (
-                        <button
-                          key={tpl.id}
-                          onClick={() => applyTemplate(tpl)}
-                          className="flex flex-col items-start p-3 rounded-xl border-2 border-dashed border-gray-200 hover:border-blue-400 hover:bg-blue-50/50 transition-all text-left group"
-                        >
-                          <span className="font-bold text-gray-700 group-hover:text-blue-700">{tpl.name}</span>
-                          <span className="text-[10px] text-gray-400 mt-1 uppercase">Sử dụng layout KTT</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  {/* Right Panel: Content Configuration */}
+                  <div className="flex-1 min-w-0 space-y-6">
+                    <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border space-y-8">
+                      <div className="flex items-center gap-3 pb-2 border-b">
+                        <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+                          <FileEdit className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="text-xl font-bold text-gray-900 truncate">Thiết lập nội dung</h2>
+                          <p className="text-sm text-gray-500">Cấu hình thông tin hành chính và soạn thảo chi tiết</p>
+                        </div>
+                      </div>
 
-                  <Separator />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label className="text-gray-700 font-semibold">Tiêu đề văn bản</Label>
+                          <Input 
+                            value={formData.title} 
+                            onChange={e => setFormData({...formData, title: e.target.value})}
+                            placeholder="VD: QUYẾT ĐỊNH, THÔNG BÁO..."
+                            className="h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-gray-700 font-semibold">Số hiệu</Label>
+                          <Input 
+                            value={formData.docNumber} 
+                            onChange={e => setFormData({...formData, docNumber: e.target.value})}
+                            placeholder="VD: TB/01/2026/KTT"
+                            className="h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
+                          />
+                        </div>
+                      </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label className="text-gray-700 font-semibold">Tiêu đề văn bản (VD: QUYẾT ĐỊNH)</Label>
-                      <Input 
-                        value={formData.title} 
-                        onChange={e => setFormData({...formData, title: e.target.value})}
-                        placeholder="VD: QUYẾT ĐỊNH, THÔNG BÁO..."
-                        className="h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
-                      />
+                      <div className="space-y-2">
+                        <Label className="text-gray-700 font-semibold">Về việc (Trích yếu)</Label>
+                        <Input 
+                          value={formData.subject} 
+                          onChange={e => setFormData({...formData, subject: e.target.value})}
+                          placeholder="Nội dung tóm tắt của văn bản"
+                          className="h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label className="text-gray-700 font-semibold">Kính gửi</Label>
+                        <Input 
+                          value={formData.recipients} 
+                          onChange={e => setFormData({...formData, recipients: e.target.value})}
+                          className="h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
+                        />
+                      </div>
+
+                      <div className="space-y-3 pt-2">
+                        <Label className="text-gray-700 font-semibold flex items-center justify-between">
+                          Nội dung văn bản
+                          <span className="text-[10px] font-normal text-blue-500 italic">Dán (Ctrl+V) để giữ định dạng Word</span>
+                        </Label>
+                        <RichTextEditor 
+                          content={formData.content} 
+                          onChange={html => setFormData({...formData, content: html})}
+                          minHeight="500px"
+                        />
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="text-gray-700 font-semibold">Số văn bản</Label>
-                      <Input 
-                        value={formData.docNumber} 
-                        onChange={e => setFormData({...formData, docNumber: e.target.value})}
-                        placeholder="VD: TB/01/2026/KTT"
-                        className="h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-gray-700 font-semibold">Về việc (Trích yếu nội dung)</Label>
-                    <Input 
-                      value={formData.subject} 
-                      onChange={e => setFormData({...formData, subject: e.target.value})}
-                      placeholder="Nội dung tóm tắt của văn bản"
-                      className="h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-gray-700 font-semibold">Kính gửi / Đối tượng nhận</Label>
-                    <Input 
-                      value={formData.recipients} 
-                      onChange={e => setFormData({...formData, recipients: e.target.value})}
-                      className="h-11 bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
-                    />
-                  </div>
-                  <div className="space-y-3 pt-2">
-                    <Label className="text-gray-700 font-semibold flex items-center justify-between">
-                      Nội dung chi tiết
-                      <span className="text-[10px] font-normal text-blue-500 italic">Hỗ trợ Paste từ Word/Excel</span>
-                    </Label>
-                    <RichTextEditor 
-                      content={formData.content} 
-                      onChange={html => setFormData({...formData, content: html})}
-                      minHeight="500px"
-                    />
                   </div>
                 </div>
               )}
@@ -612,8 +666,11 @@ export function WikiDocComposer({
             </div>
           </div>
 
-          {/* Sidebar Info (Hidden on mobile) */}
-          <div className="w-80 border-l bg-white p-6 space-y-6 hidden xl:block">
+          {/* Sidebar Info (Hidden on mobile and during Step 1) */}
+          <div className={cn(
+            "w-80 border-l bg-white p-6 space-y-6 hidden xl:block",
+            step === 1 && "xl:hidden" // Hide on step 1 to give more space to editor
+          )}>
             <div className="space-y-3">
               <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-[2px]">Trạng thái thực thi</h4>
               <div className="flex items-center gap-3 p-3 rounded-lg bg-amber-50 text-amber-700 border border-amber-100">
