@@ -2332,7 +2332,7 @@ export const UserResourcesManager = () => {
           </div>
         );
 
-      case 'HARDWARE':
+      case 'HARDWARE_DEVICE':
         return (
           <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-teal-50/50 mt-4">
             <div className="col-span-2 text-sm font-semibold text-teal-700 mb-1 flex items-center gap-2">
@@ -3799,7 +3799,7 @@ export const UserResourcesManager = () => {
 
                   <TabsContent value="technical" className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {formData.resource_type === 'HARDWARE' ? (
+                      {formData.resource_type === 'HARDWARE_DEVICE' ? (
                         <div>
                           <Label htmlFor="device_serial">Serial Number thiết bị</Label>
                           <Input
@@ -3835,7 +3835,7 @@ export const UserResourcesManager = () => {
                         />
                       </div>
 
-                      {formData.resource_type === 'HARDWARE' && (
+                      {formData.resource_type === 'HARDWARE_DEVICE' && (
                         <div>
                            <Label htmlFor="physical_loc">Vị trí vật lý</Label>
                            <Input 
@@ -4012,7 +4012,7 @@ export const UserResourcesManager = () => {
                         />
                       </div>
 
-                      {formData.resource_type === 'HARDWARE' ? (
+                      {formData.resource_type === 'HARDWARE_DEVICE' ? (
                         <div>
                           <Label htmlFor="purchase_price">Giá mua (VND)</Label>
                           <Input

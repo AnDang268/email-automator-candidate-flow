@@ -205,18 +205,28 @@ export function WikiDocComposer({
             <div className="flex items-center gap-3 ml-4">
               <div className="flex gap-1">
                  <Button variant="ghost" size="icon" className="w-9 h-9 text-gray-400"><RotateCcw className="w-4 h-4" /></Button>
-                 <Button variant="ghost" size="icon" className="w-9 h-9 text-gray-400"><X className="w-5 h-5" onClick={() => onOpenChange(false)} /></Button>
+                 <Button 
+                   variant="ghost" 
+                   size="icon" 
+                   className="w-9 h-9 text-gray-400"
+                   onClick={() => {
+                     console.log("Closing composer...");
+                     onOpenChange(false);
+                   }}
+                 >
+                   <X className="w-5 h-5" />
+                 </Button>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col lg:flex-row bg-[#f8fafc] overflow-hidden min-h-0">
+        <div className="flex-1 flex flex-col lg:flex-row bg-[#f8fafc] overflow-hidden min-h-0 relative">
           {/* MAIN AREA (Left - Editor col) */}
-          <div className="flex-1 flex flex-col min-w-0 bg-[#f8fafc] border-r border-gray-100 overflow-hidden relative">
+          <div className="flex-[2] flex flex-col min-w-0 bg-[#f8fafc] lg:border-r border-gray-100 overflow-hidden relative h-full min-h-[500px] lg:min-h-0">
             {/* Step 1: Editor */}
             {step === 1 && (
-              <div className="flex-1 flex flex-col overflow-hidden animate-in fade-in duration-300">
+              <div className="flex-1 flex flex-col overflow-hidden">
                 <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden">
                     <div className="flex gap-4 sm:gap-8 border-b border-gray-100 mb-6 shrink-0 overflow-x-auto no-scrollbar whitespace-nowrap">
                       {['Soạn thảo trực tiếp', 'Paste từ Word', 'Upload DOCX / PDF'].map((mode, idx) => (
@@ -234,7 +244,7 @@ export function WikiDocComposer({
                       ))}
                     </div>
 
-                    <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col">
+                    <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col min-h-[300px]">
                       {inputMode === 'compose' ? (
                         <div className="flex-1 overflow-hidden h-full">
                           <RichTextEditor 
@@ -334,7 +344,7 @@ export function WikiDocComposer({
           </div>
 
           {/* SIDEBAR (Right - Fixed width) */}
-          <div className="w-full lg:w-[288px] shrink-0 bg-white flex flex-col border-l border-gray-100 overflow-hidden">
+          <div className="flex-1 lg:flex-none lg:w-[320px] shrink-0 bg-white flex flex-col border-l border-gray-100 overflow-hidden">
             <ScrollArea className="flex-1">
               <div className="p-6 space-y-8">
                 {step === 1 && (
