@@ -10,12 +10,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { SendWikiEmailDialog } from './SendWikiEmailDialog';
-
-
+import { WikiDocComposer } from './components/WikiDocComposer';
 import { useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory, CreateWikiPostInput } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,14 +42,11 @@ import {
   Plus,
   Edit,
   Trash2,
-  Upload,
   FileText,
-  Image as ImageIcon,
   Eye,
   EyeOff,
   Save,
   X,
-  AlertCircle,
   Search,
   Filter,
   CheckCircle,
@@ -125,6 +121,7 @@ export default function WikiAdmin() {
 
   const [sendEmailDialogOpen, setSendEmailDialogOpen] = useState(false);
   const [sendEmailPost, setSendEmailPost] = useState<WikiPost | null>(null);
+  const [docSignComposerOpen, setDocSignComposerOpen] = useState(false);
 
   const handleOpenSendEmailDialog = (post: WikiPost) => {
     setSendEmailPost(post);
@@ -163,7 +160,6 @@ export default function WikiAdmin() {
   const [attachmentsToDelete, setAttachmentsToDelete] = useState<string[]>([]);
   const [deletePdf, setDeletePdf] = useState(false);
   const [deleteCoverImage, setDeleteCoverImage] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -618,10 +614,6 @@ export default function WikiAdmin() {
     setLoadingViewHistory(false);
   };
 
-  const handleShowDeleteDialog = (post: WikiPost) => {
-    setPostToDelete(post);
-    setDeleteDialogOpen(true);
-  };
 
   const handleDelete = async () => {
     if (!postToDelete) return;
@@ -774,12 +766,21 @@ export default function WikiAdmin() {
             <Trash2 className="h-4 w-4 mr-2" />
             Xóa Analytics
           </Button>
+          <Button variant="outline" onClick={() => setDocSignComposerOpen(true)}>
+            <Send className="h-4 w-4 mr-2" />
+            Trình ký văn bản
+          </Button>
           <Button onClick={() => handleOpenDialog()}>
             <Plus className="h-4 w-4 mr-2" />
             Tạo tài liệu mới
           </Button>
         </div>
       </div>
+
+      <WikiDocComposer 
+        open={docSignComposerOpen}
+        onOpenChange={setDocSignComposerOpen}
+      />
 
       {error && (
         <Alert variant="destructive" className="mb-6">
@@ -1000,6 +1001,12 @@ export default function WikiAdmin() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold truncate">{post.title}</h3>
+                      {post.docsign_id && (
+                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                          <CheckCircle className="h-3 w-3 mr-1" />
+                          DocSign
+                        </Badge>
+                      )}
                       {post.is_public ? (
                         <Badge variant="outline" className="bg-green-50">
                           <Eye className="h-3 w-3 mr-1" />

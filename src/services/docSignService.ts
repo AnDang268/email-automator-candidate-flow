@@ -1,0 +1,251 @@
+/**
+ * 🖋️ DocSign Service
+ * 
+ * Manages e-Signature workflows: drafting, signing, and auditing.
+ * Aligned with docsign_wiki_integration.md
+ */
+
+import { supabase } from '@/integrations/supabase/client';
+import { BaseService } from './core/BaseService';
+import { logger } from '@/utils/logger';
+import type { ServiceResult } from './core/interfaces';
+
+export type DocSignStatus = 'draft' | 'pending' | 'in_progress' | 'completed' | 'rejected' | 'expired';
+export type SignerStatus = 'pending' | 'viewed' | 'signed' | 'declined';
+
+export interface DocSignDocument {
+  id: string;
+  title: string;
+  doc_number?: string;
+  subject?: string;
+  recipients?: string;
+  category: string;
+  content_html?: string;
+  status: DocSignStatus;
+  wiki_published: boolean;
+  expiry_date?: string;
+  completed_at?: string;
+  created_at: string;
+  signers?: DocSignSigner[];
+}
+
+export interface DocSignSigner {
+  id: string;
+  document_id: string;
+  signer_name: string;
+  signer_role?: string;
+  signer_email?: string;
+  signer_order: number;
+  status: SignerStatus;
+  signed_at?: string;
+  token?: string;
+}
+
+export class DocSignService extends BaseService {
+  private static instance: DocSignService;
+
+  constructor() {
+    super('DocSignService');
+  }
+
+  static getInstance(): DocSignService {
+    if (!DocSignService.instance) {
+      DocSignService.instance = new DocSignService();
+    }
+    return DocSignService.instance;
+  }
+
+  /**
+   * Create a new document in drafting state
+   */
+  async createDocument(data: any): Promise<ServiceResult<DocSignDocument>> {
+    return this.execute(
+      async () => {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Unauthorized');
+
+        const { data: doc, error } = await supabase
+          .from('docsign_documents')
+          .insert({
+            ...data,
+            status: 'draft',
+            created_by: user.id,
+            updated_by: user.id
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await this.logEvent(doc.id, 'CREATED', 'Tài liệu được tạo mới');
+        
+        return doc as DocSignDocument;
+      },
+      'createDocument',
+      { title: data.title }
+    );
+  }
+
+  /**
+   * Add signers for a document
+   */
+  async addSigners(documentId: string, signers: Partial<DocSignSigner>[]): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        const payload = signers.map((s, index) => ({
+          ...s,
+          document_id: documentId,
+          signer_order: s.signer_order ?? index + 1,
+          status: 'pending',
+          token: crypto.randomUUID() // Generate unique sign link
+        }));
+
+        const { error } = await supabase
+          .from('docsign_signers')
+          .insert(payload);
+
+        if (error) throw error;
+
+        await this.logEvent(documentId, 'SENT', 'Thiết lập danh sách người ký');
+      },
+      'addSigners',
+      { documentId, count: signers.length }
+    );
+  }
+
+  /**
+   * Update and Submit to Sign (Ready for recipients)
+   */
+  async submitToSign(documentId: string, updates: any): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        const { error } = await supabase
+          .from('docsign_documents')
+          .update({
+            ...updates,
+            status: 'pending',
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', documentId);
+
+        if (error) throw error;
+
+        await this.logEvent(documentId, 'SENT', 'Bắt đầu quy trình trình ký');
+      },
+      'submitToSign',
+      { documentId }
+    );
+  }
+
+  /**
+   * Record a signature
+   */
+  async signDocument(
+    documentId: string, 
+    signerId: string, 
+    sigData: { method: string; signature: string; consent: boolean }
+  ): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        // Record the signature
+        const { error: signerError } = await supabase
+          .from('docsign_signers')
+          .update({
+            status: 'signed',
+            method: sigData.method,
+            signature_data: sigData.signature,
+            consent_given: sigData.consent,
+            signed_at: new Date().toISOString(),
+            ip_address: 'client-ip', // Should be handled by backend or headers
+            user_agent: navigator.userAgent
+          })
+          .eq('id', signerId);
+
+        if (signerError) throw signerError;
+
+        await this.logEvent(documentId, 'SIGNED', `Ký duyệt bởi ID: ${signerId}`);
+
+        // Check if all signers completed
+        const { data: signers } = await supabase
+          .from('docsign_signers')
+          .select('status')
+          .eq('document_id', documentId);
+
+        const allSigned = signers?.every(s => s.status === 'signed');
+
+        if (allSigned) {
+          await supabase
+            .from('docsign_documents')
+            .update({ status: 'completed', completed_at: new Date().toISOString() })
+            .eq('id', documentId);
+          
+          await this.logEvent(documentId, 'COMPLETED', 'Tài liệu đã hoàn tất tất cả chữ ký');
+        }
+      },
+      'signDocument',
+      { documentId, signerId }
+    );
+  }
+
+  /**
+   * Helper: Log audit events
+   */
+  private async logEvent(documentId: string, eventType: string, message: string): Promise<void> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from('docsign_audit_logs').insert({
+        document_id: documentId,
+        event_type: eventType,
+        actor_id: user?.id,
+        actor_name: user?.email,
+        metadata: { message }
+      });
+    } catch (e) {
+      logger.warn('Failed to log audit event', 'DocSignService', { error: e });
+    }
+  }
+
+  /**
+   * Get all DocSign documents (Admin)
+   */
+  async getDocuments(limit = 50): Promise<ServiceResult<DocSignDocument[]>> {
+    return this.execute(
+      async () => {
+        const { data, error } = await supabase
+          .from('docsign_documents')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(limit);
+
+        if (error) throw error;
+        return data as DocSignDocument[];
+      },
+      'getDocuments'
+    );
+  }
+  
+  /**
+   * Get a single document with its signers
+   */
+  async getDocumentById(id: string): Promise<ServiceResult<DocSignDocument>> {
+    return this.execute(
+      async () => {
+        const { data, error } = await supabase
+          .from('docsign_documents')
+          .select(`
+            *,
+            signers:docsign_signers(*)
+          `)
+          .eq('id', id)
+          .single();
+
+        if (error) throw error;
+        return data as DocSignDocument;
+      },
+      'getDocumentById',
+      { id }
+    );
+  }
+}
+
+export const docSignService = DocSignService.getInstance();

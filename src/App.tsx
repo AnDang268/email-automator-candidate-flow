@@ -120,6 +120,10 @@ const WikiAnalytics = lazy(() => import("./pages/Wiki/WikiAnalytics").catch(() =
   window.location.href = '/wiki/analytics';
   return { default: () => <></> };
 }));
+const WikiSigningPage = lazy(() => import("./pages/Wiki/WikiSigningPage").catch(() => {
+  window.location.reload();
+  return { default: () => <></> };
+}));
 
 const queryClient = new QueryClient();
 
@@ -450,6 +454,14 @@ const App = () => {
                         <WikiLayout>
                           <WikiDetail />
                         </WikiLayout>
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/wiki/sign/:documentId"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang tải trang ký..." />}>
+                        <WikiSigningPage />
                       </Suspense>
                     }
                   />

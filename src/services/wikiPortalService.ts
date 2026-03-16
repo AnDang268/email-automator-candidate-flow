@@ -63,6 +63,9 @@ export interface WikiPost {
   previous_version_id?: string;
   revision_notes?: string;
 
+  // DocSign Integration
+  docsign_id?: string;
+
   // Audit
   created_by?: string;
   updated_by?: string;
@@ -90,6 +93,7 @@ export interface CreateWikiPostInput {
   published_at?: string | null;
   attachment_urls?: string[] | null;
   attachment_paths?: string[] | null;
+  docsign_id?: string | null;
 }
 
 export interface WikiPostFilters {
@@ -161,6 +165,7 @@ export class WikiPortalService extends BaseService {
             attachment_urls,
             attachment_paths,
             cover_image_url,
+            docsign_id,
             created_at,
             updated_at
           `)

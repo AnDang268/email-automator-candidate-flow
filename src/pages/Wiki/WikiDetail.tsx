@@ -12,6 +12,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { wikiNotificationReadService } from '@/services/wikiNotificationReadService';
+import { docSignService, DocSignDocument } from '@/services/docSignService';
 // Build Verified: 2025-12-21 (Fix ReferenceError TDZ)
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,8 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import {
+  PenTool,
+  Download,
   ArrowLeft,
   Calendar,
   Eye,
@@ -30,6 +33,7 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -180,6 +184,7 @@ export default function WikiDetail() {
   const [deviceFingerprint, setDeviceFingerprint] = useState<string>('');
   const [clientIP, setClientIP] = useState<string | null>(null);
   const [existingSignature, setExistingSignature] = useState<string | undefined>(undefined);
+  const [docSignData, setDocSignData] = useState<DocSignDocument | null>(null);
 
   // Refs
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -257,6 +262,14 @@ export default function WikiDetail() {
         if (ackDetailsResult.success && ackDetailsResult.data) {
           setHasAcknowledged(true);
           setExistingSignature(ackDetailsResult.data.signature_data);
+        }
+      }
+
+      // Load DocSign data if available
+      if (result.data.docsign_id) {
+        const dsResult = await docSignService.getDocumentById(result.data.docsign_id);
+        if (dsResult.success && dsResult.data) {
+          setDocSignData(dsResult.data);
         }
       }
     } else {
@@ -675,6 +688,24 @@ export default function WikiDetail() {
           </Alert>
         )}
 
+        {/* DocSign Banner */}
+        {post.docsign_id && docSignData?.status === 'completed' && (
+          <div className="mb-6 bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-4 rounded-xl shadow-lg flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+                <CheckCircle className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <p className="font-bold uppercase tracking-tight">Văn bản đã được phê duyệt</p>
+                <p className="text-xs text-blue-100 italic">BOD đã ký phê duyệt điện tử qua hệ thống DocSign</p>
+              </div>
+            </div>
+            <Badge className="bg-white/20 hover:bg-white/30 text-white border-white/30 uppercase text-[10px] font-bold">
+              Verified by DocSign
+            </Badge>
+          </div>
+        )}
+
         {/* Important Alert */}
         {post.is_important && (
           <Alert variant="destructive" className="mb-6">
@@ -686,50 +717,52 @@ export default function WikiDetail() {
         )}
 
         {/* Post Header - Clean & Minimal */}
-        <div className="mb-8 md:mb-12 text-center md:text-left">
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
-            <div className="flex-shrink-0 w-20 h-20 md:w-24 md:h-24 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-5xl md:text-6xl">
-              {post.icon_emoji || '📄'}
-            </div>
+        <div className="flex flex-col lg:flex-row gap-8">
+          <div className="flex-1 min-w-0">
+            <div className="mb-8 md:mb-12 text-center md:text-left">
+              <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
+                <div className="flex-shrink-0 w-20 h-20 md:w-24 md:h-24 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center text-5xl md:text-6xl text-center">
+                  {post.icon_emoji || '📄'}
+                </div>
 
-            <div className="flex-1">
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-4">
-                <Badge className={`${CATEGORY_COLORS[post.category]} border-none px-3 py-1 text-xs uppercase tracking-wide font-semibold`}>
-                  {CATEGORY_LABELS[post.category]}
-                </Badge>
-                {post.is_featured && <Badge variant="secondary" className="text-xs">⭐ Nổi bật</Badge>}
-                {post.is_important && <Badge variant="destructive" className="text-xs">⚠️ Quan trọng</Badge>}
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-4">
+                    <Badge className={`${CATEGORY_COLORS[post.category]} border-none px-3 py-1 text-xs uppercase tracking-wide font-semibold`}>
+                      {CATEGORY_LABELS[post.category]}
+                    </Badge>
+                    {post.is_featured && <Badge variant="secondary" className="text-xs">⭐ Nổi bật</Badge>}
+                    {post.is_important && <Badge variant="destructive" className="text-xs">⚠️ Quan trọng</Badge>}
+                  </div>
+
+                  <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 mb-4 leading-tight tracking-tight text-left">
+                    {post.title}
+                  </h1>
+
+                  {post.summary && (
+                    <p className="text-lg text-gray-600 mb-6 leading-relaxed max-w-2xl mx-auto md:mx-0 text-left">
+                      {post.summary}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-sm text-gray-500 font-medium border-t border-gray-100 pt-4 mt-4">
+                    {post.author_name && (
+                      <span className="flex items-center gap-1.5">
+                        <User className="h-4 w-4 text-gray-400" />
+                        {post.author_name}
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1.5">
+                      <Calendar className="h-4 w-4 text-gray-400" />
+                      {formatDate(post.published_at || '')}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Eye className="h-4 w-4 text-gray-400" />
+                      {post.view_count_public + post.view_count_internal} lượt xem
+                    </span>
+                  </div>
+                </div>
               </div>
-
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 mb-4 leading-tight tracking-tight">
-                {post.title}
-              </h1>
-
-              {post.summary && (
-                <p className="text-lg text-gray-600 mb-6 leading-relaxed max-w-2xl mx-auto md:mx-0">
-                  {post.summary}
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-sm text-gray-500 font-medium border-t border-gray-100 pt-4 mt-4">
-                {post.author_name && (
-                  <span className="flex items-center gap-1.5">
-                    <User className="h-4 w-4 text-gray-400" />
-                    {post.author_name}
-                  </span>
-                )}
-                <span className="flex items-center gap-1.5">
-                  <Calendar className="h-4 w-4 text-gray-400" />
-                  {formatDate(post.published_at || '')}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Eye className="h-4 w-4 text-gray-400" />
-                  {post.view_count_public + post.view_count_internal} lượt xem
-                </span>
-              </div>
             </div>
-          </div>
-        </div>
 
         {/* PDF Viewer */}
         {post.pdf_url && (
@@ -1023,11 +1056,70 @@ export default function WikiDetail() {
           </Card>
         )}
 
-        {/* Footer */}
-        <div className="text-center text-sm text-gray-500">
-          <p>Cập nhật lần cuối: {formatDate(post.updated_at)}</p>
-          {post.effective_date && (
-            <p>Có hiệu lực từ: {formatDate(post.effective_date)}</p>
+            {/* Footer */}
+            <div className="text-center text-sm text-gray-500 mt-8 pt-4 border-t">
+              <p>Cập nhật lần cuối: {formatDate(post.updated_at)}</p>
+              {post.effective_date && (
+                <p>Có hiệu lực từ: {formatDate(post.effective_date)}</p>
+              )}
+            </div>
+          </div>
+
+          {/* DocSign Signers Sidebar */}
+          {post.docsign_id && docSignData && (
+            <div className="w-full lg:w-72 shrink-0 space-y-6">
+              <Card className="sticky top-24 border-blue-100 bg-blue-50/10">
+                <CardHeader className="pb-3 border-b">
+                  <CardTitle className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+                    <PenTool className="h-4 w-4 text-blue-600" />
+                    Chữ ký phê duyệt
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-4 px-3">
+                  <div className="space-y-4">
+                    {docSignData.signers?.map((s, idx) => (
+                      <div key={s.id} className="flex gap-3">
+                        <div className="flex flex-col items-center">
+                          <div className={cn(
+                            "w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-bold",
+                            s.status === 'signed' ? "bg-green-500 border-green-500 text-white" : "border-gray-200 text-gray-400"
+                          )}>
+                            {s.status === 'signed' ? <CheckCircle className="h-3 w-3" /> : idx + 1}
+                          </div>
+                          {idx < (docSignData.signers?.length || 0) - 1 && (
+                            <div className="w-[2px] h-full bg-gray-100 my-1" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-gray-900 text-xs truncate uppercase tracking-tighter">{s.signer_name}</p>
+                          <p className="text-[10px] text-gray-500 truncate">{s.signer_role}</p>
+                          {s.signed_at && (
+                            <p className="text-[9px] text-green-600 font-medium mt-0.5">
+                              Đã ký: {new Date(s.signed_at).toLocaleDateString('vi-VN')}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="pt-2 mt-2 border-t text-[10px] text-gray-400 italic leading-relaxed">
+                      Văn bản có giá trị pháp lý nội bộ, được xác thực bởi dấu thời gian và ID chữ ký điện tử.
+                    </div>
+                    <Button variant="outline" className="w-full text-[10px] h-8 gap-2 border-dashed border-blue-200 text-blue-600 hover:bg-blue-50">
+                      <Download className="h-3 w-3" /> Tải chứng thư ký
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="border-amber-100 bg-amber-50/30">
+                <CardContent className="p-4 flex gap-3 text-amber-800 text-[11px] leading-relaxed">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
+                  <div>
+                    <strong>Lưu ý:</strong> Nội dung này được trích xuất từ quy trình DocSign. Mọi chỉnh sửa trái phép sẽ làm mất giá trị xác thực của văn bản.
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           )}
         </div>
       </main>
