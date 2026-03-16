@@ -160,7 +160,7 @@ export function WikiDocComposer({
 
 
   return (
-    <div className="fixed inset-0 z-[100] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
+    <div id="wiki-composer-root" className="fixed inset-0 z-[100] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
         
         {/* TOPBAR (Prototype Fidelity) */}
         <div className="h-[64px] min-h-[64px] border-b flex items-center px-6 bg-white shrink-0 z-50 justify-between">
@@ -211,11 +211,15 @@ export function WikiDocComposer({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row bg-[#f8fafc]">
-          {/* MAIN AREA (Left) */}
-          <div className="flex-1 flex flex-col min-h-[500px] md:min-h-0 overflow-hidden">
-             {step === 1 && (
-               <div className="flex-1 flex flex-col p-6 overflow-hidden">
+        <div className="flex-1 flex flex-col lg:flex-row bg-[#f8fafc] overflow-hidden min-h-0">
+          {/* MAIN AREA (Left - Editor col) */}
+          <div className="flex-1 flex flex-col min-w-0 bg-[#f8fafc] border-r border-gray-100 overflow-hidden">
+            {/* Step 1: Editor */}
+            <div className={cn(
+              "flex-1 flex flex-col overflow-hidden transition-all duration-200",
+              step !== 1 && "invisible h-0 opacity-0 overflow-hidden pointer-events-none"
+            )}>
+               <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden">
                   <div className="flex gap-4 sm:gap-8 border-b border-gray-100 mb-6 shrink-0 overflow-x-auto no-scrollbar whitespace-nowrap">
                     {['Soạn thảo trực tiếp', 'Paste từ Word', 'Upload DOCX / PDF'].map((mode, idx) => (
                       <button 
@@ -246,12 +250,16 @@ export function WikiDocComposer({
                     )}
                   </div>
                </div>
-             )}
+            </div>
 
-             {(step === 2 || step === 3) && (
-                <div className="flex-1 overflow-y-auto bg-slate-500/10 p-12 flex flex-col items-center scrollbar-hide relative group">
+            {/* Step 2 & 3: Preview */}
+            <div className={cn(
+              "flex-1 flex flex-col overflow-hidden transition-all duration-200",
+              (step !== 2 && step !== 3) && "invisible h-0 opacity-0 overflow-hidden pointer-events-none"
+            )}>
+                <div className="flex-1 overflow-y-auto bg-slate-500/10 p-4 sm:p-12 flex flex-col items-center scrollbar-hide relative group">
                   {/* Zoom controls float */}
-                  <div className="absolute top-6 left-6 flex items-center gap-3 bg-white/90 backdrop-blur shadow-sm p-1.5 rounded-lg border">
+                  <div className="absolute top-6 left-6 flex items-center gap-3 bg-white/90 backdrop-blur shadow-sm p-1.5 rounded-lg border z-10">
                     <button onClick={() => setZoom(Math.max(0.4, zoom - 0.1))} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded">-</button>
                     <span className="text-xs font-bold min-w-[40px] text-center">{Math.round(zoom * 100)}%</span>
                     <button onClick={() => setZoom(Math.min(1.2, zoom + 0.1))} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded">+</button>
@@ -304,28 +312,29 @@ export function WikiDocComposer({
                         <div style={{ fontWeight: 'bold', fontSize: '12pt' }}>{signers[0]?.name || 'Ngụy Kim Thanh'}</div>
                       </div>
                     </div>
-                  </div>
                 </div>
-             )}
+            </div>
 
-             {step === 4 && (
-                <div className="flex-1 flex items-center justify-center p-12">
-                   <div className="max-w-md w-full text-center space-y-6">
-                      <div className="w-20 h-20 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto shadow-sm border border-green-100">
-                        <CheckCircle2 className="w-10 h-10" />
-                      </div>
-                      <div className="space-y-2">
-                        <h2 className="text-2xl font-bold text-gray-900">Đã gửi thành công!</h2>
-                        <p className="text-sm text-gray-500">Tài liệu <strong>{formData.docNumber}</strong> đang chờ phê duyệt.</p>
-                      </div>
-                      <Button className="w-full bg-[#1e293b] h-12" onClick={() => onOpenChange(false)}>Quay lại Wiki Portal</Button>
-                   </div>
+            {/* Step 4: Success */}
+            <div className={cn(
+              "flex-1 flex flex-col justify-center items-center overflow-hidden transition-all duration-200",
+              step !== 4 && "invisible h-0 opacity-0 overflow-hidden pointer-events-none"
+            )}>
+                <div className="max-w-md w-full text-center space-y-6">
+                  <div className="w-20 h-20 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto shadow-sm border border-green-100">
+                    <CheckCircle2 className="w-10 h-10" />
+                  </div>
+                  <div className="space-y-2">
+                    <h2 className="text-2xl font-bold text-gray-900">Đã gửi thành công!</h2>
+                    <p className="text-sm text-gray-500">Tài liệu <strong>{formData.docNumber}</strong> đang chờ phê duyệt.</p>
+                  </div>
+                  <Button className="w-full bg-[#1e293b] h-12" onClick={() => onOpenChange(false)}>Quay lại Wiki Portal</Button>
                 </div>
-             )}
+            </div>
           </div>
 
-          {/* SIDEBAR (Right - Persistent 300px) */}
-          <div className="w-full md:w-[300px] shrink-0 border-l bg-white flex flex-col overflow-hidden max-h-[40vh] md:max-h-none">
+          {/* SIDEBAR (Right - Fixed width) */}
+          <div className="w-full lg:w-[288px] shrink-0 bg-white flex flex-col border-l border-gray-100 overflow-hidden">
             <ScrollArea className="flex-1">
               <div className="p-6 space-y-8">
                 {step === 1 && (
