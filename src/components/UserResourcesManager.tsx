@@ -3301,7 +3301,7 @@ export const UserResourcesManager = () => {
                                       <CommandEmpty>Không tìm thấy.</CommandEmpty>
                                       <CommandGroup heading="Thiết bị Vật lý (từ kho)">
                                         {assets.filter(a => {
-                                          const isSoftware = a.category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license';
+                                          const isSoftware = (a as any).category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license';
                                           return !isSoftware && ((a.quantity || 1) - (a.quantity_allocated || 0) > 0);
                                         }).map((asset) => (
                                           <CommandItem
@@ -3332,7 +3332,7 @@ export const UserResourcesManager = () => {
                                       </CommandGroup>
                                       <CommandSeparator />
                                       <CommandGroup heading="Phần mềm / License (từ kho)">
-                                        {assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license').map((asset) => {
+                                        {assets.filter((a: any) => a.category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license').map((asset) => {
                                           const availSeats = (asset as any).available_seats ?? (((asset as any).seat_count || (asset as any).total_seats || 0) - (asset.quantity_allocated || (asset as any).used_seats || 0));
                                           const totalSeats = (asset as any).seat_count || (asset as any).total_seats || '∞';
                                           
