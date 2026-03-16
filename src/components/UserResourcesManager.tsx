@@ -150,7 +150,7 @@ interface UserResource {
   related_network_device_id?: string | null;
   related_contract_id?: string | null;
 
-  resource_type: 'HARDWARE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
+  resource_type: 'HARDWARE_DEVICE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
   resource_name: string;
   resource_description?: string;
   username?: string;
@@ -225,7 +225,7 @@ interface FormData {
   related_network_device_id: string;
   related_contract_id: string;
 
-  resource_type: 'HARDWARE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
+  resource_type: 'HARDWARE_DEVICE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
   resource_name: string;
   resource_description: string;
   username: string;
@@ -666,7 +666,7 @@ const defaultFormData: FormData = {
 
 // Resource type options
 const resourceTypeOptions = [
-  { value: 'HARDWARE', label: 'Thiết bị vật lý', icon: '💻', color: 'bg-teal-100 text-teal-800' },
+  { value: 'HARDWARE_DEVICE', label: 'Thiết bị vật lý', icon: '💻', color: 'bg-teal-100 text-teal-800' },
   { value: 'EMAIL_ACCOUNT', label: 'Tài khoản Email', icon: '📧', color: 'bg-blue-100 text-blue-800' },
   { value: 'SYSTEM_ACCESS', label: 'Truy cập Hệ thống', icon: '🖥️', color: 'bg-slate-100 text-slate-800' },
   { value: 'SOFTWARE_LICENSE', label: 'License Phần mềm', icon: '🔑', color: 'bg-purple-100 text-purple-800' },

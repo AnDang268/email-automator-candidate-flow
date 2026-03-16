@@ -213,125 +213,124 @@ export function WikiDocComposer({
 
         <div className="flex-1 flex flex-col lg:flex-row bg-[#f8fafc] overflow-hidden min-h-0">
           {/* MAIN AREA (Left - Editor col) */}
-          <div className="flex-1 flex flex-col min-w-0 bg-[#f8fafc] border-r border-gray-100 overflow-hidden">
+          <div className="flex-1 flex flex-col min-w-0 bg-[#f8fafc] border-r border-gray-100 overflow-hidden relative">
             {/* Step 1: Editor */}
-            <div className={cn(
-              "flex-1 flex flex-col overflow-hidden transition-all duration-200",
-              step !== 1 && "invisible h-0 opacity-0 overflow-hidden pointer-events-none"
-            )}>
-               <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden">
-                  <div className="flex gap-4 sm:gap-8 border-b border-gray-100 mb-6 shrink-0 overflow-x-auto no-scrollbar whitespace-nowrap">
-                    {['Soạn thảo trực tiếp', 'Paste từ Word', 'Upload DOCX / PDF'].map((mode, idx) => (
-                      <button 
-                        key={mode}
-                        onClick={() => setInputMode(['compose', 'paste', 'upload'][idx] as any)}
-                        className={cn(
-                          "pb-3 px-1 text-[13px] font-semibold transition-all border-b-2",
-                          (idx === 0 && inputMode === 'compose') || (idx === 1 && inputMode === 'paste') || (idx === 2 && inputMode === 'upload')
-                          ? "text-blue-600 border-blue-600" : "text-gray-400 border-transparent hover:text-gray-600"
-                        )}
-                      >
-                        {mode}
-                      </button>
-                    ))}
-                  </div>
+            {step === 1 && (
+              <div className="flex-1 flex flex-col overflow-hidden animate-in fade-in duration-300">
+                <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden">
+                    <div className="flex gap-4 sm:gap-8 border-b border-gray-100 mb-6 shrink-0 overflow-x-auto no-scrollbar whitespace-nowrap">
+                      {['Soạn thảo trực tiếp', 'Paste từ Word', 'Upload DOCX / PDF'].map((mode, idx) => (
+                        <button 
+                          key={mode}
+                          onClick={() => setInputMode(['compose', 'paste', 'upload'][idx] as any)}
+                          className={cn(
+                            "pb-3 px-1 text-[13px] font-semibold transition-all border-b-2",
+                            (idx === 0 && inputMode === 'compose') || (idx === 1 && inputMode === 'paste') || (idx === 2 && inputMode === 'upload')
+                            ? "text-blue-600 border-blue-600" : "text-gray-400 border-transparent hover:text-gray-600"
+                          )}
+                        >
+                          {mode}
+                        </button>
+                      ))}
+                    </div>
 
-                  <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] overflow-hidden">
-                    {inputMode === 'compose' ? (
-                      <RichTextEditor 
-                        content={formData.content} 
-                        onChange={html => setFormData({...formData, content: html})}
-                        minHeight="100%"
-                      />
-                    ) : (
-                      <div className="h-full flex flex-col items-center justify-center p-12 text-center text-gray-400 italic">
-                        Tính năng đang được phát triển nâng cao...
-                      </div>
-                    )}
-                  </div>
-               </div>
-            </div>
+                    <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col">
+                      {inputMode === 'compose' ? (
+                        <div className="flex-1 overflow-hidden h-full">
+                          <RichTextEditor 
+                            content={formData.content} 
+                            onChange={html => setFormData({...formData, content: html})}
+                            minHeight="100%"
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-full flex flex-col items-center justify-center p-12 text-center text-gray-400 italic">
+                          Tính năng đang được phát triển nâng cao...
+                        </div>
+                      )}
+                    </div>
+                </div>
+              </div>
+            )}
 
             {/* Step 2 & 3: Preview */}
-            <div className={cn(
-              "flex-1 flex flex-col overflow-hidden transition-all duration-200",
-              (step !== 2 && step !== 3) && "invisible h-0 opacity-0 overflow-hidden pointer-events-none"
-            )}>
-                <div className="flex-1 overflow-y-auto bg-slate-500/10 p-4 sm:p-12 flex flex-col items-center scrollbar-hide relative group">
-                  {/* Zoom controls float */}
-                  <div className="absolute top-6 left-6 flex items-center gap-3 bg-white/90 backdrop-blur shadow-sm p-1.5 rounded-lg border z-10">
-                    <button onClick={() => setZoom(Math.max(0.4, zoom - 0.1))} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded">-</button>
-                    <span className="text-xs font-bold min-w-[40px] text-center">{Math.round(zoom * 100)}%</span>
-                    <button onClick={() => setZoom(Math.min(1.2, zoom + 0.1))} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded">+</button>
-                  </div>
-
-                  <div 
-                    className="bg-white shadow-2xl origin-top transition-transform duration-300"
-                    style={{ 
-                      transform: `scale(${zoom})`,
-                      width: '210mm', 
-                      minHeight: '297mm', 
-                      padding: '28mm 18mm 20mm 25mm',
-                      fontFamily: '"Times New Roman", Times, serif',
-                      color: '#000'
-                    }}
-                  >
-                    {/* A4 Content same as before but refined styles */}
-                    <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '25px' }}>
-                      <tbody>
-                        <tr>
-                          <td style={{ border: '0.75pt solid #111', width: '21%', textAlign: 'center', padding: '10px' }}>
-                            <div className="bg-red-50 text-red-600 font-bold p-2 rounded text-[10px]">LOGO</div>
-                          </td>
-                          <td style={{ border: '0.75pt solid #111', width: '41%', padding: '12px', textAlign: 'center' }}>
-                            <div style={{ fontWeight: 'bold', fontSize: '13pt', lineHeight: '1.2' }}>CÔNG TY TNHH<br/>KIÊN THÀNH TÍN</div>
-                            <div style={{ borderTop: '0.5pt solid #111', width: '40%', margin: '8px auto 0' }}></div>
-                          </td>
-                          <td style={{ border: '0.75pt solid #111', width: '38%', padding: '0', fontSize: '9pt' }}>
-                            <div style={{ borderBottom: '0.75pt solid #111', padding: '6px 12px' }}>Số hiệu: <strong>{formData.docNumber}</strong></div>
-                            <div style={{ borderBottom: '0.75pt solid #111', padding: '6px 12px' }}>Loại TL: {formData.category === 'announcement' ? 'Thông báo' : formData.category === 'decision' ? 'Quyết định' : 'Chính sách'}</div>
-                            <div style={{ padding: '6px 12px' }}>Ngày ký: {new Date().toLocaleDateString('vi-VN')}</div>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                    <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '30px' }}>
-                      <div style={{ fontWeight: 'bold', fontSize: '16pt', textTransform: 'uppercase' }}>{formData.title}</div>
-                      <div style={{ fontStyle: 'italic', fontSize: '12pt', marginTop: '10px' }}>V/v: {formData.subject}</div>
+            {(step === 2 || step === 3) && (
+              <div className="flex-1 flex flex-col overflow-hidden animate-in fade-in duration-300">
+                  <div className="flex-1 overflow-y-auto bg-slate-500/10 p-4 sm:p-12 flex flex-col items-center scrollbar-hide relative group">
+                    {/* Zoom controls float */}
+                    <div className="absolute top-6 left-6 flex items-center gap-3 bg-white/90 backdrop-blur shadow-sm p-1.5 rounded-lg border z-10">
+                      <button onClick={() => setZoom(Math.max(0.4, zoom - 0.1))} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded">-</button>
+                      <span className="text-xs font-bold min-w-[40px] text-center">{Math.round(zoom * 100)}%</span>
+                      <button onClick={() => setZoom(Math.min(1.2, zoom + 0.1))} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded">+</button>
                     </div>
-                    <div style={{ marginBottom: '25px', fontSize: '12pt', fontWeight: 'bold' }}>Kính gửi: {formData.recipients}</div>
-                    <div className="prose prose-sm max-w-none" style={{ fontSize: '12pt', lineHeight: '1.65', textAlign: 'justify' }} dangerouslySetInnerHTML={{ __html: formData.content }} />
-                    <div style={{ marginTop: '80px', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-                      <div style={{ textAlign: 'center' }}>
-                        <div style={{ fontWeight: 'bold', fontSize: '11pt' }}>Nơi nhận:</div>
-                        <div style={{ fontSize: '10pt', color: '#666', marginTop: '10px' }}>- Như trên;<br/>- Lưu: P. HCNS.</div>
+
+                    <div 
+                      className="bg-white shadow-2xl origin-top transition-transform duration-300 mb-20"
+                      style={{ 
+                        transform: `scale(${zoom})`,
+                        width: '210mm', 
+                        minHeight: '297mm', 
+                        padding: '28mm 18mm 20mm 25mm',
+                        fontFamily: '"Times New Roman", Times, serif',
+                        color: '#000'
+                      }}
+                    >
+                      {/* A4 Content same as before but refined styles */}
+                      <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '25px' }}>
+                        <tbody>
+                          <tr>
+                            <td style={{ border: '0.75pt solid #111', width: '21%', textAlign: 'center', padding: '10px' }}>
+                              <div className="bg-red-50 text-red-600 font-bold p-2 rounded text-[10px]">LOGO</div>
+                            </td>
+                            <td style={{ border: '0.75pt solid #111', width: '41%', padding: '12px', textAlign: 'center' }}>
+                              <div style={{ fontWeight: 'bold', fontSize: '13pt', lineHeight: '1.2' }}>CÔNG TY TNHH<br/>KIÊN THÀNH TÍN</div>
+                              <div style={{ borderTop: '0.5pt solid #111', width: '40%', margin: '8px auto 0' }}></div>
+                            </td>
+                            <td style={{ border: '0.75pt solid #111', width: '38%', padding: '0', fontSize: '9pt' }}>
+                              <div style={{ borderBottom: '0.75pt solid #111', padding: '6px 12px' }}>Số hiệu: <strong>{formData.docNumber}</strong></div>
+                              <div style={{ borderBottom: '0.75pt solid #111', padding: '6px 12px' }}>Loại TL: {formData.category === 'announcement' ? 'Thông báo' : formData.category === 'decision' ? 'Quyết định' : 'Chính sách'}</div>
+                              <div style={{ padding: '6px 12px' }}>Ngày ký: {new Date().toLocaleDateString('vi-VN')}</div>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '30px' }}>
+                        <div style={{ fontWeight: 'bold', fontSize: '16pt', textTransform: 'uppercase' }}>{formData.title}</div>
+                        <div style={{ fontStyle: 'italic', fontSize: '12pt', marginTop: '10px' }}>V/v: {formData.subject}</div>
                       </div>
-                      <div style={{ textAlign: 'center' }}>
-                        <div style={{ fontWeight: 'bold', fontSize: '11pt', textTransform: 'uppercase' }}>{signers[0]?.role || 'GIÁM ĐỐC'}</div>
-                        <div style={{ height: '100px' }} />
-                        <div style={{ fontWeight: 'bold', fontSize: '12pt' }}>{signers[0]?.name || 'Ngụy Kim Thanh'}</div>
+                      <div style={{ marginBottom: '25px', fontSize: '12pt', fontWeight: 'bold' }}>Kính gửi: {formData.recipients}</div>
+                      <div className="prose prose-sm max-w-none" style={{ fontSize: '12pt', lineHeight: '1.65', textAlign: 'justify' }} dangerouslySetInnerHTML={{ __html: formData.content || '<p>&nbsp;</p>' }} />
+                      <div style={{ marginTop: '80px', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+                        <div style={{ textAlign: 'center' }}>
+                          <div style={{ fontWeight: 'bold', fontSize: '11pt' }}>Nơi nhận:</div>
+                          <div style={{ fontSize: '10pt', color: '#666', marginTop: '10px' }}>- Như trên;<br/>- Lưu: P. HCNS.</div>
+                        </div>
+                        <div style={{ textAlign: 'center' }}>
+                          <div style={{ fontWeight: 'bold', fontSize: '11pt', textTransform: 'uppercase' }}>{signers[0]?.role || 'GIÁM ĐỐC'}</div>
+                          <div style={{ height: '100px' }} />
+                          <div style={{ fontWeight: 'bold', fontSize: '12pt' }}>{signers[0]?.name || 'Ngụy Kim Thanh'}</div>
+                        </div>
                       </div>
+                    </div>
                 </div>
-            </div>
-          </div>
-        </div>
+              </div>
+            )}
 
             {/* Step 4: Success */}
-            <div className={cn(
-              "flex-1 flex flex-col justify-center items-center overflow-hidden transition-all duration-200",
-              step !== 4 && "invisible h-0 opacity-0 overflow-hidden pointer-events-none"
-            )}>
-                <div className="max-w-md w-full text-center space-y-6">
-                  <div className="w-20 h-20 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto shadow-sm border border-green-100">
-                    <CheckCircle2 className="w-10 h-10" />
+            {step === 4 && (
+              <div className="flex-1 flex flex-col justify-center items-center overflow-hidden animate-in zoom-in duration-300">
+                  <div className="max-w-md w-full text-center space-y-6">
+                    <div className="w-20 h-20 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto shadow-sm border border-green-100">
+                      <CheckCircle2 className="w-10 h-10" />
+                    </div>
+                    <div className="space-y-2">
+                      <h2 className="text-2xl font-bold text-gray-900">Đã gửi thành công!</h2>
+                      <p className="text-sm text-gray-500">Tài liệu <strong>{formData.docNumber}</strong> đang chờ phê duyệt.</p>
+                    </div>
+                    <Button className="w-full bg-[#1e293b] h-12" onClick={() => onOpenChange(false)}>Quay lại Wiki Portal</Button>
                   </div>
-                  <div className="space-y-2">
-                    <h2 className="text-2xl font-bold text-gray-900">Đã gửi thành công!</h2>
-                    <p className="text-sm text-gray-500">Tài liệu <strong>{formData.docNumber}</strong> đang chờ phê duyệt.</p>
-                  </div>
-                  <Button className="w-full bg-[#1e293b] h-12" onClick={() => onOpenChange(false)}>Quay lại Wiki Portal</Button>
-                </div>
-            </div>
+              </div>
+            )}
           </div>
 
           {/* SIDEBAR (Right - Fixed width) */}
