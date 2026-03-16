@@ -436,7 +436,7 @@ export function WikiDocComposer({
                               <tr>
                                 <td style={{ border: '1pt solid #111', width: '21%', height: '80px', textAlign: 'center', padding: '10px', verticalAlign: 'middle' }}>
                                   <img 
-                                    src="/logo KTT đỏ.png" 
+                                    src="/logo-ktt-do.png" 
                                     alt="KTT Logo" 
                                     style={{ maxHeight: '60px', width: 'auto', display: 'block', margin: '0 auto' }} 
                                     onError={(e: any) => {
@@ -528,6 +528,9 @@ export function WikiDocComposer({
                     <div className="space-y-2">
                       <h2 className="text-2xl font-bold text-gray-900">Đã gửi thành công!</h2>
                       <p className="text-sm text-gray-500">Tài liệu <strong>{formData.docNumber}</strong> đang chờ phê duyệt.</p>
+                      <p className="text-xs text-blue-600 font-medium bg-blue-50 py-2 px-3 rounded-lg border border-blue-100">
+                        Bạn có thể kiểm tra trạng thái tại <a href="/wiki/admin" className="underline font-bold">Quản trị Wiki</a>
+                      </p>
                     </div>
                     <Button className="w-full bg-[#1e293b] h-12" onClick={() => onOpenChange(false)}>Quay lại Wiki Portal</Button>
                   </div>
