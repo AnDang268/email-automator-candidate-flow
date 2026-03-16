@@ -1435,11 +1435,12 @@ export const UserResourcesManager = () => {
           formData.resource_name,
           formData.resource_type,
           formData.quantity || 1,
-          null,
-          null,
+          formData.related_asset_id, // Pass asset ID if available
+          formData.details,
           formData.condition,
           formData.notes,
-          formData.batch_id
+          formData.batch_id,
+          formData.registered_email // ✅ Explicitly pass email
         );
         resourceData.updated_by = user.id;
         delete resourceData.created_by;
@@ -1456,10 +1457,12 @@ export const UserResourcesManager = () => {
           formData.resource_name,
           formData.resource_type,
           formData.quantity || 1,
-          null,
-          null,
+          formData.related_asset_id,
+          formData.details,
           formData.condition,
-          formData.notes
+          formData.notes,
+          formData.batch_id,
+          formData.registered_email
         );
 
         const { data: insertedData, error: singleError } = await safeInsertUserResources([resourceData]);
@@ -3467,6 +3470,8 @@ export const UserResourcesManager = () => {
                                         type="number"
                                         min="1"
                                         value={item.quantity || 1}
+                                        disabled={isSoftware}
+                                        title={isSoftware ? "Phần mềm cấp phát theo từng seat (SL=1)" : ""}
                                         onChange={(e) => {
                                           const val = parseInt(e.target.value) || 1;
                                           setFormData(prev => {
@@ -3475,7 +3480,7 @@ export const UserResourcesManager = () => {
                                             return { ...prev, allocation_items: newItems };
                                           });
                                         }}
-                                        className="h-8 w-14 text-xs"
+                                        className={cn("h-8 w-14 text-xs", isSoftware && "bg-zinc-50 opacity-100 cursor-default text-zinc-400 border-zinc-100")}
                                       />
                                     </div>
                                     <Button
@@ -3568,10 +3573,17 @@ export const UserResourcesManager = () => {
                                           <CommandItem
                                             key={asset.id}
                                             value={`${asset.asset_name}`}
-                                            onSelect={() => {
-                                              setFormData(prev => ({ ...prev, related_asset_id: asset.id, resource_name: asset.asset_name }));
-                                              setOpenAssetCombobox(false);
-                                            }}
+                                              onSelect={() => {
+                                                const isSw = (asset as any).category?.toUpperCase() === 'SOFTWARE' || (asset as any).asset_type === 'software_license';
+                                                setFormData(prev => ({ 
+                                                  ...prev, 
+                                                  related_asset_id: asset.id, 
+                                                  resource_name: asset.asset_name,
+                                                  quantity: isSw ? 1 : prev.quantity,
+                                                  resource_type: isSw ? 'SOFTWARE_LICENSE' : prev.resource_type
+                                                }));
+                                                setOpenAssetCombobox(false);
+                                              }}
                                           >
                                             <Check className={cn("mr-2 h-4 w-4", formData.related_asset_id === asset.id ? "opacity-100" : "opacity-0")} />
                                             {asset.asset_name} ({asset.asset_code})
@@ -3590,7 +3602,10 @@ export const UserResourcesManager = () => {
                                 type="number"
                                 min="1"
                                 value={formData.quantity}
+                                disabled={formData.resource_type === 'SOFTWARE_LICENSE'}
+                                title={formData.resource_type === 'SOFTWARE_LICENSE' ? "Phần mềm cấp phát theo từng seat (SL=1)" : ""}
                                 onChange={(e) => setFormData(prev => ({ ...prev, quantity: parseInt(e.target.value) || 1 }))}
+                                className={cn(formData.resource_type === 'SOFTWARE_LICENSE' && "bg-zinc-50")}
                               />
                             </div>
                           </div>

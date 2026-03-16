@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { 
     Laptop, Users, Check, Search, X, Printer, 
-    Loader2, CheckCircle, User 
+    Loader2, CheckCircle, User, Plus 
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -142,8 +142,8 @@ export function AssetAssignmentWizard({
     const [searchAsset, setSearchAsset] = useState('');
 
     const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-    const [selectedAssets, setSelectedAssets] = useState<Asset[]>([]);
-    const [assetEmails, setAssetEmails] = useState<Record<string, string>>({}); // ✅ Track individual emails/accounts
+    const [selectedAssets, setSelectedAssets] = useState<{ asset: Asset; instanceId: string }[]>([]);
+    const [assetEmails, setAssetEmails] = useState<Record<string, string>>({}); // ✅ instanceId -> email mapping
     const [assignmentDate, setAssignmentDate] = useState<Date>(new Date());
     const [note, setNote] = useState('');
 
@@ -232,11 +232,43 @@ export function AssetAssignmentWizard({
     });
 
     const toggleAssetSelection = (asset: Asset) => {
-        setSelectedAssets(prev =>
-            prev.find(a => a.id === asset.id)
-                ? prev.filter(a => a.id !== asset.id)
-                : [...prev, asset]
-        );
+        const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
+        
+        setSelectedAssets(prev => {
+            if (isSoftware) {
+                // For software, we allow adding another instance if space remains
+                const currentInstances = prev.filter(a => a.asset.id === asset.id).length;
+                const availSeats = asset.seat_count ? (asset.seat_count - (asset.quantity_allocated || 0)) : Infinity;
+                
+                if (currentInstances < availSeats) {
+                    return [...prev, { asset, instanceId: crypto.randomUUID() }];
+                } else {
+                    toast({ 
+                        title: "Hết chỗ", 
+                        description: "Không thể chọn thêm seat cho phần mềm này.",
+                        variant: "destructive"
+                    });
+                    return prev;
+                }
+            } else {
+                // For hardware, toggle as usual (only one instance per asset record)
+                const exists = prev.find(a => a.asset.id === asset.id);
+                if (exists) {
+                    return prev.filter(a => a.asset.id !== asset.id);
+                } else {
+                    return [...prev, { asset, instanceId: asset.id }];
+                }
+            }
+        });
+    };
+
+    const removeAssetInstance = (instanceId: string) => {
+        setSelectedAssets(prev => prev.filter(i => i.instanceId !== instanceId));
+        setAssetEmails(prev => {
+            const next = { ...prev };
+            delete next[instanceId];
+            return next;
+        });
     };
 
     const handleAssign = async () => {
@@ -244,7 +276,7 @@ export function AssetAssignmentWizard({
 
         try {
             setSubmitting(true);
-            const assignments = selectedAssets.map(asset => {
+            const assignments = selectedAssets.map(({ asset, instanceId }) => {
                 const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
                 return {
                     resource_type: isSoftware ? 'SOFTWARE_LICENSE' : 'HARDWARE_DEVICE',
@@ -262,7 +294,7 @@ export function AssetAssignmentWizard({
                     notes: note,
                     status: 'ACTIVE',
                     handover_status: 'COMPLETED',
-                    registered_email: assetEmails[asset.id] || null // ✅ Added email field
+                    registered_email: assetEmails[instanceId] || null // ✅ Use instance-specific email
                 };
             });
 
@@ -276,8 +308,8 @@ export function AssetAssignmentWizard({
             // Only update employee_id for hardware assets with quantity = 1
             // Software assets and multi-item assets should not be locked to one employee record
             const assetsToLock = selectedAssets
-                .filter(a => a.category?.toUpperCase() !== 'SOFTWARE' && (a.quantity || 1) === 1)
-                .map(a => a.id);
+                .filter(({ asset }) => asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1)
+                .map(({ asset }) => asset.id);
 
             if (assetsToLock.length > 0) {
                 const { error: updateError } = await supabase
@@ -300,11 +332,11 @@ export function AssetAssignmentWizard({
                 employee_name: selectedEmployee.name,
                 department: selectedEmployee.department,
                 position: selectedEmployee.position,
-                resources: selectedAssets.map(a => ({
+                resources: selectedAssets.map(({ asset: a, instanceId: iid }) => ({
                     resource_name: a.asset_name,
                     resource_type: a.category === 'SOFTWARE' ? 'SOFTWARE_LICENSE' : 'HARDWARE_DEVICE',
                     username: '',
-                    email: assetEmails[a.id] || '', // ✅ Pass individual email to receipt
+                    email: assetEmails[iid] || '', // ✅ Pass individual email to receipt
                     license_key: a.software_license_id,
                     device_serial: a.category === 'SOFTWARE' ? '' : a.asset_code,
                     allocated_date: format(assignmentDate, 'dd/MM/yyyy'),
@@ -456,7 +488,9 @@ export function AssetAssignmentWizard({
                                         </div>
                                     ) : (
                                         filteredAssets.map(asset => {
-                                            const isSelected = selectedAssets.some(a => a.id === asset.id);
+                                            const isSelected = selectedAssets.some(i => i.asset.id === asset.id);
+                                            const selectCount = selectedAssets.filter(i => i.asset.id === asset.id).length;
+                                            
                                             return (
                                                 <div
                                                     key={asset.id}
@@ -475,25 +509,33 @@ export function AssetAssignmentWizard({
                                                                 <span className="text-[10px] font-mono py-0.5 px-1.5 bg-zinc-100 text-zinc-600 rounded">
                                                                     {asset.asset_code}
                                                                 </span>
-                                                                 <Badge variant="outline" className="text-[9px] py-0 h-4 border-zinc-200 text-zinc-400 uppercase tracking-tight">
+                                                                <Badge variant="outline" className="text-[9px] py-0 h-4 border-zinc-200 text-zinc-400 uppercase tracking-tight">
                                                                     {asset.category}
                                                                 </Badge>
                                                                 {asset.category?.toUpperCase() === 'SOFTWARE' ? (
                                                                     <Badge variant="secondary" className="text-[9px] py-0 h-4 bg-blue-50 text-blue-600 border-none font-bold">
-                                                                        SEAT: {asset.quantity_allocated || 0}/{asset.seat_count || '∞'}
+                                                                        SEAT: {(asset.quantity_allocated || 0) + selectCount}/{asset.seat_count || '∞'}
                                                                     </Badge>
-                                                                 ) : (
+                                                                ) : (
                                                                     (asset.quantity || 1) > 1 && (
                                                                         <Badge variant="secondary" className="text-[9px] py-0 h-4 bg-zinc-100 text-zinc-600 border-none font-bold">
-                                                                            KHO: {asset.quantity_allocated || 0}/{asset.quantity}
+                                                                            KHO: {(asset.quantity_allocated || 0) + selectCount}/{asset.quantity}
                                                                         </Badge>
                                                                     )
-                                                                 )}
+                                                                )}
                                                             </div>
                                                         </div>
                                                     </div>
                                                     <div className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all ${isSelected ? 'bg-zinc-900 border-zinc-900' : 'border-zinc-200 group-hover:border-zinc-400'}`}>
-                                                        {isSelected && <Check className="h-3 w-3 text-white" />}
+                                                        {isSelected ? (
+                                                            (asset.category?.toUpperCase() === 'SOFTWARE' || (asset.quantity || 1) > 1) ? (
+                                                                <span className="text-[10px] text-white font-bold">{selectCount}</span>
+                                                            ) : (
+                                                                <Check className="h-3 w-3 text-white" />
+                                                            )
+                                                        ) : (
+                                                            <Plus className="h-3 w-3 text-zinc-300" />
+                                                        )}
                                                     </div>
                                                 </div>
                                             )
@@ -523,8 +565,8 @@ export function AssetAssignmentWizard({
                                             <p className="text-sm font-medium text-zinc-400">Vui lòng chọn hạng mục<br/>từ danh sách bên trái</p>
                                         </div>
                                     ) : (
-                                        selectedAssets.map(asset => (
-                                                <div className="flex flex-col gap-2 w-full pr-2">
+                                        selectedAssets.map(({ asset, instanceId }) => (
+                                                <div key={instanceId} className="flex flex-col gap-2 w-full pr-2 animate-in fade-in slide-in-from-right-2 duration-300">
                                                     <div className="flex items-center justify-between">
                                                         <div className="flex items-center gap-3 min-w-0 pr-2">
                                                             <div className={`w-8 h-8 rounded-lg flex items-center justify-center border font-mono text-[10px] bg-white ${asset.category === 'SOFTWARE' ? 'text-indigo-500 border-indigo-100' : 'text-zinc-400 border-zinc-100'}`}>
@@ -536,7 +578,10 @@ export function AssetAssignmentWizard({
                                                             </div>
                                                         </div>
                                                         <button 
-                                                            onClick={() => toggleAssetSelection(asset)} 
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                removeAssetInstance(instanceId);
+                                                            }} 
                                                             className="p-1.5 text-zinc-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                                                         >
                                                             <X className="h-3.5 w-3.5" />
@@ -544,12 +589,12 @@ export function AssetAssignmentWizard({
                                                     </div>
                                                     
                                                     {/* Software Details Input (Email/Account) */}
-                                                    {asset.category === 'SOFTWARE' && (
+                                                    {(asset.category === 'SOFTWARE' || (asset.quantity || 1) > 1) && (
                                                         <div className="pl-11 pr-1">
                                                             <Input
-                                                                placeholder="Email / Tên tài khoản..."
-                                                                value={assetEmails[asset.id] || ''}
-                                                                onChange={(e) => setAssetEmails(prev => ({ ...prev, [asset.id]: e.target.value }))}
+                                                                placeholder={asset.category === 'SOFTWARE' ? "Email / Tên tài khoản..." : "SN / Ghi chú riêng..."}
+                                                                value={assetEmails[instanceId] || ''}
+                                                                onChange={(e) => setAssetEmails(prev => ({ ...prev, [instanceId]: e.target.value }))}
                                                                 className="h-8 text-[11px] bg-white border-zinc-200 focus:ring-zinc-900/5 rounded-lg"
                                                             />
                                                         </div>
@@ -624,8 +669,8 @@ export function AssetAssignmentWizard({
                                             <span className="text-zinc-900">{selectedAssets.length}</span>
                                         </p>
                                         <div className="max-h-[160px] overflow-y-auto space-y-2.5 pr-2 wizard-scroll-container">
-                                            {selectedAssets.map(a => (
-                                                <div key={a.id} className="flex items-center gap-3 p-3 bg-zinc-50/50 rounded-xl border border-zinc-50 hover:bg-white hover:border-zinc-100 transition-all">
+                                            {selectedAssets.map(({ asset: a, instanceId }) => (
+                                                <div key={instanceId} className="flex items-center gap-3 p-3 bg-zinc-50/50 rounded-xl border border-zinc-50 hover:bg-white hover:border-zinc-100 transition-all">
                                                     <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${a.category === 'SOFTWARE' ? 'bg-indigo-50 border-indigo-100 text-indigo-500' : 'bg-white border-zinc-100 text-zinc-400'}`}>
                                                         {a.category === 'SOFTWARE' ? <CheckCircle className="w-4 h-4" /> : <Laptop className="w-4 h-4" />}
                                                     </div>
