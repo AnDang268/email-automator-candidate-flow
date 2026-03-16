@@ -3300,8 +3300,8 @@ export const UserResourcesManager = () => {
                                     <CommandInput placeholder="Tìm tài sản..." />
                                     <CommandList>
                                       <CommandEmpty>Không tìm thấy.</CommandEmpty>
-                                      <CommandGroup heading="Thiết bị Vật lý">
-                                        {assets.filter(a => (a as any).asset_type !== 'software_license' && (a.quantity || 0) - (a.quantity_allocated || 0) > 0).map((asset) => (
+                                      <CommandGroup heading="Thiết bị Vật lý (từ kho)">
+                                        {assets.filter(a => a.category !== 'SOFTWARE' && ((a.quantity || 1) - (a.quantity_allocated || 0) > 0)).map((asset) => (
                                           <CommandItem
                                             key={asset.id}
                                             value={`${asset.asset_name} ${asset.asset_code}`}
@@ -3322,48 +3322,53 @@ export const UserResourcesManager = () => {
                                             }}
                                           >
                                             <div className="flex flex-col">
-                                              <span>{asset.asset_name}</span>
-                                              <span className="text-xs text-muted-foreground">code: {asset.asset_code} | Avail: {(asset.quantity || 0) - (asset.quantity_allocated || 0)}</span>
+                                              <span className="font-semibold text-slate-800">{asset.asset_name}</span>
+                                              <span className="text-xs text-muted-foreground">Mã: {asset.asset_code} | Còn lại: {(asset.quantity || 1) - (asset.quantity_allocated || 0)}</span>
                                             </div>
                                           </CommandItem>
                                         ))}
                                       </CommandGroup>
                                       <CommandSeparator />
                                       <CommandGroup heading="Phần mềm / License (từ kho)">
-                                        {assets.filter(a => (a as any).asset_type === 'software_license').map((asset) => (
-                                          <CommandItem
-                                            key={asset.id}
-                                            value={`${asset.asset_name} ${asset.asset_code}`}
-                                            onSelect={() => {
-                                              const newItem: AllocationItem = {
-                                                id: Math.random().toString(36).substr(2, 9),
-                                                type: 'ASSET',
-                                                asset_id: asset.id,
-                                                resource_name: asset.asset_name,
-                                                quantity: 1,
-                                                resource_type: 'SOFTWARE_LICENSE',
-                                                details: {
-                                                   vendor: (asset as any).vendor,
-                                                   billing_cycle: (asset as any).billing_cycle,
-                                                   purchase_price: (asset as any).purchase_price,
-                                                   expiry_date: (asset as any).renew_date
-                                                }
-                                              };
-                                              setFormData(prev => ({
-                                                ...prev,
-                                                allocation_items: [...prev.allocation_items, newItem]
-                                              }));
-                                              setOpenAssetCombobox(false);
-                                            }}
-                                          >
-                                            <div className="flex flex-col">
-                                              <span className="font-semibold">{asset.asset_name} ({asset.asset_code})</span>
-                                              <span className="text-xs text-muted-foreground">
-                                                Seats: {(asset as any).used_seats}/{(asset as any).total_seats || '∞'} | Vendor: {(asset as any).vendor || 'N/A'}
-                                              </span>
-                                            </div>
-                                          </CommandItem>
-                                        ))}
+                                        {assets.filter(a => a.category === 'SOFTWARE').map((asset) => {
+                                          const availSeats = (asset as any).available_seats ?? (((asset as any).seat_count || (asset as any).total_seats || 0) - (asset.quantity_allocated || (asset as any).used_seats || 0));
+                                          const totalSeats = (asset as any).seat_count || (asset as any).total_seats || '∞';
+                                          
+                                          return (
+                                            <CommandItem
+                                              key={asset.id}
+                                              value={`${asset.asset_name} ${asset.asset_code}`}
+                                              onSelect={() => {
+                                                const newItem: AllocationItem = {
+                                                  id: Math.random().toString(36).substr(2, 9),
+                                                  type: 'ASSET',
+                                                  asset_id: asset.id,
+                                                  resource_name: asset.asset_name,
+                                                  quantity: 1,
+                                                  resource_type: 'SOFTWARE_LICENSE',
+                                                  details: {
+                                                     vendor: (asset as any).vendor_name || (asset as any).vendor,
+                                                     billing_cycle: (asset as any).billing_cycle,
+                                                     purchase_price: (asset as any).purchase_price,
+                                                     expiry_date: (asset as any).subscription_renew_date || (asset as any).renew_date
+                                                  }
+                                                };
+                                                setFormData(prev => ({
+                                                  ...prev,
+                                                  allocation_items: [...prev.allocation_items, newItem]
+                                                }));
+                                                setOpenAssetCombobox(false);
+                                              }}
+                                            >
+                                              <div className="flex flex-col">
+                                                <span className="font-semibold text-blue-800">{asset.asset_name} ({asset.asset_code})</span>
+                                                <span className="text-xs text-muted-foreground">
+                                                  Trống: {availSeats} / {totalSeats} chỗ | Vendor: {(asset as any).vendor_name || (asset as any).vendor || 'N/A'}
+                                                </span>
+                                              </div>
+                                            </CommandItem>
+                                          );
+                                        })}
                                       </CommandGroup>
                                     </CommandList>
                                   </Command>
