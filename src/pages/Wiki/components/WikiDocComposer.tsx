@@ -487,8 +487,8 @@ export function WikiDocComposer({
                             dangerouslySetInnerHTML={{ __html: formData.content || '<p>&nbsp;</p>' }} 
                           />
 
-                          <div style={{ marginTop: 'auto', paddingTop: '60px', display: 'grid', gridTemplateColumns: '40% 60%' }}>
-                            <div style={{ textAlign: 'left', paddingLeft: '10px' }}>
+                          <div style={{ marginTop: 'auto', paddingTop: '60px', display: 'grid', gridTemplateColumns: '50% 50%' }}>
+                            <div style={{ textAlign: 'left', paddingLeft: '0' }}>
                               <div style={{ fontWeight: 'bold', fontSize: '11pt', textDecoration: 'underline' }}>Nơi nhận:</div>
                               <div style={{ fontSize: '10pt', lineHeight: '1.5', marginTop: '8px' }}>
                                 - Như trên;<br/>
@@ -496,8 +496,8 @@ export function WikiDocComposer({
                               </div>
                             </div>
                             <div style={{ textAlign: 'center' }}>
-                              <div style={{ fontWeight: 'bold', fontSize: '12pt', textTransform: 'uppercase' }}>{signers[0]?.role || 'GIÁM ĐỐC'}</div>
-                              <div style={{ height: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <div style={{ fontWeight: 'bold', fontSize: '12pt', textTransform: 'uppercase', marginBottom: '4px' }}>{signers[0]?.role || 'GIÁM ĐỐC'}</div>
+                              <div style={{ height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <div style={{ fontStyle: 'italic', color: '#ccc', fontSize: '10pt' }}>(Ký và đóng dấu)</div>
                               </div>
                               <div style={{ fontWeight: 'bold', fontSize: '12pt' }}>{signers[0]?.name || 'Ngụy Kim Thanh'}</div>
@@ -505,11 +505,12 @@ export function WikiDocComposer({
                           </div>
                         </div>
 
-                        {/* Page 2 Simulation (only if content is long) */}
-                        {formData.content && formData.content.length > 3000 && (
+                        {/* Page 2 Simulation (only if content is very long) */}
+                        {formData.content && formData.content.length > 3500 && (
                           <div className="a4-page">
-                             <div className="prose prose-slate max-w-none doc-content-area" style={{ fontSize: '12pt', lineHeight: '1.65', textAlign: 'justify' }}>
-                               <p className="text-gray-300 italic">(Nội dung tiếp theo...)</p>
+                             <div className="prose prose-slate max-w-none doc-content-area flex flex-col items-center justify-center border-2 border-dashed border-slate-100" style={{ minHeight: '297mm' }}>
+                               <p className="text-slate-300 font-bold uppercase tracking-widest text-sm">Trang 2 (Dự kiến)</p>
+                               <p className="text-slate-200 italic text-[10pt] mt-2">Nội dung sẽ được tự động chuyển sang trang này khi in.</p>
                              </div>
                           </div>
                         )}
