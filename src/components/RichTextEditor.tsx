@@ -12,7 +12,7 @@
  * - HTML source view
  */
 
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEditor, EditorContent, Extension } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
@@ -20,11 +20,20 @@ import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
+import FontFamily from '@tiptap/extension-font-family';
+import Highlight from '@tiptap/extension-highlight';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -51,12 +60,56 @@ import {
   Image as ImageIcon,
   Undo,
   Redo,
-  FileCode
+  FileCode,
+  Baseline,
+  Highlighter,
+  Type
 } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+
+// Custom Font Size Extension
+const FontSize = Extension.create({
+  name: 'fontSize',
+  addOptions() {
+    return {
+      types: ['textStyle'],
+    };
+  },
+  addAttributes() {
+    return {
+      fontSize: {
+        default: null,
+        parseHTML: element => element.style.fontSize.replace('px', ''),
+        renderHTML: attributes => {
+          if (!attributes.fontSize) {
+            return {};
+          }
+          return {
+            style: `font-size: ${attributes.fontSize}pt`,
+          };
+        },
+      },
+    };
+  },
+  addCommands() {
+    return {
+      setFontSize: fontSize => ({ chain }) => {
+        return chain()
+          .setMark('textStyle', { fontSize })
+          .run();
+      },
+      unsetFontSize: () => ({ chain }) => {
+        return chain()
+          .setMark('textStyle', { fontSize: null })
+          .removeEmptyTextStyle()
+          .run();
+      },
+    } as any;
+  },
+});
 
 interface RichTextEditorProps {
   content: string | object | any;
@@ -64,6 +117,18 @@ interface RichTextEditorProps {
   placeholder?: string;
   minHeight?: string;
 }
+
+const FONT_FAMILIES = [
+  { label: 'Mặc định', value: '' },
+  { label: 'Times New Roman', value: 'Times New Roman' },
+  { label: 'Arial', value: 'Arial' },
+  { label: 'Roboto', value: 'Roboto' },
+  { label: 'Inter', value: 'Inter' },
+];
+
+const FONT_SIZES = [
+  '8', '10', '12', '14', '16', '18', '24', '36'
+];
 
 export function RichTextEditor({
   content,
@@ -78,6 +143,7 @@ export function RichTextEditor({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [showHtmlDialog, setShowHtmlDialog] = useState(false);
   const [htmlSource, setHtmlSource] = useState('');
+  const { toast } = useToast();
 
   const editor = useEditor({
     extensions: [
@@ -98,13 +164,15 @@ export function RichTextEditor({
       }),
       TextStyle,
       Color,
+      FontFamily,
+      FontSize,
+      Highlight.configure({ multicolor: true }),
     ],
     content: content || '',
     onUpdate: ({ editor }) => {
       onChange(editor.getHTML());
     },
     onCreate: ({ editor }) => {
-      // Sync initial content back to parent as HTML (useful if content was JSON)
       if (content) {
         onChange(editor.getHTML());
       }
@@ -132,7 +200,6 @@ export function RichTextEditor({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
     if (!file.type.startsWith('image/')) {
       toast({
         title: "Lỗi",
@@ -142,7 +209,6 @@ export function RichTextEditor({
       return;
     }
 
-    // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast({
         title: "Lỗi",
@@ -157,7 +223,6 @@ export function RichTextEditor({
 
   const handleUploadAndInsertImage = async () => {
     if (!imageFile) {
-      // If no file, try URL
       if (imageUrl) {
         editor.chain().focus().setImage({ src: imageUrl }).run();
         setImageUrl('');
@@ -169,13 +234,11 @@ export function RichTextEditor({
     setUploadingImage(true);
 
     try {
-      // Generate unique filename
       const fileExt = imageFile.name.split('.').pop();
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
       const filePath = `wiki-images/${fileName}`;
 
-      // Upload to Supabase storage
-      const { data, error } = await supabase.storage
+      const { error } = await supabase.storage
         .from('company-documents')
         .upload(filePath, imageFile, {
           cacheControl: '3600',
@@ -184,12 +247,10 @@ export function RichTextEditor({
 
       if (error) throw error;
 
-      // Get public URL
       const { data: { publicUrl } } = supabase.storage
         .from('company-documents')
         .getPublicUrl(filePath);
 
-      // Insert image into editor
       editor.chain().focus().setImage({ src: publicUrl }).run();
 
       toast({
@@ -197,7 +258,6 @@ export function RichTextEditor({
         description: "Đã upload hình ảnh"
       });
 
-      // Reset state
       setImageFile(null);
       setImageUrl('');
       setShowImageDialog(false);
@@ -210,14 +270,6 @@ export function RichTextEditor({
       });
     } finally {
       setUploadingImage(false);
-    }
-  };
-
-  const handleAddImage = () => {
-    if (imageUrl) {
-      editor.chain().focus().setImage({ src: imageUrl }).run();
-      setImageUrl('');
-      setShowImageDialog(false);
     }
   };
 
@@ -236,12 +288,14 @@ export function RichTextEditor({
     onClick,
     isActive,
     icon: Icon,
-    title
+    title,
+    color
   }: {
     onClick: () => void;
     isActive?: boolean;
     icon: any;
     title: string;
+    color?: string;
   }) => (
     <Button
       variant="ghost"
@@ -251,6 +305,7 @@ export function RichTextEditor({
         'h-8 w-8 p-0',
         isActive && 'bg-gray-200'
       )}
+      style={{ color }}
       title={title}
       type="button"
     >
@@ -259,9 +314,9 @@ export function RichTextEditor({
   );
 
   return (
-    <div className="border rounded-lg overflow-hidden">
+    <div className="border rounded-lg overflow-hidden flex flex-col h-full">
       {/* Toolbar */}
-      <div className="bg-gray-50 border-b p-2 flex flex-wrap gap-1">
+      <div className="bg-gray-50 border-b p-2 flex flex-wrap gap-1 items-center">
         {/* Undo/Redo */}
         <ToolbarButton
           icon={Undo}
@@ -274,7 +329,43 @@ export function RichTextEditor({
           title="Làm lại"
         />
 
-        <Separator orientation="vertical" className="h-8 mx-1" />
+        <Separator orientation="vertical" className="h-6 mx-1" />
+
+        {/* Font Family */}
+        <Select
+          value={editor.getAttributes('textStyle').fontFamily || ''}
+          onValueChange={(value) => editor.chain().focus().setFontFamily(value).run()}
+        >
+          <SelectTrigger className="h-8 w-[140px] text-[12px] bg-white">
+            <SelectValue placeholder="Font chữ" />
+          </SelectTrigger>
+          <SelectContent>
+            {FONT_FAMILIES.map(font => (
+              <SelectItem key={font.value} value={font.value} className="text-[12px]">
+                {font.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Font Size */}
+        <Select
+          value={editor.getAttributes('textStyle').fontSize?.toString() || '12'}
+          onValueChange={(value) => (editor.commands as any).setFontSize(value)}
+        >
+          <SelectTrigger className="h-8 w-[65px] text-[12px] bg-white">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {FONT_SIZES.map(size => (
+              <SelectItem key={size} value={size} className="text-[12px]">
+                {size}pt
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Separator orientation="vertical" className="h-6 mx-1" />
 
         {/* Text Formatting */}
         <ToolbarButton
@@ -295,20 +386,24 @@ export function RichTextEditor({
           isActive={editor.isActive('underline')}
           title="Gạch chân (Ctrl+U)"
         />
+        
         <ToolbarButton
-          icon={Strikethrough}
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-          isActive={editor.isActive('strike')}
-          title="Gạch ngang"
-        />
-        <ToolbarButton
-          icon={Code}
-          onClick={() => editor.chain().focus().toggleCode().run()}
-          isActive={editor.isActive('code')}
-          title="Code"
+          icon={Highlighter}
+          onClick={() => editor.chain().focus().toggleHighlight().run()}
+          isActive={editor.isActive('highlight')}
+          title="Highlight"
         />
 
-        <Separator orientation="vertical" className="h-8 mx-1" />
+        <div className="flex items-center gap-1 ml-1 cursor-pointer" title="Chọn màu chữ">
+          <input 
+            type="color" 
+            onInput={e => editor.chain().focus().setColor((e.target as HTMLInputElement).value).run()}
+            className="w-6 h-6 p-0 border-none bg-transparent cursor-pointer"
+            value={editor.getAttributes('textStyle').color || '#000000'}
+          />
+        </div>
+
+        <Separator orientation="vertical" className="h-6 mx-1" />
 
         {/* Headings */}
         <ToolbarButton
@@ -330,7 +425,7 @@ export function RichTextEditor({
           title="Tiêu đề 3"
         />
 
-        <Separator orientation="vertical" className="h-8 mx-1" />
+        <Separator orientation="vertical" className="h-6 mx-1" />
 
         {/* Lists */}
         <ToolbarButton
@@ -346,7 +441,7 @@ export function RichTextEditor({
           title="Danh sách đánh số"
         />
 
-        <Separator orientation="vertical" className="h-8 mx-1" />
+        <Separator orientation="vertical" className="h-6 mx-1" />
 
         {/* Alignment */}
         <ToolbarButton
@@ -368,7 +463,7 @@ export function RichTextEditor({
           title="Căn phải"
         />
 
-        <Separator orientation="vertical" className="h-8 mx-1" />
+        <Separator orientation="vertical" className="h-6 mx-1" />
 
         {/* Link & Image */}
         <ToolbarButton
@@ -383,7 +478,7 @@ export function RichTextEditor({
           title="Chèn hình ảnh"
         />
 
-        <Separator orientation="vertical" className="h-8 mx-1" />
+        <Separator orientation="vertical" className="h-6 mx-1" />
 
         {/* HTML View */}
         <ToolbarButton
@@ -394,11 +489,13 @@ export function RichTextEditor({
       </div>
 
       {/* Editor Content */}
-      <EditorContent
-        editor={editor}
-        style={{ minHeight }}
-        className="bg-white"
-      />
+      <div className="flex-1 overflow-y-auto">
+        <EditorContent
+          editor={editor}
+          style={{ minHeight }}
+          className="bg-white wiki-prose"
+        />
+      </div>
 
       {/* Link Dialog */}
       <Dialog open={showLinkDialog} onOpenChange={setShowLinkDialog}>
