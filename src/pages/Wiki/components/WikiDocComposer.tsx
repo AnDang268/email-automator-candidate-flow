@@ -274,10 +274,10 @@ export function WikiDocComposer({
 
         <div className="flex-1 overflow-hidden flex bg-gray-50">
           {/* Main Content Area */}
-          <div className="flex-1 overflow-y-auto">
-            <div className="min-h-full p-4 sm:p-8">
+          <div className="flex-1 min-w-0 overflow-y-auto">
+            <div className="min-h-full p-4 sm:p-8 w-full max-w-full">
               {step === 1 && (
-                <div className="max-w-4xl mx-auto space-y-8 bg-white p-8 rounded-2xl shadow-sm border">
+                <div className="max-w-4xl mx-auto space-y-8 bg-white p-6 sm:p-8 rounded-2xl shadow-sm border w-full">
                   <div className="flex items-center gap-3 pb-2 border-b">
                     <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
                       <FileEdit className="w-5 h-5" />
@@ -290,8 +290,8 @@ export function WikiDocComposer({
 
                   {/* Template Gallery */}
                   <div className="space-y-3">
-                    <Label className="text-xs uppercase font-black text-blue-600 tracking-wider">Mẫu văn bản chuẩn (Audit v2.1)</Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <Label className="text-[10px] uppercase font-black text-blue-600 tracking-wider">Mẫu văn bản chuẩn (Audit v2.1)</Label>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       {DOCUMENT_TEMPLATES.map(tpl => (
                         <button
                           key={tpl.id}
@@ -438,7 +438,7 @@ export function WikiDocComposer({
               )}
 
               {step === 3 && (
-                <div className="max-w-4xl mx-auto space-y-8">
+                <div className="max-w-4xl mx-auto space-y-8 w-full">
                   <div className="bg-white rounded-2xl shadow-sm border p-8 space-y-6">
                     <div className="flex items-center gap-3 pb-2 border-b">
                       <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600">
@@ -539,7 +539,7 @@ export function WikiDocComposer({
               )}
 
               {step === 4 && (
-                <div className="max-w-4xl mx-auto space-y-8">
+                <div className="max-w-4xl mx-auto space-y-8 w-full">
                   <div className="bg-white rounded-2xl shadow-sm border p-12 text-center space-y-6">
                     <div className="w-20 h-20 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
                       <CheckCircle2 className="w-10 h-10" />
