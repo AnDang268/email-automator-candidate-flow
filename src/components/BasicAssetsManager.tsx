@@ -399,7 +399,7 @@ export const BasicAssetsManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, categoryFilter, purchaseYearFilter, searchTerm, toast]);
+  }, [currentPage, pageSize, statusFilter, categoryFilter, purchaseYearFilter, searchTerm, toast, employeeFilter]);
 
   const loadEmployeesAndDepartments = useCallback(async () => {
     try {

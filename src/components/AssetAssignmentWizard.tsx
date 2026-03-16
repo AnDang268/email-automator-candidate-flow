@@ -115,9 +115,9 @@ interface Asset {
     licensing_type?: string;
     vendor_name?: string;
     subscription_renew_date?: string;
-    condition?: string;
-    seat_count?: number; // ✅ Added for seat tracking
-    quantity_allocated?: number; // ✅ Added for seat tracking
+    seat_count?: number; 
+    quantity_allocated?: number;
+    quantity?: number; // ✅ Added for unit tracking
 }
 
 export function AssetAssignmentWizard({
@@ -196,9 +196,8 @@ export function AssetAssignmentWizard({
             setLoading(true);
             const { data, error } = await supabase
                 .from('assets')
-                .select('id, asset_code, asset_name, category, status, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity_allocated')
-                .eq('status', 'ACTIVE')
-                .is('employee_id', null);
+                .select('id, asset_code, asset_name, category, status, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated')
+                .eq('status', 'ACTIVE'); // 🛠️ Relaxed: we will filter available ones in frontend
 
             if (error) throw error;
             setAssets(data || []);
@@ -215,10 +214,21 @@ export function AssetAssignmentWizard({
         e.department?.toLowerCase().includes(searchEmployee.toLowerCase())
     );
 
-    const filteredAssets = assets.filter(a =>
-        a.asset_name?.toLowerCase().includes(searchAsset.toLowerCase()) ||
-        a.asset_code?.toLowerCase().includes(searchAsset.toLowerCase())
-    );
+    const filteredAssets = assets.filter(a => {
+        // 1. Search filter
+        const matchesSearch = a.asset_name?.toLowerCase().includes(searchAsset.toLowerCase()) ||
+                             a.asset_code?.toLowerCase().includes(searchAsset.toLowerCase());
+        if (!matchesSearch) return false;
+
+        // 2. Availability filter
+        if (a.category === 'SOFTWARE') {
+             // Software is available if seat_count is null (unlimited) or space remains
+             return !a.seat_count || (a.quantity_allocated || 0) < a.seat_count;
+        } else {
+             // Hardware is available if it has no owner OR if it's a multi-item asset with space
+             return (a.quantity_allocated || 0) < (a.quantity || 1);
+        }
+    });
 
     const toggleAssetSelection = (asset: Asset) => {
         setSelectedAssets(prev =>
@@ -261,16 +271,24 @@ export function AssetAssignmentWizard({
 
             if (insertError) throw insertError;
 
-            const assetIds = selectedAssets.map(a => a.id);
-            const { error: updateError } = await supabase
-                .from('assets')
-                .update({ 
-                    employee_id: selectedEmployee.id,
-                    status: 'ACTIVE'
-                })
-                .in('id', assetIds);
+            
+            // Only update employee_id for hardware assets with quantity = 1
+            // Software assets and multi-item assets should not be locked to one employee record
+            const assetsToLock = selectedAssets
+                .filter(a => a.category !== 'SOFTWARE' && (a.quantity || 1) === 1)
+                .map(a => a.id);
 
-            if (updateError) throw updateError;
+            if (assetsToLock.length > 0) {
+                const { error: updateError } = await supabase
+                    .from('assets')
+                    .update({ 
+                        employee_id: selectedEmployee.id,
+                        status: 'ACTIVE'
+                    })
+                    .in('id', assetsToLock);
+
+                if (updateError) throw updateError;
+            }
 
             toast({ title: "Cấp phát thành công!", description: `Đã bàn giao ${selectedAssets.length} hạng mục.` });
 
@@ -459,11 +477,17 @@ export function AssetAssignmentWizard({
                                                                  <Badge variant="outline" className="text-[9px] py-0 h-4 border-zinc-200 text-zinc-400 uppercase tracking-tight">
                                                                     {asset.category}
                                                                 </Badge>
-                                                                {asset.category === 'SOFTWARE' && asset.seat_count && (
+                                                                {asset.category === 'SOFTWARE' ? (
                                                                     <Badge variant="secondary" className="text-[9px] py-0 h-4 bg-blue-50 text-blue-600 border-none font-bold">
-                                                                        SEAT: {asset.quantity_allocated || 0}/{asset.seat_count}
+                                                                        SEAT: {asset.quantity_allocated || 0}/{asset.seat_count || '∞'}
                                                                     </Badge>
-                                                                )}
+                                                                 ) : (
+                                                                    (asset.quantity || 1) > 1 && (
+                                                                        <Badge variant="secondary" className="text-[9px] py-0 h-4 bg-zinc-100 text-zinc-600 border-none font-bold">
+                                                                            KHO: {asset.quantity_allocated || 0}/{asset.quantity}
+                                                                        </Badge>
+                                                                    )
+                                                                 )}
                                                             </div>
                                                         </div>
                                                     </div>
