@@ -267,6 +267,8 @@ export const BasicAssetsManager = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all'); 
   const [purchaseYearFilter, setPurchaseYearFilter] = useState(new Date().getFullYear().toString()); // ✅ Default to current year
+  const [employeeFilter, setEmployeeFilter] = useState('all');
+  const [openEmployeeFilterCombobox, setOpenEmployeeFilterCombobox] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<BasicAsset | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
@@ -321,6 +323,11 @@ export const BasicAssetsManager = () => {
         const startOfYear = `${purchaseYearFilter}-01-01`;
         const endOfYear = `${purchaseYearFilter}-12-31`;
         query = query.gte('purchase_date', startOfYear).lte('purchase_date', endOfYear);
+      }
+      
+      // Apply employee filter
+      if (employeeFilter && employeeFilter !== 'all') {
+        query = query.eq('employee_id', employeeFilter);
       }
 
       if (searchTerm) {
@@ -429,7 +436,7 @@ export const BasicAssetsManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set()); // Clear selection on filter change
-  }, [searchTerm, statusFilter, categoryFilter, purchaseYearFilter]);
+  }, [searchTerm, statusFilter, categoryFilter, purchaseYearFilter, employeeFilter]);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -805,8 +812,8 @@ export const BasicAssetsManager = () => {
           </div>
 
           <CardHeader className="p-8 pb-4 space-y-6 border-b border-zinc-100">
-            <div className="flex flex-col lg:flex-row items-center gap-4">
-              <div className="w-full lg:flex-1">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+              <div className="xl:col-span-5 w-full">
                 <AssetTableHeader
                   searchValue={searchTerm}
                   onSearchChange={setSearchTerm}
@@ -817,8 +824,8 @@ export const BasicAssetsManager = () => {
                 />
               </div>
               
-              <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
-                <div className="bg-zinc-50 p-1 rounded-xl border border-zinc-100 flex items-center gap-2">
+              <div className="xl:col-span-7 flex flex-wrap items-center gap-2 justify-end">
+                <div className="bg-zinc-50 p-1 rounded-xl border border-zinc-100 flex items-center gap-1 flex-wrap">
                   <select
                     className="h-9 w-[150px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer"
                     value={categoryFilter}
@@ -829,7 +836,7 @@ export const BasicAssetsManager = () => {
                       <option key={opt.value} value={opt.value}>{opt.icon} {opt.label}</option>
                     ))}
                   </select>
-                  <div className="w-px h-4 bg-zinc-200"></div>
+                  <div className="hidden sm:block w-px h-4 bg-zinc-200"></div>
                   <select
                     className="h-9 w-[140px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer text-center"
                     value={purchaseYearFilter}
@@ -840,6 +847,69 @@ export const BasicAssetsManager = () => {
                       <option key={year} value={year.toString()}>{year}</option>
                     ))}
                   </select>
+                  
+                  <div className="hidden sm:block w-px h-4 bg-zinc-200"></div>
+                  
+                  {/* Searchable Employee Filter */}
+                  <Popover open={openEmployeeFilterCombobox} onOpenChange={setOpenEmployeeFilterCombobox}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        role="combobox"
+                        aria-expanded={openEmployeeFilterCombobox}
+                        className="h-9 w-[180px] justify-between text-sm font-semibold text-zinc-600 hover:bg-zinc-100/50"
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <User className="h-4 w-4 shrink-0 opacity-50" />
+                          <span className="truncate">
+                            {employeeFilter === 'all' 
+                              ? "Tất cả nhân viên" 
+                              : (employees.find(e => e.id === employeeFilter)?.full_name || "Nhân viên...")}
+                          </span>
+                        </div>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-0 rounded-xl shadow-xl border-zinc-100">
+                      <Command>
+                        <CommandInput placeholder="Tìm nhân viên..." className="h-9" />
+                        <CommandList>
+                          <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                          <CommandGroup>
+                            <CommandItem
+                              value="all"
+                              onSelect={() => {
+                                setEmployeeFilter('all');
+                                setOpenEmployeeFilterCombobox(false);
+                              }}
+                              className="flex items-center gap-2"
+                            >
+                              <Check className={cn("h-4 w-4", employeeFilter === 'all' ? "opacity-100" : "opacity-0")} />
+                              Tất cả nhân viên
+                            </CommandItem>
+                            {employees.map((emp) => (
+                              <CommandItem
+                                key={emp.id}
+                                value={emp.full_name}
+                                onSelect={() => {
+                                  setEmployeeFilter(emp.id);
+                                  setOpenEmployeeFilterCombobox(false);
+                                }}
+                                className="flex items-center gap-2"
+                              >
+                                <Check className={cn("h-4 w-4", employeeFilter === emp.id ? "opacity-100" : "opacity-0")} />
+                                <div className="flex flex-col">
+                                  <span className="font-medium">{emp.full_name}</span>
+                                  <span className="text-[10px] text-zinc-400">{emp.department}</span>
+                                </div>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
             </div>
