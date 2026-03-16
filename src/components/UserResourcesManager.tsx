@@ -3290,10 +3290,10 @@ export const UserResourcesManager = () => {
                             <div className="flex gap-2">
                               <Popover open={openAssetCombobox} onOpenChange={setOpenAssetCombobox}>
                                 <PopoverTrigger asChild>
-                                  <Button variant="outline" size="sm" className="h-8 border-dashed">
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    Thiết bị vật lý (từ kho)
-                                  </Button>
+                                    <Button variant="outline" size="sm" className="h-8 border-dashed bg-blue-50/50 hover:bg-blue-100/50 border-blue-200 text-blue-700">
+                                      <Plus className="mr-2 h-4 w-4" />
+                                      + Chọn từ kho (Thiết bị/Phần mềm)
+                                    </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-[400px] p-0" align="end">
                                   <Command>
