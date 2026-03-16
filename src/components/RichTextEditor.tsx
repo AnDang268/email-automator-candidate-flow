@@ -119,7 +119,7 @@ interface RichTextEditorProps {
 }
 
 const FONT_FAMILIES = [
-  { label: 'Mặc định', value: '' },
+  { label: 'Mặc định', value: 'default' },
   { label: 'Times New Roman', value: 'Times New Roman' },
   { label: 'Arial', value: 'Arial' },
   { label: 'Roboto', value: 'Roboto' },
@@ -333,8 +333,14 @@ export function RichTextEditor({
 
         {/* Font Family */}
         <Select
-          value={editor.getAttributes('textStyle').fontFamily || ''}
-          onValueChange={(value) => editor.chain().focus().setFontFamily(value).run()}
+          value={editor.getAttributes('textStyle').fontFamily || 'default'}
+          onValueChange={(value) => {
+            if (value === 'default') {
+              editor.chain().focus().unsetFontFamily().run();
+            } else {
+              editor.chain().focus().setFontFamily(value).run();
+            }
+          }}
         >
           <SelectTrigger className="h-8 w-[140px] text-[12px] bg-white">
             <SelectValue placeholder="Font chữ" />
