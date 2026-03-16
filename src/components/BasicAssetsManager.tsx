@@ -449,6 +449,8 @@ export const BasicAssetsManager = () => {
         purchase_date: formData.purchase_date || null,
         employee_id: formData.employee_id || null, // Ensure null if empty string
         warranty_end_date: formData.warranty_end_date || null,
+        subscription_renew_date: formData.subscription_renew_date || null, // Handle empty date string
+        seat_count: formData.seat_count ? Number(formData.seat_count) : null, // Ensure number or null
         current_value: formData.current_value ? Number(formData.current_value) : null,
         updated_at: new Date().toISOString(),
       };
