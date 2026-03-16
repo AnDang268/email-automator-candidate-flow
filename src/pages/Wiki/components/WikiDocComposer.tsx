@@ -311,9 +311,10 @@ export function WikiDocComposer({
                         <div style={{ height: '100px' }} />
                         <div style={{ fontWeight: 'bold', fontSize: '12pt' }}>{signers[0]?.name || 'Ngụy Kim Thanh'}</div>
                       </div>
-                    </div>
                 </div>
             </div>
+          </div>
+        </div>
 
             {/* Step 4: Success */}
             <div className={cn(
@@ -465,9 +466,9 @@ export function WikiDocComposer({
                    <Button variant="ghost" onClick={handlePrev} className="w-full text-gray-400 text-[12px]">Quay lại thiết lập</Button>
                 </div>
               ) : null}
-            </div>
           </div>
         </div>
+      </div>
     </div>
   );
 }

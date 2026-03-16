@@ -2222,7 +2222,6 @@ export const UserResourcesManager = () => {
       case 'SYSTEM_ACCESS':
       case 'CLOUD_SERVICE':
       case 'DATABASE_ACCESS':
-      case 'APPLICATION_ACCESS':
         return (
           <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-orange-50/50 mt-4">
             <div className="col-span-2 text-sm font-semibold text-orange-700 mb-1">
