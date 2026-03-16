@@ -221,7 +221,8 @@ export function AssetAssignmentWizard({
         if (!matchesSearch) return false;
 
         // 2. Availability filter
-        if (a.category === 'SOFTWARE') {
+        const isSoftware = a.category?.toUpperCase() === 'SOFTWARE';
+        if (isSoftware) {
              // Software is available if seat_count is null (unlimited) or space remains
              return !a.seat_count || (a.quantity_allocated || 0) < a.seat_count;
         } else {
@@ -244,7 +245,7 @@ export function AssetAssignmentWizard({
         try {
             setSubmitting(true);
             const assignments = selectedAssets.map(asset => {
-                const isSoftware = asset.category === 'SOFTWARE';
+                const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
                 return {
                     resource_type: isSoftware ? 'SOFTWARE_LICENSE' : 'HARDWARE_DEVICE',
                     resource_name: asset.asset_name,
@@ -275,7 +276,7 @@ export function AssetAssignmentWizard({
             // Only update employee_id for hardware assets with quantity = 1
             // Software assets and multi-item assets should not be locked to one employee record
             const assetsToLock = selectedAssets
-                .filter(a => a.category !== 'SOFTWARE' && (a.quantity || 1) === 1)
+                .filter(a => a.category?.toUpperCase() !== 'SOFTWARE' && (a.quantity || 1) === 1)
                 .map(a => a.id);
 
             if (assetsToLock.length > 0) {
@@ -477,7 +478,7 @@ export function AssetAssignmentWizard({
                                                                  <Badge variant="outline" className="text-[9px] py-0 h-4 border-zinc-200 text-zinc-400 uppercase tracking-tight">
                                                                     {asset.category}
                                                                 </Badge>
-                                                                {asset.category === 'SOFTWARE' ? (
+                                                                {asset.category?.toUpperCase() === 'SOFTWARE' ? (
                                                                     <Badge variant="secondary" className="text-[9px] py-0 h-4 bg-blue-50 text-blue-600 border-none font-bold">
                                                                         SEAT: {asset.quantity_allocated || 0}/{asset.seat_count || '∞'}
                                                                     </Badge>
