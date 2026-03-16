@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { docSignService } from '@/services/docSignService';
+import { wikiPortalService, WikiCategory } from '@/services/wikiPortalService';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -66,6 +67,7 @@ export function WikiDocComposer({
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [documentId, setDocumentId] = useState<string | null>(null);
+  const [wikiPostId, setWikiPostId] = useState<string | null>(initialData?.wiki_post_id || null);
   const [formData, setFormData] = useState({
     title: initialData?.title || 'THÔNG BÁO',
     subject: initialData?.subject || '',
@@ -122,7 +124,9 @@ export function WikiDocComposer({
   const handleSaveDraft = async () => {
     setLoading(true);
     try {
-      if (!documentId) {
+      // 1. Create/Update DocSign Document
+      let docId = documentId;
+      if (!docId) {
         const result = await docSignService.createDocument({
           title: formData.title,
           doc_number: formData.docNumber,
@@ -132,15 +136,39 @@ export function WikiDocComposer({
           content_html: formData.content
         });
         if (result.success && result.data) {
-          setDocumentId(result.data.id);
-          await docSignService.addSigners(result.data.id, signers.map(s => ({
+          docId = result.data.id;
+          setDocumentId(docId);
+          await docSignService.addSigners(docId, signers.map(s => ({
             signer_name: s.name,
             signer_role: s.role,
             signer_email: s.email
           })));
         }
       }
+
+      // 2. Create/Update Wiki Post Placeholder (to show in Admin)
+      if (docId) {
+        const wikiData = {
+          title: formData.title,
+          summary: formData.subject || `Tài liệu trình ký: ${formData.docNumber}`,
+          content: { html: formData.content },
+          category: formData.category as WikiCategory,
+          is_public: false, // Stay as draft in Wiki until published
+          docsign_id: docId,
+          tags: formData.wikiTags
+        };
+
+        if (wikiPostId) {
+          await wikiPortalService.updatePost(wikiPostId, wikiData);
+        } else {
+          const wikiResult = await wikiPortalService.createPost(wikiData);
+          if (wikiResult.success && wikiResult.data) {
+            setWikiPostId(wikiResult.data.id);
+          }
+        }
+      }
     } catch (error) {
+      console.error('Error saving draft:', error);
       toast({ title: "Lỗi", description: "Không thể lưu bản nháp", variant: "destructive" });
     } finally {
       setLoading(false);
@@ -154,7 +182,16 @@ export function WikiDocComposer({
       const result = await docSignService.submitToSign(documentId, {
         expiry_date: new Date(Date.now() + parseInt(formData.expiryDays) * 86400000).toISOString()
       });
+      
       if (result.success) {
+        // Update Wiki Post status if it exists
+        if (wikiPostId) {
+          await wikiPortalService.updatePost(wikiPostId, {
+            summary: `Đang trình ký: ${formData.docNumber}`,
+            is_important: true // Mark as important so it's visible easily
+          });
+        }
+        
         toast({ title: "Thành công", description: "Đã bắt đầu quy trình trình ký" });
         setStep(4);
       }
@@ -495,12 +532,18 @@ export function WikiDocComposer({
                                 - Lưu: P. HCNS.
                               </div>
                             </div>
-                            <div style={{ textAlign: 'center' }}>
-                              <div style={{ fontWeight: 'bold', fontSize: '12pt', textTransform: 'uppercase', marginBottom: '4px' }}>{signers[0]?.role || 'GIÁM ĐỐC'}</div>
-                              <div style={{ height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <div style={{ fontStyle: 'italic', color: '#ccc', fontSize: '10pt' }}>(Ký và đóng dấu)</div>
+                            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                              <div style={{ fontWeight: 'bold', fontSize: '12pt', textTransform: 'uppercase', marginBottom: '8px' }}>
+                                {signers[0]?.role || 'GIÁM ĐỐC'}
                               </div>
-                              <div style={{ fontWeight: 'bold', fontSize: '12pt' }}>{signers[0]?.name || 'Ngụy Kim Thanh'}</div>
+                              <div style={{ height: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
+                                <div style={{ fontStyle: 'italic', color: '#ccc', fontSize: '10pt', border: '1px dashed #eee', padding: '10px 20px', borderRadius: '4px' }}>
+                                  (Ký và đóng dấu)
+                                </div>
+                              </div>
+                              <div style={{ fontWeight: 'bold', fontSize: '12pt', marginTop: '10px' }}>
+                                {signers[0]?.name || 'Ngụy Kim Thanh'}
+                              </div>
                             </div>
                           </div>
                         </div>
