@@ -273,7 +273,7 @@ export function WikiDocComposer({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-none w-screen h-[100dvh] m-0 rounded-none border-none flex flex-col p-0 overflow-hidden bg-white shadow-none">
+      <DialogContent className="fixed inset-0 z-50 max-w-none w-full h-[100dvh] m-0 rounded-none border-none flex flex-col p-0 overflow-hidden bg-white shadow-none transform-none translate-x-0 translate-y-0 top-0 left-0">
         <DialogHeader className="px-6 py-4 border-b flex-row items-center justify-between space-y-0 bg-white sticky top-0 z-10">
           <div className="flex flex-col">
             <DialogTitle className="text-lg font-bold text-red-700 uppercase tracking-tight">DocSign — Hệ thống trình ký KTT</DialogTitle>
