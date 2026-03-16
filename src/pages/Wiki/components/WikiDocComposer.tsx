@@ -211,12 +211,12 @@ export function WikiDocComposer({
           </div>
         </div>
 
-        <div className="flex-1 overflow-hidden flex flex-col md:flex-row bg-[#f8fafc]">
+        <div className="flex-1 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row bg-[#f8fafc]">
           {/* MAIN AREA (Left) */}
-          <div className="flex-1 overflow-hidden flex flex-col">
+          <div className="flex-1 flex flex-col min-h-[500px] md:min-h-0 overflow-hidden">
              {step === 1 && (
                <div className="flex-1 flex flex-col p-6 overflow-hidden">
-                  <div className="flex gap-8 border-b border-gray-100 mb-6 shrink-0">
+                  <div className="flex gap-4 sm:gap-8 border-b border-gray-100 mb-6 shrink-0 overflow-x-auto no-scrollbar whitespace-nowrap">
                     {['Soạn thảo trực tiếp', 'Paste từ Word', 'Upload DOCX / PDF'].map((mode, idx) => (
                       <button 
                         key={mode}
