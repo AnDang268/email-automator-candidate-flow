@@ -23,7 +23,8 @@ export type ResourceType =
   | 'vote_show'
   | 'employees'
   | 'candidates'
-  | 'mobile_scanner'; // Added missing resource type
+  | 'mobile_scanner'
+  | 'wiki_admin';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -112,7 +113,7 @@ const ProtectedRoute = ({
     if (typeof resourcePermissions === 'boolean') {
       hasPermission = resourcePermissions;
     } else {
-      hasPermission = resourcePermissions?.[action] || false;
+      hasPermission = (resourcePermissions as any)?.[action] || false;
     }
 
     if (!hasPermission) {
@@ -135,6 +136,7 @@ const ProtectedRoute = ({
         employees: 'Quản lý Nhân viên',
         candidates: 'Quản lý Ứng viên',
         mobile_scanner: 'Mobile Scanner',
+        wiki_admin: 'Quản lý Wiki',
       };
 
       return (

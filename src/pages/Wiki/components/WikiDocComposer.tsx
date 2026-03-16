@@ -161,40 +161,40 @@ export function WikiDocComposer({
         
         {/* TOPBAR (Prototype Fidelity) */}
         <div className="h-[64px] min-h-[64px] border-b flex items-center px-6 bg-white shrink-0 z-50 justify-between">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-6 shrink-0">
             <div className="flex items-center gap-2">
-              <span className="font-black text-[18px] text-red-700 tracking-tighter">KTT DocSign</span>
-              <div className="w-[1px] h-4 bg-gray-200 mx-2" />
-              <span className="text-[14px] font-medium text-gray-500">
+              <span className="font-black text-[18px] text-red-700 tracking-tighter whitespace-nowrap">KTT DocSign</span>
+              <div className="w-[1px] h-4 bg-gray-200 mx-2 hidden sm:block" />
+              <span className="text-[14px] font-medium text-gray-500 hidden sm:block whitespace-nowrap">
                 {step === 1 ? 'Soạn thảo tài liệu' : step === 2 ? 'Xem trước A4' : step === 3 ? 'Gửi trình ký' : 'Màn hình ký'}
               </span>
             </div>
           </div>
           
-          <div className="flex items-center gap-8">
-            {/* Step Pills (Pill style as in screenshot) */}
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4 md:gap-8 flex-1 justify-end min-w-0">
+            {/* Step Pills (Pill style with horizontal scroll if needed) */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar mask-fade-right py-1 flex-nowrap">
               {steps.map((s, i) => (
-                <div key={s.id} className="flex items-center group">
+                <div key={s.id} className="flex items-center group shrink-0">
                   <div 
                     onClick={() => step > s.id && setStep(s.id)}
                     className={cn(
-                      "flex items-center gap-2 px-4 py-1.5 rounded-full border transition-all pointer-events-none",
+                      "flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full border transition-all pointer-events-none",
                       step === s.id ? "bg-[#2563eb] text-white border-[#2563eb] font-bold" : 
                       step > s.id ? "bg-white text-gray-800 border-gray-300 font-bold pointer-events-auto cursor-pointer hover:border-gray-400" : 
                       "bg-white text-gray-400 border-gray-100 font-medium"
                     )}
                   >
                     <div className={cn(
-                      "w-5 h-5 rounded-full flex items-center justify-center text-[10px]",
+                      "w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0",
                       step === s.id ? "bg-white/20 text-white" : 
                       step > s.id ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-400"
                     )}>
                       {step > s.id ? <CheckCircle2 className="w-3 h-3" /> : s.id}
                     </div>
-                    <span className="text-[12px]">{s.name}</span>
+                    <span className="text-[11px] sm:text-[12px] whitespace-nowrap">{s.name}</span>
                   </div>
-                  {i < steps.length - 1 && <div className="w-6 h-[1px] bg-gray-100 mx-1" />}
+                  {i < steps.length - 1 && <div className="w-4 sm:w-6 h-[1px] bg-gray-100 mx-0.5 sm:mx-1 shrink-0" />}
                 </div>
               ))}
             </div>
@@ -208,7 +208,7 @@ export function WikiDocComposer({
           </div>
         </div>
 
-        <div className="flex-1 overflow-hidden flex bg-[#f8fafc]">
+        <div className="flex-1 overflow-hidden flex flex-col md:flex-row bg-[#f8fafc]">
           {/* MAIN AREA (Left) */}
           <div className="flex-1 overflow-hidden flex flex-col">
              {step === 1 && (
@@ -322,7 +322,7 @@ export function WikiDocComposer({
           </div>
 
           {/* SIDEBAR (Right - Persistent 300px) */}
-          <div className="w-[300px] shrink-0 border-l bg-white flex flex-col overflow-hidden">
+          <div className="w-full md:w-[300px] shrink-0 border-l bg-white flex flex-col overflow-hidden max-h-[40vh] md:max-h-none">
             <ScrollArea className="flex-1">
               <div className="p-6 space-y-8">
                 {step === 1 && (
@@ -360,7 +360,7 @@ export function WikiDocComposer({
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-[12px] font-medium text-gray-700">Kính gửi</Label>
+                        <Label className="text-[12px] font-medium text-gray-700 whitespace-nowrap">Kính gửi</Label>
                         <Input value={formData.recipients} onChange={e => setFormData({...formData, recipients: e.target.value})} className="h-10 text-[13px] bg-gray-50/50 border-gray-100" />
                       </div>
                     </div>

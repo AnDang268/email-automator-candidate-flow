@@ -10,7 +10,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { SendWikiEmailDialog } from './SendWikiEmailDialog';
-import { WikiDocComposer } from './components/WikiDocComposer';
 import { useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory, CreateWikiPostInput } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
@@ -121,7 +120,6 @@ export default function WikiAdmin() {
 
   const [sendEmailDialogOpen, setSendEmailDialogOpen] = useState(false);
   const [sendEmailPost, setSendEmailPost] = useState<WikiPost | null>(null);
-  const [docSignComposerOpen, setDocSignComposerOpen] = useState(false);
 
   const handleOpenSendEmailDialog = (post: WikiPost) => {
     setSendEmailPost(post);
@@ -416,6 +414,10 @@ export default function WikiAdmin() {
 
   const handleOpenDialog = (post?: WikiPost) => {
     if (post) {
+      if (post.docsign_id) {
+        navigate(`/wiki/docsign/${post.docsign_id}`);
+        return;
+      }
       setEditingPost(post);
       setFormData({
         title: post.title,
@@ -766,7 +768,7 @@ export default function WikiAdmin() {
             <Trash2 className="h-4 w-4 mr-2" />
             Xóa Analytics
           </Button>
-          <Button variant="outline" onClick={() => setDocSignComposerOpen(true)}>
+          <Button variant="outline" onClick={() => navigate('/wiki/docsign/new')}>
             <Send className="h-4 w-4 mr-2" />
             Trình ký văn bản
           </Button>
@@ -777,10 +779,7 @@ export default function WikiAdmin() {
         </div>
       </div>
 
-      <WikiDocComposer 
-        open={docSignComposerOpen}
-        onOpenChange={setDocSignComposerOpen}
-      />
+
 
       {error && (
         <Alert variant="destructive" className="mb-6">

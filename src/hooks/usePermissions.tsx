@@ -157,6 +157,7 @@ export interface UserPermissions {
   excel_import?: Permission;
   migrations?: Permission;
   system_debug?: Permission;
+  wiki_admin?: Permission;
 }
 
 export interface Role {
@@ -367,6 +368,13 @@ export const usePermissions = () => {
         detail: { view: false, acknowledge: false, download: false, share: false },
         admin: { view: false, create: false, edit: false, delete: false, publish: false, upload: false, categories: false },
         notifications: { view: false, read: false, delete: false }
+      },
+      wiki_admin: {
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        export: false
       }
     };
   }, []);
@@ -795,6 +803,7 @@ export const getPermissionCategories = (): string[] => {
     'migrations',
     'system_debug',
     'company_wiki',
+    'wiki_admin',
   ];
 };
 

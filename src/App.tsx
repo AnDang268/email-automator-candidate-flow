@@ -124,6 +124,10 @@ const WikiSigningPage = lazy(() => import("./pages/Wiki/WikiSigningPage").catch(
   window.location.reload();
   return { default: () => <></> };
 }));
+const WikiDocComposerPage = lazy(() => import("./pages/Wiki/WikiDocComposerPage").catch(() => {
+  window.location.reload();
+  return { default: () => <></> };
+}));
 
 const queryClient = new QueryClient();
 
@@ -463,6 +467,26 @@ const App = () => {
                       <Suspense fallback={<PageLoading message="Đang tải trang ký..." />}>
                         <WikiSigningPage />
                       </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/wiki/docsign/new"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'add' }}>
+                        <Suspense fallback={<PageLoading message="Đang tải trình soạn thảo..." />}>
+                          <WikiDocComposerPage />
+                        </Suspense>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/wiki/docsign/:id"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'edit' }}>
+                        <Suspense fallback={<PageLoading message="Đang tải trình soạn thảo..." />}>
+                          <WikiDocComposerPage />
+                        </Suspense>
+                      </ProtectedRoute>
                     }
                   />
 
