@@ -306,66 +306,76 @@ export default function HandoverSigningPage() {
 
                         return (
                             <>
-                                <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 12 }}>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 10, tableLayout: 'fixed' }}>
                                     <tbody>
-                                        <tr>
-                                            <td rowSpan={4} style={cell({ width: 130, textAlign: 'center' })}>
+                                        <tr style={{ height: '35px' }}>
+                                            <td rowSpan={4} style={cell({ width: '22%', textAlign: 'center', padding: '5px' })}>
                                                 <img
                                                     src="/logo-ktt-do.png"
                                                     alt="KTT Logo"
-                                                    style={{ maxWidth: 100, height: 'auto', display: 'block', margin: '0 auto' }}
+                                                    style={{ maxWidth: '90%', height: 'auto', display: 'block', margin: '0 auto' }}
                                                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                                 />
                                             </td>
-                                            <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', verticalAlign: 'middle' })}>
+                                            <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', verticalAlign: 'middle' })}>
                                                 CTY TNHH KIÊN THÀNH TÍN
                                             </td>
-                                            <td style={cell({ fontSize: '9pt', color: '#333', width: 120 })}>Mã số Tài liệu:</td>
-                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt', width: 150 })}>KTT-P.NSHC-QT01-F06</td>
+                                            <td style={cell({ width: '19.76%', fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Mã tài liệu:</td>
+                                            <td style={cell({ width: '18.24%', fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>KTT-P.NSHC-QT01-F06</td>
                                         </tr>
-                                        <tr>
-                                            <td style={cell({ fontSize: '9pt', color: '#333' })}>Phiên bản:</td>
-                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
+                                        <tr style={{ height: '35px' }}>
+                                            <td style={cell({ fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Phiên bản:</td>
+                                            <td style={cell({ fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>01</td>
                                         </tr>
-                                        <tr>
+                                        <tr style={{ height: '35px' }}>
                                             <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt', verticalAlign: 'middle' })}>
                                                 BIÊN BẢN BÀN GIAO TÀI SẢN
                                             </td>
-                                            <td style={cell({ fontSize: '9pt', color: '#333' })}>Ngày hiệu lực:</td>
-                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>{dateStr}</td>
+                                            <td style={cell({ fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Ngày hiệu lực:</td>
+                                            <td style={cell({ fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>{dateStr}</td>
                                         </tr>
-                                        <tr>
-                                            <td style={cell({ fontSize: '9pt', color: '#333' })}>Số trang:</td>
-                                            <td style={cell({ fontWeight: 'bold', fontSize: '10pt' })}>01</td>
+                                        <tr style={{ height: '35px' }}>
+                                            <td style={cell({ fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Số trang:</td>
+                                            <td style={cell({ fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>01/01</td>
                                         </tr>
                                     </tbody>
                                 </table>
 
                                 {/* ═══ SECTION I: THÀNH PHẦN THAM DỰ ═══ */}
-                                <div style={{ fontWeight: 'bold', margin: '14px 0 8px', fontSize: '12pt' }}>
+                                <div style={{ fontWeight: 'bold', margin: '12px 0 6px', fontSize: '12pt', borderBottom: '1px solid #eee', paddingBottom: 2 }}>
                                     I/ THÀNH PHẦN THAM DỰ:
                                 </div>
-                                <div style={{ marginLeft: 32, lineHeight: 1.9, fontSize: '12pt' }}>
-                                    {[
-                                        { label: '1/ Bên A - Người bàn giao:', name: handoverData.resources?.senderName || 'Trần Thúy Ngọc', dept: handoverData.resources?.senderDept || 'Nhân sự' },
-                                        { label: '   - Người bàn giao:', name: handoverData.resources?.itName || 'Đặng Hoàng Ân', dept: handoverData.resources?.itDept || 'IT' },
-                                        { label: '2/ Bên B - Người nhận bàn giao:', name: `${displayReceiverName}${displayEmployeeCode ? ` (${displayEmployeeCode})` : ''}`, dept: displayDepartment }
-                                    ].map((row, idx) => (
-                                        <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 250px', alignItems: 'baseline', marginBottom: 2 }}>
-                                            <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                                <span style={{ whiteSpace: 'pre' }}>{row.label}</span>&nbsp;
-                                                <strong>{row.name}</strong>
-                                            </div>
-                                            <div>Bộ phận: {row.dept}</div>
+                                <div style={{ marginLeft: 15, lineHeight: 1.8, fontSize: '12pt' }}>
+                                    {/* Bên A - Grouped */}
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 4 }}>
+                                        <div>
+                                            1/ Bên A - Người bàn giao: <strong>{handoverData.resources?.senderName || 'Trần Thúy Ngọc'}</strong>
                                         </div>
-                                    ))}
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 250px', alignItems: 'baseline' }}>
-                                        <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                            3/ Ngày bàn giao:&nbsp;<strong>{dateStr}</strong>
+                                        <div style={{ paddingLeft: 10 }}>Bộ phận: {handoverData.resources?.senderDept || 'Nhân sự'}</div>
+                                    </div>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 8 }}>
+                                        <div style={{ paddingLeft: 18 }}>
+                                            - Người bàn giao: <strong>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</strong>
+                                        </div>
+                                        <div style={{ paddingLeft: 10 }}>Bộ phận: {handoverData.resources?.itDept || 'IT'}</div>
+                                    </div>
+                                    
+                                    {/* Bên B */}
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 8, paddingTop: 4, borderTop: '1px dashed #f0f0f0' }}>
+                                        <div>
+                                            2/ Bên B - Người nhận: <strong>{displayReceiverName}{displayEmployeeCode ? ` (${displayEmployeeCode})` : ''}</strong>
+                                        </div>
+                                        <div style={{ paddingLeft: 10 }}>Bộ phận: {displayDepartment}</div>
+                                    </div>
+
+                                    {/* Meta Info */}
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginTop: 4 }}>
+                                        <div>
+                                            3/ Ngày bàn giao: <strong>{dateStr}</strong>
                                         </div>
                                         {(handoverData.batch_id || handoverData.id) && String(handoverData.batch_id || handoverData.id).startsWith('BBBG') && (
-                                        <div>
-                                            BBBG số:&nbsp;<strong>{handoverData.batch_id || handoverData.id}</strong>
+                                        <div style={{ paddingLeft: 10 }}>
+                                            BBBG số: <strong>{handoverData.batch_id || handoverData.id}</strong>
                                         </div>
                                         )}
                                     </div>
@@ -379,22 +389,24 @@ export default function HandoverSigningPage() {
                                     Bên A tiến hành bàn giao tài sản cho Bên B như sau:
                                 </div>
 
-                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11pt' }}>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11pt', tableLayout: 'fixed' }}>
                                     <thead>
-                                        <tr style={{ background: '#d9d9d9', fontWeight: 'bold', textAlign: 'center' }}>
-                                            {['STT', 'Tên tài sản / Thông tin chi tiết', 'Hiện trạng', 'Số lượng', 'Ghi chú'].map(h => (
-                                                <th key={h} style={{ border: '1px solid #000', padding: '6px 8px', fontWeight: 'bold', textAlign: 'center', verticalAlign: 'middle' }}>{h}</th>
-                                            ))}
+                                        <tr style={{ background: '#f5f5f5', fontWeight: 'bold', textAlign: 'center' }}>
+                                            <th style={{ border: '1px solid #000', padding: '6px 4px', width: '6%', verticalAlign: 'middle' }}>STT</th>
+                                            <th style={{ border: '1px solid #000', padding: '6px 8px', width: '36%', verticalAlign: 'middle' }}>Tên tài sản / Chi tiết</th>
+                                            <th style={{ border: '1px solid #000', padding: '6px 4px', width: '12%', verticalAlign: 'middle' }}>Hiện trạng</th>
+                                            <th style={{ border: '1px solid #000', padding: '6px 4px', width: '8%', verticalAlign: 'middle' }}>SL</th>
+                                            <th style={{ border: '1px solid #000', padding: '6px 8px', width: '38%', verticalAlign: 'middle' }}>Ghi chú</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {resources.length > 0 ? (
                                             resources.map((item: any, index: number) => (
-                                                <tr key={index}>
-                                                    <td style={{ border: '1px solid #000', padding: '6px', textAlign: 'center', verticalAlign: 'middle' }}>{index + 1}</td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px 10px', textAlign: 'center', verticalAlign: 'middle' }}>
-                                                        <div style={{ fontWeight: 'bold' }}>{item.resource_name}</div>
-                                                        <div style={{ fontSize: '10pt', marginTop: 4, color: '#444' }}>
+                                                <tr key={index} style={{ minHeight: '30px' }}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>{index + 1}</td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 8px', textAlign: 'left', verticalAlign: 'top' }}>
+                                                        <div style={{ fontWeight: 'bold', color: '#000', marginBottom: 2 }}>{item.resource_name}</div>
+                                                        <div style={{ fontSize: '9pt', color: '#444' }}>
                                                             {item.email && <div>• Email: {item.email}</div>}
                                                             {item.username && <div>• User: {item.username}</div>}
                                                             {item.device_serial && <div>• S/N: {item.device_serial}</div>}
@@ -402,13 +414,13 @@ export default function HandoverSigningPage() {
                                                             {item.version && <div>• Phiên bản: {item.version}</div>}
                                                         </div>
                                                     </td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px 2px', textAlign: 'center', verticalAlign: 'middle' }}>
-                                                        {item.condition}
+                                                    <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top', fontSize: '10pt' }}>
+                                                        {item.condition || 'Tốt'}
                                                     </td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px 2px', textAlign: 'center', verticalAlign: 'middle' }}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>
                                                         {item.quantity ? String(item.quantity).padStart(2, '0') : '01'}
                                                     </td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px 2px', textAlign: 'center', verticalAlign: 'middle' }}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 8px', textAlign: 'left', verticalAlign: 'top', fontSize: '10pt', color: '#555' }}>
                                                         {item.notes ? item.notes.split(/\\n|\n/).map((line: string, i: number) => (
                                                             <React.Fragment key={i}>
                                                                 {line}
@@ -434,74 +446,82 @@ export default function HandoverSigningPage() {
                                     Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.
                                 </div>
 
-                                {/* Signatures Table (Matching Print Template) */}
-                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                {/* ═══ SIGNATURES (Audit Clean Style) ═══ */}
+                                <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 10 }}>
                                     <tbody>
                                         <tr>
-                                            <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '11pt', width: '50%' }}>
-                                                CHỮ KÝ BÊN GIAO
+                                            <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', width: '50%', background: '#f9f9f9' }}>
+                                                BÊN GIAO (Bên A)
                                             </td>
-                                            <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '11pt' }}>
-                                                CHỮ KÝ BÊN NHẬN
+                                            <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', background: '#f9f9f9' }}>
+                                                BÊN NHẬN (Bên B)
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 12, verticalAlign: 'bottom', textAlign: 'center' }}>
-                                                <div className="flex flex-col items-center justify-center mb-1">
-                                                    <p className="text-gray-400 italic text-xs mb-1">(Đã xác nhận bởi hệ thống)</p>
-                                                    <p style={{ fontSize: '10pt', fontWeight: 'bold' }}>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</p>
+                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
+                                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                                    <div style={{ fontSize: '9pt', color: '#666', fontStyle: 'italic', marginBottom: 'auto', paddingTop: 10 }}>
+                                                        (Xác nhận bởi hệ thống)
+                                                    </div>
+                                                    <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 10 }}>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</div>
                                                 </div>
                                             </td>
-                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 12, verticalAlign: 'bottom', textAlign: 'center' }}>
+                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
                                                 {handoverData.status === 'SIGNED' ? (
-                                                    <div className="flex flex-col items-center justify-center mb-1">
+                                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
                                                         {handoverData.signature_url ? (
-                                                            <img 
-                                                                src={handoverData.signature_url} 
-                                                                alt="Signature" 
-                                                                style={{ height: 80, objectFit: 'contain', marginBottom: 4 }} 
-                                                            />
+                                                            <>
+                                                                <img 
+                                                                    src={handoverData.signature_url} 
+                                                                    alt="Signature" 
+                                                                    style={{ height: 70, maxWidth: '90%', objectFit: 'contain', marginBottom: 5 }} 
+                                                                />
+                                                                <div style={{ fontSize: '8pt', color: '#16a34a', fontWeight: 'bold', marginBottom: 'auto' }}>
+                                                                    ✓ ĐÃ KÝ DIGITAL {dateStr}
+                                                                </div>
+                                                            </>
                                                         ) : (
-                                                            <div className="h-[80px] flex items-center justify-center text-gray-400 italic text-xs">Không tìm thấy chữ ký</div>
+                                                            <div style={{ height: 70 }} className="flex items-center justify-center text-gray-400 italic text-xs">Không tìm thấy chữ ký</div>
                                                         )}
-                                                        <p style={{ fontSize: '10pt', fontWeight: 'bold' }}>{displayReceiverName}</p>
-                                                        <p className="text-[10px] text-green-600 font-bold uppercase mt-1 mb-2">Đã ký Digital {dateStr}</p>
-                                                        <Button variant="outline" size="sm" onClick={handleResign} className="print:hidden h-6 text-[10px] border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700">Yêu cầu ký lại</Button>
+                                                        <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 'auto' }}>{displayReceiverName}</div>
+                                                        <Button variant="outline" size="sm" onClick={handleResign} className="print:hidden h-6 text-[10px] border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 mt-2">Yêu cầu ký lại</Button>
                                                     </div>
                                                 ) : (
-                                                    <div className="print:hidden">
-                                                        <div className="border border-dashed border-gray-300 rounded mb-2 bg-gray-50 flex flex-col items-center p-1">
-                                                            <div className={isConfirming ? 'hidden' : 'block'}>
-                                                                <SignatureCanvas
-                                                                    ref={sigCanvas}
-                                                                    penColor="blue"
-                                                                    canvasProps={{ width: 300, height: 120, className: 'sigCanvas border bg-white rounded' }}
-                                                                />
-                                                            </div>
-                                                            
-                                                            {isConfirming && (
-                                                                <div className="flex flex-col items-center justify-center h-[120px] bg-blue-50 w-full rounded border border-blue-200 px-4 text-center">
-                                                                    <p className="text-blue-800 font-bold text-sm mb-2">Xác nhận gửi biên bản này?</p>
-                                                                    <p className="text-[10px] text-blue-600 mb-3">Sau khi xác nhận bạn sẽ không thể chỉnh sửa.</p>
-                                                                    <div className="flex gap-2">
-                                                                        <Button variant="outline" size="sm" onClick={handleCancelConfirmation} className="h-7 text-xs border-blue-300 text-blue-700 bg-white">Xóa ký lại</Button>
-                                                                        <Button size="sm" onClick={saveSignature} disabled={signing} className="h-7 text-xs bg-blue-600 hover:bg-blue-700 text-white">
-                                                                            {signing ? 'Đang lưu...' : 'Xác nhận gửi'}
+                                                    <div className="flex flex-col items-center justify-center">
+                                                        <div className="print:hidden w-full">
+                                                            <div className="border border-dashed border-gray-300 rounded mb-2 bg-gray-50 flex flex-col items-center p-1">
+                                                                <div className={isConfirming ? 'hidden' : 'block'}>
+                                                                    <SignatureCanvas
+                                                                        ref={sigCanvas}
+                                                                        penColor="blue"
+                                                                        canvasProps={{ width: 300, height: 120, className: 'sigCanvas border bg-white rounded' }}
+                                                                    />
+                                                                </div>
+                                                                
+                                                                {isConfirming && (
+                                                                    <div className="flex flex-col items-center justify-center h-[120px] bg-blue-50 w-full rounded border border-blue-200 px-4 text-center">
+                                                                        <p className="text-blue-800 font-bold text-sm mb-2">Xác nhận gửi biên bản này?</p>
+                                                                        <p className="text-[10px] text-blue-600 mb-3">Sau khi xác nhận bạn sẽ không thể chỉnh sửa.</p>
+                                                                        <div className="flex gap-2">
+                                                                            <Button variant="outline" size="sm" onClick={handleCancelConfirmation} className="h-7 text-xs border-blue-300 text-blue-700 bg-white">Xóa ký lại</Button>
+                                                                            <Button size="sm" onClick={saveSignature} disabled={signing} className="h-7 text-xs bg-blue-600 hover:bg-blue-700 text-white">
+                                                                                {signing ? 'Đang lưu...' : 'Xác nhận gửi'}
+                                                                            </Button>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                            
+                                                                {!isConfirming && (
+                                                                    <div className="flex gap-2 mt-2">
+                                                                        <Button variant="ghost" size="sm" onClick={clearSignature} className="h-7 text-xs">Ký lại</Button>
+                                                                        <Button size="sm" onClick={handleConfirmSignature} className="h-7 text-xs bg-blue-600 hover:bg-blue-700">
+                                                                            Ký xong
                                                                         </Button>
                                                                     </div>
-                                                                </div>
-                                                            )}
-
-                                                            {!isConfirming && (
-                                                                <div className="flex gap-2 mt-2">
-                                                                    <Button variant="ghost" size="sm" onClick={clearSignature} className="h-7 text-xs">Ký lại</Button>
-                                                                    <Button size="sm" onClick={handleConfirmSignature} className="h-7 text-xs bg-blue-600 hover:bg-blue-700">
-                                                                        Ký xong
-                                                                    </Button>
-                                                                </div>
-                                                            )}
+                                                                )}
+                                                            </div>
                                                         </div>
-                                                        <p style={{ fontSize: '10pt', fontWeight: 'bold' }}>{displayReceiverName}</p>
+                                                        <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 'auto' }}>{displayReceiverName}</div>
                                                     </div>
                                                 )}
                                             </td>
