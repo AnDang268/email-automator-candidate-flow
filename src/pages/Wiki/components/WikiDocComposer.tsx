@@ -273,7 +273,7 @@ export function WikiDocComposer({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-none w-screen h-[100dvh] m-0 rounded-none border-none flex flex-col p-0 overflow-hidden bg-white">
+      <DialogContent className="max-w-none w-screen h-[100dvh] m-0 rounded-none border-none flex flex-col p-0 overflow-hidden bg-white shadow-none">
         <DialogHeader className="px-6 py-4 border-b flex-row items-center justify-between space-y-0 bg-white sticky top-0 z-10">
           <div className="flex flex-col">
             <DialogTitle className="text-lg font-bold text-red-700 uppercase tracking-tight">DocSign — Hệ thống trình ký KTT</DialogTitle>
@@ -294,9 +294,9 @@ export function WikiDocComposer({
           <div className="flex-1 min-w-0 overflow-y-auto">
             <div className="min-h-full p-4 sm:p-8 w-full">
               {step === 1 && (
-                <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8 max-w-[1600px] mx-auto w-full">
-                  {/* Left Sidebar: Template Selection */}
-                  <div className="space-y-4 lg:sticky lg:top-0 h-fit max-h-[calc(95vh-180px)] overflow-hidden flex flex-col">
+                <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-10 max-w-[1600px] mx-auto w-full">
+                  {/* Left Sidebar: Template Selection (Strictly for Pickers) */}
+                  <div className="w-[260px] min-w-[260px] space-y-4 lg:sticky lg:top-0 h-fit max-h-[calc(100vh-180px)] overflow-hidden flex flex-col">
                     <div className="flex items-center gap-2 px-1">
                       <Label className="text-[10px] uppercase font-black text-blue-600 tracking-wider">Mẫu văn bản chuẩn</Label>
                       <div className="h-[1px] flex-1 bg-blue-100" />
