@@ -50,12 +50,9 @@ export default function WikiDocComposerPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-[200] bg-white">
-      <WikiDocComposer 
-        open={true} 
-        onOpenChange={handleClose} 
-        initialData={initialData}
-      />
-    </div>
+    <WikiDocComposer 
+      onOpenChange={handleClose} 
+      initialData={initialData}
+    />
   );
 }

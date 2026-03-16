@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { 
-  Dialog,
-  DialogContent,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+  Button 
+} from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RichTextEditor } from '@/components/RichTextEditor';
@@ -23,6 +21,13 @@ import { docSignService } from '@/services/docSignService';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
+const steps = [
+  { id: 1, name: 'Soạn thảo', icon: FileEdit },
+  { id: 2, name: 'Preview A4', icon: Eye },
+  { id: 3, name: 'Gửi trình ký', icon: UserPlus },
+  { id: 4, name: 'Màn hình ký', icon: Globe },
+];
+
 interface WikiDocComposerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -35,10 +40,9 @@ interface WikiDocComposerProps {
 
 
 export function WikiDocComposer({
-  open,
   onOpenChange,
   initialData
-}: Omit<WikiDocComposerProps, 'onSave'>) {
+}: Omit<WikiDocComposerProps, 'onSave' | 'open'>) {
   const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -156,8 +160,7 @@ export function WikiDocComposer({
 
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="fixed inset-0 z-[100] max-w-none w-screen h-[100dvh] m-0 rounded-none border-none flex flex-col p-0 overflow-hidden bg-white shadow-none transform-none translate-x-0 translate-y-0 top-0 left-0 outline-none">
+    <div className="fixed inset-0 z-[100] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
         
         {/* TOPBAR (Prototype Fidelity) */}
         <div className="h-[64px] min-h-[64px] border-b flex items-center px-6 bg-white shrink-0 z-50 justify-between">
@@ -456,16 +459,10 @@ export function WikiDocComposer({
             </div>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+    </div>
   );
 }
 
-const steps = [
-  { id: 1, name: 'Soạn thảo', icon: FileEdit },
-  { id: 2, name: 'Preview A4', icon: Eye },
-  { id: 3, name: 'Gửi trình ký', icon: UserPlus },
-  { id: 4, name: 'Màn hình ký', icon: Globe },
-];
+
 
 
