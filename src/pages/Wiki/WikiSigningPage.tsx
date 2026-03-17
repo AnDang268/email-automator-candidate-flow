@@ -196,24 +196,28 @@ export default function WikiSigningPage() {
     <div id="signing-root-container" className="min-h-screen bg-slate-100 flex flex-col">
       <style>{`
         @media print {
-          body { visibility: hidden; background: white !important; }
-          #signing-root-container { visibility: hidden !important; }
+          body { visibility: hidden !important; background: white !important; }
+          #signing-root-container, header, .print-hidden { display: none !important; }
+          
           .print-container { 
             visibility: visible !important; 
-            position: absolute; 
-            left: 0; 
-            top: 0; 
+            position: absolute !important; 
+            left: 0 !important; 
+            top: 0 !important; 
             width: 210mm !important; 
-            counter-reset: page 0;
+            margin: 0 !important;
+            padding: 15mm 15mm 25mm 25mm !important;
           }
-          .print-hidden, .print-static-footer { display: none !important; }
-          .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
+          
+          .print-static-footer { display: none !important; visibility: hidden !important; height: 0 !important; padding: 0 !important; margin: 0 !important; }
+          
+          .shadow-2xl, .shadow-xl, .shadow-lg { box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50 { background: white !important; }
           .page-break-before { page-break-before: always; }
           .page-break-inside-avoid { page-break-inside: avoid; }
           
           @page { 
-            margin: 15mm 0 20mm 0; 
+            margin: 0; 
             size: A4; 
           }
 
@@ -223,7 +227,7 @@ export default function WikiSigningPage() {
             bottom: 10mm;
             left: 25mm; 
             right: 15mm; 
-            display: flex;
+            display: flex !important;
             justify-content: space-between;
             align-items: center;
             font-size: 8pt;
@@ -231,19 +235,16 @@ export default function WikiSigningPage() {
             border-top: 0.1pt solid #eee;
             padding-top: 5px;
             z-index: 9999;
-            background: white;
+            background: white !important;
           }
+          
           .page-number-counter::after {
-            counter-increment: page;
             content: "Trang " counter(page);
           }
+          
           .doc-id-counter::before {
             content: "Mã hồ sơ: " attr(data-doc-id);
             font-family: sans-serif;
-          }
-          
-          .doc-preview-content {
-             padding-top: 10px;
           }
         }
       `}</style>
@@ -268,12 +269,12 @@ export default function WikiSigningPage() {
             />
           </div>
           <Button 
-            variant="outline" 
+            variant="default" 
             size="sm" 
-            className="h-8 text-xs text-indigo-600 border-indigo-100 bg-indigo-50/50 hover:bg-indigo-100"
+            className="h-9 bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-lg gap-2"
             onClick={() => window.print()}
           >
-            <Download className="w-3.5 h-3.5 mr-2" /> Tải PDF
+            <Download className="w-4 h-4" /> TẢI PDF / IN
           </Button>
         </div>
       </div>
@@ -543,13 +544,11 @@ export default function WikiSigningPage() {
               <p className="text-[11px] text-slate-500 mt-1 uppercase tracking-tight">Hồ sơ: {document.doc_number}</p>
             </div>
             <Button 
-              variant="outline" 
-              size="icon" 
-              className="h-9 w-9 border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-200"
+              variant="default" 
+              className="h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-2 shadow-md w-fit px-4"
               onClick={() => window.print()}
-              title="Tải văn bản / In"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4" /> TẢI VĂN BẢN
             </Button>
           </div>
 
