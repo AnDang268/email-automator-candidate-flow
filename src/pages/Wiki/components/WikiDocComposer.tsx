@@ -46,6 +46,7 @@ import { useDropzone } from 'react-dropzone';
 import mammoth from 'mammoth';
 import DOMPurify from 'dompurify';
 import { cn } from '@/lib/utils';
+import { configService } from '@/services/configService';
 
 const steps = [
   { id: 1, name: 'Soạn thảo', icon: FileEdit },
@@ -98,6 +99,27 @@ export function WikiDocComposer({
           { name: 'Ngụy Kim Thanh', role: 'Giám đốc', email: 'thanhnx@kienthanhtin.com' }
         ]
   );
+
+  const [companyInfo, setCompanyInfo] = useState({
+    name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+    subName: 'Silent Rotation - Super Solution',
+    logoUrl: '/logo-ktt-do.png'
+  });
+
+  useEffect(() => {
+    const loadCompanyConfig = async () => {
+      const [info, urls] = await Promise.all([
+        configService.getCompanyInfo(),
+        configService.getBaseUrls()
+      ]);
+      setCompanyInfo({
+        name: info.name,
+        subName: 'Silent Rotation - Super Solution', // Could be another config if needed
+        logoUrl: urls.logoUrl
+      });
+    };
+    loadCompanyConfig();
+  }, []);
   const [employees, setEmployees] = useState<any[]>([]);
   const [fetchingEmployees, setFetchingEmployees] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -332,13 +354,31 @@ export function WikiDocComposer({
     <div id="wiki-composer-root" className="fixed inset-0 z-[40] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
       <style>{`
         @media print {
-          body { visibility: hidden; background: white !important; }
+          body { visibility: hidden; background: white !important; counter-reset: page-counter; }
           #wiki-composer-root { visibility: hidden; height: auto !important; position: static !important; }
           .print-container { visibility: visible; position: absolute; left: 0; top: 0; width: 210mm !important; }
           .print-hidden { display: none !important; }
-          @page { margin: 0; size: A4; }
+          @page { margin: 15mm 0 15mm 0; size: A4; }
           .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50, .bg-[#cbd5e1]/30 { background: white !important; }
+          .page-break-before { page-break-before: always; }
+          .page-break-inside-avoid { page-break-inside: avoid; }
+          
+          /* Auto page numbering */
+          .print-footer {
+            position: fixed;
+            bottom: 10mm;
+            left: 0;
+            right: 0;
+            text-align: right;
+            padding-right: 25mm;
+            font-size: 9pt;
+            color: #94a3b8;
+          }
+          .page-number-counter::after {
+            counter-increment: page-counter;
+            content: "Trang " counter(page-counter);
+          }
         }
       `}</style>
         {/* TOPBAR */}
@@ -464,47 +504,51 @@ export function WikiDocComposer({
                     style={{ 
                       width: '210mm',
                       minHeight: '297mm',
-                      padding: '28mm 18mm 35mm 25mm', // Increased bottom padding for footer
+                      padding: '15mm 18mm 25mm 25mm', // Reduced top padding
                       transform: `scale(${zoom})`,
-                      marginBottom: `${(zoom - 1) * 297}mm`,
                       position: 'relative',
                       display: 'flex',
                       flexDirection: 'column'
                     }}
                   >
-                    {/* Header: Logo & Doc Info */}
-                    <div className="flex justify-between items-start mb-8">
-                       <div className="flex items-center gap-4">
-                          <img src="/logo-ktt-do.png" alt="Logo" className="h-10 grayscale opacity-80" />
-                          <div className="w-[1px] h-10 bg-gray-200" />
-                          <div className="text-left leading-tight">
-                             <div className="text-[12px] font-bold text-slate-900 uppercase tracking-tighter">Công ty TNHH</div>
-                             <div className="text-[12px] font-bold text-slate-900 uppercase tracking-tighter">Kiên Thành Tín</div>
-                          </div>
-                       </div>
-                       <table className="text-[10px] border-collapse border border-slate-200 w-[180px]">
-                          <tbody>
-                            <tr>
-                              <td className="border border-slate-200 p-1 font-bold bg-slate-50">Số hiệu:</td>
-                              <td className="border border-slate-200 p-1">{formData.docNumber}</td>
-                            </tr>
-                            <tr>
-                              <td className="border border-slate-200 p-1 font-bold bg-slate-50">Loại:</td>
-                              <td className="border border-slate-200 p-1">{formData.category === 'announcement' ? 'Thông báo' : formData.category === 'decision' ? 'Quyết định' : 'Quy định'}</td>
-                            </tr>
-                            <tr>
-                              <td className="border border-slate-200 p-1 font-bold bg-slate-50">Ngày ký:</td>
-                              <td className="border border-slate-200 p-1">{new Date().toLocaleDateString('vi-VN')}</td>
-                            </tr>
-                          </tbody>
-                       </table>
-                    </div>
+                    {/* HEADER TABLE */}
+                    <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px', tableLayout: 'fixed' }}>
+                      <tbody>
+                        <tr>
+                          <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
+                            <img src={companyInfo.logoUrl} style={{ maxHeight: '55px', width: 'auto', margin: '0 auto', objectFit: 'contain' }} alt="Logo" />
+                          </td>
+                          <td style={{ border: '1pt solid #111', width: '30%', padding: '8px', verticalAlign: 'middle' }}>
+                            <div style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '2px', lineHeight: '1.2', textAlign: 'left' }}>{companyInfo.name}</div>
+                            <div style={{ fontSize: '9pt', color: '#555', fontStyle: 'italic', opacity: 0.8, textAlign: 'left' }}>{companyInfo.subName}</div>
+                          </td>
+                          <td style={{ border: '1pt solid #111', width: '49%', padding: '0' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                              <tbody>
+                                <tr>
+                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', width: '40%', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>SỐ HIỆU / DOC NO.</td>
+                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{formData.docNumber || "VĂN BẢN MỚI"}</td>
+                                </tr>
+                                <tr>
+                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
+                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{new Date().toLocaleDateString('vi-VN')}</td>
+                                </tr>
+                                <tr>
+                                  <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
+                                  <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{formData.category?.toUpperCase()}</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
 
                     {/* Title */}
-                    <div className="text-center mb-10 space-y-2 mt-12">
-                       <h1 className="text-[18pt] font-bold text-slate-900 uppercase tracking-tight">{formData.title}</h1>
+                    <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '40px' }} className="page-break-inside-avoid">
+                       <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em', color: '#0f172a' }}>{formData.title}</h1>
                        {formData.subject && (
-                         <p className="text-[12pt] font-medium text-slate-700 italic">V/v: {formData.subject}</p>
+                         <p style={{ fontSize: '12pt', fontStyle: 'italic', margin: 0, color: '#334155' }}>V/v: {formData.subject}</p>
                        )}
                     </div>
 
@@ -513,62 +557,67 @@ export function WikiDocComposer({
                       <p className="text-[12pt] font-bold text-slate-800">Kính gửi: <span className="font-medium">{formData.recipients}</span></p>
                     </div>
 
-                    {/* Content */}
-                    <div 
-                      className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify mb-20 wiki-content-view"
-                      dangerouslySetInnerHTML={{ __html: formData.content }} 
-                    />
+                     {/* Content */}
+                     <div 
+                       className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify mb-10 wiki-content-view flex-1"
+                       dangerouslySetInnerHTML={{ __html: formData.content }} 
+                     />
 
                     {/* Signature Group */}
-                    <div className="mt-20 flex flex-col gap-10">
+                    <div className="mt-10 flex flex-col gap-8 page-break-inside-avoid">
                       {/* Recipients List */}
-                      <div className="text-[11pt] text-slate-600 space-y-1">
-                        <p className="font-bold underline uppercase tracking-tight">Nơi nhận:</p>
+                      <div className="text-[11pt] text-slate-600 space-y-0.5 opacity-80">
+                        <p className="font-bold underline uppercase tracking-tight text-[10pt]">Nơi nhận:</p>
                         <p>- Như trên;</p>
                         <p>- Lưu: P. HCNS.</p>
                       </div>
 
                       {/* Signers Grid - Structured Table style */}
-                      <div className="grid grid-cols-2 gap-x-12 gap-y-16">
+                      <div className="grid grid-cols-2 gap-x-12 gap-y-12">
                         {signers.map((s, idx) => (
-                           <div key={idx} className="flex flex-col items-center">
-                              <p className="text-[12pt] font-bold text-slate-900 uppercase min-h-[40px] flex items-center text-center w-full justify-center">
+                           <div key={idx} className="flex flex-col items-center text-center">
+                              <p className="text-[11pt] font-bold text-slate-900 uppercase min-h-[30px] flex items-center justify-center">
                                 {s.role}
                               </p>
                               
-                              <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative group">
+                              <div className="w-full min-h-[80px] flex flex-col items-center justify-center relative">
                                 {s.status === 'signed' ? (
-                                  <div className="flex flex-col items-center">
-                                    <div className="mt-2 text-green-600 font-bold text-[8px] uppercase tracking-tighter border border-green-600 px-2 py-0.5 rounded italic opacity-70 mb-2">
+                                  <div className="flex flex-col items-center scale-90">
+                                    <div className="mt-1 text-green-600 font-bold text-[7px] uppercase tracking-tighter border border-green-600 px-1.5 py-0.5 rounded italic opacity-60 mb-1">
                                       Digitally Signed
                                     </div>
-                                    <div className="text-3xl font-serif italic text-indigo-800 opacity-90 -rotate-2 leading-none py-2">
+                                    <div className="text-2xl font-serif italic text-indigo-800 opacity-90 -rotate-2 leading-none py-1">
                                       {s.name}
                                     </div>
-                                    <div className="text-[7px] text-gray-400 font-mono mt-1">ID: {s.email?.split('@')[0]}...</div>
+                                    <div className="text-[6px] text-gray-400 font-mono">ID: {s.email?.split('@')[0]}</div>
                                   </div>
                                 ) : (
-                                  <div className="border-b border-dashed border-slate-200 w-4/5 h-20 flex items-center justify-center">
-                                    <span className="text-slate-300 text-[10px] uppercase font-bold tracking-widest">(Chờ ký duyệt)</span>
+                                  <div className="border-b border-dashed border-slate-200 w-3/4 h-16 flex items-center justify-center">
+                                    <span className="text-slate-200 text-[9px] uppercase font-bold tracking-widest">(Chờ ký duyệt)</span>
                                   </div>
                                 )}
                               </div>
-                              <p className="text-[12pt] font-bold text-slate-900 mt-2">{s.name}</p>
+                              <p className="text-[11pt] font-bold text-slate-900 mt-1">{s.name}</p>
                            </div>
                         ))}
                       </div>
                     </div>
 
                     {/* Footer / Page Number */}
-                    <div className="absolute bottom-8 left-0 right-0 px-[25mm] flex justify-between items-end text-[9pt] text-slate-400 font-medium">
+                    <div className="absolute bottom-8 left-0 right-0 px-[25mm] flex justify-between items-end text-[8pt] text-slate-400 font-medium print:hidden">
                       <div className="space-y-0.5">
-                        <p className="uppercase tracking-widest text-[8pt] font-black text-slate-300">KTT DocSign Secure</p>
+                        <p className="uppercase tracking-widest text-[7pt] font-black text-slate-200">KTT DocSign Secure</p>
                         <p>Mã hồ sơ: {formData.docNumber}</p>
                       </div>
                       <div className="text-right">
                         <p>Trang 1/1</p>
-                        <p className="text-[7pt] italic">Tài liệu nội bộ - Bảo mật</p>
+                        <p className="text-[6pt] italic">Tài liệu nội bộ - Bảo mật</p>
                       </div>
+                    </div>
+
+                    {/* Fixed Print Footer for Auto Page Numbers */}
+                    <div className="hidden print:block print-footer">
+                       <span className="page-number-counter"></span>
                     </div>
                   </div>
                 </div>

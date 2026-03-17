@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import DOMPurify from 'dompurify';
+import { configService } from '@/services/configService';
 
 export default function WikiSigningPage() {
   const { documentId } = useParams<{ documentId: string }>();
@@ -42,6 +43,27 @@ export default function WikiSigningPage() {
   
   const sigCanvas = useRef<SignatureCanvas | null>(null);
   const docContainerRef = useRef<HTMLDivElement>(null);
+
+  const [companyInfo, setCompanyInfo] = useState({
+    name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+    subName: 'Silent Rotation - Super Solution',
+    logoUrl: '/logo-ktt-do.png'
+  });
+
+  useEffect(() => {
+    const loadCompanyConfig = async () => {
+      const [info, urls] = await Promise.all([
+        configService.getCompanyInfo(),
+        configService.getBaseUrls()
+      ]);
+      setCompanyInfo({
+        name: info.name,
+        subName: 'Silent Rotation - Super Solution',
+        logoUrl: urls.logoUrl
+      });
+    };
+    loadCompanyConfig();
+  }, []);
 
   const isContract = document?.category === 'contract' || document?.category === 'hd';
   const requireScroll = isContract || (document as any)?.signing_config?.require_scroll;
@@ -168,17 +190,34 @@ export default function WikiSigningPage() {
   if (!document) return <div className="p-20 text-center text-red-500 font-bold">Văn bản không tồn tại hoặc đã bị gỡ bỏ.</div>;
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col">
+    <div id="signing-root-container" className="min-h-screen bg-slate-100 flex flex-col">
       <style>{`
         @media print {
-          body { background: white !important; }
+          body { visibility: hidden; background: white !important; counter-reset: page-counter; }
+          #signing-root { visibility: hidden !important; }
+          .print-container { visibility: visible !important; position: absolute; left: 0; top: 0; width: 210mm !important; }
           .print-hidden { display: none !important; }
-          .min-h-screen { min-height: 0 !important; background: white !important; }
+          @page { margin: 15mm 0 15mm 0; size: A4; }
+          .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50 { background: white !important; }
-          .overflow-y-auto { overflow: visible !important; }
-          .fixed, .sticky { position: relative !important; }
-          @page { margin: 0; }
-          .flex-1 { display: block !important; }
+          .page-break-before { page-break-before: always; }
+          .page-break-inside-avoid { page-break-inside: avoid; }
+          
+          /* Auto page numbering */
+          .print-footer {
+            position: fixed;
+            bottom: 10mm;
+            left: 0;
+            right: 0;
+            text-align: right;
+            padding-right: 25mm;
+            font-size: 9pt;
+            color: #94a3b8;
+          }
+          .page-number-counter::after {
+            counter-increment: page-counter;
+            content: "Trang " counter(page-counter);
+          }
         }
       `}</style>
       {/* Header */}
@@ -232,37 +271,40 @@ export default function WikiSigningPage() {
 
           {/* Paper Container (A4) */}
           <div 
-            className="bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print:shadow-none print:mb-0"
+            className="bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print:shadow-none print:mb-0 print-container"
             style={{ 
               width: '210mm', 
               minHeight: '297mm', 
-              padding: '20mm 15mm 30mm 25mm',
+              padding: '15mm 15mm 25mm 25mm', // Reduced top padding
               fontFamily: '"Times New Roman", Times, serif',
               color: '#000'
             }}
           >
             {/* HEADER TABLE */}
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '25px', tableLayout: 'fixed' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px', tableLayout: 'fixed' }}>
               <tbody>
                 <tr>
-                  <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '10px' }}>
-                    <img src="/logo-ktt-do.png" style={{ maxHeight: '60px', width: 'auto', margin: '0 auto' }} alt="Logo" />
+                  <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
+                    <img src={companyInfo.logoUrl} style={{ maxHeight: '55px', width: 'auto', margin: '0 auto', objectFit: 'contain' }} alt="Logo" />
                   </td>
-                  <td style={{ border: '1pt solid #111', width: '41%', padding: '12px', textAlign: 'center', verticalAlign: 'middle' }}>
-                    <div style={{ fontWeight: 'bold', fontSize: '13pt', lineHeight: '1.2', textTransform: 'uppercase' }}>CÔNG TY TNHH<br/>KIÊN THÀNH TÍN</div>
-                    <div style={{ borderTop: '0.5pt solid #111', width: '40%', margin: '8px auto 0' }}></div>
+                  <td style={{ border: '1pt solid #111', width: '30%', padding: '8px', verticalAlign: 'middle' }}>
+                    <div style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '2px', lineHeight: '1.2', textAlign: 'left' }}>{companyInfo.name}</div>
+                    <div style={{ fontSize: '9pt', color: '#555', fontStyle: 'italic', opacity: 0.8, textAlign: 'left' }}>{companyInfo.subName}</div>
                   </td>
-                  <td style={{ border: '1pt solid #111', width: '38%', padding: '0', fontSize: '9pt', verticalAlign: 'top' }}>
+                  <td style={{ border: '1pt solid #111', width: '49%', padding: '0' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <tbody>
                         <tr>
-                          <td style={{ borderBottom: '1pt solid #111', padding: '6px 12px' }}>Số hiệu: <strong>{document.doc_number}</strong></td>
+                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', width: '40%', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>SỐ HIỆU / DOC NO.</td>
+                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{document.doc_number || documentId?.substring(0, 8).toUpperCase()}</td>
                         </tr>
                         <tr>
-                          <td style={{ borderBottom: '1pt solid #111', padding: '6px 12px' }}>Loại TL: {document.category === 'announcement' ? 'Thông báo' : document.category === 'decision' ? 'Quyết định' : 'Chính sách'}</td>
+                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
+                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{new Date().toLocaleDateString('vi-VN')}</td>
                         </tr>
                         <tr>
-                          <td style={{ padding: '6px 12px' }}>Ngày ký: {new Date(document.created_at).toLocaleDateString('vi-VN')}</td>
+                          <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
+                          <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{document.category?.toUpperCase()}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -271,10 +313,12 @@ export default function WikiSigningPage() {
               </tbody>
             </table>
 
-            {/* TITLE BLOCK */}
-            <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '20px' }}>
-              <div style={{ fontWeight: 'bold', fontSize: '16pt', textTransform: 'uppercase', marginBottom: '8px' }}>{document.title}</div>
-              <div style={{ fontStyle: 'italic', fontSize: '12pt' }}>V/v: {document.subject}</div>
+            {/* Title */}
+            <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '40px' }} className="page-break-inside-avoid">
+              <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em' }}>{document.title}</h1>
+              {document.subject && (
+                <p style={{ fontSize: '12pt', fontStyle: 'italic', margin: 0, color: '#333' }}>V/v: {document.subject}</p>
+              )}
             </div>
 
             {/* RECIPIENTS */}
@@ -289,54 +333,85 @@ export default function WikiSigningPage() {
               dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(document.content_html || '') }}
             />
 
-            {/* SIGNATURE BLOCK */}
-            <div style={{ marginTop: 'auto', paddingTop: '40px', paddingBottom: '60px', display: 'grid', gridTemplateColumns: '1fr 1fr', pageBreakInside: 'avoid', gap: '40px' }}>
-              <div style={{ textAlign: 'left', paddingLeft: '10px' }}>
-                <div style={{ fontWeight: 'bold', fontSize: '11pt', textTransform: 'uppercase', marginBottom: '10px', textDecoration: 'underline' }}>Nơi nhận:</div>
-                <div style={{ fontSize: '10pt', color: '#333', lineHeight: '1.4' }}>
-                  <div>- Như trên;</div>
-                  <div>- Lưu: P. HCNS.</div>
-                </div>
+            {/* Signature Block */}
+            <div className="mt-10 flex flex-col gap-10 page-break-inside-avoid">
+              {/* Recipients */}
+              <div style={{ fontSize: '11pt', color: '#444', marginBottom: '10px', opacity: 0.8 }}>
+                <p style={{ fontWeight: 'bold', textDecoration: 'underline', textTransform: 'uppercase', fontSize: '10pt', margin: '0 0 4px 0' }}>Nơi nhận:</p>
+                <p style={{ margin: '0 0 2px 0' }}>- Như trên;</p>
+                <p style={{ margin: 0 }}>- Lưu: P. HCNS.</p>
               </div>
-              
-              {/* Render Signers in a clean grid */}
-              {document.signers?.map((s) => (
-                <div key={s.id} style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <div style={{ fontWeight: 'bold', fontSize: '11pt', textTransform: 'uppercase', marginBottom: '5px', minHeight: '30px', display: 'flex', alignItems: 'center' }}>
-                    {s.signer_role}
-                  </div>
-                  <div style={{ height: '120px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                    {s.signed_at ? (
-                      <div className="flex flex-col items-center">
-                        <div className="text-green-600 font-bold text-[8px] uppercase tracking-tighter mb-1 border border-green-600 px-2 py-0.5 rounded italic opacity-70">Digitally Signed</div>
-                        {s.signature_data?.startsWith('data:image') ? (
-                          <img src={s.signature_data} style={{ height: '70px', width: 'auto', mixBlendMode: 'multiply' }} alt="Signature" />
+
+              {/* Signers Grid */}
+              <div className="grid grid-cols-2 gap-x-12 gap-y-12">
+                {document.signers?.sort((a, b) => (a.signer_order || 0) - (b.signer_order || 0)).map((s, idx) => {
+                  const isCurrentSigner = s.id === signerId;
+                  const hasSigned = !!s.signed_at;
+
+                  return (
+                    <div key={idx} className="flex flex-col items-center text-center">
+                      <p style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', height: '35px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: 0 }}>
+                        {s.signer_role}
+                      </p>
+                      
+                      <div className="w-full min-h-[90px] flex flex-col items-center justify-center relative">
+                        {hasSigned ? (
+                          <div className="flex flex-col items-center scale-90">
+                            <div style={{ 
+                              color: '#16a34a', 
+                              fontWeight: 'bold', 
+                              fontSize: '7pt', 
+                              textTransform: 'uppercase', 
+                              border: '1px solid #16a34a', 
+                              padding: '1px 6px', 
+                              borderRadius: '3px', 
+                              fontStyle: 'italic', 
+                              opacity: 0.6,
+                              marginBottom: '4px'
+                            }}>
+                              Digitally Signed
+                            </div>
+                            <div style={{ fontSize: '24pt', fontFamily: 'serif', fontStyle: 'italic', color: '#3730a3', opacity: 0.9, transform: 'rotate(-2deg)', lineHeight: 1 }}>
+                              {s.signer_name}
+                            </div>
+                            <div style={{ fontSize: '6pt', color: '#94a3b8', fontFamily: 'monospace', marginTop: '4px' }}>
+                              ID: {s.signer_email?.split('@')[0]} | {new Date(s.signed_at!).toLocaleDateString('vi-VN')}
+                            </div>
+                          </div>
                         ) : (
-                          <div className="font-serif italic text-2xl text-indigo-900 border-b-2 border-indigo-900 px-4">{s.signer_name}</div>
+                          <div className={cn(
+                            "w-4/5 h-16 border-b border-dashed flex items-center justify-center",
+                            isCurrentSigner ? "border-indigo-300 bg-indigo-50/10" : "border-slate-200"
+                          )}>
+                            <span className={cn(
+                              "text-[9pt] uppercase font-bold tracking-widest",
+                              isCurrentSigner ? "text-indigo-400" : "text-slate-200"
+                            )}>(Chờ ký duyệt)</span>
+                          </div>
                         )}
-                        <div className="text-[7px] text-gray-400 mt-1 font-mono">{s.id.substring(0,8)}</div>
                       </div>
-                    ) : (
-                      <div style={{ borderBottom: '0.5pt dashed #ccc', width: '150px', height: '60px', display: 'flex', alignItems: 'center', justifyItems: 'center', justifyContent: 'center' }}>
-                        <span style={{ fontSize: '8pt', color: '#bbb', fontStyle: 'italic' }}>(Vùng chờ ký online)</span>
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ fontWeight: 'bold', fontSize: '12pt', marginTop: '5px' }}>{s.signer_name}</div>
-                </div>
-              ))}
+                      <p style={{ fontSize: '11pt', fontWeight: 'bold', margin: '4px 0 0 0' }}>{s.signer_name}</p>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Pagination / Footer */}
-            <div style={{ position: 'absolute', bottom: '25px', left: '25mm', right: '15mm', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '0.1pt solid #eee', paddingTop: '10px', fontSize: '9pt', color: '#999' }}>
+            {/* Footer / Page Number */}
+            <div style={{ position: 'absolute', bottom: '25px', left: '25mm', right: '15mm', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '0.1pt solid #eee', paddingTop: '10px', fontSize: '8pt', color: '#999' }} className="print:hidden">
                <div>
                   <div style={{ fontWeight: 'bold', color: '#ccc', fontSize: '7pt', letterSpacing: '1px' }}>KTT DOCSIGN SECURE</div>
-                  <div>Mã hồ sơ: {document.doc_number}</div>
+                  <div>Mã hồ sơ: {document.doc_number || documentId?.substring(0, 13)}</div>
                </div>
                <div style={{ textAlign: 'right' }}>
                   <div style={{ fontWeight: 'bold' }}>Trang 1/1</div>
-                  <div style={{ fontStyle: 'italic', fontSize: '7pt' }}>Tài liệu bảo mật - Chỉ lưu hành nội bộ</div>
+                  <div style={{ fontStyle: 'italic', fontSize: '6pt' }}>Tài liệu bảo mật - Chỉ lưu hành nội bộ</div>
                </div>
+            </div>
+
+            {/* Fixed Print Footer for Auto Page Numbers */}
+            <div className="hidden print:block print-footer">
+               <span className="page-number-counter"></span>
             </div>
           </div>
 
