@@ -361,9 +361,9 @@ export function WikiDocComposer({
       <style>{`
         @media print {
           body { visibility: hidden; background: white !important; }
-          #wiki-composer-root { visibility: hidden; height: auto !important; position: static !important; counter-reset: page 0; }
+          #wiki-composer-root { visibility: hidden; height: auto !important; position: static !important; /* Let browser manage page counter */ }
           .print-container { visibility: visible; position: absolute; left: 0; top: 0; width: 210mm !important; }
-          .print-hidden { display: none !important; }
+          .print-hidden, .print-static-footer { display: none !important; }
           @page { margin: 10mm 0 10mm 0; size: A4; }
           .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50, .bg-[#cbd5e1]/30 { background: white !important; }
@@ -373,7 +373,7 @@ export function WikiDocComposer({
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: 8mm;
+            bottom: 15mm;
             left: 25mm;
             right: 15mm;
             display: flex;
@@ -383,6 +383,8 @@ export function WikiDocComposer({
             color: #94a3b8;
             border-top: 0.1pt solid #eee;
             padding-top: 5px;
+            z-index: 9999;
+            background: white;
           }
           .page-number-counter::after {
             content: "Trang " counter(page);
@@ -689,8 +691,8 @@ export function WikiDocComposer({
                       </div>
                     </div>
 
-                    {/* Footer / Page Number */}
-                    <div className="absolute bottom-8 left-0 right-0 px-[25mm] flex justify-between items-end text-[8pt] text-slate-400 font-medium print:hidden">
+                    {/* Footer / Page Number - Static preview */}
+                    <div className="absolute bottom-8 left-0 right-0 px-[25mm] flex justify-between items-end text-[8pt] text-slate-400 font-medium print-static-footer">
                       <div className="space-y-0.5">
                         <p className="uppercase tracking-widest text-[7pt] font-black text-slate-200">KTT DocSign Secure</p>
                         <p>Mã hồ sơ: {formData.docNumber}</p>

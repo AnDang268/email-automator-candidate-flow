@@ -196,10 +196,10 @@ export default function WikiSigningPage() {
     <div id="signing-root-container" className="min-h-screen bg-slate-100 flex flex-col">
       <style>{`
           body { visibility: hidden; background: white !important; }
-          #signing-root-container { counter-reset: page 0; }
+          #signing-root-container { /* Let browser manage page counter */ }
           #signing-root { visibility: hidden !important; }
           .print-container { visibility: visible !important; position: absolute; left: 0; top: 0; width: 210mm !important; }
-          .print-hidden { display: none !important; }
+          .print-hidden, .print-static-footer { display: none !important; }
           @page { margin: 10mm 0 10mm 0; size: A4; }
           .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50 { background: white !important; }
@@ -209,7 +209,7 @@ export default function WikiSigningPage() {
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: 8mm;
+            bottom: 15mm; /* Higher up to avoid printer clip */
             left: 25mm; 
             right: 15mm; 
             display: flex;
@@ -219,6 +219,8 @@ export default function WikiSigningPage() {
             color: #94a3b8;
             border-top: 0.1pt solid #eee;
             padding-top: 5px;
+            z-index: 9999;
+            background: white; /* Ensure it covers anything behind */
           }
           .page-number-counter::after {
             content: "Trang " counter(page);
@@ -468,8 +470,8 @@ export default function WikiSigningPage() {
               </div>
             </div>
 
-            {/* Footer / Page Number */}
-            <div style={{ position: 'absolute', bottom: '25px', left: '25mm', right: '15mm', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '0.1pt solid #eee', paddingTop: '10px', fontSize: '8pt', color: '#999' }} className="print:hidden">
+            {/* Footer / Page Number - Static view */}
+            <div style={{ position: 'absolute', bottom: '25px', left: '25mm', right: '15mm', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '0.1pt solid #eee', paddingTop: '10px', fontSize: '8pt', color: '#999' }} className="print-static-footer">
                <div>
                   <div style={{ fontWeight: 'bold', color: '#ccc', fontSize: '7pt', letterSpacing: '1px' }}>KTT DOCSIGN SECURE</div>
                   <div>Mã hồ sơ: {document.doc_number || documentId?.substring(0, 13)}</div>
@@ -527,11 +529,22 @@ export default function WikiSigningPage() {
 
         {/* Right Column: Signing Panel */}
         <div className="w-[380px] bg-white border-l flex flex-col shadow-xl z-20 print-hidden">
-          <div className="p-6 border-b">
-            <h2 className="font-bold text-indigo-900 flex items-center gap-2">
-              <PenTool className="w-5 h-5" /> THAO TÁC KÝ DUYỆT
-            </h2>
-            <p className="text-[11px] text-slate-500 mt-1 uppercase tracking-tight">Hồ sơ: {document.doc_number}</p>
+          <div className="p-6 border-b flex items-center justify-between">
+            <div>
+              <h2 className="font-bold text-indigo-900 flex items-center gap-2">
+                <PenTool className="w-5 h-5" /> THAO TÁC
+              </h2>
+              <p className="text-[11px] text-slate-500 mt-1 uppercase tracking-tight">Hồ sơ: {document.doc_number}</p>
+            </div>
+            <Button 
+              variant="outline" 
+              size="icon" 
+              className="h-9 w-9 border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-200"
+              onClick={() => window.print()}
+              title="Tải văn bản / In"
+            >
+              <Download className="w-4 h-4" />
+            </Button>
           </div>
 
           <div className="flex-1 overflow-y-auto p-6 space-y-8">
