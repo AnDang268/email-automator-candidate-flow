@@ -83,9 +83,18 @@ export function WikiDocComposer({
     ...initialData
   });
 
-  const [signers, setSigners] = useState<any[]>(initialData?.signers || [
-    { name: 'Ngụy Kim Thanh', role: 'Giám đốc', email: 'thanhnx@kienthanhtin.com' }
-  ]);
+  const [signers, setSigners] = useState<any[]>(
+    initialData?.signers?.length 
+      ? initialData.signers.map((s: any) => ({
+          name: s.signer_name || s.name,
+          role: s.signer_role || s.role,
+          email: s.signer_email || s.email,
+          status: s.status || 'pending'
+        }))
+      : [
+          { name: 'Ngụy Kim Thanh', role: 'Giám đốc', email: 'thanhnx@kienthanhtin.com' }
+        ]
+  );
   const [employees, setEmployees] = useState<any[]>([]);
   const [fetchingEmployees, setFetchingEmployees] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -358,8 +367,20 @@ export function WikiDocComposer({
             </div>
 
             <div className="flex items-center gap-3 ml-4">
-              <div className="flex gap-1">
-                 <Button variant="ghost" size="icon" className="w-9 h-9 text-gray-400"><RotateCcw className="w-4 h-4" /></Button>
+              <div className="flex gap-2">
+                 <Button 
+                   variant="outline" 
+                   size="sm" 
+                   className="h-9 px-4 text-[12px] font-bold border-gray-200 text-gray-600 hover:bg-gray-50"
+                   onClick={async () => {
+                     await handleSaveDraft();
+                     onOpenChange(false);
+                   }}
+                   disabled={loading}
+                 >
+                   {loading ? <Loader2 className="w-3 h-3 animate-spin mr-2" /> : <RotateCcw className="w-3 h-3 mr-2" />}
+                   LƯU BẢN NHÁP & ĐÓNG
+                 </Button>
                  <Button 
                    variant="ghost" 
                    size="icon" 
@@ -405,147 +426,124 @@ export function WikiDocComposer({
 
             {/* Step 2 & 3: Preview */}
             {(step === 2 || step === 3) && (
-              <div className="flex-1 flex flex-col overflow-hidden animate-in fade-in duration-300">
-                  <div className="flex-1 overflow-y-auto bg-slate-500/10 p-4 sm:p-12 flex flex-col items-center scrollbar-hide relative group">
-                    <div className="absolute top-6 left-6 flex items-center gap-3 bg-white/90 backdrop-blur shadow-sm p-1.5 rounded-lg border z-10">
-                      <button onClick={() => setZoom(Math.max(0.4, zoom - 0.1))} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded">-</button>
-                      <span className="text-xs font-bold min-w-[40px] text-center">{Math.round(zoom * 100)}%</span>
-                      <button onClick={() => setZoom(Math.min(1.2, zoom + 0.1))} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded">+</button>
+              <div className="flex-1 flex flex-col overflow-hidden items-center relative group/zoom bg-[#cbd5e1]/30">
+                <div className="absolute top-6 right-6 z-10 flex flex-col gap-2">
+                  <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-xl p-1.5 shadow-xl flex flex-col gap-1">
+                    <Button variant="ghost" size="icon" className="w-8 h-8" onClick={() => setZoom(z => Math.min(z + 0.1, 1.5))}><Plus className="w-4 h-4" /></Button>
+                    <div className="h-4 flex items-center justify-center text-[10px] font-bold text-gray-400">{Math.round(zoom * 100)}%</div>
+                    <Button variant="ghost" size="icon" className="w-8 h-8" onClick={() => setZoom(z => Math.max(z - 0.1, 0.4))}><Minus className="w-4 h-4" /></Button>
+                  </div>
+                  <Button 
+                    variant="default" 
+                    size="sm" 
+                    className="bg-slate-900 hover:bg-slate-800 text-white font-bold gap-2 shadow-xl"
+                    onClick={() => window.print()}
+                  >
+                    <UploadCloud className="w-4 h-4" /> IN / TẢI PDF
+                  </Button>
+                </div>
+
+                <div className="flex-1 w-full overflow-auto p-4 sm:p-12 scrollbar-hide py-16">
+                  {/* A4 Page Container */}
+                  <div 
+                    className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-transform duration-300 print:shadow-none print:m-0 print:transform-none"
+                    style={{ 
+                      width: '210mm',
+                      minHeight: '297mm',
+                      padding: '28mm 18mm 25mm 25mm',
+                      transform: `scale(${zoom})`,
+                      marginBottom: `${(zoom - 1) * 297}mm`
+                    }}
+                  >
+                    {/* Header: Logo & Doc Info */}
+                    <div className="flex justify-between items-start mb-8">
+                       <div className="flex items-center gap-4">
+                          <img src="/logo-ktt-do.png" alt="Logo" className="h-10 grayscale opacity-80" />
+                          <div className="w-[1px] h-10 bg-gray-200" />
+                          <div className="text-left leading-tight">
+                             <div className="text-[12px] font-bold text-slate-900 uppercase tracking-tighter">Công ty TNHH</div>
+                             <div className="text-[12px] font-bold text-slate-900 uppercase tracking-tighter">Kiên Thành Tín</div>
+                          </div>
+                       </div>
+                       <table className="text-[10px] border-collapse border border-slate-200 w-[180px]">
+                          <tbody>
+                            <tr>
+                              <td className="border border-slate-200 p-1 font-bold bg-slate-50">Số hiệu:</td>
+                              <td className="border border-slate-200 p-1">{formData.docNumber}</td>
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-200 p-1 font-bold bg-slate-50">Loại:</td>
+                              <td className="border border-slate-200 p-1">{formData.category === 'announcement' ? 'Thông báo' : formData.category === 'decision' ? 'Quyết định' : 'Quy định'}</td>
+                            </tr>
+                            <tr>
+                              <td className="border border-slate-200 p-1 font-bold bg-slate-50">Ngày ký:</td>
+                              <td className="border border-slate-200 p-1">{new Date().toLocaleDateString('vi-VN')}</td>
+                            </tr>
+                          </tbody>
+                       </table>
                     </div>
 
-                      <div className="flex flex-col gap-8 pb-32" style={{ position: 'relative' }}>
-                        <style>{`
-                          .a4-page {
-                            width: 210mm;
-                            min-height: 297mm;
-                            background: white;
-                            box-shadow: 0 0 25px rgba(0,0,0,0.1);
-                            margin: 0 auto;
-                            position: relative;
-                            padding: 20mm 18mm 20mm 28mm;
-                            font-family: "Times New Roman", Times, serif;
-                            color: #111;
-                            display: flex;
-                            flex-direction: column;
-                            transform-origin: top center;
-                          }
-                          .a4-page::after {
-                            content: "";
-                            position: absolute;
-                            bottom: 0;
-                            left: 0;
-                            right: 0;
-                            height: 1px;
-                            border-bottom: 2px dashed #e2e8f0;
-                            pointer-events: none;
-                          }
-                          .doc-content-area p {
-                             margin-bottom: 12pt;
-                          }
-                          @media print {
-                            .a4-page {
-                              box-shadow: none;
-                              margin: 0;
-                              width: 100%;
-                              page-break-after: always;
-                            }
-                            .a4-page::after { display: none; }
-                          }
-                        `}</style>
-                        
-                        {/* Page 1 */}
-                        <div className="a4-page">
-                          {/* Header Table: 3 columns (21%, 41%, 38%) */}
-                          <table style={{ width: '100%', borderCollapse: 'collapse', border: '1pt solid #111', tableLayout: 'fixed', marginBottom: '15px' }}>
-                            <tbody>
-                              <tr>
-                                <td style={{ border: '1pt solid #111', width: '21%', height: '80px', textAlign: 'center', padding: '10px', verticalAlign: 'middle' }}>
-                                  <img 
-                                    src="/logo-ktt-do.png" 
-                                    alt="KTT Logo" 
-                                    style={{ maxHeight: '60px', width: 'auto', display: 'block', margin: '0 auto' }} 
-                                    onError={(e: any) => {
-                                      e.currentTarget.style.display = 'none';
-                                      e.currentTarget.parentElement!.innerHTML = '<div style="font-weight:bold;color:#ff3333;font-size:14pt">KTT</div>';
-                                    }}
-                                  />
-                                </td>
-                                <td style={{ border: '1pt solid #111', width: '41%', padding: '12px', textAlign: 'center', verticalAlign: 'middle' }}>
-                                  <div style={{ fontWeight: 'bold', fontSize: '12pt', lineHeight: '1.2', textTransform: 'uppercase' }}>CÔNG TY TNHH<br/>KIÊN THÀNH TÍN</div>
-                                  <div style={{ borderTop: '0.75pt solid #111', width: '60%', margin: '6px auto 0' }}></div>
-                                </td>
-                                <td style={{ border: '1pt solid #111', width: '38%', padding: '0', fontSize: '9pt', verticalAlign: 'top' }}>
-                                  <div style={{ borderBottom: '1pt solid #111', padding: '4px 8px', display: 'flex', justifyContent: 'space-between' }}>
-                                    <span>Mã số:</span>
-                                    <strong style={{ whiteSpace: 'nowrap', overflow: 'hidden' }}>{formData.docNumber}</strong>
-                                  </div>
-                                  <div style={{ borderBottom: '1pt solid #111', padding: '4px 8px', display: 'flex', justifyContent: 'space-between' }}>
-                                    <span>Phiên bản:</span>
-                                    <strong>01</strong>
-                                  </div>
-                                  <div style={{ padding: '4px 8px', display: 'flex', justifyContent: 'space-between' }}>
-                                    <span>Ngày HL:</span>
-                                    <strong>{new Date().toLocaleDateString('vi-VN')}</strong>
-                                  </div>
-                                </td>
-                              </tr>
-                            </tbody>
-                          </table>
+                    {/* Title */}
+                    <div className="text-center mb-10 space-y-2 mt-12">
+                       <h1 className="text-[18pt] font-bold text-slate-900 uppercase tracking-tight">{formData.title}</h1>
+                       {formData.subject && (
+                         <p className="text-[12pt] font-medium text-slate-700 italic">V/v: {formData.subject}</p>
+                       )}
+                    </div>
 
-                          <div style={{ textAlign: 'center', marginBottom: '30px', marginTop: '40px' }}>
-                            <div style={{ fontWeight: 'bold', fontSize: '16pt', textTransform: 'uppercase', lineHeight: '1.4' }}>{formData.title || 'TIÊU ĐỀ TÀI LIỆU'}</div>
-                            {formData.subject && (
-                              <div style={{ fontStyle: 'italic', fontSize: '12pt', marginTop: '12px' }}>V/v: {formData.subject}</div>
-                            )}
-                          </div>
+                    {/* Recipients */}
+                    <div className="mb-6">
+                      <p className="text-[12pt] font-bold text-slate-800">Kính gửi: <span className="font-medium">{formData.recipients}</span></p>
+                    </div>
 
-                          <div style={{ marginBottom: '20px', fontSize: '12pt', fontWeight: 'bold' }}>Kính gửi: {formData.recipients}</div>
+                    {/* Content */}
+                    <div 
+                      className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify mb-20 wiki-content-view"
+                      dangerouslySetInnerHTML={{ __html: formData.content }} 
+                    />
 
-                          <div 
-                            className="prose prose-slate max-w-none doc-content-area flex-1 overflow-hidden" 
-                            style={{ 
-                              fontSize: '12pt', 
-                              lineHeight: '1.65', 
-                              textAlign: 'justify',
-                              color: '#111'
-                            }} 
-                            dangerouslySetInnerHTML={{ __html: formData.content || '<p>&nbsp;</p>' }} 
-                          />
-
-                          <div style={{ marginTop: 'auto', paddingTop: '60px', display: 'grid', gridTemplateColumns: '50% 50%' }}>
-                            <div style={{ textAlign: 'left', paddingLeft: '0' }}>
-                              <div style={{ fontWeight: 'bold', fontSize: '11pt', textDecoration: 'underline' }}>Nơi nhận:</div>
-                              <div style={{ fontSize: '10pt', lineHeight: '1.5', marginTop: '8px' }}>
-                                - Như trên;<br/>
-                                - Lưu: P. HCNS.
-                              </div>
-                            </div>
-                            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                              <div style={{ fontWeight: 'bold', fontSize: '12pt', textTransform: 'uppercase', marginBottom: '8px' }}>
-                                {signers[0]?.role || 'GIÁM ĐỐC'}
-                              </div>
-                              <div style={{ height: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-                                <div style={{ fontStyle: 'italic', color: '#ccc', fontSize: '10pt', border: '1px dashed #eee', padding: '10px 20px', borderRadius: '4px' }}>
-                                  (Ký và đóng dấu)
-                                </div>
-                              </div>
-                              <div style={{ fontWeight: 'bold', fontSize: '12pt', marginTop: '10px' }}>
-                                {signers[0]?.name || 'Ngụy Kim Thanh'}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Page 2 Simulation (only if content is very long) */}
-                        {formData.content && formData.content.length > 3500 && (
-                          <div className="a4-page">
-                             <div className="prose prose-slate max-w-none doc-content-area flex flex-col items-center justify-center border-2 border-dashed border-slate-100" style={{ minHeight: '297mm' }}>
-                               <p className="text-slate-300 font-bold uppercase tracking-widest text-sm">Trang 2 (Dự kiến)</p>
-                               <p className="text-slate-200 italic text-[10pt] mt-2">Nội dung sẽ được tự động chuyển sang trang này khi in.</p>
-                             </div>
-                          </div>
-                        )}
+                    {/* Signature Group */}
+                    <div className="mt-auto flex flex-col gap-10">
+                      {/* Recipients List */}
+                      <div className="text-[11pt] text-slate-600 space-y-1">
+                        <p className="font-bold underline uppercase tracking-tight">Nơi nhận:</p>
+                        <p>- Như trên;</p>
+                        <p>- Lưu: P. HCNS.</p>
                       </div>
+
+                      {/* Signers Grid */}
+                      <div className="grid grid-cols-2 gap-10">
+                        {signers.map((s, idx) => (
+                           <div key={idx} className={cn(
+                             "flex flex-col items-center gap-2",
+                             idx % 2 === 0 ? "items-start" : "items-center"
+                           )}>
+                              <p className="text-[12pt] font-bold text-slate-900 uppercase h-8 flex items-center">{s.role}</p>
+                              
+                              <div className="w-full min-h-[80px] flex flex-col items-center justify-center relative group">
+                                {s.status === 'signed' ? (
+                                  <div className="flex flex-col items-center">
+                                    <div className="text-2xl font-serif italic text-indigo-700 opacity-80 -rotate-3 leading-none">
+                                      {s.name}
+                                    </div>
+                                    <div className="mt-1 px-2 py-0.5 bg-green-50 text-green-700 text-[8px] font-black rounded border border-green-200 uppercase tracking-tighter">
+                                      DIGITALLY SIGNED
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <div className="text-gray-200 text-[10px] uppercase font-black opacity-30">
+                                      (CHỜ DUYỆT KÝ)
+                                    </div>
+                                    <p className="text-[12pt] font-bold text-slate-900 mt-2">{s.name}</p>
+                                  </>
+                                )}
+                              </div>
+                           </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

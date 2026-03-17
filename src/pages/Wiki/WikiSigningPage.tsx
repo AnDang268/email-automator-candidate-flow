@@ -9,8 +9,8 @@ import { PageLoading } from '@/components/ui/loading-states';
 import { 
   CheckCircle, AlertCircle, ShieldCheck, PenTool, Download, 
   Paperclip, FileText, MousePointer2, Type, Check, 
-  RotateCcw, Info
-} from 'lucide-react';
+  RotateCcw, Info, Copy
+} from "lucide-react";
 import SignatureCanvas from 'react-signature-canvas';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
@@ -27,6 +27,9 @@ export default function WikiSigningPage() {
   const [signing, setSigning] = useState(false);
   const [document, setDocument] = useState<DocSignDocument | null>(null);
   const [signer, setSigner] = useState<DocSignSigner | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [nextSignerLink, setNextSignerLink] = useState<string | null>(null);
+  const [nextSignerName, setNextSignerName] = useState<string | null>(null);
   const [isSigned, setIsSigned] = useState(false);
   
   // New Enhanced States
@@ -42,6 +45,14 @@ export default function WikiSigningPage() {
 
   const isContract = document?.category === 'contract' || document?.category === 'hd';
   const requireScroll = isContract || (document as any)?.signing_config?.require_scroll;
+
+  // Handle Copy Link
+  const handleCopyLink = (link: string) => {
+    navigator.clipboard.writeText(link);
+    setCopied(true);
+    toast({ title: "Đã copy link ký cho người tiếp theo!" });
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   useEffect(() => {
     if (documentId) {
@@ -62,6 +73,17 @@ export default function WikiSigningPage() {
           if (currentSigner) {
             setSigner(currentSigner);
             setIsSigned(!!currentSigner.signed_at);
+
+            const allSigned = docResult.data.signers?.every(s => s.signed_at) || false;
+            if (!allSigned && currentSigner.signed_at) { // If current signer has signed and not all have signed
+              // Find next signer
+              const nextSigner = docResult.data.signers?.find(s => s.signer_order === (currentSigner.signer_order || 0) + 1);
+              if (nextSigner) {
+                setNextSignerName(nextSigner.signer_name);
+                const baseUrl = window.location.origin;
+                setNextSignerLink(`${baseUrl}/wiki/sign/${docResult.data.id}?signerId=${nextSigner.id}&token=${nextSigner.token}`);
+              }
+            }
           }
         }
       } else {
@@ -497,9 +519,27 @@ export default function WikiSigningPage() {
                   <h3 className="font-bold text-lg text-slate-900">Hoàn tất!</h3>
                   <p className="text-sm text-slate-500 max-w-[200px] mx-auto leading-relaxed">Văn bản đã được lưu trữ an toàn trong hồ sơ của bạn.</p>
                 </div>
-                <Button className="w-full bg-green-600 hover:bg-green-700 font-bold h-12 shadow-lg shadow-green-100 uppercase tracking-widest text-xs">
+                <Button 
+                  onClick={() => window.print()}
+                  className="w-full bg-green-600 hover:bg-green-700 font-bold h-12 shadow-lg shadow-green-100 uppercase tracking-widest text-xs"
+                >
                   <Download className="w-4 h-4 mr-2" /> Tải văn bản đã ký
                 </Button>
+
+                {nextSignerLink && (
+                  <div className="w-full p-4 bg-indigo-50 border border-indigo-100 rounded-xl mt-2 animate-in slide-in-from-bottom duration-500">
+                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2">Người ký tiếp theo: {nextSignerName}</p>
+                    <Button 
+                      variant="outline" 
+                      className="w-full bg-white border-indigo-200 text-indigo-600 hover:bg-indigo-50 font-bold h-10 text-[11px]"
+                      onClick={() => handleCopyLink(nextSignerLink)}
+                    >
+                      {copied ? <CheckCircle className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                      {copied ? "ĐÃ COPY LINK" : "COPY LINK CHO NGƯỜI TIẾP THEO"}
+                    </Button>
+                    <p className="text-[9px] text-slate-400 mt-2 italic">Dùng link này gửi qua Zalo/Message nếu cần ký gấp</p>
+                  </div>
+                )}
               </div>
             )}
           </div>

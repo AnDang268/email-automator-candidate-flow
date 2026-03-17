@@ -177,6 +177,15 @@ export default function WikiAdmin() {
     full_name?: string;
   }>>([]);
   const [loadingViewHistory, setLoadingViewHistory] = useState(false);
+  
+  // Quick View States
+  const [quickViewPost, setQuickViewPost] = useState<WikiPost | null>(null);
+  const [quickViewOpen, setQuickViewOpen] = useState(false);
+
+  const handleQuickView = (post: WikiPost) => {
+    setQuickViewPost(post);
+    setQuickViewOpen(true);
+  };
 
   useEffect(() => {
     loadPosts();
@@ -1061,6 +1070,9 @@ export default function WikiAdmin() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={() => handleQuickView(post)} title="Xem nhanh">
+                    <Eye className="h-4 w-4 text-orange-500" />
+                  </Button>
                   <Button variant="outline" size="sm" onClick={() => handleOpenDialog(post)}>
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1166,6 +1178,39 @@ export default function WikiAdmin() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Quick View Dialog */}
+      <Dialog open={quickViewOpen} onOpenChange={setQuickViewOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              <span className="text-3xl">{quickViewPost?.icon_emoji}</span>
+              <div>
+                <DialogTitle className="text-xl font-bold">{quickViewPost?.title}</DialogTitle>
+                <DialogDescription>
+                  {CATEGORY_LABELS[quickViewPost?.category || 'general']} • {new Date(quickViewPost?.created_at || '').toLocaleDateString('vi-VN')}
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+          <Separator />
+          <div className="py-4">
+            {quickViewPost?.summary && (
+              <div className="bg-slate-50 p-4 rounded-lg mb-6 border border-slate-100 italic text-slate-600">
+                {quickViewPost.summary}
+              </div>
+            )}
+            <div 
+              className="prose prose-slate max-w-none wiki-content-view"
+              dangerouslySetInnerHTML={{ __html: quickViewPost?.content || '' }} 
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setQuickViewOpen(false)}>Đóng</Button>
+            <Button onClick={() => { setQuickViewOpen(false); handleOpenDialog(quickViewPost!); }}>Chỉnh sửa</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Create/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
