@@ -552,19 +552,64 @@ export function WikiDocComposer({
 
             {/* Step 4: Success */}
             {step === 4 && (
-              <div className="flex-1 flex flex-col justify-center items-center overflow-hidden animate-in zoom-in duration-300">
-                  <div className="max-w-md w-full text-center space-y-6">
-                    <div className="w-20 h-20 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto shadow-sm border border-green-100">
-                      <CheckCircle2 className="w-10 h-10" />
+              <div className="flex-1 flex flex-col justify-center items-center bg-slate-50/30 overflow-hidden animate-in fade-in zoom-in duration-500">
+                  <div className="max-w-2xl w-full px-8">
+                    <div className="bg-white rounded-[32px] p-10 shadow-2xl shadow-indigo-100/50 border border-slate-100 relative overflow-hidden">
+                      {/* Decorative elements */}
+                      <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50 rounded-full -mr-12 -mt-12 opacity-50 blur-2xl"></div>
+                      <div className="absolute bottom-0 left-0 w-24 h-24 bg-blue-50 rounded-full -ml-8 -mb-8 opacity-50 blur-2xl"></div>
+                      
+                      <div className="relative z-10 text-center space-y-8">
+                        <div className="relative inline-block">
+                          <div className="w-24 h-24 bg-gradient-to-tr from-green-500 to-emerald-400 text-white rounded-full flex items-center justify-center mx-auto shadow-lg shadow-green-200">
+                            <CheckCircle2 className="w-12 h-12" />
+                          </div>
+                          <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-white rounded-full shadow-sm flex items-center justify-center">
+                            <div className="w-5 h-5 bg-green-500 rounded-full"></div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-4">
+                          <h2 className="text-3xl font-black text-slate-900 tracking-tight">Gửi trình ký hoàn tất!</h2>
+                          <p className="text-slate-500 text-lg">Hệ thống đã chuẩn bị xong hồ sơ mã số <span className="font-bold text-indigo-600">#{formData.docNumber}</span></p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4 pt-4">
+                          <div className="p-5 bg-slate-50 rounded-2xl border border-slate-100 text-left">
+                            <h5 className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">Người ký hiện tại</h5>
+                            <p className="text-sm font-bold text-slate-700">{signers[0]?.name}</p>
+                            <p className="text-[10px] text-slate-400">{signers[0]?.email}</p>
+                          </div>
+                          <div className="p-5 bg-slate-50 rounded-2xl border border-slate-100 text-left">
+                            <h5 className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">Thời hạn hiệu lực</h5>
+                            <p className="text-sm font-bold text-slate-700">{formData.expiryDays} ngày</p>
+                            <p className="text-[10px] text-slate-400">Tự động hủy sau thời hạn</p>
+                          </div>
+                        </div>
+
+                        <div className="p-6 bg-indigo-50/50 rounded-2xl border border-indigo-100/50 flex items-start gap-4 text-left">
+                          <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center shrink-0">
+                            <Globe className="w-5 h-5 text-indigo-600" />
+                          </div>
+                          <div className="space-y-1">
+                            <p className="text-xs font-bold text-indigo-900">Email đã được gửi cho ban phê duyệt</p>
+                            <p className="text-[11px] text-indigo-600/80 leading-relaxed">
+                              Người ký sẽ nhận được link truy cập portal ký duyệt an toàn. Bạn có thể theo dõi tiến độ thời gian thực tại 
+                              <a href="/wiki/admin" className="underline font-black ml-1">Quản trị Wiki</a>.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="pt-4">
+                          <Button 
+                            className="w-full bg-slate-900 hover:bg-slate-800 text-white h-14 text-sm font-bold rounded-2xl shadow-xl shadow-slate-200 transition-all active:scale-[0.98]" 
+                            onClick={() => onOpenChange(false)}
+                          >
+                            XONG - QUAY LẠI TRANG CHỦ
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <h2 className="text-2xl font-bold text-gray-900">Đã gửi thành công!</h2>
-                      <p className="text-sm text-gray-500">Tài liệu <strong>{formData.docNumber}</strong> đang chờ phê duyệt.</p>
-                      <p className="text-xs text-blue-600 font-medium bg-blue-50 py-2 px-3 rounded-lg border border-blue-100">
-                        Bạn có thể kiểm tra trạng thái tại <a href="/wiki/admin" className="underline font-bold">Quản trị Wiki</a>
-                      </p>
-                    </div>
-                    <Button className="w-full bg-[#1e293b] h-12" onClick={() => onOpenChange(false)}>Quay lại Wiki Portal</Button>
                   </div>
               </div>
             )}
