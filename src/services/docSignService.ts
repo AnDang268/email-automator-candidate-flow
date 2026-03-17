@@ -13,6 +13,19 @@ import type { ServiceResult } from './core/interfaces';
 export type DocSignStatus = 'draft' | 'pending' | 'in_progress' | 'completed' | 'rejected' | 'expired';
 export type SignerStatus = 'pending' | 'viewed' | 'signed' | 'declined';
 
+export interface DocSignSigner {
+  id: string;
+  document_id: string;
+  signer_name: string;
+  signer_role: string;
+  signer_email: string;
+  signer_order: number;
+  status: SignerStatus;
+  signed_at: string | null;
+  signature_data?: string;
+  token?: string;
+}
+
 export interface DocSignDocument {
   id: string;
   title: string;
@@ -28,19 +41,12 @@ export interface DocSignDocument {
   attachment_urls?: string[];
   attachment_paths?: string[];
   created_at: string;
-  signers?: DocSignSigner[];
-}
-
-export interface DocSignSigner {
-  id: string;
-  document_id: string;
-  signer_name: string;
-  signer_role?: string;
-  signer_email?: string;
-  signer_order: number;
-  status: SignerStatus;
-  signed_at?: string;
-  token?: string;
+  signing_config?: {
+    require_scroll?: boolean;
+    require_consent?: boolean;
+    allowed_methods?: string[];
+  };
+  signers: DocSignSigner[];
 }
 
 export class DocSignService extends BaseService {
@@ -248,6 +254,15 @@ export class DocSignService extends BaseService {
       { id }
     );
   }
+
+  /**
+   * Alias for getDocumentById for compatibility
+   */
+  async getDocument(id: string): Promise<DocSignDocument | null> {
+    const result = await this.getDocumentById(id);
+    return result.success ? result.data! : null;
+  }
 }
 
-export const docSignService = DocSignService.getInstance();
+const docSignServiceInstance = DocSignService.getInstance();
+export { docSignServiceInstance as docSignService };

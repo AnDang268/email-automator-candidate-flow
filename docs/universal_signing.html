@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Universal Signing System</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',sans-serif;color:#0f172a;background:#f8fafc;padding:20px}
+
+.tabs{display:flex;border-bottom:1px solid #e2e8f0;margin-bottom:20px;background:#fff;border-radius:10px 10px 0 0;overflow:hidden}
+.tab{padding:12px 18px;font-size:13px;font-weight:500;color:#94a3b8;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;font-family:inherit;transition:all 150ms}
+.tab.on{color:#0f172a;border-bottom-color:#1e293b}
+.pane{display:none;padding:0 2px 16px}.pane.on{display:block}
+
+.sec{font-size:13px;font-weight:600;margin:0 0 12px;color:#0f172a}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.ct{font-size:12px;font-weight:700;margin-bottom:8px;color:#0f172a}
+.ul{font-size:12px;line-height:1.8;padding-left:16px;color:#374151}
+.verdict{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:9px;font-size:12px;line-height:1.6;margin-bottom:14px;border:1px solid}
+.vb{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.vg{background:#f0fdf4;border-color:#86efac;color:#166534}
+
+/* Config tab */
+.config-layout{display:grid;grid-template-columns:240px 1fr;gap:14px}
+.config-panel,.preview-panel{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px}
+.cp-title{font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+.cp-field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.cp-field label{font-size:12px;font-weight:500;color:#374151}
+.cp-select{height:32px;border:1px solid #e2e8f0;border-radius:7px;padding:0 8px;font-size:12px;background:#fff;color:#0f172a;outline:none;width:100%;cursor:pointer;font-family:inherit}
+.cp-toggle{display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer;font-size:12px;color:#374151}
+.cp-toggle input{accent-color:#1d4ed8;cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:500;border:1px solid;margin:2px}
+.pill-b{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.pill-a{background:#fef3c7;border-color:#fde68a;color:#92400e}
+
+/* A4 canvas */
+.a4-canvas{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:16px 14px 12px;font-family:'Times New Roman',serif;font-size:12px;position:relative}
+.a4-header{display:grid;grid-template-columns:22% 40% 38%;border:1pt solid #111;margin-bottom:10px}
+.a4-hcell{padding:4px 6px;border-right:1pt solid #111;display:flex;align-items:center;justify-content:center;font-size:8px;text-align:center}
+.a4-hcell.meta{border-right:none;padding:0;flex-direction:column}
+.a4-hmeta{display:flex;align-items:center;justify-content:space-between;border-bottom:1pt solid #111;padding:2px 5px;font-size:7px;width:100%}
+.a4-hmeta:last-child{border-bottom:none}
+.a4-line{height:4px;background:#e2e8f0;border-radius:2px;margin-bottom:4px}
+.a4-line.d{background:#94a3b8}.a4-line.s{width:60%;margin-left:auto;margin-right:auto}
+.sig-block-d{display:grid;margin-top:14px;border:0.5px solid #ccc;border-radius:3px;overflow:hidden}
+.sig-cell-d{padding:7px 8px;text-align:center}
+.sig-cell-d+.sig-cell-d{border-left:0.5px solid #ccc}
+.sct{font-size:8px;font-weight:bold;text-transform:uppercase;margin-bottom:2px}
+.sca{height:30px;border-bottom:0.5pt solid #333;width:72%;margin:4px auto;display:flex;align-items:center;justify-content:center;font-size:7px;color:#cbd5e1;font-style:italic}
+.scn{font-size:8px;font-weight:bold;color:#111;margin-top:2px}
+.scr{font-size:7px;color:#666}
+
+/* Signer builder */
+.signer-builder{background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
+.sb-head{display:grid;grid-template-columns:28px 1fr 100px 90px 90px 36px;gap:8px;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:10px;font-weight:600;color:#64748b;align-items:center}
+.sb-row{display:grid;grid-template-columns:28px 1fr 100px 90px 90px 36px;gap:8px;padding:10px 12px;border-bottom:1px solid #f1f5f9;align-items:center;font-size:12px}
+.sb-row:last-child{border-bottom:none}
+.sb-num{width:22px;height:22px;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.sb-name{font-weight:500;color:#0f172a}
+.sb-org{font-size:10px;color:#94a3b8;margin-top:1px}
+.sb-sel{height:28px;border:1px solid #e2e8f0;border-radius:6px;padding:0 6px;font-size:11px;background:#fff;outline:none;width:100%;font-family:inherit}
+.sb-del{width:26px;height:26px;border:none;background:none;cursor:pointer;color:#cbd5e1;font-size:15px;border-radius:4px;display:flex;align-items:center;justify-content:center}
+.sb-del:hover{background:#fee2e2;color:#dc2626}
+.add-row{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:12px;color:#64748b;cursor:pointer;border-top:1px solid #f1f5f9;transition:all 150ms}
+.add-row:hover{color:#1d4ed8;background:#f8fafc}
+
+/* Signing screen */
+.signing-layout{display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:12px;height:500px}
+.doc-viewer{background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.dv-head{padding:10px 14px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.dv-title{font-size:13px;font-weight:600}
+.page-nav{display:flex;align-items:center;gap:6px;font-size:12px;color:#64748b}
+.pn-btn{width:26px;height:26px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.pn-btn:hover{background:#f1f5f9}
+.dv-body{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.dv-body::-webkit-scrollbar{width:4px}
+.dv-body::-webkit-scrollbar-thumb{background:#e2e8f0;border-radius:2px}
+.mini-page{background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px}
+.mp-num{font-size:10px;color:#94a3b8;margin-bottom:5px;font-weight:600}
+.mp-line{height:3px;background:#f1f5f9;border-radius:2px;margin-bottom:3px}
+.mp-line.d{background:#e2e8f0}
+.mp-table{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin:3px 0}
+.mp-tc{height:3px;background:#f1f5f9;border-radius:1px}
+.mp-tc.d{background:#e2e8f0}
+.sig-page{border:2px solid #1d4ed8;border-radius:6px;padding:10px 12px}
+.sp-badge{display:inline-block;background:#1d4ed8;color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:6px}
+.sp-sigblock{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.sp-sigcell{border:0.5px solid #cbd5e1;border-radius:4px;padding:7px 8px;text-align:center}
+.sp-cell-title{font-size:9px;font-weight:700;text-transform:uppercase;color:#374151;margin-bottom:2px}
+.sp-sig-area{height:28px;border-bottom:0.5px solid #333;width:70%;margin:4px auto;display:flex;align-items:center;justify-content:center}
+.sp-sig-hint{font-size:8px;color:#cbd5e1;font-style:italic}
+.sig-done-label{font-size:8px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:3px;font-weight:600}
+.sp-name{font-size:9px;font-weight:600;color:#0f172a;margin-top:3px}
+
+.sign-panel{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.sign-panel::-webkit-scrollbar{width:4px}
+.sign-panel::-webkit-scrollbar-thumb{background:#e2e8f0;border-radius:2px}
+.prog-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;background:#f8fafc;border:1px solid #f1f5f9;margin-bottom:6px}
+.prog-av{width:28px;height:28px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.prog-info{flex:1;min-width:0}
+.prog-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog-role{font-size:10px;color:#94a3b8}
+.prog-badge{font-size:10px;padding:2px 7px;border-radius:999px;font-weight:500;white-space:nowrap}
+.pb-done{background:#dcfce7;color:#166534}
+.pb-next{background:#eff6ff;color:#1d4ed8}
+.scroll-req{background:#fff7ed;border:1px solid #fed7aa;border-radius:7px;padding:8px 10px;font-size:11px;color:#92400e;line-height:1.5}
+.scroll-bar{height:4px;background:#e2e8f0;border-radius:2px;margin-top:5px;overflow:hidden}
+.scroll-fill{height:100%;background:#f59e0b;border-radius:2px;transition:width 300ms}
+.sig-methods{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.sm{border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;text-align:center;cursor:pointer;font-size:12px;color:#64748b;transition:all 150ms}
+.sm:hover{border-color:#94a3b8}
+.sm.on{border:2px solid #1d4ed8;background:#eff6ff;color:#1d4ed8;font-weight:500}
+.canvas-area{border:1px solid #e2e8f0;border-radius:7px;overflow:hidden;background:#fafafa;position:relative;height:68px}
+#mc{display:block;touch-action:none;cursor:crosshair;width:100%;height:68px}
+.canvas-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:11px;color:#cbd5e1;pointer-events:none}
+.consent{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:#f8fafc;border-radius:7px;font-size:11px;color:#475569;line-height:1.5}
+.consent input{margin-top:1px;accent-color:#1d4ed8;flex-shrink:0}
+.sign-btn{height:38px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;width:100%;font-family:inherit;transition:background 150ms}
+.sign-btn:disabled{opacity:.4;cursor:not-allowed;background:#64748b}
+.sign-btn:not(:disabled):hover{background:#15803d}
+.decline-btn{height:32px;background:none;border:1px solid #e2e8f0;border-radius:7px;font-size:12px;color:#64748b;cursor:pointer;width:100%;font-family:inherit}
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <button class="tab on" onclick="sw(0,this)">Cấu hình dùng chung</button>
+  <button class="tab" onclick="sw(1,this)">Vị trí chữ ký A4</button>
+  <button class="tab" onclick="sw(2,this)">Danh sách người ký</button>
+  <button class="tab" onclick="sw(3,this)">Màn hình ký (live demo)</button>
+</div>
+
+<!-- TAB 0 -->
+<div class="pane on" id="p0">
+  <div class="verdict vb">
+    <span style="font-size:16px;flex-shrink:0">⚙</span>
+    <span><strong>1 engine duy nhất</strong> cho mọi loại tài liệu. Hành vi thay đổi qua config object — không hard-code cho từng trường hợp. Chọn loại văn bản để xem config tự động sinh ra.</span>
+  </div>
+  <div class="config-layout">
+    <div class="config-panel">
+      <div class="cp-title">Cấu hình tài liệu</div>
+      <div class="cp-field">
+        <label>Loại văn bản</label>
+        <select class="cp-select" id="cfgType" onchange="updateConfig()">
+          <option value="tb">Thông báo</option>
+          <option value="bbbg">Biên bản bàn giao</option>
+          <option value="hd" selected>Hợp đồng</option>
+          <option value="qd">Quyết định</option>
+          <option value="kpi">KPI / BSC</option>
+          <option value="custom">Tùy chỉnh</option>
+        </select>
+      </div>
+      <div class="cp-field">
+        <label>Chế độ ký</label>
+        <select class="cp-select" id="cfgMode" onchange="rerender()">
+          <option value="last">Chỉ trang cuối</option>
+          <option value="all">Ký tắt mọi trang + trang cuối</option>
+        </select>
+      </div>
+      <div class="cp-field">
+        <label>Số bên ký</label>
+        <select class="cp-select" id="cfgParties" onchange="rerender()">
+          <option value="1">1 bên (nội bộ)</option>
+          <option value="2" selected>2 bên</option>
+          <option value="3">3 bên</option>
+          <option value="4">4+ người tuần tự</option>
+        </select>
+      </div>
+      <div class="cp-field">
+        <label>Thứ tự ký</label>
+        <select class="cp-select" id="cfgOrder" onchange="rerender()">
+          <option value="seq">Tuần tự (A ký trước, B sau)</option>
+          <option value="par">Song song (cùng lúc)</option>
+        </select>
+      </div>
+      <div class="cp-field">
+        <label>Yêu cầu đọc hết</label>
+        <select class="cp-select" id="cfgScroll" onchange="rerender()">
+          <option value="yes">Có — bắt buộc scroll hết</option>
+          <option value="no">Không — ký ngay</option>
+        </select>
+      </div>
+      <div style="height:1px;background:#f1f5f9;margin:8px 0"></div>
+      <label class="cp-toggle"><input type="checkbox" id="cfgInitials" onchange="rerender()"> Chữ ký tắt từng trang</label>
+      <label class="cp-toggle"><input type="checkbox" id="cfgStamp" onchange="rerender()"> Cho phép đóng dấu tròn</label>
+      <label class="cp-toggle"><input type="checkbox" id="cfgDl" checked onchange="rerender()"> Download sau khi ký</label>
+    </div>
+    <div class="preview-panel">
+      <div class="cp-title">Config object (JSON)</div>
+      <pre id="cfgOut" style="background:#1e293b;color:#e2e8f0;border-radius:8px;padding:12px;font-size:11px;line-height:1.7;overflow-x:auto;margin-bottom:12px"></pre>
+      <div class="cp-title">UI rules sinh ra</div>
+      <div id="uiRules"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 1 -->
+<div class="pane" id="p1">
+  <div class="g3" style="margin-bottom:4px;text-align:center">
+    <div style="font-size:12px;font-weight:600;color:#374151">1 bên ký</div>
+    <div style="font-size:12px;font-weight:600;color:#1d4ed8">2 bên ký ← phổ biến</div>
+    <div style="font-size:12px;font-weight:600;color:#374151">3 bên ký</div>
+  </div>
+  <div class="g3">
+    <div class="a4-canvas">
+      <div class="a4-header">
+        <div class="a4-hcell">Logo</div>
+        <div class="a4-hcell">Tên cty</div>
+        <div class="a4-hcell meta"><div class="a4-hmeta">Số: TB/…</div><div class="a4-hmeta">Ngày: …</div></div>
+      </div>
+      <div class="a4-line d s"></div><div class="a4-line"></div><div class="a4-line"></div>
+      <div class="sig-block-d" style="grid-template-columns:1fr">
+        <div class="sig-cell-d"><div class="sct">Giám Đốc</div><div class="sca">vùng ký</div><div class="scn">Ngụy Kim Thanh</div></div>
+      </div>
+      <div style="font-size:8px;color:#94a3b8;text-align:left;margin-top:5px">Nơi nhận: (optional)</div>
+    </div>
+    <div class="a4-canvas">
+      <div class="a4-header">
+        <div class="a4-hcell">Logo</div>
+        <div class="a4-hcell">Tên cty</div>
+        <div class="a4-hcell meta"><div class="a4-hmeta">Số: HĐ/…</div><div class="a4-hmeta">Ngày: …</div></div>
+      </div>
+      <div class="a4-line d s"></div><div class="a4-line"></div><div class="a4-line"></div>
+      <div class="sig-block-d" style="grid-template-columns:1fr 1fr">
+        <div class="sig-cell-d"><div class="sct">Đại Diện Bên A</div><div class="sca">vùng ký A</div><div class="scn">Ngụy Kim Thanh</div><div class="scr">Giám Đốc - KTT</div></div>
+        <div class="sig-cell-d"><div class="sct">Đại Diện Bên B</div><div class="sca">vùng ký B</div><div class="scn">Lưu Hoàng Anh</div><div class="scr">GĐ CN - Clever Group</div></div>
+      </div>
+    </div>
+    <div class="a4-canvas">
+      <div class="a4-header">
+        <div class="a4-hcell">Logo</div>
+        <div class="a4-hcell">Tên cty</div>
+        <div class="a4-hcell meta"><div class="a4-hmeta">Số: …</div><div class="a4-hmeta">Ngày: …</div></div>
+      </div>
+      <div class="a4-line d s"></div><div class="a4-line"></div>
+      <div class="sig-block-d" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="sig-cell-d"><div class="sct">Bên A</div><div class="sca" style="height:22px"></div><div class="scn" style="font-size:7px">Tên A</div></div>
+        <div class="sig-cell-d"><div class="sct">Bên B</div><div class="sca" style="height:22px"></div><div class="scn" style="font-size:7px">Tên B</div></div>
+        <div class="sig-cell-d"><div class="sct">Bên C</div><div class="sca" style="height:22px"></div><div class="scn" style="font-size:7px">Tên C</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct">CSS engine — tự động theo số bên ký</div>
+    <pre style="background:#1e293b;color:#e2e8f0;border-radius:7px;padding:12px;font-size:11px;line-height:1.7;margin-top:8px;overflow-x:auto"><code>/* JS inject grid columns dựa trên signers.length */
+sigBlock.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+
+/* Responsive: ≤ 3 thì thu về 2 cột trên màn nhỏ */
+@media (max-width: 420px) {
+  .sig-block { grid-template-columns: 1fr 1fr !important; }
+}
+
+/* Sig block luôn ở trang cuối, không vỡ trang */
+.sig-block {
+  page-break-inside: avoid;
+  break-inside: avoid;
+  margin-top: 20mm;         /* khoảng cách với nội dung trên */
+}
+
+/* Mỗi ô ký */
+.sig-cell { text-align: center; padding: 8pt 10pt; }
+.sig-cell + .sig-cell { border-left: 0.5pt solid #ccc; }
+.sig-area  { height: 52pt; border-bottom: 0.5pt solid #333; width: 72%; margin: 6pt auto; }</code></pre>
+  </div>
+</div>
+
+<!-- TAB 2 -->
+<div class="pane" id="p2">
+  <div class="verdict vg">
+    <span style="font-size:14px;flex-shrink:0">✓</span>
+    <span>Engine xử lý <strong>bất kỳ số lượng người ký</strong>. Mỗi người có: vai trò, loại ký (full / initials / chỉ xem), thứ tự riêng.</span>
+  </div>
+  <div class="signer-builder">
+    <div class="sb-head"><div>#</div><div>Người ký</div><div>Vai trò</div><div>Loại ký</div><div>Thứ tự</div><div></div></div>
+    <div id="sigRows">
+      <div class="sb-row">
+        <div class="sb-num">1</div>
+        <div><div class="sb-name">Ngụy Kim Thanh</div><div class="sb-org">KTT — Giám đốc</div></div>
+        <select class="sb-sel"><option>Ký duyệt</option><option>Xác nhận</option><option>Chứng kiến</option><option>Chỉ xem</option></select>
+        <select class="sb-sel"><option>Ký đầy đủ</option><option>Ký tắt</option></select>
+        <select class="sb-sel"><option>Tuần tự</option><option>Song song</option></select>
+        <button class="sb-del" onclick="delSg(this)">×</button>
+      </div>
+      <div class="sb-row">
+        <div class="sb-num">2</div>
+        <div><div class="sb-name">Lưu Hoàng Anh</div><div class="sb-org">Clever Group — GĐ CN</div></div>
+        <select class="sb-sel"><option>Ký duyệt</option><option>Xác nhận</option><option>Chứng kiến</option><option>Chỉ xem</option></select>
+        <select class="sb-sel"><option>Ký đầy đủ</option><option>Ký tắt</option></select>
+        <select class="sb-sel"><option>Tuần tự</option><option>Song song</option></select>
+        <button class="sb-del" onclick="delSg(this)">×</button>
+      </div>
+    </div>
+    <div class="add-row" onclick="addSg()">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v11M1 6.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Thêm người ký
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="ct">Signers JSON → POST /api/documents/:id/submit</div>
+    <pre id="sgJson" style="background:#1e293b;color:#e2e8f0;border-radius:7px;padding:12px;font-size:11px;line-height:1.7;margin-top:8px;overflow-x:auto"></pre>
+  </div>
+</div>
+
+<!-- TAB 3 -->
+<div class="pane" id="p3">
+  <div class="signing-layout">
+    <div class="doc-viewer">
+      <div class="dv-head">
+        <span class="dv-title">Hợp đồng GWS 2026 — 6 trang</span>
+        <div class="page-nav">
+          <button class="pn-btn" onclick="prevP()">‹</button>
+          <span id="pgLbl">Trang 1 / 6</span>
+          <button class="pn-btn" onclick="nextP()">›</button>
+        </div>
+      </div>
+      <div class="dv-body" id="dvb" onscroll="onScroll()">
+        <div class="mini-page"><div class="mp-num">Trang 1 — Tiêu đề & Thông tin các bên</div><div class="mp-line d"></div><div class="mp-line"></div><div class="mp-line"></div><div class="mp-line"></div></div>
+        <div class="mini-page"><div class="mp-num">Trang 2 — Kế hoạch thực hiện & Bảng giá</div><div class="mp-table"><div class="mp-tc d"></div><div class="mp-tc"></div><div class="mp-tc d"></div><div class="mp-tc"></div><div class="mp-tc"></div><div class="mp-tc"></div><div class="mp-tc"></div><div class="mp-tc"></div></div><div class="mp-line" style="margin-top:4px"></div></div>
+        <div class="mini-page"><div class="mp-num">Trang 3 — Điều 4 Thanh toán</div><div class="mp-line"></div><div class="mp-line"></div><div class="mp-line"></div></div>
+        <div class="mini-page"><div class="mp-num">Trang 4 — Điều 5 Quyền & Nghĩa vụ</div><div class="mp-line"></div><div class="mp-line"></div><div class="mp-line"></div><div class="mp-line"></div></div>
+        <div class="mini-page"><div class="mp-num">Trang 5 — Điều 7, 8, 9 Điều khoản</div><div class="mp-line"></div><div class="mp-line"></div><div class="mp-line"></div></div>
+        <div class="sig-page">
+          <div class="sp-badge">★ Trang 6 — Trang ký chính thức</div>
+          <div class="mp-line"></div><div class="mp-line"></div>
+          <div class="sp-sigblock">
+            <div class="sp-sigcell">
+              <div class="sp-cell-title">Đại diện Bên A</div>
+              <div class="sp-sig-area" id="pSigA"><span class="sp-sig-hint">Chưa ký</span></div>
+              <div class="sp-name">Ngụy Kim Thanh</div>
+            </div>
+            <div class="sp-sigcell">
+              <div class="sp-cell-title">Đại diện Bên B</div>
+              <div class="sp-sig-area"><span class="sig-done-label">✓ Đã ký 16/03</span></div>
+              <div class="sp-name">Lưu Hoàng Anh</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sign-panel">
+      <div style="font-size:13px;font-weight:600">Ký tài liệu</div>
+      <div>
+        <div style="font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px">Tiến trình</div>
+        <div class="prog-item"><div class="prog-av" style="background:#fce7f3;color:#be185d">LH</div><div class="prog-info"><div class="prog-name">Lưu Hoàng Anh</div><div class="prog-role">Bên B · Clever Group</div></div><span class="prog-badge pb-done">Đã ký</span></div>
+        <div class="prog-item" style="border-color:#bfdbfe;background:#eff6ff"><div class="prog-av" style="background:#dbeafe;color:#1d4ed8">NK</div><div class="prog-info"><div class="prog-name">Ngụy Kim Thanh <span style="font-size:10px;color:#1d4ed8">(bạn)</span></div><div class="prog-role">Bên A · KTT</div></div><span class="prog-badge pb-next">Đến lượt</span></div>
+      </div>
+      <div class="scroll-req" id="sreq">
+        <div>⚠ Cuộn xem hết tài liệu trước khi ký
+          <div class="scroll-bar"><div class="scroll-fill" id="sfill" style="width:15%"></div></div>
+        </div>
+      </div>
+      <div id="sigArea" style="opacity:.4;pointer-events:none">
+        <div style="font-size:11px;font-weight:600;color:#374151;margin-bottom:7px">Phương thức ký</div>
+        <div class="sig-methods">
+          <div class="sm on" id="sm1" onclick="setM(1)">✍ Vẽ tay</div>
+          <div class="sm" id="sm2" onclick="setM(2)">Aa Gõ tên</div>
+          <div class="sm" id="sm3" onclick="setM(3)">⬆ Upload</div>
+          <div class="sm" id="sm4" onclick="setM(4)">☑ Xác nhận</div>
+        </div>
+        <div class="canvas-area" id="canvasWrap">
+          <canvas id="mc" width="500" height="68"></canvas>
+          <div class="canvas-hint" id="ch">Vẽ chữ ký tại đây</div>
+        </div>
+        <button onclick="clearC()" style="font-size:11px;color:#94a3b8;background:none;border:none;cursor:pointer;margin-top:3px;font-family:inherit">Xóa</button>
+      </div>
+      <div class="consent" id="cBlock" style="opacity:.4">
+        <input type="checkbox" id="consent" onchange="updBtn()">
+        <label for="consent">Tôi đã đọc kỹ toàn bộ và đồng ý ký tài liệu này</label>
+      </div>
+      <button class="sign-btn" id="signBtn" disabled onclick="doSign()">Xác nhận ký</button>
+      <button class="decline-btn">Từ chối ký</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function sw(i,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('p'+i).classList.add('on');
+  if(i===2)renderSgJson();
+  if(i===3)initCanvas();
+}
+
+const DEFAULTS={
+  tb:{mode:'last',parties:'1',order:'seq',scroll:'no',initials:false,stamp:false},
+  bbbg:{mode:'last',parties:'2',order:'seq',scroll:'no',initials:false,stamp:false},
+  hd:{mode:'last',parties:'2',order:'seq',scroll:'yes',initials:false,stamp:true},
+  qd:{mode:'last',parties:'1',order:'seq',scroll:'no',initials:false,stamp:true},
+  kpi:{mode:'last',parties:'1',order:'par',scroll:'no',initials:false,stamp:false},
+  custom:{mode:'last',parties:'2',order:'seq',scroll:'no',initials:false,stamp:false},
+};
+function updateConfig(){
+  const t=document.getElementById('cfgType').value;
+  const d=DEFAULTS[t]||DEFAULTS.custom;
+  document.getElementById('cfgMode').value=d.mode;
+  document.getElementById('cfgParties').value=d.parties;
+  document.getElementById('cfgOrder').value=d.order;
+  document.getElementById('cfgScroll').value=d.scroll;
+  document.getElementById('cfgInitials').checked=d.initials;
+  document.getElementById('cfgStamp').checked=d.stamp;
+  rerender();
+}
+function rerender(){
+  const cfg={
+    type:document.getElementById('cfgType').value,
+    signing_mode:document.getElementById('cfgMode').value,
+    parties:parseInt(document.getElementById('cfgParties').value)||2,
+    signing_order:document.getElementById('cfgOrder').value,
+    require_scroll_to_end:document.getElementById('cfgScroll').value==='yes',
+    initials_on_all_pages:document.getElementById('cfgInitials').checked,
+    allow_stamp_upload:document.getElementById('cfgStamp').checked,
+    allow_download_after_sign:document.getElementById('cfgDl').checked,
+    sig_block:{columns:parseInt(document.getElementById('cfgParties').value)||1},
+  };
+  document.getElementById('cfgOut').textContent=JSON.stringify(cfg,null,2);
+  const r=[];
+  if(cfg.signing_order==='seq') r.push('<span class="pill pill-b">⟶ Tuần tự: người sau chờ người trước</span>');
+  else r.push('<span class="pill" style="background:#f0fdf4;border-color:#86efac;color:#166534">⟷ Song song: tất cả ký cùng lúc</span>');
+  if(cfg.require_scroll_to_end) r.push('<span class="pill pill-a">⚠ Bắt buộc scroll đọc hết</span>');
+  if(cfg.initials_on_all_pages) r.push('<span class="pill pill-b">Initials góc mọi trang</span>');
+  if(cfg.allow_stamp_upload) r.push('<span class="pill pill-b">Đóng dấu tròn</span>');
+  document.getElementById('uiRules').innerHTML=r.join('');
+}
+updateConfig();
+
+// Signers
+const pool=[
+  {name:'Trần Thúy Ngọc',org:'KTT — Trưởng HCNS'},
+  {name:'Đặng Hoàng Ân',org:'KTT — IT Manager'},
+  {name:'Phạm Minh Khôi',org:'KTT — Kế toán'},
+];
+let pIdx=0;
+function addSg(){
+  if(pIdx>=pool.length)return;
+  const s=pool[pIdx++];
+  const rows=document.getElementById('sigRows');
+  const n=rows.children.length+1;
+  const r=document.createElement('div');r.className='sb-row';
+  r.innerHTML=`<div class="sb-num">${n}</div>
+    <div><div class="sb-name">${s.name}</div><div class="sb-org">${s.org}</div></div>
+    <select class="sb-sel"><option>Ký duyệt</option><option>Xác nhận</option><option>Chứng kiến</option><option>Chỉ xem</option></select>
+    <select class="sb-sel"><option>Ký đầy đủ</option><option>Ký tắt</option></select>
+    <select class="sb-sel"><option>Tuần tự</option><option>Song song</option></select>
+    <button class="sb-del" onclick="delSg(this)">×</button>`;
+  rows.appendChild(r);
+  renderSgJson();
+}
+function delSg(btn){btn.closest('.sb-row').remove();if(pIdx>0)pIdx--;renderSgJson();}
+function renderSgJson(){
+  const rows=[...document.querySelectorAll('#sigRows .sb-row')];
+  const arr=rows.map((r,i)=>{
+    const sels=r.querySelectorAll('select');
+    return{order:i+1,name:r.querySelector('.sb-name').textContent,role:sels[0].value,sig_type:sels[1].value==='Ký đầy đủ'?'full':'initials',signing_order:sels[2].value==='Tuần tự'?'sequential':'parallel'};
+  });
+  const el=document.getElementById('sgJson');
+  if(el)el.textContent=JSON.stringify(arr,null,2);
+}
+renderSgJson();
+
+// Signing demo
+let curP=1,sPct=15,hasSig=false,drawing=false,hasDraw=false;
+function prevP(){if(curP>1){curP--;document.getElementById('pgLbl').textContent='Trang '+curP+' / 6';}}
+function nextP(){if(curP<6){curP++;document.getElementById('pgLbl').textContent='Trang '+curP+' / 6';}}
+function onScroll(){
+  const b=document.getElementById('dvb');
+  const p=Math.min(100,Math.round((b.scrollTop/(b.scrollHeight-b.clientHeight||1))*100));
+  sPct=Math.max(sPct,p);
+  document.getElementById('sfill').style.width=sPct+'%';
+  if(sPct>=85){
+    const sr=document.getElementById('sreq');sr.style.opacity='.5';
+    document.getElementById('sigArea').style.cssText='opacity:1;pointer-events:auto';
+    document.getElementById('cBlock').style.opacity='1';
+  }
+  updBtn();
+}
+let sigMethod=1;
+function setM(n){
+  sigMethod=n;
+  [1,2,3,4].forEach(i=>document.getElementById('sm'+i).classList.toggle('on',i===n));
+  document.getElementById('canvasWrap').style.display=n===1?'block':'none';
+  if(n!==1){hasSig=true;}else{hasSig=hasDraw;}
+  updBtn();
+}
+function initCanvas(){
+  const c=document.getElementById('mc');if(!c||c._init)return;c._init=true;
+  const ctx=c.getContext('2d');ctx.strokeStyle='#1e293b';ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';
+  function gp(e){const r=c.getBoundingClientRect();const sx=c.width/r.width,sy=c.height/r.height;const s=e.touches?e.touches[0]:e;return{x:(s.clientX-r.left)*sx,y:(s.clientY-r.top)*sy};}
+  c.addEventListener('mousedown',e=>{drawing=true;const p=gp(e);ctx.beginPath();ctx.moveTo(p.x,p.y);document.getElementById('ch').style.display='none';});
+  c.addEventListener('mousemove',e=>{if(!drawing)return;const p=gp(e);ctx.lineTo(p.x,p.y);ctx.stroke();hasDraw=true;hasSig=true;updBtn();});
+  ['mouseup','mouseleave'].forEach(ev=>c.addEventListener(ev,()=>{drawing=false;}));
+  c.addEventListener('touchstart',e=>{e.preventDefault();drawing=true;const p=gp(e);ctx.beginPath();ctx.moveTo(p.x,p.y);document.getElementById('ch').style.display='none';},{passive:false});
+  c.addEventListener('touchmove',e=>{e.preventDefault();if(!drawing)return;const p=gp(e);ctx.lineTo(p.x,p.y);ctx.stroke();hasDraw=true;hasSig=true;updBtn();},{passive:false});
+  c.addEventListener('touchend',()=>{drawing=false;});
+}
+function clearC(){const c=document.getElementById('mc');c.getContext('2d').clearRect(0,0,c.width,c.height);hasDraw=false;hasSig=false;document.getElementById('ch').style.display='block';updBtn();}
+function updBtn(){
+  const ok=sPct>=85&&hasSig&&document.getElementById('consent').checked;
+  document.getElementById('signBtn').disabled=!ok;
+}
+function doSign(){
+  const btn=document.getElementById('signBtn');btn.textContent='Đang xử lý...';btn.disabled=true;
+  setTimeout(()=>{
+    document.getElementById('pSigA').innerHTML='<span class="sig-done-label">✓ Đã ký 16/03</span>';
+    btn.textContent='✓ Ký thành công — Tải PDF';
+    btn.style.background='#1d4ed8';
+    btn.disabled=false;
+  },1200);
+}
+</script>
+</body>
+</html>
