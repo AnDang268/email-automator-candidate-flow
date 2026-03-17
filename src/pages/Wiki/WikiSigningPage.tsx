@@ -361,13 +361,20 @@ export default function WikiSigningPage() {
               </div>
 
               {/* Signers Grid */}
-              <div className="grid grid-cols-2 gap-x-12 gap-y-12">
+              <div className={cn(
+                "grid gap-x-12 gap-y-12",
+                document.signers?.length === 1 ? "grid-cols-1" : "grid-cols-2"
+              )}>
                 {document.signers?.sort((a, b) => (a.signer_order || 0) - (b.signer_order || 0)).map((s, idx) => {
                   const isCurrentSigner = s.id === signerId;
                   const hasSigned = !!s.signed_at;
+                  const isSingle = document.signers?.length === 1;
 
                   return (
-                    <div key={idx} className="flex flex-col items-center text-center">
+                    <div key={idx} className={cn(
+                      "flex flex-col items-center text-center",
+                      isSingle ? "ml-auto w-1/2" : ""
+                    )}>
                       <p style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', height: '35px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: 0 }}>
                         {s.signer_role}
                       </p>

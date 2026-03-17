@@ -588,9 +588,15 @@ export function WikiDocComposer({
                       </div>
 
                       {/* Signers Grid - Structured Table style */}
-                      <div className="grid grid-cols-2 gap-x-12 gap-y-12">
+                      <div className={cn(
+                        "grid gap-x-12 gap-y-12",
+                        signers.length === 1 ? "grid-cols-1" : "grid-cols-2"
+                      )}>
                         {signers.map((s, idx) => (
-                           <div key={idx} className="flex flex-col items-center text-center">
+                           <div key={idx} className={cn(
+                             "flex flex-col items-center text-center",
+                             signers.length === 1 ? "ml-auto w-1/2" : ""
+                           )}>
                               <p className="text-[11pt] font-bold text-slate-900 uppercase min-h-[30px] flex items-center justify-center">
                                 {s.role}
                               </p>
