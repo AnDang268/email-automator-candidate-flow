@@ -272,6 +272,10 @@ export class DocSignService extends BaseService {
             
             if (!publishError) {
               await this.logEvent(documentId, 'PUBLISHED', 'Tự động công khai lên Wiki');
+              // Clear public wiki cache if in browser context
+              if (typeof window !== 'undefined') {
+                window.sessionStorage.removeItem('wiki-cache');
+              }
             }
           }
         }

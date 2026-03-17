@@ -335,7 +335,10 @@ export default function WikiAdmin() {
         const post = posts.find(p => p.id === id);
         if (!post) continue;
 
-        const result = await wikiPortalService.updatePost(id, { is_public: publish });
+        const result = await wikiPortalService.updatePost(id, { 
+          is_public: publish,
+          published_at: publish ? new Date().toISOString() : null
+        });
         if (result.success) {
           successCount++;
         } else {
@@ -348,6 +351,7 @@ export default function WikiAdmin() {
     }
 
     if (successCount > 0) {
+      sessionStorage.removeItem('wiki-cache');
       toast({
         title: "Thành công",
         description: `Đã ${action} ${successCount} tài liệu`
@@ -405,6 +409,7 @@ export default function WikiAdmin() {
     }
 
     if (successCount > 0) {
+      sessionStorage.removeItem('wiki-cache');
       toast({
         title: "Đã xóa",
         description: `Đã xóa ${successCount} tài liệu`
@@ -584,6 +589,7 @@ export default function WikiAdmin() {
       }
 
       if (result.success) {
+        sessionStorage.removeItem('wiki-cache');
         toast({
           title: "Thành công",
           description: editingPost ? "Đã cập nhật tài liệu" : "Đã tạo tài liệu mới"
@@ -1202,7 +1208,12 @@ export default function WikiAdmin() {
             )}
             <div 
               className="prose prose-slate max-w-none wiki-content-view"
-              dangerouslySetInnerHTML={{ __html: quickViewPost?.content || '' }} 
+              dangerouslySetInnerHTML={{ 
+                __html: quickViewPost?.content_html || 
+                        (typeof quickViewPost?.content === 'string' 
+                          ? quickViewPost?.content 
+                          : (quickViewPost?.content as any)?.html || '') 
+              }} 
             />
           </div>
           <DialogFooter>
