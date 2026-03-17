@@ -33,7 +33,8 @@ import {
   UploadCloud,
   Loader2,
   Paperclip,
-  Plus
+  Plus,
+  Minus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { docSignService } from '@/services/docSignService';
