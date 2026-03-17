@@ -169,8 +169,20 @@ export default function WikiSigningPage() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col">
+      <style>{`
+        @media print {
+          body { background: white !important; }
+          .print-hidden { display: none !important; }
+          .min-h-screen { min-height: 0 !important; background: white !important; }
+          .bg-slate-100, .bg-slate-200, .bg-slate-50 { background: white !important; }
+          .overflow-y-auto { overflow: visible !important; }
+          .fixed, .sticky { position: relative !important; }
+          @page { margin: 0; }
+          .flex-1 { display: block !important; }
+        }
+      `}</style>
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-50 shadow-sm px-6 py-2 flex items-center justify-between">
+      <div className="bg-white border-b sticky top-0 z-50 shadow-sm px-6 py-2 flex items-center justify-between print-hidden">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">DS</div>
           <div>
@@ -205,11 +217,11 @@ export default function WikiSigningPage() {
         <div 
           ref={docContainerRef}
           onScroll={handleScroll}
-          className="flex-1 bg-slate-200 p-8 overflow-y-auto flex flex-col items-center"
+          className="flex-1 bg-slate-200 p-8 overflow-y-auto flex flex-col items-center print:p-0 print:bg-white"
         >
           {/* Document Metadata Alert for Expired */}
           {document.status === 'expired' && (
-            <div className="w-full max-w-[210mm] mb-6 bg-red-50 border border-red-100 rounded-lg p-4 flex items-center gap-3 text-red-700">
+            <div className="w-full max-w-[210mm] mb-6 bg-red-50 border border-red-100 rounded-lg p-4 flex items-center gap-3 text-red-700 print-hidden">
               <AlertCircle className="w-6 h-6 shrink-0" />
               <div className="text-sm">
                 <p className="font-bold">Đã hết hạn ký!</p>
@@ -220,7 +232,7 @@ export default function WikiSigningPage() {
 
           {/* Paper Container (A4) */}
           <div 
-            className="bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col"
+            className="bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print:shadow-none print:mb-0"
             style={{ 
               width: '210mm', 
               minHeight: '297mm', 
@@ -358,7 +370,7 @@ export default function WikiSigningPage() {
           )}
 
           {/* Footer messages */}
-          <div className="mt-4 mb-20 text-center max-w-[210mm]">
+          <div className="mt-4 mb-20 text-center max-w-[210mm] print-hidden">
              <p className="text-[10px] text-gray-400 uppercase tracking-widest leading-loose">
                Văn bản này được ký bằng chữ ký điện tử có giá trị pháp lý nội bộ tại Công ty TNHH Kiên Thành Tín.<br/>
                Mọi hình thức sao chép, giả mạo chữ ký đều bị xử lý theo quy định công ty.
@@ -367,7 +379,7 @@ export default function WikiSigningPage() {
         </div>
 
         {/* Right Column: Signing Panel */}
-        <div className="w-[380px] bg-white border-l flex flex-col shadow-xl z-20">
+        <div className="w-[380px] bg-white border-l flex flex-col shadow-xl z-20 print-hidden">
           <div className="p-6 border-b">
             <h2 className="font-bold text-indigo-900 flex items-center gap-2">
               <PenTool className="w-5 h-5" /> THAO TÁC KÝ DUYỆT
@@ -408,7 +420,27 @@ export default function WikiSigningPage() {
             </section>
 
             {!isSigned && signer && (
-              <>
+              <div className="space-y-6">
+                {/* Approval Action Button - MOVED TO TOP */}
+                <Button 
+                  onClick={handleSign}
+                  disabled={signing || (requireScroll && !hasScrolledToEnd) || !consentGiven || (signatureMethod === 'draw' && !signatureData) || (signatureMethod === 'type' && !typedName)}
+                  className={cn(
+                    "w-full font-bold h-14 shadow-xl transition-all uppercase tracking-widest text-sm",
+                    (requireScroll && !hasScrolledToEnd) || !consentGiven ? "bg-slate-200 text-slate-400" : "bg-indigo-600 hover:bg-indigo-700 hover:scale-[1.01] active:scale-[0.99] shadow-indigo-100"
+                  )}
+                >
+                  {signing ? (
+                    <span className="flex items-center gap-2">
+                      <RotateCcw className="w-4 h-4 animate-spin" /> Đang xử lý...
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4" /> Xác nhận ký phê duyệt
+                    </span>
+                  )}
+                </Button>
+
                 {/* Scroll Requirement Alert */}
                 {requireScroll && !hasScrolledToEnd && (
                   <Card className="bg-amber-50 border-amber-200 shadow-none">
@@ -504,7 +536,7 @@ export default function WikiSigningPage() {
                     </label>
                   </div>
                 </section>
-              </>
+              </div>
             )}
 
             {isSigned && (
@@ -542,25 +574,6 @@ export default function WikiSigningPage() {
               </div>
             )}
           </div>
-
-          {!isSigned && signer && (
-            <div className="p-6 border-t bg-slate-50 mt-auto">
-              <Button 
-                onClick={handleSign}
-                disabled={signing || (requireScroll && !hasScrolledToEnd) || !consentGiven || (signatureMethod === 'draw' && !signatureData) || (signatureMethod === 'type' && !typedName)}
-                className={cn(
-                  "w-full font-bold h-14 shadow-2xl transition-all uppercase tracking-widest text-sm",
-                  (requireScroll && !hasScrolledToEnd) || !consentGiven ? "bg-slate-300" : "bg-indigo-600 hover:bg-indigo-700 hover:scale-[1.02] active:scale-[0.98]"
-                )}
-              >
-                {signing ? (
-                  <span className="flex items-center gap-2">
-                    <RotateCcw className="w-4 h-4 animate-spin" /> Đang mã hóa...
-                  </span>
-                ) : "XÁC NHẬN KÝ PHÊ DUYỆT"}
-              </Button>
-            </div>
-          )}
         </div>
       </div>
     </div>

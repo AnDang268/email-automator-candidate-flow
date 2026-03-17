@@ -330,9 +330,19 @@ export function WikiDocComposer({
 
   return (
     <div id="wiki-composer-root" className="fixed inset-0 z-[40] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
-        
+      <style>{`
+        @media print {
+          body { visibility: hidden; background: white !important; }
+          #wiki-composer-root { visibility: hidden; height: auto !important; position: static !important; }
+          .print-container { visibility: visible; position: absolute; left: 0; top: 0; width: 210mm !important; }
+          .print-hidden { display: none !important; }
+          @page { margin: 0; size: A4; }
+          .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
+          .bg-slate-100, .bg-slate-200, .bg-slate-50, .bg-[#cbd5e1]/30 { background: white !important; }
+        }
+      `}</style>
         {/* TOPBAR */}
-        <div className="h-[64px] min-h-[64px] border-b flex items-center px-6 bg-white shrink-0 z-50 justify-between">
+        <div className="h-[64px] min-h-[64px] border-b flex items-center px-6 bg-white shrink-0 z-50 justify-between print-hidden">
           <div className="flex items-center gap-6 shrink-0">
             <div className="flex items-center gap-2">
               <span className="font-black text-[18px] text-red-700 tracking-tighter whitespace-nowrap">KTT DocSign</span>
@@ -430,8 +440,8 @@ export function WikiDocComposer({
 
             {/* Step 2 & 3: Preview */}
             {(step === 2 || step === 3) && (
-              <div className="flex-1 flex flex-col overflow-hidden items-center relative group/zoom bg-[#cbd5e1]/30">
-                <div className="absolute top-6 right-6 z-10 flex flex-col gap-2">
+              <div className="flex-1 flex flex-col overflow-hidden items-center relative group/zoom bg-white">
+                <div className="absolute top-6 right-6 z-10 flex flex-col gap-2 print-hidden">
                   <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-xl p-1.5 shadow-xl flex flex-col gap-1">
                     <Button variant="ghost" size="icon" className="w-8 h-8" onClick={() => setZoom(z => Math.min(z + 0.1, 1.5))}><Plus className="w-4 h-4" /></Button>
                     <div className="h-4 flex items-center justify-center text-[10px] font-bold text-gray-400">{Math.round(zoom * 100)}%</div>
@@ -450,7 +460,7 @@ export function WikiDocComposer({
                 <div className="flex-1 w-full overflow-auto p-4 sm:p-12 scrollbar-hide py-16">
                   {/* A4 Page Container */}
                   <div 
-                    className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-transform duration-300 print:shadow-none print:m-0 print:transform-none"
+                    className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-transform duration-300 print:shadow-none print:m-0 print:transform-none print-container"
                     style={{ 
                       width: '210mm',
                       minHeight: '297mm',
@@ -567,7 +577,7 @@ export function WikiDocComposer({
 
             {/* Step 4: Success */}
             {step === 4 && (
-              <div className="flex-1 flex flex-col justify-center items-center bg-slate-50/30 overflow-hidden animate-in fade-in zoom-in duration-500">
+              <div className="flex-1 flex flex-col justify-center items-center bg-white print-hidden">
                   <div className="max-w-2xl w-full px-8">
                     <div className="bg-white rounded-[32px] p-10 shadow-2xl shadow-indigo-100/50 border border-slate-100 relative overflow-hidden">
                       {/* Decorative elements */}
