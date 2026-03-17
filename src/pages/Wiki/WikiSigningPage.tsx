@@ -195,21 +195,32 @@ export default function WikiSigningPage() {
   return (
     <div id="signing-root-container" className="min-h-screen bg-slate-100 flex flex-col">
       <style>{`
+        @media print {
           body { visibility: hidden; background: white !important; }
-          #signing-root-container { /* Let browser manage page counter */ }
-          #signing-root { visibility: hidden !important; }
-          .print-container { visibility: visible !important; position: absolute; left: 0; top: 0; width: 210mm !important; }
+          #signing-root-container { visibility: hidden !important; }
+          .print-container { 
+            visibility: visible !important; 
+            position: absolute; 
+            left: 0; 
+            top: 0; 
+            width: 210mm !important; 
+            counter-reset: page 0;
+          }
           .print-hidden, .print-static-footer { display: none !important; }
-          @page { margin: 10mm 0 10mm 0; size: A4; }
           .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50 { background: white !important; }
           .page-break-before { page-break-before: always; }
           .page-break-inside-avoid { page-break-inside: avoid; }
           
+          @page { 
+            margin: 15mm 0 20mm 0; 
+            size: A4; 
+          }
+
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: 15mm; /* Higher up to avoid printer clip */
+            bottom: 10mm;
             left: 25mm; 
             right: 15mm; 
             display: flex;
@@ -220,9 +231,10 @@ export default function WikiSigningPage() {
             border-top: 0.1pt solid #eee;
             padding-top: 5px;
             z-index: 9999;
-            background: white; /* Ensure it covers anything behind */
+            background: white;
           }
           .page-number-counter::after {
+            counter-increment: page;
             content: "Trang " counter(page);
           }
           .doc-id-counter::before {
@@ -230,14 +242,8 @@ export default function WikiSigningPage() {
             font-family: sans-serif;
           }
           
-          /* Prevent overlap on new pages */
           .doc-preview-content {
              padding-top: 10px;
-          }
-          
-          @page { 
-            margin: 20mm 0 20mm 0; /* Increased top/bottom margins to protected content */
-            size: A4; 
           }
         }
       `}</style>
