@@ -52,15 +52,18 @@ export default function WikiSigningPage() {
 
   useEffect(() => {
     const loadCompanyConfig = async () => {
-      const [info, urls] = await Promise.all([
-        configService.getCompanyInfo(),
-        configService.getBaseUrls()
-      ]);
-      setCompanyInfo({
-        name: info.name,
-        subName: 'Silent Rotation - Super Solution',
-        logoUrl: urls.logoUrl
-      });
+      try {
+        const [info] = await Promise.all([
+          configService.getCompanyInfo()
+        ]);
+        setCompanyInfo({
+          name: info.name,
+          subName: 'Silent Rotation - Super Solution',
+          logoUrl: '/logo-ktt.png'
+        });
+      } catch (err) {
+        console.error('Error loading company info:', err);
+      }
     };
     loadCompanyConfig();
   }, []);
@@ -206,17 +209,32 @@ export default function WikiSigningPage() {
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: 10mm;
+            bottom: 5mm;
             left: 0;
             right: 0;
             text-align: right;
-            padding-right: 25mm;
-            font-size: 9pt;
+            padding-right: 20mm;
+            font-size: 8pt;
             color: #94a3b8;
+            border-top: 0.5pt solid #eee;
+            padding-top: 5px;
+            width: 100%;
           }
           .page-number-counter::after {
-            counter-increment: page-counter;
-            content: "Trang " counter(page-counter);
+            content: "Trang " counter(page);
+          }
+          .doc-id-counter::before {
+            content: "Mã hồ sơ: " attr(data-doc-id);
+          }
+          
+          /* Prevent overlap on new pages */
+          .doc-preview-content {
+             padding-top: 10px;
+          }
+          
+          @page { 
+            margin: 20mm 0 20mm 0; /* Increased top/bottom margins to protected content */
+            size: A4; 
           }
         }
       `}</style>
@@ -356,26 +374,71 @@ export default function WikiSigningPage() {
                       
                       <div className="w-full min-h-[90px] flex flex-col items-center justify-center relative">
                         {hasSigned ? (
-                          <div className="flex flex-col items-center scale-90">
-                            <div style={{ 
-                              color: '#16a34a', 
-                              fontWeight: 'bold', 
-                              fontSize: '7pt', 
-                              textTransform: 'uppercase', 
-                              border: '1px solid #16a34a', 
-                              padding: '1px 6px', 
-                              borderRadius: '3px', 
-                              fontStyle: 'italic', 
-                              opacity: 0.6,
-                              marginBottom: '4px'
+                          <div className="flex items-center justify-center scale-[0.8] origin-center">
+                            {/* Circular Seal (Mộc tròn) - Enhanced for 'Vân tay' look */}
+                            <div style={{
+                              width: '110px',
+                              height: '110px',
+                              border: '2.5px solid #be123c', /* Darker red */
+                              outline: '1.5px solid #be123c',
+                              outlineOffset: '-5px',
+                              borderRadius: '50%',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: '#be123c',
+                              position: 'relative',
+                              backgroundColor: 'rgba(190, 18, 60, 0.04)',
+                              padding: '5px',
+                              transform: 'rotate(-3deg)',
+                              boxSizing: 'border-box',
+                              boxShadow: '0 0 2px rgba(190, 18, 60, 0.2) inset'
                             }}>
-                              Digitally Signed
-                            </div>
-                            <div style={{ fontSize: '24pt', fontFamily: 'serif', fontStyle: 'italic', color: '#3730a3', opacity: 0.9, transform: 'rotate(-2deg)', lineHeight: 1 }}>
-                              {s.signer_name}
-                            </div>
-                            <div style={{ fontSize: '6pt', color: '#94a3b8', fontFamily: 'monospace', marginTop: '4px' }}>
-                              ID: {s.signer_email?.split('@')[0]} | {new Date(s.signed_at!).toLocaleDateString('vi-VN')}
+                              <div style={{ 
+                                position: 'absolute', 
+                                top: '10px', 
+                                fontSize: '6pt', 
+                                fontWeight: '900', 
+                                textTransform: 'uppercase', 
+                                letterSpacing: '0.2px',
+                                width: '80%',
+                                textAlign: 'center',
+                                borderBottom: '0.5px solid rgba(190, 18, 60, 0.3)'
+                              }}>
+                                KTT SECURE
+                              </div>
+
+                              <div style={{ 
+                                fontSize: '13pt', 
+                                fontFamily: '"Times New Roman", serif', 
+                                fontWeight: 'bold', 
+                                fontStyle: 'italic',
+                                textAlign: 'center',
+                                lineHeight: '1.1',
+                                margin: '2px 0'
+                              }}>
+                                {s.signer_name}
+                              </div>
+
+                              <div style={{ 
+                                fontSize: '6.5pt', 
+                                fontWeight: 'bold',
+                                opacity: 0.9,
+                                letterSpacing: '1px'
+                              }}>
+                                SIGNED
+                              </div>
+
+                              <div style={{ 
+                                position: 'absolute', 
+                                bottom: '15px', 
+                                fontSize: '5pt', 
+                                fontWeight: 'bold',
+                                opacity: 0.7
+                              }}>
+                                {new Date(s.signed_at!).toLocaleDateString('vi-VN')}
+                              </div>
                             </div>
                           </div>
                         ) : (
@@ -410,8 +473,9 @@ export default function WikiSigningPage() {
             </div>
 
             {/* Fixed Print Footer for Auto Page Numbers */}
-            <div className="hidden print:block print-footer">
-               <span className="page-number-counter"></span>
+            <div className="hidden print:flex print-footer items-center justify-between">
+               <div className="doc-id-counter text-[7pt] opacity-50" data-doc-id={document.doc_number || documentId?.substring(0, 13)}></div>
+               <span className="page-number-counter font-bold"></span>
             </div>
           </div>
 

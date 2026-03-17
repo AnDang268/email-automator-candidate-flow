@@ -108,15 +108,18 @@ export function WikiDocComposer({
 
   useEffect(() => {
     const loadCompanyConfig = async () => {
-      const [info, urls] = await Promise.all([
-        configService.getCompanyInfo(),
-        configService.getBaseUrls()
-      ]);
-      setCompanyInfo({
-        name: info.name,
-        subName: 'Silent Rotation - Super Solution', // Could be another config if needed
-        logoUrl: urls.logoUrl
-      });
+      try {
+        const [info] = await Promise.all([
+          configService.getCompanyInfo()
+        ]);
+        setCompanyInfo({
+          name: info.name,
+          subName: 'Silent Rotation - Super Solution',
+          logoUrl: '/logo-ktt.png'
+        });
+      } catch (err) {
+        console.error('Error loading company info:', err);
+      }
     };
     loadCompanyConfig();
   }, []);
@@ -367,17 +370,29 @@ export function WikiDocComposer({
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: 10mm;
+            bottom: 5mm;
             left: 0;
             right: 0;
             text-align: right;
-            padding-right: 25mm;
-            font-size: 9pt;
+            padding-right: 20mm;
+            font-size: 8pt;
             color: #94a3b8;
+            border-top: 0.5pt solid #eee;
+            padding-top: 5px;
+            width: 100%;
           }
           .page-number-counter::after {
-            counter-increment: page-counter;
-            content: "Trang " counter(page-counter);
+            content: "Trang " counter(page);
+          }
+          
+          /* Prevent overlap on new pages */
+          .wiki-content-view {
+             padding-top: 10px;
+          }
+          
+          @page { 
+            margin: 20mm 0 20mm 0;
+            size: A4; 
           }
         }
       `}</style>
@@ -582,14 +597,72 @@ export function WikiDocComposer({
                               
                               <div className="w-full min-h-[80px] flex flex-col items-center justify-center relative">
                                 {s.status === 'signed' ? (
-                                  <div className="flex flex-col items-center scale-90">
-                                    <div className="mt-1 text-green-600 font-bold text-[7px] uppercase tracking-tighter border border-green-600 px-1.5 py-0.5 rounded italic opacity-60 mb-1">
-                                      Digitally Signed
+                                  <div className="flex items-center justify-center scale-[0.8] origin-center">
+                                    {/* Circular Seal (Mộc tròn) - Enhanced for 'Vân tay' look */}
+                                    <div style={{
+                                      width: '110px',
+                                      height: '110px',
+                                      border: '2.5px solid #be123c', /* Darker red */
+                                      outline: '1.5px solid #be123c',
+                                      outlineOffset: '-5px',
+                                      borderRadius: '50%',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      color: '#be123c',
+                                      position: 'relative',
+                                      backgroundColor: 'rgba(190, 18, 60, 0.04)',
+                                      padding: '5px',
+                                      transform: 'rotate(-3deg)',
+                                      boxSizing: 'border-box',
+                                      boxShadow: '0 0 2px rgba(190, 18, 60, 0.2) inset'
+                                    }}>
+                                      <div style={{ 
+                                        position: 'absolute', 
+                                        top: '10px', 
+                                        fontSize: '6pt', 
+                                        fontWeight: '900', 
+                                        textTransform: 'uppercase', 
+                                        letterSpacing: '0.2px',
+                                        width: '80%',
+                                        textAlign: 'center',
+                                        borderBottom: '0.5px solid rgba(190, 18, 60, 0.3)'
+                                      }}>
+                                        KTT SECURE
+                                      </div>
+
+                                      <div style={{ 
+                                        fontSize: '13pt', 
+                                        fontFamily: '"Times New Roman", serif', 
+                                        fontWeight: 'bold', 
+                                        fontStyle: 'italic',
+                                        textAlign: 'center',
+                                        lineHeight: '1.1',
+                                        margin: '2px 0'
+                                      }}>
+                                        {s.name}
+                                      </div>
+
+                                      <div style={{ 
+                                        fontSize: '6.5pt', 
+                                        fontWeight: 'bold',
+                                        opacity: 0.9,
+                                        letterSpacing: '1px'
+                                      }}>
+                                        SIGNED
+                                      </div>
+
+                                      <div style={{ 
+                                        position: 'absolute', 
+                                        bottom: '15px', 
+                                        fontSize: '5pt', 
+                                        fontWeight: 'bold',
+                                        opacity: 0.7
+                                      }}>
+                                        {new Date().toLocaleDateString('vi-VN')}
+                                      </div>
                                     </div>
-                                    <div className="text-2xl font-serif italic text-indigo-800 opacity-90 -rotate-2 leading-none py-1">
-                                      {s.name}
-                                    </div>
-                                    <div className="text-[6px] text-gray-400 font-mono">ID: {s.email?.split('@')[0]}</div>
                                   </div>
                                 ) : (
                                   <div className="border-b border-dashed border-slate-200 w-3/4 h-16 flex items-center justify-center">
@@ -616,8 +689,9 @@ export function WikiDocComposer({
                     </div>
 
                     {/* Fixed Print Footer for Auto Page Numbers */}
-                    <div className="hidden print:block print-footer">
-                       <span className="page-number-counter"></span>
+                    <div className="hidden print:flex print-footer items-center justify-between">
+                       <div className="text-[7pt] opacity-50 font-sans tracking-tight">Mã hồ sơ: {formData.docNumber}</div>
+                       <span className="page-number-counter font-bold"></span>
                     </div>
                   </div>
                 </div>
