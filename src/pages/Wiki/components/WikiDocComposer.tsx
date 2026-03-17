@@ -36,7 +36,7 @@ import {
   Plus,
   Minus
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Switch } from '@/components/ui/switch';
 import { docSignService } from '@/services/docSignService';
 import { wikiPortalService, WikiCategory } from '@/services/wikiPortalService';
 import { supabase } from '@/integrations/supabase/client';
@@ -81,6 +81,7 @@ export function WikiDocComposer({
     wikiTags: [] as string[],
     newTag: '',
     attachments: [] as { name: string, url: string, path: string }[],
+    auto_publish: initialData?.auto_publish ?? false,
     ...initialData
   });
 
@@ -141,7 +142,8 @@ export function WikiDocComposer({
         subject: formData.subject,
         recipients: formData.recipients,
         category: formData.category,
-        content_html: formData.content
+        content_html: formData.content,
+        auto_publish: formData.auto_publish
       };
 
       if (!docId) {
@@ -823,20 +825,35 @@ export function WikiDocComposer({
                     </div>
 
                     {step === 3 && (
-                      <div className="space-y-4">
-                        <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Thời hạn ký</h4>
-                        <Select value={formData.expiryDays} onValueChange={v => setFormData({...formData, expiryDays: v})}>
-                          <SelectTrigger className="h-10 text-[13px] bg-gray-50/50 border-gray-100">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="3">3 ngày</SelectItem>
-                            <SelectItem value="7">7 ngày</SelectItem>
-                            <SelectItem value="14">14 ngày</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <p className="text-[11px] text-gray-400 italic">Hệ thống tự động hủy trình ký nếu quá thời hạn trên.</p>
-                      </div>
+                      <>
+                        <div className="space-y-4">
+                          <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Thời hạn ký</h4>
+                          <Select value={formData.expiryDays} onValueChange={v => setFormData({...formData, expiryDays: v})}>
+                            <SelectTrigger className="h-10 text-[13px] bg-gray-50/50 border-gray-100">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="3">3 ngày</SelectItem>
+                              <SelectItem value="7">7 ngày</SelectItem>
+                              <SelectItem value="14">14 ngày</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-[11px] text-gray-400 italic">Hệ thống tự động hủy trình ký nếu quá thời hạn trên.</p>
+                        </div>
+
+                        <div className="space-y-4 pt-4 border-t border-slate-100">
+                          <div className="flex items-center justify-between">
+                            <div className="space-y-0.5">
+                              <Label className="text-[12px] font-bold text-slate-700">Tự động đăng Wiki</Label>
+                              <p className="text-[10px] text-slate-400 leading-tight">Chuyển từ Draft sang Public khi hoàn thành tất cả chữ ký.</p>
+                            </div>
+                            <Switch 
+                              checked={formData.auto_publish}
+                              onCheckedChange={(checked) => setFormData({ ...formData, auto_publish: checked })}
+                            />
+                          </div>
+                        </div>
+                      </>
                     )}
                   </div>
                 )}

@@ -249,12 +249,31 @@ export class DocSignService extends BaseService {
         const allSigned = signers?.every(s => s.status === 'signed');
 
         if (allSigned) {
-          await supabase
+          // 1. Update Document status
+          const { data: docData } = await supabase
             .from('docsign_documents')
             .update({ status: 'completed', completed_at: new Date().toISOString() })
-            .eq('id', documentId);
+            .eq('id', documentId)
+            .select('auto_publish')
+            .single();
           
           await this.logEvent(documentId, 'COMPLETED', 'Tài liệu đã hoàn tất tất cả chữ ký');
+
+          // 2. Perform Auto-Publish if enabled
+          if (docData?.auto_publish) {
+            const { error: publishError } = await supabase
+              .from('company_wiki_posts')
+              .update({ 
+                is_public: true, 
+                published_at: new Date().toISOString(),
+                summary: `Văn bản đã ban hành: ${documentId.substring(0,8)}` // Update summary for public view
+              })
+              .eq('docsign_id', documentId);
+            
+            if (!publishError) {
+              await this.logEvent(documentId, 'PUBLISHED', 'Tự động công khai lên Wiki');
+            }
+          }
         }
       },
       'signDocument',
