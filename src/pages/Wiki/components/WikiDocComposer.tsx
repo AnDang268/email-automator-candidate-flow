@@ -360,21 +360,18 @@ export function WikiDocComposer({
     <div id="wiki-composer-root" className="fixed inset-0 z-[40] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
       <style>{`
         @media print {
-          body { visibility: hidden; background: white !important; }
-          #wiki-composer-root { 
-            visibility: hidden; 
-            height: auto !important; 
-            position: static !important; 
-          }
+          body { visibility: hidden !important; background: white !important; }
           .print-container { 
-            visibility: visible; 
-            position: absolute; 
-            left: 0; 
-            top: 0; 
+            visibility: visible !important; 
+            position: absolute !important; 
+            left: 0 !important; 
+            top: 0 !important; 
             width: 210mm !important; 
             counter-reset: page 0;
+            margin: 0 !important;
           }
-          .print-hidden, .print-static-footer { display: none !important; }
+          .print-container * { visibility: visible !important; }
+          .print-hidden, .print-static-footer { display: none !important; visibility: hidden !important; }
           @page { 
             margin: 15mm 0 20mm 0; 
             size: A4; 

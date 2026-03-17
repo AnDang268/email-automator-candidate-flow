@@ -197,7 +197,7 @@ export default function WikiSigningPage() {
       <style>{`
         @media print {
           body { visibility: hidden !important; background: white !important; }
-          #signing-root-container, header, .print-hidden { display: none !important; }
+          .print-hidden, .print-static-footer { display: none !important; visibility: hidden !important; }
           
           .print-container { 
             visibility: visible !important; 
@@ -207,7 +207,9 @@ export default function WikiSigningPage() {
             width: 210mm !important; 
             margin: 0 !important;
             padding: 15mm 15mm 25mm 25mm !important;
+            counter-reset: page 0;
           }
+          .print-container * { visibility: visible !important; }
           
           .print-static-footer { display: none !important; visibility: hidden !important; height: 0 !important; padding: 0 !important; margin: 0 !important; }
           
@@ -239,6 +241,7 @@ export default function WikiSigningPage() {
           }
           
           .page-number-counter::after {
+            counter-increment: page;
             content: "Trang " counter(page);
           }
           
