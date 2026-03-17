@@ -189,7 +189,12 @@ export default function WikiSigningPage() {
               className="w-32 h-1.5 mt-1" 
             />
           </div>
-          <Button variant="outline" size="sm" className="h-8 text-xs text-gray-600 border-none hover:bg-slate-100">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-8 text-xs text-indigo-600 border-indigo-100 bg-indigo-50/50 hover:bg-indigo-100"
+            onClick={() => window.print()}
+          >
             <Download className="w-3.5 h-3.5 mr-2" /> Tải PDF
           </Button>
         </div>
@@ -215,11 +220,11 @@ export default function WikiSigningPage() {
 
           {/* Paper Container (A4) */}
           <div 
-            className="bg-white shadow-2xl origin-top mb-10 transition-transform duration-300"
+            className="bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col"
             style={{ 
               width: '210mm', 
               minHeight: '297mm', 
-              padding: '20mm 15mm 20mm 25mm',
+              padding: '20mm 15mm 30mm 25mm',
               fontFamily: '"Times New Roman", Times, serif',
               color: '#000'
             }}
@@ -273,62 +278,54 @@ export default function WikiSigningPage() {
             />
 
             {/* SIGNATURE BLOCK */}
-            <div style={{ marginTop: '60px', display: 'grid', gridTemplateColumns: '1fr 1fr', pageBreakInside: 'avoid' }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontWeight: 'bold', fontSize: '11pt', textTransform: 'uppercase', marginBottom: '10px' }}>Nơi nhận:</div>
-                <div style={{ fontSize: '10pt', color: '#333', textAlign: 'left', marginLeft: '40px' }}>
+            <div style={{ marginTop: 'auto', paddingTop: '40px', paddingBottom: '60px', display: 'grid', gridTemplateColumns: '1fr 1fr', pageBreakInside: 'avoid', gap: '40px' }}>
+              <div style={{ textAlign: 'left', paddingLeft: '10px' }}>
+                <div style={{ fontWeight: 'bold', fontSize: '11pt', textTransform: 'uppercase', marginBottom: '10px', textDecoration: 'underline' }}>Nơi nhận:</div>
+                <div style={{ fontSize: '10pt', color: '#333', lineHeight: '1.4' }}>
                   <div>- Như trên;</div>
                   <div>- Lưu: P. HCNS.</div>
                 </div>
               </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontWeight: 'bold', fontSize: '11pt', textTransform: 'uppercase' }}>
-                  {document.signers?.[0]?.signer_role || 'GIÁM ĐỐC'}
-                </div>
-                <div style={{ height: '110px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  {document.signers?.[0]?.signed_at ? (
-                    <div className="relative flex flex-col items-center">
-                      <div className="text-green-600 font-bold text-xs uppercase tracking-tighter mb-1 border border-green-600 px-2 py-0.5 rounded italic opacity-70">Digitally Signed</div>
-                      {document.signers[0].signature_data?.startsWith('data:image') ? (
-                        <img src={document.signers[0].signature_data} style={{ height: '70px', width: 'auto', mixBlendMode: 'multiply' }} alt="Signature" />
-                      ) : (
-                        <div className="font-serif italic text-2xl text-indigo-900 border-b-2 border-indigo-900 px-4">{document.signers[0].signer_name}</div>
-                      )}
-                      <div className="text-[8px] text-gray-400 mt-1 font-mono">{document.signers[0].id.substring(0,8)}</div>
-                    </div>
-                  ) : (
-                    <span style={{ fontSize: '9pt', color: '#999', fontStyle: 'italic' }}>(Vùng chờ ký online)</span>
-                  )}
-                </div>
-                <div style={{ fontWeight: 'bold', fontSize: '12pt' }}>{document.signers?.[0]?.signer_name || 'Ngụy Kim Thanh'}</div>
-              </div>
-            </div>
-
-            {/* SECOND SIGNER (Optional) */}
-            {document.signers && document.signers.length > 1 && (
-              <div style={{ marginTop: '60px', display: 'grid', gridTemplateColumns: '1fr 1fr', pageBreakInside: 'avoid' }}>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontWeight: 'bold', fontSize: '11pt', textTransform: 'uppercase' }}>{document.signers[1].signer_role}</div>
-                  <div style={{ height: '110px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                    {document.signers[1].signed_at ? (
-                      <div className="relative flex flex-col items-center">
-                        <div className="text-green-600 font-bold text-[10px] uppercase tracking-tighter mb-1 border border-green-600 px-2 py-0.5 rounded italic opacity-70">Approved via DocSign</div>
-                        {document.signers[1].signature_data?.startsWith('data:image') ? (
-                          <img src={document.signers[1].signature_data} style={{ height: '70px', width: 'auto', mixBlendMode: 'multiply' }} alt="Signature" />
+              
+              {/* Render Signers in a clean grid */}
+              {document.signers?.map((s) => (
+                <div key={s.id} style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div style={{ fontWeight: 'bold', fontSize: '11pt', textTransform: 'uppercase', marginBottom: '5px', minHeight: '30px', display: 'flex', alignItems: 'center' }}>
+                    {s.signer_role}
+                  </div>
+                  <div style={{ height: '120px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                    {s.signed_at ? (
+                      <div className="flex flex-col items-center">
+                        <div className="text-green-600 font-bold text-[8px] uppercase tracking-tighter mb-1 border border-green-600 px-2 py-0.5 rounded italic opacity-70">Digitally Signed</div>
+                        {s.signature_data?.startsWith('data:image') ? (
+                          <img src={s.signature_data} style={{ height: '70px', width: 'auto', mixBlendMode: 'multiply' }} alt="Signature" />
                         ) : (
-                          <div className="font-serif italic text-xl text-indigo-900 border-b border-indigo-900">{document.signers[1].signer_name}</div>
+                          <div className="font-serif italic text-2xl text-indigo-900 border-b-2 border-indigo-900 px-4">{s.signer_name}</div>
                         )}
-                        <div className="text-[8px] text-gray-400 mt-1 font-mono">{document.signers[1].id.substring(0,8)}</div>
+                        <div className="text-[7px] text-gray-400 mt-1 font-mono">{s.id.substring(0,8)}</div>
                       </div>
                     ) : (
-                      <span style={{ fontSize: '9pt', color: '#ccc', fontStyle: 'italic' }}>(Chờ ký)</span>
+                      <div style={{ borderBottom: '0.5pt dashed #ccc', width: '150px', height: '60px', display: 'flex', alignItems: 'center', justifyItems: 'center', justifyContent: 'center' }}>
+                        <span style={{ fontSize: '8pt', color: '#bbb', fontStyle: 'italic' }}>(Vùng chờ ký online)</span>
+                      </div>
                     )}
                   </div>
-                  <div style={{ fontWeight: 'bold', fontSize: '12pt' }}>{document.signers[1].signer_name}</div>
+                  <div style={{ fontWeight: 'bold', fontSize: '12pt', marginTop: '5px' }}>{s.signer_name}</div>
                 </div>
-                <div></div>
-              </div>
-            )}
+              ))}
+            </div>
+
+            {/* Pagination / Footer */}
+            <div style={{ position: 'absolute', bottom: '25px', left: '25mm', right: '15mm', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '0.1pt solid #eee', paddingTop: '10px', fontSize: '9pt', color: '#999' }}>
+               <div>
+                  <div style={{ fontWeight: 'bold', color: '#ccc', fontSize: '7pt', letterSpacing: '1px' }}>KTT DOCSIGN SECURE</div>
+                  <div>Mã hồ sơ: {document.doc_number}</div>
+               </div>
+               <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontWeight: 'bold' }}>Trang 1/1</div>
+                  <div style={{ fontStyle: 'italic', fontSize: '7pt' }}>Tài liệu bảo mật - Chỉ lưu hành nội bộ</div>
+               </div>
+            </div>
           </div>
 
           {/* Attachments for Doc View */}
@@ -389,13 +386,13 @@ export default function WikiSigningPage() {
                     className={cn(
                       "p-3 rounded-xl border flex items-center gap-3 transition-all",
                       s.signed_at ? "bg-green-50 border-green-100" : 
-                      s.id === signerId ? "bg-indigo-50 border-indigo-200 ring-2 ring-indigo-500/10" : "bg-slate-50 border-slate-100 opacity-60"
+                      (s.id === signerId && !isSigned) ? "bg-indigo-50 border-indigo-200 ring-2 ring-indigo-500/10" : "bg-slate-50 border-slate-100 opacity-60"
                     )}
                   >
                     <div className={cn(
                       "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 shadow-sm",
                       s.signed_at ? "bg-green-500 text-white" : 
-                      s.id === signerId ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-500"
+                      (s.id === signerId && !isSigned) ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-500"
                     )}>
                       {s.signed_at ? <Check className="w-4 h-4" /> : idx + 1}
                     </div>
@@ -404,7 +401,7 @@ export default function WikiSigningPage() {
                       <p className="text-[10px] text-slate-500">{s.signer_role}</p>
                     </div>
                     {s.signed_at && <Badge className="bg-green-600/10 text-green-700 text-[10px] font-bold border-none">Đã ký</Badge>}
-                    {!s.signed_at && s.id === signerId && <Badge className="bg-indigo-100 text-indigo-700 text-[10px] font-bold border-none animate-pulse">Đến lượt</Badge>}
+                    {!s.signed_at && s.id === signerId && !isSigned && <Badge className="bg-indigo-100 text-indigo-700 text-[10px] font-bold border-none animate-pulse">Đến lượt</Badge>}
                   </div>
                 ))}
               </div>
@@ -515,9 +512,11 @@ export default function WikiSigningPage() {
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 animate-in zoom-in duration-500">
                   <CheckCircle className="w-10 h-10" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-lg text-slate-900">Hoàn tất!</h3>
-                  <p className="text-sm text-slate-500 max-w-[200px] mx-auto leading-relaxed">Văn bản đã được lưu trữ an toàn trong hồ sơ của bạn.</p>
+                <div className="space-y-2">
+                  <h3 className="font-black text-xl text-slate-900 tracking-tight">Hồ sơ đã được phê duyệt!</h3>
+                  <p className="text-sm text-slate-500 max-w-[250px] mx-auto leading-relaxed italic">
+                    Bạn đã hoàn thành việc ký tài liệu này. Bản gốc đã được lưu trữ an toàn trong hệ thống.
+                  </p>
                 </div>
                 <Button 
                   onClick={() => window.print()}

@@ -45,6 +45,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDropzone } from 'react-dropzone';
 import mammoth from 'mammoth';
 import DOMPurify from 'dompurify';
+import { cn } from '@/lib/utils';
 
 const steps = [
   { id: 1, name: 'Soạn thảo', icon: FileEdit },
@@ -453,9 +454,12 @@ export function WikiDocComposer({
                     style={{ 
                       width: '210mm',
                       minHeight: '297mm',
-                      padding: '28mm 18mm 25mm 25mm',
+                      padding: '28mm 18mm 35mm 25mm', // Increased bottom padding for footer
                       transform: `scale(${zoom})`,
-                      marginBottom: `${(zoom - 1) * 297}mm`
+                      marginBottom: `${(zoom - 1) * 297}mm`,
+                      position: 'relative',
+                      display: 'flex',
+                      flexDirection: 'column'
                     }}
                   >
                     {/* Header: Logo & Doc Info */}
@@ -506,7 +510,7 @@ export function WikiDocComposer({
                     />
 
                     {/* Signature Group */}
-                    <div className="mt-auto flex flex-col gap-10">
+                    <div className="mt-20 flex flex-col gap-10">
                       {/* Recipients List */}
                       <div className="text-[11pt] text-slate-600 space-y-1">
                         <p className="font-bold underline uppercase tracking-tight">Nơi nhận:</p>
@@ -514,36 +518,46 @@ export function WikiDocComposer({
                         <p>- Lưu: P. HCNS.</p>
                       </div>
 
-                      {/* Signers Grid */}
-                      <div className="grid grid-cols-2 gap-10">
+                      {/* Signers Grid - Structured Table style */}
+                      <div className="grid grid-cols-2 gap-x-12 gap-y-16">
                         {signers.map((s, idx) => (
-                           <div key={idx} className={cn(
-                             "flex flex-col items-center gap-2",
-                             idx % 2 === 0 ? "items-start" : "items-center"
-                           )}>
-                              <p className="text-[12pt] font-bold text-slate-900 uppercase h-8 flex items-center">{s.role}</p>
+                           <div key={idx} className="flex flex-col items-center">
+                              <p className="text-[12pt] font-bold text-slate-900 uppercase min-h-[40px] flex items-center text-center w-full justify-center">
+                                {s.role}
+                              </p>
                               
-                              <div className="w-full min-h-[80px] flex flex-col items-center justify-center relative group">
+                              <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative group">
                                 {s.status === 'signed' ? (
                                   <div className="flex flex-col items-center">
-                                    <div className="text-2xl font-serif italic text-indigo-700 opacity-80 -rotate-3 leading-none">
+                                    <div className="mt-2 text-green-600 font-bold text-[8px] uppercase tracking-tighter border border-green-600 px-2 py-0.5 rounded italic opacity-70 mb-2">
+                                      Digitally Signed
+                                    </div>
+                                    <div className="text-3xl font-serif italic text-indigo-800 opacity-90 -rotate-2 leading-none py-2">
                                       {s.name}
                                     </div>
-                                    <div className="mt-1 px-2 py-0.5 bg-green-50 text-green-700 text-[8px] font-black rounded border border-green-200 uppercase tracking-tighter">
-                                      DIGITALLY SIGNED
-                                    </div>
+                                    <div className="text-[7px] text-gray-400 font-mono mt-1">ID: {s.email?.split('@')[0]}...</div>
                                   </div>
                                 ) : (
-                                  <>
-                                    <div className="text-gray-200 text-[10px] uppercase font-black opacity-30">
-                                      (CHỜ DUYỆT KÝ)
-                                    </div>
-                                    <p className="text-[12pt] font-bold text-slate-900 mt-2">{s.name}</p>
-                                  </>
+                                  <div className="border-b border-dashed border-slate-200 w-4/5 h-20 flex items-center justify-center">
+                                    <span className="text-slate-300 text-[10px] uppercase font-bold tracking-widest">(Chờ ký duyệt)</span>
+                                  </div>
                                 )}
                               </div>
+                              <p className="text-[12pt] font-bold text-slate-900 mt-2">{s.name}</p>
                            </div>
                         ))}
+                      </div>
+                    </div>
+
+                    {/* Footer / Page Number */}
+                    <div className="absolute bottom-8 left-0 right-0 px-[25mm] flex justify-between items-end text-[9pt] text-slate-400 font-medium">
+                      <div className="space-y-0.5">
+                        <p className="uppercase tracking-widest text-[8pt] font-black text-slate-300">KTT DocSign Secure</p>
+                        <p>Mã hồ sơ: {formData.docNumber}</p>
+                      </div>
+                      <div className="text-right">
+                        <p>Trang 1/1</p>
+                        <p className="text-[7pt] italic">Tài liệu nội bộ - Bảo mật</p>
                       </div>
                     </div>
                   </div>
