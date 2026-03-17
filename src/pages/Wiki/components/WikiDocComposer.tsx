@@ -258,7 +258,10 @@ export function WikiDocComposer({
           });
         }
         
-        toast({ title: "Thành công", description: "Đã bắt đầu quy trình trình ký" });
+        toast({ 
+          title: "Thành công", 
+          description: documentId ? "Đã cập nhật và tiếp tục quy trình trình ký" : "Đã bắt đầu quy trình trình ký" 
+        });
         setStep(4);
       }
     } catch (error) {
@@ -357,11 +360,11 @@ export function WikiDocComposer({
     <div id="wiki-composer-root" className="fixed inset-0 z-[40] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
       <style>{`
         @media print {
-          body { visibility: hidden; background: white !important; counter-reset: page-counter; }
-          #wiki-composer-root { visibility: hidden; height: auto !important; position: static !important; }
+          body { visibility: hidden; background: white !important; }
+          #wiki-composer-root { visibility: hidden; height: auto !important; position: static !important; counter-reset: page 0; }
           .print-container { visibility: visible; position: absolute; left: 0; top: 0; width: 210mm !important; }
           .print-hidden { display: none !important; }
-          @page { margin: 15mm 0 15mm 0; size: A4; }
+          @page { margin: 10mm 0 10mm 0; size: A4; }
           .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50, .bg-[#cbd5e1]/30 { background: white !important; }
           .page-break-before { page-break-before: always; }
@@ -370,19 +373,23 @@ export function WikiDocComposer({
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: 5mm;
-            left: 0;
-            right: 0;
-            text-align: right;
-            padding-right: 20mm;
+            bottom: 8mm;
+            left: 25mm;
+            right: 15mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             font-size: 8pt;
             color: #94a3b8;
-            border-top: 0.5pt solid #eee;
+            border-top: 0.1pt solid #eee;
             padding-top: 5px;
-            width: 100%;
           }
           .page-number-counter::after {
             content: "Trang " counter(page);
+          }
+          .doc-id-counter::before {
+             content: "Mã hồ sơ: " attr(data-doc-id);
+             font-family: sans-serif;
           }
           
           /* Prevent overlap on new pages */
@@ -519,7 +526,7 @@ export function WikiDocComposer({
                     style={{ 
                       width: '210mm',
                       minHeight: '297mm',
-                      padding: '15mm 18mm 25mm 25mm', // Reduced top padding
+                      padding: '10mm 15mm 25mm 25mm', // Reduced top padding
                       transform: `scale(${zoom})`,
                       position: 'relative',
                       display: 'flex',
@@ -527,7 +534,7 @@ export function WikiDocComposer({
                     }}
                   >
                     {/* HEADER TABLE */}
-                    <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px', tableLayout: 'fixed' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-10px', tableLayout: 'fixed' }}>
                       <tbody>
                         <tr>
                           <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>

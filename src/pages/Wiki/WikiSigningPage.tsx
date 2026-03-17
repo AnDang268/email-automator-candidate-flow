@@ -195,12 +195,12 @@ export default function WikiSigningPage() {
   return (
     <div id="signing-root-container" className="min-h-screen bg-slate-100 flex flex-col">
       <style>{`
-        @media print {
-          body { visibility: hidden; background: white !important; counter-reset: page-counter; }
+          body { visibility: hidden; background: white !important; }
+          #signing-root-container { counter-reset: page 0; }
           #signing-root { visibility: hidden !important; }
           .print-container { visibility: visible !important; position: absolute; left: 0; top: 0; width: 210mm !important; }
           .print-hidden { display: none !important; }
-          @page { margin: 15mm 0 15mm 0; size: A4; }
+          @page { margin: 10mm 0 10mm 0; size: A4; }
           .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50 { background: white !important; }
           .page-break-before { page-break-before: always; }
@@ -209,22 +209,23 @@ export default function WikiSigningPage() {
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: 5mm;
-            left: 0;
-            right: 0;
-            text-align: right;
-            padding-right: 20mm;
+            bottom: 8mm;
+            left: 25mm; 
+            right: 15mm; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             font-size: 8pt;
             color: #94a3b8;
-            border-top: 0.5pt solid #eee;
+            border-top: 0.1pt solid #eee;
             padding-top: 5px;
-            width: 100%;
           }
           .page-number-counter::after {
             content: "Trang " counter(page);
           }
           .doc-id-counter::before {
             content: "Mã hồ sơ: " attr(data-doc-id);
+            font-family: sans-serif;
           }
           
           /* Prevent overlap on new pages */
@@ -299,7 +300,7 @@ export default function WikiSigningPage() {
             }}
           >
             {/* HEADER TABLE */}
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px', tableLayout: 'fixed' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-5px', tableLayout: 'fixed' }}>
               <tbody>
                 <tr>
                   <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
