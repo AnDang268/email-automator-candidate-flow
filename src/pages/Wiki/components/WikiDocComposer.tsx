@@ -66,7 +66,7 @@ export function WikiDocComposer({
   const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [documentId, setDocumentId] = useState<string | null>(null);
+  const [documentId, setDocumentId] = useState<string | null>(initialData?.id || null);
   const [wikiPostId, setWikiPostId] = useState<string | null>(initialData?.wiki_post_id || null);
   const [formData, setFormData] = useState({
     title: initialData?.title || 'THÔNG BÁO',
@@ -125,15 +125,17 @@ export function WikiDocComposer({
     try {
       // 1. Create/Update DocSign Document
       let docId = documentId;
+      const docPayload = {
+        title: formData.title,
+        doc_number: formData.docNumber,
+        subject: formData.subject,
+        recipients: formData.recipients,
+        category: formData.category,
+        content_html: formData.content
+      };
+
       if (!docId) {
-        const result = await docSignService.createDocument({
-          title: formData.title,
-          doc_number: formData.docNumber,
-          subject: formData.subject,
-          recipients: formData.recipients,
-          category: formData.category,
-          content_html: formData.content
-        });
+        const result = await docSignService.createDocument(docPayload);
         if (result.success && result.data) {
           docId = result.data.id;
           setDocumentId(docId);
@@ -143,12 +145,25 @@ export function WikiDocComposer({
             signer_email: s.email
           })));
         }
+      } else {
+        // UPDATE existing document
+        await docSignService.updateDocument(docId, docPayload);
+        await docSignService.updateSigners(docId, signers.map((s: any) => ({
+          signer_name: s.name,
+          signer_role: s.role,
+          signer_email: s.email
+        })));
       }
 
       // 2. Create/Update Wiki Post Placeholder (to show in Admin)
       if (docId) {
+        // Use subject as title if generic "THÔNG BÁO" provided
+        const displayTitle = formData.title === 'THÔNG BÁO' && formData.subject 
+          ? formData.subject 
+          : formData.title;
+
         const wikiData = {
-          title: formData.title,
+          title: displayTitle,
           summary: formData.subject || `Tài liệu trình ký: ${formData.docNumber}`,
           content: { html: formData.content },
           category: formData.category as WikiCategory,
@@ -162,9 +177,21 @@ export function WikiDocComposer({
         if (wikiPostId) {
           await wikiPortalService.updatePost(wikiPostId, wikiData);
         } else {
-          const wikiResult = await wikiPortalService.createPost(wikiData);
-          if (wikiResult.success && wikiResult.data) {
-            setWikiPostId(wikiResult.data.id);
+          // If editing a DocSign doc, maybe it already has a WikiPost?
+          const { data: existingPost } = await supabase
+            .from('company_wiki_posts')
+            .select('id')
+            .eq('docsign_id', docId)
+            .maybeSingle();
+
+          if (existingPost) {
+            setWikiPostId(existingPost.id);
+            await wikiPortalService.updatePost(existingPost.id, wikiData);
+          } else {
+            const wikiResult = await wikiPortalService.createPost(wikiData);
+            if (wikiResult.success && wikiResult.data) {
+              setWikiPostId(wikiResult.data.id);
+            }
           }
         }
       }

@@ -122,6 +122,73 @@ export class DocSignService extends BaseService {
   }
 
   /**
+   * Update an existing document
+   */
+  async updateDocument(documentId: string, updates: any): Promise<ServiceResult<DocSignDocument>> {
+    return this.execute(
+      async () => {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Unauthorized');
+
+        const { data: doc, error } = await supabase
+          .from('docsign_documents')
+          .update({
+            ...updates,
+            updated_by: user.id,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', documentId)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await this.logEvent(documentId, 'UPDATED', 'Cập nhật nội dung tài liệu');
+        
+        return doc as DocSignDocument;
+      },
+      'updateDocument',
+      { documentId }
+    );
+  }
+
+  /**
+   * Update signers for a document (replace existing ones)
+   */
+  async updateSigners(documentId: string, signers: Partial<DocSignSigner>[]): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        // 1. Delete existing signers
+        const { error: deleteError } = await supabase
+          .from('docsign_signers')
+          .delete()
+          .eq('document_id', documentId);
+
+        if (deleteError) throw deleteError;
+
+        // 2. Add new signers (Directly use logic similar to addSigners)
+        const payload = signers.map((s, index) => ({
+          ...s,
+          document_id: documentId,
+          signer_order: s.signer_order ?? index + 1,
+          status: 'pending',
+          token: crypto.randomUUID()
+        }));
+
+        const { error: insertError } = await supabase
+          .from('docsign_signers')
+          .insert(payload);
+
+        if (insertError) throw insertError;
+
+        await this.logEvent(documentId, 'UPDATED', 'Cập nhật danh sách người ký');
+      },
+      'updateSigners',
+      { documentId, count: signers.length }
+    );
+  }
+
+  /**
    * Update and Submit to Sign (Ready for recipients)
    */
   async submitToSign(documentId: string, updates: any): Promise<ServiceResult<void>> {

@@ -1033,7 +1033,9 @@ export default function WikiAdmin() {
                   <div className="text-2xl">{post.icon_emoji || '📄'}</div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold truncate">{post.title}</h3>
+                      <h3 className="font-semibold truncate">
+                        {post.title === 'THÔNG BÁO' ? (post.summary || post.title) : post.title}
+                      </h3>
                       {post.docsign_id && (
                         <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
                           <CheckCircle className="h-3 w-3 mr-1" />
