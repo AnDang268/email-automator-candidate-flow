@@ -4,7 +4,6 @@ import {
 } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
@@ -33,7 +32,8 @@ import {
   ChevronsUpDown,
   UploadCloud,
   Loader2,
-  ClipboardCheck
+  Paperclip,
+  Plus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { docSignService } from '@/services/docSignService';
@@ -79,17 +79,16 @@ export function WikiDocComposer({
     wikiScope: 'internal' as 'internal' | 'public',
     wikiTags: [] as string[],
     newTag: '',
+    attachments: [] as { name: string, url: string, path: string }[],
     ...initialData
   });
 
-  const [inputMode, setInputMode] = useState<'compose' | 'paste' | 'upload'>('compose');
   const [signers, setSigners] = useState<any[]>(initialData?.signers || [
     { name: 'Ngụy Kim Thanh', role: 'Giám đốc', email: 'thanhnx@kienthanhtin.com' }
   ]);
   const [employees, setEmployees] = useState<any[]>([]);
   const [fetchingEmployees, setFetchingEmployees] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [pasteText, setPasteText] = useState('');
   const [zoom, setZoom] = useState(0.65);
 
   useEffect(() => {
@@ -138,7 +137,7 @@ export function WikiDocComposer({
         if (result.success && result.data) {
           docId = result.data.id;
           setDocumentId(docId);
-          await docSignService.addSigners(docId, signers.map(s => ({
+          await docSignService.addSigners(docId, signers.map((s: any) => ({
             signer_name: s.name,
             signer_role: s.role,
             signer_email: s.email
@@ -155,7 +154,9 @@ export function WikiDocComposer({
           category: formData.category as WikiCategory,
           is_public: false, // Stay as draft in Wiki until published
           docsign_id: docId,
-          tags: formData.wikiTags
+          tags: formData.wikiTags,
+          attachment_urls: formData.attachments.map((a: any) => a.url),
+          attachment_paths: formData.attachments.map((a: any) => a.path)
         };
 
         if (wikiPostId) {
@@ -217,15 +218,43 @@ export function WikiDocComposer({
     setSigners(newSigners);
   };
 
-  // ─── Word / File Import Handlers ───
-  const handlePasteProcess = () => {
-    if (!pasteText.trim()) return;
-    const html = pasteText.split('\n').map(line => `<p>${line}</p>`).join('');
-    setFormData({ ...formData, content: formData.content + html });
-    setPasteText('');
-    setInputMode('compose');
-    toast({ title: "Đã xử lý nội dung paste", description: "Văn bản đã được thêm vào cuối trình soạn thảo." });
+  const handleAttachFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const result = await wikiPortalService.uploadPDF(file);
+      if (result.success && result.data) {
+        const newAttachment = {
+          name: file.name,
+          url: result.data.url,
+          path: result.data.path
+        };
+        setFormData((prev: any) => ({
+          ...prev,
+          attachments: [...(prev.attachments || []), newAttachment]
+        }));
+        toast({ title: "Đã đính kèm", description: `File ${file.name} đã được tải lên thành công.` });
+      } else {
+        throw new Error(result.error);
+      }
+    } catch (error) {
+      console.error('Error uploading attachment:', error);
+      toast({ title: "Lỗi tải lên", description: "Không thể tải lên file đính kèm.", variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
   };
+
+  const removeAttachment = (idx: number) => {
+    setFormData((prev: any) => ({
+      ...prev,
+      attachments: prev.attachments.filter((_: any, i: number) => i !== idx)
+    }));
+  };
+
+  // ─── Word / File Import Handlers ───
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
@@ -238,11 +267,10 @@ export function WikiDocComposer({
         const result = await mammoth.convertToHtml({ arrayBuffer });
         const cleanHtml = DOMPurify.sanitize(result.value);
         setFormData((prev: any) => ({ ...prev, content: (prev.content || '') + cleanHtml }));
-        toast({ title: "Tải file DOCX thành công", description: "Nội dung đã được chuyển đổi và thêm vào trình soạn thảo." });
+        toast({ title: "Tải file DOCX thành công", description: "Nội dung đã được thêm vào cuối trình soạn thảo." });
       } else if (file.name.endsWith('.pdf')) {
-        toast({ title: "Tính năng PDF", description: "Đang trích xuất nội dung văn bản từ file PDF...", variant: "default" });
+        handleAttachFile({ target: { files: [file] } } as any);
       }
-      setInputMode('compose');
     } catch (error) {
       console.error('File import error:', error);
       toast({ title: "Lỗi nhập file", description: "Không thể xử lý file này.", variant: "destructive" });
@@ -261,7 +289,7 @@ export function WikiDocComposer({
   });
 
   return (
-    <div id="wiki-composer-root" className="fixed inset-0 z-[100] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
+    <div id="wiki-composer-root" className="fixed inset-0 z-[40] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
         
         {/* TOPBAR */}
         <div className="h-[64px] min-h-[64px] border-b flex items-center px-6 bg-white shrink-0 z-50 justify-between">
@@ -323,94 +351,27 @@ export function WikiDocComposer({
           <div className="flex-[2] flex flex-col min-w-0 bg-[#f8fafc] lg:border-r border-gray-100 overflow-hidden relative h-full min-h-[500px] lg:min-h-0">
             {/* Step 1: Editor */}
             {step === 1 && (
-              <div className="flex-1 flex flex-col overflow-hidden">
-                <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden">
-                    <div className="flex gap-4 sm:gap-8 border-b border-gray-100 mb-6 shrink-0 overflow-x-auto no-scrollbar whitespace-nowrap">
-                      {['Soạn thảo trực tiếp', 'Paste từ Word', 'Upload DOCX / PDF'].map((mode, idx) => (
-                        <button 
-                          key={mode}
-                          onClick={() => setInputMode(['compose', 'paste', 'upload'][idx] as any)}
-                          className={cn(
-                            "pb-3 px-1 text-[13px] font-semibold transition-all border-b-2",
-                            (idx === 0 && inputMode === 'compose') || (idx === 1 && inputMode === 'paste') || (idx === 2 && inputMode === 'upload')
-                            ? "text-blue-600 border-blue-600" : "text-gray-400 border-transparent hover:text-gray-600"
-                          )}
-                        >
-                          {mode}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col min-h-[300px]">
-                      <div className="flex flex-col h-full">
-                        <div className="flex-1 overflow-auto min-h-[500px]">
-                          {inputMode === 'compose' && (
-                            <RichTextEditor
-                              content={formData.content}
-                              onChange={(content) => setFormData({ ...formData, content })}
-                              placeholder="Nhập nội dung văn bản tại đây..."
-                            />
-                          )}
-
-                          {inputMode === 'paste' && (
-                            <div className="p-8 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                              <div className="bg-amber-50 border border-amber-200 p-4 rounded-md text-amber-800 text-sm flex items-start gap-3">
-                                <ClipboardCheck className="w-5 h-5 shrink-0 mt-0.5" />
-                                <div>
-                                  <p className="font-semibold">Bố cục khi Paste từ Word</p>
-                                  <p className="opacity-90">Vui lòng Copy nội dung từ file Word của bạn và dán vào ô bên dưới. Chúng tôi sẽ cố gắng giữ nguyên các định dạng cơ bản như In đậm, In nghiêng và Bảng biểu.</p>
-                                </div>
-                              </div>
-                              <Textarea 
-                                placeholder="Dán nội dung từ Word vào đây..."
-                                className="min-h-[400px] font-mono text-sm border-gray-200 focus:border-amber-500 focus:ring-amber-500"
-                                value={pasteText}
-                                onChange={(e) => setPasteText(e.target.value)}
-                              />
-                              <div className="flex justify-end gap-3">
-                                <Button variant="outline" onClick={() => setInputMode('compose')}>Hủy bỏ</Button>
-                                <Button onClick={handlePasteProcess} className="bg-amber-600 hover:bg-amber-700">Xử lý & Chèn vào soạn thảo</Button>
-                              </div>
-                            </div>
-                          )}
-
-                          {inputMode === 'upload' && (
-                            <div className="p-8 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300 h-full flex flex-col">
-                              <div 
-                                {...getRootProps()} 
-                                className={cn(
-                                  "flex-1 border-2 border-dashed rounded-2xl p-12 transition-all flex flex-col items-center justify-center gap-4 text-center cursor-pointer min-h-[400px]",
-                                  isDragActive ? "border-primary bg-primary/5 scale-[0.99]" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50"
-                                )}
-                              >
-                                <input {...getInputProps()} />
-                                <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-2">
-                                  {uploading ? <Loader2 className="w-10 h-10 text-primary animate-spin" /> : <UploadCloud className="w-10 h-10 text-primary" />}
-                                </div>
-                                <div>
-                                  <h3 className="text-xl font-bold text-gray-900">Tải lên tài liệu</h3>
-                                  <p className="text-sm text-gray-500 mt-2 px-8 max-w-sm">
-                                    Kéo thả file .DOCX hoặc .PDF của bạn vào đây, hoặc click để chọn từ thư mục máy tính
-                                  </p>
-                                </div>
-                                <div className="flex gap-2 mt-2">
-                                  <div className="px-3 py-1 bg-blue-50 text-blue-700 text-[10px] font-bold rounded-full border border-blue-100 uppercase tracking-wider">Word (.docx)</div>
-                                  <div className="px-3 py-1 bg-red-50 text-red-700 text-[10px] font-bold rounded-full border border-red-100 uppercase tracking-wider">PDF (.pdf)</div>
-                                </div>
-                                {uploading && (
-                                  <p className="text-sm font-medium text-primary animate-pulse mt-4">Đang xử lý tài liệu...</p>
-                                )}
-                              </div>
-                              <div className="flex justify-center">
-                                 <Button variant="ghost" className="text-gray-400" onClick={() => setInputMode('compose')}>
-                                   Quay lại trình soạn thảo
-                                 </Button>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+              <div className="flex-1 flex flex-col overflow-hidden p-6 gap-6">
+                <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col">
+                  <RichTextEditor
+                    content={formData.content}
+                    onChange={(content) => setFormData({ ...formData, content })}
+                    placeholder="Nhập nội dung văn bản tại đây..."
+                  />
+                </div>
+                
+                {/* Drag & Drop to Import DOCX (Replacement for the tab) */}
+                <div {...getRootProps()} className={cn(
+                  "p-4 border-2 border-dashed rounded-xl text-center transition-all cursor-pointer",
+                  isDragActive ? "border-blue-500 bg-blue-50" : "border-gray-200 hover:border-gray-300 bg-white"
+                )}>
+                  <input {...getInputProps()} />
+                  <div className="flex items-center justify-center gap-3">
+                    {uploading ? <Loader2 className="w-5 h-5 animate-spin text-blue-600" /> : <UploadCloud className="w-5 h-5 text-gray-400" />}
+                    <p className="text-sm text-gray-600">
+                      {uploading ? "Đang xử lý tài liệu..." : "Hỗ trợ nhập nội dung từ file .DOCX (Kéo thả vào đây)"}
+                    </p>
+                  </div>
                 </div>
               </div>
             )}
@@ -722,6 +683,53 @@ export function WikiDocComposer({
                         >
                           <UserPlus className="w-3.5 h-3.5" /> Thêm người ký
                         </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-5">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Tài liệu đính kèm</h4>
+                        <Label htmlFor="attachment-upload" className="cursor-pointer">
+                          <div className="flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:text-blue-700 transition-colors">
+                            <Plus className="w-3 h-3" /> Thêm file
+                          </div>
+                          <input 
+                            id="attachment-upload" 
+                            type="file" 
+                            className="hidden" 
+                            onChange={handleAttachFile}
+                            disabled={uploading}
+                          />
+                        </Label>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        {formData.attachments?.length > 0 ? (
+                          formData.attachments.map((file: any, idx: number) => (
+                            <div key={idx} className="flex items-center justify-between p-2 bg-slate-50 border border-slate-100 rounded-lg group">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <Paperclip className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="text-[11px] font-medium text-slate-600 truncate">{file.name}</span>
+                              </div>
+                              <button 
+                                onClick={() => removeAttachment(idx)}
+                                className="w-5 h-5 flex items-center justify-center text-slate-300 hover:text-red-500 transition-colors"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-center py-4 border border-dashed border-slate-100 rounded-lg">
+                            <p className="text-[10px] text-slate-400 italic">Chưa có file đính kèm</p>
+                          </div>
+                        )}
+                        {uploading && (
+                          <div className="flex items-center justify-center gap-2 py-2">
+                            <Loader2 className="w-3 h-3 animate-spin text-blue-600" />
+                            <span className="text-[10px] text-slate-400">Đang tải lên...</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </>

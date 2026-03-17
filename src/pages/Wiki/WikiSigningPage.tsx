@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { PageLoading } from '@/components/ui/loading-states';
-import { CheckCircle, AlertCircle, ShieldCheck, PenTool, Download } from 'lucide-react';
+import { CheckCircle, AlertCircle, ShieldCheck, PenTool, Download, Paperclip, FileText } from 'lucide-react';
 
 export default function WikiSigningPage() {
   const { documentId } = useParams<{ documentId: string }>();
@@ -250,6 +250,35 @@ export default function WikiSigningPage() {
             </div>
           )}
         </div>
+
+        {/* ATTACHMENTS SECTION */}
+        {document.attachment_urls && document.attachment_urls.length > 0 && (
+          <div className="w-full max-w-[210mm] mt-10 p-6 bg-white rounded-xl shadow-sm border text-sm">
+             <h4 className="font-bold text-gray-700 uppercase tracking-widest mb-4 flex items-center gap-2">
+               <Paperclip className="w-4 h-4 text-blue-600" /> Tài liệu đính kèm ({document.attachment_urls.length})
+             </h4>
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+               {document.attachment_urls.map((url, idx) => {
+                 const name = document.attachment_paths?.[idx]?.split('/').pop() || `Attachment-${idx + 1}`;
+                 return (
+                   <a 
+                     key={idx} 
+                     href={url} 
+                     target="_blank" 
+                     rel="noreferrer"
+                     className="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-lg group hover:border-blue-200 hover:bg-blue-50 transition-all"
+                   >
+                     <div className="flex items-center gap-3 min-w-0">
+                       <FileText className="w-4 h-4 text-slate-400 shrink-0" />
+                       <span className="font-medium text-slate-700 truncate">{name}</span>
+                     </div>
+                     <Download className="w-4 h-4 text-slate-300 group-hover:text-blue-600 transition-colors" />
+                   </a>
+                 );
+               })}
+             </div>
+          </div>
+        )}
 
         {/* Audit Trail (Simplified for signer view) */}
         <div className="w-full max-w-[210mm] mt-10 p-6 bg-white rounded-xl shadow-sm border text-xs text-gray-500">

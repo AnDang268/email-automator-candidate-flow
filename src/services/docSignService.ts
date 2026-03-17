@@ -25,6 +25,8 @@ export interface DocSignDocument {
   wiki_published: boolean;
   expiry_date?: string;
   completed_at?: string;
+  attachment_urls?: string[];
+  attachment_paths?: string[];
   created_at: string;
   signers?: DocSignSigner[];
 }

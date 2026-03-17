@@ -13,6 +13,7 @@ import { SendWikiEmailDialog } from './SendWikiEmailDialog';
 import { useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory, CreateWikiPostInput } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
+import { docSignService } from '@/services/docSignService';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,7 +55,8 @@ import {
   ChevronLeft,
   ChevronRight,
   BarChart3,
-  Send
+  Send,
+  Link
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
@@ -642,6 +644,38 @@ export default function WikiAdmin() {
 
     setDeleting(false);
   };
+  
+  const handleCopySigningLink = async (post: WikiPost) => {
+    if (!post.docsign_id) return;
+    
+    try {
+      const result = await docSignService.getDocumentById(post.docsign_id);
+      if (result.success && result.data && result.data.signers?.length) {
+        // Find first signer who hasn't signed yet
+        const pendingSigner = result.data.signers.find((s: any) => s.status === 'pending') || result.data.signers[0];
+        const baseUrl = window.location.origin;
+        const link = `${baseUrl}/wiki/sign/${post.docsign_id}?signerId=${pendingSigner.id}`;
+        
+        await navigator.clipboard.writeText(link);
+        toast({
+          title: "Đã sao chép link trình ký",
+          description: `Link ký cho: ${pendingSigner.signer_name}`
+        });
+      } else {
+        toast({
+          title: "Lỗi",
+          description: "Không tìm thấy danh sách người phê duyệt",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Lỗi",
+        description: "Có lỗi xảy ra khi lấy link trình ký",
+        variant: "destructive"
+      });
+    }
+  };
 
   const handleAddTag = () => {
     const tag = tagInput.trim();
@@ -1054,6 +1088,17 @@ export default function WikiAdmin() {
                   >
                     <Trash2 className="h-4 w-4 text-red-600" />
                   </Button>
+                  {post.docsign_id && (
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handleCopySigningLink(post)}
+                      title="Sao chép link trình ký online"
+                      className="bg-blue-50/50 hover:bg-blue-50 border-blue-200"
+                    >
+                      <Link className="h-4 w-4 text-blue-600" />
+                    </Button>
+                  )}
                 </div>
               </div>
             ))}
