@@ -361,10 +361,24 @@ export function WikiDocComposer({
       <style>{`
         @media print {
           body { visibility: hidden; background: white !important; }
-          #wiki-composer-root { visibility: hidden; height: auto !important; position: static !important; /* Let browser manage page counter */ }
-          .print-container { visibility: visible; position: absolute; left: 0; top: 0; width: 210mm !important; }
+          #wiki-composer-root { 
+            visibility: hidden; 
+            height: auto !important; 
+            position: static !important; 
+          }
+          .print-container { 
+            visibility: visible; 
+            position: absolute; 
+            left: 0; 
+            top: 0; 
+            width: 210mm !important; 
+            counter-reset: page 0;
+          }
           .print-hidden, .print-static-footer { display: none !important; }
-          @page { margin: 10mm 0 10mm 0; size: A4; }
+          @page { 
+            margin: 15mm 0 20mm 0; 
+            size: A4; 
+          }
           .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50, .bg-[#cbd5e1]/30 { background: white !important; }
           .page-break-before { page-break-before: always; }
@@ -387,6 +401,7 @@ export function WikiDocComposer({
             background: white;
           }
           .page-number-counter::after {
+            counter-increment: page;
             content: "Trang " counter(page);
           }
           .doc-id-counter::before {
