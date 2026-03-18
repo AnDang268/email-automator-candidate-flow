@@ -23,6 +23,8 @@ export default function WikiSigningPage() {
   const [searchParams] = useSearchParams();
   const signerId = searchParams.get('signerId');
   const [zoom, setZoom] = useState(0.85); // Default zoom for signer view
+  const [pdfPages, setPdfPages] = useState<string[]>([]);
+  const [renderingPdf, setRenderingPdf] = useState(false);
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -80,6 +82,10 @@ export default function WikiSigningPage() {
   const requireScroll = isContract || (docData as any)?.signing_config?.require_scroll;
   // is_raw_html: check top-level column (after migration) AND signing_config JSONB fallback
   const isRawHtml = docData?.is_raw_html || (docData as any)?.signing_config?.is_raw_html || false;
+  const isLandscape = (docData?.signing_config as any)?.orientation === 'landscape';
+  const paperSize = (docData?.signing_config as any)?.papersize || 'A4';
+  const isA3 = paperSize === 'A3';
+  const isA2 = paperSize === 'A2';
 
   // Handle Copy Link
   const handleCopyLink = (link: string) => {
@@ -102,6 +108,11 @@ export default function WikiSigningPage() {
       if (docResult.success && docResult.data) {
         setDocData(docResult.data);
         
+        // Handle PDF Rendering
+        if (docResult.data.is_pdf_doc && docResult.data.pdf_url) {
+          renderPdfToImages(docResult.data.pdf_url);
+        }
+
         // Find current signer if signerId provided
         if (signerId) {
           const currentSigner = docResult.data.signers?.find(s => s.id === signerId);
@@ -128,6 +139,40 @@ export default function WikiSigningPage() {
       console.error(error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const renderPdfToImages = async (url: string) => {
+    setRenderingPdf(true);
+    try {
+      const pdfjs = await import('pdfjs-dist');
+      pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+      
+      const loadingTask = pdfjs.getDocument(url);
+      const pdf = await loadingTask.promise;
+      const pages: string[] = [];
+      
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 2.0 });
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        
+        await (page as any).render({ 
+          canvasContext: context!, 
+          viewport: viewport 
+        }).promise;
+        
+        pages.push(canvas.toDataURL('image/png'));
+      }
+      setPdfPages(pages);
+    } catch (err) {
+      console.error('PDF Render error:', err);
+      toast({ title: "Lỗi", description: "Không thể hiển thị nội dung PDF. Vui lòng thử lại hoặc tải trực tiếp.", variant: "destructive" });
+    } finally {
+      setRenderingPdf(false);
     }
   };
 
@@ -214,38 +259,27 @@ export default function WikiSigningPage() {
             
             <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative py-2">
               {s.signed_at ? (
-                <div className="flex flex-col items-center justify-center">
-                  <div className="relative mb-1">
-                    {s.signature_data && s.signature_data.startsWith('data:image') ? (
-                      <img 
-                        src={s.signature_data} 
-                        alt="Digital Signature" 
-                        style={{ maxHeight: '70px', maxWidth: '180px', filter: 'contrast(1.1) brightness(1.1) saturate(1.2)' }} 
-                      />
-                    ) : (
-                      <div style={{ 
-                        fontSize: '18pt', 
-                        fontFamily: '"Engagement", "Dancing Script", cursive, serif', 
-                        color: '#1e40af', 
-                        padding: '10px 20px',
-                        transform: 'rotate(-2deg)'
-                      }}>
-                        {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.signer_name}
-                      </div>
-                    )}
-                  </div>
-                  
-                  {/* Digital Verification Line - Green style as requested */}
-                  <div className="flex items-center gap-1 text-[9pt] font-bold text-green-600 uppercase tracking-tight mt-1">
-                    <CheckCircle className="w-3.5 h-3.5" />
-                    <span>ĐÃ KÝ DIGITAL {new Date(s.signed_at!).toLocaleDateString('vi-VN')}</span>
+                <div className="flex flex-col items-center justify-center min-h-[60px] relative">
+                  {/* Priority: Drawn Image (data:image or signature_url) > Typed Text */}
+                  {(s.signature_data?.startsWith('data:image') || s.signature_url) ? (
+                    <img 
+                      src={s.signature_url || s.signature_data} 
+                      className="h-14 w-auto object-contain mix-blend-multiply" 
+                      alt="Signature" 
+                      style={{ maxHeight: '80px', maxWidth: '200px' }}
+                    />
+                  ) : (
+                    <div style={{ fontFamily: '"Great Vibes", cursive', fontSize: '20pt', color: '#1e40af', lineHeight: 1 }} className="pt-2">
+                      {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.signer_name || s.name}
+                    </div>
+                  )}
+                  <div className="text-[7pt] text-green-600 font-bold mt-2 opacity-70 flex items-center gap-1">
+                    <CheckCircle className="w-3 h-3" />
+                    ĐÃ KÝ DIGITAL {new Date(s.signed_at).toLocaleDateString('vi-VN')}
                   </div>
                 </div>
               ) : (
-                <div className={cn(
-                  "w-4/5 h-16 border-b border-dashed flex items-center justify-center",
-                  isCurrentSigner ? "border-indigo-300 bg-indigo-50/10" : "border-slate-200"
-                )}>
+                <div className="w-4/5 h-16 border-b border-dashed flex items-center justify-center">
                   <span className={cn(
                     "text-[9pt] uppercase font-bold tracking-widest",
                     isCurrentSigner ? "text-indigo-400" : "text-slate-200"
@@ -253,7 +287,7 @@ export default function WikiSigningPage() {
                 </div>
               )}
             </div>
-            <p style={{ fontSize: '12pt', fontWeight: 'bold', margin: '4px 0 0 0', color: '#111' }}>{s.signer_name}</p>
+            <p style={{ fontSize: '11pt', fontWeight: 'bold', margin: '6px 0 0 0', color: '#111' }}>{s.signer_name}</p>
           </div>
         );
       })}
@@ -268,10 +302,26 @@ export default function WikiSigningPage() {
       <style>{`
         @media print {
           /* Page setup - Dynamic orientation */
-          @page {
-            size: ${(docData.signing_config as any)?.papersize || 'A4'} ${docData.signing_config?.orientation || 'portrait'};
-            margin: 15mm 15mm 15mm 25mm; 
-          }
+            /* --- Improved Print Scaling & Orientation --- */
+            @page {
+              size: ${(docData.signing_config as any)?.papersize === 'A2' ? '420mm 594mm' : (docData.signing_config as any)?.papersize || 'A4'} ${(docData.signing_config as any)?.orientation || 'portrait'};
+              margin: 15mm;
+            }
+            
+            @media print {
+              body, html { margin: 0; padding: 0; }
+              .print-hidden, .zoom-controls, .metadata-alert, .action-bar, .mobile-view-only { display: none !important; }
+              
+              .print-container {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 15mm !important;
+                box-shadow: none !important;
+                transform: scale(1) !important;
+                display: block !important;
+                page-break-after: always;
+              }
+            }
           @page:first {
             margin-top: 10mm; /* Reduced top margin for the first page to fit the main header */
           }
@@ -287,9 +337,9 @@ export default function WikiSigningPage() {
           }
 
           /* IT Papersize Fix - Specific column narrowing for wide tables */
-          .doc-preview-content table th[id*="C2"], .doc-preview-content table td:nth-child(3) { width: 200px !important; max-width: 200px !important; min-width: 200px !important; }
-          .doc-preview-content table th[id*="C13"], .doc-preview-content table td:nth-child(14) { width: 190px !important; max-width: 190px !important; min-width: 190px !important; }
-          .doc-preview-content table { table-layout: fixed !important; width: 100% !important; border-collapse: collapse !important; }
+          .doc-preview-content table th[id*="C2"], .doc-preview-content table td:nth-child(3) { width: 220px !important; max-width: 220px !important; min-width: 220px !important; }
+          .doc-preview-content table th[id*="Ghi chú"], .doc-preview-content table td:last-child { min-width: 350px !important; }
+          .doc-preview-content table { table-layout: auto !important; width: 100% !important; border-collapse: collapse !important; }
           .doc-preview-content table td { word-wrap: break-word !important; white-space: normal !important; }
 
           /* General styling to avoid cutting text and showing borders */
@@ -334,6 +384,7 @@ export default function WikiSigningPage() {
             box-sizing: border-box !important;
           }
           .print-container * { visibility: visible !important; }
+          .pdf-page-image { width: 100% !important; display: block !important; page-break-after: always; }
 
           /* Fixed Repeating Header for Page 2+ */
           .print-header-repeat {
@@ -492,13 +543,21 @@ export default function WikiSigningPage() {
             >
               A4
             </Button>
-            <Button
-              variant={(docData.signing_config as any)?.papersize === 'A3' ? 'secondary' : 'ghost'}
-              size="sm"
-              className={cn("h-7 text-[10px] font-bold px-3 rounded-lg", (docData.signing_config as any)?.papersize === 'A3' ? "bg-white shadow-sm" : "")}
+            <Button 
+              variant={(docData.signing_config as any)?.papersize === 'A3' ? 'default' : 'outline'} 
+              size="sm" 
+              className={cn("h-8 px-4 rounded-lg text-xs font-bold transition-all", (docData.signing_config as any)?.papersize === 'A3' ? 'bg-indigo-600 shadow-sm' : 'hover:bg-slate-50')}
               onClick={() => updateConfig({ papersize: 'A3' })}
             >
               A3
+            </Button>
+            <Button 
+              variant={(docData.signing_config as any)?.papersize === 'A2' ? 'default' : 'outline'} 
+              size="sm" 
+              className={cn("h-8 px-4 rounded-lg text-xs font-bold transition-all", (docData.signing_config as any)?.papersize === 'A2' ? 'bg-indigo-600 shadow-sm' : 'hover:bg-slate-50')}
+              onClick={() => updateConfig({ papersize: 'A2' })}
+            >
+              A2
             </Button>
           </div>
 
@@ -551,21 +610,22 @@ export default function WikiSigningPage() {
           <div 
             className="bg-white shadow-2xl origin-top mb-10 transition-all duration-300 relative flex flex-col print-container"
             style={{ 
-              width: docData.is_pdf_doc ? '100%' : (
-                docData.signing_config?.papersize === 'A3' 
-                ? (docData.signing_config?.orientation === 'landscape' ? '420mm' : '297mm')
-                : (docData.signing_config?.orientation === 'landscape' ? '297mm' : '210mm')
+              width: docData.is_pdf_doc ? '1000px' : (
+                isRawHtml ? '100%' : (
+                   isA2 ? (isLandscape ? '594mm' : '420mm') :
+                   isA3 ? (isLandscape ? '420mm' : '297mm') :
+                   (isLandscape ? '297mm' : '210mm')
+                )
               ),
-              maxWidth: docData.is_pdf_doc ? '1000px' : 'none',
-              minHeight: docData.is_pdf_doc ? 'auto' : (
-                docData.signing_config?.papersize === 'A3' 
-                ? (docData.signing_config?.orientation === 'landscape' ? '297mm' : '420mm')
-                : (docData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm')
+              maxWidth: '100%',
+              minHeight: isRawHtml || docData.is_pdf_doc ? 'auto' : (
+                isA2 ? (isLandscape ? '420mm' : '594mm') :
+                isA3 ? (isLandscape ? '297mm' : '420mm') :
+                (isLandscape ? '210mm' : '297mm')
               ),
-              padding: docData.is_pdf_doc ? '0' : '15mm 15mm 25mm 25mm',
-              fontFamily: '"Times New Roman", Times, serif',
-              color: '#000',
+              padding: isRawHtml || docData.is_pdf_doc ? '0' : '25mm 20mm',
               transform: `scale(${zoom})`,
+              boxSizing: 'border-box'
             }}
           >
             {!docData.is_pdf_doc ? (
@@ -657,20 +717,33 @@ export default function WikiSigningPage() {
                 </div>
               </>
             ) : (
-              <div className="flex-1 w-full bg-slate-50 min-h-[500px] flex flex-col relative print:min-h-0">
+              <div className="flex-1 w-full flex flex-col relative print:min-h-0">
                 {/* PDF VIEWER FOR SIGNER */}
-                <iframe 
-                  src={`${docData.pdf_url}#toolbar=0&navpanes=0&scrollbar=1`}
-                  className="w-full flex-1 min-h-[900px] border-none shadow-sm print:hidden"
-                  title="PDF Content"
-                />
+                {renderingPdf ? (
+                  <div className="flex-1 min-h-[500px] flex flex-col items-center justify-center bg-slate-50 gap-4">
+                     <RotateCcw className="w-10 h-10 text-indigo-400 animate-spin" />
+                     <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">Đang tải nội dung gốc...</p>
+                  </div>
+                ) : pdfPages.length > 0 ? (
+                  <div className="flex flex-col w-full bg-slate-500/10">
+                    {pdfPages.map((page, idx) => (
+                      <img 
+                        key={idx} 
+                        src={page} 
+                        className="w-full shadow-sm mb-4 last:mb-0 pdf-page-image" 
+                        alt={`Page ${idx + 1}`} 
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex-1 min-h-[500px] flex flex-col items-center justify-center p-12 bg-slate-50 border-2 border-dashed border-slate-200">
+                    <FileText className="w-12 h-12 text-slate-300 mb-4" />
+                    <p className="text-slate-500 italic text-center max-w-sm">Không thể nạp nội dung PDF trực tiếp. Vui lòng bấm "Xem file gốc" bên dưới.</p>
+                    <Button variant="outline" className="mt-4" onClick={() => window.open(docData.pdf_url, '_blank')}>MỞ FILE TRONG TAB MỚI</Button>
+                  </div>
+                )}
                 
-                {/* Fallback Display for Print (since iframes don't print well always) */}
-                <div className="hidden print:block p-8 border border-dashed border-slate-300 rounded-lg text-center">
-                  <p className="text-slate-500 italic">Nội dung văn bản chính được đính kèm theo file PDF: {docData.title}.pdf</p>
-                </div>
-
-                <div className="absolute top-0 right-0 p-3 bg-red-600 text-white text-[11px] font-bold rounded-bl-xl shadow-lg print:hidden">
+                <div className="absolute top-0 right-0 p-3 bg-red-600/90 backdrop-blur-sm text-white text-[11px] font-bold rounded-bl-xl shadow-lg print:hidden z-10">
                    TÀI LIỆU GỐC PDF
                 </div>
               </div>

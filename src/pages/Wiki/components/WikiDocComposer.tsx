@@ -327,32 +327,23 @@ export function WikiDocComposer({
             </p>
             
             <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative py-2">
-              {s.status === 'signed' ? (
-                <div className="flex flex-col items-center justify-center">
-                  <div className="relative mb-1">
-                    {s.signature_data && s.signature_data.startsWith('data:image') ? (
-                      <img 
-                        src={s.signature_data} 
-                        alt="Digital Signature" 
-                        style={{ maxHeight: '70px', maxWidth: '180px', filter: 'contrast(1.1) brightness(1.1) saturate(1.2)' }} 
-                      />
-                    ) : (
-                      <div style={{ 
-                        fontSize: '18pt', 
-                        fontFamily: '"Engagement", "Dancing Script", cursive, serif', 
-                        color: '#1e40af', 
-                        padding: '10px 20px',
-                        transform: 'rotate(-2deg)'
-                      }}>
-                        {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.name}
-                      </div>
-                    )}
-                  </div>
-                  
-                  {/* Digital Verification Line */}
-                  <div className="flex items-center gap-1 text-[9pt] font-bold text-green-600 uppercase tracking-tight mt-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>ĐÃ KÝ DIGITAL {new Date().toLocaleDateString('vi-VN')}</span>
+              {s.signed_at ? (
+                <div className="flex flex-col items-center justify-center min-h-[60px] relative">
+                  {/* Priority: Drawn Image (data:image or signature_url) > Typed Text */}
+                  {(s.signature_data?.startsWith('data:image') || s.signature_url) ? (
+                    <img 
+                      src={s.signature_url || s.signature_data} 
+                      className="h-12 w-auto object-contain mix-blend-multiply" 
+                      alt="Signature" 
+                      style={{ maxHeight: '70px', maxWidth: '180px' }}
+                    />
+                  ) : (
+                    <div style={{ fontFamily: '"Great Vibes", cursive', fontSize: '18pt', color: '#1e40af', lineHeight: 1 }} className="pt-2">
+                      {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.signer_name || s.name}
+                    </div>
+                  )}
+                  <div className="text-[7pt] text-green-600 font-bold mt-1 opacity-70">
+                    ✓ ĐÃ KÝ DIGITAL {new Date(s.signed_at).toLocaleDateString('vi-VN')}
                   </div>
                 </div>
               ) : (
@@ -361,7 +352,7 @@ export function WikiDocComposer({
                 </div>
               )}
             </div>
-            <p className="text-[12pt] font-bold text-slate-900 mt-1">{s.name}</p>
+            <p className="text-[11pt] font-bold text-slate-900 mt-1">{s.name}</p>
          </div>
       ))}
     </div>
@@ -916,6 +907,15 @@ export function WikiDocComposer({
                     border: 1px solid #000 !important; 
                   }
 
+                  /* Wide "Ghi chú" column support for landscape reports */
+                  ${(formData.signing_config as any)?.papersize === 'A2' ? `
+                    .wiki-content-view table td:last-child, 
+                    .wiki-content-view table th:last-child {
+                      min-width: 350px !important;
+                      width: auto !important;
+                    }
+                  ` : ''}
+
                   .wiki-content-view .t-plus-header, .wiki-content-view .t-column-header, .wiki-content-view .t-row-header { display: none !important; }
 
                 `}</style>
@@ -941,13 +941,17 @@ export function WikiDocComposer({
                     className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-all duration-300 print:shadow-none print:m-0 print:transform-none print:!p-0 print:!w-full print-container"
                     style={{ 
                       width: formData.is_pdf_doc ? '100%' : (
-                        (formData.signing_config as any)?.papersize === 'A3' 
+                        (formData.signing_config as any)?.papersize === 'A2'
+                        ? ((formData.signing_config as any)?.orientation === 'landscape' ? '594mm' : '420mm')
+                        : (formData.signing_config as any)?.papersize === 'A3' 
                         ? (formData.signing_config?.orientation === 'landscape' ? '420mm' : '297mm')
                         : (formData.signing_config?.orientation === 'landscape' ? '297mm' : '210mm')
                       ),
                       maxWidth: formData.is_pdf_doc ? '1000px' : 'none',
                       minHeight: formData.is_pdf_doc ? 'auto' : (
-                        (formData.signing_config as any)?.papersize === 'A3' 
+                        (formData.signing_config as any)?.papersize === 'A2'
+                        ? ((formData.signing_config as any)?.orientation === 'landscape' ? '420mm' : '594mm')
+                        : (formData.signing_config as any)?.papersize === 'A3' 
                         ? (formData.signing_config?.orientation === 'landscape' ? '297mm' : '420mm')
                         : (formData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm')
                       ),
@@ -1231,6 +1235,12 @@ export function WikiDocComposer({
                               className={cn("h-6 text-[9px] px-2 font-bold", formData.signing_config?.papersize === 'A3' ? "bg-white shadow-sm" : "")} 
                               onClick={() => updateSigningConfig({ papersize: 'A3' })}
                             >A3</Button>
+                            <Button 
+                              variant={(formData.signing_config as any)?.papersize === 'A2' ? 'secondary' : 'ghost'} 
+                              size="sm" 
+                              className={cn("h-6 text-[9px] px-2 font-bold", (formData.signing_config as any)?.papersize === 'A2' ? "bg-white shadow-sm" : "")} 
+                              onClick={() => updateSigningConfig({ papersize: 'A2' })}
+                            >A2</Button>
                           </div>
                         </div>
                         <div className="flex items-center justify-between">

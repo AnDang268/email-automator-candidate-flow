@@ -23,6 +23,7 @@ export interface DocSignSigner {
   status: SignerStatus;
   signed_at: string | null;
   signature_data?: string;
+  signature_url?: string;
   token?: string;
 }
 
