@@ -144,22 +144,18 @@ export default function WikiSigningPage() {
 
   const renderPdfToImages = async (url: string) => {
     setRenderingPdf(true);
-    console.log('Rendering PDF:', url);
     try {
       const pdfjs = await import('pdfjs-dist');
       
-      const currentVersion = (pdfjs as any).version || '4.2.67';
+      const currentVersion = (pdfjs as any).version || '5.4.149';
       
-      // Try UNPKG first, then CDNJS as fallback for worker
-      try {
-        pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${currentVersion}/build/pdf.worker.min.mjs`;
-      } catch (e) {
-        pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${currentVersion}/pdf.worker.min.mjs`;
-      }
+      // Use local worker for 100% reliability (serves from /public/pdf.worker.js)
+      pdfjs.GlobalWorkerOptions.workerSrc = window.location.origin + '/pdf.worker.js';
       
       const loadingTask = pdfjs.getDocument({
         url,
-        withCredentials: true, // For Supabase auth if needed
+        withCredentials: false, 
+        isEvalSupported: true,
       });
       const pdf = await loadingTask.promise;
       const pages: string[] = [];
@@ -753,6 +749,17 @@ export default function WikiSigningPage() {
                         alt={`Page ${idx + 1}`} 
                       />
                     ))}
+                    
+                    {/* SIGNATURES AT THE END OF PDF - Show after all have signed or for the signing preview */}
+                    <div className="bg-white p-10 pt-20 mt-4 border-t border-slate-100 min-h-[400px] flex flex-col items-center justify-center">
+                       <div className="w-full max-w-3xl">
+                          <div className="text-center mb-10 border-b pb-4">
+                             <h3 className="text-xl font-bold uppercase tracking-tight text-slate-900">Chứng nhận ký số / Signature Certificate</h3>
+                             <p className="text-sm text-slate-500 italic mt-1">Tài liệu này đã được ký duyệt điện tử thông qua DocSign Engine</p>
+                          </div>
+                          {renderSignatureBlock()}
+                       </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex-1 min-h-[500px] flex flex-col items-center justify-center p-12 bg-slate-50 border-2 border-dashed border-slate-200">
