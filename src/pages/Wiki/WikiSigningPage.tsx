@@ -72,6 +72,8 @@ export default function WikiSigningPage() {
 
   const isContract = document?.category === 'contract' || document?.category === 'hd';
   const requireScroll = isContract || (document as any)?.signing_config?.require_scroll;
+  // is_raw_html: check top-level column (after migration) AND signing_config JSONB fallback
+  const isRawHtml = document?.is_raw_html || (document as any)?.signing_config?.is_raw_html || false;
 
   // Handle Copy Link
   const handleCopyLink = (link: string) => {
@@ -331,9 +333,8 @@ export default function WikiSigningPage() {
           >
             {!document.is_pdf_doc ? (
               <>
-                {/* HEADER TABLE */}
                 {/* HEADER TABLE - ẩn nếu HTML thuần */}
-                {!document.is_raw_html && (
+                {!isRawHtml && (
                 <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-5px', tableLayout: 'fixed' }}>
                   <tbody>
                     <tr>
@@ -372,7 +373,7 @@ export default function WikiSigningPage() {
                 )}
 
                 {/* Title - ẩn nếu HTML thuần */}
-                {!document.is_raw_html && (
+                {!isRawHtml && (
                 <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '40px' }} className="page-break-inside-avoid">
                   <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em' }}>{document.title}</h1>
                   {document.subject && (
@@ -382,7 +383,7 @@ export default function WikiSigningPage() {
                 )}
 
                 {/* RECIPIENTS - ẩn nếu HTML thuần */}
-                {!document.is_raw_html && (
+                {!isRawHtml && (
                 <div style={{ marginBottom: '25px', fontSize: '12pt', fontWeight: 'bold' }}>
                   Kính gửi: {document.recipients}
                 </div>
@@ -391,7 +392,7 @@ export default function WikiSigningPage() {
                 {/* BODY CONTENT */}
                 <div 
                   className="doc-preview-content"
-                  style={{ fontSize: document.is_raw_html ? 'inherit' : '12pt', lineHeight: '1.65', textAlign: 'justify', overflowX: document.is_raw_html ? 'auto' : 'visible' }}
+                  style={{ fontSize: isRawHtml ? 'inherit' : '12pt', lineHeight: '1.65', textAlign: 'justify', overflowX: isRawHtml ? 'auto' : 'visible' }}
                   dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(document.content_html || '', {
                     ADD_TAGS: ['style'],
                     ADD_ATTR: ['class', 'style', 'colspan', 'rowspan', 'dir', 'id', 'cellspacing', 'cellpadding', 'width', 'height']
@@ -418,8 +419,8 @@ export default function WikiSigningPage() {
               </div>
             )}
 
-            {/* Signature Block - ẩn nếu is_raw_html (vì HTML đã có khối ký của riêng mình) */}
-            {!document.is_raw_html && (
+            {/* Signature Block - ẩn nếu isRawHtml (vì HTML đã có khối ký riêng) */}
+            {!isRawHtml && (
             <div className="mt-10 flex flex-col gap-10 page-break-inside-avoid">
               {/* Recipients */}
               <div style={{ fontSize: '11pt', color: '#444', marginBottom: '10px', opacity: 0.8 }}>

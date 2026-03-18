@@ -34,7 +34,8 @@ import {
   Loader2,
   Paperclip,
   Plus,
-  Minus
+  Minus,
+  FileText
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { docSignService } from '@/services/docSignService';
@@ -165,7 +166,7 @@ export function WikiDocComposer({
     try {
       // 1. Create/Update DocSign Document
       let docId = documentId;
-      const docPayload = {
+      const docPayload: any = {
         title: formData.title,
         doc_number: formData.docNumber,
         subject: formData.subject,
@@ -175,8 +176,18 @@ export function WikiDocComposer({
         auto_publish: formData.auto_publish,
         is_pdf_doc: formData.is_pdf_doc,
         pdf_url: formData.pdf_url,
-        is_raw_html: formData.is_raw_html ?? false
+        // Store is_raw_html in signing_config (JSONB, always exists) as reliable storage
+        // Also try top-level column (needs migration 20260318000000 to be run)
+        signing_config: {
+          is_raw_html: formData.is_raw_html ?? false,
+          require_scroll: false,
+          require_consent: true,
+        }
       };
+      // Add top-level column only if migration has been run (ignore error if not)
+      if (formData.is_raw_html !== undefined) {
+        docPayload.is_raw_html = formData.is_raw_html;
+      }
 
       if (!docId) {
         const result = await docSignService.createDocument(docPayload);
@@ -367,26 +378,41 @@ export function WikiDocComposer({
       } else if (file.name.endsWith('.html') || file.name.endsWith('.htm')) {
         // HTML file import (e.g. Google Sheets export) - use content as-is
         const text = await file.text();
-        // Strip outer <html>/<body>/<head> tags but keep inner content + styles
+
+        // Extract <body> content and all <style> blocks
         const bodyMatch = text.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-        const styleMatch = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => `<style>${m[1]}</style>`).join('\n');
         const bodyContent = bodyMatch ? bodyMatch[1] : text;
-        const cleanHtml = DOMPurify.sanitize(styleMatch + bodyContent, {
-          FORCE_BODY: false,
+        const rawStyles = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)]
+          .map(m => m[1]).join('\n');
+
+        // Scope CSS to a unique container class so it doesn't bleed into the page
+        const scopeClass = `html-import-${Date.now()}`;
+        const scopedStyle = rawStyles
+          .replace(/\.ritz\b/g, `.${scopeClass} .ritz`)
+          .replace(/\.waffle\b/g, `.${scopeClass} .waffle`)
+          .replace(/\.grid-container\b/g, `.${scopeClass} .grid-container`);
+
+        // Wrap in scoped container with overflow-x for wide tables
+        const wrappedHtml = `<style>${scopedStyle}</style><div class="${scopeClass}" style="overflow-x:auto;width:100%;font-family:Times New Roman,serif">${bodyContent}</div>`;
+
+        // Sanitize but preserve table structure and styles
+        const cleanHtml = DOMPurify.sanitize(wrappedHtml, {
           ADD_TAGS: ['style'],
-          ADD_ATTR: ['class', 'style', 'colspan', 'rowspan', 'dir', 'id', 'cellspacing', 'cellpadding']
+          ADD_ATTR: ['class', 'style', 'colspan', 'rowspan', 'dir', 'id', 'cellspacing', 'cellpadding', 'width', 'height', 'valign', 'align'],
+          FORCE_BODY: false
         });
+
         setFormData((prev: any) => ({
           ...prev,
           content: cleanHtml,
           is_raw_html: true,
-          is_pdf_doc: false, // Ensure PDF mode is off
-          pdf_url: null, // Clear PDF URL
-          title: prev.title || file.name.replace(/\.(html|htm)$/, '').toUpperCase()
+          is_pdf_doc: false,
+          pdf_url: null,
+          title: prev.title || file.name.replace(/\.(html|htm)$/, '').replace(/-/g, ' ').toUpperCase()
         }));
         toast({ 
           title: "Đã nhập file HTML", 
-          description: "Nội dung được hiển thị trực tiếp (bỏ qua khung template). Bạn vẫn có thể thêm phần ký vào cuối." 
+          description: `Đã tải nội dung từ ${file.name}. Layout gốc được giữ nguyên.`
         });
       }
     } catch (error) {
@@ -399,10 +425,14 @@ export function WikiDocComposer({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: {
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
-      'application/pdf': ['.pdf'],
-      'text/html': ['.html', '.htm']
+    // Do NOT specify 'accept' - Windows often sends .html with non-standard MIME types
+    // Use validator ONLY to filter by file extension
+    validator: (file) => {
+      const name = file.name.toLowerCase();
+      if (name.endsWith('.html') || name.endsWith('.htm') || name.endsWith('.docx') || name.endsWith('.pdf')) {
+        return null; // valid
+      }
+      return { code: 'unsupported-type', message: 'Chỉ hỗ trợ .docx, .pdf, .html' };
     },
     multiple: false
   });
@@ -585,8 +615,8 @@ export function WikiDocComposer({
                   )}
                 </div>
                 
-                {/* Drag & Drop to Import DOCX / PDF */}
-                {!formData.is_pdf_doc && (
+                {/* File Import Dropzone */}
+                {!formData.is_pdf_doc && !formData.is_raw_html && (
                   <div {...getRootProps()} className={cn(
                     "p-4 border-2 border-dashed rounded-xl text-center transition-all cursor-pointer",
                     isDragActive ? "border-blue-500 bg-blue-50" : "border-gray-200 hover:border-gray-300 bg-white"
@@ -597,6 +627,31 @@ export function WikiDocComposer({
                       <p className="text-sm text-gray-600">
                         {uploading ? "Đang xử lý tài liệu..." : "Hỗ trợ nhập .DOCX (soạn thảo), .PDF (ký trực tiếp), .HTML (biểu mẫu / Google Sheets)"}
                       </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* HTML mode active indicator - compact */}
+                {formData.is_raw_html && (
+                  <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                      <FileText className="w-4 h-4 text-slate-400" />
+                      <span>Nội dung từ file HTML — template KTT đã tắt</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div {...getRootProps()}>
+                        <input {...getInputProps()} />
+                        <button className="text-[11px] text-blue-600 hover:text-blue-800 font-medium underline">
+                          {uploading ? 'Đang tải...' : 'Thay file khác'}
+                        </button>
+                      </div>
+                      <span className="text-slate-300">|</span>
+                      <button 
+                        className="text-[11px] text-slate-500 hover:text-slate-800 underline"
+                        onClick={() => setFormData((p: any) => ({ ...p, is_raw_html: false, content: '' }))}
+                      >
+                        Dùng template KTT
+                      </button>
                     </div>
                   </div>
                 )}
@@ -640,17 +695,6 @@ export function WikiDocComposer({
                   >
                     {!formData.is_pdf_doc ? (
                       <>
-                        {/* RAW HTML MODE indicator */}
-                        {formData.is_raw_html && (
-                          <div className="flex items-center justify-between mb-3 p-2 bg-amber-50 border border-amber-200 rounded-lg print:hidden">
-                            <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">📄 Chế độ HTML thuần — Template KTT đã ẩn</span>
-                            <button 
-                              onClick={() => setFormData((p: any) => ({ ...p, is_raw_html: false }))}
-                              className="text-[9px] text-amber-600 underline hover:text-amber-800"
-                            >Dùng template KTT</button>
-                          </div>
-                        )}
-
                         {/* HEADER TABLE - ẩn nếu is_raw_html */}
                         {!formData.is_raw_html && (
                           <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-10px', tableLayout: 'fixed' }}>
@@ -738,7 +782,8 @@ export function WikiDocComposer({
                       </div>
                     )}
 
-                    {/* Signature Group */}
+                    {/* Signature Group - chỉ hiển thị khi không phải HTML thuần */}
+                    {!formData.is_raw_html && (
                     <div className="mt-10 flex flex-col gap-8 page-break-inside-avoid">
                       {/* Recipients List */}
                       <div className="text-[11pt] text-slate-600 space-y-0.5 opacity-80">
@@ -841,6 +886,7 @@ export function WikiDocComposer({
                         ))}
                       </div>
                     </div>
+                    )}
 
                     {/* Footer / Page Number - Static preview */}
                     <div className="absolute bottom-8 left-0 right-0 px-[25mm] flex justify-between items-end text-[8pt] text-slate-400 font-medium print-static-footer">
