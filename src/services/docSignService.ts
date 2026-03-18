@@ -48,6 +48,13 @@ export interface DocSignDocument {
     require_scroll?: boolean;
     require_consent?: boolean;
     allowed_methods?: string[];
+    orientation?: 'portrait' | 'landscape';
+    show_header?: boolean;
+    show_title?: boolean;
+    show_recipients?: boolean;
+    show_footer_noi_nhan?: boolean;
+    show_pagination?: boolean;
+    show_signer_block?: boolean;
   };
   signers: DocSignSigner[];
 }

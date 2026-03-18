@@ -89,6 +89,17 @@ export function WikiDocComposer({
     pdf_url: initialData?.pdf_url || null,
     // is_raw_html: read from top-level OR from signing_config JSONB (set by docPayload on save)
     is_raw_html: initialData?.is_raw_html ?? (initialData?.signing_config as any)?.is_raw_html ?? false,
+    signing_config: {
+      show_header: (initialData?.signing_config as any)?.show_header ?? true,
+      show_title: (initialData?.signing_config as any)?.show_title ?? true,
+      show_recipients: (initialData?.signing_config as any)?.show_recipients ?? true,
+      show_footer_noi_nhan: (initialData?.signing_config as any)?.show_footer_noi_nhan ?? true,
+      show_pagination: (initialData?.signing_config as any)?.show_pagination ?? true,
+      show_signer_block: (initialData?.signing_config as any)?.show_signer_block ?? true,
+      orientation: (initialData?.signing_config as any)?.orientation ?? 'portrait',
+      require_scroll: (initialData?.signing_config as any)?.require_scroll ?? false,
+      require_consent: (initialData?.signing_config as any)?.require_consent ?? true,
+    },
     ...initialData
   });
 
@@ -180,8 +191,15 @@ export function WikiDocComposer({
         // Always store is_raw_html in signing_config (JSONB column - always exists)
         signing_config: {
           is_raw_html: formData.is_raw_html ?? false,
-          require_scroll: false,
-          require_consent: true,
+          require_scroll: formData.signing_config?.require_scroll ?? false,
+          require_consent: formData.signing_config?.require_consent ?? true,
+          show_header: formData.signing_config?.show_header ?? true,
+          show_title: formData.signing_config?.show_title ?? true,
+          show_recipients: formData.signing_config?.show_recipients ?? true,
+          show_footer_noi_nhan: formData.signing_config?.show_footer_noi_nhan ?? true,
+          show_pagination: formData.signing_config?.show_pagination ?? true,
+          show_signer_block: formData.signing_config?.show_signer_block ?? true,
+          orientation: formData.signing_config?.orientation ?? 'portrait'
         }
         // NOTE: is_raw_html top-level column requires migration 20260318000000 to be run on Supabase
         // Do NOT add it here to avoid DB 400 error if migration is not yet applied.
@@ -388,7 +406,17 @@ export function WikiDocComposer({
         const scopedStyle = rawStyles
           .replace(/\.ritz\b/g, `.${scopeClass} .ritz`)
           .replace(/\.waffle\b/g, `.${scopeClass} .waffle`)
-          .replace(/\.grid-container\b/g, `.${scopeClass} .grid-container`);
+          .replace(/\.grid-container\b/g, `.${scopeClass} .grid-container`)
+          // Targeted rules to hide Excel/Google Sheets headers (A,B,C... and 1,2,3...)
+          + `
+          .${scopeClass} .ritz .waffle tr:first-child, 
+          .${scopeClass} .ritz .waffle td:first-child,
+          .${scopeClass} .ritz .waffle th:first-child { display: none !important; }
+          .${scopeClass} table tr:first-child td[class*="column-header"],
+          .${scopeClass} table td[class*="row-header"] { display: none !important; }
+          /* Generic spreadsheet export hiding */
+          .${scopeClass} .t-plus-header, .${scopeClass} .t-column-header, .${scopeClass} .t-row-header { display: none !important; }
+          `;
 
         // Wrap in scoped container with overflow-x for wide tables
         const wrappedHtml = `<style>${scopedStyle}</style><div class="${scopeClass}" style="overflow-x:auto;width:100%;font-family:Times New Roman,serif">${bodyContent}</div>`;
@@ -406,6 +434,15 @@ export function WikiDocComposer({
           is_raw_html: true,
           is_pdf_doc: false,
           pdf_url: null,
+          signing_config: {
+            ...prev.signing_config,
+            show_header: false,
+            show_title: false,
+            show_recipients: false,
+            show_footer_noi_nhan: false,
+            show_signer_block: true, // Keep signer block by default usually? Or maybe false too?
+            show_pagination: true,
+          },
           title: prev.title || file.name.replace(/\.(html|htm)$/, '').replace(/-/g, ' ').toUpperCase()
         }));
         toast({ 
@@ -603,13 +640,100 @@ export function WikiDocComposer({
                           XEM TRƯỚC VĂN BẢN <Eye className="w-4 h-4 ml-2" />
                         </Button>
                       </div>
+
+                      {/* Display Settings for PDF Mode */}
+                      <div className="mt-8 w-full max-w-md p-4 bg-white border border-slate-200 rounded-xl space-y-4">
+                         <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                           <RotateCcw className="w-3 h-3" /> Cài đặt hiển thị (Cho in/tải PDF)
+                         </h4>
+                         <div className="flex items-center justify-between">
+                            <Label className="text-xs text-slate-600">Khổ giấy</Label>
+                            <div className="flex bg-slate-100 p-1 rounded-lg">
+                               <Button 
+                                 size="sm" 
+                                 variant={formData.signing_config?.orientation !== 'landscape' ? 'secondary' : 'ghost'} 
+                                 className="h-7 text-[10px] px-3 font-bold"
+                                 onClick={() => setFormData({
+                                   ...formData,
+                                   signing_config: { ...formData.signing_config, orientation: 'portrait' }
+                                 })}
+                               >DỌC</Button>
+                               <Button 
+                                 size="sm" 
+                                 variant={formData.signing_config?.orientation === 'landscape' ? 'secondary' : 'ghost'} 
+                                 className="h-7 text-[10px] px-3 font-bold"
+                                 onClick={() => setFormData({
+                                   ...formData,
+                                   signing_config: { ...formData.signing_config, orientation: 'landscape' }
+                                 })}
+                               >NGANG</Button>
+                            </div>
+                         </div>
+                      </div>
                     </div>
                   ) : (
-                    <RichTextEditor
-                      content={formData.content}
-                      onChange={(content) => setFormData({ ...formData, content })}
-                      placeholder="Nhập nội dung văn bản tại đây..."
-                    />
+                    <div className="flex-1 flex flex-col min-h-0">
+                      {formData.is_raw_html ? (
+                        /* HTML Import Preview instead of Editor */
+                        <div className="flex-1 overflow-auto bg-slate-100 p-4 sm:p-10 flex justify-center">
+                           <div 
+                             className={cn(
+                               "bg-white shadow-xl p-[15mm] wiki-content-view",
+                               formData.signing_config?.orientation === 'landscape' ? "w-[297mm] min-h-[210mm]" : "w-[210mm] min-h-[297mm]"
+                             )}
+                             style={{ fontFamily: 'Times New Roman, serif' }}
+                             dangerouslySetInnerHTML={{ __html: formData.content }} 
+                           />
+                        </div>
+                      ) : (
+                        <RichTextEditor
+                          content={formData.content}
+                          onChange={(content) => setFormData({ ...formData, content })}
+                          placeholder="Nhập nội dung văn bản tại đây..."
+                        />
+                      )}
+                      
+                      {/* Flexible Template Config Toggles */}
+                      <div className="p-4 bg-slate-50 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+                        {[
+                          { id: 'show_header', label: 'Bảng Header' },
+                          { id: 'show_title', label: 'Tiêu đề' },
+                          { id: 'show_recipients', label: 'Kính gửi' },
+                          { id: 'show_footer_noi_nhan', label: 'Nơi nhận' },
+                          { id: 'show_signer_block', label: 'Khối ký' },
+                          { id: 'show_pagination', label: 'Số trang in' },
+                        ].map((item) => (
+                          <div key={item.id} className="flex flex-col gap-2">
+                             <Label className="text-[10px] uppercase font-bold text-slate-400 truncate">{item.label}</Label>
+                             <Switch 
+                               checked={(formData.signing_config as any)?.[item.id] !== false}
+                               onCheckedChange={(val) => setFormData({
+                                 ...formData,
+                                 signing_config: { ...formData.signing_config, [item.id]: val }
+                               })}
+                             />
+                          </div>
+                        ))}
+                        {/* Orientation Toggle in Editor Mode too */}
+                        <div className="flex flex-col gap-2">
+                           <Label className="text-[10px] uppercase font-bold text-slate-400">Khổ giấy</Label>
+                           <Button 
+                             size="sm" 
+                             variant="outline" 
+                             className="h-8 text-[9px] font-black uppercase tracking-tighter"
+                             onClick={() => setFormData((prev: any) => ({
+                               ...prev,
+                               signing_config: { 
+                                 ...prev.signing_config, 
+                                 orientation: prev.signing_config?.orientation === 'landscape' ? 'portrait' : 'landscape' 
+                               }
+                             }))}
+                           >
+                              {formData.signing_config?.orientation === 'landscape' ? 'NGANG' : 'DỌC'}
+                           </Button>
+                        </div>
+                      </div>
+                    </div>
                   )}
                 </div>
                 
@@ -659,6 +783,15 @@ export function WikiDocComposer({
             {/* Step 2 & 3: Preview */}
             {(step === 2 || step === 3) && (
               <div className="flex-1 flex flex-col overflow-hidden items-center relative group/zoom bg-white">
+                <style>{`
+                  /* Hide Excel/Google Sheets headers in Preview */
+                  .wiki-content-view .ritz .waffle tr:first-child, 
+                  .wiki-content-view .ritz .waffle td:first-child,
+                  .wiki-content-view .ritz .waffle th:first-child { display: none !important; }
+                  .wiki-content-view table tr:first-child td[class*="column-header"],
+                  .wiki-content-view table td[class*="row-header"] { display: none !important; }
+                  .wiki-content-view .t-plus-header, .wiki-content-view .t-column-header, .wiki-content-view .t-row-header { display: none !important; }
+                `}</style>
                 <div className="absolute top-6 right-6 z-10 flex flex-col gap-2 print-hidden">
                   <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-xl p-1.5 shadow-xl flex flex-col gap-1">
                     <Button variant="ghost" size="icon" className="w-8 h-8" onClick={() => setZoom(z => Math.min(z + 0.1, 1.5))}><Plus className="w-4 h-4" /></Button>
@@ -680,10 +813,10 @@ export function WikiDocComposer({
                   <div 
                     className={cn(
                       "bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-transform duration-300 print:shadow-none print:m-0 print:transform-none print:!p-0 print:!w-full print-container",
-                      formData.is_pdf_doc ? "w-full max-w-[1000px]" : "w-[210mm]"
+                      formData.is_pdf_doc ? "w-full max-w-[1000px]" : (formData.signing_config?.orientation === 'landscape' ? "w-[297mm]" : "w-[210mm]")
                     )}
                     style={{ 
-                      minHeight: formData.is_pdf_doc ? 'auto' : '297mm',
+                      minHeight: formData.is_pdf_doc ? 'auto' : (formData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm'),
                       padding: formData.is_pdf_doc ? '0' : '10mm 15mm 25mm 25mm',
                       transform: `scale(${zoom})`,
                       position: 'relative',
@@ -693,8 +826,8 @@ export function WikiDocComposer({
                   >
                     {!formData.is_pdf_doc ? (
                       <>
-                        {/* HEADER TABLE - ẩn nếu is_raw_html */}
-                        {!formData.is_raw_html && (
+                        {/* HEADER TABLE - ẩn nếu config tắt */}
+                        {formData.signing_config?.show_header !== false && (
                           <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-10px', tableLayout: 'fixed' }}>
                           <tbody>
                             <tr>
@@ -732,8 +865,8 @@ export function WikiDocComposer({
                         </table>
                         )}
 
-                        {/* Title - ẩn nếu is_raw_html */}
-                        {!formData.is_raw_html && (
+                        {/* Title - ẩn nếu config tắt */}
+                        {formData.signing_config?.show_title !== false && (
                         <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '40px' }} className="page-break-inside-avoid">
                            <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em', color: '#0f172a' }}>{formData.title}</h1>
                            {formData.subject && (
@@ -742,28 +875,19 @@ export function WikiDocComposer({
                         </div>
                         )}
 
-                        {/* Recipients - ẩn nếu is_raw_html */}
-                        {!formData.is_raw_html && (
+                        {/* Recipients - ẩn nếu config tắt */}
+                        {formData.signing_config?.show_recipients !== false && (
                         <div className="mb-6">
                           <p className="text-[12pt] font-bold text-slate-800">Kính gửi: <span className="font-medium">{formData.recipients}</span></p>
                         </div>
                         )}
 
-                         {/* Content */}
-                         <div 
-                           className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify mb-10 wiki-content-view flex-1"
-                           dangerouslySetInnerHTML={{ __html: formData.content }} 
-                         />
-
-                         {/* Pagination Footer for Print */}
-                         <div className="print-footer hidden print:block mt-auto pt-10">
-                           <div className="flex justify-between items-center px-2 py-4 border-t border-slate-100 text-[9pt] text-slate-400">
-                             <span>Hệ thống ký số KTT DocSign</span>
-                             <span className="page-number-counter font-bold"></span>
-                             <span>{documentId?.substring(0,8).toUpperCase() || "DRAFT"}</span>
-                           </div>
-                         </div>
-                       </>
+                        {/* Content */}
+                        <div 
+                          className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify wiki-content-view flex-1"
+                          dangerouslySetInnerHTML={{ __html: formData.content }} 
+                        />
+                      </>
                     ) : (
                       <div className="flex-1 w-full bg-slate-200 min-h-[600px] flex flex-col relative">
                         {/* PDF VIEWER */}
@@ -772,22 +896,34 @@ export function WikiDocComposer({
                           className="w-full flex-1 min-h-[800px] border-none shadow-inner"
                           title="PDF Content"
                         />
-                        {/* Protection Overlay (optional, to prevent direct iframe interaction if needed) */}
                         <div className="absolute top-0 right-0 p-2 bg-red-600 text-white text-[10px] font-bold rounded-bl-lg animate-pulse">
                           BẢN GỐC PDF
                         </div>
                       </div>
                     )}
 
-                    {/* Signature Group - ẩn khi HTML thuần hoặc PDF mode */}
-                    {!formData.is_raw_html && !formData.is_pdf_doc && (
-                    <div className="mt-10 flex flex-col gap-8 page-break-inside-avoid">
-                      {/* Recipients List */}
-                      <div className="text-[11pt] text-slate-600 space-y-0.5 opacity-80">
-                        <p className="font-bold underline uppercase tracking-tight text-[10pt]">Nơi nhận:</p>
-                        <p>- Như trên;</p>
-                        <p>- Lưu: P. HCNS.</p>
+                    {/* Pagination Footer for Print - Common for both modes if enabled */}
+                    {formData.signing_config?.show_pagination !== false && (
+                      <div className="print-footer hidden print:block mt-auto pt-10">
+                        <div className="flex justify-between items-center px-2 py-4 border-t border-slate-100 text-[9pt] text-slate-400">
+                          <span>Hệ thống ký số KTT DocSign</span>
+                          <span className="page-number-counter font-bold"></span>
+                          <span>{documentId?.substring(0,8).toUpperCase() || "DRAFT"}</span>
+                        </div>
                       </div>
+                    )}
+
+                    {/* Signature Group - ẩn khi PDF mode hoặc config tắt */}
+                    {!formData.is_pdf_doc && formData.signing_config?.show_signer_block !== false && (
+                    <div className="mt-10 flex flex-col gap-8 page-break-inside-avoid">
+                      {/* Recipients List - ẩn nếu config tắt */}
+                      {formData.signing_config?.show_footer_noi_nhan !== false && (
+                        <div className="text-[11pt] text-slate-600 space-y-0.5 opacity-80">
+                          <p className="font-bold underline uppercase tracking-tight text-[10pt]">Nơi nhận:</p>
+                          <p>- Như trên;</p>
+                          <p>- Lưu: P. HCNS.</p>
+                        </div>
+                      )}
 
                       {/* Signers Grid - Structured Table style */}
                       <div className={cn(

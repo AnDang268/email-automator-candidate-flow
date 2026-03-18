@@ -27,7 +27,7 @@ export default function WikiSigningPage() {
 
   const [loading, setLoading] = useState(true);
   const [signing, setSigning] = useState(false);
-  const [document, setDocument] = useState<DocSignDocument | null>(null);
+  const [docData, setDocData] = useState<DocSignDocument | null>(null);
   const [signer, setSigner] = useState<DocSignSigner | null>(null);
   const [copied, setCopied] = useState(false);
   const [nextSignerLink, setNextSignerLink] = useState<string | null>(null);
@@ -70,10 +70,10 @@ export default function WikiSigningPage() {
     loadCompanyConfig();
   }, []);
 
-  const isContract = document?.category === 'contract' || document?.category === 'hd';
-  const requireScroll = isContract || (document as any)?.signing_config?.require_scroll;
+  const isContract = docData?.category === 'contract' || docData?.category === 'hd';
+  const requireScroll = isContract || (docData as any)?.signing_config?.require_scroll;
   // is_raw_html: check top-level column (after migration) AND signing_config JSONB fallback
-  const isRawHtml = document?.is_raw_html || (document as any)?.signing_config?.is_raw_html || false;
+  const isRawHtml = docData?.is_raw_html || (docData as any)?.signing_config?.is_raw_html || false;
 
   // Handle Copy Link
   const handleCopyLink = (link: string) => {
@@ -94,7 +94,7 @@ export default function WikiSigningPage() {
     try {
       const docResult = await docSignService.getDocumentById(documentId!);
       if (docResult.success && docResult.data) {
-        setDocument(docResult.data);
+        setDocData(docResult.data);
         
         // Find current signer if signerId provided
         if (signerId) {
@@ -194,46 +194,66 @@ export default function WikiSigningPage() {
   };
 
   if (loading) return <PageLoading message="Đang tải văn bản trình ký..." />;
-  if (!document) return <div className="p-20 text-center text-red-500 font-bold">Văn bản không tồn tại hoặc đã bị gỡ bỏ.</div>;
+  if (!docData) return <div className="p-20 text-center text-red-500 font-bold">Văn bản không tồn tại</div>;
 
   return (
     <div id="signing-root-container" className="min-h-screen bg-slate-100 flex flex-col">
       <style>{`
         @media print {
+          /* Reset and Visibility */
           body { 
-            visibility: hidden !important; 
             background: white !important; 
-            counter-reset: page 0;
             margin: 0 !important;
             padding: 0 !important;
-          }
-          #signing-root-container, .print-hidden { display: none !important; }
-          
-          .print-container { 
-            visibility: visible !important; 
-            display: block !important;
-            position: static !important;
-            width: 100% !important; 
-            margin: 0 !important;
-            padding: 0 !important;
-            box-shadow: none !important;
-            background: white !important;
-          }
-          .print-container * { visibility: visible !important; }
-          
-          @page { 
-            size: A4;
-            margin: 15mm 15mm 20mm 25mm; 
-          }
-          
-          @page:first {
-            margin-top: 10mm;
+            visibility: visible !important;
           }
 
-          /* Auto page numbering footer */
+          /* Hide UI chrome */
+          .print-hidden,
+          nav, header, footer,
+          [class*="sidebar"],
+          [class*="sign-panel"],
+          [class*="right-panel"],
+          .zoom-controls,
+          .metadata-alert {
+            display: none !important;
+          }
+
+          /* Main Container Setup */
+          #signing-root-container {
+            background: white !important;
+            display: block !important;
+            min-height: auto !important;
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+
+          /* The Document Page */
+          .print-container {
+            display: block !important;
+            visibility: visible !important;
+            position: relative !important;
+            width: ${docData.signing_config?.orientation === 'landscape' ? '297mm' : '210mm'} !important;
+            min-height: ${docData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm'} !important;
+            margin: 0 auto !important;
+            padding: 10mm 15mm 20mm 25mm !important;
+            box-shadow: none !important;
+            background: white !important;
+            transform: none !important;
+            box-sizing: border-box !important;
+          }
+          .print-container * { visibility: visible !important; }
+
+          /* Page Borders and Setup */
+          @page { 
+            size: A4 ${docData.signing_config?.orientation === 'landscape' ? 'landscape' : 'portrait'};
+            margin: 0;
+          }
+
+          /* Auto Footer numbering */
           .print-footer {
             position: fixed;
-            bottom: 0;
+            bottom: 6mm;
             left: 0;
             right: 0;
             display: flex !important;
@@ -241,23 +261,38 @@ export default function WikiSigningPage() {
             align-items: center;
             font-size: 8pt;
             color: #94a3b8;
-            border-top: 0.1pt solid #eee;
-            padding: 8mm 15mm;
+            border-top: 0.1px solid #eee;
+            padding: 2mm 15mm;
             z-index: 9999;
-            background: white !important;
           }
           
           .page-number-counter::after {
-            counter-increment: page;
             content: "Trang " counter(page);
+            counter-increment: page;
           }
           
-          /* Prevent text cutting */
+          /* Flow Control */
           p, tr, li, h1, h2, h3 { 
             page-break-inside: avoid; 
           }
           .print-static-footer { display: none !important; }
+
+          /* Hide Excel/Google Sheets headers during print */
+          .doc-preview-content .ritz .waffle tr:first-child, 
+          .doc-preview-content .ritz .waffle td:first-child,
+          .doc-preview-content .ritz .waffle th:first-child { display: none !important; }
+          .doc-preview-content table tr:first-child td[class*="column-header"],
+          .doc-preview-content table td[class*="row-header"] { display: none !important; }
+          .doc-preview-content .t-plus-header, .doc-preview-content .t-column-header, .doc-preview-content .t-row-header { display: none !important; }
         }
+        
+        /* On-screen view: Hide spreadsheet headers by default for a cleaner look */
+        .doc-preview-content .ritz .waffle tr:first-child, 
+        .doc-preview-content .ritz .waffle td:first-child,
+        .doc-preview-content .ritz .waffle th:first-child { display: none !important; }
+        .doc-preview-content table tr:first-child td[class*="column-header"],
+        .doc-preview-content table td[class*="row-header"] { display: none !important; }
+        .doc-preview-content .t-plus-header, .doc-preview-content .t-column-header, .doc-preview-content .t-row-header { display: none !important; }
       `}</style>
       {/* Header */}
       <div className="bg-white border-b sticky top-0 z-50 shadow-sm px-6 py-2 flex items-center justify-between print-hidden">
@@ -298,7 +333,7 @@ export default function WikiSigningPage() {
           className="flex-1 overflow-auto flex flex-col items-center pt-8 sm:pt-16 pb-20 relative group/zoom"
         >
           {/* Zoom Controls */}
-          <div className="absolute top-6 right-6 z-10 flex flex-col gap-2 print-hidden">
+          <div className="absolute top-6 right-6 z-10 flex flex-col gap-2 print-hidden zoom-controls">
             <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-xl p-1.5 shadow-xl flex flex-col gap-1">
               <Button variant="ghost" size="icon" className="w-8 h-8" onClick={() => setZoom(z => Math.min(z + 0.1, 2))} title="Zoom In"><Plus className="w-4 h-4" /></Button>
               <div className="h-4 flex items-center justify-center text-[10px] font-bold text-gray-400">{Math.round(zoom * 100)}%</div>
@@ -307,12 +342,12 @@ export default function WikiSigningPage() {
           </div>
 
           {/* Document Metadata Alert for Expired */}
-          {document.status === 'expired' && (
-            <div className="w-full max-w-[210mm] mb-6 bg-red-50 border border-red-100 rounded-lg p-4 flex items-center gap-3 text-red-700 print-hidden">
+          {docData.status === 'expired' && (
+            <div className="w-full max-w-[210mm] mb-6 bg-red-50 border border-red-100 rounded-lg p-4 flex items-center gap-3 text-red-700 print-hidden metadata-alert">
               <AlertCircle className="w-6 h-6 shrink-0" />
               <div className="text-sm">
                 <p className="font-bold">Đã hết hạn ký!</p>
-                <p className="text-xs opacity-80">Văn bản này đã quá thời hạn phê duyệt ({new Date(document.expiry_date!).toLocaleDateString('vi-VN')})</p>
+                <p className="text-xs opacity-80">Văn bản này đã quá thời hạn phê duyệt ({new Date(docData.expiry_date!).toLocaleDateString('vi-VN')})</p>
               </div>
             </div>
           )}
@@ -320,22 +355,22 @@ export default function WikiSigningPage() {
           {/* Paper Container (A4 or PDF Responsive) */}
           <div 
             className={cn(
-               "bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print:shadow-none print:mb-0 print:!p-0 print:!w-full print-container",
-               document.is_pdf_doc ? "w-full max-w-[1000px]" : "w-[210mm]"
+               "bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print-container",
+               docData.is_pdf_doc ? "w-full max-w-[1000px]" : (docData.signing_config?.orientation === 'landscape' ? "w-[297mm]" : "w-[210mm]")
             )}
             style={{ 
-              minHeight: document.is_pdf_doc ? 'auto' : '297mm', 
-              padding: document.is_pdf_doc ? '0' : '15mm 15mm 25mm 25mm',
+              minHeight: docData.is_pdf_doc ? 'auto' : (docData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm'), 
+              padding: docData.is_pdf_doc ? '0' : '15mm 15mm 25mm 25mm',
               fontFamily: '"Times New Roman", Times, serif',
               color: '#000',
               transform: `scale(${zoom})`,
             }}
           >
-            {!document.is_pdf_doc ? (
+            {!docData.is_pdf_doc ? (
               <>
-                {/* HEADER TABLE - ẩn nếu HTML thuần */}
-                {!isRawHtml && (
-                <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-5px', tableLayout: 'fixed' }}>
+                {/* HEADER TABLE - driven by config */}
+              {docData.signing_config?.show_header !== false && (
+                <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-10px', tableLayout: 'fixed' }}>
                   <tbody>
                     <tr>
                       <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
@@ -350,19 +385,19 @@ export default function WikiSigningPage() {
                           <tbody>
                             <tr>
                               <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', width: '40%', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>SỐ HIỆU / DOC NO.</td>
-                              <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{document.doc_number || documentId?.substring(0, 8).toUpperCase()}</td>
+                              <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{docData.doc_number || documentId?.substring(0, 8).toUpperCase()}</td>
                             </tr>
                             <tr>
                               <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
                               <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>
-                                {document.completed_at 
-                                  ? new Date(document.completed_at).toLocaleDateString('vi-VN') 
-                                  : new Date(document.created_at).toLocaleDateString('vi-VN')}
+                                {docData.completed_at 
+                                  ? new Date(docData.completed_at).toLocaleDateString('vi-VN') 
+                                  : new Date(docData.created_at).toLocaleDateString('vi-VN')}
                               </td>
                             </tr>
                             <tr>
                               <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
-                              <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{document.category?.toUpperCase()}</td>
+                              <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{docData.category?.toUpperCase()}</td>
                             </tr>
                           </tbody>
                         </table>
@@ -372,28 +407,28 @@ export default function WikiSigningPage() {
                 </table>
                 )}
 
-                {/* Title - ẩn nếu HTML thuần */}
-                {!isRawHtml && (
+                {/* Title - driven by config */}
+              {docData.signing_config?.show_title !== false && (
                 <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '40px' }} className="page-break-inside-avoid">
-                  <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em' }}>{document.title}</h1>
-                  {document.subject && (
-                    <p style={{ fontSize: '12pt', fontStyle: 'italic', margin: 0, color: '#333' }}>V/v: {document.subject}</p>
+                  <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em' }}>{docData.title}</h1>
+                  {docData.subject && (
+                    <p style={{ fontSize: '12pt', fontStyle: 'italic', margin: 0, color: '#333' }}>V/v: {docData.subject}</p>
                   )}
                 </div>
                 )}
 
-                {/* RECIPIENTS - ẩn nếu HTML thuần */}
-                {!isRawHtml && (
-                <div style={{ marginBottom: '25px', fontSize: '12pt', fontWeight: 'bold' }}>
-                  Kính gửi: {document.recipients}
+                {/* Recipients - driven by config */}
+              {docData.signing_config?.show_recipients !== false && (
+                <div className="mb-6">
+                  <p className="text-[12pt] font-bold text-slate-800">Kính gửi: <span className="font-medium">{docData.recipients}</span></p>
                 </div>
-                )}
+              )}
 
                 {/* BODY CONTENT */}
                 <div 
                   className="doc-preview-content"
                   style={{ fontSize: isRawHtml ? 'inherit' : '12pt', lineHeight: '1.65', textAlign: 'justify', overflowX: isRawHtml ? 'auto' : 'visible' }}
-                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(document.content_html || '', {
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(docData.content_html || '', {
                     ADD_TAGS: ['style'],
                     ADD_ATTR: ['class', 'style', 'colspan', 'rowspan', 'dir', 'id', 'cellspacing', 'cellpadding', 'width', 'height']
                   }) }}
@@ -403,14 +438,14 @@ export default function WikiSigningPage() {
               <div className="flex-1 w-full bg-slate-50 min-h-[500px] flex flex-col relative print:min-h-0">
                 {/* PDF VIEWER FOR SIGNER */}
                 <iframe 
-                  src={`${document.pdf_url}#toolbar=0&navpanes=0&scrollbar=1`}
+                  src={`${docData.pdf_url}#toolbar=0&navpanes=0&scrollbar=1`}
                   className="w-full flex-1 min-h-[900px] border-none shadow-sm print:hidden"
                   title="PDF Content"
                 />
                 
                 {/* Fallback Display for Print (since iframes don't print well always) */}
                 <div className="hidden print:block p-8 border border-dashed border-slate-300 rounded-lg text-center">
-                  <p className="text-slate-500 italic">Nội dung văn bản chính được đính kèm theo file PDF: {document.title}.pdf</p>
+                  <p className="text-slate-500 italic">Nội dung văn bản chính được đính kèm theo file PDF: {docData.title}.pdf</p>
                 </div>
 
                 <div className="absolute top-0 right-0 p-3 bg-red-600 text-white text-[11px] font-bold rounded-bl-xl shadow-lg print:hidden">
@@ -419,112 +454,116 @@ export default function WikiSigningPage() {
               </div>
             )}
 
-            {/* Signature Block - ẩn nếu isRawHtml (vì HTML đã có khối ký riêng) */}
-            {!isRawHtml && (
-            <div className="mt-10 flex flex-col gap-10 page-break-inside-avoid">
-              {/* Recipients */}
-              <div style={{ fontSize: '11pt', color: '#444', marginBottom: '10px', opacity: 0.8 }}>
-                <p style={{ fontWeight: 'bold', textDecoration: 'underline', textTransform: 'uppercase', fontSize: '10pt', margin: '0 0 4px 0' }}>Nơi nhận:</p>
-                <p style={{ margin: '0 0 2px 0' }}>- Như trên;</p>
-                <p style={{ margin: 0 }}>- Lưu: P. HCNS.</p>
-              </div>
+            {/* Signature Block - driven by config */}
+            {!docData.is_pdf_doc && (
+              <div className="mt-10 flex flex-col gap-10 page-break-inside-avoid">
+                {/* Recipients List - driven by config */}
+                {docData.signing_config?.show_footer_noi_nhan !== false && (
+                  <div style={{ fontSize: '11pt', color: '#444', marginBottom: '10px', opacity: 0.8 }}>
+                    <p style={{ fontWeight: 'bold', textDecoration: 'underline', textTransform: 'uppercase', fontSize: '10pt', margin: '0 0 4px 0' }}>Nơi nhận:</p>
+                    <p style={{ margin: '0 0 2px 0' }}>- Như trên;</p>
+                    <p style={{ margin: 0 }}>- Lưu: P. HCNS.</p>
+                  </div>
+                )}
 
-              {/* Signers Grid */}
-              <div className="grid gap-x-12 gap-y-12" style={{ gridTemplateColumns: `repeat(${Math.min(document.signers?.length || 1, 2)}, minmax(0, 1fr))` }}>
-                {document.signers?.sort((a, b) => (a.signer_order || 0) - (b.signer_order || 0)).map((s, idx) => {
-                  const isCurrentSigner = s.id === signerId;
-                  const hasSigned = !!s.signed_at;
-                  const isSingle = document.signers?.length === 1;
+                {/* Signers Grid - driven by config */}
+                {docData.signing_config?.show_signer_block !== false && (
+                  <div className="grid gap-x-12 gap-y-12" style={{ gridTemplateColumns: `repeat(${Math.min(docData.signers?.length || 1, 2)}, minmax(0, 1fr))` }}>
+                    {docData.signers?.sort((a, b: any) => (a.signer_order || 0) - (b.signer_order || 0)).map((s: any, idx: number) => {
+                      const isCurrentSigner = s.id === signerId;
+                      const hasSigned = !!s.signed_at;
+                      const isSingle = docData.signers?.length === 1;
 
-                  return (
-                    <div key={idx} className={cn(
-                      "flex flex-col items-center text-center",
-                      isSingle ? "ml-auto w-1/2" : ""
-                    )}>
-                      <p style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', height: '35px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: 0 }}>
-                        {s.signer_role}
-                      </p>
-                      
-                      <div className="w-full min-h-[90px] flex flex-col items-center justify-center relative">
-                        {hasSigned ? (
-                          <div className="flex items-center justify-center scale-[0.8] origin-center relative">
-                            {/* Circular Seal (Mộc tròn) - Optional background/decorator */}
-                            <div style={{
-                              width: '120px',
-                              height: '120px',
-                              border: '1.5px solid rgba(190, 18, 60, 0.2)',
-                              borderRadius: '50%',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              position: 'relative',
-                              backgroundColor: 'rgba(190, 18, 60, 0.02)',
-                              boxSizing: 'border-box',
-                              transform: 'rotate(-2deg)',
-                            }}>
-                              <div style={{ position: 'absolute', top: '15px', fontSize: '5pt', fontWeight: 'bold', color: '#be123c', opacity: 0.5, textTransform: 'uppercase' }}>KTT DOCSIGN SECURE</div>
-                              <div style={{ position: 'absolute', bottom: '15px', fontSize: '5pt', fontWeight: 'bold', color: '#be123c', opacity: 0.5 }}>{new Date(s.signed_at!).toLocaleDateString('vi-VN')}</div>
-                            </div>
+                      return (
+                        <div key={idx} className={cn(
+                          "flex flex-col items-center text-center",
+                          isSingle ? "ml-auto w-1/2" : ""
+                        )}>
+                          <p style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', height: '35px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: 0 }}>
+                            {s.signer_role}
+                          </p>
+                          
+                          <div className="w-full min-h-[90px] flex flex-col items-center justify-center relative">
+                            {hasSigned ? (
+                              <div className="flex items-center justify-center scale-[0.8] origin-center relative">
+                                {/* Circular Seal (Mộc tròn) - Optional background/decorator */}
+                                <div style={{
+                                  width: '120px',
+                                  height: '120px',
+                                  border: '1.5px solid rgba(190, 18, 60, 0.2)',
+                                  borderRadius: '50%',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  position: 'relative',
+                                  backgroundColor: 'rgba(190, 18, 60, 0.02)',
+                                  boxSizing: 'border-box',
+                                  transform: 'rotate(-2deg)',
+                                }}>
+                                  <div style={{ position: 'absolute', top: '15px', fontSize: '5pt', fontWeight: 'bold', color: '#be123c', opacity: 0.5, textTransform: 'uppercase' }}>KTT DOCSIGN SECURE</div>
+                                  <div style={{ position: 'absolute', bottom: '15px', fontSize: '5pt', fontWeight: 'bold', color: '#be123c', opacity: 0.5 }}>{new Date(s.signed_at!).toLocaleDateString('vi-VN')}</div>
+                                </div>
 
-                            {/* Actual Blue Signature Image - PROMINENT */}
-                            {s.signature_data && s.signature_data.startsWith('data:image') && (
-                              <img 
-                                src={s.signature_data} 
-                                alt="Signature" 
-                                style={{
-                                  position: 'absolute',
-                                  maxHeight: '85px',
-                                  maxWidth: '150px',
-                                  zIndex: 10,
-                                  filter: 'contrast(1.2) brightness(1.1) saturate(1.5)', // Enhance blue ink feel
-                                  transform: 'rotate(-3deg) translateY(-2px)',
-                                  pointerEvents: 'none'
-                                }}
-                              />
-                            )}
+                                {/* Actual Blue Signature Image - PROMINENT */}
+                                {s.signature_data && s.signature_data.startsWith('data:image') && (
+                                  <img 
+                                    src={s.signature_data} 
+                                    alt="Signature" 
+                                    style={{
+                                      position: 'absolute',
+                                      maxHeight: '85px',
+                                      maxWidth: '150px',
+                                      zIndex: 10,
+                                      filter: 'contrast(1.1) brightness(1.05)', // Gentle enhancement
+                                      transform: 'rotate(-2deg) translateY(-2px)',
+                                      pointerEvents: 'none'
+                                    }}
+                                  />
+                                )}
 
-                            {/* Hand-written look for Typed signatures */}
-                            {s.signature_data && s.signature_data.startsWith('type:') && (
-                              <div style={{
-                                position: 'absolute',
-                                zIndex: 10,
-                                color: 'blue',
-                                fontFamily: '"Dancing Script", cursive, "Times New Roman"',
-                                fontSize: '22pt',
-                                fontWeight: 'bold',
-                                transform: 'rotate(-4deg)',
-                                pointerEvents: 'none'
-                              }}>
-                                {s.signature_data.split('type:')[1]}
+                                {/* Hand-written look for Typed signatures */}
+                                {s.signature_data && s.signature_data.startsWith('type:') && (
+                                  <div style={{
+                                    position: 'absolute',
+                                    zIndex: 10,
+                                    color: 'blue',
+                                    fontFamily: '"Dancing Script", cursive, "Times New Roman"',
+                                    fontSize: '22pt',
+                                    fontWeight: 'bold',
+                                    transform: 'rotate(-4deg)',
+                                    pointerEvents: 'none'
+                                  }}>
+                                    {s.signature_data.split('type:')[1]}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className={cn(
+                                "w-4/5 h-16 border-b border-dashed flex items-center justify-center",
+                                isCurrentSigner ? "border-indigo-300 bg-indigo-50/10" : "border-slate-200"
+                              )}>
+                                <span className={cn(
+                                  "text-[9pt] uppercase font-bold tracking-widest",
+                                  isCurrentSigner ? "text-indigo-400" : "text-slate-200"
+                                )}>(Chờ ký duyệt)</span>
                               </div>
                             )}
                           </div>
-                        ) : (
-                          <div className={cn(
-                            "w-4/5 h-16 border-b border-dashed flex items-center justify-center",
-                            isCurrentSigner ? "border-indigo-300 bg-indigo-50/10" : "border-slate-200"
-                          )}>
-                            <span className={cn(
-                              "text-[9pt] uppercase font-bold tracking-widest",
-                              isCurrentSigner ? "text-indigo-400" : "text-slate-200"
-                            )}>(Chờ ký duyệt)</span>
-                          </div>
-                        )}
-                      </div>
-                      <p style={{ fontSize: '11pt', fontWeight: 'bold', margin: '4px 0 0 0' }}>{s.signer_name}</p>
-                    </div>
-                  );
-                })}
+                          <p style={{ fontSize: '11pt', fontWeight: 'bold', margin: '4px 0 0 0' }}>{s.signer_name}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            </div>
             )}
 
             {/* Footer / Page Number - Static view */}
             <div style={{ position: 'absolute', bottom: '25px', left: '25mm', right: '15mm', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '0.1pt solid #eee', paddingTop: '10px', fontSize: '8pt', color: '#999' }} className="print-static-footer">
                <div>
                   <div style={{ fontWeight: 'bold', color: '#ccc', fontSize: '7pt', letterSpacing: '1px' }}>KTT DOCSIGN SECURE</div>
-                  <div>Mã hồ sơ: {document.doc_number || documentId?.substring(0, 13)}</div>
+                  <div>Mã hồ sơ: {docData.doc_number || documentId?.substring(0, 13)}</div>
                </div>
                <div style={{ textAlign: 'right' }}>
                   <div style={{ fontWeight: 'bold' }}>Trang 1/1</div>
@@ -534,20 +573,20 @@ export default function WikiSigningPage() {
 
             {/* Fixed Print Footer for Auto Page Numbers */}
             <div className="hidden print:flex print-footer items-center justify-between">
-               <div className="doc-id-counter text-[7pt] opacity-50" data-doc-id={document.doc_number || documentId?.substring(0, 13)}></div>
+               <div className="doc-id-counter text-[7pt] opacity-50" data-doc-id={docData.doc_number || documentId?.substring(0, 13)}></div>
                <span className="page-number-counter font-bold"></span>
             </div>
           </div>
 
           {/* Attachments for Doc View */}
-          {document.attachment_urls && document.attachment_urls.length > 0 && (
+          {docData.attachment_urls && docData.attachment_urls.length > 0 && (
             <div className="w-full max-w-[210mm] mt-4 p-6 bg-white rounded-xl shadow-sm border text-sm mb-10">
                <h4 className="font-bold text-gray-700 uppercase tracking-widest mb-4 flex items-center gap-2">
-                 <Paperclip className="w-4 h-4 text-blue-600" /> Tài liệu đính kèm ({document.attachment_urls.length})
+                 <Paperclip className="w-4 h-4 text-blue-600" /> Tài liệu đính kèm ({docData.attachment_urls.length})
                </h4>
                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                 {document.attachment_urls.map((url, idx) => {
-                   const name = document.attachment_paths?.[idx]?.split('/').pop() || `Attachment-${idx + 1}`;
+                 {docData.attachment_urls.map((url, idx) => {
+                   const name = docData.attachment_paths?.[idx]?.split('/').pop() || `Attachment-${idx + 1}`;
                    return (
                      <a 
                        key={idx} 
@@ -584,7 +623,7 @@ export default function WikiSigningPage() {
               <h2 className="font-bold text-indigo-900 flex items-center gap-2">
                 <PenTool className="w-5 h-5" /> THAO TÁC
               </h2>
-              <p className="text-[11px] text-slate-500 mt-1 uppercase tracking-tight">Hồ sơ: {document.doc_number}</p>
+              <p className="text-[11px] text-slate-500 mt-1 uppercase tracking-tight">Hồ sơ: {docData.doc_number}</p>
             </div>
             <Button 
               variant="default" 
@@ -600,7 +639,7 @@ export default function WikiSigningPage() {
             <section>
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Trình tự ký</h3>
               <div className="space-y-3">
-                {document.signers?.map((s: DocSignSigner, idx: number) => (
+                {docData.signers?.map((s: DocSignSigner, idx: number) => (
                   <div 
                     key={s.id} 
                     className={cn(
