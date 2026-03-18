@@ -892,24 +892,32 @@ export function WikiDocComposer({
               <div className="flex-1 flex flex-col overflow-hidden items-center relative group/zoom bg-white">
                 <style>{`
                   /* Spreadsheet UI hiding (A, B, C... and 1, 2, 3...) */
-                  ${formData.signing_config?.hide_excel_headers ? `
+                  ${(formData.signing_config as any)?.hide_excel_headers ? `
                   .wiki-content-view .ritz .waffle tr:first-child, 
                   .wiki-content-view .ritz .waffle td:first-child,
                   .wiki-content-view .ritz .waffle th:first-child { display: none !important; }
                   .wiki-content-view table tr:first-child td[class*="column-header"],
                   .wiki-content-view table td[class*="row-header"] { display: none !important; }
-                  /* Very generic fallback for non-Google Sheets */
+                  
+                  /* Generic Spreadsheet hiding */
                   .wiki-content-view table > tbody > tr:first-child,
-                  .wiki-content-view table > tr:first-child { 
-                    display: none !important; 
-                  }
+                  .wiki-content-view table > tr:first-child { display: none !important; }
                   .wiki-content-view table td:first-child,
-                  .wiki-content-view table th:first-child { 
-                    display: none !important; 
-                  }
+                  .wiki-content-view table th:first-child { display: none !important; }
                   ` : ''}
 
+                  .wiki-content-view table { 
+                    border-collapse: collapse !important; 
+                    border-spacing: 0 !important;
+                    width: 100% !important;
+                    table-layout: auto !important;
+                  }
+                  .wiki-content-view table td, .wiki-content-view table th { 
+                    border: 1px solid #000 !important; 
+                  }
+
                   .wiki-content-view .t-plus-header, .wiki-content-view .t-column-header, .wiki-content-view .t-row-header { display: none !important; }
+
                 `}</style>
                 <div className="absolute top-6 right-6 z-10 flex flex-col gap-2 print-hidden">
                   <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-xl p-1.5 shadow-xl flex flex-col gap-1">

@@ -295,6 +295,9 @@ export default function WikiSigningPage() {
           /* General styling to avoid cutting text and showing borders */
           * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
           table, th, td { border-color: #000 !important; }
+          
+          .doc-preview-content table { border-collapse: collapse !important; border-spacing: 0 !important; }
+          .doc-preview-content table td, .doc-preview-content table th { border: 1px solid #000 !important; }
 
           /* Hide UI chrome */
           .print-hidden,
@@ -387,6 +390,7 @@ export default function WikiSigningPage() {
           .doc-preview-content .ritz .waffle th:first-child { display: none !important; }
           .doc-preview-content table tr:first-child td[class*="column-header"],
           .doc-preview-content table td[class*="row-header"] { display: none !important; }
+
           .doc-preview-content .t-plus-header, .doc-preview-content .t-column-header, .doc-preview-content .t-row-header { display: none !important; }
 
           ${(docData.signing_config as any)?.hide_excel_headers ? `
@@ -398,6 +402,16 @@ export default function WikiSigningPage() {
         }
         
         /* On-screen view fixes */
+        .doc-preview-content table { 
+          border-collapse: collapse !important; 
+          border-spacing: 0 !important;
+          width: 100% !important;
+          table-layout: auto !important;
+        }
+        .doc-preview-content table td, .doc-preview-content table th { 
+          border: 1px solid #000 !important; 
+        }
+        
         .doc-preview-content .ritz .waffle tr:first-child, 
         .doc-preview-content .ritz .waffle td:first-child,
         .doc-preview-content .ritz .waffle th:first-child { display: none !important; }
