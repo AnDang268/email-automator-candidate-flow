@@ -38,6 +38,9 @@ export interface DocSignDocument {
   wiki_published: boolean;
   expiry_date?: string;
   completed_at?: string;
+  is_pdf_doc?: boolean;
+  pdf_url?: string;
+  is_raw_html?: boolean; // Content is a raw HTML import (e.g. Google Sheets), skip KTT template wrapper
   attachment_urls?: string[];
   attachment_paths?: string[];
   created_at: string;

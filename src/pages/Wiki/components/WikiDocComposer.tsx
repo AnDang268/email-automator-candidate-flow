@@ -84,6 +84,9 @@ export function WikiDocComposer({
     newTag: '',
     attachments: [] as { name: string, url: string, path: string }[],
     auto_publish: initialData?.auto_publish ?? false,
+    is_pdf_doc: initialData?.is_pdf_doc ?? false,
+    pdf_url: initialData?.pdf_url || null,
+    is_raw_html: initialData?.is_raw_html ?? false, // HTML file imported (e.g. Google Sheets export)
     ...initialData
   });
 
@@ -169,7 +172,10 @@ export function WikiDocComposer({
         recipients: formData.recipients,
         category: formData.category,
         content_html: formData.content,
-        auto_publish: formData.auto_publish
+        auto_publish: formData.auto_publish,
+        is_pdf_doc: formData.is_pdf_doc,
+        pdf_url: formData.pdf_url,
+        is_raw_html: formData.is_raw_html ?? false
       };
 
       if (!docId) {
@@ -337,7 +343,51 @@ export function WikiDocComposer({
         setFormData((prev: any) => ({ ...prev, content: (prev.content || '') + cleanHtml }));
         toast({ title: "Tải file DOCX thành công", description: "Nội dung đã được thêm vào cuối trình soạn thảo." });
       } else if (file.name.endsWith('.pdf')) {
-        handleAttachFile({ target: { files: [file] } } as any);
+        const result = await wikiPortalService.uploadPDF(file);
+        if (result.success && result.data) {
+           // Proactively ask or just set as main if editor is empty
+           const useAsMain = formData.content.length < 50 || window.confirm(`Bạn có muốn sử dụng file "${file.name}" này làm VĂN BẢN KÝ CHÍNH không? \n\n(Nếu chọn OK, trình soạn thảo sẽ bị ẩn đi và file PDF này sẽ là nội dung chính của tài liệu)`);
+           const uploadData = result.data as any;
+           if (useAsMain) {
+             setFormData((prev: any) => ({ 
+               ...prev, 
+               is_pdf_doc: true, 
+               pdf_url: uploadData.url,
+               is_raw_html: false, // Ensure raw HTML mode is off
+               title: file.name.replace('.pdf', '').toUpperCase() // Auto set title from file name
+             }));
+             toast({ title: "Đã thiết lập PDF làm văn bản chính", description: "Khổ giấy và nội dung sẽ được tải từ file PDF này." });
+           } else {
+             // Treat as attachment
+             const newAttachment = { name: file.name, url: uploadData.url, path: uploadData.path };
+             setFormData((prev: any) => ({ ...prev, attachments: [...(prev.attachments || []), newAttachment] }));
+             toast({ title: "Đã thêm đính kèm", description: `File PDF đã được thêm vào danh sách đính kèm.` });
+           }
+        }
+      } else if (file.name.endsWith('.html') || file.name.endsWith('.htm')) {
+        // HTML file import (e.g. Google Sheets export) - use content as-is
+        const text = await file.text();
+        // Strip outer <html>/<body>/<head> tags but keep inner content + styles
+        const bodyMatch = text.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+        const styleMatch = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => `<style>${m[1]}</style>`).join('\n');
+        const bodyContent = bodyMatch ? bodyMatch[1] : text;
+        const cleanHtml = DOMPurify.sanitize(styleMatch + bodyContent, {
+          FORCE_BODY: false,
+          ADD_TAGS: ['style'],
+          ADD_ATTR: ['class', 'style', 'colspan', 'rowspan', 'dir', 'id', 'cellspacing', 'cellpadding']
+        });
+        setFormData((prev: any) => ({
+          ...prev,
+          content: cleanHtml,
+          is_raw_html: true,
+          is_pdf_doc: false, // Ensure PDF mode is off
+          pdf_url: null, // Clear PDF URL
+          title: prev.title || file.name.replace(/\.(html|htm)$/, '').toUpperCase()
+        }));
+        toast({ 
+          title: "Đã nhập file HTML", 
+          description: "Nội dung được hiển thị trực tiếp (bỏ qua khung template). Bạn vẫn có thể thêm phần ký vào cuối." 
+        });
       }
     } catch (error) {
       console.error('File import error:', error);
@@ -345,13 +395,14 @@ export function WikiDocComposer({
     } finally {
       setUploading(false);
     }
-  }, [toast]);
+  }, [toast, formData.content]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
-      'application/pdf': ['.pdf']
+      'application/pdf': ['.pdf'],
+      'text/html': ['.html', '.htm']
     },
     multiple: false
   });
@@ -382,7 +433,7 @@ export function WikiDocComposer({
           
           @page { 
             size: A4;
-            margin: 15mm 15mm 25mm 25mm; 
+            margin: 15mm 15mm 20mm 25mm; 
           }
           
           @page:first {
@@ -395,7 +446,7 @@ export function WikiDocComposer({
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: -15mm;
+            bottom: 0;
             left: 0;
             right: 0;
             display: flex !important;
@@ -404,7 +455,7 @@ export function WikiDocComposer({
             font-size: 8pt;
             color: #94a3b8;
             border-top: 0.1pt solid #eee;
-            padding-top: 5px;
+            padding: 8mm 15mm;
             z-index: 9999;
             background: white !important;
           }
@@ -498,26 +549,57 @@ export function WikiDocComposer({
             {step === 1 && (
               <div className="flex-1 flex flex-col overflow-hidden p-6 gap-6">
                 <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col">
-                  <RichTextEditor
-                    content={formData.content}
-                    onChange={(content) => setFormData({ ...formData, content })}
-                    placeholder="Nhập nội dung văn bản tại đây..."
-                  />
+                  {formData.is_pdf_doc ? (
+                    <div className="flex-1 flex flex-col items-center justify-center p-12 bg-slate-50">
+                      <div className="w-20 h-20 bg-red-100 rounded-2xl flex items-center justify-center mb-4">
+                        <Paperclip className="w-10 h-10 text-red-600" />
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-800 mb-2">Chế độ ký trực tiếp trên PDF</h3>
+                      <p className="text-slate-500 mb-6 text-center max-w-md">
+                        Bạn đang sử dụng file <span className="font-bold text-slate-700">{formData.title}.pdf</span> làm nội dung chính. 
+                        Trình soạn thảo văn bản đã được tạm ẩn.
+                      </p>
+                      <div className="flex gap-4">
+                        <Button 
+                          variant="outline" 
+                          className="border-red-200 text-red-600 hover:bg-red-50"
+                          onClick={() => setFormData((prev: any) => ({ ...prev, is_pdf_doc: false, pdf_url: null }))}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" /> GỠ FILE & QUAY LẠI SOẠN THẢO
+                        </Button>
+                        <Button 
+                          variant="default"
+                          className="bg-indigo-600 hover:bg-indigo-700"
+                          onClick={() => setStep(2)}
+                        >
+                          XEM TRƯỚC VĂN BẢN <Eye className="w-4 h-4 ml-2" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <RichTextEditor
+                      content={formData.content}
+                      onChange={(content) => setFormData({ ...formData, content })}
+                      placeholder="Nhập nội dung văn bản tại đây..."
+                    />
+                  )}
                 </div>
                 
-                {/* Drag & Drop to Import DOCX (Replacement for the tab) */}
-                <div {...getRootProps()} className={cn(
-                  "p-4 border-2 border-dashed rounded-xl text-center transition-all cursor-pointer",
-                  isDragActive ? "border-blue-500 bg-blue-50" : "border-gray-200 hover:border-gray-300 bg-white"
-                )}>
-                  <input {...getInputProps()} />
-                  <div className="flex items-center justify-center gap-3">
-                    {uploading ? <Loader2 className="w-5 h-5 animate-spin text-blue-600" /> : <UploadCloud className="w-5 h-5 text-gray-400" />}
-                    <p className="text-sm text-gray-600">
-                      {uploading ? "Đang xử lý tài liệu..." : "Hỗ trợ nhập nội dung từ file .DOCX (Kéo thả vào đây)"}
-                    </p>
+                {/* Drag & Drop to Import DOCX / PDF */}
+                {!formData.is_pdf_doc && (
+                  <div {...getRootProps()} className={cn(
+                    "p-4 border-2 border-dashed rounded-xl text-center transition-all cursor-pointer",
+                    isDragActive ? "border-blue-500 bg-blue-50" : "border-gray-200 hover:border-gray-300 bg-white"
+                  )}>
+                    <input {...getInputProps()} />
+                    <div className="flex items-center justify-center gap-3">
+                      {uploading ? <Loader2 className="w-5 h-5 animate-spin text-blue-600" /> : <UploadCloud className="w-5 h-5 text-gray-400" />}
+                      <p className="text-sm text-gray-600">
+                        {uploading ? "Đang xử lý tài liệu..." : "Hỗ trợ nhập .DOCX (soạn thảo), .PDF (ký trực tiếp), .HTML (biểu mẫu / Google Sheets)"}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             )}
 
@@ -543,72 +625,118 @@ export function WikiDocComposer({
                 <div className="flex-1 w-full overflow-auto p-4 sm:p-12 scrollbar-hide py-16">
                   {/* A4 Page Container */}
                   <div 
-                    className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-transform duration-300 print:shadow-none print:m-0 print:transform-none print:!p-0 print:!w-full print-container"
+                    className={cn(
+                      "bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-transform duration-300 print:shadow-none print:m-0 print:transform-none print:!p-0 print:!w-full print-container",
+                      formData.is_pdf_doc ? "w-full max-w-[1000px]" : "w-[210mm]"
+                    )}
                     style={{ 
-                      width: '210mm',
-                      minHeight: '297mm',
-                      padding: '10mm 15mm 25mm 25mm',
+                      minHeight: formData.is_pdf_doc ? 'auto' : '297mm',
+                      padding: formData.is_pdf_doc ? '0' : '10mm 15mm 25mm 25mm',
                       transform: `scale(${zoom})`,
                       position: 'relative',
                       display: 'flex',
                       flexDirection: 'column'
                     }}
                   >
-                    {/* HEADER TABLE */}
-                    <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-10px', tableLayout: 'fixed' }}>
-                      <tbody>
-                        <tr>
-                          <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
-                            <img src={companyInfo.logoUrl} style={{ maxHeight: '55px', width: 'auto', margin: '0 auto', objectFit: 'contain' }} alt="Logo" />
-                          </td>
-                          <td style={{ border: '1pt solid #111', width: '30%', padding: '8px', verticalAlign: 'middle' }}>
-                            <div style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '2px', lineHeight: '1.2', textAlign: 'left' }}>{companyInfo.name}</div>
-                            <div style={{ fontSize: '9pt', color: '#555', fontStyle: 'italic', opacity: 0.8, textAlign: 'left' }}>{companyInfo.subName}</div>
-                          </td>
-                          <td style={{ border: '1pt solid #111', width: '49%', padding: '0' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                              <tbody>
-                                <tr>
-                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', width: '40%', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>SỐ HIỆU / DOC NO.</td>
-                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{formData.docNumber || "VĂN BẢN MỚI"}</td>
-                                </tr>
-                                <tr>
-                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
-                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>
-                                    {formData.completedAt 
-                                      ? new Date(formData.completedAt).toLocaleDateString('vi-VN') 
-                                      : new Date().toLocaleDateString('vi-VN')}
-                                  </td>
-                                </tr>
-                                <tr>
-                                  <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
-                                  <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{formData.category?.toUpperCase()}</td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+                    {!formData.is_pdf_doc ? (
+                      <>
+                        {/* RAW HTML MODE indicator */}
+                        {formData.is_raw_html && (
+                          <div className="flex items-center justify-between mb-3 p-2 bg-amber-50 border border-amber-200 rounded-lg print:hidden">
+                            <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">📄 Chế độ HTML thuần — Template KTT đã ẩn</span>
+                            <button 
+                              onClick={() => setFormData((p: any) => ({ ...p, is_raw_html: false }))}
+                              className="text-[9px] text-amber-600 underline hover:text-amber-800"
+                            >Dùng template KTT</button>
+                          </div>
+                        )}
 
-                    {/* Title */}
-                    <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '40px' }} className="page-break-inside-avoid">
-                       <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em', color: '#0f172a' }}>{formData.title}</h1>
-                       {formData.subject && (
-                         <p style={{ fontSize: '12pt', fontStyle: 'italic', margin: 0, color: '#334155' }}>V/v: {formData.subject}</p>
-                       )}
-                    </div>
+                        {/* HEADER TABLE - ẩn nếu is_raw_html */}
+                        {!formData.is_raw_html && (
+                          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-10px', tableLayout: 'fixed' }}>
+                          <tbody>
+                            <tr>
+                              <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
+                                <img src={companyInfo.logoUrl} style={{ maxHeight: '55px', width: 'auto', margin: '0 auto', objectFit: 'contain' }} alt="Logo" />
+                              </td>
+                              <td style={{ border: '1pt solid #111', width: '30%', padding: '8px', verticalAlign: 'middle' }}>
+                                <div style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '2px', lineHeight: '1.2', textAlign: 'left' }}>{companyInfo.name}</div>
+                                <div style={{ fontSize: '9pt', color: '#555', fontStyle: 'italic', opacity: 0.8, textAlign: 'left' }}>{companyInfo.subName}</div>
+                              </td>
+                              <td style={{ border: '1pt solid #111', width: '49%', padding: '0' }}>
+                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                  <tbody>
+                                    <tr>
+                                      <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', width: '40%', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>SỐ HIỆU / DOC NO.</td>
+                                      <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{formData.docNumber || "VĂN BẢN MỚI"}</td>
+                                    </tr>
+                                    <tr>
+                                      <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
+                                      <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>
+                                        {formData.completed_at || formData.completedAt
+                                          ? new Date(formData.completed_at || formData.completedAt).toLocaleDateString('vi-VN') 
+                                          : new Date(formData.created_at || Date.now()).toLocaleDateString('vi-VN')}
+                                      </td>
+                                    </tr>
+                                    <tr>
+                                      <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
+                                      <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{formData.category?.toUpperCase()}</td>
+                                    </tr>
+                                  </tbody>
+                                </table>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                        )}
 
-                    {/* Recipients */}
-                    <div className="mb-6">
-                      <p className="text-[12pt] font-bold text-slate-800">Kính gửi: <span className="font-medium">{formData.recipients}</span></p>
-                    </div>
+                        {/* Title - ẩn nếu is_raw_html */}
+                        {!formData.is_raw_html && (
+                        <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '40px' }} className="page-break-inside-avoid">
+                           <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em', color: '#0f172a' }}>{formData.title}</h1>
+                           {formData.subject && (
+                             <p style={{ fontSize: '12pt', fontStyle: 'italic', margin: 0, color: '#334155' }}>V/v: {formData.subject}</p>
+                           )}
+                        </div>
+                        )}
 
-                     {/* Content */}
-                     <div 
-                       className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify mb-10 wiki-content-view flex-1"
-                       dangerouslySetInnerHTML={{ __html: formData.content }} 
-                     />
+                        {/* Recipients - ẩn nếu is_raw_html */}
+                        {!formData.is_raw_html && (
+                        <div className="mb-6">
+                          <p className="text-[12pt] font-bold text-slate-800">Kính gửi: <span className="font-medium">{formData.recipients}</span></p>
+                        </div>
+                        )}
+
+                         {/* Content */}
+                         {/* Content */}
+                         <div 
+                           className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify mb-10 wiki-content-view flex-1"
+                           dangerouslySetInnerHTML={{ __html: formData.content }} 
+                         />
+
+                         {/* Pagination Footer for Print */}
+                         <div className="print-footer hidden print:block mt-auto pt-10">
+                           <div className="flex justify-between items-center px-2 py-4 border-t border-slate-100 text-[9pt] text-slate-400">
+                             <span>Hệ thống ký số KTT DocSign</span>
+                             <span className="page-number-counter font-bold"></span>
+                             <span>{documentId?.substring(0,8).toUpperCase() || "DRAFT"}</span>
+                           </div>
+                         </div>
+                       </>
+                    ) : (
+                      <div className="flex-1 w-full bg-slate-200 min-h-[600px] flex flex-col relative">
+                        {/* PDF VIEWER */}
+                        <iframe 
+                          src={`${formData.pdf_url}#toolbar=0&navpanes=0&scrollbar=1`}
+                          className="w-full flex-1 min-h-[800px] border-none shadow-inner"
+                          title="PDF Content"
+                        />
+                        {/* Protection Overlay (optional, to prevent direct iframe interaction if needed) */}
+                        <div className="absolute top-0 right-0 p-2 bg-red-600 text-white text-[10px] font-bold rounded-bl-lg animate-pulse">
+                          BẢN GỐC PDF
+                        </div>
+                      </div>
+                    )}
 
                     {/* Signature Group */}
                     <div className="mt-10 flex flex-col gap-8 page-break-inside-avoid">

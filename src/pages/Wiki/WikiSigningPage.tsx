@@ -9,7 +9,7 @@ import { PageLoading } from '@/components/ui/loading-states';
 import { 
   CheckCircle, AlertCircle, ShieldCheck, PenTool, Download, 
   Paperclip, FileText, MousePointer2, Type, Check, 
-  RotateCcw, Info, Copy
+  RotateCcw, Info, Copy, Plus, Minus
 } from "lucide-react";
 import SignatureCanvas from 'react-signature-canvas';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -22,6 +22,7 @@ export default function WikiSigningPage() {
   const { documentId } = useParams<{ documentId: string }>();
   const [searchParams] = useSearchParams();
   const signerId = searchParams.get('signerId');
+  const [zoom, setZoom] = useState(0.85); // Default zoom for signer view
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -40,6 +41,7 @@ export default function WikiSigningPage() {
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [consentGiven, setConsentGiven] = useState(false);
   const [typedName, setTypedName] = useState('');
+  const [isConfirmingSignature, setIsConfirmingSignature] = useState(false);
   
   const sigCanvas = useRef<SignatureCanvas | null>(null);
   const docContainerRef = useRef<HTMLDivElement>(null);
@@ -219,26 +221,26 @@ export default function WikiSigningPage() {
           
           @page { 
             size: A4;
-            margin: 15mm 15mm 25mm 25mm; 
+            margin: 15mm 15mm 20mm 25mm; 
           }
           
           @page:first {
             margin-top: 10mm;
           }
 
-          /* Auto page numbering */
+          /* Auto page numbering footer */
           .print-footer {
             position: fixed;
-            bottom: -15mm;
-            left: 0; 
-            right: 0; 
+            bottom: 0;
+            left: 0;
+            right: 0;
             display: flex !important;
             justify-content: space-between;
             align-items: center;
             font-size: 8pt;
             color: #94a3b8;
             border-top: 0.1pt solid #eee;
-            padding-top: 5px;
+            padding: 8mm 15mm;
             z-index: 9999;
             background: white !important;
           }
@@ -246,11 +248,6 @@ export default function WikiSigningPage() {
           .page-number-counter::after {
             counter-increment: page;
             content: "Trang " counter(page);
-          }
-          
-          .doc-id-counter::before {
-            content: "Mã hồ sơ: " attr(data-doc-id);
-            font-family: sans-serif;
           }
           
           /* Prevent text cutting */
@@ -296,8 +293,17 @@ export default function WikiSigningPage() {
         <div 
           ref={docContainerRef}
           onScroll={handleScroll}
-          className="flex-1 bg-slate-200 p-8 overflow-y-auto flex flex-col items-center print:p-0 print:bg-white"
+          className="flex-1 overflow-auto flex flex-col items-center pt-8 sm:pt-16 pb-20 relative group/zoom"
         >
+          {/* Zoom Controls */}
+          <div className="absolute top-6 right-6 z-10 flex flex-col gap-2 print-hidden">
+            <div className="bg-white/90 backdrop-blur-sm border border-gray-200 rounded-xl p-1.5 shadow-xl flex flex-col gap-1">
+              <Button variant="ghost" size="icon" className="w-8 h-8" onClick={() => setZoom(z => Math.min(z + 0.1, 2))} title="Zoom In"><Plus className="w-4 h-4" /></Button>
+              <div className="h-4 flex items-center justify-center text-[10px] font-bold text-gray-400">{Math.round(zoom * 100)}%</div>
+              <Button variant="ghost" size="icon" className="w-8 h-8" onClick={() => setZoom(z => Math.max(z - 0.1, 0.3))} title="Zoom Out"><Minus className="w-4 h-4" /></Button>
+            </div>
+          </div>
+
           {/* Document Metadata Alert for Expired */}
           {document.status === 'expired' && (
             <div className="w-full max-w-[210mm] mb-6 bg-red-50 border border-red-100 rounded-lg p-4 flex items-center gap-3 text-red-700 print-hidden">
@@ -309,75 +315,111 @@ export default function WikiSigningPage() {
             </div>
           )}
 
-          {/* Paper Container (A4) */}
+          {/* Paper Container (A4 or PDF Responsive) */}
           <div 
-            className="bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print:shadow-none print:mb-0 print:!p-0 print:!w-full print-container"
+            className={cn(
+               "bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print:shadow-none print:mb-0 print:!p-0 print:!w-full print-container",
+               document.is_pdf_doc ? "w-full max-w-[1000px]" : "w-[210mm]"
+            )}
             style={{ 
-              width: '210mm', 
-              minHeight: '297mm', 
-              padding: '15mm 15mm 25mm 25mm',
+              minHeight: document.is_pdf_doc ? 'auto' : '297mm', 
+              padding: document.is_pdf_doc ? '0' : '15mm 15mm 25mm 25mm',
               fontFamily: '"Times New Roman", Times, serif',
-              color: '#000'
+              color: '#000',
+              transform: `scale(${zoom})`,
             }}
           >
-            {/* HEADER TABLE */}
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-5px', tableLayout: 'fixed' }}>
-              <tbody>
-                <tr>
-                  <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
-                    <img src={companyInfo.logoUrl} style={{ maxHeight: '55px', width: 'auto', margin: '0 auto', objectFit: 'contain' }} alt="Logo" />
-                  </td>
-                  <td style={{ border: '1pt solid #111', width: '30%', padding: '8px', verticalAlign: 'middle' }}>
-                    <div style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '2px', lineHeight: '1.2', textAlign: 'left' }}>{companyInfo.name}</div>
-                    <div style={{ fontSize: '9pt', color: '#555', fontStyle: 'italic', opacity: 0.8, textAlign: 'left' }}>{companyInfo.subName}</div>
-                  </td>
-                  <td style={{ border: '1pt solid #111', width: '49%', padding: '0' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                      <tbody>
-                        <tr>
-                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', width: '40%', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>SỐ HIỆU / DOC NO.</td>
-                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{document.doc_number || documentId?.substring(0, 8).toUpperCase()}</td>
-                        </tr>
-                        <tr>
-                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
-                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>
-                            {document.completed_at 
-                              ? new Date(document.completed_at).toLocaleDateString('vi-VN') 
-                              : new Date(document.created_at).toLocaleDateString('vi-VN')}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
-                          <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{document.category?.toUpperCase()}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            {!document.is_pdf_doc ? (
+              <>
+                {/* HEADER TABLE */}
+                {/* HEADER TABLE - ẩn nếu HTML thuần */}
+                {!document.is_raw_html && (
+                <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', marginTop: '-5px', tableLayout: 'fixed' }}>
+                  <tbody>
+                    <tr>
+                      <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
+                        <img src={companyInfo.logoUrl} style={{ maxHeight: '55px', width: 'auto', margin: '0 auto', objectFit: 'contain' }} alt="Logo" />
+                      </td>
+                      <td style={{ border: '1pt solid #111', width: '30%', padding: '8px', verticalAlign: 'middle' }}>
+                        <div style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '2px', lineHeight: '1.2', textAlign: 'left' }}>{companyInfo.name}</div>
+                        <div style={{ fontSize: '9pt', color: '#555', fontStyle: 'italic', opacity: 0.8, textAlign: 'left' }}>{companyInfo.subName}</div>
+                      </td>
+                      <td style={{ border: '1pt solid #111', width: '49%', padding: '0' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                          <tbody>
+                            <tr>
+                              <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', width: '40%', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>SỐ HIỆU / DOC NO.</td>
+                              <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{document.doc_number || documentId?.substring(0, 8).toUpperCase()}</td>
+                            </tr>
+                            <tr>
+                              <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
+                              <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>
+                                {document.completed_at 
+                                  ? new Date(document.completed_at).toLocaleDateString('vi-VN') 
+                                  : new Date(document.created_at).toLocaleDateString('vi-VN')}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
+                              <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{document.category?.toUpperCase()}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                )}
 
-            {/* Title */}
-            <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '40px' }} className="page-break-inside-avoid">
-              <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em' }}>{document.title}</h1>
-              {document.subject && (
-                <p style={{ fontSize: '12pt', fontStyle: 'italic', margin: 0, color: '#333' }}>V/v: {document.subject}</p>
-              )}
-            </div>
+                {/* Title - ẩn nếu HTML thuần */}
+                {!document.is_raw_html && (
+                <div style={{ textAlign: 'center', marginBottom: '35px', marginTop: '40px' }} className="page-break-inside-avoid">
+                  <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textTransform: 'uppercase', margin: '0 0 8px 0', letterSpacing: '0.02em' }}>{document.title}</h1>
+                  {document.subject && (
+                    <p style={{ fontSize: '12pt', fontStyle: 'italic', margin: 0, color: '#333' }}>V/v: {document.subject}</p>
+                  )}
+                </div>
+                )}
 
-            {/* RECIPIENTS */}
-            <div style={{ marginBottom: '25px', fontSize: '12pt', fontWeight: 'bold' }}>
-              Kính gửi: {document.recipients}
-            </div>
+                {/* RECIPIENTS - ẩn nếu HTML thuần */}
+                {!document.is_raw_html && (
+                <div style={{ marginBottom: '25px', fontSize: '12pt', fontWeight: 'bold' }}>
+                  Kính gửi: {document.recipients}
+                </div>
+                )}
 
-            {/* BODY CONTENT */}
-            <div 
-              className="doc-preview-content"
-              style={{ fontSize: '12pt', lineHeight: '1.65', textAlign: 'justify' }}
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(document.content_html || '') }}
-            />
+                {/* BODY CONTENT */}
+                <div 
+                  className="doc-preview-content"
+                  style={{ fontSize: document.is_raw_html ? 'inherit' : '12pt', lineHeight: '1.65', textAlign: 'justify', overflowX: document.is_raw_html ? 'auto' : 'visible' }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(document.content_html || '', {
+                    ADD_TAGS: ['style'],
+                    ADD_ATTR: ['class', 'style', 'colspan', 'rowspan', 'dir', 'id', 'cellspacing', 'cellpadding', 'width', 'height']
+                  }) }}
+                />
+              </>
+            ) : (
+              <div className="flex-1 w-full bg-slate-50 min-h-[500px] flex flex-col relative print:min-h-0">
+                {/* PDF VIEWER FOR SIGNER */}
+                <iframe 
+                  src={`${document.pdf_url}#toolbar=0&navpanes=0&scrollbar=1`}
+                  className="w-full flex-1 min-h-[900px] border-none shadow-sm print:hidden"
+                  title="PDF Content"
+                />
+                
+                {/* Fallback Display for Print (since iframes don't print well always) */}
+                <div className="hidden print:block p-8 border border-dashed border-slate-300 rounded-lg text-center">
+                  <p className="text-slate-500 italic">Nội dung văn bản chính được đính kèm theo file PDF: {document.title}.pdf</p>
+                </div>
 
-            {/* Signature Block */}
+                <div className="absolute top-0 right-0 p-3 bg-red-600 text-white text-[11px] font-bold rounded-bl-xl shadow-lg print:hidden">
+                   TÀI LIỆU GỐC PDF
+                </div>
+              </div>
+            )}
+
+            {/* Signature Block - ẩn nếu is_raw_html (vì HTML đã có khối ký của riêng mình) */}
+            {!document.is_raw_html && (
             <div className="mt-10 flex flex-col gap-10 page-break-inside-avoid">
               {/* Recipients */}
               <div style={{ fontSize: '11pt', color: '#444', marginBottom: '10px', opacity: 0.8 }}>
@@ -387,10 +429,7 @@ export default function WikiSigningPage() {
               </div>
 
               {/* Signers Grid */}
-              <div className={cn(
-                "grid gap-x-12 gap-y-12",
-                document.signers?.length === 1 ? "grid-cols-1" : "grid-cols-2"
-              )}>
+              <div className="grid gap-x-12 gap-y-12" style={{ gridTemplateColumns: `repeat(${Math.min(document.signers?.length || 1, 2)}, minmax(0, 1fr))` }}>
                 {document.signers?.sort((a, b) => (a.signer_order || 0) - (b.signer_order || 0)).map((s, idx) => {
                   const isCurrentSigner = s.id === signerId;
                   const hasSigned = !!s.signed_at;
@@ -407,72 +446,58 @@ export default function WikiSigningPage() {
                       
                       <div className="w-full min-h-[90px] flex flex-col items-center justify-center relative">
                         {hasSigned ? (
-                          <div className="flex items-center justify-center scale-[0.8] origin-center">
-                            {/* Circular Seal (Mộc tròn) - Enhanced for 'Vân tay' look */}
+                          <div className="flex items-center justify-center scale-[0.8] origin-center relative">
+                            {/* Circular Seal (Mộc tròn) - Optional background/decorator */}
                             <div style={{
-                              width: '110px',
-                              height: '110px',
-                              border: '2.5px solid #be123c', /* Darker red */
-                              outline: '1.5px solid #be123c',
-                              outlineOffset: '-5px',
+                              width: '120px',
+                              height: '120px',
+                              border: '1.5px solid rgba(190, 18, 60, 0.2)',
                               borderRadius: '50%',
                               display: 'flex',
                               flexDirection: 'column',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              color: '#be123c',
                               position: 'relative',
-                              backgroundColor: 'rgba(190, 18, 60, 0.04)',
-                              padding: '5px',
-                              transform: 'rotate(-3deg)',
+                              backgroundColor: 'rgba(190, 18, 60, 0.02)',
                               boxSizing: 'border-box',
-                              boxShadow: '0 0 2px rgba(190, 18, 60, 0.2) inset'
+                              transform: 'rotate(-2deg)',
                             }}>
-                              <div style={{ 
-                                position: 'absolute', 
-                                top: '10px', 
-                                fontSize: '6pt', 
-                                fontWeight: '900', 
-                                textTransform: 'uppercase', 
-                                letterSpacing: '0.2px',
-                                width: '80%',
-                                textAlign: 'center',
-                                borderBottom: '0.5px solid rgba(190, 18, 60, 0.3)'
-                              }}>
-                                KTT SECURE
-                              </div>
-
-                              <div style={{ 
-                                fontSize: '13pt', 
-                                fontFamily: '"Times New Roman", serif', 
-                                fontWeight: 'bold', 
-                                fontStyle: 'italic',
-                                textAlign: 'center',
-                                lineHeight: '1.1',
-                                margin: '2px 0'
-                              }}>
-                                {s.signer_name}
-                              </div>
-
-                              <div style={{ 
-                                fontSize: '6.5pt', 
-                                fontWeight: 'bold',
-                                opacity: 0.9,
-                                letterSpacing: '1px'
-                              }}>
-                                SIGNED
-                              </div>
-
-                              <div style={{ 
-                                position: 'absolute', 
-                                bottom: '15px', 
-                                fontSize: '5pt', 
-                                fontWeight: 'bold',
-                                opacity: 0.7
-                              }}>
-                                {new Date(s.signed_at!).toLocaleDateString('vi-VN')}
-                              </div>
+                              <div style={{ position: 'absolute', top: '15px', fontSize: '5pt', fontWeight: 'bold', color: '#be123c', opacity: 0.5, textTransform: 'uppercase' }}>KTT DOCSIGN SECURE</div>
+                              <div style={{ position: 'absolute', bottom: '15px', fontSize: '5pt', fontWeight: 'bold', color: '#be123c', opacity: 0.5 }}>{new Date(s.signed_at!).toLocaleDateString('vi-VN')}</div>
                             </div>
+
+                            {/* Actual Blue Signature Image - PROMINENT */}
+                            {s.signature_data && s.signature_data.startsWith('data:image') && (
+                              <img 
+                                src={s.signature_data} 
+                                alt="Signature" 
+                                style={{
+                                  position: 'absolute',
+                                  maxHeight: '85px',
+                                  maxWidth: '150px',
+                                  zIndex: 10,
+                                  filter: 'contrast(1.2) brightness(1.1) saturate(1.5)', // Enhance blue ink feel
+                                  transform: 'rotate(-3deg) translateY(-2px)',
+                                  pointerEvents: 'none'
+                                }}
+                              />
+                            )}
+
+                            {/* Hand-written look for Typed signatures */}
+                            {s.signature_data && s.signature_data.startsWith('type:') && (
+                              <div style={{
+                                position: 'absolute',
+                                zIndex: 10,
+                                color: 'blue',
+                                fontFamily: '"Dancing Script", cursive, "Times New Roman"',
+                                fontSize: '22pt',
+                                fontWeight: 'bold',
+                                transform: 'rotate(-4deg)',
+                                pointerEvents: 'none'
+                              }}>
+                                {s.signature_data.split('type:')[1]}
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div className={cn(
@@ -492,6 +517,7 @@ export default function WikiSigningPage() {
                 })}
               </div>
             </div>
+            )}
 
             {/* Footer / Page Number - Static view */}
             <div style={{ position: 'absolute', bottom: '25px', left: '25mm', right: '15mm', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '0.1pt solid #eee', paddingTop: '10px', fontSize: '8pt', color: '#999' }} className="print-static-footer">
@@ -604,7 +630,7 @@ export default function WikiSigningPage() {
               <div className="space-y-6">
                 {/* Approval Action Button - MOVED TO TOP */}
                 <Button 
-                  onClick={handleSign}
+                  onClick={() => setIsConfirmingSignature(true)}
                   disabled={signing || (requireScroll && !hasScrolledToEnd) || !consentGiven || (signatureMethod === 'draw' && !signatureData) || (signatureMethod === 'type' && !typedName)}
                   className={cn(
                     "w-full font-bold h-14 shadow-xl transition-all uppercase tracking-widest text-sm",
@@ -643,7 +669,10 @@ export default function WikiSigningPage() {
                     ].map(m => (
                       <button
                         key={m.id}
-                        onClick={() => setSignatureMethod(m.id as any)}
+                        onClick={() => {
+                          setSignatureMethod(m.id as any);
+                          setIsConfirmingSignature(false);
+                        }}
                         className={cn(
                           "flex flex-col items-center justify-center p-3 rounded-xl border transition-all gap-2",
                           signatureMethod === m.id ? "bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-200 scale-105" : "bg-white border-slate-200 text-slate-500 hover:border-indigo-300"
@@ -658,47 +687,93 @@ export default function WikiSigningPage() {
                   {/* Signature Interaction Area */}
                   <Card className="border-dashed border-2 bg-slate-50/50 shadow-none overflow-hidden">
                     <CardContent className="p-0">
-                      {signatureMethod === 'draw' && (
-                        <div className="relative h-40 group">
-                          <SignatureCanvas 
-                            ref={sigCanvas}
-                            penColor="#1e1b4b"
-                            canvasProps={{ className: 'w-full h-full cursor-crosshair' }}
-                            onEnd={() => setSignatureData('has-signature')}
-                          />
-                          <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button variant="outline" size="icon" className="h-8 w-8 bg-white" onClick={clearCanvas}>
-                              <RotateCcw className="w-3.5 h-3.5" />
-                            </Button>
-                          </div>
-                          {!signatureData && (
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20 text-slate-400 text-xs italic">
-                              Vẽ chữ ký của bạn tại đây
+                      {!isConfirmingSignature ? (
+                        <>
+                          {signatureMethod === 'draw' && (
+                            <div className="relative h-40 group">
+                              <SignatureCanvas 
+                                ref={sigCanvas}
+                                penColor="blue"
+                                canvasProps={{ className: 'w-full h-full cursor-crosshair' }}
+                                onEnd={() => setSignatureData('has-signature')}
+                              />
+                              <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button variant="outline" size="icon" className="h-8 w-8 bg-white" onClick={clearCanvas}>
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
+                              {!signatureData && (
+                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20 text-slate-400 text-xs italic">
+                                  Vẽ chữ ký của bạn tại đây
+                                </div>
+                              )}
                             </div>
                           )}
-                        </div>
-                      )}
 
-                      {signatureMethod === 'type' && (
-                        <div className="p-6 text-center">
-                          <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Họ và tên của bạn</label>
-                          <input 
-                            type="text" 
-                            value={typedName}
-                            onChange={(e) => setTypedName(e.target.value)}
-                            placeholder="Nhập tên..."
-                            className="w-full bg-transparent border-b-2 border-indigo-200 focus:border-indigo-500 outline-none text-2xl font-serif italic text-indigo-900 placeholder:text-slate-200 transition-colors text-center"
-                          />
-                        </div>
-                      )}
+                          {signatureMethod === 'type' && (
+                            <div className="p-6 text-center">
+                              <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Họ và tên của bạn</label>
+                              <input 
+                                type="text" 
+                                value={typedName}
+                                onChange={(e) => setTypedName(e.target.value)}
+                                placeholder="Nhập tên..."
+                                className="w-full bg-transparent border-b-2 border-indigo-200 focus:border-indigo-500 outline-none text-2xl font-serif italic text-indigo-900 placeholder:text-slate-200 transition-colors text-center"
+                              />
+                            </div>
+                          )}
 
-                      {signatureMethod === 'confirm' && (
-                        <div className="p-8 text-center space-y-3">
-                          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center text-green-600 mx-auto">
-                            <ShieldCheck className="w-8 h-8" />
+                          {signatureMethod === 'confirm' && (
+                            <div className="p-8 text-center space-y-3">
+                              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center text-green-600 mx-auto">
+                                <ShieldCheck className="w-8 h-8" />
+                              </div>
+                              <p className="text-sm font-medium text-slate-700">Ký xác nhận danh tính</p>
+                              <p className="text-[11px] text-slate-400 leading-relaxed uppercase tracking-tighter">Bạn đồng ý sử dụng chữ ký số được định danh bởi hệ thống.</p>
+                            </div>
+                          )}
+                          
+                          {/* Ready to confirm button inside the zone */}
+                          {(signatureData || (signatureMethod === 'type' && typedName) || signatureMethod === 'confirm') && (
+                            <div className="p-2 border-t bg-white flex justify-center">
+                                <Button 
+                                  size="sm" 
+                                  variant="ghost" 
+                                  className="text-xs font-bold text-indigo-600 uppercase tracking-widest hover:bg-indigo-50"
+                                  onClick={() => setIsConfirmingSignature(true)}
+                                >
+                                  Hoàn tất nét vẽ <Check className="w-3.5 h-3.5 ml-1" />
+                                </Button>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="p-8 text-center bg-indigo-50/50 space-y-4 animate-in fade-in zoom-in duration-300">
+                          <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center border-2 border-indigo-100 mx-auto">
+                             <PenTool className="w-6 h-6 text-indigo-600" />
                           </div>
-                          <p className="text-sm font-medium text-slate-700">Ký xác nhận danh tính</p>
-                          <p className="text-[11px] text-slate-400 leading-relaxed uppercase tracking-tighter">Bạn đồng ý sử dụng chữ ký số được định danh bởi hệ thống.</p>
+                          <div className="space-y-1">
+                            <h4 className="font-bold text-slate-800 tracking-tight">Xác nhận lưu chữ ký?</h4>
+                            <p className="text-[11px] text-slate-500 leading-relaxed">Sau khi xác nhận, bạn sẽ thực hiện ký phê duyệt văn bản này.</p>
+                          </div>
+                          <div className="flex gap-2 justify-center">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => setIsConfirmingSignature(false)}
+                              className="h-8 text-[10px] uppercase font-bold tracking-widest border-indigo-200 text-indigo-700"
+                            >
+                              Ký lại
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              onClick={handleSign}
+                              disabled={signing}
+                              className="h-8 text-[10px] uppercase font-bold tracking-widest bg-indigo-600 hover:bg-indigo-700"
+                            >
+                              {signing ? 'Đang gửi...' : 'Xác nhận ký'}
+                            </Button>
+                          </div>
                         </div>
                       )}
                     </CardContent>
