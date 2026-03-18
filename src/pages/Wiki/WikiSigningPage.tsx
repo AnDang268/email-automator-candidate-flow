@@ -144,11 +144,23 @@ export default function WikiSigningPage() {
 
   const renderPdfToImages = async (url: string) => {
     setRenderingPdf(true);
+    console.log('Rendering PDF:', url);
     try {
       const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
       
-      const loadingTask = pdfjs.getDocument(url);
+      const currentVersion = (pdfjs as any).version || '4.2.67';
+      
+      // Try UNPKG first, then CDNJS as fallback for worker
+      try {
+        pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${currentVersion}/build/pdf.worker.min.mjs`;
+      } catch (e) {
+        pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${currentVersion}/pdf.worker.min.mjs`;
+      }
+      
+      const loadingTask = pdfjs.getDocument({
+        url,
+        withCredentials: true, // For Supabase auth if needed
+      });
       const pdf = await loadingTask.promise;
       const pages: string[] = [];
       
@@ -156,7 +168,7 @@ export default function WikiSigningPage() {
         const page = await pdf.getPage(i);
         const viewport = page.getViewport({ scale: 2.0 });
         const canvas = document.createElement('canvas');
-        const context = canvas.getContext('2d');
+        const context = canvas.getContext('2d', { willReadFrequently: true });
         canvas.height = viewport.height;
         canvas.width = viewport.width;
         
@@ -170,7 +182,7 @@ export default function WikiSigningPage() {
       setPdfPages(pages);
     } catch (err) {
       console.error('PDF Render error:', err);
-      toast({ title: "Lỗi", description: "Không thể hiển thị nội dung PDF. Vui lòng thử lại hoặc tải trực tiếp.", variant: "destructive" });
+      toast({ title: "Lỗi hiển thị", description: "Không thể nạp nội dung PDF. Đang thử lại hoặc vui lòng tải trực tiếp.", variant: "destructive" });
     } finally {
       setRenderingPdf(false);
     }
@@ -304,13 +316,20 @@ export default function WikiSigningPage() {
           /* Page setup - Dynamic orientation */
             /* --- Improved Print Scaling & Orientation --- */
             @page {
-              size: ${(docData.signing_config as any)?.papersize === 'A2' ? '420mm 594mm' : (docData.signing_config as any)?.papersize || 'A4'} ${(docData.signing_config as any)?.orientation || 'portrait'};
+              size: ${
+                isA2 ? (isLandscape ? '594mm 420mm' : '420mm 594mm') :
+                isA3 ? (isLandscape ? '420mm 297mm' : '297mm 420mm') :
+                (isLandscape ? '297mm 210mm' : '210mm 297mm')
+              };
               margin: 15mm;
             }
             
             @media print {
               body, html { margin: 0; padding: 0; }
               .print-hidden, .zoom-controls, .metadata-alert, .action-bar, .mobile-view-only { display: none !important; }
+              
+              /* Hide HTML content if this is a PDF document during print */
+              ${docData.is_pdf_doc ? '.doc-preview-content { display: none !important; }' : ''}
               
               .print-container {
                 width: 100% !important;
