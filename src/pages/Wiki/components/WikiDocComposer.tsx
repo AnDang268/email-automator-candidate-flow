@@ -99,6 +99,7 @@ export function WikiDocComposer({
       orientation: (initialData?.signing_config as any)?.orientation ?? 'portrait',
       require_scroll: (initialData?.signing_config as any)?.require_scroll ?? false,
       require_consent: (initialData?.signing_config as any)?.require_consent ?? true,
+      hide_excel_headers: (initialData?.signing_config as any)?.hide_excel_headers ?? false,
     },
     ...initialData
   });
@@ -143,6 +144,7 @@ export function WikiDocComposer({
   const [fetchingEmployees, setFetchingEmployees] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [zoom, setZoom] = useState(0.65);
+  const [isEditingRawHtml, setIsEditingRawHtml] = useState(false);
 
   useEffect(() => {
     loadEmployees();
@@ -199,7 +201,8 @@ export function WikiDocComposer({
           show_footer_noi_nhan: formData.signing_config?.show_footer_noi_nhan ?? true,
           show_pagination: formData.signing_config?.show_pagination ?? true,
           show_signer_block: formData.signing_config?.show_signer_block ?? true,
-          orientation: formData.signing_config?.orientation ?? 'portrait'
+          orientation: formData.signing_config?.orientation ?? 'portrait',
+          hide_excel_headers: formData.signing_config?.hide_excel_headers ?? false,
         }
         // NOTE: is_raw_html top-level column requires migration 20260318000000 to be run on Supabase
         // Do NOT add it here to avoid DB 400 error if migration is not yet applied.
@@ -308,6 +311,86 @@ export function WikiDocComposer({
     setSigners([...signers, { name: '', role: '', email: '' }]);
     toast({ title: "Đã thêm hàng người ký", description: "Vui lòng nhập thông tin người phê duyệt" });
   };
+
+  const renderPreviewSignatureBlock = () => (
+    <div className={cn(
+      "grid gap-x-12 gap-y-12",
+      signers.length === 1 ? "grid-cols-1" : "grid-cols-2"
+    )}>
+      {signers.map((s, idx) => (
+         <div key={idx} className={cn(
+           "flex flex-col items-center text-center",
+           signers.length === 1 ? "ml-auto w-1/2" : ""
+         )}>
+            <p className="text-[11pt] font-bold text-slate-900 uppercase min-h-[30px] flex items-center justify-center">
+              {s.role}
+            </p>
+            
+            <div className="w-full min-h-[110px] flex flex-col items-center justify-center relative">
+              {s.status === 'signed' ? (
+                <div className="flex items-center justify-center scale-[0.8] origin-center">
+                  <div style={{
+                    width: '110px',
+                    height: '110px',
+                    border: '2.5px solid #be123c',
+                    outline: '1.5px solid #be123c',
+                    outlineOffset: '-5px',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    position: 'relative',
+                    backgroundColor: 'rgba(190, 18, 60, 0.04)',
+                    padding: '5px',
+                    transform: 'rotate(-3deg)',
+                    boxSizing: 'border-box'
+                  }}>
+                    <div style={{ position: 'absolute', top: '12px', fontSize: '6pt', fontWeight: '900', color: '#be123c', textTransform: 'uppercase', letterSpacing: '0.2px' }}>KTT SECURE</div>
+                    
+                    <div style={{ 
+                      width: '100%', 
+                      height: '100%', 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center',
+                      padding: '20px 5px'
+                    }}>
+                      {s.signature_data && s.signature_data.startsWith('data:image') ? (
+                        <img 
+                          src={s.signature_data} 
+                          alt="Seal Signature" 
+                          style={{ maxHeight: '55px', maxWidth: '85px', filter: 'contrast(1.2) brightness(1.1) sepia(0.3) saturate(1.5)', opacity: 0.9 }} 
+                        />
+                      ) : (
+                        <div style={{ 
+                          fontSize: '13pt', 
+                          fontFamily: '"Times New Roman", serif', 
+                          fontWeight: 'bold', 
+                          fontStyle: 'italic',
+                          textAlign: 'center',
+                          lineHeight: '1.1',
+                          color: '#be123c'
+                        }}>
+                          {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.name}
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ position: 'absolute', bottom: '15px', fontSize: '5pt', fontWeight: 'bold', color: '#be123c' }}>{new Date().toLocaleDateString('vi-VN')}</div>
+                  </div>
+                </div>
+              ) : (
+                <div className="w-4/5 h-16 border-b border-dashed border-slate-200 flex items-center justify-center">
+                  <span className="text-slate-200 text-[9px] uppercase font-bold tracking-widest">(Chờ ký duyệt)</span>
+                </div>
+              )}
+            </div>
+            <p className="text-[11pt] font-bold text-slate-900 mt-1">{s.name}</p>
+         </div>
+      ))}
+    </div>
+  );
 
   const removeSigner = (idx: number) => {
     setSigners(signers.filter((_, i) => i !== idx));
@@ -434,15 +517,16 @@ export function WikiDocComposer({
           is_raw_html: true,
           is_pdf_doc: false,
           pdf_url: null,
-          signing_config: {
-            ...prev.signing_config,
-            show_header: false,
-            show_title: false,
-            show_recipients: false,
-            show_footer_noi_nhan: false,
-            show_signer_block: true, // Keep signer block by default usually? Or maybe false too?
-            show_pagination: true,
-          },
+            signing_config: {
+              ...prev.signing_config,
+              show_header: false,
+              show_title: false,
+              show_recipients: false,
+              show_footer_noi_nhan: false,
+              show_signer_block: true,
+              show_pagination: true,
+              hide_excel_headers: true, // Default to true for HTML imports
+            },
           title: prev.title || file.name.replace(/\.(html|htm)$/, '').replace(/-/g, ' ').toUpperCase()
         }));
         toast({ 
@@ -674,16 +758,53 @@ export function WikiDocComposer({
                   ) : (
                     <div className="flex-1 flex flex-col min-h-0">
                       {formData.is_raw_html ? (
-                        /* HTML Import Preview instead of Editor */
-                        <div className="flex-1 overflow-auto bg-slate-100 p-4 sm:p-10 flex justify-center">
-                           <div 
-                             className={cn(
-                               "bg-white shadow-xl p-[15mm] wiki-content-view",
-                               formData.signing_config?.orientation === 'landscape' ? "w-[297mm] min-h-[210mm]" : "w-[210mm] min-h-[297mm]"
+                        /* HTML Import Preview or Editor */
+                        <div className="flex-1 overflow-hidden flex flex-col bg-slate-100 p-4 sm:p-10">
+                           <div className="mb-4 flex items-center justify-between">
+                             <div className="flex items-center gap-2">
+                               <Button 
+                                 size="sm" 
+                                 variant={!isEditingRawHtml ? "default" : "outline"}
+                                 className="h-8 text-[11px] font-bold"
+                                 onClick={() => setIsEditingRawHtml(false)}
+                               >
+                                 <Eye className="w-3.5 h-3.5 mr-1.5" /> XEM TRƯỚC
+                               </Button>
+                               <Button 
+                                 size="sm" 
+                                 variant={isEditingRawHtml ? "default" : "outline"}
+                                 className="h-8 text-[11px] font-bold"
+                                 onClick={() => setIsEditingRawHtml(true)}
+                               >
+                                 <FileText className="w-3.5 h-3.5 mr-1.5" /> SỬA MÃ HTML (SOURCE CODE)
+                               </Button>
+                             </div>
+                             {isEditingRawHtml && (
+                               <p className="text-[10px] text-amber-600 font-bold bg-amber-50 px-3 py-1 rounded-full border border-amber-100">
+                                 CHẾ ĐỘ CHỈNH SỬA MÃ NGUỒN - CẨN THẬN KHI XÓA CÁC THẺ STYLE
+                               </p>
                              )}
-                             style={{ fontFamily: 'Times New Roman, serif' }}
-                             dangerouslySetInnerHTML={{ __html: formData.content }} 
-                           />
+                           </div>
+                           
+                           <div className="flex-1 overflow-auto flex justify-center">
+                             {isEditingRawHtml ? (
+                               <textarea
+                                 className="w-full h-full p-6 font-mono text-sm bg-slate-900 text-indigo-100 rounded-xl shadow-inner outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                 value={formData.content}
+                                 onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                                 spellCheck={false}
+                               />
+                             ) : (
+                               <div 
+                                 className={cn(
+                                   "bg-white shadow-xl p-[15mm] wiki-content-view",
+                                   formData.signing_config?.orientation === 'landscape' ? "w-[297mm] min-h-[210mm]" : "w-[210mm] min-h-[297mm]"
+                                 )}
+                                 style={{ fontFamily: 'Times New Roman, serif' }}
+                                 dangerouslySetInnerHTML={{ __html: formData.content }} 
+                               />
+                             )}
+                           </div>
                         </div>
                       ) : (
                         <RichTextEditor
@@ -702,6 +823,7 @@ export function WikiDocComposer({
                           { id: 'show_footer_noi_nhan', label: 'Nơi nhận' },
                           { id: 'show_signer_block', label: 'Khối ký' },
                           { id: 'show_pagination', label: 'Số trang in' },
+                          { id: 'hide_excel_headers', label: 'Ẩn cột/dòng Excel' },
                         ].map((item) => (
                           <div key={item.id} className="flex flex-col gap-2">
                              <Label className="text-[10px] uppercase font-bold text-slate-400 truncate">{item.label}</Label>
@@ -784,12 +906,24 @@ export function WikiDocComposer({
             {(step === 2 || step === 3) && (
               <div className="flex-1 flex flex-col overflow-hidden items-center relative group/zoom bg-white">
                 <style>{`
-                  /* Hide Excel/Google Sheets headers in Preview */
+                  /* Spreadsheet UI hiding (A, B, C... and 1, 2, 3...) */
+                  ${formData.signing_config?.hide_excel_headers ? `
                   .wiki-content-view .ritz .waffle tr:first-child, 
                   .wiki-content-view .ritz .waffle td:first-child,
                   .wiki-content-view .ritz .waffle th:first-child { display: none !important; }
                   .wiki-content-view table tr:first-child td[class*="column-header"],
                   .wiki-content-view table td[class*="row-header"] { display: none !important; }
+                  /* Very generic fallback for non-Google Sheets */
+                  .wiki-content-view table > tbody > tr:first-child,
+                  .wiki-content-view table > tr:first-child { 
+                    display: none !important; 
+                  }
+                  .wiki-content-view table td:first-child,
+                  .wiki-content-view table th:first-child { 
+                    display: none !important; 
+                  }
+                  ` : ''}
+
                   .wiki-content-view .t-plus-header, .wiki-content-view .t-column-header, .wiki-content-view .t-row-header { display: none !important; }
                 `}</style>
                 <div className="absolute top-6 right-6 z-10 flex flex-col gap-2 print-hidden">
@@ -883,10 +1017,28 @@ export function WikiDocComposer({
                         )}
 
                         {/* Content */}
-                        <div 
-                          className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify wiki-content-view flex-1"
-                          dangerouslySetInnerHTML={{ __html: formData.content }} 
-                        />
+                        <div className="flex flex-col flex-1">
+                          {formData.content.includes('[[SIGNATURES]]') ? (
+                            <>
+                              <div 
+                                className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify wiki-content-view"
+                                dangerouslySetInnerHTML={{ __html: formData.content.split('[[SIGNATURES]]')[0] }} 
+                              />
+                              <div className="my-10 print:my-10">
+                                {renderPreviewSignatureBlock()}
+                              </div>
+                              <div 
+                                className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify wiki-content-view"
+                                dangerouslySetInnerHTML={{ __html: formData.content.split('[[SIGNATURES]]')[1] || '' }} 
+                              />
+                            </>
+                          ) : (
+                            <div 
+                              className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify wiki-content-view flex-1"
+                              dangerouslySetInnerHTML={{ __html: formData.content }} 
+                            />
+                          )}
+                        </div>
                       </>
                     ) : (
                       <div className="flex-1 w-full bg-slate-200 min-h-[600px] flex flex-col relative">
@@ -913,8 +1065,10 @@ export function WikiDocComposer({
                       </div>
                     )}
 
-                    {/* Signature Group - ẩn khi PDF mode hoặc config tắt */}
-                    {!formData.is_pdf_doc && formData.signing_config?.show_signer_block !== false && (
+                    {/* Signature Group - Footer version (only if not internal) */}
+                    {!formData.is_pdf_doc && 
+                     formData.signing_config?.show_signer_block !== false && 
+                     !formData.content.includes('[[SIGNATURES]]') && (
                     <div className="mt-10 flex flex-col gap-8 page-break-inside-avoid">
                       {/* Recipients List - ẩn nếu config tắt */}
                       {formData.signing_config?.show_footer_noi_nhan !== false && (
@@ -925,99 +1079,8 @@ export function WikiDocComposer({
                         </div>
                       )}
 
-                      {/* Signers Grid - Structured Table style */}
-                      <div className={cn(
-                        "grid gap-x-12 gap-y-12",
-                        signers.length === 1 ? "grid-cols-1" : "grid-cols-2"
-                      )}>
-                        {signers.map((s, idx) => (
-                           <div key={idx} className={cn(
-                             "flex flex-col items-center text-center",
-                             signers.length === 1 ? "ml-auto w-1/2" : ""
-                           )}>
-                              <p className="text-[11pt] font-bold text-slate-900 uppercase min-h-[30px] flex items-center justify-center">
-                                {s.role}
-                              </p>
-                              
-                              <div className="w-full min-h-[80px] flex flex-col items-center justify-center relative">
-                                {s.status === 'signed' ? (
-                                  <div className="flex items-center justify-center scale-[0.8] origin-center">
-                                    {/* Circular Seal (Mộc tròn) - Enhanced for 'Vân tay' look */}
-                                    <div style={{
-                                      width: '110px',
-                                      height: '110px',
-                                      border: '2.5px solid #be123c', /* Darker red */
-                                      outline: '1.5px solid #be123c',
-                                      outlineOffset: '-5px',
-                                      borderRadius: '50%',
-                                      display: 'flex',
-                                      flexDirection: 'column',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      color: '#be123c',
-                                      position: 'relative',
-                                      backgroundColor: 'rgba(190, 18, 60, 0.04)',
-                                      padding: '5px',
-                                      transform: 'rotate(-3deg)',
-                                      boxSizing: 'border-box',
-                                      boxShadow: '0 0 2px rgba(190, 18, 60, 0.2) inset'
-                                    }}>
-                                      <div style={{ 
-                                        position: 'absolute', 
-                                        top: '10px', 
-                                        fontSize: '6pt', 
-                                        fontWeight: '900', 
-                                        textTransform: 'uppercase', 
-                                        letterSpacing: '0.2px',
-                                        width: '80%',
-                                        textAlign: 'center',
-                                        borderBottom: '0.5px solid rgba(190, 18, 60, 0.3)'
-                                      }}>
-                                        KTT SECURE
-                                      </div>
-
-                                      <div style={{ 
-                                        fontSize: '13pt', 
-                                        fontFamily: '"Times New Roman", serif', 
-                                        fontWeight: 'bold', 
-                                        fontStyle: 'italic',
-                                        textAlign: 'center',
-                                        lineHeight: '1.1',
-                                        margin: '2px 0'
-                                      }}>
-                                        {s.name}
-                                      </div>
-
-                                      <div style={{ 
-                                        fontSize: '6.5pt', 
-                                        fontWeight: 'bold',
-                                        opacity: 0.9,
-                                        letterSpacing: '1px'
-                                      }}>
-                                        SIGNED
-                                      </div>
-
-                                      <div style={{ 
-                                        position: 'absolute', 
-                                        bottom: '15px', 
-                                        fontSize: '5pt', 
-                                        fontWeight: 'bold',
-                                        opacity: 0.7
-                                      }}>
-                                        {new Date().toLocaleDateString('vi-VN')}
-                                      </div>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div className="border-b border-dashed border-slate-200 w-3/4 h-16 flex items-center justify-center">
-                                    <span className="text-slate-200 text-[9px] uppercase font-bold tracking-widest">(Chờ ký duyệt)</span>
-                                  </div>
-                                )}
-                              </div>
-                              <p className="text-[11pt] font-bold text-slate-900 mt-1">{s.name}</p>
-                           </div>
-                        ))}
-                      </div>
+                      {/* Signers Grid */}
+                      {renderPreviewSignatureBlock()}
                     </div>
                     )}
 
