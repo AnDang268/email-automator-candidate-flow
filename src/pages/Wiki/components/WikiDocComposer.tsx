@@ -315,69 +315,44 @@ export function WikiDocComposer({
   const renderPreviewSignatureBlock = () => (
     <div className={cn(
       "grid gap-x-12 gap-y-12",
-      signers.length === 1 ? "grid-cols-1" : "grid-cols-2"
-    )}>
-      {signers.map((s, idx) => (
+      (formData.signing_config?.orientation === 'landscape' || signers.length > 2) ? "grid-cols-2" : "grid-cols-1"
+    )} style={{ width: '100%' }}>
+      {signers.map((s: any, idx) => (
          <div key={idx} className={cn(
-           "flex flex-col items-center text-center",
-           signers.length === 1 ? "ml-auto w-1/2" : ""
-         )}>
-            <p className="text-[11pt] font-bold text-slate-900 uppercase min-h-[30px] flex items-center justify-center">
-              {s.role}
+            "flex flex-col items-center text-center page-break-inside-avoid",
+            signers.length === 1 ? "ml-auto w-1/2" : ""
+          )}>
+            <p className="text-[11pt] font-bold text-slate-800 uppercase mb-2 min-h-[24px]">
+              {s.role || 'PHÊ DUYỆT'}
             </p>
             
-            <div className="w-full min-h-[110px] flex flex-col items-center justify-center relative">
+            <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative py-2">
               {s.status === 'signed' ? (
-                <div className="flex items-center justify-center scale-[0.8] origin-center">
-                  <div style={{
-                    width: '110px',
-                    height: '110px',
-                    border: '2.5px solid #be123c',
-                    outline: '1.5px solid #be123c',
-                    outlineOffset: '-5px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    position: 'relative',
-                    backgroundColor: 'rgba(190, 18, 60, 0.04)',
-                    padding: '5px',
-                    transform: 'rotate(-3deg)',
-                    boxSizing: 'border-box'
-                  }}>
-                    <div style={{ position: 'absolute', top: '12px', fontSize: '6pt', fontWeight: '900', color: '#be123c', textTransform: 'uppercase', letterSpacing: '0.2px' }}>KTT SECURE</div>
-                    
-                    <div style={{ 
-                      width: '100%', 
-                      height: '100%', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center',
-                      padding: '20px 5px'
-                    }}>
-                      {s.signature_data && s.signature_data.startsWith('data:image') ? (
-                        <img 
-                          src={s.signature_data} 
-                          alt="Seal Signature" 
-                          style={{ maxHeight: '55px', maxWidth: '85px', filter: 'contrast(1.2) brightness(1.1) sepia(0.3) saturate(1.5)', opacity: 0.9 }} 
-                        />
-                      ) : (
-                        <div style={{ 
-                          fontSize: '13pt', 
-                          fontFamily: '"Times New Roman", serif', 
-                          fontWeight: 'bold', 
-                          fontStyle: 'italic',
-                          textAlign: 'center',
-                          lineHeight: '1.1',
-                          color: '#be123c'
-                        }}>
-                          {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.name}
-                        </div>
-                      )}
-                    </div>
-
-                    <div style={{ position: 'absolute', bottom: '15px', fontSize: '5pt', fontWeight: 'bold', color: '#be123c' }}>{new Date().toLocaleDateString('vi-VN')}</div>
+                <div className="flex flex-col items-center justify-center">
+                  <div className="relative mb-1">
+                    {s.signature_data && s.signature_data.startsWith('data:image') ? (
+                      <img 
+                        src={s.signature_data} 
+                        alt="Digital Signature" 
+                        style={{ maxHeight: '70px', maxWidth: '180px', filter: 'contrast(1.1) brightness(1.1) saturate(1.2)' }} 
+                      />
+                    ) : (
+                      <div style={{ 
+                        fontSize: '18pt', 
+                        fontFamily: '"Engagement", "Dancing Script", cursive, serif', 
+                        color: '#1e40af', 
+                        padding: '10px 20px',
+                        transform: 'rotate(-2deg)'
+                      }}>
+                        {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.name}
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Digital Verification Line */}
+                  <div className="flex items-center gap-1 text-[9pt] font-bold text-green-600 uppercase tracking-tight mt-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>ĐÃ KÝ DIGITAL {new Date().toLocaleDateString('vi-VN')}</span>
                   </div>
                 </div>
               ) : (
@@ -386,7 +361,7 @@ export function WikiDocComposer({
                 </div>
               )}
             </div>
-            <p className="text-[11pt] font-bold text-slate-900 mt-1">{s.name}</p>
+            <p className="text-[12pt] font-bold text-slate-900 mt-1">{s.name}</p>
          </div>
       ))}
     </div>
@@ -400,6 +375,16 @@ export function WikiDocComposer({
     const newSigners = [...signers];
     newSigners[idx] = { ...newSigners[idx], ...data };
     setSigners(newSigners);
+  };
+
+  const updateSigningConfig = (newConfig: any) => {
+    setFormData((prev: any) => ({
+      ...prev,
+      signing_config: {
+        ...(prev.signing_config || {}),
+        ...newConfig
+      }
+    }));
   };
 
   const handleAttachFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1212,6 +1197,44 @@ export function WikiDocComposer({
                       <div className="space-y-1.5">
                         <Label className="text-[12px] font-medium text-gray-700 whitespace-nowrap">Kính gửi</Label>
                         <Input value={formData.recipients} onChange={e => setFormData({...formData, recipients: e.target.value})} className="h-10 text-[13px] bg-gray-50/50 border-gray-100" />
+                      </div>
+
+                      {/* Layout Controls - Added per User Request */}
+                      <div className="space-y-4 pt-4 border-t border-slate-100">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Khổ giấy</Label>
+                          <div className="flex bg-slate-100 rounded-lg p-0.5 gap-0.5">
+                            <Button 
+                              variant={formData.signing_config?.papersize === 'A4' || !formData.signing_config?.papersize ? 'secondary' : 'ghost'} 
+                              size="sm" 
+                              className={cn("h-6 text-[9px] px-2 font-bold", (formData.signing_config?.papersize === 'A4' || !formData.signing_config?.papersize) ? "bg-white shadow-sm" : "")} 
+                              onClick={() => updateSigningConfig({ papersize: 'A4' })}
+                            >A4</Button>
+                            <Button 
+                              variant={formData.signing_config?.papersize === 'A3' ? 'secondary' : 'ghost'} 
+                              size="sm" 
+                              className={cn("h-6 text-[9px] px-2 font-bold", formData.signing_config?.papersize === 'A3' ? "bg-white shadow-sm" : "")} 
+                              onClick={() => updateSigningConfig({ papersize: 'A3' })}
+                            >A3</Button>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <Label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Hướng giấy</Label>
+                          <div className="flex bg-slate-100 rounded-lg p-0.5 gap-0.5">
+                            <Button 
+                              variant={formData.signing_config?.orientation === 'portrait' || !formData.signing_config?.orientation ? 'secondary' : 'ghost'} 
+                              size="sm" 
+                              className={cn("h-6 text-[9px] px-2 font-bold", (formData.signing_config?.orientation === 'portrait' || !formData.signing_config?.orientation) ? "bg-white shadow-sm" : "")} 
+                              onClick={() => updateSigningConfig({ orientation: 'portrait' })}
+                            >DỌC</Button>
+                            <Button 
+                              variant={formData.signing_config?.orientation === 'landscape' ? 'secondary' : 'ghost'} 
+                              size="sm" 
+                              className={cn("h-6 text-[9px] px-2 font-bold", formData.signing_config?.orientation === 'landscape' ? "bg-white shadow-sm" : "")} 
+                              onClick={() => updateSigningConfig({ orientation: 'landscape' })}
+                            >NGANG</Button>
+                          </div>
+                        </div>
                       </div>
                     </div>
 
