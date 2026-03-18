@@ -199,24 +199,27 @@ export default function WikiSigningPage() {
           body { 
             visibility: hidden !important; 
             background: white !important; 
-            counter-reset: page 0; 
+            counter-reset: page 0;
+            margin: 0 !important;
+            padding: 0 !important;
           }
-          .print-hidden, .print-static-footer { display: none !important; visibility: hidden !important; }
+          #signing-root-container, .print-hidden { display: none !important; }
           
           .print-container { 
             visibility: visible !important; 
-            position: absolute !important; 
-            left: 0 !important; 
-            top: 0 !important; 
-            width: 210mm !important; 
+            display: block !important;
+            position: static !important;
+            width: 100% !important; 
             margin: 0 !important;
-            padding: 10mm 15mm 25mm 25mm !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            background: white !important;
           }
           .print-container * { visibility: visible !important; }
           
           @page { 
-            margin: 20mm 0 20mm 0; 
-            size: A4; 
+            size: A4;
+            margin: 15mm 15mm 25mm 25mm; 
           }
           
           @page:first {
@@ -226,9 +229,9 @@ export default function WikiSigningPage() {
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: 10mm;
-            left: 25mm; 
-            right: 15mm; 
+            bottom: -15mm;
+            left: 0; 
+            right: 0; 
             display: flex !important;
             justify-content: space-between;
             align-items: center;
@@ -249,6 +252,12 @@ export default function WikiSigningPage() {
             content: "Mã hồ sơ: " attr(data-doc-id);
             font-family: sans-serif;
           }
+          
+          /* Prevent text cutting */
+          p, tr, li, h1, h2, h3 { 
+            page-break-inside: avoid; 
+          }
+          .print-static-footer { display: none !important; }
         }
       `}</style>
       {/* Header */}
@@ -302,11 +311,11 @@ export default function WikiSigningPage() {
 
           {/* Paper Container (A4) */}
           <div 
-            className="bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print:shadow-none print:mb-0 print-container"
+            className="bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print:shadow-none print:mb-0 print:!p-0 print:!w-full print-container"
             style={{ 
               width: '210mm', 
               minHeight: '297mm', 
-              padding: '15mm 15mm 25mm 25mm', // Reduced top padding
+              padding: '15mm 15mm 25mm 25mm',
               fontFamily: '"Times New Roman", Times, serif',
               color: '#000'
             }}

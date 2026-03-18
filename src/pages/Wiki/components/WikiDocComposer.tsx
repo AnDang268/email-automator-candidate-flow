@@ -364,22 +364,25 @@ export function WikiDocComposer({
             visibility: hidden !important; 
             background: white !important; 
             counter-reset: page 0;
-          }
-          .print-container { 
-            visibility: visible !important; 
-            position: absolute !important; 
-            left: 0 !important; 
-            top: 0 !important; 
-            width: 210mm !important; 
             margin: 0 !important;
-            padding: 10mm 15mm 25mm 25mm !important;
+            padding: 0 !important;
           }
-          .print-container * { visibility: visible !important; }
           .print-hidden, .print-static-footer { display: none !important; visibility: hidden !important; }
           
+          .print-container { 
+            visibility: visible !important; 
+            display: block !important;
+            position: static !important;
+            width: 100% !important; 
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            background: white !important;
+          }
+          
           @page { 
-            margin: 20mm 0 20mm 0; 
-            size: A4; 
+            size: A4;
+            margin: 15mm 15mm 25mm 25mm; 
           }
           
           @page:first {
@@ -388,15 +391,14 @@ export function WikiDocComposer({
           .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50, .bg-[#cbd5e1]/30 { background: white !important; }
           .page-break-before { page-break-before: always; }
-          .page-break-inside-avoid { page-break-inside: avoid; }
           
           /* Auto page numbering */
           .print-footer {
             position: fixed;
-            bottom: 15mm;
-            left: 25mm;
-            right: 15mm;
-            display: flex;
+            bottom: -15mm;
+            left: 0;
+            right: 0;
+            display: flex !important;
             justify-content: space-between;
             align-items: center;
             font-size: 8pt;
@@ -404,25 +406,21 @@ export function WikiDocComposer({
             border-top: 0.1pt solid #eee;
             padding-top: 5px;
             z-index: 9999;
-            background: white;
+            background: white !important;
           }
           .page-number-counter::after {
             counter-increment: page;
             content: "Trang " counter(page);
           }
+          
           .doc-id-counter::before {
              content: "Mã hồ sơ: " attr(data-doc-id);
              font-family: sans-serif;
           }
           
-          /* Prevent overlap on new pages */
-          .wiki-content-view {
-             padding-top: 10px;
-          }
-          
-          @page { 
-            margin: 20mm 0 20mm 0;
-            size: A4; 
+          /* Prevent text cutting */
+          p, tr, li, h1, h2, h3 { 
+            page-break-inside: avoid; 
           }
         }
       `}</style>
@@ -545,11 +543,11 @@ export function WikiDocComposer({
                 <div className="flex-1 w-full overflow-auto p-4 sm:p-12 scrollbar-hide py-16">
                   {/* A4 Page Container */}
                   <div 
-                    className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-transform duration-300 print:shadow-none print:m-0 print:transform-none print-container"
+                    className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-transform duration-300 print:shadow-none print:m-0 print:transform-none print:!p-0 print:!w-full print-container"
                     style={{ 
                       width: '210mm',
                       minHeight: '297mm',
-                      padding: '10mm 15mm 25mm 25mm', // Reduced top padding
+                      padding: '10mm 15mm 25mm 25mm',
                       transform: `scale(${zoom})`,
                       position: 'relative',
                       display: 'flex',
