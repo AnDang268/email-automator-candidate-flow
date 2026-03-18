@@ -269,8 +269,8 @@ export default function WikiSigningPage() {
         @media print {
           /* Page setup - Dynamic orientation */
           @page {
-            size: ${docData.signing_config?.papersize || 'A4'} ${docData.signing_config?.orientation || 'portrait'};
-            margin: 15mm ${docData.signing_config?.papersize === 'A3' ? '20mm' : '15mm'} 15mm 25mm; 
+            size: ${(docData.signing_config as any)?.papersize || 'A4'} ${docData.signing_config?.orientation || 'portrait'};
+            margin: 15mm 15mm 15mm 25mm; 
           }
           @page:first {
             margin-top: 10mm; /* Reduced top margin for the first page to fit the main header */
@@ -471,17 +471,17 @@ export default function WikiSigningPage() {
             </Button>
             <div className="w-[1px] h-4 bg-slate-200 mx-1" />
             <Button
-              variant={docData.signing_config?.papersize === 'A4' || !docData.signing_config?.papersize ? 'secondary' : 'ghost'}
+              variant={(docData.signing_config as any)?.papersize === 'A4' || !(docData.signing_config as any)?.papersize ? 'secondary' : 'ghost'}
               size="sm"
-              className={cn("h-7 text-[10px] font-bold px-3 rounded-lg", (docData.signing_config?.papersize === 'A4' || !docData.signing_config?.papersize) ? "bg-white shadow-sm" : "")}
+              className={cn("h-7 text-[10px] font-bold px-3 rounded-lg", ((docData.signing_config as any)?.papersize === 'A4' || !(docData.signing_config as any)?.papersize) ? "bg-white shadow-sm" : "")}
               onClick={() => updateConfig({ papersize: 'A4' })}
             >
               A4
             </Button>
             <Button
-              variant={docData.signing_config?.papersize === 'A3' ? 'secondary' : 'ghost'}
+              variant={(docData.signing_config as any)?.papersize === 'A3' ? 'secondary' : 'ghost'}
               size="sm"
-              className={cn("h-7 text-[10px] font-bold px-3 rounded-lg", docData.signing_config?.papersize === 'A3' ? "bg-white shadow-sm" : "")}
+              className={cn("h-7 text-[10px] font-bold px-3 rounded-lg", (docData.signing_config as any)?.papersize === 'A3' ? "bg-white shadow-sm" : "")}
               onClick={() => updateConfig({ papersize: 'A3' })}
             >
               A3
@@ -535,12 +535,19 @@ export default function WikiSigningPage() {
 
           {/* Paper Container (A4 or PDF Responsive) */}
           <div 
-            className={cn(
-               "bg-white shadow-2xl origin-top mb-10 transition-transform duration-300 relative flex flex-col print-container",
-               docData.is_pdf_doc ? "w-full max-w-[1000px]" : (docData.signing_config?.orientation === 'landscape' ? "w-[297mm]" : "w-[210mm]")
-            )}
+            className="bg-white shadow-2xl origin-top mb-10 transition-all duration-300 relative flex flex-col print-container"
             style={{ 
-              minHeight: docData.is_pdf_doc ? 'auto' : (docData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm'), 
+              width: docData.is_pdf_doc ? '100%' : (
+                docData.signing_config?.papersize === 'A3' 
+                ? (docData.signing_config?.orientation === 'landscape' ? '420mm' : '297mm')
+                : (docData.signing_config?.orientation === 'landscape' ? '297mm' : '210mm')
+              ),
+              maxWidth: docData.is_pdf_doc ? '1000px' : 'none',
+              minHeight: docData.is_pdf_doc ? 'auto' : (
+                docData.signing_config?.papersize === 'A3' 
+                ? (docData.signing_config?.orientation === 'landscape' ? '297mm' : '420mm')
+                : (docData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm')
+              ),
               padding: docData.is_pdf_doc ? '0' : '15mm 15mm 25mm 25mm',
               fontFamily: '"Times New Roman", Times, serif',
               color: '#000',

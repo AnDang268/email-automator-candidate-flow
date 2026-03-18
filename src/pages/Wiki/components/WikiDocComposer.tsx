@@ -930,12 +930,19 @@ export function WikiDocComposer({
                 <div className="flex-1 w-full overflow-auto p-4 sm:p-12 scrollbar-hide py-16">
                   {/* A4 Page Container */}
                   <div 
-                    className={cn(
-                      "bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-transform duration-300 print:shadow-none print:m-0 print:transform-none print:!p-0 print:!w-full print-container",
-                      formData.is_pdf_doc ? "w-full max-w-[1000px]" : (formData.signing_config?.orientation === 'landscape' ? "w-[297mm]" : "w-[210mm]")
-                    )}
+                    className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-all duration-300 print:shadow-none print:m-0 print:transform-none print:!p-0 print:!w-full print-container"
                     style={{ 
-                      minHeight: formData.is_pdf_doc ? 'auto' : (formData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm'),
+                      width: formData.is_pdf_doc ? '100%' : (
+                        (formData.signing_config as any)?.papersize === 'A3' 
+                        ? (formData.signing_config?.orientation === 'landscape' ? '420mm' : '297mm')
+                        : (formData.signing_config?.orientation === 'landscape' ? '297mm' : '210mm')
+                      ),
+                      maxWidth: formData.is_pdf_doc ? '1000px' : 'none',
+                      minHeight: formData.is_pdf_doc ? 'auto' : (
+                        (formData.signing_config as any)?.papersize === 'A3' 
+                        ? (formData.signing_config?.orientation === 'landscape' ? '297mm' : '420mm')
+                        : (formData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm')
+                      ),
                       padding: formData.is_pdf_doc ? '0' : '10mm 15mm 25mm 25mm',
                       transform: `scale(${zoom})`,
                       position: 'relative',
