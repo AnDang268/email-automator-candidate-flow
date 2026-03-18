@@ -360,21 +360,30 @@ export function WikiDocComposer({
     <div id="wiki-composer-root" className="fixed inset-0 z-[40] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
       <style>{`
         @media print {
-          body { visibility: hidden !important; background: white !important; }
+          body { 
+            visibility: hidden !important; 
+            background: white !important; 
+            counter-reset: page 0;
+          }
           .print-container { 
             visibility: visible !important; 
             position: absolute !important; 
             left: 0 !important; 
             top: 0 !important; 
             width: 210mm !important; 
-            counter-reset: page 0;
             margin: 0 !important;
+            padding: 10mm 15mm 25mm 25mm !important;
           }
           .print-container * { visibility: visible !important; }
           .print-hidden, .print-static-footer { display: none !important; visibility: hidden !important; }
+          
           @page { 
-            margin: 15mm 0 20mm 0; 
+            margin: 20mm 0 20mm 0; 
             size: A4; 
+          }
+          
+          @page:first {
+            margin-top: 10mm;
           }
           .shadow-2xl, .shadow-xl, .shadow-lg { shadow: none !important; box-shadow: none !important; }
           .bg-slate-100, .bg-slate-200, .bg-slate-50, .bg-[#cbd5e1]/30 { background: white !important; }
@@ -573,7 +582,6 @@ export function WikiDocComposer({
                                       : new Date().toLocaleDateString('vi-VN')}
                                   </td>
                                 </tr>
- Greenland
                                 <tr>
                                   <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
                                   <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{formData.category?.toUpperCase()}</td>
