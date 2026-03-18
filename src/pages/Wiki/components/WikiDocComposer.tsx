@@ -87,7 +87,8 @@ export function WikiDocComposer({
     auto_publish: initialData?.auto_publish ?? false,
     is_pdf_doc: initialData?.is_pdf_doc ?? false,
     pdf_url: initialData?.pdf_url || null,
-    is_raw_html: initialData?.is_raw_html ?? false, // HTML file imported (e.g. Google Sheets export)
+    // is_raw_html: read from top-level OR from signing_config JSONB (set by docPayload on save)
+    is_raw_html: initialData?.is_raw_html ?? (initialData?.signing_config as any)?.is_raw_html ?? false,
     ...initialData
   });
 
@@ -176,18 +177,15 @@ export function WikiDocComposer({
         auto_publish: formData.auto_publish,
         is_pdf_doc: formData.is_pdf_doc,
         pdf_url: formData.pdf_url,
-        // Store is_raw_html in signing_config (JSONB, always exists) as reliable storage
-        // Also try top-level column (needs migration 20260318000000 to be run)
+        // Always store is_raw_html in signing_config (JSONB column - always exists)
         signing_config: {
           is_raw_html: formData.is_raw_html ?? false,
           require_scroll: false,
           require_consent: true,
         }
+        // NOTE: is_raw_html top-level column requires migration 20260318000000 to be run on Supabase
+        // Do NOT add it here to avoid DB 400 error if migration is not yet applied.
       };
-      // Add top-level column only if migration has been run (ignore error if not)
-      if (formData.is_raw_html !== undefined) {
-        docPayload.is_raw_html = formData.is_raw_html;
-      }
 
       if (!docId) {
         const result = await docSignService.createDocument(docPayload);
@@ -752,7 +750,6 @@ export function WikiDocComposer({
                         )}
 
                          {/* Content */}
-                         {/* Content */}
                          <div 
                            className="prose prose-slate max-w-none text-[12pt] leading-[1.6] text-justify mb-10 wiki-content-view flex-1"
                            dangerouslySetInnerHTML={{ __html: formData.content }} 
@@ -782,8 +779,8 @@ export function WikiDocComposer({
                       </div>
                     )}
 
-                    {/* Signature Group - chỉ hiển thị khi không phải HTML thuần */}
-                    {!formData.is_raw_html && (
+                    {/* Signature Group - ẩn khi HTML thuần hoặc PDF mode */}
+                    {!formData.is_raw_html && !formData.is_pdf_doc && (
                     <div className="mt-10 flex flex-col gap-8 page-break-inside-avoid">
                       {/* Recipients List */}
                       <div className="text-[11pt] text-slate-600 space-y-0.5 opacity-80">
