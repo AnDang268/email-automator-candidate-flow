@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { PageLoading } from '@/components/ui/loading-states';
 import { 
-  CheckCircle, AlertCircle, ShieldCheck, PenTool, Download, 
+  CheckCircle, AlertCircle, ShieldCheck, PenTool, Download, Printer,
   Paperclip, FileText, MousePointer2, Type, Check, 
   RotateCcw, Info, Copy, Plus, Minus
 } from "lucide-react";
@@ -42,6 +42,12 @@ export default function WikiSigningPage() {
   const [consentGiven, setConsentGiven] = useState(false);
   const [typedName, setTypedName] = useState('');
   const [isConfirmingSignature, setIsConfirmingSignature] = useState(false);
+
+  const updateConfig = (newConfig: any) => {
+    if (!docData) return;
+    const updated = { ...docData.signing_config, ...newConfig };
+    setDocData({ ...docData, signing_config: updated });
+  };
   
   const sigCanvas = useRef<SignatureCanvas | null>(null);
   const docContainerRef = useRef<HTMLDivElement>(null);
@@ -194,71 +200,46 @@ export default function WikiSigningPage() {
   };
 
   const renderSignatureBlock = () => (
-    <div className="grid gap-x-12 gap-y-12" style={{ gridTemplateColumns: `repeat(${Math.min(docData?.signers?.length || 1, 2)}, minmax(0, 1fr))` }}>
+    <div className={cn(
+      "grid gap-x-12 gap-y-12",
+      (docData?.signing_config?.orientation === 'landscape' || (docData?.signers?.length || 0) > 2) ? "grid-cols-2" : "grid-cols-1"
+    )} style={{ width: '100%' }}>
       {docData?.signers?.sort((a, b: any) => (a.signer_order || 0) - (b.signer_order || 0)).map((s: any, idx: number) => {
         const isCurrentSigner = s.id === signerId;
         return (
-          <div key={idx} className="flex flex-col items-center text-center">
-            <p className="text-[11pt] font-bold text-slate-900 uppercase min-h-[30px] flex items-center justify-center">
+          <div key={idx} className="flex flex-col items-center text-center page-break-inside-avoid">
+            <p className="text-[11pt] font-bold text-slate-800 uppercase mb-2 min-h-[24px]">
               {s.signer_role || 'PHÊ DUYỆT'}
             </p>
             
-            <div className="w-full min-h-[140px] flex flex-col items-center justify-center relative">
+            <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative py-2">
               {s.signed_at ? (
-                <div className="flex items-center justify-center scale-[0.8] origin-center">
-                  <div style={{
-                    width: '110px',
-                    height: '110px',
-                    border: '2.5px solid #be123c',
-                    outline: '1.5px solid #be123c',
-                    outlineOffset: '-5px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    position: 'relative',
-                    backgroundColor: 'rgba(190, 18, 60, 0.04)',
-                    padding: '5px',
-                    transform: 'rotate(-3deg)',
-                    boxSizing: 'border-box',
-                    boxShadow: '0 0 2px rgba(190, 18, 60, 0.2) inset'
-                  }}>
-                    <div style={{ position: 'absolute', top: '12px', fontSize: '6pt', fontWeight: '900', color: '#be123c', textTransform: 'uppercase', letterSpacing: '0.2px', borderBottom: '0.5px solid rgba(190, 18, 60, 0.3)', width: '80%', textAlign: 'center' }}>KTT SECURE</div>
-                    
-                    <div style={{ 
-                      width: '100%', 
-                      height: '100%', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center',
-                      padding: '20px 5px'
-                    }}>
-                      {s.signature_data && s.signature_data.startsWith('data:image') ? (
-                        <img 
-                          src={s.signature_data} 
-                          alt="Seal Signature" 
-                          style={{ maxHeight: '55px', maxWidth: '85px', filter: 'contrast(1.2) brightness(1.1) sepia(0.3) hue-rotate(-20deg) saturate(1.5)', opacity: 0.9 }} 
-                        />
-                      ) : (
-                        <div style={{ 
-                          fontSize: '13pt', 
-                          fontFamily: '"Times New Roman", serif', 
-                          fontWeight: 'bold', 
-                          fontStyle: 'italic',
-                          textAlign: 'center',
-                          lineHeight: '1.1',
-                          color: '#be123c'
-                        }}>
-                          {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.signer_name}
-                        </div>
-                      )}
-                    </div>
-
-                    <div style={{ position: 'absolute', bottom: '15px', fontSize: '5pt', fontWeight: 'bold', color: '#be123c', opacity: 0.8 }}>{new Date(s.signed_at!).toLocaleDateString('vi-VN')}</div>
+                <div className="flex flex-col items-center justify-center">
+                  <div className="relative mb-1">
+                    {s.signature_data && s.signature_data.startsWith('data:image') ? (
+                      <img 
+                        src={s.signature_data} 
+                        alt="Digital Signature" 
+                        style={{ maxHeight: '70px', maxWidth: '180px', filter: 'contrast(1.1) brightness(1.1) saturate(1.2)' }} 
+                      />
+                    ) : (
+                      <div style={{ 
+                        fontSize: '18pt', 
+                        fontFamily: '"Engagement", "Dancing Script", cursive, serif', 
+                        color: '#1e40af', 
+                        padding: '10px 20px',
+                        transform: 'rotate(-2deg)'
+                      }}>
+                        {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.signer_name}
+                      </div>
+                    )}
                   </div>
-
-                  {/* Optional: Show large signature overlaying the seal? The user didn't ask but standard for some */}
+                  
+                  {/* Digital Verification Line - Green style as requested */}
+                  <div className="flex items-center gap-1 text-[9pt] font-bold text-green-600 uppercase tracking-tight mt-1">
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    <span>ĐÃ KÝ DIGITAL {new Date(s.signed_at!).toLocaleDateString('vi-VN')}</span>
+                  </div>
                 </div>
               ) : (
                 <div className={cn(
@@ -272,7 +253,7 @@ export default function WikiSigningPage() {
                 </div>
               )}
             </div>
-            <p style={{ fontSize: '11pt', fontWeight: 'bold', margin: '4px 0 0 0' }}>{s.signer_name}</p>
+            <p style={{ fontSize: '12pt', fontWeight: 'bold', margin: '4px 0 0 0', color: '#111' }}>{s.signer_name}</p>
           </div>
         );
       })}
@@ -286,13 +267,34 @@ export default function WikiSigningPage() {
     <div id="signing-root-container" className="min-h-screen bg-slate-100 flex flex-col">
       <style>{`
         @media print {
-          /* Reset and Visibility */
+          /* Page setup - Dynamic orientation */
+          @page {
+            size: ${docData.signing_config?.papersize || 'A4'} ${docData.signing_config?.orientation || 'portrait'};
+            margin: 15mm ${docData.signing_config?.papersize === 'A3' ? '20mm' : '15mm'} 15mm 25mm; 
+          }
+          @page:first {
+            margin-top: 10mm; /* Reduced top margin for the first page to fit the main header */
+          }
+
           body { 
             background: white !important; 
             margin: 0 !important;
             padding: 0 !important;
             visibility: visible !important;
+            counter-reset: page-counter;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
+
+          /* IT Papersize Fix - Specific column narrowing for wide tables */
+          .doc-preview-content table th[id*="C2"], .doc-preview-content table td:nth-child(3) { width: 200px !important; max-width: 200px !important; min-width: 200px !important; }
+          .doc-preview-content table th[id*="C13"], .doc-preview-content table td:nth-child(14) { width: 190px !important; max-width: 190px !important; min-width: 190px !important; }
+          .doc-preview-content table { table-layout: fixed !important; width: 100% !important; border-collapse: collapse !important; }
+          .doc-preview-content table td { word-wrap: break-word !important; white-space: normal !important; }
+
+          /* General styling to avoid cutting text and showing borders */
+          * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          table, th, td { border-color: #000 !important; }
 
           /* Hide UI chrome */
           .print-hidden,
@@ -319,10 +321,10 @@ export default function WikiSigningPage() {
             display: block !important;
             visibility: visible !important;
             position: relative !important;
-            width: ${docData.signing_config?.orientation === 'landscape' ? '297mm' : '210mm'} !important;
-            min-height: ${docData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm'} !important;
-            margin: 0 auto !important;
-            padding: 10mm 15mm 20mm 25mm !important;
+            width: 100% !important;
+            min-height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
             box-shadow: none !important;
             background: white !important;
             transform: none !important;
@@ -330,46 +332,27 @@ export default function WikiSigningPage() {
           }
           .print-container * { visibility: visible !important; }
 
-          /* Page Borders and Setup */
-          /* Hide Excel/Google Sheets headers during print */
-          .doc-preview-content .ritz .waffle tr:first-child, 
-          .doc-preview-content .ritz .waffle td:first-child,
-          .doc-preview-content .ritz .waffle th:first-child { display: none !important; }
-          .doc-preview-content table tr:first-child td[class*="column-header"],
-          .doc-preview-content table td[class*="row-header"] { display: none !important; }
-
-          /* Enhanced robust hiding for arbitrary spreadsheets */
-          ${(docData.signing_config as any)?.hide_excel_headers ? `
-          .doc-preview-content table > tbody > tr:first-child,
-          .doc-preview-content table > tr:first-child { display: none !important; }
-          .doc-preview-content table td:first-child,
-          .doc-preview-content table th:first-child { display: none !important; }
-          ` : ''}
-
-          .doc-preview-content .t-plus-header, .doc-preview-content .t-column-header, .doc-preview-content .t-row-header { display: none !important; }
-        }
-        
-        /* On-screen view */
-        .doc-preview-content .ritz .waffle tr:first-child, 
-        .doc-preview-content .ritz .waffle td:first-child,
-        .doc-preview-content .ritz .waffle th:first-child { display: none !important; }
-
-        /* Enhanced robust hiding for arbitrary spreadsheets */
-        ${(docData.signing_config as any)?.hide_excel_headers ? `
-        .doc-preview-content table > tbody > tr:first-child,
-        .doc-preview-content table > tr:first-child { display: none !important; }
-        .doc-preview-content table td:first-child,
-        .doc-preview-content table th:first-child { display: none !important; }
-        ` : ''}
-
-        .doc-preview-content table tr:first-child td[class*="column-header"],
-        .doc-preview-content table td[class*="row-header"] { display: none !important; }
-        .doc-preview-content .t-plus-header, .doc-preview-content .t-column-header, .doc-preview-content .t-row-header { display: none !important; }
-
-          /* Auto Footer numbering */
+          /* Fixed Repeating Header for Page 2+ */
+          .print-header-repeat {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 25mm;
+            display: none; /* Only show in print */
+            visibility: visible !important;
+            z-index: 1000;
+          }
+          
+          /* Hide fixed header on Page 1 to avoid overlap with static header */
+          @page :first {
+            .print-header-repeat { display: none !important; }
+          }
+          
+          /* Auto Footer numbering - fixed position for all pages */
           .print-footer {
             position: fixed;
-            bottom: 6mm;
+            bottom: -15mm; /* Relative to page margin bottom */
             left: 0;
             right: 0;
             display: flex !important;
@@ -378,38 +361,80 @@ export default function WikiSigningPage() {
             font-size: 8pt;
             color: #94a3b8;
             border-top: 0.1px solid #eee;
-            padding: 2mm 15mm;
+            padding: 2mm 0;
             z-index: 9999;
           }
           
           .page-number-counter::after {
-            content: "Trang " counter(page);
-            counter-increment: page;
+            counter-increment: page-counter;
+            content: "Trang " counter(page-counter);
           }
           
-          /* Flow Control */
+          /* Flow Control and Avoid White Pages */
           p, tr, li, h1, h2, h3 { 
             page-break-inside: avoid; 
           }
           .print-static-footer { display: none !important; }
+          
+          /* Avoid extra empty pages at the end */
+          .print-container:last-child {
+            page-break-after: avoid !important;
+          }
 
-          /* Hide Excel/Google Sheets headers during print */
+          /* Hide spreadsheet headers in print */
           .doc-preview-content .ritz .waffle tr:first-child, 
           .doc-preview-content .ritz .waffle td:first-child,
           .doc-preview-content .ritz .waffle th:first-child { display: none !important; }
           .doc-preview-content table tr:first-child td[class*="column-header"],
           .doc-preview-content table td[class*="row-header"] { display: none !important; }
           .doc-preview-content .t-plus-header, .doc-preview-content .t-column-header, .doc-preview-content .t-row-header { display: none !important; }
+
+          ${(docData.signing_config as any)?.hide_excel_headers ? `
+            .doc-preview-content table > tbody > tr:first-child,
+            .doc-preview-content table > tr:first-child { display: none !important; }
+            .doc-preview-content table td:first-child,
+            .doc-preview-content table th:first-child { display: none !important; }
+          ` : ''}
         }
         
-        /* On-screen view: Hide spreadsheet headers by default for a cleaner look */
+        /* On-screen view fixes */
         .doc-preview-content .ritz .waffle tr:first-child, 
         .doc-preview-content .ritz .waffle td:first-child,
         .doc-preview-content .ritz .waffle th:first-child { display: none !important; }
         .doc-preview-content table tr:first-child td[class*="column-header"],
         .doc-preview-content table td[class*="row-header"] { display: none !important; }
         .doc-preview-content .t-plus-header, .doc-preview-content .t-column-header, .doc-preview-content .t-row-header { display: none !important; }
+
+        ${(docData.signing_config as any)?.hide_excel_headers ? `
+          .doc-preview-content table > tbody > tr:first-child,
+          .doc-preview-content table > tr:first-child { display: none !important; }
+          .doc-preview-content table td:first-child,
+          .doc-preview-content table th:first-child { display: none !important; }
+        ` : ''}
       `}</style>
+      
+      {/* Repeating Print Header (Visible only on Page 2+) */}
+      {docData.signing_config?.show_header !== false && (
+        <div className="hidden print:block print-header-repeat">
+           <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px', tableLayout: 'fixed' }}>
+            <tbody>
+              <tr>
+                <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
+                  <img src="/logo-ktt.png" style={{ maxHeight: '45px', width: 'auto' }} alt="Logo" />
+                </td>
+                <td style={{ border: '1pt solid #111', width: '30%', padding: '8px', verticalAlign: 'middle' }}>
+                  <div style={{ fontSize: '9pt', fontWeight: 'bold' }}>CÔNG TY TNHH KIÊN THÀNH TÍN</div>
+                </td>
+                <td style={{ border: '1pt solid #111', width: '49%', padding: '0' }}>
+                   <div style={{ padding: '4px 8px', fontSize: '8pt', borderBottom: '0.1pt solid #111', textAlign: 'center' }}>{docData.title}</div>
+                   <div style={{ padding: '4px 8px', fontSize: '8pt', textAlign: 'center' }}>Số: {docData.doc_number} — Trang <span className="page-number-counter"></span></div>
+                </td>
+              </tr>
+            </tbody>
+           </table>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white border-b sticky top-0 z-50 shadow-sm px-6 py-2 flex items-center justify-between print-hidden">
         <div className="flex items-center gap-3">
@@ -422,21 +447,61 @@ export default function WikiSigningPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          {/* Layout Controls - Added per User Request */}
+          <div className="hidden lg:flex items-center bg-slate-100/80 backdrop-blur-sm rounded-xl p-1 gap-1 mr-4 border border-slate-200">
+            <div className="flex items-center gap-0.5 px-2 mr-2">
+               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Layout</span>
+            </div>
+            <Button
+              variant={docData.signing_config?.orientation === 'portrait' ? 'secondary' : 'ghost'}
+              size="sm"
+              className={cn("h-7 text-[10px] font-bold px-3 rounded-lg", docData.signing_config?.orientation === 'portrait' ? "bg-white shadow-sm" : "")}
+              onClick={() => updateConfig({ orientation: 'portrait' })}
+            >
+              DỌC
+            </Button>
+            <Button
+              variant={docData.signing_config?.orientation === 'landscape' ? 'secondary' : 'ghost'}
+              size="sm"
+              className={cn("h-7 text-[10px] font-bold px-3 rounded-lg", docData.signing_config?.orientation === 'landscape' ? "bg-white shadow-sm" : "")}
+              onClick={() => updateConfig({ orientation: 'landscape' })}
+            >
+              NGANG
+            </Button>
+            <div className="w-[1px] h-4 bg-slate-200 mx-1" />
+            <Button
+              variant={docData.signing_config?.papersize === 'A4' || !docData.signing_config?.papersize ? 'secondary' : 'ghost'}
+              size="sm"
+              className={cn("h-7 text-[10px] font-bold px-3 rounded-lg", (docData.signing_config?.papersize === 'A4' || !docData.signing_config?.papersize) ? "bg-white shadow-sm" : "")}
+              onClick={() => updateConfig({ papersize: 'A4' })}
+            >
+              A4
+            </Button>
+            <Button
+              variant={docData.signing_config?.papersize === 'A3' ? 'secondary' : 'ghost'}
+              size="sm"
+              className={cn("h-7 text-[10px] font-bold px-3 rounded-lg", docData.signing_config?.papersize === 'A3' ? "bg-white shadow-sm" : "")}
+              onClick={() => updateConfig({ papersize: 'A3' })}
+            >
+              A3
+            </Button>
+          </div>
+
           <div className="hidden md:flex flex-col items-end mr-4">
-            <span className="text-[10px] text-gray-400 uppercase font-bold">Tiến độ xem</span>
+            <span className="text-[10px] text-gray-400 uppercase font-bold tracking-tight">Tiến độ xem</span>
             <Progress 
               value={scrollProgress} 
-              className="w-32 h-1.5 mt-1" 
+              className="w-32 h-1.5 mt-1 bg-slate-100" 
             />
           </div>
           <Button 
             variant="default" 
             size="sm" 
-            className="h-9 bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-lg gap-2"
+            className="h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-lg shadow-indigo-100 px-6 rounded-xl gap-2 transition-all active:scale-95"
             onClick={() => window.print()}
           >
-            <Download className="w-4 h-4" /> TẢI PDF / IN
+            <Printer className="w-4 h-4" /> IN TRÌNH KÝ
           </Button>
         </div>
       </div>
