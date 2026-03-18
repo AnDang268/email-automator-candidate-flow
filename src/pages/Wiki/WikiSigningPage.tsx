@@ -196,7 +196,11 @@ export default function WikiSigningPage() {
     <div id="signing-root-container" className="min-h-screen bg-slate-100 flex flex-col">
       <style>{`
         @media print {
-          body { visibility: hidden !important; background: white !important; }
+          body { 
+            visibility: hidden !important; 
+            background: white !important; 
+            counter-reset: page 0; 
+          }
           .print-hidden, .print-static-footer { display: none !important; visibility: hidden !important; }
           
           .print-container { 
@@ -206,21 +210,17 @@ export default function WikiSigningPage() {
             top: 0 !important; 
             width: 210mm !important; 
             margin: 0 !important;
-            padding: 15mm 15mm 25mm 25mm !important;
-            counter-reset: page 0;
+            padding: 10mm 15mm 25mm 25mm !important;
           }
           .print-container * { visibility: visible !important; }
           
-          .print-static-footer { display: none !important; visibility: hidden !important; height: 0 !important; padding: 0 !important; margin: 0 !important; }
-          
-          .shadow-2xl, .shadow-xl, .shadow-lg { box-shadow: none !important; }
-          .bg-slate-100, .bg-slate-200, .bg-slate-50 { background: white !important; }
-          .page-break-before { page-break-before: always; }
-          .page-break-inside-avoid { page-break-inside: avoid; }
-          
           @page { 
-            margin: 0; 
+            margin: 20mm 0 20mm 0; 
             size: A4; 
+          }
+          
+          @page:first {
+            margin-top: 10mm;
           }
 
           /* Auto page numbering */
@@ -331,7 +331,11 @@ export default function WikiSigningPage() {
                         </tr>
                         <tr>
                           <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
-                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{new Date().toLocaleDateString('vi-VN')}</td>
+                          <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>
+                            {document.completed_at 
+                              ? new Date(document.completed_at).toLocaleDateString('vi-VN') 
+                              : new Date(document.created_at).toLocaleDateString('vi-VN')}
+                          </td>
                         </tr>
                         <tr>
                           <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>

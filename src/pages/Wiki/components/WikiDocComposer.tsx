@@ -567,8 +567,13 @@ export function WikiDocComposer({
                                 </tr>
                                 <tr>
                                   <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
-                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{new Date().toLocaleDateString('vi-VN')}</td>
+                                  <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>
+                                    {formData.completedAt 
+                                      ? new Date(formData.completedAt).toLocaleDateString('vi-VN') 
+                                      : new Date().toLocaleDateString('vi-VN')}
+                                  </td>
                                 </tr>
+ Greenland
                                 <tr>
                                   <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
                                   <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{formData.category?.toUpperCase()}</td>
