@@ -400,10 +400,10 @@ export default function WikiSigningPage() {
 
           /* General styling to avoid cutting text and showing borders */
           * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-          table, th, td { border-color: #ccc !important; }
+          table, th, td { border-color: #000 !important; }
           
           .doc-preview-content table { border-collapse: collapse !important; border-spacing: 0 !important; }
-          .doc-preview-content table td, .doc-preview-content table th { border: 1px solid #ccc !important; }
+          .doc-preview-content table td, .doc-preview-content table th { border: 1px solid #000 !important; }
 
           /* Hide UI chrome */
           .print-hidden,

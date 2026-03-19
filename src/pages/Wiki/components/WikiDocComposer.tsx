@@ -740,10 +740,12 @@ export function WikiDocComposer({
             box-shadow: none !important;
             margin: 0 !important;
           }
-          .wiki-content-view table { width: 100% !important; table-layout: fixed !important; word-wrap: break-word !important; }
+          .wiki-content-view table { width: auto !important; min-width: 100% !important; table-layout: auto !important; border-collapse: collapse !important; }
+          .wiki-content-view table td, .wiki-content-view table th { border: 1px solid #ccc !important; }
         }
-        .wiki-content-view td, .wiki-content-view th { position: relative; }
-        .wiki-content-view[contenteditable="true"] td, .wiki-content-view[contenteditable="true"] th { border: 1px dotted #ccc !important; min-width: 40px; }
+        .wiki-content-view td, .wiki-content-view th { position: relative; border: 1px solid #000 !important; }
+        .wiki-content-view[contenteditable="true"] td, .wiki-content-view[contenteditable="true"] th { border: 1px solid #000 !important; min-width: 40px; }
+        .wiki-content-view table { border-collapse: collapse !important; width: auto !important; min-width: 100% !important; }
       `}</style>
 
       {/* TOPBAR */}
@@ -822,7 +824,17 @@ export function WikiDocComposer({
                                <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA DÒNG TRỐNG
                              </Button>
                            )}
-                           <div className="flex-1" />
+                             {isEditingContent && (
+                              <>
+                                <Button size="sm" variant="outline" onClick={deleteRow} className="h-8 text-xs font-bold text-red-600 border-red-200 bg-red-50 hover:bg-red-100">
+                                  <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA DÒNG
+                                </Button>
+                                <Button size="sm" variant="outline" onClick={deleteColumn} className="h-8 text-xs font-bold text-red-600 border-red-200 bg-red-50 hover:bg-red-100">
+                                  <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA CỘT
+                                </Button>
+                              </>
+                            )}
+                            <div className="flex-1" />
                            {isEditingRawHtml && (
                              <Button size="sm" variant="outline" onClick={formatHTML} className="h-8 text-xs font-bold text-blue-600 border-blue-200 bg-blue-50/50 hover:bg-blue-50">
                                <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> FORMAT HTML (LÀM ĐẸP)
@@ -841,6 +853,12 @@ export function WikiDocComposer({
                                ref={previewRef}
                                contentEditable={isEditingContent}
                                onBlur={handleContentBlur}
+                               onClick={(e) => {
+                                  if (!isEditingContent) return;
+                                  const target = e.target as HTMLElement;
+                                  const cell = target.closest('td, th') as HTMLTableCellElement;
+                                  if (cell) setTableContextMenu(prev => ({ ...prev, cell }));
+                                }}
                                onContextMenu={handleTableContextMenu}
                                onPaste={handlePaste}
                                className={cn(
