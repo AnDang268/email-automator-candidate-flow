@@ -37,7 +37,6 @@ import {
   Minus,
   FileText,
   Layout,
-  Table,
   Minimize2,
   Maximize2
 } from 'lucide-react';
@@ -88,7 +87,7 @@ export function WikiDocComposer({
     wikiScope: 'internal' as 'internal' | 'public',
     wikiTags: [] as string[],
     newTag: '',
-    attachments: [] as { name: string, url: string, path: string }[],
+    attachments: initialData?.attachments || [] as { name: string, url: string, path: string }[],
     auto_publish: initialData?.auto_publish ?? false,
     is_pdf_doc: initialData?.is_pdf_doc ?? false,
     pdf_url: initialData?.pdf_url || null,
@@ -139,9 +138,7 @@ export function WikiDocComposer({
   useEffect(() => {
     const loadCompanyConfig = async () => {
       try {
-        const [info] = await Promise.all([
-          configService.getCompanyInfo()
-        ]);
+        const info = await configService.getCompanyInfo();
         setCompanyInfo({
           name: info.name,
           subName: 'Silent Rotation - Super Solution',
@@ -201,6 +198,9 @@ export function WikiDocComposer({
   const handleNext = async () => {
     if (step === 1) {
       await handleSaveDraft();
+    } else if (step === 3) {
+      await handleSubmitToSign();
+      return;
     }
     setStep(s => Math.min(s + 1, 4));
   };
@@ -274,8 +274,8 @@ export function WikiDocComposer({
           is_public: false,
           docsign_id: docId,
           tags: formData.wikiTags,
-          attachment_urls: formData.attachments.map((a: any) => a.url),
-          attachment_paths: formData.attachments.map((a: any) => a.path)
+          attachment_urls: (formData.attachments || []).map((a: any) => a.url),
+          attachment_paths: (formData.attachments || []).map((a: any) => a.path)
         };
 
         if (wikiPostId) {
@@ -291,7 +291,7 @@ export function WikiDocComposer({
             setWikiPostId(existingPost.id);
             await wikiPortalService.updatePost(existingPost.id, wikiData);
           } else {
-            const wikiResult = await wikiPortalService.createPostUnconstrained(wikiData);
+            const wikiResult = await wikiPortalService.createPost(wikiData);
             if (wikiResult.success && wikiResult.data) {
               setWikiPostId(wikiResult.data.id);
             }
@@ -335,67 +335,6 @@ export function WikiDocComposer({
   const addSigner = () => {
     setSigners([...signers, { name: '', role: '', email: '' }]);
   };
-
-  const renderPreviewSigningDate = () => {
-    if (!formData.signing_config?.show_signing_date) return null;
-    
-    const now = new Date();
-    const day = now.getDate();
-    const month = now.getMonth() + 1;
-    const year = now.getFullYear();
-    const location = formData.signing_config?.signing_location || 'TP. Hồ Chí Minh';
-    
-    return (
-      <div className="text-right my-6 font-serif italic text-[12pt] text-slate-700">
-        {location}, ngày {day} tháng {month} năm {year}
-      </div>
-    );
-  };
-
-  const renderPreviewSignatureBlock = () => (
-    <div className={cn(
-      "grid gap-x-12 gap-y-12",
-      (formData.signing_config?.orientation === 'landscape' || signers.length > 2) ? "grid-cols-2" : "grid-cols-1"
-    )} style={{ width: '100%' }}>
-      {signers.map((s: any, idx) => (
-         <div key={idx} className={cn(
-            "flex flex-col items-center text-center page-break-inside-avoid",
-            signers.length === 1 ? "ml-auto w-1/2" : ""
-          )}>
-            <p className="text-[11pt] font-bold text-slate-800 uppercase mb-2 min-h-[24px]">
-              {s.role || 'PHÊ DUYỆT'}
-            </p>
-            
-            <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative py-2">
-              {s.signed_at ? (
-                <div className="flex flex-col items-center justify-center min-h-[60px] relative">
-                  {(s.signature_data?.startsWith('data:image') || s.signature_url) ? (
-                    <img 
-                      src={s.signature_url || s.signature_data} 
-                      className="h-12 w-auto object-contain mix-blend-multiply" 
-                      alt="Signature" 
-                      style={{ maxHeight: '70px', maxWidth: '180px' }}
-                    />
-                  ) : (
-                    <div style={{ fontFamily: '"Great Vibes", cursive', fontSize: '18pt', color: '#1e40af', lineHeight: 1 }} className="pt-2">
-                      {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.signer_name || s.name}
-                    </div>
-                  )}
-                  <div className="text-[7pt] text-green-600 font-bold mt-1 opacity-70">
-                    ✓ ĐÃ KÝ DIGITAL {new Date(s.signed_at).toLocaleDateString('vi-VN')}
-                  </div>
-                </div>
-              ) : (
-                <div className="w-4/5 h-16 border-b border-dashed border-slate-200 flex items-center justify-center">
-                  <span className="text-slate-200 text-[9px] uppercase font-bold tracking-widest">(Chờ ký duyệt)</span>
-                </div>
-              )}
-            </div>
-            <p className="text-[11pt] font-bold text-slate-900 mt-1">{s.name}</p>
-         </div>
-      ))}
-    </div>
-  );
 
   const removeSigner = (idx: number) => {
     setSigners(signers.filter((_, i) => i !== idx));
@@ -445,7 +384,7 @@ export function WikiDocComposer({
   const removeAttachment = (idx: number) => {
     setFormData((prev: any) => ({
       ...prev,
-      attachments: prev.attachments.filter((_: any, i: number) => i !== idx)
+      attachments: (prev.attachments || []).filter((_: any, i: number) => i !== idx)
     }));
   };
 
@@ -530,9 +469,9 @@ export function WikiDocComposer({
     } finally {
       setUploading(false);
     }
-  }, [formData.content]);
+  }, [formData.content, formData.title]);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps } = useDropzone({
     onDrop,
     validator: (file) => {
       const name = file.name.toLowerCase();
@@ -544,16 +483,75 @@ export function WikiDocComposer({
     multiple: false
   });
 
+  const renderPreviewSigningDate = () => {
+    if (!formData.signing_config?.show_signing_date) return null;
+    
+    const now = new Date();
+    const day = now.getDate();
+    const month = now.getMonth() + 1;
+    const year = now.getFullYear();
+    const location = formData.signing_config?.signing_location || 'TP. Hồ Chí Minh';
+    
+    return (
+      <div className="text-right my-6 font-serif italic text-[12pt] text-slate-700">
+        {location}, ngày {day} tháng {month} năm {year}
+      </div>
+    );
+  };
+
+  const renderPreviewSignatureBlock = () => (
+    <div className={cn(
+      "grid gap-x-12 gap-y-12",
+      (formData.signing_config?.orientation === 'landscape' || signers.length > 2) ? "grid-cols-2" : "grid-cols-1"
+    )} style={{ width: '100%' }}>
+      {signers.map((s: any, idx) => (
+         <div key={idx} className={cn(
+            "flex flex-col items-center text-center page-break-inside-avoid",
+            signers.length === 1 ? "ml-auto w-1/2" : ""
+          )}>
+            <p className="text-[11pt] font-bold text-slate-800 uppercase mb-2 min-h-[24px]">
+              {s.role || 'PHÊ DUYỆT'}
+            </p>
+            
+            <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative py-2">
+              {s.signed_at ? (
+                <div className="flex flex-col items-center justify-center min-h-[60px] relative">
+                  {(s.signature_data?.startsWith('data:image') || s.signature_url) ? (
+                    <img 
+                      src={s.signature_url || s.signature_data} 
+                      className="h-12 w-auto object-contain mix-blend-multiply" 
+                      alt="Signature" 
+                      style={{ maxHeight: '70px', maxWidth: '180px' }}
+                    />
+                  ) : (
+                    <div style={{ fontFamily: '"Great Vibes", cursive', fontSize: '18pt', color: '#1e40af', lineHeight: 1 }} className="pt-2">
+                      {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.signer_name || s.name}
+                    </div>
+                  )}
+                  <div className="text-[7pt] text-green-600 font-bold mt-1 opacity-70">
+                    ✓ ĐÃ KÝ DIGITAL {new Date(s.signed_at).toLocaleDateString('vi-VN')}
+                  </div>
+                </div>
+              ) : (
+                <div className="w-4/5 h-16 border-b border-dashed border-slate-200 flex items-center justify-center">
+                  <span className="text-slate-200 text-[9px] uppercase font-bold tracking-widest">(Chờ ký duyệt)</span>
+                </div>
+              )}
+            </div>
+            <p className="text-[11pt] font-bold text-slate-900 mt-1">{s.name}</p>
+         </div>
+      ))}
+    </div>
+  );
+
   return (
     <div id="wiki-composer-root" className="fixed inset-0 z-[40] w-full h-[100dvh] flex flex-col p-0 overflow-hidden bg-white outline-none">
       <style>{`
         @media print {
           body { visibility: hidden !important; background: white !important; margin: 0 !important; }
-          .print-hidden, .print-static-footer { display: none !important; }
+          .print-hidden { display: none !important; }
           .print-container { visibility: visible !important; display: block !important; position: static !important; width: 100% !important; margin: 0 !important; }
           @page { size: A4; margin: 15mm 15mm 20mm 25mm; }
-          .print-footer { position: fixed; bottom: 0; left: 0; right: 0; display: flex !important; justify-content: space-between; padding: 8mm 15mm; border-top: 0.1pt solid #eee; }
-          .page-number-counter::after { counter-increment: page; content: "Trang " counter(page); }
         }
         .wiki-content-view td, .wiki-content-view th { position: relative; }
         .wiki-content-view[contenteditable="true"] td, .wiki-content-view[contenteditable="true"] th { border: 1px dotted #ccc !important; min-width: 40px; }
@@ -602,9 +600,9 @@ export function WikiDocComposer({
 
       <div className="flex-1 flex flex-col lg:flex-row bg-[#f8fafc] overflow-hidden min-h-0 relative">
         {/* MAIN AREA */}
-        <div className="flex-[2] flex flex-col min-w-0 bg-[#f8fafc] lg:border-r border-gray-100 overflow-hidden relative">
+        <div className="flex-[2] flex flex-col min-w-0 bg-[#f8fafc] lg:border-r border-gray-100 overflow-hidden relative h-full">
           {step === 1 && (
-            <div className="flex-1 flex flex-col overflow-hidden p-6 gap-6">
+            <div className="flex-1 flex flex-col overflow-hidden p-6 gap-6 h-full">
               <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
                 {formData.is_pdf_doc ? (
                   <div className="flex-1 flex flex-col items-center justify-center p-12 bg-slate-50">
@@ -621,14 +619,20 @@ export function WikiDocComposer({
                     {formData.is_raw_html ? (
                       <div className="flex-1 overflow-hidden flex flex-col bg-slate-100 p-4 sm:p-10">
                          <div className="mb-4 flex items-center gap-2">
-                           <Button size="sm" variant={!isEditingRawHtml ? "default" : "outline"} onClick={() => setIsEditingRawHtml(false)}>XEM TRƯỚC</Button>
-                           <Button size="sm" variant={isEditingRawHtml ? "default" : "outline"} onClick={() => setIsEditingRawHtml(true)}>SOURCE CODE</Button>
-                           <Button size="sm" variant={isEditingContent ? "default" : "outline"} onClick={() => setIsEditingContent(!isEditingContent)}>EDIT TRỰC TIẾP</Button>
+                           <Button size="sm" variant={!isEditingRawHtml ? "default" : "outline"} onClick={() => setIsEditingRawHtml(false)} className="h-8 text-xs font-bold">
+                             <Eye className="w-3.5 h-3.5 mr-1.5" /> XEM TRƯỚC
+                           </Button>
+                           <Button size="sm" variant={isEditingRawHtml ? "default" : "outline"} onClick={() => setIsEditingRawHtml(true)} className="h-8 text-xs font-bold">
+                             <FileText className="w-3.5 h-3.5 mr-1.5" /> MÃ NGUỒN HTML
+                           </Button>
+                           <Button size="sm" variant={isEditingContent ? "default" : "outline"} onClick={() => setIsEditingContent(!isEditingContent)} className="h-8 text-xs font-bold">
+                             <Layout className="w-3.5 h-3.5 mr-1.5" /> EDIT TRỰC TIẾP (EXCEL)
+                           </Button>
                          </div>
                          <div className="flex-1 overflow-auto flex justify-center">
                            {isEditingRawHtml ? (
                              <textarea
-                               className="w-full h-full p-6 font-mono text-sm bg-slate-900 text-indigo-100 rounded-xl"
+                               className="w-full h-full p-6 font-mono text-xs bg-slate-900 text-indigo-100 rounded-xl"
                                value={formData.content}
                                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                              />
@@ -661,14 +665,17 @@ export function WikiDocComposer({
               {!formData.is_pdf_doc && !formData.is_raw_html && (
                 <div {...getRootProps()} className="p-4 border-2 border-dashed rounded-xl text-center bg-white hover:border-blue-500 cursor-pointer">
                   <input {...getInputProps()} />
-                  <p className="text-sm text-gray-500">Kéo thả file .DOCX, .HTML hoặc .PDF vào đây</p>
+                  <div className="flex items-center justify-center gap-3">
+                    {uploading ? <Loader2 className="w-5 h-5 animate-spin text-blue-600" /> : <UploadCloud className="w-5 h-5 text-gray-400" />}
+                    <p className="text-sm text-gray-500">Kéo thả file .DOCX, .HTML hoặc .PDF vào đây</p>
+                  </div>
                 </div>
               )}
             </div>
           )}
 
           {(step === 2 || step === 3) && (
-            <div className="flex-1 flex flex-col overflow-auto bg-slate-50 p-6 items-center bg-white relative">
+            <div className="flex-1 flex flex-col overflow-auto p-6 items-center bg-[#f8fafc] relative bg-white">
               <style>{`
                 ${(formData.signing_config as any)?.hide_excel_headers ? `.wiki-content-view tr:first-child, .wiki-content-view td:first-child { display: none !important; }` : ''}
                 .wiki-content-view table { border-collapse: collapse !important; width: 100% !important; }
@@ -679,11 +686,13 @@ export function WikiDocComposer({
                 <Button variant="outline" size="icon" onClick={() => setZoom(z => Math.min(z + 0.1, 1.5))}><Plus className="w-4 h-4" /></Button>
                 <div className="text-[10px] font-bold text-center text-gray-400">{Math.round(zoom * 100)}%</div>
                 <Button variant="outline" size="icon" onClick={() => setZoom(z => Math.max(z - 0.1, 0.4))}><Minus className="w-4 h-4" /></Button>
-                <Button onClick={() => window.print()} className="bg-slate-900 text-white">IN / TẢI PDF</Button>
+                <Button onClick={() => window.print()} className="bg-slate-900 text-white font-bold gap-2">
+                  <UploadCloud className="w-4 h-4" /> IN / TẢI PDF
+                </Button>
               </div>
 
               <div 
-                className="bg-white shadow-2xl mx-auto origin-top transition-all duration-300 print:shadow-none print:transform-none print:!w-full print-container"
+                className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.15)] mx-auto origin-top transition-all duration-300 print:shadow-none print:transform-none print:!w-full print-container"
                 style={{ 
                   width: formData.signing_config?.is_full_width ? '100%' : (
                     formData.signing_config?.papersize === 'A2' ? (formData.signing_config?.orientation === 'landscape' ? '594mm' : '420mm') :
@@ -703,24 +712,43 @@ export function WikiDocComposer({
                       <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '15px' }}>
                         <tbody>
                           <tr>
-                            <td style={{ border: '1pt solid #000', width: '20%', textAlign: 'center', padding: '10px' }}><img src={companyInfo.logoUrl} style={{ maxHeight: '60px' }} alt="Logo" /></td>
-                            <td style={{ border: '1pt solid #000', width: '30%', padding: '10px' }}><strong>{companyInfo.name}</strong></td>
-                            <td style={{ border: '1pt solid #000', width: '50%', padding: '5px' }}>
-                               <p>SỐ: {formData.docNumber}</p>
-                               <p>NGÀY: {new Date().toLocaleDateString('vi-VN')}</p>
+                            <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
+                              <img src={companyInfo.logoUrl} style={{ maxHeight: '55px', width: 'auto' }} alt="Logo" />
+                            </td>
+                            <td style={{ border: '1pt solid #111', width: '30%', padding: '8px' }}>
+                              <div className="text-[11pt] font-bold uppercase">{companyInfo.name}</div>
+                              <div className="text-[9pt] italic opacity-70">Silent Rotation - Super Solution</div>
+                            </td>
+                            <td style={{ border: '1pt solid #111', width: '49%', padding: '0' }}>
+                              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <tbody>
+                                  <tr>
+                                    <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>SỐ HIỆU / DOC NO.</td>
+                                    <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{formData.docNumber}</td>
+                                  </tr>
+                                  <tr>
+                                    <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>NGÀY KÝ / DATE</td>
+                                    <td style={{ borderBottom: '1pt solid #111', padding: '5px 8px', fontSize: '10pt' }}>{new Date().toLocaleDateString('vi-VN')}</td>
+                                  </tr>
+                                  <tr>
+                                    <td style={{ padding: '5px 8px', fontSize: '9pt', fontWeight: 'bold', backgroundColor: '#f9fafb' }}>LOẠI / TYPE</td>
+                                    <td style={{ padding: '5px 8px', fontSize: '10pt' }}>{formData.category?.toUpperCase()}</td>
+                                  </tr>
+                                </tbody>
+                              </table>
                             </td>
                           </tr>
                         </tbody>
                       </table>
                     )}
-                    <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textAlign: 'center', margin: '30px 0' }}>{formData.title}</h1>
-                    {formData.signing_config?.show_recipients !== false && <div className="mb-6 font-bold text-[12pt]">Kính gửi: {formData.recipients}</div>}
-                    <div className="prose max-w-none text-[12pt] flex-1 text-justify wiki-content-view" dangerouslySetInnerHTML={{ __html: formData.content }} />
+                    <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textAlign: 'center', margin: '40px 0 30px', textTransform: 'uppercase' }}>{formData.title}</h1>
+                    {formData.signing_config?.show_recipients !== false && <div className="mb-6 font-bold text-[12pt] text-slate-800">Kính gửi: {formData.recipients}</div>}
+                    <div className="prose prose-slate max-w-none text-[12pt] flex-1 text-justify wiki-content-view leading-relaxed" dangerouslySetInnerHTML={{ __html: formData.content }} />
                     {renderPreviewSigningDate()}
                     <div className="mt-10">{renderPreviewSignatureBlock()}</div>
                   </>
                 ) : (
-                  <iframe src={formData.pdf_url} className="w-full h-full min-h-[800px] border-none" />
+                  <iframe src={formData.pdf_url} className="w-full h-full min-h-[800px] border-none shadow-inner" title="PDF Preview" />
                 )}
               </div>
             </div>
@@ -729,9 +757,9 @@ export function WikiDocComposer({
           {step === 4 && (
             <div className="flex-1 flex flex-col items-center justify-center p-12 bg-white">
               <CheckCircle2 className="w-16 h-16 text-green-500 mb-4" />
-              <h2 className="text-2xl font-bold mb-2">Hoàn tất!</h2>
+              <h2 className="text-2xl font-bold mb-2">Gửi trình ký thành công!</h2>
               <p className="text-gray-500 mb-8">Mã hồ sơ: #{formData.docNumber}</p>
-              <Button onClick={() => onOpenChange(false)}>XONG</Button>
+              <Button onClick={() => onOpenChange(false)} className="bg-slate-900 font-bold px-8">XONG</Button>
             </div>
           )}
         </div>
@@ -744,66 +772,188 @@ export function WikiDocComposer({
                 {step === 1 && (
                   <>
                     <div className="space-y-4">
-                      <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Thông tin chung</h4>
-                      <div className="space-y-2">
-                        <Label className="text-xs">Tiêu đề</Label>
-                        <Input value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="h-9 text-xs" />
+                      <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Thông tin tài liệu</h4>
+                      
+                      <div className="space-y-1.5">
+                        <Label className="text-[12px] font-medium text-gray-700">Loại văn bản</Label>
+                        <Select value={formData.category} onValueChange={v => setFormData({...formData, category: v as any})}>
+                          <SelectTrigger className="h-9 text-[12px] bg-gray-50/50">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="announcement">Thông báo</SelectItem>
+                            <SelectItem value="decision">Quyết định</SelectItem>
+                            <SelectItem value="policy">Quy định / Chính sách</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs">Khổ giấy</Label>
-                        <div className="flex gap-2">
-                          {['A4', 'A3', 'A2'].map(sz => (
-                            <Button key={sz} variant={formData.signing_config?.papersize === sz ? "default" : "outline"} size="sm" onClick={() => updateSigningConfig({papersize: sz})} className="h-7 text-[10px]">{sz}</Button>
-                          ))}
+
+                      <div className="space-y-1.5">
+                        <Label className="text-[12px] font-medium text-gray-700">Số văn bản</Label>
+                        <Input value={formData.docNumber} onChange={e => setFormData({...formData, docNumber: e.target.value})} className="h-9 text-[12px] bg-gray-50/50" />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label className="text-[12px] font-medium text-gray-700">Tiêu đề</Label>
+                        <Input value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="h-9 text-[12px] bg-gray-50/50 font-bold" />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label className="text-[12px] font-medium text-gray-700">V/v (Trích yếu)</Label>
+                        <Input value={formData.subject} onChange={e => setFormData({...formData, subject: e.target.value})} className="h-9 text-[12px] bg-gray-50/50" />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label className="text-[12px] font-medium text-gray-700">Kính gửi</Label>
+                        <Input value={formData.recipients} onChange={e => setFormData({...formData, recipients: e.target.value})} className="h-9 text-[12px] bg-gray-50/50" />
+                      </div>
+                    </div>
+
+                    <div className="space-y-4 pt-6 border-t">
+                      <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Khổ giấy & Layout</h4>
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs font-bold text-slate-500">Khổ giấy</Label>
+                          <div className="flex bg-slate-100 rounded-lg p-0.5 gap-0.5">
+                            {['A4', 'A3', 'A2'].map(sz => (
+                              <Button key={sz} variant={formData.signing_config?.papersize === sz ? "secondary" : "ghost"} size="sm" onClick={() => updateSigningConfig({papersize: sz})} className={cn("h-6 text-[10px] px-2 font-bold", formData.signing_config?.papersize === sz && "bg-white shadow-sm")}>{sz}</Button>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs">Hướng</Label>
-                        <div className="flex gap-2">
-                          <Button variant={formData.signing_config?.orientation === 'portrait' ? "default" : "outline"} size="sm" onClick={() => updateSigningConfig({orientation: 'portrait'})} className="h-7 text-[10px]">DỌC</Button>
-                          <Button variant={formData.signing_config?.orientation === 'landscape' ? "default" : "outline"} size="sm" onClick={() => updateSigningConfig({orientation: 'landscape'})} className="h-7 text-[10px]">NGANG</Button>
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs font-bold text-slate-500">Hướng giấy</Label>
+                          <div className="flex bg-slate-100 rounded-lg p-0.5 gap-0.5">
+                            <Button variant={formData.signing_config?.orientation === 'portrait' ? "secondary" : "ghost"} size="sm" onClick={() => updateSigningConfig({orientation: 'portrait'})} className={cn("h-6 text-[10px] px-2 font-bold", formData.signing_config?.orientation === 'portrait' && "bg-white shadow-sm")}>DỌC</Button>
+                            <Button variant={formData.signing_config?.orientation === 'landscape' ? "secondary" : "ghost"} size="sm" onClick={() => updateSigningConfig({orientation: 'landscape'})} className={cn("h-6 text-[10px] px-2 font-bold", formData.signing_config?.orientation === 'landscape' && "bg-white shadow-sm")}>NGANG</Button>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between pt-2">
+                          <Label className="text-xs font-bold text-slate-500">Ngày ký</Label>
+                          <Switch checked={formData.signing_config?.show_signing_date} onCheckedChange={val => updateSigningConfig({show_signing_date: val})} />
+                        </div>
+                        {formData.signing_config?.show_signing_date && (
+                          <Input value={formData.signing_config?.signing_location} onChange={e => updateSigningConfig({signing_location: e.target.value})} placeholder="Địa danh ký (vd: TP. Hồ Chí Minh)" className="h-8 text-xs" />
+                        )}
+                        <div className="flex items-center justify-between pt-2">
+                          <Label className="text-xs font-bold text-slate-500">Rộng toàn màn hình</Label>
+                          <Switch checked={formData.signing_config?.is_full_width} onCheckedChange={val => updateSigningConfig({is_full_width: val})} />
                         </div>
                       </div>
                     </div>
 
                     <div className="space-y-4 pt-6 border-t">
-                      <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Hiển thị</h4>
-                      <div className="grid grid-cols-2 gap-4">
-                         <div className="flex flex-col gap-2">
-                            <Label className="text-[10px] uppercase font-bold text-slate-400">Ngày ký</Label>
-                            <Switch checked={formData.signing_config?.show_signing_date} onCheckedChange={val => updateSigningConfig({show_signing_date: val})} />
-                         </div>
-                         <div className="flex flex-col gap-2">
-                            <Label className="text-[10px] uppercase font-bold text-slate-400">Rộng toàn màn hình</Label>
-                            <Switch checked={formData.signing_config?.is_full_width} onCheckedChange={val => updateSigningConfig({is_full_width: val})} />
-                         </div>
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Người ký</h4>
+                        <span className="text-[10px] font-bold text-blue-600 cursor-pointer" onClick={addSigner}>+ THÊM</span>
                       </div>
-                      {formData.signing_config?.show_signing_date && (
-                        <Input value={formData.signing_config?.signing_location} onChange={e => updateSigningConfig({signing_location: e.target.value})} placeholder="TP. Hồ Chí Minh" className="h-8 text-xs" />
-                      )}
-                    </div>
-
-                    <div className="space-y-4 pt-6 border-t">
-                      <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Người ký</h4>
                       <div className="space-y-3">
                         {signers.map((s, idx) => (
-                          <div key={idx} className="p-3 bg-slate-50 rounded-lg border border-slate-100 space-y-2">
-                            <Input value={s.name} onChange={e => updateSigner(idx, {name: e.target.value})} className="h-8 text-xs" placeholder="Họ tên" />
-                            <Input value={s.role} onChange={e => updateSigner(idx, {role: e.target.value})} className="h-8 text-[11px]" placeholder="Chức danh" />
+                          <div key={idx} className="p-3 bg-slate-50 rounded-xl border border-slate-100 group">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-[9px] font-black text-slate-400">NGƯỜI KÝ {idx + 1}</span>
+                              {idx > 0 && <Button variant="ghost" size="icon" className="h-5 w-5 text-slate-300 hover:text-red-500" onClick={() => removeSigner(idx)}><Trash2 className="h-3 w-3" /></Button>}
+                            </div>
+                            <div className="space-y-2">
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <Button variant="outline" className={cn("w-full h-8 text-xs font-semibold justify-between truncate", !s.name && "text-slate-400")}>
+                                    {s.name || "Chọn nhân viên..."}
+                                    <ChevronsUpDown className="h-3 w-3 opacity-50" />
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="p-0 w-[260px]" align="start">
+                                  <Command>
+                                    <CommandInput placeholder="Tìm tên..." className="h-9" />
+                                    <CommandList className="max-h-[200px]">
+                                      <CommandEmpty>{fetchingEmployees ? "Đang tải..." : "Không tìm thấy"}</CommandEmpty>
+                                      <CommandGroup>
+                                        {employees.map(emp => (
+                                          <CommandItem key={emp.id} value={emp.full_name} onSelect={() => updateSigner(idx, {name: emp.full_name, role: emp.position, email: emp.email})} className="text-xs cursor-pointer py-2">
+                                            <div className="flex flex-col">
+                                              <span className="font-bold">{emp.full_name}</span>
+                                              <span className="opacity-50 text-[10px]">{emp.position}</span>
+                                            </div>
+                                            <Check className={cn("ml-auto h-3 w-3 text-blue-600", s.name === emp.full_name ? "opacity-100" : "opacity-0")} />
+                                          </CommandItem>
+                                        ))}
+                                      </CommandGroup>
+                                    </CommandList>
+                                  </Command>
+                                </PopoverContent>
+                              </Popover>
+                              <div className="grid grid-cols-2 gap-2">
+                                <Input value={s.role} onChange={e => updateSigner(idx, {role: e.target.value})} className="h-8 text-[10px] bg-white" placeholder="Chức danh" />
+                                <Input value={s.email} onChange={e => updateSigner(idx, {email: e.target.value})} className="h-8 text-[10px] bg-white font-mono" placeholder="Email" />
+                              </div>
+                            </div>
                           </div>
                         ))}
-                        <Button variant="outline" size="sm" onClick={addSigner} className="w-full text-[10px] h-8">+ THÊM NGƯỜI KÝ</Button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4 pt-6 border-t">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Đính kèm</h4>
+                        <Label htmlFor="att-upload" className="flex items-center gap-1 text-[10px] font-bold text-blue-600 cursor-pointer">
+                          <Plus className="w-3 h-3" /> THÊM
+                        </Label>
+                        <input id="att-upload" type="file" className="hidden" onChange={handleAttachFile} />
+                      </div>
+                      <div className="space-y-1.5">
+                        {(formData.attachments || []).map((file: any, idx: number) => (
+                          <div key={idx} className="flex items-center justify-between p-2 bg-slate-50 border rounded-lg group">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Paperclip className="h-3 w-3 text-slate-400 shrink-0" />
+                              <span className="text-[10px] font-medium truncate">{file.name}</span>
+                            </div>
+                            <Button variant="ghost" size="icon" className="h-4 w-4 text-slate-300 hover:text-red-500" onClick={() => removeAttachment(idx)}><X className="h-3 w-3" /></Button>
+                          </div>
+                        ))}
+                        {uploading && <div className="text-[10px] text-slate-400 italic animate-pulse py-1">Đang tải lên...</div>}
                       </div>
                     </div>
                   </>
+                )}
+
+                {(step === 2 || step === 3) && (
+                  <div className="space-y-8">
+                    <div className="space-y-4">
+                      <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Thiết lập nộp hồ sơ</h4>
+                      <div className="space-y-3">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Thời hạn ký</Label>
+                          <Select value={formData.expiryDays} onValueChange={v => setFormData({...formData, expiryDays: v})}>
+                            <SelectTrigger className="h-9 text-[12px] bg-gray-50/50">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="3">3 ngày</SelectItem>
+                              <SelectItem value="7">7 ngày</SelectItem>
+                              <SelectItem value="14">14 ngày</SelectItem>
+                              <SelectItem value="30">30 ngày</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="flex items-center justify-between pt-2">
+                          <div className="space-y-0.5">
+                             <Label className="text-[12px] font-bold">Tự động đăng Wiki</Label>
+                             <div className="text-[10px] text-slate-400">Sau khi hoàn tất tất cả chữ ký</div>
+                          </div>
+                          <Switch checked={formData.auto_publish} onCheckedChange={checked => setFormData({...formData, auto_publish: checked})} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
             </ScrollArea>
 
             <div className="p-6 border-t bg-white">
-              <Button onClick={handleNext} className="w-full bg-[#1e293b] hover:bg-[#334155] text-white font-bold h-11">
-                {step === 1 ? 'XEM TRƯỚC →' : step === 2 ? 'TIẾP TỤC →' : 'GỬI TRÌNH KÝ'}
+              <Button onClick={handleNext} disabled={loading} className="w-full bg-[#1e293b] hover:bg-[#334155] text-white font-bold h-12 rounded-xl shadow-lg shadow-gray-200">
+                {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                {step === 1 ? 'XEM TRƯỚC VĂN BẢN →' : step === 2 ? 'TIẾP TỤC THIẾT LẬP →' : 'GỬI TRÌNH KÝ NGAY'}
               </Button>
+              {step > 1 && step < 4 && <Button variant="ghost" onClick={handlePrev} className="w-full mt-2 text-slate-400 text-xs h-8">QUAY LẠI SỬA NỘI DUNG</Button>}
             </div>
           </div>
         )}
