@@ -372,7 +372,7 @@ export default function WikiSigningPage() {
           /* IT Papersize Fix - Specific column narrowing for wide tables */
           .doc-preview-content table th[id*="C2"], .doc-preview-content table td:nth-child(3) { width: 220px !important; max-width: 220px !important; min-width: 220px !important; }
           .doc-preview-content table th[id*="Ghi chú"], .doc-preview-content table td:last-child { min-width: 350px !important; }
-          .doc-preview-content table { table-layout: auto !important; width: 100% !important; border-collapse: collapse !important; }
+          .doc-preview-content table { table-layout: auto !important; width: auto !important; min-width: 100% !important; border-collapse: collapse !important; }
           .doc-preview-content table td { word-wrap: break-word !important; white-space: normal !important; }
 
           /* General styling to avoid cutting text and showing borders */
@@ -491,7 +491,8 @@ export default function WikiSigningPage() {
         .doc-preview-content table { 
           border-collapse: collapse !important; 
           border-spacing: 0 !important;
-          width: 100% !important;
+          width: auto !important;
+          min-width: 100% !important;
           table-layout: auto !important;
         }
         .doc-preview-content table td, .doc-preview-content table th { 

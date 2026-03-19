@@ -456,7 +456,7 @@ export function WikiDocComposer({
       let result = '';
       let indent = '';
 
-      html.split(/>\s*</).forEach(function(element) {
+      html.split(/>\s*</).forEach((element: string) => {
         if (element.match(/^\/\w/)) {
           indent = indent.substring(tab.length);
         }
@@ -471,6 +471,29 @@ export function WikiDocComposer({
       toast({ title: "Đã tối ưu mã nguồn", description: "HTML has been formatted for readability." });
     } catch (err) {
       toast({ title: "Lỗi", description: "Không thể format mã nguồn này", variant: "destructive" });
+    }
+  };
+
+  const removeEmptyRows = () => {
+    if (!previewRef.current) return;
+    const tables = previewRef.current.querySelectorAll('table');
+    let removedCount = 0;
+    tables.forEach(table => {
+      const rows = Array.from(table.rows);
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const row = rows[i];
+        const isEmpty = Array.from(row.cells).every(cell => !cell.textContent?.trim());
+        if (isEmpty && i > 0) {
+          row.remove();
+          removedCount++;
+        }
+      }
+    });
+    if (removedCount > 0) {
+      handleContentBlur();
+      toast({ title: "Đã dọn dẹp", description: `Đã xóa ${removedCount} dòng trống.` });
+    } else {
+      toast({ title: "Thông báo", description: "Không tìm thấy dòng trống nào để xóa." });
     }
   };
 
@@ -782,6 +805,11 @@ export function WikiDocComposer({
                            <Button size="sm" variant={isEditingContent ? "default" : "outline"} onClick={() => setIsEditingContent(!isEditingContent)} className="h-8 text-xs font-bold">
                              <Layout className="w-3.5 h-3.5 mr-1.5" /> EDIT TRỰC TIẾP (EXCEL)
                            </Button>
+                           {isEditingContent && (
+                             <Button size="sm" variant="outline" onClick={removeEmptyRows} className="h-8 text-xs font-bold text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100">
+                               <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA DÒNG TRỐNG
+                             </Button>
+                           )}
                            <div className="flex-1" />
                            {isEditingRawHtml && (
                              <Button size="sm" variant="outline" onClick={formatHTML} className="h-8 text-xs font-bold text-blue-600 border-blue-200 bg-blue-50/50 hover:bg-blue-50">
@@ -804,7 +832,7 @@ export function WikiDocComposer({
                                onContextMenu={handleTableContextMenu}
                                onPaste={handlePaste}
                                className={cn(
-                                 "bg-white shadow-xl p-[15mm] wiki-content-view outline-none transition-all mx-auto",
+                                 "bg-white shadow-xl p-[15mm] wiki-content-view outline-none transition-all mx-auto overflow-x-auto",
                                  formData.signing_config?.is_full_width ? "w-full min-h-screen" : (
                                    formData.signing_config?.papersize === 'A2' ? (formData.signing_config?.orientation === 'landscape' ? "w-[594mm]" : "w-[420mm]") :
                                    formData.signing_config?.papersize === 'A3' ? (formData.signing_config?.orientation === 'landscape' ? "w-[420mm]" : "w-[297mm]") :
@@ -839,8 +867,36 @@ export function WikiDocComposer({
           {(step === 2 || step === 3) && (
             <div className="flex-1 flex flex-col overflow-auto p-6 items-center bg-[#f8fafc] relative bg-white">
               <style>{`
+                @media print {
+                  @page { 
+                    size: ${formData.signing_config?.papersize || 'A4'} ${formData.signing_config?.orientation || 'portrait'};
+                    margin: 10mm;
+                  }
+                  body { visibility: hidden; background: white !important; }
+                  .wiki-content-view { 
+                    visibility: visible !important; 
+                    position: absolute !important; 
+                    left: 0 !important; 
+                    top: 0 !important; 
+                    width: 100% !important; 
+                    padding: 0 !important;
+                    margin: 0 !important;
+                    box-shadow: none !important;
+                    transform: none !important;
+                    display: block !important;
+                  }
+                  .print-hidden, .header-actions, .sidebar { display: none !important; }
+                  
+                  /* Dynamic Table Scaling for Print */
+                  .wiki-content-view table { 
+                    width: auto !important; 
+                    min-width: 100% !important; 
+                    max-width: 100% !important; 
+                    table-layout: auto !important;
+                  }
+                }
                 ${(formData.signing_config as any)?.hide_excel_headers ? `.wiki-content-view tr:first-child, .wiki-content-view td:first-child { display: none !important; }` : ''}
-                .wiki-content-view table { border-collapse: collapse !important; width: 100% !important; }
+                .wiki-content-view table { border-collapse: collapse !important; width: auto !important; min-width: 100% !important; }
                 .wiki-content-view td, .wiki-content-view th { border: 1px solid #000 !important; }
               `}</style>
 
