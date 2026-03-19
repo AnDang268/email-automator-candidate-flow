@@ -53,12 +53,7 @@ import DOMPurify from 'dompurify';
 import { cn } from '@/lib/utils';
 import { configService } from '@/services/configService';
 
-const steps = [
-  { id: 1, name: 'Soạn thảo', icon: FileEdit },
-  { id: 2, name: 'Preview A4', icon: Eye },
-  { id: 3, name: 'Gửi trình ký', icon: UserPlus },
-  { id: 4, name: 'Màn hình ký', icon: Globe },
-];
+
 
 interface WikiDocComposerProps {
   open: boolean;
@@ -135,6 +130,13 @@ export function WikiDocComposer({
     subName: 'Silent Rotation - Super Solution',
     logoUrl: '/logo-ktt-do.png'
   });
+
+  const steps = [
+    { id: 1, name: 'Soạn thảo', icon: FileEdit },
+    { id: 2, name: `Preview ${formData.signing_config?.papersize || 'A4'}`, icon: Eye },
+    { id: 3, name: 'Gửi trình ký', icon: UserPlus },
+    { id: 4, name: 'Màn hình ký', icon: Globe },
+  ];
 
   useEffect(() => {
     const loadCompanyConfig = async () => {
@@ -742,7 +744,7 @@ export function WikiDocComposer({
           <span className="font-black text-[18px] text-red-700 tracking-tighter">KTT DocSign</span>
           <div className="hidden sm:block w-[1px] h-4 bg-gray-200 mx-2" />
           <span className="hidden sm:block text-[14px] font-medium text-gray-500">
-            {step === 1 ? 'Soạn thảo' : step === 2 ? 'Xem trước' : 'Gửi trình ký'}
+            {steps.find(s => s.id === step)?.name || 'Văn bản'}
           </span>
         </div>
         
@@ -921,7 +923,11 @@ export function WikiDocComposer({
                     formData.signing_config?.papersize === 'A3' ? (formData.signing_config?.orientation === 'landscape' ? '420mm' : '297mm') :
                     (formData.signing_config?.orientation === 'landscape' ? '297mm' : '210mm')
                   ),
-                  minHeight: '297mm',
+                  minHeight: formData.signing_config?.is_full_width ? 'auto' : (
+                    formData.signing_config?.papersize === 'A2' ? (formData.signing_config?.orientation === 'landscape' ? '420mm' : '594mm') :
+                    formData.signing_config?.papersize === 'A3' ? (formData.signing_config?.orientation === 'landscape' ? '297mm' : '420mm') :
+                    (formData.signing_config?.orientation === 'landscape' ? '210mm' : '297mm')
+                  ),
                   padding: '10mm 15mm 25mm 25mm',
                   transform: `scale(${zoom})`,
                   display: 'flex',

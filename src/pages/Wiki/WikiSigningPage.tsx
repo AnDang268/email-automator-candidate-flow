@@ -633,7 +633,16 @@ export default function WikiSigningPage() {
 
           {/* Document Metadata Alert for Expired */}
           {docData.status === 'expired' && (
-            <div className="w-full max-w-[210mm] mb-6 bg-red-50 border border-red-100 rounded-lg p-4 flex items-center gap-3 text-red-700 print-hidden metadata-alert">
+            <div 
+              className="w-full mb-6 bg-red-50 border border-red-100 rounded-lg p-4 flex items-center gap-3 text-red-700 print-hidden metadata-alert mx-auto"
+              style={{
+                maxWidth: isRawHtml ? '100%' : (
+                  isA2 ? (isLandscape ? '594mm' : '420mm') :
+                  isA3 ? (isLandscape ? '420mm' : '297mm') :
+                  (isLandscape ? '297mm' : '210mm')
+                )
+              }}
+            >
               <AlertCircle className="w-6 h-6 shrink-0" />
               <div className="text-sm">
                 <p className="font-bold">Đã hết hạn ký!</p>
