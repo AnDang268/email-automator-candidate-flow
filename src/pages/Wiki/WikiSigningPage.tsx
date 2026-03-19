@@ -336,11 +336,11 @@ export default function WikiSigningPage() {
               .print-container {
                 width: 100% !important;
                 margin: 0 !important;
-                padding: 15mm !important;
+                padding: ${docData.is_pdf_doc ? '0' : '15mm'} !important;
                 box-shadow: none !important;
                 transform: scale(1) !important;
                 display: block !important;
-                page-break-after: always;
+                min-height: auto !important;
               }
             }
           @page:first {
@@ -405,7 +405,8 @@ export default function WikiSigningPage() {
             box-sizing: border-box !important;
           }
           .print-container * { visibility: visible !important; }
-          .pdf-page-image { width: 100% !important; display: block !important; page-break-after: always; }
+          .pdf-page-image { width: 100% !important; display: block !important; }
+          .pdf-page-image:not(:last-child) { page-break-after: always; }
 
           /* Fixed Repeating Header for Page 2+ */
           .print-header-repeat {
@@ -631,12 +632,10 @@ export default function WikiSigningPage() {
           <div 
             className="bg-white shadow-2xl origin-top mb-10 transition-all duration-300 relative flex flex-col print-container"
             style={{ 
-              width: docData.is_pdf_doc ? '1000px' : (
-                isRawHtml ? '100%' : (
-                   isA2 ? (isLandscape ? '594mm' : '420mm') :
-                   isA3 ? (isLandscape ? '420mm' : '297mm') :
-                   (isLandscape ? '297mm' : '210mm')
-                )
+              width: isRawHtml ? '100%' : (
+                 isA2 ? (isLandscape ? '594mm' : '420mm') :
+                 isA3 ? (isLandscape ? '420mm' : '297mm') :
+                 (isLandscape ? '297mm' : '210mm')
               ),
               maxWidth: '100%',
               minHeight: isRawHtml || docData.is_pdf_doc ? 'auto' : (
@@ -756,12 +755,15 @@ export default function WikiSigningPage() {
                       />
                     ))}
                     
-                    {/* SIGNATURES AT THE END OF PDF - Show after all have signed or for the signing preview */}
-                    <div className="bg-white p-10 pt-20 mt-4 border-t border-slate-100 min-h-[400px] flex flex-col items-center justify-center">
-                       <div className="w-full max-w-3xl">
-                          <div className="text-center mb-10 border-b pb-4">
-                             <h3 className="text-xl font-bold uppercase tracking-tight text-slate-900">Chứng nhận ký số / Signature Certificate</h3>
-                             <p className="text-sm text-slate-500 italic mt-1">Tài liệu này đã được ký duyệt điện tử thông qua DocSign Engine</p>
+                    {/* SIGNATURES INTEGRATED AT THE END OF PDF - No forced page break unless needed */}
+                    <div className="bg-white p-10 pt-12 mt-2 border-t border-dashed border-slate-200 flex flex-col items-center justify-center page-break-inside-avoid">
+                       <div className="w-full">
+                          <div className="text-center mb-8 opacity-60">
+                             <div className="flex items-center justify-center gap-2 mb-1">
+                               <ShieldCheck className="w-4 h-4 text-green-600" />
+                               <h3 className="text-xs font-bold uppercase tracking-tight text-slate-800">Xác nhận ký số / Digital Signature Verification</h3>
+                             </div>
+                             <p className="text-[9px] text-slate-400 italic">Tài liệu đã được phê duyệt điện tử và lưu trữ tại hệ thống DocSign</p>
                           </div>
                           {renderSignatureBlock()}
                        </div>
