@@ -963,21 +963,23 @@ export function WikiDocComposer({
                              <Layout className="w-3.5 h-3.5 mr-1.5" /> EDIT TRỰC TIẾP (EXCEL)
                            </Button>
                             {step === 1 && (
-                             <Button size="sm" variant="outline" onClick={removeEmptyRows} className="h-8 text-xs font-bold text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100">
-                               <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA DÒNG TRỐNG
-                             </Button>
-                             <Button size="sm" variant="outline" onClick={removeEmptyColumns} className="h-8 text-xs font-bold text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100 ml-2">
-                               <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA CỘT TRỐNG
-                             </Button>
-                           )}
+                              <>
+                                <Button size="sm" variant="outline" onClick={removeEmptyRows} className="h-8 text-xs font-bold text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100">
+                                  <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA DÒNG TRỐNG
+                                </Button>
+                                <Button size="sm" variant="outline" onClick={removeEmptyColumns} className="h-8 text-xs font-bold text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100 ml-2">
+                                  <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA CỘT TRỐNG
+                                </Button>
+                              </>
+                            )}
                              {isEditingContent && (
                               <>
                                 <div className="w-[1px] h-4 bg-slate-200 mx-1" />
-                                <Button size="sm" variant="outline" onClick={handleUndo} disabled={undoStack.length === 0} className="h-8 text-xs font-bold px-2">
-                                  <RotateCcw className="w-3.5 h-3.5" title="Undo (Ctrl+Z)" />
+                                <Button size="sm" variant="outline" onClick={handleUndo} disabled={undoStack.length === 0} title="Undo (Ctrl+Z)" className="h-8 text-xs font-bold px-2">
+                                  <RotateCcw className="w-3.5 h-3.5" />
                                 </Button>
-                                <Button size="sm" variant="outline" onClick={handleRedo} disabled={redoStack.length === 0} className="h-8 text-xs font-bold px-2">
-                                  <RotateCcw className="w-3.5 h-3.5 scale-x-[-1]" title="Redo (Ctrl+Y)" />
+                                <Button size="sm" variant="outline" onClick={handleRedo} disabled={redoStack.length === 0} title="Redo (Ctrl+Y)" className="h-8 text-xs font-bold px-2">
+                                  <RotateCcw className="w-3.5 h-3.5 scale-x-[-1]" />
                                 </Button>
                                 <div className="w-[1px] h-4 bg-slate-200 mx-1" />
                                 <Button size="sm" variant="outline" onClick={deleteRow} className="h-8 text-xs font-bold text-red-600 border-red-200 bg-red-50 hover:bg-red-100">
