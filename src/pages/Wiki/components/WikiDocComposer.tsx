@@ -110,9 +110,9 @@ export function WikiDocComposer({
     initialData?.signers?.length 
       ? initialData.signers.map((s: any) => ({
           id: s.id,
-          name: s.signer_name || s.name,
-          role: s.signer_role || s.role,
-          email: s.signer_email || s.email,
+          signer_name: s.signer_name || s.name,
+          signer_role: s.signer_role || s.role,
+          signer_email: s.signer_email || s.email,
           status: s.status || 'pending',
           signature_data: s.signature_data,
           signature_url: s.signature_url,
@@ -121,7 +121,7 @@ export function WikiDocComposer({
           consent_given: s.consent_given
         }))
       : [
-          { name: 'Ngụy Kim Thanh', role: 'Giám đốc', email: 'thanhnx@kienthanhtin.com' }
+          { signer_name: 'Ngụy Kim Thanh', signer_role: 'Giám đốc', signer_email: 'thanhnx@kienthanhtin.com' }
         ]
   );
 
@@ -450,9 +450,9 @@ export function WikiDocComposer({
           docId = result.data.id;
           setDocumentId(docId);
           await docSignService.addSigners(docId, signers.map((s: any) => ({
-            signer_name: s.name,
-            signer_role: s.role,
-            signer_email: s.email,
+            signer_name: s.signer_name,
+            signer_role: s.signer_role,
+            signer_email: s.signer_email,
             status: s.status,
             signature_data: s.signature_data,
             signature_url: s.signature_url,
@@ -465,9 +465,9 @@ export function WikiDocComposer({
         await docSignService.updateDocument(docId, docPayload);
         await docSignService.updateSigners(docId, signers.map((s: any) => ({
           id: s.id,
-          signer_name: s.name,
-          signer_role: s.role,
-          signer_email: s.email,
+          signer_name: s.signer_name,
+          signer_role: s.signer_role,
+          signer_email: s.signer_email,
           status: s.status,
           signature_data: s.signature_data,
           signature_url: s.signature_url,
@@ -549,7 +549,7 @@ export function WikiDocComposer({
   };
 
   const addSigner = () => {
-    setSigners([...signers, { name: '', role: '', email: '' }]);
+    setSigners([...signers, { signer_name: '', signer_role: '', signer_email: '' }]);
   };
 
   const removeSigner = (idx: number) => {
@@ -821,7 +821,7 @@ export function WikiDocComposer({
             "flex flex-col items-center text-center page-break-inside-avoid"
           )}>
             <p className="text-[11pt] font-bold text-slate-800 uppercase mb-1 min-h-[20px]">
-              {s.role || 'PHÊ DUYỆT'}
+              {s.signer_role || 'PHÊ DUYỆT'}
             </p>
             
             <div className="w-full min-h-[80px] flex flex-col items-center justify-center relative py-1">
@@ -836,7 +836,7 @@ export function WikiDocComposer({
                     />
                   ) : (
                     <div style={{ fontFamily: '"Great Vibes", cursive', fontSize: '18pt', color: '#1e40af', lineHeight: 1 }} className="pt-2">
-                      {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.signer_name || s.name}
+                      {s.signature_data?.startsWith('type:') ? s.signature_data.split('type:')[1] : s.signer_name}
                     </div>
                   )}
                   <div className="text-[7pt] text-green-600 font-bold mt-1 opacity-70">
@@ -849,7 +849,7 @@ export function WikiDocComposer({
                 </div>
               )}
             </div>
-            <p className="text-[11pt] font-bold text-slate-900 mt-1">{s.name}</p>
+            <p className="text-[11pt] font-bold text-slate-900 mt-1">{s.signer_name}</p>
          </div>
       ))}
     </div>
@@ -1335,39 +1335,37 @@ export function WikiDocComposer({
                               <span className="text-[9px] font-black text-slate-400">NGƯỜI KÝ {idx + 1}</span>
                               {idx > 0 && <Button variant="ghost" size="icon" className="h-5 w-5 text-slate-300 hover:text-red-500" onClick={() => removeSigner(idx)}><Trash2 className="h-3 w-3" /></Button>}
                             </div>
-                            <div className="space-y-2">
-                              <Popover>
-                                <PopoverTrigger asChild>
-                                  <Button variant="outline" className={cn("w-full h-8 text-xs font-semibold justify-between truncate", !s.name && "text-slate-400")}>
-                                    {s.name || "Chọn nhân viên..."}
-                                    <ChevronsUpDown className="h-3 w-3 opacity-50" />
-                                  </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="p-0 w-[260px]" align="start">
-                                  <Command>
-                                    <CommandInput placeholder="Tìm tên..." className="h-9" />
-                                    <CommandList className="max-h-[200px]">
-                                      <CommandEmpty>{fetchingEmployees ? "Đang tải..." : "Không tìm thấy"}</CommandEmpty>
-                                      <CommandGroup>
-                                        {employees.map(emp => (
-                                          <CommandItem key={emp.id} value={emp.full_name} onSelect={() => updateSigner(idx, {name: emp.full_name, role: emp.position, email: emp.email})} className="text-xs cursor-pointer py-2">
-                                            <div className="flex flex-col">
-                                              <span className="font-bold">{emp.full_name}</span>
-                                              <span className="opacity-50 text-[10px]">{emp.position}</span>
-                                            </div>
-                                            <Check className={cn("ml-auto h-3 w-3 text-blue-600", s.name === emp.full_name ? "opacity-100" : "opacity-0")} />
-                                          </CommandItem>
-                                        ))}
-                                      </CommandGroup>
-                                    </CommandList>
-                                  </Command>
-                                </PopoverContent>
-                              </Popover>
-                              <div className="grid grid-cols-2 gap-2">
-                                <Input value={s.role} onChange={e => updateSigner(idx, {role: e.target.value})} className="h-8 text-[10px] bg-white" placeholder="Chức danh" />
-                                <Input value={s.email} onChange={e => updateSigner(idx, {email: e.target.value})} className="h-8 text-[10px] bg-white font-mono" placeholder="Email" />
+                            <div className="flex-1 space-y-2">
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <Button variant="outline" className={cn("w-full h-8 text-xs font-semibold justify-between truncate", !s.signer_name && "text-slate-400")}>
+                                      {s.signer_name || "Chọn nhân viên..."}
+                                      <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+                                    </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-[300px] p-0 z-[60]" align="start">
+                                    <Command>
+                                      <CommandInput placeholder="Tìm nhân viên..." className="h-8 text-xs" />
+                                      <CommandList className="max-h-[200px]">
+                                        <CommandEmpty className="py-2 text-xs text-center">Không tìm thấy nhân viên.</CommandEmpty>
+                                        <CommandGroup>
+                                          {employees.map((emp) => (
+                                            <CommandItem key={emp.id} value={emp.full_name} onSelect={() => updateSigner(idx, {signer_name: emp.full_name, signer_role: emp.position, signer_email: emp.email})} className="text-xs cursor-pointer py-2">
+                                              <div className="flex flex-col">
+                                                <span className="font-semibold">{emp.full_name}</span>
+                                                <span className="text-[10px] text-slate-500">{emp.position} - {emp.email}</span>
+                                              </div>
+                                              <Check className={cn("ml-auto h-3 w-3 text-blue-600", s.signer_name === emp.full_name ? "opacity-100" : "opacity-0")} />
+                                            </CommandItem>
+                                          ))}
+                                        </CommandGroup>
+                                      </CommandList>
+                                    </Command>
+                                  </PopoverContent>
+                                </Popover>
+                                <Input value={s.signer_role} onChange={e => updateSigner(idx, {signer_role: e.target.value})} className="h-8 text-[10px] bg-white" placeholder="Chức danh" />
+                                <Input value={s.signer_email} onChange={e => updateSigner(idx, {signer_email: e.target.value})} className="h-8 text-[10px] bg-white font-mono" placeholder="Email" />
                               </div>
-                            </div>
                           </div>
                         ))}
                       </div>
