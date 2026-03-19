@@ -255,27 +255,73 @@ export function WikiDocComposer({
   const closeTableContextMenu = () => setTableContextMenu(prev => ({ ...prev, visible: false }));
 
   const deleteRow = () => {
-    if (!tableContextMenu.cell) return;
-    const row = tableContextMenu.cell.closest('tr');
-    if (row) {
-      pushToUndo(formData.content);
-      row.remove();
+    pushToUndo(formData.content);
+    const selection = window.getSelection();
+    let rowsToRemove: HTMLTableRowElement[] = [];
+
+    if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+      const range = selection.getRangeAt(0);
+      const container = range.commonAncestorContainer as HTMLElement;
+      const table = (container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement)?.closest('table');
+      
+      if (table) {
+        // Collect all TRs that intersect the selection
+        const allRows = Array.from(table.querySelectorAll('tr'));
+        rowsToRemove = allRows.filter(r => selection.containsNode(r, true));
+      }
+    }
+
+    // Fallback: use context menu cell if no selection-based rows found
+    if (rowsToRemove.length === 0 && tableContextMenu.cell) {
+      const row = tableContextMenu.cell.closest('tr');
+      if (row) rowsToRemove = [row];
+    }
+
+    if (rowsToRemove.length > 0) {
+      rowsToRemove.forEach(r => r.remove());
       handleContentBlur();
+      toast({ title: "Đã xóa", description: `Đã xóa ${rowsToRemove.length} dòng.` });
     }
     closeTableContextMenu();
   };
 
   const deleteColumn = () => {
-    if (!tableContextMenu.cell) return;
-    const table = tableContextMenu.cell.closest('table');
-    const cellIndex = tableContextMenu.cell.cellIndex;
-    if (table) {
-      pushToUndo(formData.content);
+    pushToUndo(formData.content);
+    const selection = window.getSelection();
+    let table: HTMLTableElement | null = null;
+    let indicesToRemove = new Set<number>();
+
+    if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+      const range = selection.getRangeAt(0);
+      const container = range.commonAncestorContainer as HTMLElement;
+      table = (container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement)?.closest('table') as HTMLTableElement;
+      
+      if (table) {
+        const allCells = Array.from(table.querySelectorAll('td, th'));
+        allCells.forEach(c => {
+          if (selection.containsNode(c, true)) {
+            indicesToRemove.add((c as HTMLTableCellElement).cellIndex);
+          }
+        });
+      }
+    }
+
+    // Fallback: context menu cell
+    if (indicesToRemove.size === 0 && tableContextMenu.cell) {
+      table = tableContextMenu.cell.closest('table');
+      indicesToRemove.add(tableContextMenu.cell.cellIndex);
+    }
+
+    if (table && indicesToRemove.size > 0) {
+      const sortedIndices = Array.from(indicesToRemove).sort((a, b) => b - a);
       const rows = Array.from(table.rows);
       rows.forEach(row => {
-        if (row.cells[cellIndex]) row.deleteCell(cellIndex);
+        sortedIndices.forEach(idx => {
+          if (row.cells[idx]) row.deleteCell(idx);
+        });
       });
       handleContentBlur();
+      toast({ title: "Đã xóa", description: `Đã xóa ${indicesToRemove.size} cột.` });
     }
     closeTableContextMenu();
   };
@@ -559,6 +605,50 @@ export function WikiDocComposer({
       toast({ title: "Đã dọn dẹp", description: `Đã xóa ${removedCount} dòng trống.` });
     } else {
       toast({ title: "Thông báo", description: "Không tìm thấy dòng trống nào để xóa." });
+    }
+  };
+
+  const removeEmptyColumns = () => {
+    if (!previewRef.current) return;
+    pushToUndo(formData.content);
+    const tables = previewRef.current.querySelectorAll('table');
+    let totalRemoved = 0;
+
+    tables.forEach(table => {
+      if (table.rows.length === 0) return;
+      const colCount = table.rows[0].cells.length;
+      const indicesToRemove: number[] = [];
+
+      for (let colIdx = 0; colIdx < colCount; colIdx++) {
+        let isColumnEmpty = true;
+        for (let rowIdx = 0; rowIdx < table.rows.length; rowIdx++) {
+          const cell = table.rows[rowIdx].cells[colIdx];
+          if (cell) {
+            const textContent = cell.textContent?.trim().replace(/\u00A0/g, '') || '';
+            if (textContent.length > 0) {
+              isColumnEmpty = false;
+              break;
+            }
+          }
+        }
+        if (isColumnEmpty) indicesToRemove.push(colIdx);
+      }
+
+      if (indicesToRemove.length > 0) {
+        indicesToRemove.sort((a, b) => b - a).forEach(idx => {
+          Array.from(table.rows).forEach(row => {
+            if (row.cells[idx]) row.deleteCell(idx);
+          });
+        });
+        totalRemoved += indicesToRemove.length;
+      }
+    });
+
+    if (totalRemoved > 0) {
+      handleContentBlur();
+      toast({ title: "Đã dọn dẹp", description: `Đã xóa ${totalRemoved} cột trống.` });
+    } else {
+      toast({ title: "Thông báo", description: "Không tìm thấy cột trống nào để xóa." });
     }
   };
 
@@ -875,6 +965,9 @@ export function WikiDocComposer({
                             {step === 1 && (
                              <Button size="sm" variant="outline" onClick={removeEmptyRows} className="h-8 text-xs font-bold text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100">
                                <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA DÒNG TRỐNG
+                             </Button>
+                             <Button size="sm" variant="outline" onClick={removeEmptyColumns} className="h-8 text-xs font-bold text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100 ml-2">
+                               <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA CỘT TRỐNG
                              </Button>
                            )}
                              {isEditingContent && (
