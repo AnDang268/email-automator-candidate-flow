@@ -690,7 +690,9 @@ export default function WikiAdmin() {
       } else {
         toast({
           title: "Lỗi",
-          description: "Không tìm thấy danh sách người phê duyệt",
+          description: result.data?.signers?.length === 0 
+            ? "Tài liệu này hiện chưa có danh sách người ký. Hãy vào chỉnh sửa để thêm người ký."
+            : "Không tìm thấy danh sách người phê duyệt hoặc tài liệu không tồn tại",
           variant: "destructive"
         });
       }
