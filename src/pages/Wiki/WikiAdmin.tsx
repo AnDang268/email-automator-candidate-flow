@@ -663,6 +663,17 @@ export default function WikiAdmin() {
   const handleCopySigningLink = async (post: WikiPost) => {
     if (!post.docsign_id) return;
     
+    // Basic UUID validation to prevent 400 errors from malformed IDs
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(post.docsign_id)) {
+      toast({
+        title: "Lỗi",
+        description: "ID trình ký không hợp lệ",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     try {
       const result = await docSignService.getDocumentById(post.docsign_id);
       if (result.success && result.data && result.data.signers?.length) {

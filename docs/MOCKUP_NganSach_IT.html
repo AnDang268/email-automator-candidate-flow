@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MOCKUP — Ngân Sách IT / KTT · Tflexvn</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   MOCKUP SHELL — chỉ dùng khi xem mockup
+═══════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g:#1A6B3C;--g2:#E8F5E9;--g3:#155730;--g4:#C8E6C9;
+  --blue:#1565C0;--blue-l:#E3F2FD;
+  --amber:#D68910;--amber-l:#FFF8E1;
+  --red:#C0392B;--red-l:#FCE4EC;
+  --orange:#E67E22;--orange-l:#FFF3E0;
+  --purple:#7B1FA2;--purple-l:#F3E5F5;
+  --teal:#00695C;--teal-l:#E0F2F1;
+  --gray-50:#FAFAF8;--gray-100:#F5F5F2;--gray-200:#EBEBEB;--gray-300:#DDDDDD;
+  --text:#1A1A1A;--text2:#555;--text3:#999;--text4:#BBB;
+  --border:#E8E8E3;--surface:#FFF;
+  --font:'Be Vietnam Pro',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+
+  /* MOCKUP ONLY */
+  --ann:#FF5F00;--ann-l:#FFF3EC;
+}
+body{font-family:var(--font);background:#EEEEE8;color:var(--text);font-size:14px;min-height:100vh}
+
+/* ─── MOCKUP TOOLBAR ─── */
+.mk-bar{background:#1a1a2e;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:1000}
+.mk-logo{font-size:12px;font-weight:700;color:#a8ff78;letter-spacing:1px;font-family:var(--mono)}
+.mk-sep{width:1px;height:18px;background:#444;margin:0 4px}
+.mk-label{font-size:11px;color:#888;font-family:var(--mono)}
+.mk-screen-btns{display:flex;gap:4px;margin-left:8px}
+.mk-sb{padding:5px 12px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:var(--mono);background:#2a2a3e;color:#aaa;transition:all .15s}
+.mk-sb:hover{background:#3a3a5e;color:#fff}
+.mk-sb.active{background:#a8ff78;color:#1a1a2e}
+.mk-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.mk-tag{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.5px;background:#a8ff78;color:#1a1a2e;font-family:var(--mono)}
+
+/* ─── ANNOTATION ─── */
+.ann{position:absolute;background:var(--ann);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.5px;font-family:var(--mono);white-space:nowrap;z-index:50;pointer-events:none}
+.ann::before{content:'';position:absolute;width:8px;height:1px;background:var(--ann)}
+.ann.right{right:0;transform:translateX(calc(100% + 12px))}.ann.right::before{right:100%;margin-right:4px;top:50%;transform:translateY(-50%)}
+.ann.left{left:0;transform:translateX(calc(-100% - 12px))}.ann.left::before{left:100%;margin-left:4px;top:50%;transform:translateY(-50%)}
+.ann.top{top:0;transform:translateY(calc(-100% - 8px));left:0}.ann.top::before{display:none}
+.ann.bottom{bottom:0;transform:translateY(calc(100% + 8px));left:0}.ann.bottom::before{display:none}
+.ann-box{border:1.5px dashed var(--ann);border-radius:4px;position:relative}
+.ann-box-s{border:1.5px dashed #1565C0;border-radius:4px;position:relative}
+.ann-blue{background:#1565C0}
+
+/* ─── SPECS PANEL ─── */
+.specs-strip{background:#1a1a2e;padding:8px 20px;display:flex;gap:20px;align-items:center;border-top:1px solid #2a2a3e;flex-wrap:wrap}
+.spec-item{display:flex;align-items:center;gap:6px}
+.spec-swatch{width:14px;height:14px;border-radius:3px;flex-shrink:0}
+.spec-name{font-size:10px;color:#888;font-family:var(--mono)}
+.spec-val{font-size:10px;color:#a8ff78;font-family:var(--mono)}
+
+/* ─── SCREEN WRAPPER ─── */
+.screen{display:none;animation:fadeIn .2s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.device{background:var(--surface);max-width:1280px;margin:16px auto;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.12);position:relative}
+
+/* ════════════════════════════
+   APP COMPONENTS
+════════════════════════════ */
+
+/* TOPBAR */
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 18px;display:flex;align-items:center;height:50px;gap:0;position:relative}
+.logo-wrap{padding-right:14px;border-right:1px solid var(--border);margin-right:10px}
+.logo{font-size:14px;font-weight:700;color:var(--g);line-height:1.2}
+.logo small{display:block;font-weight:400;color:#bbb;font-size:10.5px}
+.nav-tabs{display:flex;height:50px}
+.nt{padding:0 14px;font-size:13px;font-weight:500;color:#888;cursor:pointer;border-bottom:2px solid transparent;display:flex;align-items:center;transition:all .15s;white-space:nowrap}
+.nt:hover{color:var(--text)}
+.nt.active{color:var(--g);border-bottom-color:var(--g)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:#4CAF50}
+.conn-txt{font-size:11px;color:var(--text3)}
+.rt-dot{width:6px;height:6px;border-radius:50%;background:#4CAF50;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.btn-sm{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:#fff;color:#555;font-family:var(--font)}
+
+/* YEAR BAR */
+.year-bar{background:#fff;border-bottom:1px solid #F0F0EB;padding:7px 18px;display:flex;align-items:center;gap:10px}
+.ylbl{font-size:10.5px;font-weight:700;color:var(--text3);letter-spacing:.5px;text-transform:uppercase}
+.yb{padding:4px 13px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:#fff;color:#777;transition:all .15s}
+.yb.active{background:var(--g);color:#fff;border-color:var(--g)}
+.yb-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:16px 18px 0}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:10px;padding:13px 15px;border-left:3px solid var(--border)}
+.kpi-l{font-size:10px;color:#bbb;letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px}
+.kpi-v{font-size:19px;font-weight:700;line-height:1.1}
+.kpi-s{font-size:11px;color:#bbb;margin-top:4px}
+.kpi.g{border-left-color:var(--g)}.kpi.g .kpi-v{color:var(--g)}
+.kpi.b{border-left-color:var(--blue)}.kpi.b .kpi-v{color:var(--blue)}
+.kpi.a{border-left-color:var(--amber)}.kpi.a .kpi-v{color:var(--amber)}
+.kpi.r{border-left-color:var(--red)}.kpi.r .kpi-v{color:var(--red)}
+.kpi.o{border-left-color:var(--orange)}.kpi.o .kpi-v{color:var(--orange)}
+
+/* SECTION */
+.sec{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:14px 18px}
+.sec-h{padding:10px 15px;border-bottom:1px solid #F0F0EB;display:flex;align-items:center;gap:8px;min-height:42px}
+.sec-t{font-size:13px;font-weight:600;color:var(--text);flex:1}
+
+/* BADGE */
+.b{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.bg{background:var(--g2);color:var(--g)}.ba{background:var(--amber-l);color:var(--amber)}
+.bb{background:var(--blue-l);color:var(--blue)}.br{background:var(--red-l);color:var(--red)}
+.bgr{background:var(--gray-100);color:#777}.bo{background:var(--orange-l);color:var(--orange)}
+.bp{background:var(--purple-l);color:var(--purple)}.bt{background:var(--teal-l);color:var(--teal)}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{padding:8px 11px;text-align:left;font-size:10px;font-weight:700;color:#bbb;letter-spacing:.4px;text-transform:uppercase;background:var(--gray-50);border-bottom:1px solid #F0F0EB;white-space:nowrap}
+td{padding:8px 11px;border-bottom:1px solid var(--gray-50);vertical-align:middle}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.cat-r td{background:var(--g2)!important;font-size:10.5px;font-weight:700;color:var(--g);padding:7px 11px;border-top:2px solid var(--g4)}
+.cat-r.proj td{background:var(--amber-l)!important;color:#856404;border-top-color:#FFC107}
+.cat-r.train td{background:var(--purple-l)!important;color:var(--purple);border-top-color:#CE93D8}
+.cat-r.vendor td{background:var(--teal-l)!important;color:var(--teal);border-top-color:#80CBC4}
+.proj-row td{background:#FFFDE7!important}.proj-row td:first-child{border-left:3px solid #FFC107}
+.train-row td{background:#F9F2FD!important}.train-row td:first-child{border-left:3px solid #CE93D8}
+.vendor-row td{background:#E8F5F4!important}.vendor-row td:first-child{border-left:3px solid #80CBC4}
+.tot-r td{font-weight:700;background:var(--gray-100)}
+.proj-tot td{font-weight:700;background:#FFF3CD;color:#856404}
+.grand td{font-weight:700;background:var(--g);color:#fff}
+.grand .num{color:#fff}
+tr:hover td{background:#FAFAF8}
+
+/* PROG */
+.prog{background:#F0F0EB;border-radius:3px;height:5px;overflow:hidden;display:inline-block}
+.prog div{height:100%;border-radius:3px}
+.pg{background:var(--g)}.pa{background:var(--amber)}.pr{background:var(--red)}
+
+/* INLINE EDIT STATE */
+.cell-editing{background:rgba(26,107,60,.06)!important;outline:1.5px solid var(--g);outline-offset:-1px;border-radius:4px}
+.cell-input{width:100%;padding:3px 7px;border:1.5px solid var(--g);border-radius:5px;font-family:var(--font);font-size:12.5px;background:#fff;outline:none}
+.cell-sel{width:100%;padding:3px 6px;border:1.5px solid var(--g);border-radius:5px;font-family:var(--font);font-size:12px;background:#fff;outline:none}
+.del-btn{width:26px;height:26px;border-radius:6px;border:none;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:#ddd}
+.del-btn:hover{background:#FEE;color:var(--red)}
+.editable{cursor:pointer;border-radius:3px}
+.editable:hover{background:rgba(26,107,60,.06)}
+
+/* ALERT */
+.alert{display:flex;gap:10px;border-radius:8px;padding:11px 14px;margin:14px 18px 0;font-size:13px}
+.aw{background:var(--amber-l);border:1px solid #FFE082;color:#7A5C00}
+.ap{background:var(--purple-l);border:1px solid #CE93D8;color:#6A1B9A}
+
+/* REPORT BARS */
+.rb{padding:12px 16px;border-bottom:1px solid var(--gray-50)}
+.rb:last-child{border-bottom:none}
+.rb-l{font-size:12.5px;color:var(--text);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center}
+.rb-t{background:#F0F0EB;border-radius:4px;height:7px;overflow:hidden}
+.rb-f{height:100%;border-radius:4px}
+.rb-n{display:flex;justify-content:space-between;font-size:11px;color:#bbb;margin-top:3px}
+
+/* PRINT */
+.print-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;padding:12px 14px;background:var(--gray-50);border-radius:8px}
+.pm-l{font-size:10px;color:#bbb;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:3px}
+.pm-v{font-size:13px;font-weight:600}
+.pt{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:16px}
+.pt th{background:var(--g);color:#fff;padding:7px 9px;text-align:left;font-size:10px;font-weight:700}
+.pt .num{text-align:right}
+.pt td{padding:6px 9px;border-bottom:1px solid #F0F0EB;vertical-align:top}
+.pt .pc td{background:var(--g2);font-weight:700;color:var(--g);font-size:10.5px}
+.pt .pp td{background:#FFFDE7}.pt .pp td:first-child{border-left:3px solid #FFC107}
+.pt .ptot td{background:var(--g);color:#fff;font-weight:700}
+.pt .pptot td{background:#FFF3CD;color:#856404;font-weight:600}
+.sig-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:24px;padding-top:18px;border-top:1px solid #E0E0DA}
+.sig-box{text-align:center}
+.sig-role{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#666;margin-bottom:3px}
+.sig-name{font-size:11px;color:#bbb}
+.sig-line{border-bottom:1px solid #ccc;margin:50px 0 6px}
+.sig-date{font-size:10px;color:#bbb}
+.stamp{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;border:2px solid var(--g);color:var(--g);font-size:9px;font-weight:700;margin:8px auto;transform:rotate(-15deg);line-height:1.4;text-align:center}
+
+/* SETUP SCREEN */
+.setup{display:flex;align-items:center;justify-content:center;padding:60px 24px;background:var(--gray-100);min-height:600px}
+.setup-card{background:#fff;border-radius:14px;border:1px solid var(--border);padding:36px;max-width:520px;width:100%}
+.sql-blk{background:#1a1a2e;color:#a8ff78;padding:12px 14px;border-radius:8px;font-family:var(--mono);font-size:11px;line-height:1.7;margin-bottom:10px}
+.inp{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-family:var(--font);font-size:13px;outline:none;margin-bottom:12px}
+.btn-p{padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:var(--g);color:#fff;font-family:var(--font);width:100%}
+
+/* MODAL */
+.modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:#fff;border-radius:12px;padding:24px;width:480px;max-width:95%;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.modal-sub{font-size:13px;color:var(--text3);margin-bottom:18px}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.mfg{display:flex;flex-direction:column;gap:5px}
+.mfg.full{grid-column:1/-1}
+.mfg label{font-size:10.5px;font-weight:700;color:#666;letter-spacing:.3px;text-transform:uppercase}
+.mfg input,.mfg select,.mfg textarea{padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-family:var(--font);font-size:13px;outline:none}
+.mfg textarea{min-height:60px;resize:vertical}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.btn-modal-p{padding:7px 16px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:var(--g);color:#fff;font-family:var(--font)}
+.btn-modal-o{padding:7px 16px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:#fff;color:#555;font-family:var(--font)}
+
+/* TOAST */
+.toast{position:absolute;bottom:18px;right:18px;background:var(--g);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:200;font-weight:500}
+
+/* INTERACTION HINT */
+.hint{background:#1a1a2e;color:#a8ff78;font-size:10px;font-family:var(--mono);padding:3px 8px;border-radius:4px;display:inline-block}
+</style>
+</head>
+<body>
+
+<!-- ═══ MOCKUP TOOLBAR ═══ -->
+<div class="mk-bar">
+  <span class="mk-logo">MOCKUP</span>
+  <div class="mk-sep"></div>
+  <span class="mk-label">Screen:</span>
+  <div class="mk-screen-btns">
+    <button class="mk-sb" onclick="showScreen('setup')">Setup</button>
+    <button class="mk-sb active" onclick="showScreen('overview')">Tổng quan</button>
+    <button class="mk-sb" onclick="showScreen('edit')">Chỉnh sửa</button>
+    <button class="mk-sb" onclick="showScreen('edit-active')">Edit active</button>
+    <button class="mk-sb" onclick="showScreen('report')">Báo cáo</button>
+    <button class="mk-sb" onclick="showScreen('print')">Trình ký</button>
+    <button class="mk-sb" onclick="showScreen('modal-add')">Modal thêm</button>
+    <button class="mk-sb" onclick="showScreen('modal-copy')">Modal nhân bản</button>
+    <button class="mk-sb" onclick="showScreen('toast')">Toast</button>
+  </div>
+  <div class="mk-right">
+    <span class="mk-tag">DEV MOCKUP v1.0</span>
+  </div>
+</div>
+
+<!-- ═══ COLOR SPECS ═══ -->
+<div class="specs-strip">
+  <div class="spec-item"><div class="spec-swatch" style="background:#1A6B3C"></div><span class="spec-name">--g</span><span class="spec-val">#1A6B3C</span></div>
+  <div class="spec-item"><div class="spec-swatch" style="background:#1565C0"></div><span class="spec-name">--blue</span><span class="spec-val">#1565C0</span></div>
+  <div class="spec-item"><div class="spec-swatch" style="background:#D68910"></div><span class="spec-name">--amber</span><span class="spec-val">#D68910</span></div>
+  <div class="spec-item"><div class="spec-swatch" style="background:#E67E22"></div><span class="spec-name">--orange</span><span class="spec-val">#E67E22</span></div>
+  <div class="spec-item"><div class="spec-swatch" style="background:#C0392B"></div><span class="spec-name">--red</span><span class="spec-val">#C0392B</span></div>
+  <div class="spec-item"><div class="spec-swatch" style="background:#7B1FA2"></div><span class="spec-name">--purple</span><span class="spec-val">#7B1FA2</span></div>
+  <div class="spec-item"><div class="spec-swatch" style="background:#00695C"></div><span class="spec-name">--teal</span><span class="spec-val">#00695C</span></div>
+  <div class="sep" style="width:1px;height:14px;background:#333;margin:0 4px"></div>
+  <div class="spec-item"><span class="spec-name">font:</span><span class="spec-val">Be Vietnam Pro 400/500/600/700</span></div>
+  <div class="spec-item"><span class="spec-name">mono:</span><span class="spec-val">JetBrains Mono</span></div>
+  <div class="spec-item"><span class="spec-name">border-radius:</span><span class="spec-val">8px / 10px / 12px</span></div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 1: SETUP
+════════════════════════════════════════ -->
+<div class="screen" id="s-setup">
+  <div style="padding:16px 20px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;color:#666;font-family:var(--mono)">
+    ▶ Màn hình setup — hiện khi chưa có credentials trong localStorage
+  </div>
+  <div class="device" style="max-width:600px">
+    <div style="position:relative">
+      <div class="setup">
+        <div class="setup-card" style="position:relative">
+          <div class="ann-box" style="margin-bottom:24px;padding:16px">
+            <div class="ann top">setup-card — max-width:520px</div>
+            <div style="font-size:22px;font-weight:700;color:var(--g);margin-bottom:4px">Ngân Sách IT · KTT / Tflexvn</div>
+            <div style="font-size:14px;color:var(--text3);margin-bottom:0">Kết nối Supabase để lưu dữ liệu & đồng bộ realtime</div>
+          </div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #f0f0eb">Bước 1 — Tạo table trong Supabase</div>
+          <p style="font-size:12px;color:#888;margin-bottom:8px">Vào SQL Editor → New query → Paste SQL → Run</p>
+          <div class="sql-blk ann-box" style="margin-bottom:0">
+            <div class="ann right" style="top:8px">SQL block — bg #1a1a2e, text #a8ff78</div>
+            create table if not exists budget_items (<br>
+            &nbsp;&nbsp;id uuid primary key default gen_random_uuid(),<br>
+            &nbsp;&nbsp;year int not null default 2026,<br>
+            &nbsp;&nbsp;name text not null, ...<br>
+            );
+          </div>
+          <button style="margin:8px 0 16px;padding:4px 10px;background:#f5f5f2;border:1px solid #e0e0da;border-radius:6px;font-size:11px;cursor:pointer">📋 Copy SQL</button>
+
+          <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #f0f0eb">Bước 2 — Nhập thông tin kết nối</div>
+          <div style="margin-bottom:14px">
+            <div style="font-size:10.5px;font-weight:700;color:#666;letter-spacing:.3px;text-transform:uppercase;margin-bottom:5px">SUPABASE PROJECT URL</div>
+            <div class="ann-box-s">
+              <div class="ann right ann-blue" style="top:8px">inp — height:38px, border:1px #E8E8E3</div>
+              <input class="inp" style="margin-bottom:0" placeholder="https://xxxxxxxxxxxx.supabase.co" value="https://abcdefghijk.supabase.co">
+            </div>
+          </div>
+          <div style="margin-bottom:20px">
+            <div style="font-size:10.5px;font-weight:700;color:#666;letter-spacing:.3px;text-transform:uppercase;margin-bottom:5px">SUPABASE ANON KEY (PUBLIC)</div>
+            <input class="inp" style="margin-bottom:0" type="password" placeholder="eyJhbGciOiJIUzI1NiIs..." value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3...">
+          </div>
+          <button class="btn-p">Kết nối Supabase →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 2: TỔNG QUAN
+════════════════════════════════════════ -->
+<div class="screen active" id="s-overview">
+  <div style="padding:8px 20px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;color:#666;font-family:var(--mono)">
+    ▶ Tab: Tổng quan — KPI cards + bảng phân loại theo danh mục, không edit
+  </div>
+  <div class="device">
+    <!-- TOPBAR -->
+    <div class="topbar ann-box" style="position:relative">
+      <div class="ann bottom" style="left:0">topbar — h:50px, sticky top:0, bg #fff, border-bottom 1px #E8E8E3</div>
+      <div class="logo-wrap ann-box" style="position:relative">
+        <div class="ann top" style="font-size:8px">logo-wrap</div>
+        <div class="logo">Ngân Sách IT <small>KTT · Tflexvn</small></div>
+      </div>
+      <div class="nav-tabs">
+        <div class="nt active">Tổng quan</div>
+        <div class="nt">✏ Chỉnh sửa</div>
+        <div class="nt">Báo cáo</div>
+        <div class="nt">Trình ký</div>
+      </div>
+      <div class="topbar-right">
+        <span class="rt-dot" title="realtime pulse"></span>
+        <span class="conn-dot"></span>
+        <span class="conn-txt">Đã kết nối</span>
+        <button class="btn-sm">Đổi kết nối</button>
+      </div>
+    </div>
+
+    <!-- YEAR BAR -->
+    <div class="year-bar ann-box" style="position:relative">
+      <div class="ann right" style="top:6px">year-bar — sticky top:50px, bg #fff</div>
+      <span class="ylbl">Năm:</span>
+      <button class="yb">2025</button>
+      <button class="yb active">2026</button>
+      <button class="yb">2027</button>
+      <div class="yb-right">
+        <button class="btn-sm">📋 Nhân bản năm mới</button>
+        <button class="btn-sm" style="background:var(--g);color:#fff;border-color:var(--g)">+ Thêm hạng mục</button>
+        <span style="font-size:11px;color:#bbb">Cập nhật: 14:32 · 19/03</span>
+      </div>
+    </div>
+
+    <!-- ALERT -->
+    <div class="alert aw ann-box" style="position:relative">
+      <div class="ann right" style="top:6px">alert.aw — bg #FFF8E1, border #FFE082</div>
+      <span style="font-size:15px;flex-shrink:0">⚠</span>
+      <div>Mục <strong>ĐẦU TƯ</strong> (APP Đặt hàng + Phân tích PP = 600.000.000 VNĐ) — ghi chú gốc: <em>"Đưa vào dự án — không tính chi phí cố định được duyệt."</em></div>
+    </div>
+    <div class="alert ap ann-box" style="position:relative;margin-top:8px">
+      <div class="ann right" style="top:6px">alert.ap — bg #F3E5F5, border #CE93D8</div>
+      <span style="font-size:15px;flex-shrink:0">📌</span>
+      <div>Danh mục <strong>Đào tạo</strong> và <strong>Vendor</strong> bổ sung từ ActionPlan 2026 — cần xác nhận ngân sách thực tế.</div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid" style="position:relative">
+      <div class="ann" style="top:-4px;right:0;transform:translateX(0)"><span style="font-size:9px;background:#333;color:#a8ff78;padding:2px 6px;border-radius:3px;font-family:var(--mono)">kpi-grid: repeat(5,1fr) gap:12px</span></div>
+      <div class="kpi b ann-box" style="position:relative">
+        <div class="ann top" style="font-size:8px">kpi.b — border-left: 3px var(--blue)</div>
+        <div class="kpi-l">NS cố định đã duyệt</div>
+        <div class="kpi-v">647.606.000</div>
+        <div class="kpi-s">30 hạng mục · năm 2026</div>
+      </div>
+      <div class="kpi a">
+        <div class="kpi-l">Hạng mục Dự án</div>
+        <div class="kpi-v">600.000.000</div>
+        <div class="kpi-s">Chưa tính vào NS cố định</div>
+      </div>
+      <div class="kpi g">
+        <div class="kpi-l">Đã thực chi</div>
+        <div class="kpi-v">124.500.000</div>
+        <div class="kpi-s">19% NS đã duyệt</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l">Còn lại</div>
+        <div class="kpi-v">523.106.000</div>
+        <div class="kpi-s">81% chưa dùng</div>
+      </div>
+      <div class="kpi o">
+        <div class="kpi-l">Đào tạo + Vendor (chờ)</div>
+        <div class="kpi-v">0</div>
+        <div class="kpi-s">6 hạng mục chờ duyệt</div>
+      </div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="sec ann-box" style="position:relative">
+      <div class="ann top" style="left:0">sec — bg #fff, border 1px #E8E8E3, border-radius:10px</div>
+      <div class="sec-h">
+        <div class="sec-t">Chi tiết ngân sách <span style="color:var(--g)">2026</span></div>
+        <span class="b bgr">30 đã duyệt</span>
+        <span class="b bo">2 dự án</span>
+        <span class="b bp">3 đào tạo</span>
+        <span class="b bt">3 vendor</span>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Hạng mục</th><th>Danh mục</th><th>Tình trạng</th>
+          <th class="num">Ngân sách</th><th class="num">Thực chi</th>
+          <th class="num">Còn lại</th><th style="width:100px">% Chi</th><th>Ghi chú</th>
+        </tr></thead>
+        <tbody>
+          <tr class="cat-r proj"><td colspan="8"><strong>ĐẦU TƯ</strong> &nbsp;<span class="b bo" style="font-size:10px">Đưa vào Dự Án</span></td></tr>
+          <tr class="proj-row">
+            <td>APP cho đặt hàng cho khách hàng</td><td><span class="b bo">Đầu tư</span></td><td><span class="b bo">⚑ Dự án</span></td>
+            <td class="num">500.000.000</td><td class="num">—</td><td class="num">500.000.000</td>
+            <td></td><td style="font-size:11px;color:#856404">Gia hạn 25/6/2026. Đưa vào dự án…</td>
+          </tr>
+          <tr class="proj-row">
+            <td>Phân tích mua hàng bộ phận PP</td><td><span class="b bo">Đầu tư</span></td><td><span class="b bo">⚑ Dự án</span></td>
+            <td class="num">100.000.000</td><td class="num">—</td><td class="num">100.000.000</td>
+            <td></td><td style="font-size:11px;color:#856404">Đưa vào dự án nếu dự án được mở…</td>
+          </tr>
+          <tr class="cat-r"><td colspan="8"><strong>ĐỊNH PHÍ</strong> &nbsp;<span style="font-weight:400;opacity:.7">NS: 583.606.000 | Chi: 124.500.000 | Còn: 459.106.000</span></td></tr>
+          <tr>
+            <td>CRM — Tài khoản & App mở rộng</td><td><span class="b bgr">Định phí</span></td><td><span class="b bg">✓ Đã duyệt</span></td>
+            <td class="num">38.000.000</td><td class="num">38.000.000</td><td class="num" style="color:var(--g)">0</td>
+            <td><div style="display:flex;align-items:center;gap:5px"><div class="prog" style="width:65px"><div class="pg" style="width:100%;height:5px;border-radius:3px"></div></div><span style="font-size:10.5px;color:#bbb">100%</span></div></td>
+            <td style="font-size:11px;color:#888">Tài khoản nhân sự mới + app CRM</td>
+          </tr>
+          <tr>
+            <td>Zoom (Hạn đến T12/2026)</td><td><span class="b bgr">Định phí</span></td><td><span class="b bg">✓ Đã duyệt</span></td>
+            <td class="num">4.989.600</td><td class="num">4.989.600</td><td class="num" style="color:var(--g)">0</td>
+            <td><div style="display:flex;align-items:center;gap:5px"><div class="prog" style="width:65px"><div class="pg" style="width:100%;height:5px;border-radius:3px"></div></div><span style="font-size:10.5px;color:#bbb">100%</span></div></td>
+            <td style="font-size:11px;color:#888">VISA chị Thanh 4/12/2025</td>
+          </tr>
+          <tr>
+            <td>Mua laptop 8 máy</td><td><span class="b bgr">Định phí</span></td><td><span class="b bg">✓ Đã duyệt</span></td>
+            <td class="num">96.000.000</td><td class="num">48.000.000</td><td class="num" style="color:var(--amber)">48.000.000</td>
+            <td><div style="display:flex;align-items:center;gap:5px"><div class="prog" style="width:65px"><div class="pa" style="width:50%;height:5px;border-radius:3px"></div></div><span style="font-size:10.5px;color:#bbb">50%</span></div></td>
+            <td style="font-size:11px;color:#888">Thành, Hân, Vi, Long, Kho(2)…</td>
+          </tr>
+          <tr class="cat-r train"><td colspan="8"><strong>ĐÀO TẠO</strong> &nbsp;<span class="b bp" style="font-size:10px">Bổ sung từ ActionPlan</span></td></tr>
+          <tr class="train-row">
+            <td>Đào tạo N8N — 4 buổi (Q1,Q2,Q3,Q4)</td><td><span class="b bp">Đào tạo</span></td><td><span class="b ba">⏳ Chờ duyệt</span></td>
+            <td class="num">0</td><td class="num">—</td><td class="num" style="color:#bbb">0</td>
+            <td></td><td style="font-size:11px;color:#7B1FA2">Cần xác nhận ngân sách thực tế</td>
+          </tr>
+          <tr class="cat-r vendor"><td colspan="8"><strong>VENDOR</strong> &nbsp;<span class="b bt" style="font-size:10px">Bổ sung từ ActionPlan</span></td></tr>
+          <tr class="vendor-row">
+            <td>Vendor — Phát triển App đặt hàng</td><td><span class="b bt">Vendor</span></td><td><span class="b ba">⏳ Chờ duyệt</span></td>
+            <td class="num">0</td><td class="num">—</td><td class="num" style="color:#bbb">0</td>
+            <td></td><td style="font-size:11px;color:#00695C">Cần báo giá vendor</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="tot-r"><td colspan="3">TỔNG NS CỐ ĐỊNH ĐÃ DUYỆT</td><td class="num">647.606.000</td><td class="num">124.500.000</td><td class="num" style="color:var(--g)">523.106.000</td><td colspan="2"></td></tr>
+          <tr class="proj-tot"><td colspan="3">⚑ Hạng mục Dự Án (chờ duyệt)</td><td class="num">600.000.000</td><td class="num">—</td><td class="num">—</td><td colspan="2"></td></tr>
+          <tr class="grand"><td colspan="3">TỔNG CỘNG</td><td class="num">1.247.606.000</td><td class="num">124.500.000</td><td class="num">1.123.106.000</td><td colspan="2"></td></tr>
+        </tfoot>
+      </table>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 3: CHỈNH SỬA
+════════════════════════════════════════ -->
+<div class="screen" id="s-edit">
+  <div style="padding:8px 20px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;color:#666;font-family:var(--mono)">
+    ▶ Tab: Chỉnh sửa — inline edit trạng thái BÌNH THƯỜNG (hover state)
+  </div>
+  <div class="device">
+    <div class="topbar"><div class="logo-wrap"><div class="logo">Ngân Sách IT <small>KTT · Tflexvn</small></div></div>
+      <div class="nav-tabs"><div class="nt">Tổng quan</div><div class="nt active">✏ Chỉnh sửa</div><div class="nt">Báo cáo</div><div class="nt">Trình ký</div></div>
+      <div class="topbar-right"><span class="rt-dot"></span><span class="conn-dot"></span><span class="conn-txt">Đã kết nối</span></div>
+    </div>
+    <div class="year-bar"><span class="ylbl">Năm:</span><button class="yb">2025</button><button class="yb active">2026</button>
+      <div class="yb-right"><button class="btn-sm" style="background:var(--g);color:#fff;border-color:var(--g)">+ Thêm hàng</button></div>
+    </div>
+    <div class="alert" style="background:#E8F5E9;border:1px solid #A5D6A7;color:#1B5E20;margin:14px 18px 0;font-size:13px;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:8px">
+      <span>✏</span><div><strong>Chỉnh sửa inline:</strong> Double-click vào ô bất kỳ để sửa. Enter hoặc click ra ngoài để lưu tự động. Thay đổi hiển thị realtime.</div>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><div class="sec-t">Chỉnh sửa năm <span style="color:var(--g);font-weight:700">2026</span></div>
+        <span style="font-size:12px;color:#bbb">38 hạng mục</span>
+        <button class="btn-sm" style="background:var(--g);color:#fff;border-color:var(--g);font-size:12px;padding:5px 11px">+ Thêm hàng</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th style="width:28px">#</th><th>Tên hạng mục <span class="hint">dbl-click</span></th>
+          <th style="width:110px">Danh mục <span class="hint">dbl-click</span></th>
+          <th style="width:110px">Tình trạng <span class="hint">dbl-click</span></th>
+          <th class="num" style="width:130px">Ngân sách <span class="hint">dbl-click</span></th>
+          <th class="num" style="width:115px">Thực chi <span class="hint">dbl-click</span></th>
+          <th class="num" style="width:110px">Còn lại</th>
+          <th>Ghi chú <span class="hint">dbl-click</span></th>
+          <th style="width:50px">⚙</th>
+        </tr></thead>
+        <tbody>
+          <tr class="cat-r proj"><td></td><td colspan="6"><strong>ĐẦU TƯ</strong> — Đưa vào Dự Án</td><td></td><td></td></tr>
+          <tr class="proj-row">
+            <td style="color:#bbb;text-align:center">1</td>
+            <td class="editable">APP cho đặt hàng cho khách hàng</td>
+            <td class="editable"><span class="b bo">Đầu tư</span></td>
+            <td class="editable"><span class="b bo">⚑ Dự án</span></td>
+            <td class="editable num">500.000.000</td>
+            <td class="editable num">—</td>
+            <td class="num" style="color:#bbb">500.000.000</td>
+            <td class="editable" style="font-size:11px;color:#856404">Gia hạn 25/6/2026. Đưa vào dự án…</td>
+            <td><button class="del-btn">🗑</button></td>
+          </tr>
+          <tr class="cat-r"><td></td><td colspan="6"><strong>ĐỊNH PHÍ</strong></td><td></td><td></td></tr>
+          <tr>
+            <td style="color:#bbb;text-align:center">3</td>
+            <td class="editable">CRM — Tài khoản & App mở rộng</td>
+            <td class="editable"><span class="b bgr">Định phí</span></td>
+            <td class="editable"><span class="b bg">✓ Đã duyệt</span></td>
+            <td class="editable num">38.000.000</td>
+            <td class="editable num">38.000.000</td>
+            <td class="num" style="color:var(--g)">0</td>
+            <td class="editable" style="font-size:11px;color:#888">Tài khoản nhân sự mới + app CRM</td>
+            <td><button class="del-btn">🗑</button></td>
+          </tr>
+          <tr style="background:#F5FFF8">
+            <td style="color:#bbb;text-align:center">4</td>
+            <td class="editable">Máy tính bảng 5 cái (App kho)</td>
+            <td class="editable"><span class="b bgr">Định phí</span></td>
+            <td class="editable"><span class="b bg">✓ Đã duyệt</span></td>
+            <td class="editable num">30.000.000</td>
+            <td class="editable num" style="color:var(--amber);font-weight:600">15.000.000</td>
+            <td class="num" style="color:var(--amber)">15.000.000</td>
+            <td class="editable" style="font-size:11px;color:#888">6tr/máy, đã mua 1</td>
+            <td><button class="del-btn">🗑</button></td>
+          </tr>
+          <tr class="cat-r train"><td></td><td colspan="6"><strong>ĐÀO TẠO</strong> — Bổ sung từ ActionPlan</td><td></td><td></td></tr>
+          <tr class="train-row">
+            <td style="color:#bbb;text-align:center">33</td>
+            <td class="editable">Đào tạo N8N — 4 buổi (Q1, Q2, Q3, Q4)</td>
+            <td class="editable"><span class="b bp">Đào tạo</span></td>
+            <td class="editable"><span class="b ba">⏳ Chờ duyệt</span></td>
+            <td class="editable num" style="color:#bbb">0</td>
+            <td class="editable num">—</td>
+            <td class="num" style="color:#bbb">0</td>
+            <td class="editable" style="font-size:11px;color:#7B1FA2">Cần xác nhận ngân sách</td>
+            <td><button class="del-btn">🗑</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 4: EDIT ACTIVE (đang chỉnh sửa)
+════════════════════════════════════════ -->
+<div class="screen" id="s-edit-active">
+  <div style="padding:8px 20px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;color:#666;font-family:var(--mono)">
+    ▶ Tab: Chỉnh sửa — trạng thái ĐANG EDIT (sau double-click vào ô)
+  </div>
+  <div class="device">
+    <div class="topbar"><div class="logo-wrap"><div class="logo">Ngân Sách IT <small>KTT · Tflexvn</small></div></div>
+      <div class="nav-tabs"><div class="nt">Tổng quan</div><div class="nt active">✏ Chỉnh sửa</div><div class="nt">Báo cáo</div><div class="nt">Trình ký</div></div>
+    </div>
+    <div class="year-bar"><span class="ylbl">Năm:</span><button class="yb active">2026</button></div>
+    <div class="sec">
+      <div class="sec-h"><div class="sec-t">Chỉnh sửa năm <span style="color:var(--g);font-weight:700">2026</span></div></div>
+      <table>
+        <thead><tr>
+          <th style="width:28px">#</th><th>Tên hạng mục</th><th style="width:110px">Danh mục</th>
+          <th style="width:110px">Tình trạng</th><th class="num" style="width:130px">Ngân sách</th>
+          <th class="num" style="width:115px">Thực chi</th><th class="num" style="width:110px">Còn lại</th>
+          <th>Ghi chú</th><th style="width:50px">⚙</th>
+        </tr></thead>
+        <tbody>
+          <tr class="cat-r"><td></td><td colspan="6"><strong>ĐỊNH PHÍ</strong></td><td></td><td></td></tr>
+          <!-- ROW 1: đang edit TÊN -->
+          <tr style="background:#F0F7F3!important">
+            <div class="ann" style="left:-60px;top:50%;transform:translateY(-50%);background:#333;color:#a8ff78;font-family:var(--mono);font-size:9px;white-space:nowrap">Editing row</div>
+            <td style="color:#bbb;text-align:center">3</td>
+            <td class="cell-editing ann-box" style="position:relative">
+              <div class="ann top" style="font-size:8px">cell-editing state — outline 1.5px var(--g)</div>
+              <input class="cell-input" value="CRM — Tài khoản & App mở rộng (Email Marketing++)">
+            </td>
+            <td><span class="b bgr">Định phí</span></td>
+            <td><span class="b bg">✓ Đã duyệt</span></td>
+            <td class="num">38.000.000</td>
+            <td class="num">38.000.000</td>
+            <td class="num" style="color:var(--g)">0</td>
+            <td style="font-size:11px;color:#888">Tài khoản nhân sự mới…</td>
+            <td><button class="del-btn">🗑</button></td>
+          </tr>
+          <!-- ROW 2: đang edit DANH MỤC -->
+          <tr>
+            <td style="color:#bbb;text-align:center">4</td>
+            <td>Máy tính bảng 5 cái (App kho)</td>
+            <td class="cell-editing ann-box" style="position:relative">
+              <div class="ann top" style="font-size:8px">select dropdown</div>
+              <select class="cell-sel">
+                <option>Định phí</option>
+                <option>Biến phí</option>
+                <option>Đào tạo</option>
+                <option>Vendor</option>
+                <option>Đầu tư</option>
+              </select>
+            </td>
+            <td><span class="b bg">✓ Đã duyệt</span></td>
+            <td class="num">30.000.000</td>
+            <td class="num">15.000.000</td>
+            <td class="num" style="color:var(--amber)">15.000.000</td>
+            <td style="font-size:11px;color:#888">6tr/máy, đã mua 1</td>
+            <td><button class="del-btn">🗑</button></td>
+          </tr>
+          <!-- ROW 3: đang edit SỐ TIỀN -->
+          <tr>
+            <td style="color:#bbb;text-align:center">8</td>
+            <td>NEW AI / WTG — Gia hạn hợp đồng năm</td>
+            <td><span class="b bgr">Định phí</span></td>
+            <td><span class="b bg">✓ Đã duyệt</span></td>
+            <td class="cell-editing num ann-box" style="position:relative">
+              <div class="ann top" style="font-size:8px">number input — text-align:right</div>
+              <input class="cell-input" type="number" value="74898000" style="text-align:right">
+            </td>
+            <td class="num">74.898.000</td>
+            <td class="num" style="color:var(--g)">0</td>
+            <td style="font-size:11px;color:#888">Gia hạn hàng năm T6/2026</td>
+            <td><button class="del-btn">🗑</button></td>
+          </tr>
+          <!-- ROW 4: đang edit TÌNH TRẠNG -->
+          <tr>
+            <td style="color:#bbb;text-align:center">9</td>
+            <td>ChatGPT — Sếp Thanh</td>
+            <td><span class="b bgr">Định phí</span></td>
+            <td class="cell-editing ann-box" style="position:relative">
+              <div class="ann top" style="font-size:8px">status select</div>
+              <select class="cell-sel">
+                <option selected>✓ Đã duyệt</option>
+                <option>⏳ Chờ duyệt</option>
+                <option>⚑ Dự án</option>
+              </select>
+            </td>
+            <td class="num">6.864.000</td>
+            <td class="num">6.864.000</td>
+            <td class="num" style="color:var(--g)">0</td>
+            <td style="font-size:11px;color:#888">Gia hạn hàng tháng</td>
+            <td><button class="del-btn" style="background:#fee;color:var(--red)">🗑</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- LEGEND -->
+    <div style="margin:0 18px 18px;padding:12px 14px;background:#f8f8f5;border-radius:8px;display:flex;gap:20px;flex-wrap:wrap">
+      <div style="font-size:11px;color:#888"><span style="font-family:var(--mono);background:#1a1a2e;color:#a8ff78;padding:2px 6px;border-radius:3px;font-size:10px">Enter</span> hoặc <span style="font-family:var(--mono);background:#1a1a2e;color:#a8ff78;padding:2px 6px;border-radius:3px;font-size:10px">blur</span> → lưu Supabase</div>
+      <div style="font-size:11px;color:#888"><span style="font-family:var(--mono);background:#1a1a2e;color:#a8ff78;padding:2px 6px;border-radius:3px;font-size:10px">Escape</span> → hủy, không lưu</div>
+      <div style="font-size:11px;color:#888">Select → <span style="font-family:var(--mono);background:#1a1a2e;color:#a8ff78;padding:2px 6px;border-radius:3px;font-size:10px">change</span> → auto blur → lưu</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 5: BÁO CÁO
+════════════════════════════════════════ -->
+<div class="screen" id="s-report">
+  <div style="padding:8px 20px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;color:#666;font-family:var(--mono)">
+    ▶ Tab: Báo cáo — KPI + bars theo danh mục + top 10 + bảng đầy đủ
+  </div>
+  <div class="device">
+    <div class="topbar"><div class="logo-wrap"><div class="logo">Ngân Sách IT <small>KTT · Tflexvn</small></div></div>
+      <div class="nav-tabs"><div class="nt">Tổng quan</div><div class="nt">✏ Chỉnh sửa</div><div class="nt active">Báo cáo</div><div class="nt">Trình ký</div></div>
+    </div>
+    <div class="year-bar"><span class="ylbl">Năm:</span><button class="yb active">2026</button>
+      <div class="yb-right"><button class="btn-sm">🖨 In báo cáo</button></div>
+    </div>
+    <!-- KPI -->
+    <div class="kpi-grid">
+      <div class="kpi b"><div class="kpi-l">NS đã duyệt</div><div class="kpi-v">647.606.000</div><div class="kpi-s">năm 2026</div></div>
+      <div class="kpi a"><div class="kpi-l">Hạng mục Dự án</div><div class="kpi-v">600.000.000</div><div class="kpi-s">Chờ duyệt</div></div>
+      <div class="kpi a"><div class="kpi-l">Đã thực chi</div><div class="kpi-v">124.500.000</div><div class="kpi-s">19%</div></div>
+      <div class="kpi g"><div class="kpi-l">Còn khả dụng</div><div class="kpi-v">523.106.000</div><div class="kpi-s">81%</div></div>
+      <div class="kpi"><div class="kpi-l">Vượt NS</div><div class="kpi-v">0</div><div class="kpi-s">hạng mục</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 18px">
+      <!-- Bars by cat -->
+      <div class="sec" style="margin:0">
+        <div class="sec-h"><div class="sec-t">Theo danh mục (NS đã duyệt)</div></div>
+        <div class="rb"><div class="rb-l"><span>Định phí</span><span class="b bg">21%</span></div>
+          <div class="rb-t"><div class="rb-f pg" style="width:21%"></div></div>
+          <div class="rb-n"><span>Chi: 121.862.000</span><span>Còn: 461.744.000</span></div></div>
+        <div class="rb"><div class="rb-l"><span>Biến phí</span><span class="b bg">4%</span></div>
+          <div class="rb-t"><div class="rb-f pg" style="width:4%"></div></div>
+          <div class="rb-n"><span>Chi: 2.638.000</span><span>Còn: 61.362.000</span></div></div>
+        <div class="rb"><div class="rb-l"><span>Đào tạo &amp; Phát triển</span><span class="b bg">0%</span></div>
+          <div class="rb-t"><div class="rb-f pg" style="width:0%"></div></div>
+          <div class="rb-n"><span>Chi: 0</span><span>Còn: 0</span></div></div>
+        <div class="rb"><div class="rb-l"><span>Vendor</span><span class="b bg">0%</span></div>
+          <div class="rb-t"><div class="rb-f pg" style="width:0%"></div></div>
+          <div class="rb-n"><span>Chi: 0</span><span>Còn: 0</span></div></div>
+      </div>
+      <!-- Top 10 -->
+      <div class="sec" style="margin:0">
+        <div class="sec-h"><div class="sec-t">Top 10 hạng mục lớn nhất</div></div>
+        <div class="rb"><div class="rb-l"><span style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Máy tính cho tuyển dụng KTT (11 NS)</span><span class="b bgr">Định phí</span></div>
+          <div class="rb-t"><div class="rb-f pg" style="width:100%"></div></div>
+          <div class="rb-n"><span></span><span>132.000.000 VNĐ</span></div></div>
+        <div class="rb"><div class="rb-l"><span style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Mua laptop 8 máy (thay thế + nhân viên mới)</span><span class="b bgr">Định phí</span></div>
+          <div class="rb-t"><div class="rb-f pg" style="width:73%"></div></div>
+          <div class="rb-n"><span></span><span>96.000.000 VNĐ</span></div></div>
+        <div class="rb"><div class="rb-l"><span style="font-size:12px">NEW AI / WTG — Gia hạn hợp đồng</span><span class="b bgr">Định phí</span></div>
+          <div class="rb-t"><div class="rb-f pg" style="width:57%"></div></div>
+          <div class="rb-n"><span></span><span>74.898.000 VNĐ</span></div></div>
+        <div class="rb"><div class="rb-l"><span style="font-size:12px">Máy tính tuyển dụng Tflexvn (6 NS)</span><span class="b bgr">Định phí</span></div>
+          <div class="rb-t"><div class="rb-f pg" style="width:55%"></div></div>
+          <div class="rb-n"><span></span><span>72.000.000 VNĐ</span></div></div>
+        <div class="rb"><div class="rb-l"><span style="font-size:12px">Cước Internet FPT, VNPT</span><span class="b bb">Biến phí</span></div>
+          <div class="rb-t"><div class="rb-f pg" style="width:48%"></div></div>
+          <div class="rb-n"><span></span><span>64.000.000 VNĐ</span></div></div>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 6: TRÌNH KÝ
+════════════════════════════════════════ -->
+<div class="screen" id="s-print">
+  <div style="padding:8px 20px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;color:#666;font-family:var(--mono)">
+    ▶ Tab: Trình ký — mẫu A4 với ký online (stamp) và in PDF. Hiển thị dấu "Đã ký" khi click nút ký.
+  </div>
+  <div class="device">
+    <div class="topbar"><div class="logo-wrap"><div class="logo">Ngân Sách IT <small>KTT · Tflexvn</small></div></div>
+      <div class="nav-tabs"><div class="nt">Tổng quan</div><div class="nt">✏ Chỉnh sửa</div><div class="nt">Báo cáo</div><div class="nt active">Trình ký</div></div>
+    </div>
+    <!-- Print action bar -->
+    <div style="padding:11px 18px;border-bottom:1px solid #f0f0eb;display:flex;gap:10px;align-items:center;background:#fff" class="ann-box">
+      <div class="ann bottom" style="left:0">pa-wrap — no-print khi in</div>
+      <div style="flex:1;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:7px"><span style="font-size:10.5px;font-weight:700;color:#666;text-transform:uppercase">NGƯỜI LẬP</span><input style="width:150px;padding:6px 9px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font)" value="Bộ phận IT"></div>
+        <div style="display:flex;align-items:center;gap:7px"><span style="font-size:10.5px;font-weight:700;color:#666;text-transform:uppercase">NGÀY</span><input type="date" value="2026-03-19" style="width:135px;padding:6px 9px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font)"></div>
+        <div style="display:flex;align-items:center;gap:7px"><span style="font-size:10.5px;font-weight:700;color:#666;text-transform:uppercase">PHIẾU</span>
+          <select style="width:185px;padding:6px 9px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font)">
+            <option>Đầy đủ tất cả</option><option>Chỉ NS đã duyệt</option>
+            <option>Chỉ hạng mục dự án</option><option>Đào tạo + Vendor</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-sm">✍ Ký KT Trưởng</button>
+      <button class="btn-sm" style="background:var(--g);color:#fff;border-color:var(--g)">✓ Đã ký GĐ</button>
+      <button class="btn-sm" style="background:var(--g);color:#fff;border-color:var(--g)">🖨 In / PDF</button>
+    </div>
+    <!-- Print preview -->
+    <div style="background:#f0f0f0;padding:16px 18px">
+      <div style="background:#fff;border-radius:8px;padding:36px 42px;max-width:800px;margin:0 auto;box-shadow:0 2px 12px rgba(0,0,0,.08)">
+        <!-- Header -->
+        <div style="text-align:center;padding-bottom:16px;border-bottom:2px solid var(--g);margin-bottom:20px">
+          <div style="font-size:11px;font-weight:700;color:#bbb;letter-spacing:2px;text-transform:uppercase;margin-bottom:5px">Công ty Kiên Thành Tín / Tflexvn</div>
+          <div style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:3px">DỰ TOÁN NGÂN SÁCH BỘ PHẬN IT NĂM 2026</div>
+          <div style="font-size:12px;color:#888">PHIẾU TRÌNH KÝ DUYỆT — ĐẦY ĐỦ TẤT CẢ</div>
+        </div>
+        <!-- Meta grid -->
+        <div class="print-meta">
+          <div><div class="pm-l">Bộ phận</div><div class="pm-v">IT Department</div></div>
+          <div><div class="pm-l">Năm tài chính</div><div class="pm-v">2026</div></div>
+          <div><div class="pm-l">Người lập</div><div class="pm-v">Bộ phận IT</div></div>
+          <div><div class="pm-l">Ngày lập</div><div class="pm-v">19/03/2026</div></div>
+          <div><div class="pm-l">NS cố định đã duyệt</div><div class="pm-v" style="color:var(--g);font-weight:700">647.606.000 VNĐ</div></div>
+          <div><div class="pm-l">Đề xuất NS Dự án</div><div class="pm-v" style="color:var(--orange)">600.000.000 VNĐ</div></div>
+        </div>
+        <!-- Warning box -->
+        <div style="background:var(--amber-l);border:1px solid #FFE082;border-radius:6px;padding:10px 13px;font-size:11px;color:#7A5C00;margin-bottom:14px">
+          <strong>⚠ Lưu ý:</strong> Hạng mục ĐẦU TƯ (600.000.000 VNĐ) đề xuất hạch toán vào ngân sách Dự Án. NS cố định đã duyệt: <strong>647.606.000 VNĐ</strong>.
+        </div>
+        <!-- Table -->
+        <table class="pt">
+          <thead><tr><th style="width:22px">#</th><th>Hạng mục &amp; Ghi chú</th><th style="text-align:right;width:110px">Ngân sách</th><th style="text-align:right;width:100px">Thực chi</th><th style="text-align:right;width:100px">Còn lại</th><th style="text-align:right;width:46px">%</th></tr></thead>
+          <tbody>
+            <tr class="pcp" style="background:var(--amber-l)!important"><td colspan="2" style="color:#856404;font-weight:700;font-size:10.5px">ĐẦU TƯ — Đưa vào Dự Án</td><td class="num">600.000.000</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+            <tr class="pp"><td style="color:#aaa;text-align:center">1</td><td><strong>APP cho đặt hàng cho khách hàng</strong><br><span style="font-size:10px;color:#856404">Gia hạn 25/6/2026 (đợt đầu 74.888.000đ). Đưa vào dự án — không tính chi phí cố định.</span></td><td class="num">500.000.000</td><td class="num">—</td><td class="num">—</td><td class="num">0%</td></tr>
+            <tr class="pc"><td colspan="2" style="font-weight:700;font-size:10.5px;color:var(--g)">ĐỊNH PHÍ</td><td class="num">583.606.000</td><td class="num">121.862.000</td><td class="num">461.744.000</td><td class="num">21%</td></tr>
+            <tr><td style="color:#aaa;text-align:center">3</td><td><strong>CRM — Tài khoản & App mở rộng</strong><br><span style="font-size:10px;color:#aaa">Dự trù tài khoản nhân sự mới + app mua thêm từ CRM</span></td><td class="num">38.000.000</td><td class="num">38.000.000</td><td class="num">0</td><td class="num">100%</td></tr>
+            <tr><td style="color:#aaa;text-align:center">4</td><td><strong>Máy tính bảng 5 cái (App kho)</strong></td><td class="num">30.000.000</td><td class="num">15.000.000</td><td class="num">15.000.000</td><td class="num">50%</td></tr>
+          </tbody>
+          <tfoot>
+            <tr class="pptot"><td colspan="2">⚑ Hạng mục Dự Án (chờ duyệt)</td><td class="num">600.000.000</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+            <tr class="ptot"><td colspan="2">TỔNG NS CỐ ĐỊNH ĐÃ DUYỆT</td><td class="num">647.606.000</td><td class="num">124.500.000</td><td class="num">523.106.000</td><td class="num">19%</td></tr>
+          </tfoot>
+        </table>
+        <!-- Signature area -->
+        <div class="sig-grid ann-box" style="position:relative">
+          <div class="ann top" style="left:0">sig-grid — 3 cột đều nhau, page-break-inside:avoid khi in</div>
+          <div class="sig-box">
+            <div class="sig-role">Người lập</div>
+            <div class="sig-name">Bộ phận IT</div>
+            <div class="sig-line"></div>
+            <div class="sig-date">Ngày 19/03/2026</div>
+          </div>
+          <div class="sig-box ann-box" style="position:relative">
+            <div class="ann top" style="font-size:8px">chưa ký → sig-line rỗng</div>
+            <div class="sig-role">Kế toán trưởng</div>
+            <div class="sig-name">Xác nhận số liệu</div>
+            <div class="sig-line"></div>
+            <div class="sig-date">Ngày ...... tháng ...... năm 2026</div>
+          </div>
+          <div class="sig-box ann-box" style="position:relative">
+            <div class="ann top" style="font-size:8px">đã ký → hiện stamp</div>
+            <div class="sig-role">Giám đốc</div>
+            <div class="sig-name">Phê duyệt</div>
+            <div style="text-align:center">
+              <div class="stamp">✓ ĐÃ KÝ<br>GIÁM ĐỐC<br><span style="font-size:9px">19/03/2026</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 7: MODAL THÊM
+════════════════════════════════════════ -->
+<div class="screen" id="s-modal-add">
+  <div style="padding:8px 20px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;color:#666;font-family:var(--mono)">
+    ▶ Modal: Thêm hạng mục mới — position:absolute inset:0 overlay
+  </div>
+  <div class="device" style="position:relative;min-height:500px">
+    <!-- blurred background -->
+    <div style="filter:blur(2px);pointer-events:none">
+      <div class="topbar"><div class="logo-wrap"><div class="logo">Ngân Sách IT <small>KTT · Tflexvn</small></div></div><div class="nav-tabs"><div class="nt active">✏ Chỉnh sửa</div></div></div>
+      <div style="padding:20px;height:400px;background:#f5f5f2"></div>
+    </div>
+    <!-- Modal overlay -->
+    <div class="modal-bg">
+      <div class="modal ann-box" style="position:relative">
+        <div class="ann top" style="left:0">modal — width:480px, border-radius:12px, box-shadow</div>
+        <h3>Thêm hạng mục ngân sách</h3>
+        <div class="modal-sub">Dữ liệu lưu vào Supabase ngay lập tức</div>
+        <div class="modal-grid">
+          <div class="mfg full"><label>Tên hạng mục *</label><input placeholder="Nhập tên..."></div>
+          <div class="mfg"><label>Danh mục</label>
+            <select><option>Định phí</option><option>Biến phí</option><option>Đào tạo & Phát triển</option><option>Chi phí Vendor</option><option>Đầu tư (Dự án)</option></select></div>
+          <div class="mfg"><label>Tình trạng</label>
+            <select><option>Đã duyệt</option><option>Chờ duyệt</option><option>Đưa vào dự án</option></select></div>
+          <div class="mfg"><label>Năm</label><input type="number" value="2026"></div>
+          <div class="mfg"><label>Ngân sách (VNĐ)</label><input type="number" placeholder="0"></div>
+          <div class="mfg full"><label>Ghi chú</label><textarea placeholder="Hạn dùng, điều kiện, nguồn gốc..."></textarea></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-modal-o">Hủy</button>
+          <button class="btn-modal-p">Thêm vào Supabase</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 8: MODAL NHÂN BẢN
+════════════════════════════════════════ -->
+<div class="screen" id="s-modal-copy">
+  <div style="padding:8px 20px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;color:#666;font-family:var(--mono)">
+    ▶ Modal: Nhân bản sang năm mới — copy toàn bộ, reset spent=0
+  </div>
+  <div class="device" style="position:relative;min-height:480px">
+    <div style="filter:blur(2px);pointer-events:none">
+      <div class="topbar"><div class="logo-wrap"><div class="logo">Ngân Sách IT <small>KTT · Tflexvn</small></div></div></div>
+      <div style="padding:20px;height:400px;background:#f5f5f2"></div>
+    </div>
+    <div class="modal-bg">
+      <div class="modal">
+        <h3>📋 Nhân bản ngân sách sang năm mới</h3>
+        <div class="modal-sub">Copy toàn bộ hạng mục, giữ nguyên ngân sách, reset thực chi về 0</div>
+        <div class="modal-grid" style="margin-bottom:14px">
+          <div class="mfg"><label>Từ năm</label><select><option>2026</option></select></div>
+          <div class="mfg"><label>Sang năm mới</label><input type="number" value="2027" min="2020" max="2040"></div>
+        </div>
+        <div style="background:#f8f8f5;border-radius:8px;padding:12px;font-size:12px;color:#666;margin-bottom:16px;line-height:1.9">
+          ✔ Copy tất cả hạng mục (38 hàng)<br>
+          ✔ Giữ nguyên danh mục, ngân sách, ghi chú<br>
+          ✔ Reset thực chi = 0 cho năm mới<br>
+          ✔ INSERT vào Supabase → tự tạo tab năm mới
+        </div>
+        <div class="modal-actions">
+          <button class="btn-modal-o">Hủy</button>
+          <button class="btn-modal-p">Nhân bản</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SCREEN 9: TOAST
+════════════════════════════════════════ -->
+<div class="screen" id="s-toast">
+  <div style="padding:8px 20px;background:#f0f0f0;border-bottom:1px solid #ddd;font-size:12px;color:#666;font-family:var(--mono)">
+    ▶ Toast notifications — bottom-right, 2.8s auto-hide, 3 variants
+  </div>
+  <div class="device" style="position:relative;min-height:400px">
+    <div class="topbar"><div class="logo-wrap"><div class="logo">Ngân Sách IT <small>KTT · Tflexvn</small></div></div></div>
+    <div style="padding:40px;display:flex;flex-direction:column;gap:12px;align-items:flex-end">
+      <div style="font-size:12px;color:#888;text-align:right;margin-bottom:8px">3 loại toast — position:absolute bottom:18px right:18px</div>
+      <div class="toast" style="position:relative;opacity:1;transform:none">✅ Đã lưu thành công — <span style="opacity:.7">success (bg var(--g))</span></div>
+      <div class="toast" style="position:relative;opacity:1;transform:none;background:var(--red)">❌ Lỗi lưu dữ liệu — <span style="opacity:.7">error (bg var(--red))</span></div>
+      <div class="toast" style="position:relative;opacity:1;transform:none;background:#333">🗑 Đã xóa: CRM... — <span style="opacity:.7">default (bg #222)</span></div>
+    </div>
+    <div style="padding:0 20px 20px">
+      <table style="width:500px;font-size:12.5px">
+        <thead><tr><th>Variant</th><th>Background</th><th>Trigger</th></tr></thead>
+        <tbody>
+          <tr><td>'success'</td><td><span style="font-family:var(--mono);font-size:11px">var(--g) #1A6B3C</span></td><td>Sau mỗi save/add thành công</td></tr>
+          <tr><td>'error'</td><td><span style="font-family:var(--mono);font-size:11px">var(--red) #C0392B</span></td><td>Khi Supabase trả lỗi</td></tr>
+          <tr><td>(default)</td><td><span style="font-family:var(--mono);font-size:11px">#222</span></td><td>Delete, copy, neutral info</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.mk-sb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('s-'+name.replace('-','_').replace(/-/g,'_'))?.classList.add('active');
+
+  // Map tên button sang id màn hình
+  const map={
+    'setup':'s-setup','overview':'s-overview','edit':'s-edit',
+    'edit-active':'s-edit-active','report':'s-report','print':'s-print',
+    'modal-add':'s-modal-add','modal-copy':'s-modal-copy','toast':'s-toast'
+  };
+  document.getElementById('s-'+name.replace(/-/g,'-'))?.classList.add('active');
+  document.querySelectorAll('.mk-sb').forEach(b=>{
+    if(b.getAttribute('onclick')?.includes(`'${name}'`))b.classList.add('active');
+  });
+
+  // fallback
+  const el=document.getElementById('s-'+name.replace(/-/g,'_'));
+  if(el){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));el.classList.add('active');}
+}
+// Fix IDs to use underscore
+document.querySelectorAll('.screen').forEach(s=>{
+  if(s.id.includes('-'))s.id=s.id.replace(/-/g,'_');
+});
+</script>
+</body>
+</html>

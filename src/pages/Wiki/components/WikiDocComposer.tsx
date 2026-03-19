@@ -41,6 +41,7 @@ import {
   Maximize2
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
 import { docSignService } from '@/services/docSignService';
 import { wikiPortalService, WikiCategory } from '@/services/wikiPortalService';
 import { supabase } from '@/integrations/supabase/client';
@@ -159,6 +160,7 @@ export function WikiDocComposer({
   const [isEditingContent, setIsEditingContent] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const previewRef = useRef<HTMLDivElement>(null);
+  const [tableContextMenu, setTableContextMenu] = useState<{ x: number, y: number, visible: boolean, cell: HTMLTableCellElement | null }>({ x: 0, y: 0, visible: false, cell: null });
 
   useEffect(() => {
     if (previewRef.current && isEditingContent) {
@@ -172,6 +174,113 @@ export function WikiDocComposer({
         ...prev, 
         content: previewRef.current?.innerHTML || prev.content 
       }));
+    }
+  };
+
+  const handleTableContextMenu = (e: React.MouseEvent) => {
+    if (!isEditingContent) return;
+    const target = e.target as HTMLElement;
+    const cell = target.closest('td, th') as HTMLTableCellElement;
+    
+    if (cell) {
+      e.preventDefault();
+      setTableContextMenu({
+        x: e.clientX,
+        y: e.clientY,
+        visible: true,
+        cell
+      });
+    } else {
+      setTableContextMenu(prev => ({ ...prev, visible: false }));
+    }
+  };
+
+  const closeTableContextMenu = () => setTableContextMenu(prev => ({ ...prev, visible: false }));
+
+  const deleteRow = () => {
+    if (!tableContextMenu.cell) return;
+    const row = tableContextMenu.cell.closest('tr');
+    if (row) {
+      row.remove();
+      handleContentBlur();
+    }
+    closeTableContextMenu();
+  };
+
+  const deleteColumn = () => {
+    if (!tableContextMenu.cell) return;
+    const table = tableContextMenu.cell.closest('table');
+    const cellIndex = tableContextMenu.cell.cellIndex;
+    if (table) {
+      const rows = Array.from(table.rows);
+      rows.forEach(row => {
+        if (row.cells[cellIndex]) row.deleteCell(cellIndex);
+      });
+      handleContentBlur();
+    }
+    closeTableContextMenu();
+  };
+
+  const insertRow = (where: 'above' | 'below') => {
+    if (!tableContextMenu.cell) return;
+    const row = tableContextMenu.cell.closest('tr');
+    if (row && row.parentElement) {
+      const parent = row.parentElement as HTMLTableSectionElement;
+      const newRow = parent.insertRow(where === 'above' ? row.rowIndex : row.rowIndex + 1);
+      for (let i = 0; i < row.cells.length; i++) {
+        const newCell = newRow.insertCell();
+        newCell.innerHTML = '&nbsp;';
+        // Inherit some styles if needed
+        newCell.style.border = '1px solid #ccc';
+      }
+      handleContentBlur();
+    }
+    closeTableContextMenu();
+  };
+
+  const insertColumn = (where: 'left' | 'right') => {
+    if (!tableContextMenu.cell) return;
+    const table = tableContextMenu.cell.closest('table');
+    const cellIndex = tableContextMenu.cell.cellIndex;
+    if (table) {
+      const targetIndex = where === 'left' ? cellIndex : cellIndex + 1;
+      Array.from(table.rows).forEach(row => {
+        const newCell = row.insertCell(targetIndex);
+        newCell.innerHTML = '&nbsp;';
+        newCell.style.border = '1px solid #ccc';
+      });
+      handleContentBlur();
+    }
+    closeTableContextMenu();
+  };
+
+  const clearCellFormatting = () => {
+    if (!tableContextMenu.cell) return;
+    tableContextMenu.cell.removeAttribute('style');
+    tableContextMenu.cell.className = '';
+    handleContentBlur();
+    closeTableContextMenu();
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    if (formData.is_raw_html || isEditingContent) {
+      // If we are in direct edit mode, we might want to sanitize but keep tables
+      const html = e.clipboardData.getData('text/html');
+      if (html) {
+        e.preventDefault();
+        // Simple sanitation: keep tables, tr, td, th, b, i, u, span, div, br
+        // For now, let's just insert as is if it's from Excel
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const tables = doc.querySelectorAll('table');
+        if (tables.length > 0) {
+          // It's a table paste
+          document.execCommand('insertHTML', false, html);
+        } else {
+          // Regular text paste
+          const text = e.clipboardData.getData('text/plain');
+          document.execCommand('insertText', false, text);
+        }
+      }
     }
   };
 
@@ -550,8 +659,29 @@ export function WikiDocComposer({
         @media print {
           body { visibility: hidden !important; background: white !important; margin: 0 !important; }
           .print-hidden { display: none !important; }
-          .print-container { visibility: visible !important; display: block !important; position: static !important; width: 100% !important; margin: 0 !important; }
-          @page { size: A4; margin: 15mm 15mm 20mm 25mm; }
+          .print-container { 
+            visibility: visible !important; 
+            display: block !important; 
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important; 
+            margin: 0 !important; 
+            padding: 0 !important;
+            box-shadow: none !important;
+            transform: none !important;
+          }
+          @page { 
+            size: ${formData.signing_config?.papersize || 'A4'} ${formData.signing_config?.orientation || 'portrait'}; 
+            margin: 15mm 15mm 20mm 25mm; 
+          }
+          .wiki-content-view {
+            width: 100% !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+          }
+          .wiki-content-view table { width: 100% !important; table-layout: fixed !important; word-wrap: break-word !important; }
         }
         .wiki-content-view td, .wiki-content-view th { position: relative; }
         .wiki-content-view[contenteditable="true"] td, .wiki-content-view[contenteditable="true"] th { border: 1px dotted #ccc !important; min-width: 40px; }
@@ -641,6 +771,8 @@ export function WikiDocComposer({
                                ref={previewRef}
                                contentEditable={isEditingContent}
                                onBlur={handleContentBlur}
+                               onContextMenu={handleTableContextMenu}
+                               onPaste={handlePaste}
                                className={cn(
                                  "bg-white shadow-xl p-[15mm] wiki-content-view outline-none transition-all mx-auto",
                                  formData.signing_config?.is_full_width ? "w-full min-h-screen" : (
@@ -750,8 +882,44 @@ export function WikiDocComposer({
                 ) : (
                   <iframe src={formData.pdf_url} className="w-full h-full min-h-[800px] border-none shadow-inner" title="PDF Preview" />
                 )}
-              </div>
             </div>
+            
+            {/* Table Context Menu */}
+            {tableContextMenu.visible && (
+              <div 
+                className="fixed z-[9999] bg-white border border-slate-200 shadow-2xl rounded-lg overflow-hidden min-w-[150px] font-inter animate-in fade-in zoom-in duration-100"
+                style={{ top: tableContextMenu.y, left: tableContextMenu.x }}
+                onMouseLeave={closeTableContextMenu}
+              >
+                <div className="flex flex-col py-1">
+                  <button onClick={() => insertRow('above')} className="px-3 py-1.5 text-xs text-left hover:bg-slate-50 flex items-center gap-2 font-medium">
+                    <span className="w-4 h-4 flex items-center justify-center opacity-50">⬆️</span> Thêm dòng trên
+                  </button>
+                  <button onClick={() => insertRow('below')} className="px-3 py-1.5 text-xs text-left hover:bg-slate-50 flex items-center gap-2 font-medium">
+                    <span className="w-4 h-4 flex items-center justify-center opacity-50">⬇️</span> Thêm dòng dưới
+                  </button>
+                  <Separator className="my-1 mx-2 bg-slate-100" />
+                  <button onClick={() => insertColumn('left')} className="px-3 py-1.5 text-xs text-left hover:bg-slate-50 flex items-center gap-2 font-medium">
+                    <span className="w-4 h-4 flex items-center justify-center opacity-50">⬅️</span> Thêm cột trái
+                  </button>
+                  <button onClick={() => insertColumn('right')} className="px-3 py-1.5 text-xs text-left hover:bg-slate-50 flex items-center gap-2 font-medium">
+                    <span className="w-4 h-4 flex items-center justify-center opacity-50">➡️</span> Thêm cột phải
+                  </button>
+                  <Separator className="my-1 mx-2 bg-slate-100" />
+                  <button onClick={deleteRow} className="px-3 py-1.5 text-xs text-left hover:bg-red-50 text-red-600 flex items-center gap-2 font-bold">
+                    <Trash2 className="w-3.5 h-3.5" /> XÓA DÒNG
+                  </button>
+                  <button onClick={deleteColumn} className="px-3 py-1.5 text-xs text-left hover:bg-red-50 text-red-600 flex items-center gap-2 font-bold">
+                    <Trash2 className="w-3.5 h-3.5" /> XÓA CỘT
+                  </button>
+                  <Separator className="my-1 mx-2 bg-slate-100" />
+                  <button onClick={clearCellFormatting} className="px-3 py-1.5 text-xs text-left hover:bg-slate-50 flex items-center gap-2 font-medium">
+                    <X className="w-3.5 h-3.5 opacity-50" /> Xóa định dạng ô
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
           )}
 
           {step === 4 && (
@@ -806,6 +974,38 @@ export function WikiDocComposer({
                       <div className="space-y-1.5">
                         <Label className="text-[12px] font-medium text-gray-700">Kính gửi</Label>
                         <Input value={formData.recipients} onChange={e => setFormData({...formData, recipients: e.target.value})} className="h-9 text-[12px] bg-gray-50/50" />
+                      </div>
+                    </div>
+
+                    <div className="space-y-4 pt-6 border-t font-inter">
+                      <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Cấu hình hiển thị</h4>
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs font-bold text-slate-500">Đầu trang & Logo</Label>
+                          <Switch checked={formData.signing_config?.show_header} onCheckedChange={val => updateSigningConfig({show_header: val})} />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs font-bold text-slate-500">Tiêu đề văn bản</Label>
+                          <Switch checked={formData.signing_config?.show_title} onCheckedChange={val => updateSigningConfig({show_title: val})} />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs font-bold text-slate-500">Nơi nhận / Kính gửi</Label>
+                          <Switch checked={formData.signing_config?.show_recipients} onCheckedChange={val => updateSigningConfig({show_recipients: val})} />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs font-bold text-slate-500">Khối chữ ký</Label>
+                          <Switch checked={formData.signing_config?.show_signer_block} onCheckedChange={val => updateSigningConfig({show_signer_block: val})} />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs font-bold text-slate-500">Đánh số trang</Label>
+                          <Switch checked={formData.signing_config?.show_pagination} onCheckedChange={val => updateSigningConfig({show_pagination: val})} />
+                        </div>
+                        {formData.is_raw_html && (
+                          <div className="flex items-center justify-between pt-1 border-t border-slate-100 mt-2">
+                            <Label className="text-xs font-bold text-blue-600 italic">Ẩn header Excel</Label>
+                            <Switch checked={formData.signing_config?.hide_excel_headers} onCheckedChange={val => updateSigningConfig({hide_excel_headers: val})} />
+                          </div>
+                        )}
                       </div>
                     </div>
 
