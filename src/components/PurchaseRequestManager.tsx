@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Edit, Trash2, Search, FileText, CheckCircle, Clock, XCircle, ShoppingCart, RefreshCw, Loader2, ArrowRight } from 'lucide-react';
 import { format } from 'date-fns';
@@ -32,6 +33,7 @@ export interface PurchaseRequest {
     created_at: string;
     updated_at: string;
     requester_name?: string;
+    budget_item_id?: string;
 }
 
 export function PurchaseRequestManager() {
@@ -48,13 +50,30 @@ export function PurchaseRequestManager() {
     const [department, setDepartment] = useState('');
     const [note, setNote] = useState('');
     const [items, setItems] = useState<PurchaseRequestItem[]>([]);
+    const [budgetItems, setBudgetItems] = useState<any[]>([]);
+    const [selectedBudgetItemId, setSelectedBudgetItemId] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
     const [currentUser, setCurrentUser] = useState<any>(null);
 
     useEffect(() => {
         loadUserAndRequests();
+        loadBudgetItems();
     }, []);
+
+    const loadBudgetItems = async () => {
+        try {
+            const { data, error } = await supabase
+                .from('budget_items')
+                .select('*')
+                .eq('year', new Date().getFullYear())
+                .eq('status', 'APPROVED');
+            if (error) throw error;
+            setBudgetItems(data || []);
+        } catch (err) {
+            console.error('Error loading budget items:', err);
+        }
+    };
 
     const loadUserAndRequests = async () => {
         try {
@@ -93,6 +112,7 @@ export function PurchaseRequestManager() {
         setDepartment('IT'); // Default or auto-fill based on user profile
         setNote('');
         setItems([{ id: crypto.randomUUID(), name: '', quantity: 1, estimated_price: 0, note: '' }]);
+        setSelectedBudgetItemId(null);
         setShowDialog(true);
     };
 
@@ -102,6 +122,7 @@ export function PurchaseRequestManager() {
         setDepartment(req.department);
         setNote(req.note || '');
         setItems(req.items || []);
+        setSelectedBudgetItemId(req.budget_item_id || null);
         setShowDialog(true);
     };
 
@@ -138,7 +159,8 @@ export function PurchaseRequestManager() {
                 items,
                 total_estimated_cost: totalCost,
                 status: submitStatus,
-                requester_id: currentUser?.id
+                requester_id: currentUser?.id,
+                budget_item_id: selectedBudgetItemId
             };
 
             if (editingRequest) {
@@ -335,6 +357,26 @@ export function PurchaseRequestManager() {
                             <div className="space-y-2 col-span-2 md:col-span-1">
                                 <Label>Phòng ban yêu cầu</Label>
                                 <Input value={department} onChange={e => setDepartment(e.target.value)} disabled={editingRequest?.status === 'PENDING' || editingRequest?.status === 'APPROVED' || editingRequest?.status === 'PURCHASED'} />
+                            </div>
+                            <div className="space-y-2 col-span-2">
+                                <Label>Mục ngân sách liên kết</Label>
+                                <Select 
+                                    value={selectedBudgetItemId || 'none'} 
+                                    onValueChange={(val) => setSelectedBudgetItemId(val === 'none' ? null : val)}
+                                    disabled={editingRequest?.status === 'PENDING' || editingRequest?.status === 'APPROVED' || editingRequest?.status === 'PURCHASED'}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Chọn hạng mục ngân sách..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">Không liên kết ngân sách</SelectItem>
+                                        {budgetItems.map(bi => (
+                                            <SelectItem key={bi.id} value={bi.id}>
+                                                {bi.name} ({new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(bi.planned_amount - bi.actual_spent)} còn lại)
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
 

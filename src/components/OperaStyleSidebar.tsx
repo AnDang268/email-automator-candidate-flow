@@ -241,6 +241,16 @@ export function OperaStyleSidebar({
             requirePermission: { resource: 'assets' as any }
           };
 
+          const budgetItem = {
+            title: 'Ngân sách IT',
+            url: '/budget',
+            icon: BarChart3,
+            description: 'Quản lý & Theo dõi ngân sách IT',
+            adminOnly: false,
+            color: 'text-blue-600',
+            requirePermission: { resource: 'assets' as any }
+          };
+
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
             const grp = transformedMenu[utilityGroupIndex];
@@ -261,6 +271,9 @@ export function OperaStyleSidebar({
             }
             if (!grp.items.some(i => 'url' in i && i.url === '/purchase-requests')) {
               grp.items.push(purchaseRequestItem);
+            }
+            if (!grp.items.some(i => 'url' in i && i.url === '/budget')) {
+              grp.items.push(budgetItem);
             }
           } else {
             // Create group if missing

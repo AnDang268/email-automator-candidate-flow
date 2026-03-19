@@ -53,6 +53,7 @@ const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 const ITSummaryReport = lazy(() => import("./pages/ITSummaryReport"));
 const CredentialVault = lazy(() => import("./pages/CredentialVault"));
 const PurchaseRequestManager = lazy(() => import("./components/PurchaseRequestManager").then(m => ({ default: m.PurchaseRequestManager })));
+const BudgetPage = lazy(() => import("./pages/BudgetPage"));
 
 // Debug Pages
 const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
@@ -743,6 +744,19 @@ const App = () => {
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải Analytics Dashboard..." />}>
                             <AnalyticsDashboard />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* IT Budget Management */}
+                  <Route
+                    path="/budget"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Quản lý ngân sách..." />}>
+                            <BudgetPage />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>
