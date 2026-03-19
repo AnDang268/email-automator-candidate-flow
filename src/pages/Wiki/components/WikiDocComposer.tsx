@@ -482,7 +482,9 @@ export function WikiDocComposer({
       const rows = Array.from(table.rows);
       for (let i = rows.length - 1; i >= 0; i--) {
         const row = rows[i];
-        const isEmpty = Array.from(row.cells).every(cell => !cell.textContent?.trim());
+        // Check text content and also common hidden markers
+        const textContent = row.textContent?.trim().replace(/\u00A0/g, '') || '';
+        const isEmpty = textContent.length === 0;
         if (isEmpty && i > 0) {
           row.remove();
           removedCount++;
@@ -805,7 +807,7 @@ export function WikiDocComposer({
                            <Button size="sm" variant={isEditingContent ? "default" : "outline"} onClick={() => setIsEditingContent(!isEditingContent)} className="h-8 text-xs font-bold">
                              <Layout className="w-3.5 h-3.5 mr-1.5" /> EDIT TRỰC TIẾP (EXCEL)
                            </Button>
-                           {isEditingContent && (
+                            {step === 1 && (
                              <Button size="sm" variant="outline" onClick={removeEmptyRows} className="h-8 text-xs font-bold text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100">
                                <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA DÒNG TRỐNG
                              </Button>
@@ -896,8 +898,10 @@ export function WikiDocComposer({
                   }
                 }
                 ${(formData.signing_config as any)?.hide_excel_headers ? `.wiki-content-view tr:first-child, .wiki-content-view td:first-child { display: none !important; }` : ''}
-                .wiki-content-view table { border-collapse: collapse !important; width: auto !important; min-width: 100% !important; }
-                .wiki-content-view td, .wiki-content-view th { border: 1px solid #000 !important; }
+                .wiki-content-view table { border-collapse: collapse !important; width: auto !important; min-width: 100% !important; border: 1px solid #e2e8f0 !important; }
+                .wiki-content-view td, .wiki-content-view th { border: 1px solid #e2e8f0 !important; }
+                /* Hide truly empty rows in preview to avoid clutter */
+                .wiki-content-view tr:empty { display: none !important; }
               `}</style>
 
               <div className="absolute top-6 right-6 z-10 flex flex-col gap-2 print-hidden">
