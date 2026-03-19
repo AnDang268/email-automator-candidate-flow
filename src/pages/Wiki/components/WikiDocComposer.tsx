@@ -138,6 +138,34 @@ export function WikiDocComposer({
     { id: 4, name: 'Màn hình ký', icon: Globe },
   ];
 
+  const [undoStack, setUndoStack] = useState<string[]>([]);
+  const [redoStack, setRedoStack] = useState<string[]>([]);
+
+  const pushToUndo = (content: string) => {
+    setUndoStack((prev: string[]) => {
+      const newStack = [...prev, content];
+      if (newStack.length > 30) return newStack.slice(1);
+      return newStack;
+    });
+    setRedoStack([]);
+  };
+
+  const handleUndo = () => {
+    if (undoStack.length === 0) return;
+    const previous = undoStack[undoStack.length - 1];
+    setRedoStack((prev: string[]) => [...prev, formData.content]);
+    setUndoStack((prev: string[]) => prev.slice(0, -1));
+    setFormData((prev: any) => ({ ...prev, content: previous }));
+  };
+
+  const handleRedo = () => {
+    if (redoStack.length === 0) return;
+    const next = redoStack[redoStack.length - 1];
+    setUndoStack((prev: string[]) => [...prev, formData.content]);
+    setRedoStack((prev: string[]) => prev.slice(0, -1));
+    setFormData((prev: any) => ({ ...prev, content: next }));
+  };
+
   const loadCompanyConfig = async () => {
     try {
       const info = await configService.getCompanyInfo();
@@ -150,6 +178,25 @@ export function WikiDocComposer({
       console.error('Error loading company info:', err);
     }
   };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        if (e.shiftKey) {
+          e.preventDefault();
+          handleRedo();
+        } else {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [undoStack, redoStack, formData.content]);
 
   useEffect(() => {
     loadCompanyConfig();
@@ -211,6 +258,7 @@ export function WikiDocComposer({
     if (!tableContextMenu.cell) return;
     const row = tableContextMenu.cell.closest('tr');
     if (row) {
+      pushToUndo(formData.content);
       row.remove();
       handleContentBlur();
     }
@@ -222,6 +270,7 @@ export function WikiDocComposer({
     const table = tableContextMenu.cell.closest('table');
     const cellIndex = tableContextMenu.cell.cellIndex;
     if (table) {
+      pushToUndo(formData.content);
       const rows = Array.from(table.rows);
       rows.forEach(row => {
         if (row.cells[cellIndex]) row.deleteCell(cellIndex);
@@ -235,13 +284,14 @@ export function WikiDocComposer({
     if (!tableContextMenu.cell) return;
     const row = tableContextMenu.cell.closest('tr');
     if (row && row.parentElement) {
+      pushToUndo(formData.content);
       const parent = row.parentElement as HTMLTableSectionElement;
       const newRow = parent.insertRow(where === 'above' ? row.rowIndex : row.rowIndex + 1);
       for (let i = 0; i < row.cells.length; i++) {
         const newCell = newRow.insertCell();
         newCell.innerHTML = '&nbsp;';
         // Inherit some styles if needed
-        newCell.style.border = '1px solid #ccc';
+        newCell.style.border = '1px solid #000';
       }
       handleContentBlur();
     }
@@ -253,11 +303,12 @@ export function WikiDocComposer({
     const table = tableContextMenu.cell.closest('table');
     const cellIndex = tableContextMenu.cell.cellIndex;
     if (table) {
+      pushToUndo(formData.content);
       const targetIndex = where === 'left' ? cellIndex : cellIndex + 1;
       Array.from(table.rows).forEach(row => {
         const newCell = row.insertCell(targetIndex);
         newCell.innerHTML = '&nbsp;';
-        newCell.style.border = '1px solid #ccc';
+        newCell.style.border = '1px solid #000';
       });
       handleContentBlur();
     }
@@ -460,6 +511,7 @@ export function WikiDocComposer({
   };
 
   const formatHTML = () => {
+    pushToUndo(formData.content);
     try {
       let html = formData.content;
       let tab = '  ';
@@ -486,6 +538,7 @@ export function WikiDocComposer({
 
   const removeEmptyRows = () => {
     if (!previewRef.current) return;
+    pushToUndo(formData.content);
     const tables = previewRef.current.querySelectorAll('table');
     let removedCount = 0;
     tables.forEach(table => {
@@ -826,6 +879,14 @@ export function WikiDocComposer({
                            )}
                              {isEditingContent && (
                               <>
+                                <div className="w-[1px] h-4 bg-slate-200 mx-1" />
+                                <Button size="sm" variant="outline" onClick={handleUndo} disabled={undoStack.length === 0} className="h-8 text-xs font-bold px-2">
+                                  <RotateCcw className="w-3.5 h-3.5" title="Undo (Ctrl+Z)" />
+                                </Button>
+                                <Button size="sm" variant="outline" onClick={handleRedo} disabled={redoStack.length === 0} className="h-8 text-xs font-bold px-2">
+                                  <RotateCcw className="w-3.5 h-3.5 scale-x-[-1]" title="Redo (Ctrl+Y)" />
+                                </Button>
+                                <div className="w-[1px] h-4 bg-slate-200 mx-1" />
                                 <Button size="sm" variant="outline" onClick={deleteRow} className="h-8 text-xs font-bold text-red-600 border-red-200 bg-red-50 hover:bg-red-100">
                                   <Trash2 className="w-3.5 h-3.5 mr-1.5" /> XÓA DÒNG
                                 </Button>
