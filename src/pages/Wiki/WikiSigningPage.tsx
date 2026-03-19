@@ -206,11 +206,13 @@ export default function WikiSigningPage() {
     // Validate signature based on method
     let finalSignature = '';
     if (signatureMethod === 'draw') {
-      if (sigCanvas.current?.isEmpty()) {
+      // Use the already captured signatureData state, or capture now if possible
+      finalSignature = signatureData?.startsWith('data:image') ? signatureData : (sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png') || '');
+      
+      if (!finalSignature || finalSignature === 'has-signature') {
         toast({ title: "Lỗi", description: "Vui lòng vẽ chữ ký của bạn", variant: "destructive" });
         return;
       }
-      finalSignature = sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png') || '';
     } else if (signatureMethod === 'type') {
       if (!typedName.trim()) {
         toast({ title: "Lỗi", description: "Vui lòng nhập tên của bạn", variant: "destructive" });
@@ -308,6 +310,9 @@ export default function WikiSigningPage() {
 
   return (
     <div id="signing-root-container" className="min-h-screen bg-slate-100 flex flex-col">
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet" />
       <style>{`
         @media print {
           /* Page setup - Dynamic orientation */
@@ -1014,7 +1019,14 @@ export default function WikiSigningPage() {
                                   size="sm" 
                                   variant="ghost" 
                                   className="text-xs font-bold text-indigo-600 uppercase tracking-widest hover:bg-indigo-50"
-                                  onClick={() => setIsConfirmingSignature(true)}
+                                  onClick={() => {
+                                    // CRITICAL FIX: Capture signature before the canvas is unmounted
+                                    if (signatureMethod === 'draw' && sigCanvas.current) {
+                                      const data = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
+                                      setSignatureData(data);
+                                    }
+                                    setIsConfirmingSignature(true);
+                                  }}
                                 >
                                   Hoàn tất nét vẽ <Check className="w-3.5 h-3.5 ml-1" />
                                 </Button>
