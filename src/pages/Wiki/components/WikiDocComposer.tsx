@@ -449,6 +449,31 @@ export function WikiDocComposer({
     setSigners(signers.filter((_, i) => i !== idx));
   };
 
+  const formatHTML = () => {
+    try {
+      let html = formData.content;
+      let tab = '  ';
+      let result = '';
+      let indent = '';
+
+      html.split(/>\s*</).forEach(function(element) {
+        if (element.match(/^\/\w/)) {
+          indent = indent.substring(tab.length);
+        }
+
+        result += indent + '<' + element + '>\r\n';
+
+        if (element.match(/^<?\w[^>]*[^\/]$/) && !element.startsWith("input") && !element.startsWith("img") && !element.startsWith("br") && !element.startsWith("hr")) {
+          indent += tab;
+        }
+      });
+      setFormData({ ...formData, content: result.substring(1, result.length - 3) });
+      toast({ title: "Đã tối ưu mã nguồn", description: "HTML has been formatted for readability." });
+    } catch (err) {
+      toast({ title: "Lỗi", description: "Không thể format mã nguồn này", variant: "destructive" });
+    }
+  };
+
   const updateSigner = (idx: number, data: any) => {
     const newSigners = [...signers];
     newSigners[idx] = { ...newSigners[idx], ...data };
@@ -602,7 +627,7 @@ export function WikiDocComposer({
     const location = formData.signing_config?.signing_location || 'TP. Hồ Chí Minh';
     
     return (
-      <div className="text-right my-6 font-serif italic text-[12pt] text-slate-700">
+      <div className="text-right my-2 font-serif italic text-[12pt] text-slate-700">
         {location}, ngày {day} tháng {month} năm {year}
       </div>
     );
@@ -610,19 +635,18 @@ export function WikiDocComposer({
 
   const renderPreviewSignatureBlock = () => (
     <div className={cn(
-      "grid gap-x-12 gap-y-12",
-      (formData.signing_config?.orientation === 'landscape' || signers.length > 2) ? "grid-cols-2" : "grid-cols-1"
+      "grid gap-x-8 gap-y-2",
+      signers.length > 1 ? "grid-cols-2" : "grid-cols-1"
     )} style={{ width: '100%' }}>
       {signers.map((s: any, idx) => (
          <div key={idx} className={cn(
-            "flex flex-col items-center text-center page-break-inside-avoid",
-            signers.length === 1 ? "ml-auto w-1/2" : ""
+            "flex flex-col items-center text-center page-break-inside-avoid"
           )}>
-            <p className="text-[11pt] font-bold text-slate-800 uppercase mb-2 min-h-[24px]">
+            <p className="text-[11pt] font-bold text-slate-800 uppercase mb-1 min-h-[20px]">
               {s.role || 'PHÊ DUYỆT'}
             </p>
             
-            <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative py-2">
+            <div className="w-full min-h-[80px] flex flex-col items-center justify-center relative py-1">
               {s.signed_at ? (
                 <div className="flex flex-col items-center justify-center min-h-[60px] relative">
                   {(s.signature_data?.startsWith('data:image') || s.signature_url) ? (
@@ -758,6 +782,12 @@ export function WikiDocComposer({
                            <Button size="sm" variant={isEditingContent ? "default" : "outline"} onClick={() => setIsEditingContent(!isEditingContent)} className="h-8 text-xs font-bold">
                              <Layout className="w-3.5 h-3.5 mr-1.5" /> EDIT TRỰC TIẾP (EXCEL)
                            </Button>
+                           <div className="flex-1" />
+                           {isEditingRawHtml && (
+                             <Button size="sm" variant="outline" onClick={formatHTML} className="h-8 text-xs font-bold text-blue-600 border-blue-200 bg-blue-50/50 hover:bg-blue-50">
+                               <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> FORMAT HTML (LÀM ĐẸP)
+                             </Button>
+                           )}
                          </div>
                          <div className="flex-1 overflow-auto flex justify-center">
                            {isEditingRawHtml ? (
@@ -877,7 +907,7 @@ export function WikiDocComposer({
                     {formData.signing_config?.show_recipients !== false && <div className="mb-6 font-bold text-[12pt] text-slate-800">Kính gửi: {formData.recipients}</div>}
                     <div className="prose prose-slate max-w-none text-[12pt] flex-1 text-justify wiki-content-view leading-relaxed" dangerouslySetInnerHTML={{ __html: formData.content }} />
                     {renderPreviewSigningDate()}
-                    <div className="mt-10">{renderPreviewSignatureBlock()}</div>
+                    <div className="mt-4">{renderPreviewSignatureBlock()}</div>
                   </>
                 ) : (
                   <iframe src={formData.pdf_url} className="w-full h-full min-h-[800px] border-none shadow-inner" title="PDF Preview" />

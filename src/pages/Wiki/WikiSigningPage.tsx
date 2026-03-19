@@ -257,18 +257,18 @@ export default function WikiSigningPage() {
 
   const renderSignatureBlock = () => (
     <div className={cn(
-      "grid gap-x-12 gap-y-12",
-      (docData?.signing_config?.orientation === 'landscape' || (docData?.signers?.length || 0) > 2) ? "grid-cols-2" : "grid-cols-1"
+      "grid gap-x-8 gap-y-4",
+      (docData?.signers?.length || 0) > 1 ? "grid-cols-2" : "grid-cols-1"
     )} style={{ width: '100%' }}>
       {docData?.signers?.sort((a, b: any) => (a.signer_order || 0) - (b.signer_order || 0)).map((s: any, idx: number) => {
         const isCurrentSigner = s.id === signerId;
         return (
           <div key={idx} className="flex flex-col items-center text-center page-break-inside-avoid">
-            <p className="text-[11pt] font-bold text-slate-800 uppercase mb-2 min-h-[24px]">
+            <p className="text-[11pt] font-bold text-slate-800 uppercase mb-1 min-h-[20px]">
               {s.signer_role || 'PHÊ DUYỆT'}
             </p>
             
-            <div className="w-full min-h-[120px] flex flex-col items-center justify-center relative py-2">
+            <div className="w-full min-h-[80px] flex flex-col items-center justify-center relative py-1">
               {s.signed_at ? (
                 <div className="flex flex-col items-center justify-center min-h-[60px] relative">
                   {/* Priority: Drawn Image (data:image or signature_url) > Typed Text */}
@@ -732,7 +732,7 @@ export default function WikiSigningPage() {
                       }) }} />
                       
                       {/* Internal Signature Block */}
-                      <div className="my-10 print:my-10">
+                      <div className="my-4 print:my-4">
                         {renderSignatureBlock()}
                       </div>
 
@@ -798,7 +798,7 @@ export default function WikiSigningPage() {
 
             {/* Signature Block - Footer version (only if not internal) */}
             {!docData.is_pdf_doc && !(docData.content_html || '').includes('[[SIGNATURES]]') && (
-              <div className="mt-10 flex flex-col gap-10 page-break-inside-avoid">
+              <div className="mt-4 flex flex-col gap-4 page-break-inside-avoid">
                 {/* Recipients List - driven by config */}
                 {(docData.signing_config as any)?.show_footer_noi_nhan !== false && (
                   <div style={{ fontSize: '11pt', color: '#444', marginBottom: '10px', opacity: 0.8 }}>

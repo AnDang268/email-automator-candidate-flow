@@ -674,6 +674,8 @@ export default function WikiAdmin() {
       return;
     }
     
+    console.log('[WikiAdmin] Copying signing link for doc:', post.docsign_id);
+    
     try {
       const result = await docSignService.getDocumentById(post.docsign_id);
       if (result.success && result.data && result.data.signers?.length) {
