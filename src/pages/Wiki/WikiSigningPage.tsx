@@ -347,14 +347,26 @@ export default function WikiSigningPage() {
             margin-top: 10mm; /* Reduced top margin for the first page to fit the main header */
           }
 
-          body { 
+          html, body { 
             background: white !important; 
             margin: 0 !important;
             padding: 0 !important;
+            height: auto !important;
+            overflow: visible !important;
             visibility: visible !important;
             counter-reset: page-counter;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+          }
+
+          /* Ensure ALL parents don't interfere with print layout */
+          #root, .app-layout, main, .flex-1 {
+            display: block !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            height: auto !important;
+            overflow: visible !important;
+            position: static !important;
           }
 
           /* IT Papersize Fix - Specific column narrowing for wide tables */
@@ -394,7 +406,7 @@ export default function WikiSigningPage() {
           .print-container {
             display: block !important;
             visibility: visible !important;
-            position: relative !important;
+            position: static !important;
             width: 100% !important;
             min-height: auto !important;
             margin: 0 !important;
@@ -406,7 +418,8 @@ export default function WikiSigningPage() {
           }
           .print-container * { visibility: visible !important; }
           .pdf-page-image { width: 100% !important; display: block !important; }
-          .pdf-page-image:not(:last-child) { page-break-after: always; }
+          /* Only break after if it's NOT the last page and NOT followed by signatures */
+          .pdf-page-image:not(:last-child) { page-break-after: auto; }
 
           /* Fixed Repeating Header for Page 2+ */
           .print-header-repeat {
@@ -968,75 +981,72 @@ export default function WikiSigningPage() {
                   {/* Signature Interaction Area */}
                   <Card className="border-dashed border-2 bg-slate-50/50 shadow-none overflow-hidden">
                     <CardContent className="p-0">
-                      {!isConfirmingSignature ? (
-                        <>
-                          {signatureMethod === 'draw' && (
-                            <div className="relative h-40 group">
-                              <SignatureCanvas 
-                                ref={sigCanvas}
-                                penColor="blue"
-                                canvasProps={{ className: 'w-full h-full cursor-crosshair' }}
-                                onEnd={() => setSignatureData('has-signature')}
-                              />
-                              <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Button variant="outline" size="icon" className="h-8 w-8 bg-white" onClick={clearCanvas}>
-                                  <RotateCcw className="w-3.5 h-3.5" />
-                                </Button>
-                              </div>
-                              {!signatureData && (
-                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20 text-slate-400 text-xs italic">
-                                  Vẽ chữ ký của bạn tại đây
-                                </div>
-                              )}
+                      <div className={cn("space-y-0", isConfirmingSignature ? "hidden" : "block")}>
+                        {signatureMethod === 'draw' && (
+                          <div className="relative h-44 group">
+                            <SignatureCanvas 
+                              ref={sigCanvas}
+                              penColor="blue"
+                              canvasProps={{ 
+                                className: 'w-full h-full cursor-crosshair border-b',
+                                style: { width: '100%', height: '100%' }
+                              }}
+                              onEnd={() => setSignatureData('has-signature')}
+                            />
+                            <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Button variant="outline" size="icon" className="h-8 w-8 bg-white" onClick={clearCanvas}>
+                                <RotateCcw className="w-3.5 h-3.5" />
+                              </Button>
                             </div>
-                          )}
-
-                          {signatureMethod === 'type' && (
-                            <div className="p-6 text-center">
-                              <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block">Họ và tên của bạn</label>
-                              <input 
-                                type="text" 
-                                value={typedName}
-                                onChange={(e) => setTypedName(e.target.value)}
-                                placeholder="Nhập tên..."
-                                className="w-full bg-transparent border-b-2 border-indigo-200 focus:border-indigo-500 outline-none text-2xl font-serif italic text-indigo-900 placeholder:text-slate-200 transition-colors text-center"
-                              />
-                            </div>
-                          )}
-
-                          {signatureMethod === 'confirm' && (
-                            <div className="p-8 text-center space-y-3">
-                              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center text-green-600 mx-auto">
-                                <ShieldCheck className="w-8 h-8" />
+                            {!signatureData && (
+                              <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20 text-slate-400 text-xs italic">
+                                Vẽ chữ ký của bạn tại đây
                               </div>
-                              <p className="text-sm font-medium text-slate-700">Ký xác nhận danh tính</p>
+                            )}
+                          </div>
+                        )}
+
+                        {signatureMethod === 'type' && (
+                          <div className="p-8 text-center bg-white border-b">
+                            <label className="text-[10px] font-black text-slate-400 uppercase mb-3 block tracking-widest">Họ và tên của bạn</label>
+                            <input 
+                              type="text" 
+                              value={typedName}
+                              onChange={(e) => setTypedName(e.target.value)}
+                              placeholder="Nhập tên..."
+                              className="w-full bg-transparent border-b-2 border-indigo-100 focus:border-indigo-500 outline-none text-3xl font-serif italic text-indigo-900 placeholder:text-slate-200 transition-all text-center py-2"
+                            />
+                          </div>
+                        )}
+
+                        {signatureMethod === 'confirm' && (
+                          <div className="p-10 text-center space-y-4 bg-white border-b">
+                            <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center text-green-600 mx-auto shadow-sm border border-green-100">
+                              <ShieldCheck className="w-8 h-8" />
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-sm font-bold text-slate-800">Ký xác nhận danh tính</p>
                               <p className="text-[11px] text-slate-400 leading-relaxed uppercase tracking-tighter">Bạn đồng ý sử dụng chữ ký số được định danh bởi hệ thống.</p>
                             </div>
-                          )}
-                          
-                          {/* Ready to confirm button inside the zone */}
-                          {(signatureData || (signatureMethod === 'type' && typedName) || signatureMethod === 'confirm') && (
-                            <div className="p-2 border-t bg-white flex justify-center">
-                                <Button 
-                                  size="sm" 
-                                  variant="ghost" 
-                                  className="text-xs font-bold text-indigo-600 uppercase tracking-widest hover:bg-indigo-50"
-                                  onClick={() => {
-                                    // CRITICAL FIX: Capture signature before the canvas is unmounted
-                                    if (signatureMethod === 'draw' && sigCanvas.current) {
-                                      const data = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
-                                      setSignatureData(data);
-                                    }
-                                    setIsConfirmingSignature(true);
-                                  }}
-                                >
-                                  Hoàn tất nét vẽ <Check className="w-3.5 h-3.5 ml-1" />
-                                </Button>
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <div className="p-8 text-center bg-indigo-50/50 space-y-4 animate-in fade-in zoom-in duration-300">
+                          </div>
+                        )}
+                        
+                        {/* Ready to confirm button inside the zone */}
+                        {(signatureData || (signatureMethod === 'type' && typedName) || signatureMethod === 'confirm') && (
+                          <div className="p-3 bg-white flex justify-center border-t">
+                              <Button 
+                                size="sm" 
+                                variant="ghost" 
+                                className="text-[10px] font-black text-indigo-600 uppercase tracking-widest hover:bg-indigo-50 px-6 h-8 rounded-full border border-indigo-50"
+                                onClick={() => setIsConfirmingSignature(true)}
+                              >
+                                TIẾP TỤC <Check className="w-3.5 h-3.5 ml-2" />
+                              </Button>
+                          </div>
+                        )}
+                      </div>
+
+                        <div className={cn("p-8 text-center bg-indigo-50/50 space-y-4 animate-in fade-in zoom-in duration-300", !isConfirmingSignature ? "hidden" : "block")}>
                           <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center border-2 border-indigo-100 mx-auto">
                              <PenTool className="w-6 h-6 text-indigo-600" />
                           </div>
@@ -1063,7 +1073,6 @@ export default function WikiSigningPage() {
                             </Button>
                           </div>
                         </div>
-                      )}
                     </CardContent>
                   </Card>
 
