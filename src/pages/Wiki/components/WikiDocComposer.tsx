@@ -75,6 +75,7 @@ export function WikiDocComposer({
   const [documentId, setDocumentId] = useState<string | null>(initialData?.id || null);
   const [wikiPostId, setWikiPostId] = useState<string | null>(initialData?.wiki_post_id || null);
   const [formData, setFormData] = useState({
+    ...initialData,
     title: initialData?.title || 'THÔNG BÁO',
     subject: initialData?.subject || '',
     content: initialData?.content_html || '',
@@ -102,8 +103,7 @@ export function WikiDocComposer({
       require_scroll: (initialData?.signing_config as any)?.require_scroll ?? false,
       require_consent: (initialData?.signing_config as any)?.require_consent ?? true,
       hide_excel_headers: (initialData?.signing_config as any)?.hide_excel_headers ?? false,
-    },
-    ...initialData
+    }
   });
 
   const [signers, setSigners] = useState<any[]>(
@@ -517,7 +517,12 @@ export function WikiDocComposer({
           `;
 
         // Wrap in scoped container with overflow-x for wide tables
-        const wrappedHtml = `<style>${scopedStyle}</style><div class="${scopeClass}" style="overflow-x:auto;width:100%;font-family:Times New Roman,serif">${bodyContent}</div>`;
+        // IMPORTANT: The <style> MUST be inside a container that the editor treats as the "content"
+        const wrappedHtml = `
+          <div class="${scopeClass}" style="overflow-x:auto;width:100%;font-family:Times New Roman,serif">
+            <style>${scopedStyle}</style>
+            ${bodyContent}
+          </div>`;
 
         // Sanitize but preserve table structure and styles
         const cleanHtml = DOMPurify.sanitize(wrappedHtml, {
