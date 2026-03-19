@@ -147,10 +147,11 @@ export default function WikiSigningPage() {
     try {
       const pdfjs = await import('pdfjs-dist');
       
-      const currentVersion = (pdfjs as any).version || '5.4.149';
-      
-      // Use local worker for 100% reliability (serves from /public/pdf.worker.js)
-      pdfjs.GlobalWorkerOptions.workerSrc = window.location.origin + '/pdf.worker.js';
+      // Use modern ESM worker pattern for Vite compatibility
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+        'pdfjs-dist/build/pdf.worker.mjs',
+        import.meta.url
+      ).toString();
       
       const loadingTask = pdfjs.getDocument({
         url,

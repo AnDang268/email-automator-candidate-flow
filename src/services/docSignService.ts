@@ -169,28 +169,41 @@ export class DocSignService extends BaseService {
   async updateSigners(documentId: string, signers: Partial<DocSignSigner>[]): Promise<ServiceResult<void>> {
     return this.execute(
       async () => {
-        // 1. Delete existing signers
-        const { error: deleteError } = await supabase
-          .from('docsign_signers')
-          .delete()
-          .eq('document_id', documentId);
+        // 1. Identify signers to keep (those with IDs)
+        const incomingIds = signers.map(s => s.id).filter(Boolean) as string[];
 
-        if (deleteError) throw deleteError;
+        // 2. Delete signers that are no longer in the list for this document
+        if (incomingIds.length > 0) {
+          const { error: deleteError } = await supabase
+            .from('docsign_signers')
+            .delete()
+            .eq('document_id', documentId)
+            .not('id', 'in', `(${incomingIds.join(',')})`);
+          if (deleteError) throw deleteError;
+        } else {
+          // If no IDs provided, we assume either a fresh list or we delete all if intended
+          // To be safe, we only delete if the document already has signers we want to replace
+          const { error: deleteError } = await supabase
+            .from('docsign_signers')
+            .delete()
+            .eq('document_id', documentId);
+          if (deleteError) throw deleteError;
+        }
 
-        // 2. Add new signers (Directly use logic similar to addSigners)
+        // 3. Upsert signers (Insert new ones, Update existing ones)
         const payload = signers.map((s, index) => ({
           ...s,
           document_id: documentId,
           signer_order: s.signer_order ?? index + 1,
-          status: 'pending',
-          token: crypto.randomUUID()
+          token: s.token || crypto.randomUUID(),
+          status: s.status || 'pending'
         }));
 
-        const { error: insertError } = await supabase
+        const { error: upsertError } = await supabase
           .from('docsign_signers')
-          .insert(payload);
+          .upsert(payload, { onConflict: 'id' });
 
-        if (insertError) throw insertError;
+        if (upsertError) throw upsertError;
 
         await this.logEvent(documentId, 'UPDATED', 'Cập nhật danh sách người ký');
       },

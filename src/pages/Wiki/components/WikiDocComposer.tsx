@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   Button 
 } from '@/components/ui/button';
@@ -35,7 +35,9 @@ import {
   Paperclip,
   Plus,
   Minus,
-  FileText
+  FileText,
+  Layout,
+  Table
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { docSignService } from '@/services/docSignService';
@@ -107,10 +109,16 @@ export function WikiDocComposer({
   const [signers, setSigners] = useState<any[]>(
     initialData?.signers?.length 
       ? initialData.signers.map((s: any) => ({
+          id: s.id,
           name: s.signer_name || s.name,
           role: s.signer_role || s.role,
           email: s.signer_email || s.email,
-          status: s.status || 'pending'
+          status: s.status || 'pending',
+          signature_data: s.signature_data,
+          signature_url: s.signature_url,
+          signed_at: s.signed_at,
+          method: s.method,
+          consent_given: s.consent_given
         }))
       : [
           { name: 'Ngụy Kim Thanh', role: 'Giám đốc', email: 'thanhnx@kienthanhtin.com' }
@@ -145,6 +153,24 @@ export function WikiDocComposer({
   const [uploading, setUploading] = useState(false);
   const [zoom, setZoom] = useState(0.65);
   const [isEditingRawHtml, setIsEditingRawHtml] = useState(false);
+  const [isEditingContent, setIsEditingContent] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (previewRef.current && isEditingContent) {
+      // Auto-focus when entering edit mode
+      previewRef.current.focus();
+    }
+  }, [isEditingContent]);
+
+  const handleContentBlur = () => {
+    if (previewRef.current && isEditingContent) {
+      setFormData(prev => ({ 
+        ...prev, 
+        content: previewRef.current?.innerHTML || prev.content 
+      }));
+    }
+  };
 
   useEffect(() => {
     loadEmployees();
@@ -216,16 +242,29 @@ export function WikiDocComposer({
           await docSignService.addSigners(docId, signers.map((s: any) => ({
             signer_name: s.name,
             signer_role: s.role,
-            signer_email: s.email
+            signer_email: s.email,
+            status: s.status,
+            signature_data: s.signature_data,
+            signature_url: s.signature_url,
+            signed_at: s.signed_at,
+            method: s.method,
+            consent_given: s.consent_given
           })));
         }
       } else {
         // UPDATE existing document
         await docSignService.updateDocument(docId, docPayload);
         await docSignService.updateSigners(docId, signers.map((s: any) => ({
+          id: s.id,
           signer_name: s.name,
           signer_role: s.role,
-          signer_email: s.email
+          signer_email: s.email,
+          status: s.status,
+          signature_data: s.signature_data,
+          signature_url: s.signature_url,
+          signed_at: s.signed_at,
+          method: s.method,
+          consent_given: s.consent_given
         })));
       }
 
@@ -599,6 +638,29 @@ export function WikiDocComposer({
             page-break-inside: avoid; 
           }
         }
+
+        /* 📊 Spreadsheet Resizing Helper Classes */
+        .wiki-content-view td, .wiki-content-view th {
+          position: relative;
+        }
+
+        .wiki-content-view[contenteditable="true"] table {
+          border-collapse: collapse;
+        }
+
+        .wiki-content-view[contenteditable="true"] td, 
+        .wiki-content-view[contenteditable="true"] th {
+          border: 1px dotted #ccc !important;
+          min-width: 40px;
+          resize: horizontal;
+          overflow: auto;
+        }
+
+        /* Hover effect when in direct edit mode */
+        .wiki-content-view[contenteditable="true"] *:hover {
+          outline: 1px dashed #22c55e;
+          background-color: rgba(34, 197, 94, 0.02);
+        }
       `}</style>
         {/* TOPBAR */}
         <div className="h-[64px] min-h-[64px] border-b flex items-center px-6 bg-white shrink-0 z-50 justify-between print-hidden">
@@ -754,6 +816,17 @@ export function WikiDocComposer({
                                >
                                  <FileText className="w-3.5 h-3.5 mr-1.5" /> SỬA MÃ HTML (SOURCE CODE)
                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant={isEditingContent ? "default" : "outline"}
+                                  className={cn(
+                                    "h-8 text-[11px] font-bold border-[#22c55e]/30 text-[#166534] hover:bg-[#f0fdf4] transition-all",
+                                    isEditingContent ? "bg-[#22c55e] text-white hover:bg-[#16a34a] shadow-sm" : "bg-[#f0fdf4]/50"
+                                  )}
+                                  onClick={() => setIsEditingContent(!isEditingContent)}
+                                >
+                                  <Layout className="w-3.5 h-3.5 mr-1.5" /> CHỈNH SỬA TRỰC TIẾP (EXCEL)
+                                </Button>
                              </div>
                              {isEditingRawHtml && (
                                <p className="text-[10px] text-amber-600 font-bold bg-amber-50 px-3 py-1 rounded-full border border-amber-100">
@@ -772,11 +845,21 @@ export function WikiDocComposer({
                                />
                              ) : (
                                <div 
+                                 ref={previewRef}
+                                 contentEditable={isEditingContent}
+                                 onBlur={handleContentBlur}
                                  className={cn(
-                                   "bg-white shadow-xl p-[15mm] wiki-content-view",
-                                   formData.signing_config?.orientation === 'landscape' ? "w-[297mm] min-h-[210mm]" : "w-[210mm] min-h-[297mm]"
+                                   "bg-white shadow-xl p-[15mm] wiki-content-view outline-none transition-all",
+                                   formData.signing_config?.orientation === 'landscape' ? "w-[297mm] min-h-[210mm]" : "w-[210mm] min-h-[297mm]",
+                                   isEditingContent && "ring-4 ring-green-400/30 overflow-x-auto"
                                  )}
-                                 style={{ fontFamily: 'Times New Roman, serif' }}
+                                 style={{ 
+                                   fontFamily: 'Times New Roman, serif',
+                                   // Inject dynamic styles for "Excel-like" resizing and editing
+                                   ...(isEditingContent ? { 
+                                     cursor: 'cell', 
+                                   } : {})
+                                 }}
                                  dangerouslySetInnerHTML={{ __html: formData.content }} 
                                />
                              )}
