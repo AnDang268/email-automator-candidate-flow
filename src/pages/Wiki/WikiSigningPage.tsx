@@ -101,6 +101,13 @@ export default function WikiSigningPage() {
     }
   }, [documentId]);
 
+  // Set document title for PDF filename encoding fix
+  useEffect(() => {
+    if (docData?.title) {
+      document.title = docData.title;
+    }
+  }, [docData?.title]);
+
   const loadData = async () => {
     setLoading(true);
     try {
@@ -253,6 +260,22 @@ export default function WikiSigningPage() {
     } finally {
       setSigning(false);
     }
+  };
+
+  const renderSigningDate = () => {
+    if (!(docData?.signing_config as any)?.show_signing_date) return null;
+    
+    const now = docData?.completed_at ? new Date(docData.completed_at) : new Date();
+    const day = now.getDate();
+    const month = now.getMonth() + 1;
+    const year = now.getFullYear();
+    const location = (docData?.signing_config as any)?.signing_location || 'TP. Hồ Chí Minh';
+    
+    return (
+      <div className="text-right my-2 font-serif italic text-[12pt] text-slate-700">
+        {location}, ngày {day} tháng {month} năm {year}
+      </div>
+    );
   };
 
   const renderSignatureBlock = () => (
@@ -742,8 +765,11 @@ export default function WikiSigningPage() {
                       }) }} />
                       
                       {/* Internal Signature Block */}
-                      <div className="my-4 print:my-4">
-                        {renderSignatureBlock()}
+                      <div className="mt-8 flex flex-col items-end page-break-inside-avoid">
+                        {renderSigningDate()}
+                        <div className={cn((docData?.signers?.length || 0) === 1 ? "w-[50%]" : "w-full")}>
+                          {renderSignatureBlock()}
+                        </div>
                       </div>
 
                       <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize((docData.content_html || '').split('[[SIGNATURES]]')[1] || '', {
@@ -779,16 +805,22 @@ export default function WikiSigningPage() {
                     ))}
                     
                     {/* SIGNATURES INTEGRATED AT THE END OF PDF - No forced page break unless needed */}
-                    <div className="bg-white p-10 pt-12 mt-2 border-t border-dashed border-slate-200 flex flex-col items-center justify-center page-break-inside-avoid">
+                    <div className="bg-white p-6 pt-8 mt-2 border-t border-dashed border-slate-200 flex flex-col items-end page-break-inside-avoid shadow-sm print:shadow-none">
                        <div className="w-full">
-                          <div className="text-center mb-8 opacity-60">
+                          <div className="text-center mb-6 opacity-60">
                              <div className="flex items-center justify-center gap-2 mb-1">
-                               <ShieldCheck className="w-4 h-4 text-green-600" />
-                               <h3 className="text-xs font-bold uppercase tracking-tight text-slate-800">Xác nhận ký số / Digital Signature Verification</h3>
+                               <ShieldCheck className="w-3 h-3 text-green-600" />
+                               <h3 className="text-[10px] font-bold uppercase tracking-tight text-slate-800">Xác nhận ký số / Digital Signature Verification</h3>
                              </div>
-                             <p className="text-[9px] text-slate-400 italic">Tài liệu đã được phê duyệt điện tử và lưu trữ tại hệ thống DocSign</p>
+                             <p className="text-[8px] text-slate-400 italic">Tài liệu đã được phê duyệt điện tử và lưu trữ tại hệ thống DocSign</p>
                           </div>
-                          {renderSignatureBlock()}
+                          
+                          <div className="flex flex-col items-end">
+                             {renderSigningDate()}
+                             <div className={cn((docData?.signers?.length || 0) === 1 ? "w-[50%]" : "w-full")}>
+                                {renderSignatureBlock()}
+                             </div>
+                          </div>
                        </div>
                     </div>
                   </div>
@@ -819,7 +851,14 @@ export default function WikiSigningPage() {
                 )}
 
                 {/* Signers Grid - driven by config */}
-                {(docData.signing_config as any)?.show_signer_block !== false && renderSignatureBlock()}
+                {(docData.signing_config as any)?.show_signer_block !== false && (
+                  <div className="mt-8 flex flex-col items-end page-break-inside-avoid">
+                    {renderSigningDate()}
+                    <div className={cn((docData?.signers?.length || 0) === 1 ? "w-[50%]" : "w-full")}>
+                      {renderSignatureBlock()}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

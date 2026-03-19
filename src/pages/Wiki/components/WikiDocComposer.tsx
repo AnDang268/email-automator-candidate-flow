@@ -138,21 +138,29 @@ export function WikiDocComposer({
     { id: 4, name: 'Màn hình ký', icon: Globe },
   ];
 
+  const loadCompanyConfig = async () => {
+    try {
+      const info = await configService.getCompanyInfo();
+      setCompanyInfo({
+        name: info.name,
+        subName: 'Silent Rotation - Super Solution',
+        logoUrl: '/logo-ktt.png'
+      });
+    } catch (err) {
+      console.error('Error loading company info:', err);
+    }
+  };
+
   useEffect(() => {
-    const loadCompanyConfig = async () => {
-      try {
-        const info = await configService.getCompanyInfo();
-        setCompanyInfo({
-          name: info.name,
-          subName: 'Silent Rotation - Super Solution',
-          logoUrl: '/logo-ktt.png'
-        });
-      } catch (err) {
-        console.error('Error loading company info:', err);
-      }
-    };
     loadCompanyConfig();
   }, []);
+
+  // Set document title for PDF filename encoding fix
+  useEffect(() => {
+    if (formData.title) {
+      document.title = formData.title;
+    }
+  }, [formData.title]);
 
   const [employees, setEmployees] = useState<any[]>([]);
   const [fetchingEmployees, setFetchingEmployees] = useState(false);
@@ -972,8 +980,12 @@ export function WikiDocComposer({
                     <h1 style={{ fontSize: '18pt', fontWeight: 'bold', textAlign: 'center', margin: '40px 0 30px', textTransform: 'uppercase' }}>{formData.title}</h1>
                     {formData.signing_config?.show_recipients !== false && <div className="mb-6 font-bold text-[12pt] text-slate-800">Kính gửi: {formData.recipients}</div>}
                     <div className="prose prose-slate max-w-none text-[12pt] flex-1 text-justify wiki-content-view leading-relaxed" dangerouslySetInnerHTML={{ __html: formData.content }} />
-                    {renderPreviewSigningDate()}
-                    <div className="mt-4">{renderPreviewSignatureBlock()}</div>
+                    <div className="mt-8 flex flex-col items-end page-break-inside-avoid">
+                      {renderPreviewSigningDate()}
+                      <div className={cn(signers.length === 1 ? "w-[50%]" : "w-full")}>
+                        {renderPreviewSignatureBlock()}
+                      </div>
+                    </div>
                   </>
                 ) : (
                   <iframe src={formData.pdf_url} className="w-full h-full min-h-[800px] border-none shadow-inner" title="PDF Preview" />
