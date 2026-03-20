@@ -190,7 +190,7 @@ export class DocSignService extends BaseService {
           if (deleteError) throw deleteError;
         }
 
-        // 3. Upsert signers (Insert new ones, Update existing ones)
+        // 3. Separate signers into inserts and updates to avoid Supabase bulk operation key mismatch
         const payload = signers.map((s, index) => ({
           ...s,
           document_id: documentId,
@@ -199,11 +199,26 @@ export class DocSignService extends BaseService {
           status: s.status || 'pending'
         }));
 
-        const { error: upsertError } = await supabase
-          .from('docsign_signers')
-          .upsert(payload, { onConflict: 'id' });
+        const signersToInsert = payload.filter(s => !s.id);
+        const signersToUpdate = payload.filter(s => !!s.id);
 
-        if (upsertError) throw upsertError;
+        if (signersToInsert.length > 0) {
+          const insertPayload = signersToInsert.map(s => {
+            const { id, ...rest } = s;
+            return rest;
+          });
+          const { error: insertError } = await supabase
+            .from('docsign_signers')
+            .insert(insertPayload);
+          if (insertError) throw insertError;
+        }
+
+        if (signersToUpdate.length > 0) {
+          const { error: updateError } = await supabase
+            .from('docsign_signers')
+            .upsert(signersToUpdate, { onConflict: 'id' });
+          if (updateError) throw updateError;
+        }
 
         await this.logEvent(documentId, 'UPDATED', 'Cập nhật danh sách người ký');
       },

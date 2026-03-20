@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -9,11 +9,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { 
-  BarChart3, Plus, Search, Filter, 
-  TrendingUp, TrendingDown, DollarSign, Calendar, 
-  Edit, Trash2, Loader2, RefreshCw, Layers
+import * as XLSX from 'xlsx';
+import {
+  Search, Plus, Trash2, Edit, FileText, Download,
+  ChevronRight, ChevronDown, Printer, PieChart, BarChart3,
+  AlertCircle, CheckCircle2, MoreHorizontal, LayoutDashboard,
+  ArrowUpRight, RefreshCw, Upload, Save, X, Trash,
+  Check, Layers, Loader2
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface BudgetItem {
   id: string;
@@ -26,9 +30,26 @@ export interface BudgetItem {
   note: string;
 }
 
+export interface BudgetTransaction {
+  id: string;
+  title: string;
+  total_estimated_cost: number;
+  status: string;
+  created_at: string;
+  budget_item_id: string;
+  requester?: { full_name: string };
+}
+
+type TabType = 'overview' | 'edit' | 'reports' | 'print';
+
+const CATEGORIES = ['Đầu tư', 'Định phí', 'Biến phí', 'Đào tạo', 'Vendor'];
+
 export function BudgetManager() {
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [items, setItems] = useState<BudgetItem[]>([]);
+  const [transactions, setTransactions] = useState<BudgetTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,12 +58,15 @@ export function BudgetManager() {
   const [editingItem, setEditingItem] = useState<BudgetItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Form state
+  // Form state for add/edit modal (fallback for inline)
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Đầu tư');
   const [plannedAmount, setPlannedAmount] = useState('0');
   const [note, setNote] = useState('');
   const [status, setStatus] = useState<'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
+
+  // Inline editing state
+  const [editingCell, setEditingCell] = useState<{ id: string, field: keyof BudgetItem } | null>(null);
 
   useEffect(() => {
     loadBudgetData();
@@ -59,6 +83,22 @@ export function BudgetManager() {
 
       if (error) throw error;
       setItems(data || []);
+
+      // Fetch transactions (purchase requests) linked to these items
+      if (data && data.length > 0) {
+        const itemIds = data.map(i => i.id);
+        const { data: transData, error: transError } = await supabase
+          .from('purchase_requests')
+          .select(`
+            id, title, total_estimated_cost, status, created_at, budget_item_id,
+            requester:profiles(full_name)
+          `)
+          .in('budget_item_id', itemIds)
+          .order('created_at', { ascending: false })
+          .limit(10);
+        
+        if (!transError) setTransactions(transData as any || []);
+      }
     } catch (err: any) {
       toast({ title: 'Lỗi tải dữ liệu', description: err.message, variant: 'destructive' });
     } finally {
@@ -66,35 +106,10 @@ export function BudgetManager() {
     }
   };
 
-  const openNewDialog = () => {
-    setEditingItem(null);
-    setName('');
-    setCategory('Đầu tư');
-    setPlannedAmount('0');
-    setNote('');
-    setStatus('PENDING');
-    setShowDialog(true);
-  };
-
-  const openEditDialog = (item: BudgetItem) => {
-    setEditingItem(item);
-    setName(item.name);
-    setCategory(item.category);
-    setPlannedAmount(item.planned_amount.toString());
-    setNote(item.note || '');
-    setStatus(item.status);
-    setShowDialog(true);
-  };
-
-  const handleSave = async () => {
+  const handleSave = async (payloadOverride?: any, itemId?: string) => {
     try {
-      if (!name) {
-        toast({ title: 'Thiếu thông tin', description: 'Vui lòng nhập tên hạng mục', variant: 'destructive' });
-        return;
-      }
-
       setSubmitting(true);
-      const payload = {
+      const finalPayload = payloadOverride || {
         name,
         category,
         year: parseInt(selectedYear),
@@ -104,23 +119,97 @@ export function BudgetManager() {
         updated_at: new Date().toISOString()
       };
 
-      if (editingItem) {
-        const { error } = await supabase.from('budget_items').update(payload).eq('id', editingItem.id);
+      const targetId = itemId || editingItem?.id;
+
+      if (targetId) {
+        const { error } = await supabase.from('budget_items').update(finalPayload).eq('id', targetId);
         if (error) throw error;
-        toast({ title: 'Thành công', description: 'Đã cập nhật mục ngân sách' });
       } else {
-        const { error } = await supabase.from('budget_items').insert([payload]);
+        const { error } = await supabase.from('budget_items').insert([finalPayload]);
         if (error) throw error;
-        toast({ title: 'Thành công', description: 'Đã thêm mục ngân sách mới' });
       }
 
       setShowDialog(false);
+      setEditingCell(null);
       loadBudgetData();
+      toast({ title: 'Thành công', description: 'Dữ liệu đã được cập nhật' });
     } catch (err: any) {
       toast({ title: 'Lỗi', description: err.message, variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        setLoading(true);
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        
+        // Find the "Budget 2026 (IT)" sheet or fallback to the first one
+        const sheetName = wb.SheetNames.find(n => n.includes('Budget')) || wb.SheetNames[0];
+        const ws = wb.Sheets[sheetName];
+        const data = XLSX.utils.sheet_to_json(ws, { header: 1 }) as any[][];
+
+        const importedItems: any[] = [];
+        let currentCategory = 'Định phí';
+
+        // Parse starting from row 4 (index 3)
+        for (let i = 1; i < data.length; i++) {
+          const row = data[i];
+          if (!row || row.length === 0) continue;
+
+          // Detect category headers
+          const firstVal = String(row[0] || '').trim().toUpperCase();
+          const secondVal = String(row[1] || '').trim();
+
+          if (firstVal === 'ĐẦU TƯ') { currentCategory = 'Đầu tư'; continue; }
+          if (firstVal === 'CỐ ĐỊNH' || secondVal === 'Định phí') { currentCategory = 'Định phí'; continue; }
+          if (secondVal === 'Biến phí') { currentCategory = 'Biến phí'; continue; }
+          if (secondVal === 'Đào tạo') { currentCategory = 'Đào tạo'; continue; }
+          if (secondVal === 'Vendor') { currentCategory = 'Vendor'; continue; }
+
+          // Skip header rows or empty names
+          if (secondVal === 'HẠNG MỤC' || !secondVal || secondVal === 'STT') continue;
+          if (secondVal.includes('TỔNG:')) break;
+
+          const planned = parseFloat(String(row[5] || '0').replace(/[^0-9]/g, ''));
+          if (isNaN(planned) && !secondVal) continue;
+
+          importedItems.push({
+            name: secondVal,
+            category: currentCategory,
+            year: parseInt(selectedYear),
+            planned_amount: planned || 0,
+            actual_spent: 0,
+            status: 'APPROVED',
+            note: (row[3] || '') + (row[6] ? ` | ${row[6]}` : '')
+          });
+        }
+
+        if (importedItems.length === 0) {
+          toast({ title: 'Không tìm thấy dữ liệu', description: 'Vui lòng kiểm tra lại cấu trúc file Excel', variant: 'destructive' });
+          return;
+        }
+
+        const { error } = await supabase.from('budget_items').insert(importedItems);
+        if (error) throw error;
+
+        toast({ title: 'Nhập thành công', description: `Đã nhập ${importedItems.length} hạng mục từ Excel` });
+        loadBudgetData();
+      } catch (err: any) {
+        toast({ title: 'Lỗi nhập Excel', description: err.message, variant: 'destructive' });
+      } finally {
+        setLoading(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+    };
+    reader.readAsBinaryString(file);
   };
 
   const handleDelete = async (id: string) => {
@@ -139,224 +228,710 @@ export function BudgetManager() {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
   };
 
-  const filteredItems = items.filter(item => 
-    item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.category.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleExportCSV = () => {
+    if (items.length === 0) {
+      toast({ title: 'Không có dữ liệu', description: 'Không có dữ liệu để xuất CSV', variant: 'destructive' });
+      return;
+    }
 
-  const totalPlanned = items.reduce((sum, item) => sum + item.planned_amount, 0);
-  const totalSpent = items.reduce((sum, item) => sum + item.actual_spent, 0);
-  const remaining = totalPlanned - totalSpent;
-  const spentPercent = totalPlanned > 0 ? (totalSpent / totalPlanned) * 100 : 0;
+    const headers = ['Danh mục', 'Hạng mục', 'NS Dự kiến', 'Đã thực chi', 'Còn lại', 'Tỷ lệ chi', 'Trạng thái', 'Ghi chú'];
+    let csvContent = headers.join(',') + '\n';
+
+    // Sort by category
+    const sortedItems = [...items].sort((a, b) => (a.category || '').localeCompare(b.category || ''));
+
+    sortedItems.forEach(item => {
+      const remaining = item.planned_amount - item.actual_spent;
+      const pct = item.planned_amount > 0 ? (item.actual_spent / item.planned_amount * 100).toFixed(1) + '%' : '0%';
+      const row = [
+        `"${item.category || ''}"`,
+        `"${item.name || ''}"`,
+        item.planned_amount,
+        item.actual_spent,
+        remaining,
+        `"${pct}"`,
+        `"${item.status || ''}"`,
+        `"${(item.note || '').replace(/"/g, '""')}"`
+      ];
+      csvContent += row.join(',') + '\n';
+    });
+
+    // Add BOM for Excel UTF-8
+    const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Ngan_Sach_IT_${selectedYear}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Thành công', description: `Đã xuất ${items.length} hạng mục ra file CSV` });
+  };
+
+  // KPI Calculations
+  const stats = useMemo(() => {
+    const approved = items.filter(i => i.status === 'APPROVED');
+    const projects = items.filter(i => i.category === 'Đầu tư' && i.status !== 'APPROVED');
+    const pending = items.filter(i => (i.category === 'Đào tạo' || i.category === 'Vendor') && i.status === 'PENDING');
+    
+    const totalApproved = approved.reduce((sum, i) => sum + i.planned_amount, 0);
+    const totalProject = projects.reduce((sum, i) => sum + i.planned_amount, 0);
+    const totalSpent = items.reduce((sum, i) => sum + i.actual_spent, 0);
+
+    const nearLimitItems = approved.filter(i => i.planned_amount > 0 && (i.actual_spent / i.planned_amount) >= 0.9);
+    
+    return {
+      totalApproved,
+      totalProject,
+      totalSpent,
+      remaining: totalApproved - totalSpent,
+      pendingCount: pending.length,
+      spentPercent: totalApproved > 0 ? (totalSpent / totalApproved) * 100 : 0,
+      nearLimitItems
+    };
+  }, [items]);
+
+  const groupedItems = useMemo(() => {
+    const groups: Record<string, BudgetItem[]> = {};
+    const filtered = items.filter(item => 
+      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.category.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    CATEGORIES.forEach(cat => {
+      groups[cat] = filtered.filter(i => i.category === cat);
+    });
+    return groups;
+  }, [items, searchTerm]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <BarChart3 className="w-8 h-8 text-primary" />
-            Ngân sách IT {selectedYear}
-          </h1>
-          <p className="text-muted-foreground">Lập kế hoạch và theo dõi chi tiêu ngân sách công nghệ thông tin</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-32 bg-white">
-              <Calendar className="w-4 h-4 mr-2" />
-              <SelectValue placeholder="Chọn năm" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="2024">Năm 2024</SelectItem>
-              <SelectItem value="2025">Năm 2025</SelectItem>
-              <SelectItem value="2026">Năm 2026</SelectItem>
-              <SelectItem value="2027">Năm 2027</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button onClick={openNewDialog}>
-            <Plus className="w-4 h-4 mr-2" /> Thêm hạng mục
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6 font-['Be_Vietnam_Pro'] text-[#1A1A1A]">
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        onChange={handleImportExcel} 
+        accept=".xlsx,.xls" 
+        className="hidden" 
+      />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none shadow-lg">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center justify-between opacity-90 text-blue-50">
-              Tổng ngân sách kế hoạch
-              <DollarSign className="w-4 h-4" />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(totalPlanned)}</div>
-            <div className="mt-2 flex items-center text-xs opacity-80">
-              <TrendingUp className="w-3 h-3 mr-1" />
-              Tăng 5% so với năm ngoái
+      {/* Header & Tabs */}
+      <div className="bg-white border-b -mx-6 -mt-6 px-6 pt-4 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-[#1A6B3C]/10 rounded-lg">
+              <BarChart3 className="w-6 h-6 text-[#1A6B3C]" />
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white border-none shadow-lg">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center justify-between opacity-90 text-orange-50">
-              Thực tế đã chi
-              <TrendingUp className="w-4 h-4" />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(totalSpent)}</div>
-            <div className="mt-2 w-full bg-white/20 rounded-full h-1.5 overflow-hidden">
-               <div className="bg-white h-full" style={{ width: `${Math.min(spentPercent, 100)}%` }} />
-            </div>
-            <div className="mt-1 text-xs opacity-80">{spentPercent.toFixed(1)}% đã sử dụng</div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-none shadow-lg">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center justify-between opacity-90 text-emerald-50">
-              Còn lại
-              <Filter className="w-4 h-4" />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(remaining)}</div>
-            <div className="mt-2 flex items-center text-xs opacity-80">
-              <TrendingDown className="w-3 h-3 mr-1" />
-              Cần tối ưu chi phí biến phí
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
-          <div className="flex items-center gap-3 w-full max-w-sm">
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Tìm hạng mục..." 
-                className="pl-9" 
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-              />
+            <div>
+              <h1 className="text-xl font-bold text-[#1A1A1A]">Ngân Sách IT <small className="text-[#BBB] font-normal text-xs ml-1">KTT · Tflexvn</small></h1>
             </div>
           </div>
-          <Button variant="outline" onClick={loadBudgetData} disabled={loading}>
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <div className="flex items-center gap-4 text-xs text-[#999]">
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-[#4CAF50] animate-pulse" />
+              Realtime
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-[#4CAF50]" />
+              Đã kết nối
+            </div>
+          </div>
+        </div>
+
+        <div className="flex border-b">
+          {[
+            { id: 'overview', label: 'Tổng quan', icon: FileText },
+            { id: 'edit', label: '✏ Chỉnh sửa', icon: Edit },
+            { id: 'reports', label: 'Báo cáo', icon: PieChart },
+            { id: 'print', label: 'Trình ký', icon: Printer },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as TabType)}
+              className={cn(
+                "px-6 py-3 text-sm font-medium transition-all border-b-2 -mb-[2px]",
+                activeTab === tab.id 
+                  ? "border-[#1A6B3C] text-[#1A6B3C]" 
+                  : "border-transparent text-[#888] hover:text-[#555]"
+              )}
+            >
+              <div className="flex items-center gap-2">
+                <tab.icon className="w-4 h-4" />
+                {tab.label}
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Year Filter & Actions */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold text-[#999] uppercase tracking-wider">Năm:</span>
+          {['2025', '2026', '2027'].map(year => (
+            <button
+              key={year}
+              onClick={() => setSelectedYear(year)}
+              className={cn(
+                "px-3 py-1 rounded-full text-xs font-semibold transition-all border",
+                selectedYear === year 
+                  ? "bg-[#1A6B3C] text-white border-[#1A6B3C]" 
+                  : "bg-white text-[#777] border-[#E8E8E3] hover:border-[#1A6B3C]"
+              )}
+            >
+              {year}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs font-semibold"
+            onClick={handleExportCSV}
+          >
+            <Download className="w-3.5 h-3.5 mr-1" /> Xuất CSV
           </Button>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-muted/30">
-              <TableRow>
-                <TableHead className="w-[120px]">Phân loại</TableHead>
-                <TableHead>Hạng mục</TableHead>
-                <TableHead className="text-right">Ngân sách</TableHead>
-                <TableHead className="text-right">Thực chi</TableHead>
-                <TableHead className="text-center">Tình trạng</TableHead>
-                <TableHead className="text-right">Thao tác</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></TableCell></TableRow>
-              ) : filteredItems.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Chưa có dữ liệu cho năm {selectedYear}</TableCell></TableRow>
-              ) : (
-                filteredItems.map(item => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-slate-50 font-normal">
-                        <Layers className="w-3 h-3 mr-1" /> {item.category}
-                      </Badge>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-8 text-xs font-semibold"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload className="w-3.5 h-3.5 mr-1" /> Nhập từ Excel
+          </Button>
+          <Button 
+            size="sm" 
+            className="h-8 bg-[#1A6B3C] hover:bg-[#155730] text-xs font-semibold"
+            onClick={() => {
+              setEditingItem(null);
+              setName('');
+              setCategory('Đầu tư');
+              setPlannedAmount('0');
+              setNote('');
+              setStatus('PENDING');
+              setShowDialog(true);
+            }}
+          >
+            <Plus className="w-3.5 h-3.5 mr-1" /> Thêm hạng mục
+          </Button>
+        </div>
+      </div>
+
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          {/* Alerts */}
+          <div className="space-y-2">
+            {stats.totalProject > 0 && (
+              <div className="flex gap-3 bg-[#FFF8E1] border border-[#FFE082] text-[#7A5C00] p-3 rounded-lg text-sm">
+                <span className="text-lg">⚠</span>
+                <p>Phát hiện <strong>{items.filter(i => i.category === 'Đầu tư' && i.status !== 'APPROVED').length}</strong> hạng mục ĐẦU TƯ — ghi chú: <em>"Đưa vào dự án — không tính chi phí cố định."</em></p>
+              </div>
+            )}
+            {stats.nearLimitItems.map(item => (
+              <div key={item.id} className="flex gap-3 bg-[#FCE4EC] border border-[#F8BBD0] text-[#880E4F] p-3 rounded-lg text-sm">
+                <span className="text-lg">🚨</span>
+                <p>Hạng mục <strong>{item.name}</strong> đã sử dụng <strong>{((item.actual_spent / item.planned_amount) * 100).toFixed(0)}%</strong> ngân sách ({formatCurrency(item.actual_spent)} / {formatCurrency(item.planned_amount)}).</p>
+              </div>
+            ))}
+            {stats.pendingCount > 0 && (
+              <div className="flex gap-3 bg-[#F3E5F5] border border-[#CE93D8] text-[#6A1B9A] p-3 rounded-lg text-sm">
+                <span className="text-lg">📌</span>
+                <p>Có <strong>{stats.pendingCount}</strong> hạng mục Đào tạo/Vendor bổ sung cần xác nhận ngân sách thực tế.</p>
+              </div>
+            )}
+          </div>
+
+          {/* KPI Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+            {[
+              { label: 'NS cố định đã duyệt', value: stats.totalApproved, sub: `${items.filter(i => i.status === 'APPROVED').length} hạng mục`, color: 'blue' },
+              { label: 'Hạng mục Dự án', value: stats.totalProject, sub: 'Chưa tính vào NS cố định', color: 'amber' },
+              { label: 'Đã thực chi', value: stats.totalSpent, sub: `${stats.spentPercent.toFixed(0)}% NS đã duyệt`, color: 'green' },
+              { label: 'Còn lại', value: stats.remaining, sub: `${(100 - stats.spentPercent).toFixed(0)}% chưa dùng`, color: 'gray' },
+              { label: 'Chờ duyệt (Đào tạo/V)', value: 0, sub: `${stats.pendingCount} hạng mục chờ`, color: 'orange' },
+            ].map((kpi, idx) => (
+              <div key={idx} className={cn(
+                "bg-white border p-3.5 rounded-xl border-l-4 shadow-sm",
+                kpi.color === 'blue' ? "border-l-[#1565C0]" :
+                kpi.color === 'amber' ? "border-l-[#D68910]" :
+                kpi.color === 'green' ? "border-l-[#1A6B3C]" :
+                kpi.color === 'orange' ? "border-l-[#E67E22]" : "border-l-[#BBB]"
+              )}>
+                <div className="text-[10px] text-[#BBB] font-bold uppercase tracking-tight mb-1">{kpi.label}</div>
+                <div className={cn(
+                  "text-lg font-bold leading-none",
+                  kpi.color === 'blue' ? "text-[#1565C0]" :
+                  kpi.color === 'amber' ? "text-[#D68910]" :
+                  kpi.color === 'green' ? "text-[#1A6B3C]" :
+                  kpi.color === 'orange' ? "text-[#E67E22]" : "text-[#1A1A1A]"
+                )}>
+                  {new Intl.NumberFormat('vi-VN').format(kpi.value)}
+                </div>
+                <div className="text-[10px] text-[#BBB] mt-1">{kpi.sub}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Data Table */}
+          <Card className="border-none shadow-sm overflow-hidden rounded-xl border">
+            <div className="bg-[#FAFBF9] border-b px-4 py-3 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#333]">Chi tiết ngân sách <span className="text-[#1A6B3C]">{selectedYear}</span></h3>
+              <div className="flex gap-2">
+                <Badge variant="outline" className="bg-[#F5F5F2] text-[#777] font-medium border-none">{items.length} hạng mục</Badge>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <Table className="text-[12.5px]">
+                <TableHeader className="bg-[#FAFBF9]">
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Hạng mục</TableHead>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Danh mục</TableHead>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Tình trạng</TableHead>
+                    <TableHead className="text-right text-[10px] font-bold text-[#BBB] uppercase">Ngân sách</TableHead>
+                    <TableHead className="text-right text-[10px] font-bold text-[#BBB] uppercase">Thực chi</TableHead>
+                    <TableHead className="text-right text-[10px] font-bold text-[#BBB] uppercase">Còn lại</TableHead>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Ghi chú</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-12 text-[#BBB]">
+                        <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 opacity-50" />
+                        Đang tải dữ liệu ngân sách...
+                      </TableCell>
+                    </TableRow>
+                  ) : items.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-12 text-[#BBB] italic">Chưa có dữ liệu ngân sách cho năm {selectedYear}</TableCell>
+                    </TableRow>
+                  ) : (
+                    CATEGORIES.map(cat => (
+                    <>
+                      {groupedItems[cat].length > 0 && (
+                        <TableRow key={cat} className={cn(
+                          "hover:bg-transparent",
+                          cat === 'Đầu tư' ? "bg-[#FFF8E1]/40" : 
+                          cat === 'Định phí' ? "bg-[#E8F5E9]/40" : 
+                          cat === 'Đào tạo' ? "bg-[#F3E5F5]/40" : "bg-[#E0F2F1]/40"
+                        )}>
+                          <TableCell colSpan={7} className="py-2.5">
+                            <span className="font-bold text-[11px] uppercase tracking-wide text-[#555]">{cat}</span>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {groupedItems[cat].map(item => (
+                        <TableRow key={item.id} className="hover:bg-[#FAFBF9]">
+                          <TableCell className="font-medium">{item.name}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={cn(
+                              "font-semibold text-[10px] border-none px-2 py-0.5",
+                              item.category === 'Đầu tư' ? "bg-[#FFF3E0] text-[#E67E22]" :
+                              item.category === 'Định phí' ? "bg-[#E8F5E9] text-[#1A6B3C]" :
+                              "bg-[#F5F5F2] text-[#777]"
+                            )}>
+                              {item.category}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={cn(
+                              "font-semibold text-[10px] border-none px-2 py-0.5 shadow-none",
+                              item.status === 'APPROVED' ? "bg-[#E8F5E9] text-[#1A6B3C]" :
+                              item.status === 'REJECTED' ? "bg-[#FCE4EC] text-[#C0392B]" :
+                              "bg-[#FFF8E1] text-[#D68910]"
+                            )}>
+                              {item.status === 'APPROVED' ? '✓ Đã duyệt' : item.status === 'REJECTED' ? 'Từ chối' : '⏳ Chờ duyệt'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right font-mono">{formatCurrency(item.planned_amount)}</TableCell>
+                          <TableCell className="text-right font-mono text-[#1A6B3C] font-semibold">{formatCurrency(item.actual_spent)}</TableCell>
+                          <TableCell className="text-right font-mono">{formatCurrency(item.planned_amount - item.actual_spent)}</TableCell>
+                          <TableCell className="text-[#888] text-[11px] italic">{item.note}</TableCell>
+                        </TableRow>
+                      ))}
+                    </>
+                  )))}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+
+          {/* Recent Transactions */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#333] flex items-center gap-2">
+                <RefreshCw className="w-4 h-4 text-[#1A6B3C]" />
+                Giao dịch gần đây (Yêu cầu mua sắm)
+              </h3>
+            </div>
+            <div className="bg-[#FAFBF9] border rounded-xl overflow-hidden shadow-sm">
+              <Table className="text-[12.5px]">
+                <TableHeader className="bg-white/50">
+                  <TableRow>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Ngày</TableHead>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Nội dung</TableHead>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Người yêu cầu</TableHead>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase text-right">Giá trị</TableHead>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase text-right">Trạng thái</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-8 text-[#BBB]">
+                        <RefreshCw className="w-5 h-5 animate-spin mx-auto opacity-50" />
+                      </TableCell>
+                    </TableRow>
+                  ) : transactions.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-8 text-[#BBB] italic">Chưa có giao dịch nào được ghi nhận</TableCell>
+                    </TableRow>
+                  ) : (
+                    transactions.map(trans => (
+                      <TableRow key={trans.id} className="hover:bg-white transition-colors">
+                        <TableCell className="text-[#888] font-mono">{new Date(trans.created_at).toLocaleDateString('vi-VN')}</TableCell>
+                        <TableCell className="font-medium text-[#333]">{trans.title}</TableCell>
+                        <TableCell className="text-[#666]">{trans.requester?.full_name || '—'}</TableCell>
+                        <TableCell className="text-right font-mono font-bold text-[#1A6B3C]">{formatCurrency(trans.total_estimated_cost)}</TableCell>
+                        <TableCell className="text-right">
+                          <Badge variant="outline" className={cn(
+                            "text-[10px] px-1.5 h-4.5 border-none shadow-none",
+                            trans.status === 'PURCHASED' ? "bg-[#E8F5E9] text-[#1A6B3C]" :
+                            trans.status === 'APPROVED' ? "bg-[#E3F2FD] text-[#1565C0]" :
+                            "bg-[#F5F5F2] text-[#777]"
+                          )}>
+                            {trans.status === 'PURCHASED' ? 'Đã mua' : trans.status === 'APPROVED' ? 'Đã duyệt' : 'Chờ xử lý'}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'edit' && (
+        <Card className="border shadow-sm rounded-xl">
+           <div className="bg-[#FAFBF9] border-b px-4 py-3 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#333]">Chỉnh sửa năm <span className="text-[#1A6B3C]">{selectedYear}</span></h3>
+              <div className="flex gap-2 relative w-64">
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <Input 
+                  placeholder="Tìm hạng mục..." 
+                  className="pl-8 h-8 text-xs bg-white" 
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
+            <Table className="text-[12.5px]">
+              <TableHeader className="bg-[#FAFBF9]">
+                <TableRow>
+                  <TableHead className="w-8 text-center text-[#BBB]">#</TableHead>
+                  <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Tên hạng mục</TableHead>
+                  <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Danh mục</TableHead>
+                  <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Tình trạng</TableHead>
+                  <TableHead className="text-right text-[10px] font-bold text-[#BBB] uppercase">Ngân sách</TableHead>
+                  <TableHead className="text-right text-[10px] font-bold text-[#BBB] uppercase">Thực chi</TableHead>
+                  <TableHead className="text-center w-20 text-[#BBB]">⚙</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((item, idx) => (
+                  <TableRow key={item.id} className="group hover:bg-[#F0F7F3]">
+                    <TableCell className="text-center text-[#BBB]">{idx + 1}</TableCell>
+                    <TableCell 
+                      className="cursor-pointer hover:bg-[#1A6B3C]/5 rounded transition-colors"
+                      onDoubleClick={() => setEditingCell({ id: item.id, field: 'name' })}
+                    >
+                      {editingCell?.id === item.id && editingCell.field === 'name' ? (
+                        <Input 
+                          autoFocus 
+                          className="h-7 text-xs border-[#1A6B3C]" 
+                          defaultValue={item.name}
+                          onBlur={(e) => handleSave({ name: e.target.value }, item.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleSave({ name: (e.target as HTMLInputElement).value }, item.id);
+                            if (e.key === 'Escape') setEditingCell(null);
+                          }}
+                        />
+                      ) : (
+                        <div className="flex items-center justify-between">
+                          {item.name}
+                          <Edit className="w-3 h-3 text-[#1A6B3C] opacity-0 group-hover:opacity-100" />
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell>
-                      <div>
-                        <div className="font-medium">{item.name}</div>
-                        <div className="text-xs text-muted-foreground">{item.note}</div>
-                      </div>
+                      <select 
+                        className="bg-transparent border-none focus:ring-0 text-xs"
+                        value={item.category}
+                        onChange={(e) => handleSave({ category: e.target.value }, item.id)}
+                      >
+                        {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                      </select>
                     </TableCell>
-                    <TableCell className="text-right font-mono">{formatCurrency(item.planned_amount)}</TableCell>
-                    <TableCell className="text-right font-mono text-primary font-medium">{formatCurrency(item.actual_spent)}</TableCell>
+                    <TableCell>
+                      <select 
+                        className="bg-transparent border-none focus:ring-0 text-xs font-semibold"
+                        value={item.status}
+                        onChange={(e) => handleSave({ status: e.target.value }, item.id)}
+                      >
+                        <option value="PENDING">Chờ duyệt</option>
+                        <option value="APPROVED">Đã duyệt</option>
+                        <option value="REJECTED">Từ chối</option>
+                      </select>
+                    </TableCell>
+                    <TableCell className="text-right font-mono underline decoration-dotted decoration-[#BBB] cursor-pointer"
+                      onDoubleClick={() => setEditingCell({ id: item.id, field: 'planned_amount' })}
+                    >
+                       {editingCell?.id === item.id && editingCell.field === 'planned_amount' ? (
+                        <Input 
+                          autoFocus 
+                          type="number"
+                          className="h-7 text-xs border-[#1A6B3C] text-right" 
+                          defaultValue={item.planned_amount}
+                          onBlur={(e) => handleSave({ planned_amount: parseInt(e.target.value) }, item.id)}
+                        />
+                      ) : formatCurrency(item.planned_amount)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-[#1A6B3C]">{formatCurrency(item.actual_spent)}</TableCell>
                     <TableCell className="text-center">
-                      <Badge className={
-                        item.status === 'APPROVED' ? 'bg-green-100 text-green-700 hover:bg-green-200 border-none' :
-                        item.status === 'REJECTED' ? 'bg-red-100 text-red-700 hover:bg-red-200 border-none' :
-                        'bg-yellow-100 text-yellow-700 hover:bg-yellow-200 border-none'
-                      }>
-                        {item.status === 'APPROVED' ? 'Đã duyệt' : item.status === 'REJECTED' ? 'Từ chối' : 'Chờ duyệt'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(item)}><Edit className="w-4 h-4 text-blue-600" /></Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
-                      </div>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(item.id)}>
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                ))}
+              </TableBody>
+            </Table>
+        </Card>
+      )}
 
-      {/* Editor Dialog */}
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>{editingItem ? 'Sửa hạng mục ngân sách' : 'Thêm hạng mục mới'}</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="name">Tên hạng mục</Label>
-              <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder="Vd: Bản quyền phần mềm MS365..." />
+      {activeTab === 'reports' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card className="p-4 border shadow-sm">
+            <h3 className="font-bold mb-4 text-sm uppercase tracking-wider text-[#999]">Theo danh mục (NS đã duyệt)</h3>
+            <div className="space-y-6">
+              {CATEGORIES.map(cat => {
+                const catItems = items.filter(i => i.category === cat && i.status === 'APPROVED');
+                const catPlanned = catItems.reduce((sum, i) => sum + i.planned_amount, 0);
+                const catSpent = catItems.reduce((sum, i) => sum + i.actual_spent, 0);
+                const percent = catPlanned > 0 ? (catSpent / catPlanned) * 100 : 0;
+                
+                return (
+                  <div key={cat} className="space-y-1.5">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-bold">{cat}</span>
+                      <span className="text-[#1A6B3C] font-bold">{percent.toFixed(1)}%</span>
+                    </div>
+                    <div className="h-1.5 bg-[#F0F0EB] rounded-full overflow-hidden">
+                      <div className="h-full bg-[#1A6B3C]" style={{ width: `${Math.min(percent, 100)}%` }} />
+                    </div>
+                    <div className="flex justify-between text-[10px] text-[#BBB]">
+                      <span>Chi: {formatCurrency(catSpent)}</span>
+                      <span>Còn: {formatCurrency(catPlanned - catSpent)}</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="category">Loại chi phí</Label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Định phí">Định phí</SelectItem>
-                    <SelectItem value="Biến phí">Biến phí</SelectItem>
-                    <SelectItem value="Đầu tư">Đầu tư</SelectItem>
-                    <SelectItem value="Đào tạo">Đào tạo</SelectItem>
-                    <SelectItem value="Vendor">Vendor</SelectItem>
-                  </SelectContent>
-                </Select>
+          </Card>
+          <Card className="p-4 border shadow-sm">
+            <h3 className="font-bold mb-4 text-sm uppercase tracking-wider text-[#999]">Top 5 hạng mục lớn nhất</h3>
+            <div className="space-y-6">
+              {[...items].sort((a, b) => b.planned_amount - a.planned_amount).slice(0, 5).map(item => {
+                const percent = stats.totalApproved > 0 ? (item.planned_amount / stats.totalApproved) * 100 : 0;
+                return (
+                  <div key={item.id} className="space-y-1.5">
+                    <div className="flex justify-between text-xs truncate">
+                      <span className="font-medium truncate mr-2">{item.name}</span>
+                      <Badge variant="outline" className="text-[9px] border-none bg-[#F5F5F2]">{item.category}</Badge>
+                    </div>
+                    <div className="h-1.5 bg-[#F0F0EB] rounded-full overflow-hidden">
+                      <div className="h-full bg-[#1A6B3C]" style={{ width: `${Math.min(percent * 2, 100)}%` }} />
+                    </div>
+                    <div className="text-right text-[10px] font-bold text-[#1A6B3C]">
+                      {formatCurrency(item.planned_amount)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'print' && (
+        <div className="bg-[#f0f0f0] -mx-6 -mb-6 p-10 flex justify-center min-h-[800px]">
+          <div className="bg-white w-full max-w-[800px] shadow-2xl rounded-sm p-12 space-y-8 print:shadow-none print:p-0">
+            {/* Print Header */}
+            <div className="text-center border-b-2 border-[#1A6B3C] pb-4">
+              <div className="text-[10px] font-bold text-[#BBB] uppercase tracking-widest mb-1">Công ty Kiên Thành Tín / Tflexvn</div>
+              <h2 className="text-xl font-bold tracking-tight">DỰ TOÁN NGÂN SÁCH BỘ PHẬN IT NĂM {selectedYear}</h2>
+              <div className="text-[11px] text-[#888] mt-1">PHIẾU TRÌNH KÝ DUYỆT — {selectedYear}</div>
+            </div>
+
+            {/* Print Meta Grid */}
+            <div className="grid grid-cols-3 gap-6 bg-[#FAFBF9] p-4 rounded-lg text-sm">
+              <div>
+                <Label className="text-[9px] text-[#BBB] uppercase font-bold tracking-wider">Bộ phận</Label>
+                <div className="font-bold">IT Department</div>
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="status">Trạng thái</Label>
-                <Select value={status} onValueChange={(val: any) => setStatus(val)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="PENDING">Chờ duyệt</SelectItem>
-                    <SelectItem value="APPROVED">Đã duyệt</SelectItem>
-                    <SelectItem value="REJECTED">Từ chối</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div>
+                <Label className="text-[9px] text-[#BBB] uppercase font-bold tracking-wider">Năm tài chính</Label>
+                <div className="font-bold">{selectedYear}</div>
+              </div>
+              <div>
+                <Label className="text-[9px] text-[#BBB] uppercase font-bold tracking-wider">Người lập</Label>
+                <div className="font-bold">Bộ phận IT</div>
+              </div>
+              <div>
+                <Label className="text-[9px] text-[#BBB] uppercase font-bold tracking-wider">Ngày lập</Label>
+                <div className="font-bold">{new Date().toLocaleDateString('vi-VN')}</div>
+              </div>
+              <div className="col-span-2">
+                <Label className="text-[9px] text-[#BBB] uppercase font-bold tracking-wider">NS cố định đã duyệt</Label>
+                <div className="text-[#1A6B3C] font-bold text-lg">{formatCurrency(stats.totalApproved)}</div>
               </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="planned">Ngân sách dự kiến (VNĐ)</Label>
-              <Input id="planned" type="number" value={plannedAmount} onChange={e => setPlannedAmount(e.target.value)} />
+
+            {/* Print Table */}
+            <Table className="text-xs border">
+              <TableHeader className="bg-[#1A6B3C]">
+                <TableRow>
+                  <TableHead className="text-white font-bold w-6">#</TableHead>
+                  <TableHead className="text-white font-bold">Hạng mục & Ghi chú</TableHead>
+                  <TableHead className="text-right text-white font-bold">Dự toán</TableHead>
+                  <TableHead className="text-right text-white font-bold">Tình trạng</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((item, idx) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="text-[#BBB]">{idx + 1}</TableCell>
+                    <TableCell>
+                      <div className="font-bold">{item.name}</div>
+                      <div className="text-[10px] text-[#888]">{item.note}</div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono font-bold">{formatCurrency(item.planned_amount)}</TableCell>
+                    <TableCell className="text-right">
+                      {item.status === 'APPROVED' ? 'Đã duyệt' : 'Chờ duyệt'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              <tfoot className="bg-[#FAFBF9] font-bold border-t">
+                <TableRow>
+                  <TableCell colSpan={2} className="text-right uppercase text-[10px]">TỔNG CỘNG</TableCell>
+                  <TableCell className="text-right text-[#1A6B3C] text-sm">{formatCurrency(items.reduce((s, i) => s + i.planned_amount, 0))}</TableCell>
+                  <TableCell />
+                </TableRow>
+              </tfoot>
+            </Table>
+
+            {/* Signatures */}
+            <div className="grid grid-cols-3 gap-8 pt-6 border-t font-['Be_Vietnam_Pro'] px-4">
+              <div className="text-center space-y-12">
+                <div>
+                  <div className="text-[9px] font-bold text-[#666] uppercase tracking-wider mb-2">Người lập</div>
+                  <div className="text-[11px] text-[#BBB]">Bộ phận IT</div>
+                </div>
+                <div className="border-b border-[#CCC] w-full" />
+                <div className="text-[9px] text-[#BBB]">Ngày {new Date().toLocaleDateString('vi-VN')}</div>
+              </div>
+              <div className="text-center space-y-12 opacity-40">
+                <div>
+                  <div className="text-[9px] font-bold text-[#666] uppercase tracking-wider mb-2">Kế toán trưởng</div>
+                  <div className="text-[11px] text-[#BBB]">Xác nhận số liệu</div>
+                </div>
+                <div className="border-b border-[#CCC] w-full" />
+                <div className="text-[9px] text-[#BBB]">Ngày ...... tháng ...... năm {selectedYear}</div>
+              </div>
+              <div className="text-center relative">
+                <div className="space-y-12">
+                  <div>
+                    <div className="text-[9px] font-bold text-[#666] uppercase tracking-wider mb-2">Giám đốc</div>
+                    <div className="text-[11px] text-[#BBB]">Phê duyệt</div>
+                  </div>
+                  <div className="border-b border-[#CCC] w-full" />
+                  <div className="text-[9px] text-[#BBB]">{new Date().toLocaleDateString('vi-VN')}</div>
+                </div>
+                {/* Stamp */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-[#1A6B3C] rounded-full w-20 h-20 flex flex-col items-center justify-center -rotate-15 text-[#1A6B3C] font-bold text-[8px] leading-tight bg-white/80 p-1">
+                  <Check className="w-6 h-6 mb-1" />
+                  <span>✓ ĐÃ KÝ</span>
+                  <span>GIÁM ĐỐC</span>
+                </div>
+              </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="note">Ghi chú</Label>
-              <Input id="note" value={note} onChange={e => setNote(e.target.value)} placeholder="Chi tiết về mục này..." />
+
+            <div className="flex justify-end gap-2 no-print pb-12">
+               <Button size="sm" variant="outline" onClick={() => window.print()}>🖨 In / PDF</Button>
+               <Button size="sm" className="bg-[#1A6B3C]">✍ Ký phê duyệt</Button>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDialog(false)} disabled={submitting}>Hủy</Button>
-            <Button onClick={handleSave} disabled={submitting}>
-              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Lưu thay đổi
+        </div>
+      )}
+
+      {/* fallback editor dialog */}
+      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+        <DialogContent className="sm:max-w-[500px] font-['Be_Vietnam_Pro'] px-6 py-6 border-none shadow-2xl rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <Layers className="w-5 h-5 text-[#1A6B3C]" />
+              {editingItem ? 'Sửa hạng mục ngân sách' : 'Thêm hạng mục mới'}
+            </DialogTitle>
+            <p className="text-xs text-[#999]">Nhập thông tin kế hoạch ngân sách cho năm {selectedYear}</p>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-1.5">
+              <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Tên hạng mục *</Label>
+              <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder="Vd: Bản quyền phần mềm MS365..." className="rounded-lg h-9 border-[#E8E8E3]" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-1.5">
+                <Label htmlFor="category" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Loại chi phí</Label>
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger className="rounded-lg h-9 border-[#E8E8E3]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="status" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Trạng thái</Label>
+                <Select value={status} onValueChange={(val: any) => setStatus(val)}>
+                  <SelectTrigger className="rounded-lg h-9 border-[#E8E8E3]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PENDING">⏳ Chờ duyệt</SelectItem>
+                    <SelectItem value="APPROVED">✓ Đã duyệt</SelectItem>
+                    <SelectItem value="REJECTED">❌ Từ chối</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="planned" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Dự toán kế hoạch (VNĐ)</Label>
+              <Input id="planned" type="number" value={plannedAmount} onChange={e => setPlannedAmount(e.target.value)} className="rounded-lg h-9 border-[#E8E8E3]" />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="note" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Ghi chú / Diễn giải</Label>
+              <Input id="note" value={note} onChange={e => setNote(e.target.value)} placeholder="Hạn dùng, điều kiện, nguồn cung cấp..." className="rounded-lg h-9 border-[#E8E8E3]" />
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setShowDialog(false)} disabled={submitting} className="rounded-lg border-[#E8E8E3]">Hủy</Button>
+            <Button onClick={() => handleSave()} disabled={submitting} className="rounded-lg bg-[#1A6B3C] hover:bg-[#155730]">
+              {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}
+              Lưu dữ liệu
             </Button>
           </DialogFooter>
         </DialogContent>
