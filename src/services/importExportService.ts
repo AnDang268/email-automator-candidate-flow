@@ -400,7 +400,6 @@ export class ImportExportService {
       if (file) {
         console.log("🔄 Falling back to client-side PDF parsing...");
         try {
-          const { ClientSidePDFParser } = await import("./clientSidePDFParser");
           const extracted = await ClientSidePDFParser.processEnhancedPDFFile(file);
 
           // Convert to ParsedCandidate format
