@@ -363,8 +363,8 @@ export function SaleOrdersManager() {
 
       {/* Placeholder for the full dialog which will be complex enough for its own component */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="max-w-[100vw] w-screen h-screen max-h-screen m-0 p-0 gap-0 border-0 rounded-none overflow-hidden flex flex-col">
-          <div className="bg-[#1A6B3C] p-4 text-white flex justify-between items-center shrink-0">
+        <DialogContent className="!max-w-[100vw] sm:max-w-[100vw] !w-screen !h-screen sm:h-screen !max-h-[100vh] !m-0 !p-0 !rounded-none sm:!rounded-none border-0 overflow-hidden flex flex-col gap-0">
+          <div className="bg-[#1A6B3C] p-3 sm:p-4 text-white flex justify-between items-center shrink-0">
             <DialogTitle className="text-lg font-bold">
               {editingOrder ? `Sửa đơn hàng ${editingOrder.order_code}` : 'Lập đơn hàng mới'}
             </DialogTitle>
