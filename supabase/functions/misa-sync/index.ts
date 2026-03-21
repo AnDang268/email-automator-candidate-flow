@@ -57,12 +57,14 @@ Deno.serve(async (req: Request) => {
     // 2. Determine Endpoint and Mapping
     let endpoint = "";
     let tableName = "";
+    let conflictColumn = "";
     let mapFn = (item: any) => item;
 
     switch (entity) {
       case 'customers':
         endpoint = "account_object";
         tableName = "dim_customers";
+        conflictColumn = "customer_id";
         mapFn = (c: any) => ({
           customer_id: c.AccountObjectID,
           customer_name: c.AccountObjectName,
@@ -75,6 +77,7 @@ Deno.serve(async (req: Request) => {
       case 'products':
         endpoint = "inventory_item";
         tableName = "dim_products";
+        conflictColumn = "sku_id";
         mapFn = (p: any) => ({
           sku_id: p.InventoryItemID,
           sku_code: p.InventoryItemCode,
@@ -87,6 +90,7 @@ Deno.serve(async (req: Request) => {
       case 'product-groups':
         endpoint = "inventory_item_category";
         tableName = "dim_product_groups";
+        conflictColumn = "group_id";
         mapFn = (g: any) => ({
           group_id: g.InventoryItemCategoryID,
           group_code: g.InventoryItemCategoryCode,
@@ -97,6 +101,7 @@ Deno.serve(async (req: Request) => {
       case 'units':
         endpoint = "unit";
         tableName = "dim_units";
+        conflictColumn = "unit_id";
         mapFn = (u: any) => ({
           unit_id: u.UnitID,
           unit_name: u.UnitName,
@@ -107,6 +112,7 @@ Deno.serve(async (req: Request) => {
       case 'customer-groups':
         endpoint = "account_object_group";
         tableName = "dim_customer_groups";
+        conflictColumn = "group_id";
         mapFn = (g: any) => ({
           group_id: g.AccountObjectGroupID,
           group_name: g.AccountObjectGroupName,
@@ -118,6 +124,7 @@ Deno.serve(async (req: Request) => {
       case 'warehouses':
         endpoint = "stock";
         tableName = "inventory_warehouses";
+        conflictColumn = "code";
         mapFn = (w: any) => ({
           code: w.StockCode,
           name: w.StockName,
@@ -139,7 +146,7 @@ Deno.serve(async (req: Request) => {
         'Content-Type': 'application/json',
         'X-MISA-AppID': config.app_id,
         'X-MISA-AccessCode': config.access_code,
-        'X-MISA-OrgCode': config.org_code
+        ...(config.org_code ? { 'X-MISA-OrgCode': config.org_code } : {})
       }
     });
 
@@ -149,17 +156,18 @@ Deno.serve(async (req: Request) => {
     }
 
     const misaData = await misaResponse.json();
+    console.log(`MISA API response success=${misaData.Success}, count=${misaData.Data?.length}`);
     
     if (!misaData.Success || !Array.isArray(misaData.Data)) {
-      throw new Error(`MISA API returned unsuccessful: ${JSON.stringify(misaData.Message)}`);
+      throw new Error(`MISA API returned unsuccessful: ${JSON.stringify(misaData.Message || misaData)}`);
     }
 
-    // 4. Upsert into Database
+    // 4. Upsert into Database with explicit conflict column
     const parsedData = misaData.Data.map(mapFn);
     
     const { error: upsertError } = await supabaseAdmin
       .from(tableName)
-      .upsert(parsedData);
+      .upsert(parsedData, { onConflict: conflictColumn });
 
     if (upsertError) throw upsertError;
 
