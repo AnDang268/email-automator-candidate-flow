@@ -487,19 +487,20 @@ textarea:focus:not(:focus-visible),
 /* Override narrow dialog widths globally */
 @media (min-width: 640px) {
   /* Target dialogs with sm:max-w-* classes that are too narrow */
-  [class*="sm:max-w-"][class*="dialog"] > *,
-  [role="dialog"] > *[class*="sm:max-w-"] {
+  [class*="sm:max-w-"][class*="dialog"]:not([data-layout="full-screen"]) > *,
+  [role="dialog"]:not([data-layout="full-screen"]) > *[class*="sm:max-w-"] {
     max-width: min(900px, 95vw) !important;
   }
 
   /* Also apply to common narrow dialog classes */
-  .sm\:max-w-sm,
-  .sm\:max-w-md,
-  .sm\:max-w-lg,
-  .sm\:max-w-xl,
-  .sm\:max-w-2xl {
+  .sm\:max-w-sm:not([data-layout="full-screen"]),
+  .sm\:max-w-md:not([data-layout="full-screen"]),
+  .sm\:max-w-lg:not([data-layout="full-screen"]),
+  .sm\:max-w-xl:not([data-layout="full-screen"]),
+  .sm\:max-w-2xl:not([data-layout="full-screen"]) {
     max-width: min(900px, 95vw);
   }
+
 }
 
 /* ============================================================================

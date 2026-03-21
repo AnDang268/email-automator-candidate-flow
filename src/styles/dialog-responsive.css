@@ -11,8 +11,8 @@
 }
 
 /* Dialog Content - Responsive widths */
-[data-radix-dialog-content],
-[role="dialog"] {
+[data-radix-dialog-content]:not([data-layout="full-screen"]),
+[role="dialog"]:not([data-layout="full-screen"]) {
   /* Mobile: Full width with padding */
   width: calc(100% - 32px) !important;
   max-width: 100% !important;
@@ -31,8 +31,8 @@
 
 /* Tablet: Medium dialogs */
 @media (min-width: 768px) {
-  [data-radix-dialog-content],
-  [role="dialog"] {
+  [data-radix-dialog-content]:not([data-layout="full-screen"]),
+  [role="dialog"]:not([data-layout="full-screen"]) {
     width: auto !important;
     max-width: 600px !important;
     margin: auto;

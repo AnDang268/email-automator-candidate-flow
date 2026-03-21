@@ -189,24 +189,24 @@ export function MisaConfigPanel() {
         <div className="space-y-2">
           <Label>Base URL</Label>
           <Input 
-            value={configs['misa_amis_act_base_url'] || ''}
-            onChange={e => setConfigs({...configs, misa_amis_act_base_url: e.target.value})}
+            value={configs['MISA_AMIS_ACT_BASE_URL'] || ''}
+            onChange={e => setConfigs({...configs, MISA_AMIS_ACT_BASE_URL: e.target.value})}
             placeholder="Ví dụ: https://actapp.misa.vn"
           />
         </div>
         <div className="space-y-2">
           <Label>App ID</Label>
           <Input 
-            value={configs['misa_amis_act_app_id'] || ''}
-            onChange={e => setConfigs({...configs, misa_amis_act_app_id: e.target.value})}
+            value={configs['MISA_AMIS_ACT_APP_ID'] || ''}
+            onChange={e => setConfigs({...configs, MISA_AMIS_ACT_APP_ID: e.target.value})}
             placeholder="Nhập App ID (Client ID)"
           />
         </div>
         <div className="space-y-2">
           <Label>Organization Code (ORG_CODE)</Label>
           <Input 
-            value={configs['misa_amis_act_org_code'] || ''}
-            onChange={e => setConfigs({...configs, misa_amis_act_org_code: e.target.value})}
+            value={configs['MISA_AMIS_ACT_ORG_CODE'] || ''}
+            onChange={e => setConfigs({...configs, MISA_AMIS_ACT_ORG_CODE: e.target.value})}
             placeholder="Tên hoặc mã Tổ chức/Công ty"
           />
         </div>
@@ -214,8 +214,8 @@ export function MisaConfigPanel() {
           <Label>Access Code (Mã hóa)</Label>
           <Input 
             type="password"
-            value={configs['misa_amis_act_access_code'] || ''}
-            onChange={e => setConfigs({...configs, misa_amis_act_access_code: e.target.value})}
+            value={configs['MISA_AMIS_ACT_ACCESS_CODE'] || ''}
+            onChange={e => setConfigs({...configs, MISA_AMIS_ACT_ACCESS_CODE: e.target.value})}
             placeholder="Nhập Access Code (Mã này sẽ được mã hóa khi lưu)"
           />
           <p className="text-xs text-muted-foreground mt-1">
