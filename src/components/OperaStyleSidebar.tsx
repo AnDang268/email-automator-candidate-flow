@@ -10,7 +10,7 @@ import {
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
   UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
   MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock, ShoppingCart,
-  Box, FolderTree, Ruler
+  Box, FolderTree, Ruler, LayoutGrid, Warehouse
 } from "lucide-react";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
@@ -266,6 +266,8 @@ export function OperaStyleSidebar({
           const masterDataProducts = { title: 'Vật tư', url: '/master-data?tab=products', icon: Box, description: 'Danh mục Vật tư', adminOnly: false, color: 'text-orange-600', requirePermission: { resource: 'assets' as any } };
           const masterDataGroups = { title: 'Nhóm V/T', url: '/master-data?tab=groups', icon: FolderTree, description: 'Danh mục Nhóm Vật tư', adminOnly: false, color: 'text-purple-600', requirePermission: { resource: 'assets' as any } };
           const masterDataUnits = { title: 'Đơn vị tính', url: '/master-data?tab=units', icon: Ruler, description: 'Danh mục Đơn vị tính', adminOnly: false, color: 'text-green-600', requirePermission: { resource: 'assets' as any } };
+          const masterDataCusGroups = { title: 'Nhóm KH', url: '/master-data?tab=cus-groups', icon: LayoutGrid, description: 'Danh mục Nhóm Khách hàng', adminOnly: false, color: 'text-cyan-600', requirePermission: { resource: 'assets' as any } };
+          const masterDataWarehouses = { title: 'Kho', url: '/master-data?tab=warehouses', icon: Warehouse, description: 'Danh mục Kho', adminOnly: false, color: 'text-amber-600', requirePermission: { resource: 'assets' as any } };
 
           // Insert Danh Mục right before Tiện ích
           if (!transformedMenu.some(g => g.group === "Danh mục")) {
@@ -275,7 +277,7 @@ export function OperaStyleSidebar({
               group: "Danh mục",
               collapsible: true,
               defaultCollapsed: false,
-              items: [masterDataCustomers, masterDataProducts, masterDataGroups, masterDataUnits]
+              items: [masterDataCustomers, masterDataProducts, masterDataGroups, masterDataUnits, masterDataCusGroups, masterDataWarehouses]
             });
           }
 

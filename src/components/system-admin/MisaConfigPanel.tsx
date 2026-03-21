@@ -23,6 +23,8 @@ export function MisaConfigPanel() {
   const [syncingProd, setSyncingProd] = useState(false);
   const [syncingGroups, setSyncingGroups] = useState(false);
   const [syncingUnits, setSyncingUnits] = useState(false);
+  const [syncingCusGroups, setSyncingCusGroups] = useState(false);
+  const [syncingWarehouses, setSyncingWarehouses] = useState(false);
   const { toast } = useToast();
 
   const loadConfigs = async () => {
@@ -143,6 +145,32 @@ export function MisaConfigPanel() {
     }
   };
 
+  const handleSyncCusGroups = async () => {
+    setSyncingCusGroups(true);
+    try {
+      const data = await MisaIntegrationService.syncCustomerGroups();
+      console.log('Customer Groups Data:', data);
+      toast({ title: 'Fetch Nhóm KH thành công', description: 'Đã gọi API thành công, mời xem Log Console.' });
+    } catch (err: any) {
+      toast({ title: 'Lỗi fetch Nhóm KH', description: err.message, variant: 'destructive' });
+    } finally {
+      setSyncingCusGroups(false);
+    }
+  };
+
+  const handleSyncWarehouses = async () => {
+    setSyncingWarehouses(true);
+    try {
+      const data = await MisaIntegrationService.syncWarehouses();
+      console.log('Warehouses Data:', data);
+      toast({ title: 'Fetch Kho thành công', description: 'Đã gọi API thành công, mời xem Log Console.' });
+    } catch (err: any) {
+      toast({ title: 'Lỗi fetch Kho', description: err.message, variant: 'destructive' });
+    } finally {
+      setSyncingWarehouses(false);
+    }
+  };
+
   if (loading) return <div className="p-8 text-center"><RefreshCw className="w-6 h-6 animate-spin mx-auto text-green-600" /></div>;
 
   return (
@@ -215,6 +243,16 @@ export function MisaConfigPanel() {
           <Button onClick={handleSyncUnits} disabled={syncingUnits || saving} variant="outline" className="border-green-500 text-green-600 hover:bg-green-50">
             {syncingUnits ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <DatabaseZap className="w-4 h-4 mr-2" />}
             Sync Đơn vị tính
+          </Button>
+
+          <Button onClick={handleSyncCusGroups} disabled={syncingCusGroups || saving} variant="outline" className="border-cyan-500 text-cyan-600 hover:bg-cyan-50">
+            {syncingCusGroups ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <DatabaseZap className="w-4 h-4 mr-2" />}
+            Sync Nhóm KH
+          </Button>
+
+          <Button onClick={handleSyncWarehouses} disabled={syncingWarehouses || saving} variant="outline" className="border-amber-500 text-amber-600 hover:bg-amber-50">
+            {syncingWarehouses ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <DatabaseZap className="w-4 h-4 mr-2" />}
+            Sync Danh mục Kho
           </Button>
         </div>
       </CardContent>

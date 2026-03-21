@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, RefreshCw, Search, Users, Box, DatabaseZap, FolderTree, Ruler } from 'lucide-react';
+import { Loader2, RefreshCw, Search, Users, Box, DatabaseZap, FolderTree, Ruler, LayoutGrid, Warehouse } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -42,6 +42,8 @@ export default function MisaMasterData() {
   const [products, setProducts] = useState<any[]>([]);
   const [groups, setGroups] = useState<any[]>([]);
   const [units, setUnits] = useState<any[]>([]);
+  const [cusGroups, setCusGroups] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<any[]>([]);
   
   // UI states
   const [loading, setLoading] = useState(false);
@@ -57,6 +59,10 @@ export default function MisaMasterData() {
       fetchGroups();
     } else if (activeTab === 'units') {
       fetchUnits();
+    } else if (activeTab === 'cus-groups') {
+      fetchCusGroups();
+    } else if (activeTab === 'warehouses') {
+      fetchWarehouses();
     }
   }, [activeTab]);
 
@@ -121,6 +127,30 @@ export default function MisaMasterData() {
     setLoading(false);
   };
 
+  const fetchCusGroups = async () => {
+    setLoading(true);
+    const { data, error } = await supabase.from('dim_customer_groups').select('*').order('group_name');
+    if (!error) {
+      setCusGroups(data || []);
+    } else {
+      console.warn('Lỗi tải Nhóm KH:', error);
+      setCusGroups([]);
+    }
+    setLoading(false);
+  };
+
+  const fetchWarehouses = async () => {
+    setLoading(true);
+    const { data, error } = await supabase.from('dim_warehouses').select('*').order('warehouse_name');
+    if (!error) {
+      setWarehouses(data || []);
+    } else {
+      console.warn('Lỗi tải Kho:', error);
+      setWarehouses([]);
+    }
+    setLoading(false);
+  };
+
   const handleSyncCustomers = async () => {
     setSyncing(true);
     try {
@@ -173,6 +203,32 @@ export default function MisaMasterData() {
     }
   };
 
+  const handleSyncCusGroups = async () => {
+    setSyncing(true);
+    try {
+      await MisaIntegrationService.syncCustomerGroups();
+      toast({ title: 'Đồng bộ thành công', description: 'Đã cập nhật Nhóm KH từ MISA' });
+      fetchCusGroups();
+    } catch (err: any) {
+      toast({ title: 'Lỗi đồng bộ', description: err.message, variant: 'destructive' });
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleSyncWarehouses = async () => {
+    setSyncing(true);
+    try {
+      await MisaIntegrationService.syncWarehouses();
+      toast({ title: 'Đồng bộ thành công', description: 'Đã cập nhật Danh mục Kho từ MISA' });
+      fetchWarehouses();
+    } catch (err: any) {
+      toast({ title: 'Lỗi đồng bộ', description: err.message, variant: 'destructive' });
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   return (
     <div className="p-6 max-w-[1200px] mx-auto space-y-6">
       <div className="flex items-center justify-between">
@@ -188,22 +244,30 @@ export default function MisaMasterData() {
       </div>
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
-        <TabsList className="grid w-full md:w-[600px] grid-cols-4">
+        <TabsList className="grid w-full md:w-[900px] grid-cols-6">
           <TabsTrigger value="customers" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
-            Khách hàng
+            <span className="hidden sm:inline">Khách hàng</span>
           </TabsTrigger>
           <TabsTrigger value="products" className="flex items-center gap-2">
             <Box className="h-4 w-4" />
-            Vật tư
+            <span className="hidden sm:inline">Vật tư</span>
           </TabsTrigger>
           <TabsTrigger value="groups" className="flex items-center gap-2">
             <FolderTree className="h-4 w-4" />
-            Nhóm V/T
+            <span className="hidden sm:inline">Nhóm V/T</span>
           </TabsTrigger>
           <TabsTrigger value="units" className="flex items-center gap-2">
             <Ruler className="h-4 w-4" />
-            Đơn vị tính
+            <span className="hidden sm:inline">Đơn vị</span>
+          </TabsTrigger>
+          <TabsTrigger value="cus-groups" className="flex items-center gap-2">
+            <LayoutGrid className="h-4 w-4" />
+            <span className="hidden sm:inline">Nhóm KH</span>
+          </TabsTrigger>
+          <TabsTrigger value="warehouses" className="flex items-center gap-2">
+            <Warehouse className="h-4 w-4" />
+            <span className="hidden sm:inline">Kho</span>
           </TabsTrigger>
         </TabsList>
 
@@ -440,7 +504,113 @@ export default function MisaMasterData() {
             </CardContent>
           </Card>
         </TabsContent>
-        
+        {/* Nhóm khách hàng Tab */}
+        <TabsContent value="cus-groups" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <div>
+                <CardTitle>Danh sách Nhóm khách hàng</CardTitle>
+                <CardDescription>Dữ liệu map vào bảng `dim_customer_groups`</CardDescription>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={fetchCusGroups} disabled={loading}>
+                  <RefreshCw className={`h-4 w-4 ${loading && !syncing ? 'animate-spin' : ''}`} />
+                </Button>
+                <Button onClick={handleSyncCusGroups} disabled={syncing} className="bg-cyan-600 hover:bg-cyan-700">
+                  {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <DatabaseZap className="h-4 w-4 mr-2" />}
+                  Đồng bộ từ MISA
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tên Nhóm KH</TableHead>
+                    <TableHead>Mô tả</TableHead>
+                    <TableHead>Trạng thái</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {cusGroups.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
+                        Chưa có dữ liệu nhóm khách hàng. Hãy thử Đồng bộ.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    cusGroups.map((g: any, index: number) => (
+                      <TableRow key={g.group_id || index}>
+                        <TableCell className="font-semibold text-cyan-700">{g.group_name}</TableCell>
+                        <TableCell>{g.description || '-'}</TableCell>
+                        <TableCell>
+                          <Badge variant={g.inactive ? "secondary" : "default"}>
+                            {g.inactive ? 'Ngừng theo dõi' : 'Đang theo dõi'}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Kho Tab */}
+        <TabsContent value="warehouses" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <div>
+                <CardTitle>Danh mục Kho</CardTitle>
+                <CardDescription>Dữ liệu map vào bảng `dim_warehouses`</CardDescription>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={fetchWarehouses} disabled={loading}>
+                  <RefreshCw className={`h-4 w-4 ${loading && !syncing ? 'animate-spin' : ''}`} />
+                </Button>
+                <Button onClick={handleSyncWarehouses} disabled={syncing} className="bg-amber-600 hover:bg-amber-700">
+                  {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <DatabaseZap className="h-4 w-4 mr-2" />}
+                  Đồng bộ từ MISA
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Mã Kho</TableHead>
+                    <TableHead>Tên Kho</TableHead>
+                    <TableHead>Mô tả</TableHead>
+                    <TableHead>Trạng thái</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {warehouses.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                        Chưa có dữ liệu kho. Hãy thử Đồng bộ.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    warehouses.map((w: any, index: number) => (
+                      <TableRow key={w.warehouse_id || index}>
+                        <TableCell className="font-medium text-amber-700">{w.warehouse_code || '-'}</TableCell>
+                        <TableCell className="font-semibold">{w.warehouse_name}</TableCell>
+                        <TableCell>{w.description || '-'}</TableCell>
+                        <TableCell>
+                          <Badge variant={w.inactive ? "secondary" : "default"}>
+                            {w.inactive ? 'Ngừng theo dõi' : 'Đang theo dõi'}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
     </div>
   );
