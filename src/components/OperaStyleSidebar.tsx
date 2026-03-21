@@ -266,9 +266,9 @@ export function OperaStyleSidebar({
             url: '/master-data',
             icon: Search,
             description: 'Quản lý & Đồng bộ danh mục từ MISA',
-            adminOnly: true,
+            adminOnly: false,
             color: 'text-indigo-600',
-            requirePermission: { resource: 'misa_config' as any }
+            requirePermission: { resource: 'assets' as any }
           };
 
           if (utilityGroupIndex !== -1) {
