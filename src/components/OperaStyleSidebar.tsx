@@ -9,8 +9,7 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
   UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
-  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock, ShoppingCart,
-  Box, FolderTree, Ruler, LayoutGrid, Warehouse
+  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock, ShoppingCart
 } from "lucide-react";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
@@ -262,24 +261,18 @@ export function OperaStyleSidebar({
             requirePermission: { resource: 'assets' as any } // Using 'assets' to bypass for now, could also use general permission 
           };
 
-          const masterDataCustomers = { title: 'Khách hàng', url: '/master-data?tab=customers', icon: Users, description: 'Danh mục Khách hàng', adminOnly: false, color: 'text-blue-600', requirePermission: { resource: 'assets' as any } };
-          const masterDataProducts = { title: 'Vật tư', url: '/master-data?tab=products', icon: Box, description: 'Danh mục Vật tư', adminOnly: false, color: 'text-orange-600', requirePermission: { resource: 'assets' as any } };
-          const masterDataGroups = { title: 'Nhóm V/T', url: '/master-data?tab=groups', icon: FolderTree, description: 'Danh mục Nhóm Vật tư', adminOnly: false, color: 'text-purple-600', requirePermission: { resource: 'assets' as any } };
-          const masterDataUnits = { title: 'Đơn vị tính', url: '/master-data?tab=units', icon: Ruler, description: 'Danh mục Đơn vị tính', adminOnly: false, color: 'text-green-600', requirePermission: { resource: 'assets' as any } };
-          const masterDataCusGroups = { title: 'Nhóm KH', url: '/master-data?tab=cus-groups', icon: LayoutGrid, description: 'Danh mục Nhóm Khách hàng', adminOnly: false, color: 'text-cyan-600', requirePermission: { resource: 'assets' as any } };
-          const masterDataWarehouses = { title: 'Kho', url: '/master-data?tab=warehouses', icon: Warehouse, description: 'Danh mục Kho', adminOnly: false, color: 'text-amber-600', requirePermission: { resource: 'assets' as any } };
+          const misaMasterDataItem = {
+            title: 'Danh mục MISA',
+            url: '/misa-master-data',
+            icon: Database,
+            description: 'Khách hàng, Vật tư, Nhóm, Đơn vị, Kho từ MISA',
+            adminOnly: true,
+            color: 'text-teal-600',
+            requirePermission: { resource: 'assets' as any }
+          };
 
-          // Insert Danh Mục right before Tiện ích
-          if (!transformedMenu.some(g => g.group === "Danh mục")) {
-            const utilityIndex = transformedMenu.findIndex(g => g.group === "Tiện ích");
-            const insertIndex = utilityIndex !== -1 ? utilityIndex : transformedMenu.length;
-            transformedMenu.splice(insertIndex, 0, {
-              group: "Danh mục",
-              collapsible: true,
-              defaultCollapsed: false,
-              items: [masterDataCustomers, masterDataProducts, masterDataGroups, masterDataUnits, masterDataCusGroups, masterDataWarehouses]
-            });
-          }
+          // Do NOT inject a new Danh mục group - use the existing one from DB
+          // (which is already inside Quản trị section)
 
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
@@ -308,13 +301,16 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/sale-orders')) {
               grp.items.push(saleOrderItem);
             }
+            if (!grp.items.some(i => 'url' in i && i.url === '/misa-master-data')) {
+              grp.items.push(misaMasterDataItem);
+            }
           } else {
             // Create group if missing
             transformedMenu.push({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem]
             });
           }
 
