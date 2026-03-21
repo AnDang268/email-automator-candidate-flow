@@ -117,13 +117,12 @@ Deno.serve(async (req: Request) => {
         break;
       case 'warehouses':
         endpoint = "stock";
-        tableName = "dim_warehouses";
+        tableName = "inventory_warehouses";
         mapFn = (w: any) => ({
-          warehouse_id: w.StockID,
-          warehouse_code: w.StockCode,
-          warehouse_name: w.StockName,
-          description: w.Description,
-          inactive: w.Inactive || false,
+          code: w.StockCode,
+          name: w.StockName,
+          address: w.Address || w.Description || '',
+          is_active: !(w.Inactive || false),
         });
         break;
       default:

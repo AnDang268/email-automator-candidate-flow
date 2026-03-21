@@ -141,7 +141,7 @@ export default function MisaMasterData() {
 
   const fetchWarehouses = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('dim_warehouses').select('*').order('warehouse_name');
+    const { data, error } = await supabase.from('inventory_warehouses').select('*').order('name');
     if (!error) {
       setWarehouses(data || []);
     } else {
@@ -581,7 +581,7 @@ export default function MisaMasterData() {
                   <TableRow>
                     <TableHead>Mã Kho</TableHead>
                     <TableHead>Tên Kho</TableHead>
-                    <TableHead>Mô tả</TableHead>
+                    <TableHead>Địa chỉ</TableHead>
                     <TableHead>Trạng thái</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -594,13 +594,13 @@ export default function MisaMasterData() {
                     </TableRow>
                   ) : (
                     warehouses.map((w: any, index: number) => (
-                      <TableRow key={w.warehouse_id || index}>
-                        <TableCell className="font-medium text-amber-700">{w.warehouse_code || '-'}</TableCell>
-                        <TableCell className="font-semibold">{w.warehouse_name}</TableCell>
-                        <TableCell>{w.description || '-'}</TableCell>
+                      <TableRow key={w.id || index}>
+                        <TableCell className="font-medium text-amber-700">{w.code || '-'}</TableCell>
+                        <TableCell className="font-semibold">{w.name}</TableCell>
+                        <TableCell>{w.address || '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={w.inactive ? "secondary" : "default"}>
-                            {w.inactive ? 'Ngừng theo dõi' : 'Đang theo dõi'}
+                          <Badge variant={w.is_active ? "default" : "secondary"}>
+                            {w.is_active ? 'Đang hoạt động' : 'Ngừng hoạt động'}
                           </Badge>
                         </TableCell>
                       </TableRow>
