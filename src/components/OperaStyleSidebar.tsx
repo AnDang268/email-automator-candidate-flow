@@ -9,7 +9,8 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
   UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
-  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock, ShoppingCart, Search
+  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock, ShoppingCart,
+  Box, FolderTree, Ruler
 } from "lucide-react";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
@@ -261,15 +262,22 @@ export function OperaStyleSidebar({
             requirePermission: { resource: 'assets' as any } // Using 'assets' to bypass for now, could also use general permission 
           };
 
-          const misaMasterDataItem = {
-            title: 'Danh mục MISA',
-            url: '/master-data',
-            icon: Search,
-            description: 'Quản lý & Đồng bộ danh mục từ MISA',
-            adminOnly: false,
-            color: 'text-indigo-600',
-            requirePermission: { resource: 'assets' as any }
-          };
+          const masterDataCustomers = { title: 'Khách hàng', url: '/master-data?tab=customers', icon: Users, description: 'Danh mục Khách hàng', adminOnly: false, color: 'text-blue-600', requirePermission: { resource: 'assets' as any } };
+          const masterDataProducts = { title: 'Vật tư', url: '/master-data?tab=products', icon: Box, description: 'Danh mục Vật tư', adminOnly: false, color: 'text-orange-600', requirePermission: { resource: 'assets' as any } };
+          const masterDataGroups = { title: 'Nhóm V/T', url: '/master-data?tab=groups', icon: FolderTree, description: 'Danh mục Nhóm Vật tư', adminOnly: false, color: 'text-purple-600', requirePermission: { resource: 'assets' as any } };
+          const masterDataUnits = { title: 'Đơn vị tính', url: '/master-data?tab=units', icon: Ruler, description: 'Danh mục Đơn vị tính', adminOnly: false, color: 'text-green-600', requirePermission: { resource: 'assets' as any } };
+
+          // Insert Danh Mục right before Tiện ích
+          if (!transformedMenu.some(g => g.group === "Danh mục")) {
+            const utilityIndex = transformedMenu.findIndex(g => g.group === "Tiện ích");
+            const insertIndex = utilityIndex !== -1 ? utilityIndex : transformedMenu.length;
+            transformedMenu.splice(insertIndex, 0, {
+              group: "Danh mục",
+              collapsible: true,
+              defaultCollapsed: false,
+              items: [masterDataCustomers, masterDataProducts, masterDataGroups, masterDataUnits]
+            });
+          }
 
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
@@ -298,16 +306,13 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/sale-orders')) {
               grp.items.push(saleOrderItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/master-data')) {
-              grp.items.push(misaMasterDataItem);
-            }
           } else {
             // Create group if missing
             transformedMenu.push({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem]
             });
           }
 

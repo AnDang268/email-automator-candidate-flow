@@ -16,11 +16,13 @@ const MISA_KEYS = [
 ];
 
 export function MisaConfigPanel() {
-  const [configs, setConfigs] = useState<Record<string, any>>({});
+  const [configs, setConfigs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncingCus, setSyncingCus] = useState(false);
   const [syncingProd, setSyncingProd] = useState(false);
+  const [syncingGroups, setSyncingGroups] = useState(false);
+  const [syncingUnits, setSyncingUnits] = useState(false);
   const { toast } = useToast();
 
   const loadConfigs = async () => {
@@ -115,6 +117,32 @@ export function MisaConfigPanel() {
     }
   };
 
+  const handleSyncGroups = async () => {
+    setSyncingGroups(true);
+    try {
+      const data = await MisaIntegrationService.syncGroups();
+      console.log('Groups Data:', data);
+      toast({ title: 'Fetch Nhóm V/T thành công', description: 'Đã gọi API thành công, mời xem Log Console.' });
+    } catch (err: any) {
+      toast({ title: 'Lỗi fetch Nhóm V/T', description: err.message, variant: 'destructive' });
+    } finally {
+      setSyncingGroups(false);
+    }
+  };
+
+  const handleSyncUnits = async () => {
+    setSyncingUnits(true);
+    try {
+      const data = await MisaIntegrationService.syncUnits();
+      console.log('Units Data:', data);
+      toast({ title: 'Fetch Đơn vị tính thành công', description: 'Đã gọi API thành công, mời xem Log Console.' });
+    } catch (err: any) {
+      toast({ title: 'Lỗi fetch Đơn vị tính', description: err.message, variant: 'destructive' });
+    } finally {
+      setSyncingUnits(false);
+    }
+  };
+
   if (loading) return <div className="p-8 text-center"><RefreshCw className="w-6 h-6 animate-spin mx-auto text-green-600" /></div>;
 
   return (
@@ -163,7 +191,7 @@ export function MisaConfigPanel() {
             Access Code sẽ được lưu dưới dạng mã hóa (Encrypted) trong Database.
           </p>
         </div>
-        <div className="flex gap-4 items-center pt-4 mt-4 border-t border-dashed">
+        <div className="flex flex-wrap gap-4 items-center pt-4 mt-4 border-t border-dashed">
           <Button onClick={handleSave} disabled={saving} className="bg-[#1A6B3C] hover:bg-[#155730] text-white">
             {saving ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
             Lưu cấu hình MISA
@@ -177,6 +205,16 @@ export function MisaConfigPanel() {
           <Button onClick={handleSyncProducts} disabled={syncingProd || saving} variant="outline" className="border-orange-500 text-orange-600 hover:bg-orange-50">
             {syncingProd ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <DatabaseZap className="w-4 h-4 mr-2" />}
             Sync Danh Mục Vật Tư
+          </Button>
+
+          <Button onClick={handleSyncGroups} disabled={syncingGroups || saving} variant="outline" className="border-purple-500 text-purple-600 hover:bg-purple-50">
+            {syncingGroups ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <DatabaseZap className="w-4 h-4 mr-2" />}
+            Sync Nhóm V/T
+          </Button>
+
+          <Button onClick={handleSyncUnits} disabled={syncingUnits || saving} variant="outline" className="border-green-500 text-green-600 hover:bg-green-50">
+            {syncingUnits ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <DatabaseZap className="w-4 h-4 mr-2" />}
+            Sync Đơn vị tính
           </Button>
         </div>
       </CardContent>

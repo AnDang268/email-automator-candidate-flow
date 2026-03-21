@@ -82,9 +82,20 @@ export const MisaIntegrationService = {
 
       const misaData = await response.json();
       
-      // TODO: Map misaData vào Supabase bảng dim_customers
-      // const parsedCustomers = misaData.Data.map(c => ({...}))
-      // await supabase.from('dim_customers').upsert(parsedCustomers)
+      if (misaData?.Success && Array.isArray(misaData.Data)) {
+        const parsedCustomers = misaData.Data.map((c: any) => ({
+          customer_id: c.AccountObjectID || crypto.randomUUID(),
+          customer_name: c.AccountObjectName,
+          misa_code: c.AccountObjectCode,
+          tax_code: c.CompanyTaxCode || null,
+          address: c.Address || null,
+          inactive: c.Inactive || false,
+        }));
+        
+        // Batch upsert 
+        const { error } = await supabase.from('dim_customers').upsert(parsedCustomers, { onConflict: 'misa_code' });
+        if (error) console.error("Lỗi upsert customers:", error);
+      }
       
       return misaData;
     } catch (error) {
@@ -117,9 +128,19 @@ export const MisaIntegrationService = {
 
       const misaData = await response.json();
       
-      // TODO: Map misaData vào Supabase bảng dim_products
-      // const parsedProducts = misaData.Data.map(p => ({...}))
-      // await supabase.from('dim_products').upsert(parsedProducts)
+      if (misaData?.Success && Array.isArray(misaData.Data)) {
+        const parsedProducts = misaData.Data.map((p: any) => ({
+          sku_id: p.InventoryItemID || crypto.randomUUID(),
+          sku_code: p.InventoryItemCode,
+          product_name: p.InventoryItemName,
+          unit_price: p.UnitPrice || 0,
+          tax_rate: p.TaxRate || 0,
+          inactive: p.Inactive || false,
+        }));
+        
+        const { error } = await supabase.from('dim_products').upsert(parsedProducts, { onConflict: 'sku_code' });
+        if (error) console.error("Lỗi upsert products:", error);
+      }
 
       return misaData;
     } catch (error) {
@@ -151,7 +172,16 @@ export const MisaIntegrationService = {
 
       const misaData = await response.json();
       
-      // TODO: Map misaData vào Supabase bảng dim_product_groups
+      if (misaData?.Success && Array.isArray(misaData.Data)) {
+        const parsedGroups = misaData.Data.map((g: any) => ({
+          group_id: g.InventoryItemCategoryID || crypto.randomUUID(),
+          group_code: g.InventoryItemCategoryCode,
+          group_name: g.InventoryItemCategoryName,
+          inactive: g.Inactive || false,
+        }));
+        const { error } = await supabase.from('dim_product_groups').upsert(parsedGroups, { onConflict: 'group_code' });
+        if (error) console.error("Lỗi upsert groups:", error);
+      }
       return misaData;
     } catch (error) {
        console.error("Lỗi đồng bộ nhóm vật tư MISA:", error);
@@ -182,7 +212,15 @@ export const MisaIntegrationService = {
 
       const misaData = await response.json();
       
-      // TODO: Map misaData vào Supabase bảng dim_units
+      if (misaData?.Success && Array.isArray(misaData.Data)) {
+        const parsedUnits = misaData.Data.map((u: any) => ({
+          unit_id: u.UnitID || crypto.randomUUID(),
+          unit_name: u.UnitName,
+          description: u.Description || null,
+        }));
+        const { error } = await supabase.from('dim_units').upsert(parsedUnits, { onConflict: 'unit_name' });
+        if (error) console.error("Lỗi upsert units:", error);
+      }
       return misaData;
     } catch (error) {
        console.error("Lỗi đồng bộ đơn vị tính MISA:", error);
