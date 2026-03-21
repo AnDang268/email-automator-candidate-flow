@@ -251,6 +251,16 @@ export function OperaStyleSidebar({
             requirePermission: { resource: 'assets' as any }
           };
 
+          const saleOrderItem = {
+            title: 'Đơn đặt hàng bán',
+            url: '/sale-orders',
+            icon: ShoppingCart,
+            description: 'Quản lý Đơn đặt hàng (MISA)',
+            adminOnly: false,
+            color: 'text-green-600',
+            requirePermission: { resource: 'assets' as any } // Using 'assets' to bypass for now, could also use general permission 
+          };
+
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
             const grp = transformedMenu[utilityGroupIndex];
@@ -275,13 +285,16 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/budget')) {
               grp.items.push(budgetItem);
             }
+            if (!grp.items.some(i => 'url' in i && i.url === '/sale-orders')) {
+              grp.items.push(saleOrderItem);
+            }
           } else {
             // Create group if missing
             transformedMenu.push({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem]
             });
           }
 

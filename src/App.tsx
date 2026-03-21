@@ -40,6 +40,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Email Automation Pages removed - ShareLink moved to SystemAdmin
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
+const SaleOrdersPage = lazy(() => import("./pages/SaleOrders"));
 // OCR components removed - now integrated into System Admin
 
 // Asset Management Pages
@@ -603,6 +604,18 @@ const App = () => {
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải cấu hình email..." />}>
                             <EmailConfig />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/sale-orders"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Đơn đặt hàng..." />}>
+                            <SaleOrdersPage />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>

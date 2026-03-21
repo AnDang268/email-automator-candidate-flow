@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { Save, Printer, Trash2, Plus, Upload } from 'lucide-react';
+import { Save, Printer, Trash2, Plus, Upload, ArrowUpDown, Search } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 export interface SaleOrderFormProps {
@@ -35,6 +35,10 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
   // Form state - Details
   const [details, setDetails] = useState<any[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  
+  // Details table sort & filter
+  const [detailSearch, setDetailSearch] = useState('');
+  const [detailSort, setDetailSort] = useState<{key: string, direction: 'asc'|'desc'} | null>(null);
 
   useEffect(() => {
     loadMasterData();
@@ -76,7 +80,7 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
 
       const detailRes = await supabase.from('sale_order_details').select('*').eq('order_id', orderId);
       if (detailRes.data && detailRes.data.length > 0) {
-        setDetails(detailRes.data);
+        setDetails(detailRes.data.map(d => ({...d, temp_id: Math.random().toString(36)})));
       } else {
         handleAddRow();
       }
@@ -86,13 +90,11 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
   };
 
   const handleAddRow = () => {
-    setDetails(prev => [...prev, { sku_id: '', quantity: 1, unit_price: 0, discount_amount: 0, tax_amount: 0, total_amount: 0 }]);
+    setDetails(prev => [...prev, { temp_id: Math.random().toString(36), sku_id: '', quantity: 1, unit_price: 0, discount_amount: 0, tax_amount: 0, total_amount: 0 }]);
   };
 
-  const handleRemoveRow = (index: number) => {
-    const newDetails = [...details];
-    newDetails.splice(index, 1);
-    setDetails(newDetails);
+  const handleRemoveRow = (tempId: string) => {
+    setDetails(prev => prev.filter(d => d.temp_id !== tempId));
   };
 
   const handleImportExcel = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -135,6 +137,7 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
           const totalInfo = amountAfterDiscount; // Assuming no tax extra row for now
 
           importedDetails.push({
+            temp_id: Math.random().toString(36),
             sku_id: matchedProduct ? matchedProduct.sku_id : '',
             description: !matchedProduct ? productName : '', // Store name as description if no match
             quantity,
@@ -162,7 +165,9 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
     reader.readAsBinaryString(file);
   };
 
-  const handleDetailChange = (index: number, field: string, value: any) => {
+  const handleDetailChange = (tempId: string, field: string, value: any) => {
+    const index = details.findIndex(d => d.temp_id === tempId);
+    if (index === -1) return;
     const newDetails = [...details];
     const row = { ...newDetails[index], [field]: value };
     
@@ -269,6 +274,39 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
     return new Intl.NumberFormat('vi-VN').format(num || 0);
   }
 
+  // Calculate visible details after sort and filter
+  const visibleDetails = [...details].filter(row => {
+    if (!detailSearch) return true;
+    const searchLower = detailSearch.toLowerCase();
+    const productName = products.find(p => p.sku_id === row.sku_id)?.product_name || row.description || '';
+    return productName.toLowerCase().includes(searchLower);
+  });
+
+  if (detailSort) {
+    visibleDetails.sort((a, b) => {
+      let valA: any = a[detailSort.key];
+      let valB: any = b[detailSort.key];
+      
+      if (detailSort.key === 'product_name') {
+        valA = products.find(p => p.sku_id === a.sku_id)?.product_name || a.description || '';
+        valB = products.find(p => p.sku_id === b.sku_id)?.product_name || b.description || '';
+      }
+      
+      if (valA < valB) return detailSort.direction === 'asc' ? -1 : 1;
+      if (valA > valB) return detailSort.direction === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
+
+  const handleDetailSort = (key: string) => {
+    setDetailSort(prev => {
+      if (prev?.key === key) {
+        return { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' };
+      }
+      return { key, direction: 'asc' };
+    });
+  };
+
   return (
     <div className="flex flex-col h-full bg-[#FAFBF9]">
       <input 
@@ -314,7 +352,16 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
         <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
           <div className="bg-[#FAFBF9] p-3 border-b flex justify-between items-center">
             <h3 className="text-sm font-bold text-[#1A6B3C]">Chi tiết hàng hóa</h3>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-3">
+              <div className="relative w-48">
+                <Search className="absolute left-2.5 top-1.5 h-3.5 w-3.5 text-[#888]" />
+                <Input 
+                  placeholder="Tìm hàng..." 
+                  className="pl-8 h-7 text-xs bg-white border-[#E8E8E3]" 
+                  value={detailSearch}
+                  onChange={(e) => setDetailSearch(e.target.value)}
+                />
+              </div>
               <Button size="sm" variant="outline" className="h-7 text-xs bg-white text-[#1A6B3C] border-[#1A6B3C] hover:bg-[#F0F7F3]" onClick={() => fileInputRef.current?.click()}>
                 <Upload className="w-3 h-3 justify-center mr-1" /> Import Excel
               </Button>
@@ -328,18 +375,30 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">#</TableHead>
-                  <TableHead className="w-[30%]">Sản phẩm</TableHead>
-                  <TableHead className="text-right">Số lượng</TableHead>
-                  <TableHead className="text-right">Đơn giá</TableHead>
-                  <TableHead className="text-right">Giảm giá</TableHead>
-                  <TableHead className="text-right">Thuế</TableHead>
-                  <TableHead className="text-right">Thành tiền</TableHead>
+                  <TableHead className="w-[30%] cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleDetailSort('product_name')}>
+                    Sản phẩm {detailSort?.key === 'product_name' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                  </TableHead>
+                  <TableHead className="text-right cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleDetailSort('quantity')}>
+                    Số lượng {detailSort?.key === 'quantity' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                  </TableHead>
+                  <TableHead className="text-right cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleDetailSort('unit_price')}>
+                    Đơn giá {detailSort?.key === 'unit_price' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                  </TableHead>
+                  <TableHead className="text-right cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleDetailSort('discount_amount')}>
+                    Giảm giá {detailSort?.key === 'discount_amount' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                  </TableHead>
+                  <TableHead className="text-right cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleDetailSort('tax_amount')}>
+                    Thuế {detailSort?.key === 'tax_amount' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                  </TableHead>
+                  <TableHead className="text-right cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleDetailSort('total_amount')}>
+                    Thành tiền {detailSort?.key === 'total_amount' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                  </TableHead>
                   <TableHead className="w-10"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {details.map((row, idx) => (
-                  <TableRow key={idx}>
+                {visibleDetails.map((row, idx) => (
+                  <TableRow key={row.temp_id}>
                     <TableCell className="text-[#888]">{idx + 1}</TableCell>
                     <TableCell>
                       {row.description && !row.sku_id ? (
@@ -350,7 +409,7 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
                         <select 
                           className="w-full text-xs outline-none border-b focus:border-[#1A6B3C] bg-transparent pb-1"
                           value={row.sku_id}
-                          onChange={e => handleDetailChange(idx, 'sku_id', e.target.value)}
+                          onChange={e => handleDetailChange(row.temp_id, 'sku_id', e.target.value)}
                         >
                           <option value="">[Chọn hàng hóa]</option>
                           {getProductOptions()}
@@ -358,22 +417,22 @@ export function SaleOrderForm({ orderId, onClose, onSaved }: SaleOrderFormProps)
                       )}
                     </TableCell>
                     <TableCell>
-                      <Input type="number" min="0" step="1" className="h-7 text-xs text-right border-none shadow-none font-mono focus-visible:ring-1 focus-visible:ring-[#1A6B3C]" value={row.quantity} onChange={e => handleDetailChange(idx, 'quantity', e.target.value)} />
+                      <Input type="number" min="0" step="1" className="h-7 text-xs text-right border-none shadow-none font-mono focus-visible:ring-1 focus-visible:ring-[#1A6B3C]" value={row.quantity} onChange={e => handleDetailChange(row.temp_id, 'quantity', e.target.value)} />
                     </TableCell>
                     <TableCell>
-                      <Input type="number" min="0" step="1000" className="h-7 text-xs text-right border-none shadow-none font-mono focus-visible:ring-1 focus-visible:ring-[#1A6B3C]" value={row.unit_price} onChange={e => handleDetailChange(idx, 'unit_price', e.target.value)} />
+                      <Input type="number" min="0" step="1000" className="h-7 text-xs text-right border-none shadow-none font-mono focus-visible:ring-1 focus-visible:ring-[#1A6B3C]" value={row.unit_price} onChange={e => handleDetailChange(row.temp_id, 'unit_price', e.target.value)} />
                     </TableCell>
                     <TableCell>
-                      <Input type="number" min="0" step="1000" className="h-7 text-xs text-right border-none shadow-none font-mono text-orange-500 focus-visible:ring-1 focus-visible:ring-[#1A6B3C]" value={row.discount_amount} onChange={e => handleDetailChange(idx, 'discount_amount', e.target.value)} />
+                      <Input type="number" min="0" step="1000" className="h-7 text-xs text-right border-none shadow-none font-mono text-orange-500 focus-visible:ring-1 focus-visible:ring-[#1A6B3C]" value={row.discount_amount} onChange={e => handleDetailChange(row.temp_id, 'discount_amount', e.target.value)} />
                     </TableCell>
                     <TableCell>
-                      <Input type="number" min="0" step="1000" className="h-7 text-xs text-right border-none shadow-none font-mono text-red-500 focus-visible:ring-1 focus-visible:ring-[#1A6B3C]" value={row.tax_amount} onChange={e => handleDetailChange(idx, 'tax_amount', e.target.value)} />
+                      <Input type="number" min="0" step="1000" className="h-7 text-xs text-right border-none shadow-none font-mono text-red-500 focus-visible:ring-1 focus-visible:ring-[#1A6B3C]" value={row.tax_amount} onChange={e => handleDetailChange(row.temp_id, 'tax_amount', e.target.value)} />
                     </TableCell>
                     <TableCell className="text-right font-mono font-bold text-[#1A6B3C]">
                       {formatMoney(row.total_amount)}
                     </TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleRemoveRow(idx)}>
+                      <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleRemoveRow(row.temp_id)}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
                     </TableCell>
