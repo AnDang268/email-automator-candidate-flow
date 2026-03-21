@@ -17,10 +17,10 @@ export const MisaIntegrationService = {
    */
   async getConfig(): Promise<MisaConfig | null> {
     const keys = [
-      'MISA_AMIS_ACT_APP_ID', 
-      'MISA_AMIS_ACT_ACCESS_CODE', 
-      'MISA_AMIS_ACT_ORG_CODE', 
-      'MISA_AMIS_ACT_BASE_URL'
+      'misa_amis_act_app_id', 
+      'misa_amis_act_access_code', 
+      'misa_amis_act_org_code', 
+      'misa_amis_act_base_url'
     ];
     
     const { data, error } = await supabase
@@ -33,7 +33,13 @@ export const MisaIntegrationService = {
 
     const config: any = {};
     data.forEach(item => {
-      config[item.key] = item.is_encrypted ? item.encrypted_value : item.value;
+      const val = item.is_encrypted ? item.encrypted_value : item.value;
+      if (val) {
+        if (item.key === 'misa_amis_act_app_id') config.MISA_AMIS_ACT_APP_ID = val;
+        if (item.key === 'misa_amis_act_access_code') config.MISA_AMIS_ACT_ACCESS_CODE = val;
+        if (item.key === 'misa_amis_act_org_code') config.MISA_AMIS_ACT_ORG_CODE = val;
+        if (item.key === 'misa_amis_act_base_url') config.MISA_AMIS_ACT_BASE_URL = val;
+      }
     });
 
     if (!config.MISA_AMIS_ACT_BASE_URL) return null;

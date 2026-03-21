@@ -9,7 +9,7 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
   UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
-  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock, ShoppingCart
+  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock, ShoppingCart, Search
 } from "lucide-react";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
@@ -261,6 +261,16 @@ export function OperaStyleSidebar({
             requirePermission: { resource: 'assets' as any } // Using 'assets' to bypass for now, could also use general permission 
           };
 
+          const misaMasterDataItem = {
+            title: 'Danh mục MISA',
+            url: '/master-data',
+            icon: Search,
+            description: 'Quản lý & Đồng bộ danh mục từ MISA',
+            adminOnly: true,
+            color: 'text-indigo-600',
+            requirePermission: { resource: 'misa_config' as any }
+          };
+
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
             const grp = transformedMenu[utilityGroupIndex];
@@ -288,13 +298,16 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/sale-orders')) {
               grp.items.push(saleOrderItem);
             }
+            if (!grp.items.some(i => 'url' in i && i.url === '/master-data')) {
+              grp.items.push(misaMasterDataItem);
+            }
           } else {
             // Create group if missing
             transformedMenu.push({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem]
             });
           }
 

@@ -9,10 +9,10 @@ import { Save, RefreshCw, Link as LinkIcon, DatabaseZap } from 'lucide-react';
 import { MisaIntegrationService } from '@/services/misaIntegrationService';
 
 const MISA_KEYS = [
-  'MISA_AMIS_ACT_APP_ID',
-  'MISA_AMIS_ACT_ACCESS_CODE',
-  'MISA_AMIS_ACT_ORG_CODE',
-  'MISA_AMIS_ACT_BASE_URL'
+  'misa_amis_act_app_id',
+  'misa_amis_act_access_code',
+  'misa_amis_act_org_code',
+  'misa_amis_act_base_url'
 ];
 
 export function MisaConfigPanel() {
@@ -56,8 +56,8 @@ export function MisaConfigPanel() {
       const userId = user?.id;
 
       for (const key of MISA_KEYS) {
-        const value = configs[key] || '';
-        const isEncrypted = key === 'MISA_AMIS_ACT_ACCESS_CODE';
+        const val = configs[key] || '';
+        const isEncrypted = key === 'misa_amis_act_access_code';
         
         const { data: existing } = await supabase.from('app_config').select('id').eq('key', key).maybeSingle();
         
@@ -68,8 +68,8 @@ export function MisaConfigPanel() {
           is_encrypted: isEncrypted,
           is_public: false,
           is_active: true,
-          value: isEncrypted ? null : value,
-          encrypted_value: isEncrypted ? value : null,
+          value: isEncrypted ? null : val,
+          encrypted_value: isEncrypted ? val : null,
           updated_at: new Date().toISOString(),
           updated_by: userId
         };
@@ -130,33 +130,38 @@ export function MisaConfigPanel() {
         <div className="space-y-2">
           <Label>Base URL</Label>
           <Input 
-            value={configs['MISA_AMIS_ACT_BASE_URL'] || ''} 
-            onChange={e => setConfigs({...configs, MISA_AMIS_ACT_BASE_URL: e.target.value})} 
-            placeholder="https://actapp.misa.vn"
+            value={configs['misa_amis_act_base_url'] || ''}
+            onChange={e => setConfigs({...configs, misa_amis_act_base_url: e.target.value})}
+            placeholder="Ví dụ: https://actapp.misa.vn"
           />
         </div>
         <div className="space-y-2">
           <Label>App ID</Label>
           <Input 
-            value={configs['MISA_AMIS_ACT_APP_ID'] || ''} 
-            onChange={e => setConfigs({...configs, MISA_AMIS_ACT_APP_ID: e.target.value})} 
+            value={configs['misa_amis_act_app_id'] || ''}
+            onChange={e => setConfigs({...configs, misa_amis_act_app_id: e.target.value})}
+            placeholder="Nhập App ID (Client ID)"
           />
         </div>
         <div className="space-y-2">
           <Label>Organization Code (ORG_CODE)</Label>
           <Input 
-            value={configs['MISA_AMIS_ACT_ORG_CODE'] || ''} 
-            onChange={e => setConfigs({...configs, MISA_AMIS_ACT_ORG_CODE: e.target.value})} 
+            value={configs['misa_amis_act_org_code'] || ''}
+            onChange={e => setConfigs({...configs, misa_amis_act_org_code: e.target.value})}
+            placeholder="Tên hoặc mã Tổ chức/Công ty"
           />
         </div>
         <div className="space-y-2">
           <Label>Access Code (Mã hóa)</Label>
           <Input 
             type="password"
-            value={configs['MISA_AMIS_ACT_ACCESS_CODE'] || ''} 
-            onChange={e => setConfigs({...configs, MISA_AMIS_ACT_ACCESS_CODE: e.target.value})} 
+            value={configs['misa_amis_act_access_code'] || ''}
+            onChange={e => setConfigs({...configs, misa_amis_act_access_code: e.target.value})}
+            placeholder="Nhập Access Code (Mã này sẽ được mã hóa khi lưu)"
           />
-          <p className="text-xs text-muted-foreground mt-1">Access Code sẽ được lưu dưới dạng mã hóa (Encrypted) trong Database.</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Access Code sẽ được lưu dưới dạng mã hóa (Encrypted) trong Database.
+          </p>
         </div>
         <div className="flex gap-4 items-center pt-4 mt-4 border-t border-dashed">
           <Button onClick={handleSave} disabled={saving} className="bg-[#1A6B3C] hover:bg-[#155730] text-white">
