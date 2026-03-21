@@ -32,15 +32,15 @@ export function MisaConfigPanel() {
     try {
       const { data, error } = await supabase
         .from('app_config')
-        .select('config_key, config_value, encrypted_value, is_encrypted')
-        .in('config_key', MISA_KEYS);
+        .select('key, value, encrypted_value, is_encrypted')
+        .in('key', MISA_KEYS);
       
       if (error) throw error;
       
       const configMap: Record<string, any> = {};
       MISA_KEYS.forEach(k => {
-        const found = data?.find(d => d.config_key === k);
-        configMap[k] = found ? (found.is_encrypted ? found.encrypted_value : found.config_value) : '';
+        const found = data?.find(d => d.key === k);
+        configMap[k] = found ? (found.is_encrypted ? found.encrypted_value : found.value) : '';
       });
       setConfigs(configMap);
     } catch (err: any) {
@@ -64,17 +64,17 @@ export function MisaConfigPanel() {
         
         const { data: existing } = await supabase.from('app_config')
           .select('id')
-          .eq('config_key', key)
+          .eq('key', key)
           .maybeSingle();
         
         const payload = {
-          config_key: key,
+          key: key,
           category: 'misa',
           data_type: 'string',
           is_encrypted: isEncrypted,
           is_public: false,
           is_active: true,
-          config_value: isEncrypted ? null : val,
+          value: isEncrypted ? null : val,
           encrypted_value: isEncrypted ? val : null,
           updated_at: new Date().toISOString(),
           updated_by: userId

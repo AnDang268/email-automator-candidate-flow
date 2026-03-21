@@ -25,22 +25,23 @@ export const MisaIntegrationService = {
     
     const { data, error } = await supabase
       .from('app_config')
-      .select('config_key, config_value, encrypted_value, is_encrypted')
-      .in('config_key', keys)
+      .select('key, value, encrypted_value, is_encrypted')
+      .in('key', keys)
       .eq('is_active', true);
     
     if (error || !data || data.length === 0) return null;
 
     const config: any = {};
     data.forEach(item => {
-      const val = item.is_encrypted ? item.encrypted_value : item.config_value;
+      const val = item.is_encrypted ? item.encrypted_value : item.value;
       if (val) {
-        if (item.config_key === 'MISA_AMIS_ACT_APP_ID') config.MISA_AMIS_ACT_APP_ID = val;
-        if (item.config_key === 'MISA_AMIS_ACT_ACCESS_CODE') config.MISA_AMIS_ACT_ACCESS_CODE = val;
-        if (item.config_key === 'MISA_AMIS_ACT_ORG_CODE') config.MISA_AMIS_ACT_ORG_CODE = val;
-        if (item.config_key === 'MISA_AMIS_ACT_BASE_URL') config.MISA_AMIS_ACT_BASE_URL = val;
+        if (item.key === 'MISA_AMIS_ACT_APP_ID') config.MISA_AMIS_ACT_APP_ID = val;
+        if (item.key === 'MISA_AMIS_ACT_ACCESS_CODE') config.MISA_AMIS_ACT_ACCESS_CODE = val;
+        if (item.key === 'MISA_AMIS_ACT_ORG_CODE') config.MISA_AMIS_ACT_ORG_CODE = val;
+        if (item.key === 'MISA_AMIS_ACT_BASE_URL') config.MISA_AMIS_ACT_BASE_URL = val;
       }
     });
+
 
     if (!config.MISA_AMIS_ACT_BASE_URL) return null;
 
