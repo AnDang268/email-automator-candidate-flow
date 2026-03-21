@@ -30,6 +30,7 @@ const HRDashboard = lazy(() => import("./pages/HRDashboard"));
 const EmailConfig = lazy(() => import("./pages/EmailConfig"));
 // const MasterDataPage = lazy(() => import("./pages/MasterDataPage"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
+const MisaMasterData = lazy(() => import("./pages/MisaMasterData"));
 const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
 const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
@@ -622,6 +623,18 @@ const App = () => {
                   <Route
                     path="/master-data"
                     element={<Navigate to="/master-data-management" replace />}
+                  />
+                  <Route
+                    path="/misa-master-data"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải MISA Master Data..." />}>
+                            <MisaMasterData />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
                   />
                   {/* Voting System Routes */}
                   <Route

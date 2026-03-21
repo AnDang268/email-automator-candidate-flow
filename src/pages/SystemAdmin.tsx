@@ -34,8 +34,6 @@ import {
   Wrench,
   FileText,
   Database,
-  Server,
-
 } from 'lucide-react';
 
 // Import existing services
@@ -62,6 +60,7 @@ import { GoogleCalendarConfigPanel } from '@/components/system-admin/GoogleCalen
 import ShareLinkProcessor from '@/components/ShareLinkProcessor';
 import ShareLinkHistory from '@/components/ShareLinkHistory';
 import ShareLinkErrorBoundary from '@/components/ShareLinkErrorBoundary';
+import { MisaConfigPanel } from '@/components/system-admin/MisaConfigPanel';
 import { Link2 } from 'lucide-react';
 
 // SystemStatus interface moved to service
@@ -71,9 +70,9 @@ const SystemAdministration = () => {
   const navigate = useNavigate();
   
   // States
-  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr' | 'calendar' | 'sharelink'>(() => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr' | 'calendar' | 'sharelink' | 'misa'>(() => {
     const tabParam = searchParams.get('tab');
-    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'ocr' || tabParam === 'calendar' || tabParam === 'sharelink')
+    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'ocr' || tabParam === 'calendar' || tabParam === 'sharelink' || tabParam === 'misa')
       ? tabParam : 'overview';
   });
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
@@ -285,7 +284,7 @@ const SystemAdministration = () => {
 
       {/* Main Configuration Tabs */}
       <Tabs value={activeTab} onValueChange={(value) => {
-        const newTab = value as 'overview' | 'email' | 'ai' | 'ocr' | 'calendar' | 'sharelink';
+        const newTab = value as 'overview' | 'email' | 'ai' | 'ocr' | 'calendar' | 'sharelink' | 'misa';
         setActiveTab(newTab);
         setSearchParams(newTab === 'overview' ? {} : { tab: newTab });
       }} className="space-y-4">
@@ -313,6 +312,10 @@ const SystemAdministration = () => {
           <TabsTrigger value="sharelink" className="flex items-center gap-2">
             <Link2 className="h-4 w-4" />
             ShareLink
+          </TabsTrigger>
+          <TabsTrigger value="misa" className="flex items-center gap-2 text-[#1A6B3C]">
+            <Database className="h-4 w-4" />
+            MISA
           </TabsTrigger>
         </TabsList>
 
@@ -683,6 +686,11 @@ const SystemAdministration = () => {
               </ShareLinkErrorBoundary>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* MISA API Configuration Tab */}
+        <TabsContent value="misa" className="space-y-4">
+          <MisaConfigPanel />
         </TabsContent>
       </Tabs>
 
