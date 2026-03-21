@@ -23,6 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useSidebar } from "@/components/ui/sidebar";
 
 // Type for resource-based permission check
 type ResourcePermissionCheck = {
@@ -94,7 +95,7 @@ export function OperaStyleSidebar({
   isMobileMenuOpen = false,
   onMobileMenuToggle
 }: OperaStyleSidebarProps) {
-  const [isExpanded, setIsExpanded] = useState(false); // Start collapsed
+  const { open: isExpanded, setOpen: setIsExpanded } = useSidebar();
   const [menuConfig, setMenuConfig] = useState<MenuGroup[]>([]);
   const [isLoadingMenu, setIsLoadingMenu] = useState(true);
 
@@ -246,9 +247,8 @@ export function OperaStyleSidebar({
             url: '/budget',
             icon: BarChart3,
             description: 'Quản lý & Theo dõi ngân sách IT',
-            adminOnly: false,
+            adminOnly: true,
             color: 'text-blue-600',
-            requirePermission: { resource: 'assets' as any }
           };
 
           const saleOrderItem = {
@@ -256,9 +256,8 @@ export function OperaStyleSidebar({
             url: '/sale-orders',
             icon: ShoppingCart,
             description: 'Quản lý Đơn đặt hàng (MISA)',
-            adminOnly: false,
+            adminOnly: true,
             color: 'text-green-600',
-            requirePermission: { resource: 'assets' as any } // Using 'assets' to bypass for now, could also use general permission 
           };
 
           const misaMasterDataItem = {
@@ -267,8 +266,7 @@ export function OperaStyleSidebar({
             icon: Database,
             description: 'Khách hàng, Vật tư, Nhóm, Đơn vị, Kho từ MISA',
             adminOnly: true,
-            color: 'text-teal-600',
-            requirePermission: { resource: 'assets' as any }
+            color: 'text-teal-600'
           };
 
           // Do NOT inject a new Danh mục group - use the existing one from DB

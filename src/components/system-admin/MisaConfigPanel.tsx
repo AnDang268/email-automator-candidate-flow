@@ -9,10 +9,10 @@ import { Save, RefreshCw, Link as LinkIcon, DatabaseZap } from 'lucide-react';
 import { MisaIntegrationService } from '@/services/misaIntegrationService';
 
 const MISA_KEYS = [
-  'misa_amis_act_app_id',
-  'misa_amis_act_access_code',
-  'misa_amis_act_org_code',
-  'misa_amis_act_base_url'
+  'MISA_AMIS_ACT_APP_ID',
+  'MISA_AMIS_ACT_ACCESS_CODE',
+  'MISA_AMIS_ACT_ORG_CODE',
+  'MISA_AMIS_ACT_BASE_URL'
 ];
 
 export function MisaConfigPanel() {
@@ -32,15 +32,15 @@ export function MisaConfigPanel() {
     try {
       const { data, error } = await supabase
         .from('app_config')
-        .select('*')
-        .in('key', MISA_KEYS);
+        .select('config_key, config_value, encrypted_value, is_encrypted')
+        .in('config_key', MISA_KEYS);
       
       if (error) throw error;
       
       const configMap: Record<string, any> = {};
       MISA_KEYS.forEach(k => {
-        const found = data?.find(d => d.key === k);
-        configMap[k] = found ? (found.is_encrypted ? found.encrypted_value : found.value) : '';
+        const found = data?.find(d => d.config_key === k);
+        configMap[k] = found ? (found.is_encrypted ? found.encrypted_value : found.config_value) : '';
       });
       setConfigs(configMap);
     } catch (err: any) {
@@ -55,24 +55,26 @@ export function MisaConfigPanel() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Get current user for updated_by/created_by
       const { data: { user } } = await supabase.auth.getUser();
       const userId = user?.id;
 
       for (const key of MISA_KEYS) {
         const val = configs[key] || '';
-        const isEncrypted = key === 'misa_amis_act_access_code';
+        const isEncrypted = key.includes('ACCESS_CODE') || key.includes('ACCESS_TOKEN');
         
-        const { data: existing } = await supabase.from('app_config').select('id').eq('key', key).maybeSingle();
+        const { data: existing } = await supabase.from('app_config')
+          .select('id')
+          .eq('config_key', key)
+          .maybeSingle();
         
         const payload = {
-          key,
+          config_key: key,
           category: 'misa',
           data_type: 'string',
           is_encrypted: isEncrypted,
           is_public: false,
           is_active: true,
-          value: isEncrypted ? null : val,
+          config_value: isEncrypted ? null : val,
           encrypted_value: isEncrypted ? val : null,
           updated_at: new Date().toISOString(),
           updated_by: userId
@@ -92,6 +94,7 @@ export function MisaConfigPanel() {
       setSaving(false);
     }
   };
+
 
   const handleSyncCustomers = async () => {
     setSyncingCus(true);

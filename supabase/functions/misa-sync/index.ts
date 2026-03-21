@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
     // Using config_key and config_value based on user's table structure
     const { data: configData, error: configError } = await supabaseAdmin
       .from('app_config')
-      .select('config_key, config_value, is_encrypted')
+      .select('config_key, config_value, encrypted_value, is_encrypted')
       .in('config_key', keys);
     
     if (configError || !configData || configData.length === 0) {
@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
 
     const config: any = {};
     configData.forEach((item: any) => {
-      const val = item.config_value;
+      const val = item.is_encrypted ? item.encrypted_value : item.config_value;
       if (item.config_key === 'MISA_AMIS_ACT_APP_ID') config.app_id = val;
       if (item.config_key === 'MISA_AMIS_ACT_ACCESS_CODE') config.access_code = val;
       if (item.config_key === 'MISA_AMIS_ACT_ORG_CODE') config.org_code = val;

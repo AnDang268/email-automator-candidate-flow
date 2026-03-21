@@ -17,28 +17,28 @@ export const MisaIntegrationService = {
    */
   async getConfig(): Promise<MisaConfig | null> {
     const keys = [
-      'misa_amis_act_app_id', 
-      'misa_amis_act_access_code', 
-      'misa_amis_act_org_code', 
-      'misa_amis_act_base_url'
+      'MISA_AMIS_ACT_APP_ID', 
+      'MISA_AMIS_ACT_ACCESS_CODE', 
+      'MISA_AMIS_ACT_ORG_CODE', 
+      'MISA_AMIS_ACT_BASE_URL'
     ];
     
     const { data, error } = await supabase
       .from('app_config')
-      .select('*')
-      .in('key', keys)
+      .select('config_key, config_value, encrypted_value, is_encrypted')
+      .in('config_key', keys)
       .eq('is_active', true);
     
     if (error || !data || data.length === 0) return null;
 
     const config: any = {};
     data.forEach(item => {
-      const val = item.is_encrypted ? item.encrypted_value : item.value;
+      const val = item.is_encrypted ? item.encrypted_value : item.config_value;
       if (val) {
-        if (item.key === 'misa_amis_act_app_id') config.MISA_AMIS_ACT_APP_ID = val;
-        if (item.key === 'misa_amis_act_access_code') config.MISA_AMIS_ACT_ACCESS_CODE = val;
-        if (item.key === 'misa_amis_act_org_code') config.MISA_AMIS_ACT_ORG_CODE = val;
-        if (item.key === 'misa_amis_act_base_url') config.MISA_AMIS_ACT_BASE_URL = val;
+        if (item.config_key === 'MISA_AMIS_ACT_APP_ID') config.MISA_AMIS_ACT_APP_ID = val;
+        if (item.config_key === 'MISA_AMIS_ACT_ACCESS_CODE') config.MISA_AMIS_ACT_ACCESS_CODE = val;
+        if (item.config_key === 'MISA_AMIS_ACT_ORG_CODE') config.MISA_AMIS_ACT_ORG_CODE = val;
+        if (item.config_key === 'MISA_AMIS_ACT_BASE_URL') config.MISA_AMIS_ACT_BASE_URL = val;
       }
     });
 
@@ -51,6 +51,7 @@ export const MisaIntegrationService = {
       base_url: config.MISA_AMIS_ACT_BASE_URL
     };
   },
+
 
   /**
    * Đồng bộ Danh mục thông qua Supabase Edge Function (Bypass CSP/CORS)

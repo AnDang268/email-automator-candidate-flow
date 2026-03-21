@@ -10,6 +10,8 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { OperaStyleSidebar } from "@/components/OperaStyleSidebar";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { lazy, Suspense, useState, useEffect } from "react";
+import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
+
 import { AIMigrationHelper } from "@/utils/aiMigration";
 import { PageLoading } from "@/components/ui/loading-states";
 import EmergencyAuthChecker from "@/components/EmergencyAuthChecker";
@@ -134,12 +136,12 @@ const WikiDocComposerPage = lazy(() => import("./pages/Wiki/WikiDocComposerPage"
 
 const queryClient = new QueryClient();
 
-const AppLayout = ({ children }: { children: React.ReactNode }) => {
-  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
+  const { open: sidebarExpanded, setOpen: setSidebarExpanded } = useSidebar();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 flex overflow-hidden">
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -178,8 +180,8 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         onMobileMenuToggle={setIsMobileMenuOpen}
       />
       <div
-        className={`transition-all duration-300 ease-in-out ${sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
-          } ml-0 sidebar-content-area`}
+        className={`flex-1 transition-all duration-300 ease-in-out ${sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
+          } ml-0 sidebar-content-area overflow-y-auto`}
         data-sidebar-expanded={sidebarExpanded}
       >
         {/* Vercel Standard Layout: Container with max-width 1170px */}
@@ -190,6 +192,14 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         </main>
       </div>
     </div>
+  );
+};
+
+const AppLayout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <SidebarProvider defaultOpen={false}>
+      <AppLayoutContent>{children}</AppLayoutContent>
+    </SidebarProvider>
   );
 };
 
