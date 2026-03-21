@@ -333,8 +333,8 @@ export function OperaStyleSidebar({
                 const url = ('url' in item) ? item.url : '';
                 const title = ('title' in item) ? item.title : '';
 
-                if (url && (url === '/master-data' || url.includes('master-data'))) return false;
-                if (title && (title === 'Master Data' || title === 'Danh mục')) return false;
+                if (url && url === '/master-data') return false;
+                if (title && title === 'Master Data') return false;
               }
               return true;
             })
