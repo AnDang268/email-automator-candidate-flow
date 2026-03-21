@@ -7026,3 +7026,85 @@ ACCESSIBILITY
   [ ] aria-live="polite" announce khi sort/filter thay đổi số kết quả
   [ ] Focus management: sau khi chọn row → focus vào detail pane
 ```
+
+---
+
+## 40. Full-Screen Dialog (Sidebar-Aware)
+
+### Vấn Đề
+
+Trong các app có sidebar, khi mở dialog full-screen dùng `w-screen` hoặc `fixed inset-0`, dialog sẽ bị che bởi sidebar vì sidebar có `z-index` cao hơn phần nội dung.
+
+Ngoài ra, shadcn `DialogContent` mặc định dùng:
+```css
+left: 50%;
+transform: translate(-50%, -50%);
+```
+Nếu bạn ghi đè `left: 64px` mà không reset `transform`, dialog sẽ bị trượt sang góc trái.
+
+### Quy Tắc Bắt Buộc
+
+> **❌ KHÔNG BAO GIỜ** ghi đè `!left-16` lên `DialogContent` shadcn mặc định — transform `translate(-50%)` sẽ gây hiển thị sai.
+
+> **✅ LUÔN DÙNG** `FullScreenDialogContent` cho mọi dialog full-screen trong ứng dụng này.
+
+### Component Chuẩn: `FullScreenDialogContent`
+
+```tsx
+// src/components/ui/dialog.tsx
+<FullScreenDialogContent>
+  {/* Header */}
+  <div className="bg-[#1A6B3C] p-4 text-white flex justify-between items-center shrink-0">
+    <DialogTitle>Tiêu đề màn hình</DialogTitle>
+    <button onClick={onClose} className="text-white/80 hover:text-white">✕</button>
+  </div>
+  {/* Content */}
+  <div className="flex-1 overflow-auto p-4">
+    {/* Nội dung chính */}
+  </div>
+</FullScreenDialogContent>
+```
+
+### Cách Hoạt Động
+
+- **Desktop (lg+)**: `left: 64px` (sidebar collapsed = `w-16`) → chiếm phần còn lại màn hình
+- **Mobile**: `left: 0` → full màn hình
+- `transform: none` — không có translate conflicts
+- `z-index: 200` — đủ cao để nằm trên header/overlay
+
+### Sidebar Expanded
+
+Nếu sidebar đang ở trạng thái mở rộng (`w-72`), truyền prop:
+```tsx
+<FullScreenDialogContent sidebarExpanded={sidebarExpanded}>
+```
+Khi đó `left` sẽ tự động dùng `lg:left-72`.
+
+### Anti-patterns
+
+| ❌ SAI | ✅ ĐÚNG |
+|--------|---------|
+| `<DialogContent className="!w-screen !h-screen">` | `<FullScreenDialogContent>` |
+| `<DialogContent className="!fixed !inset-0 !left-16">` | `<FullScreenDialogContent>` |
+| Dùng `<div>` thay DialogPrimitive | `<FullScreenDialogContent>` |
+| Không có close button | Luôn có `<button onClick={onClose}>✕</button>` trong header |
+
+### Checklist Full-Screen Dialog
+
+```
+LAYOUT
+  [ ] Dùng FullScreenDialogContent (không phải DialogContent)
+  [ ] Header: sticky, có title + close button
+  [ ] Content area: flex-1 + overflow-auto
+  [ ] Footer (nếu có): sticky bottom, có nút Lưu/Hủy
+
+SIDEBAR SYNC
+  [ ] Mobile (< lg): left: 0 (full screen)
+  [ ] Desktop: left: 64px khi sidebar collapsed
+  [ ] Desktop: left: 288px khi sidebar expanded (nếu cần)
+
+UX
+  [ ] Close button (✕) luôn visible ở góc phải header
+  [ ] Escape key đóng dialog (Radix tự xử lý)
+  [ ] Overlay darker (bg-black/80) phủ phần sidebar còn lại trên mobile
+```

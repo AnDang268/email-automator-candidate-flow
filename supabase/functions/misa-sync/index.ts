@@ -27,27 +27,30 @@ Deno.serve(async (req: Request) => {
 
     // 1. Get Config from app_config
     const keys = [
-      'misa_amis_act_app_id', 
-      'misa_amis_act_access_code', 
-      'misa_amis_act_org_code', 
-      'misa_amis_act_base_url'
+      'MISA_AMIS_ACT_APP_ID', 
+      'MISA_AMIS_ACT_ACCESS_CODE', 
+      'MISA_AMIS_ACT_ORG_CODE', 
+      'MISA_AMIS_ACT_BASE_URL'
     ];
     
+    // Using config_key and config_value based on user's table structure
     const { data: configData, error: configError } = await supabaseAdmin
       .from('app_config')
-      .select('*')
-      .in('key', keys)
-      .eq('is_active', true);
+      .select('config_key, config_value, is_encrypted')
+      .in('config_key', keys);
     
-    if (configError || !configData) throw new Error("Could not load MISA config from app_config");
+    if (configError || !configData || configData.length === 0) {
+      console.error("Config Error:", configError);
+      throw new Error("Could not load MISA config from app_config. Please check if keys exist.");
+    }
 
     const config: any = {};
     configData.forEach((item: any) => {
-      const val = item.is_encrypted ? item.encrypted_value : item.value;
-      if (item.key === 'misa_amis_act_app_id') config.app_id = val;
-      if (item.key === 'misa_amis_act_access_code') config.access_code = val;
-      if (item.key === 'misa_amis_act_org_code') config.org_code = val;
-      if (item.key === 'misa_amis_act_base_url') config.base_url = val;
+      const val = item.config_value;
+      if (item.config_key === 'MISA_AMIS_ACT_APP_ID') config.app_id = val;
+      if (item.config_key === 'MISA_AMIS_ACT_ACCESS_CODE') config.access_code = val;
+      if (item.config_key === 'MISA_AMIS_ACT_ORG_CODE') config.org_code = val;
+      if (item.config_key === 'MISA_AMIS_ACT_BASE_URL') config.base_url = val;
     });
 
     if (!config.base_url || !config.app_id) {

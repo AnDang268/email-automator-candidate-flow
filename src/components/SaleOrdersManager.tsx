@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogTitle, FullScreenDialogContent } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Search, Plus, Trash2, Edit, RefreshCw, Download, ArrowUpDown, ChevronLeft, ChevronRight, FilterX } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -361,17 +361,23 @@ export function SaleOrdersManager() {
         )}
       </Card>
 
-      {/* Placeholder for the full dialog which will be complex enough for its own component */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="!fixed !inset-0 lg:!left-16 !max-w-none !w-auto !h-screen !max-h-screen !m-0 !p-0 !rounded-none border-0 overflow-hidden flex flex-col gap-0 z-[150]">
+        <FullScreenDialogContent>
           <div className="bg-[#1A6B3C] p-3 sm:p-4 text-white flex justify-between items-center shrink-0">
             <DialogTitle className="text-lg font-bold">
               {editingOrder ? `Sửa đơn hàng ${editingOrder.order_code}` : 'Lập đơn hàng mới'}
             </DialogTitle>
+            <button
+              onClick={() => setShowDialog(false)}
+              className="text-white/80 hover:text-white transition-colors p-1 rounded"
+              aria-label="Đóng"
+            >
+              ✕
+            </button>
           </div>
           <div className="p-0 flex-1 overflow-hidden bg-[#FAFBF9]">
-            <SaleOrderForm 
-              orderId={editingOrder?.order_id} 
+            <SaleOrderForm
+              orderId={editingOrder?.order_id}
               onClose={() => setShowDialog(false)}
               onSaved={() => {
                 setShowDialog(false);
@@ -379,7 +385,7 @@ export function SaleOrdersManager() {
               }}
             />
           </div>
-        </DialogContent>
+        </FullScreenDialogContent>
       </Dialog>
     </div>
   );

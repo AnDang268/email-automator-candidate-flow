@@ -136,6 +136,43 @@ const ScrollableDialogContent = React.forwardRef<
 ));
 ScrollableDialogContent.displayName = "ScrollableDialogContent";
 
+/**
+ * FullScreenDialogContent
+ * Đối với các dialog full-screen (ví dụ: tạo đơn hàng, nhập hàng).
+ * Luôn phải offset sidebar: 64px (collapsed) hoặc 288px (expanded).
+ * Không dùng transform translate - thay bằng fixed inset với left đồng bộ sidebar.
+ */
+const FullScreenDialogContent = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { sidebarExpanded?: boolean }
+>(({ className, children, sidebarExpanded = false, ...props }, ref) => {
+  const leftOffset = sidebarExpanded ? 'lg:left-72' : 'lg:left-16';
+  return (
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        ref={ref}
+        className={cn(
+          // Full screen, sidebar-aware positioning - NO translate transforms
+          'fixed top-0 right-0 bottom-0 left-0 z-[200]',
+          leftOffset,
+          'max-w-none max-h-none m-0 p-0 rounded-none border-0',
+          'flex flex-col gap-0 overflow-hidden',
+          'bg-background',
+          // Animations
+          'duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out',
+          'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  );
+});
+FullScreenDialogContent.displayName = "FullScreenDialogContent";
+
 export {
   Dialog,
   DialogPortal,
@@ -143,7 +180,8 @@ export {
   DialogClose,
   DialogTrigger,
   DialogContent,
-  ScrollableDialogContent, // New Export
+  ScrollableDialogContent,
+  FullScreenDialogContent,
   DialogHeader,
   DialogFooter,
   DialogTitle,
