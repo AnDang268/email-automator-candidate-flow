@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Loader2, RefreshCw, Search, Users, Box, DatabaseZap,
-  FolderTree, Ruler, LayoutGrid, Warehouse, Plus, Edit, Trash2
+  FolderTree, Ruler, LayoutGrid, Warehouse, Plus, Edit, Trash2, FilterX, ShieldOff
 } from 'lucide-react';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -26,61 +26,118 @@ import {
 import { MisaIntegrationService } from '@/services/misaIntegrationService';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
+import { usePermissions } from '@/hooks/usePermissions';
+import { cn } from '@/lib/utils';
 
-// ─── Generic CRUD helpers ────────────────────────────────────────────────────
+// ─── Helper Components ───────────────────────────────────────────────────────
 
-function SyncButton({ onClick, syncing, label }: { onClick: () => void; syncing: boolean; label: string }) {
+function SyncButton({ onClick, syncing, label, disabled }: { onClick: () => void; syncing: boolean; label: string; disabled?: boolean }) {
   return (
-    <Button variant="outline" size="sm" onClick={onClick} disabled={syncing} className="gap-1">
+    <Button 
+      variant="outline" 
+      size="sm" 
+      onClick={onClick} 
+      disabled={syncing || disabled} 
+      className="gap-1 border-[#1A6B3C] text-[#1A6B3C] hover:bg-[#F0F7F3]"
+    >
       {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
       {label}
     </Button>
   );
 }
 
+const BoolBadge = ({ val, trueLabel = 'Đang dùng', falseLabel = 'Ngừng dùng' }: { val: boolean; trueLabel?: string; falseLabel?: string }) => (
+  <Badge 
+    variant="outline" 
+    className={cn(
+      "font-semibold text-[10px] border-none px-2 py-0.5",
+      val ? "bg-[#E8F5E9] text-[#1A6B3C]" : "bg-[#F5F5F5] text-[#888]"
+    )}
+  >
+    {val ? trueLabel : falseLabel}
+  </Badge>
+);
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function MisaMasterData() {
   const { toast } = useToast();
+  const { can } = usePermissions();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
+  
   const [activeTab, setActiveTab] = useState(tabParam || 'customers');
   const [syncing, setSyncing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL'); // ALL, ACTIVE, INACTIVE
+  const [groupFilter, setGroupFilter] = useState('ALL'); // For Products/Customers
+  
+  // Counts state for tab triggers
+  const [counts, setCounts] = useState<Record<string, number>>({
+    customers: 0, products: 0, groups: 0, units: 0, 'cus-groups': 0, warehouses: 0
+  });
+
+  // Permission shortcuts
+  const canView = can.viewMisaMasterData();
+  const canSync = can.syncMisaMasterData();
+  const canAdd = can.addMisaMasterData();
+  const canEdit = can.editMisaMasterData();
+  const canDelete = can.deleteMisaMasterData();
 
   const ITEMS_PER_PAGE = 10;
-  const [custPage, setCustPage] = useState(1);
-  const [prodPage, setProdPage] = useState(1);
-  const [groupPage, setGroupPage] = useState(1);
-  const [unitPage, setUnitPage] = useState(1);
-  const [cusGroupPage, setCusGroupPage] = useState(1);
-  const [whPage, setWhPage] = useState(1);
+  const [pages, setPages] = useState<Record<string, number>>({
+    customers: 1, products: 1, groups: 1, units: 1, 'cus-groups': 1, warehouses: 1
+  });
+
+  // ─── Shared Fetch Logic ─────────────────────────────────────────────────────
+
+  const fetchCounts = async () => {
+    const fetchCount = async (table: string) => {
+      const { count } = await supabase.from(table).select('*', { count: 'exact', head: true });
+      return count || 0;
+    };
+    const [c, p, g, u, cg, w] = await Promise.all([
+      fetchCount('dim_customers'), fetchCount('dim_products'), 
+      fetchCount('dim_product_groups'), fetchCount('dim_units'),
+      fetchCount('dim_customer_groups'), fetchCount('inventory_warehouses')
+    ]);
+    setCounts({ customers: c, products: p, groups: g, units: u, 'cus-groups': cg, warehouses: w });
+  };
+
+  useEffect(() => {
+    if (canView) fetchCounts();
+  }, [canView]);
 
   useEffect(() => {
     if (tabParam && tabParam !== activeTab) setActiveTab(tabParam);
   }, [tabParam, activeTab]);
 
+  // Reset page when filters change
   useEffect(() => {
-    setCustPage(1);
-    setProdPage(1);
-    setGroupPage(1);
-    setUnitPage(1);
-    setCusGroupPage(1);
-    setWhPage(1);
-  }, [searchTerm, activeTab]);
+    setPages(prev => ({ ...prev, [activeTab]: 1 }));
+  }, [searchTerm, statusFilter, groupFilter, activeTab]);
 
   const handleTabChange = (value: string) => {
     setActiveTab(value);
     setSearchParams({ tab: value });
     setSearchTerm('');
+    setStatusFilter('ALL');
+    setGroupFilter('ALL');
   };
 
-  const sync = async (fn: () => Promise<any>, successMsg: string, refresh: () => void) => {
+  const sync = async (fn: () => Promise<any>, refresh: () => void) => {
+    if (!canSync) return;
     setSyncing(true);
     try {
-      await fn();
-      toast({ title: 'Đồng bộ thành công', description: successMsg });
+      const result = await fn();
+      const count = result.count || 0;
+      if (count > 0) {
+        toast({ title: 'Đồng bộ thành công', description: `Đã cập nhật ${count} bản ghi từ MISA.` });
+      } else {
+        toast({ title: 'Đã cập nhật', description: 'Dữ liệu hiện tại đã khớp với MISA.' });
+      }
       refresh();
+      fetchCounts();
     } catch (err: any) {
       toast({ title: 'Lỗi đồng bộ', description: err.message, variant: 'destructive' });
     } finally {
@@ -88,726 +145,454 @@ export default function MisaMasterData() {
     }
   };
 
-  // ─── Customers ──────────────────────────────────────────────────────────────
-  const [customers, setCustomers] = useState<any[]>([]);
-  const [custLoading, setCustLoading] = useState(false);
-  const [custDialog, setCustDialog] = useState<{ open: boolean; item: any | null }>({ open: false, item: null });
-  const [custDelete, setCustDelete] = useState<string | null>(null);
-
-  const fetchCustomers = useCallback(async () => {
-    setCustLoading(true);
-    const { data } = await supabase.from('dim_customers').select('*').order('customer_name');
-    setCustomers(data || []);
-    setCustLoading(false);
-  }, []);
-
-  useEffect(() => { if (activeTab === 'customers') fetchCustomers(); }, [activeTab, fetchCustomers]);
-
-  const filteredCustomers = customers.filter(c =>
-    !searchTerm || c.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) || c.misa_code?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // ─── Data State & Fetchers ──────────────────────────────────────────────────
   
-  const totalCustPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE) || 1;
-  const paginatedCustomers = filteredCustomers.slice((custPage - 1) * ITEMS_PER_PAGE, custPage * ITEMS_PER_PAGE);
+  const [data, setData] = useState<Record<string, any[]>>({});
+  const [loading, setLoading] = useState<Record<string, boolean>>({});
+  const [customerGroups, setCustomerGroups] = useState<any[]>([]);
+  const [productGroups, setProductGroups] = useState<any[]>([]);
 
-  const saveCust = async (form: any) => {
-    try {
-      if (form.customer_id) {
-        await supabase.from('dim_customers').update({ customer_name: form.customer_name, address: form.address, tax_code: form.tax_code, inactive: form.inactive }).eq('customer_id', form.customer_id);
-      } else {
-        await supabase.from('dim_customers').insert({ customer_name: form.customer_name, misa_code: form.misa_code, address: form.address, tax_code: form.tax_code, inactive: false });
-      }
-      toast({ title: 'Thành công' });
-      setCustDialog({ open: false, item: null });
-      fetchCustomers();
-    } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
-  };
+  const fetchTabItems = useCallback(async (tab: string) => {
+    setLoading(prev => ({ ...prev, [tab]: true }));
+    let table = '';
+    let sortCol = '';
+    
+    switch(tab) {
+      case 'customers': table = 'dim_customers'; sortCol = 'customer_name'; break;
+      case 'products': table = 'dim_products'; sortCol = 'product_name'; break;
+      case 'groups': table = 'dim_product_groups'; sortCol = 'group_name'; break;
+      case 'units': table = 'dim_units'; sortCol = 'unit_name'; break;
+      case 'cus-groups': table = 'dim_customer_groups'; sortCol = 'group_name'; break;
+      case 'warehouses': table = 'inventory_warehouses'; sortCol = 'name'; break;
+    }
 
-  const deleteCust = async () => {
-    if (!custDelete) return;
-    await supabase.from('dim_customers').delete().eq('customer_id', custDelete);
-    toast({ title: 'Đã xóa' });
-    setCustDelete(null);
-    fetchCustomers();
-  };
-
-  // ─── Products ───────────────────────────────────────────────────────────────
-  const [products, setProducts] = useState<any[]>([]);
-  const [prodLoading, setProdLoading] = useState(false);
-  const [prodDialog, setProdDialog] = useState<{ open: boolean; item: any | null }>({ open: false, item: null });
-  const [prodDelete, setProdDelete] = useState<string | null>(null);
-
-  const fetchProducts = useCallback(async () => {
-    setProdLoading(true);
-    const { data } = await supabase.from('dim_products').select('*').order('product_name');
-    setProducts(data || []);
-    setProdLoading(false);
+    if (table) {
+      const { data: items } = await supabase.from(table).select('*').order(sortCol);
+      setData(prev => ({ ...prev, [tab]: items || [] }));
+    }
+    setLoading(prev => ({ ...prev, [tab]: false }));
   }, []);
 
-  useEffect(() => { if (activeTab === 'products') fetchProducts(); }, [activeTab, fetchProducts]);
+  useEffect(() => {
+    if (canView) {
+      fetchTabItems(activeTab);
+      // Extra fetches for dropdowns
+      if (activeTab === 'customers') {
+        supabase.from('dim_customer_groups').select('*').order('group_name').then(r => setCustomerGroups(r.data || []));
+      }
+      if (activeTab === 'products') {
+        supabase.from('dim_product_groups').select('*').order('group_name').then(r => setProductGroups(r.data || []));
+      }
+    }
+  }, [activeTab, fetchTabItems, canView]);
 
-  const filteredProducts = products.filter(p =>
-    !searchTerm || p.product_name?.toLowerCase().includes(searchTerm.toLowerCase()) || p.sku_code?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filtering Logic
+  const filteredItems = useMemo(() => {
+    const items = data[activeTab] || [];
+    let result = items.filter(item => {
+      // Search
+      const search = searchTerm.toLowerCase();
+      const matchSearch = !searchTerm || 
+        (item.customer_name || item.product_name || item.group_name || item.unit_name || item.name || '').toLowerCase().includes(search) ||
+        (item.misa_code || item.sku_code || item.group_code || item.code || '').toLowerCase().includes(search);
+      
+      // Status
+      const isInactive = activeTab === 'warehouses' ? !item.is_active : item.inactive;
+      const matchStatus = statusFilter === 'ALL' || (statusFilter === 'ACTIVE' ? !isInactive : isInactive);
+      
+      // Group
+      const matchGroup = groupFilter === 'ALL' || item.group_id === groupFilter;
 
-  const totalProdPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE) || 1;
-  const paginatedProducts = filteredProducts.slice((prodPage - 1) * ITEMS_PER_PAGE, prodPage * ITEMS_PER_PAGE);
+      return matchSearch && matchStatus && matchGroup;
+    });
+    return result;
+  }, [data, activeTab, searchTerm, statusFilter, groupFilter]);
 
-  const saveProd = async (form: any) => {
+  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE) || 1;
+  const paginatedItems = filteredItems.slice(((pages[activeTab] || 1) - 1) * ITEMS_PER_PAGE, (pages[activeTab] || 1) * ITEMS_PER_PAGE);
+
+  // ─── CRUD Actions ───────────────────────────────────────────────────────────
+
+  const [dialog, setDialog] = useState<{ open: boolean; item: any | null }>({ open: false, item: null });
+  const [form, setForm] = useState<any>({});
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const openEdit = (item: any | null) => {
+    let defaultForm = {};
+    switch(activeTab) {
+      case 'customers': defaultForm = { customer_name: '', misa_code: '', address: '', tax_code: '', group_id: null, inactive: false }; break;
+      case 'products': defaultForm = { product_name: '', sku_code: '', unit_price: 0, tax_rate: 0, group_id: null, inactive: false }; break;
+      case 'groups': defaultForm = { group_name: '', inactive: false }; break;
+      case 'units': defaultForm = { unit_name: '', description: '', inactive: false }; break;
+      case 'cus-groups': defaultForm = { group_name: '', description: '', inactive: false }; break;
+      case 'warehouses': defaultForm = { code: '', name: '', address: '', is_active: true }; break;
+    }
+    setForm(item ? { ...item } : defaultForm);
+    setDialog({ open: true, item });
+  };
+
+  const handleSave = async () => {
     try {
-      if (form.sku_id) {
-        await supabase.from('dim_products').update({ product_name: form.product_name, sku_code: form.sku_code, unit_price: form.unit_price, tax_rate: form.tax_rate, inactive: form.inactive }).eq('sku_id', form.sku_id);
+      let table = '';
+      let idCol = '';
+      switch(activeTab) {
+        case 'customers': table = 'dim_customers'; idCol = 'customer_id'; break;
+        case 'products': table = 'dim_products'; idCol = 'sku_id'; break;
+        case 'groups': table = 'dim_product_groups'; idCol = 'group_id'; break;
+        case 'units': table = 'dim_units'; idCol = 'unit_id'; break;
+        case 'cus-groups': table = 'dim_customer_groups'; idCol = 'group_id'; break;
+        case 'warehouses': table = 'inventory_warehouses'; idCol = 'id'; break;
+      }
+
+      if (dialog.item) {
+        const { error } = await supabase.from(table).update(form).eq(idCol, dialog.item[idCol]);
+        if (error) throw error;
       } else {
-        await supabase.from('dim_products').insert({ product_name: form.product_name, sku_code: form.sku_code, unit_price: form.unit_price || 0, tax_rate: form.tax_rate || 0, inactive: false });
+        const { error } = await supabase.from(table).insert(form);
+        if (error) throw error;
       }
       toast({ title: 'Thành công' });
-      setProdDialog({ open: false, item: null });
-      fetchProducts();
+      setDialog({ open: false, item: null });
+      fetchTabItems(activeTab);
+      fetchCounts();
     } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
   };
 
-  const deleteProd = async () => {
-    if (!prodDelete) return;
-    await supabase.from('dim_products').delete().eq('sku_id', prodDelete);
-    toast({ title: 'Đã xóa' });
-    setProdDelete(null);
-    fetchProducts();
-  };
-
-  // ─── Product Groups ──────────────────────────────────────────────────────────
-  const [groups, setGroups] = useState<any[]>([]);
-  const [groupLoading, setGroupLoading] = useState(false);
-  const [groupDialog, setGroupDialog] = useState<{ open: boolean; item: any | null }>({ open: false, item: null });
-  const [groupDelete, setGroupDelete] = useState<string | null>(null);
-
-  const fetchGroups = useCallback(async () => {
-    setGroupLoading(true);
-    const { data } = await supabase.from('dim_product_groups').select('*').order('group_name');
-    setGroups(data || []);
-    setGroupLoading(false);
-  }, []);
-
-  useEffect(() => { if (activeTab === 'groups') fetchGroups(); }, [activeTab, fetchGroups]);
-
-  const filteredGroups = groups.filter(g =>
-    !searchTerm || g.group_name?.toLowerCase().includes(searchTerm.toLowerCase()) || g.group_code?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const totalGroupPages = Math.ceil(filteredGroups.length / ITEMS_PER_PAGE) || 1;
-  const paginatedGroups = filteredGroups.slice((groupPage - 1) * ITEMS_PER_PAGE, groupPage * ITEMS_PER_PAGE);
-
-  const saveGroup = async (form: any) => {
+  const handleDelete = async () => {
+    if (!deletingId) return;
     try {
-      if (form.group_id) {
-        await supabase.from('dim_product_groups').update({ group_name: form.group_name, inactive: form.inactive }).eq('group_id', form.group_id);
-      } else {
-        await supabase.from('dim_product_groups').insert({ group_name: form.group_name, inactive: false }); // REMUX: Removed group_code
+      let table = '';
+      let idCol = '';
+      switch(activeTab) {
+        case 'customers': table = 'dim_customers'; idCol = 'customer_id'; break;
+        case 'products': table = 'dim_products'; idCol = 'sku_id'; break;
+        case 'groups': table = 'dim_product_groups'; idCol = 'group_id'; break;
+        case 'units': table = 'dim_units'; idCol = 'unit_id'; break;
+        case 'cus-groups': table = 'dim_customer_groups'; idCol = 'group_id'; break;
+        case 'warehouses': table = 'inventory_warehouses'; idCol = 'id'; break;
       }
-      toast({ title: 'Thành công' });
-      setGroupDialog({ open: false, item: null });
-      fetchGroups();
+      const { error } = await supabase.from(table).delete().eq(idCol, deletingId);
+      if (error) throw error;
+      toast({ title: 'Đã xóa' });
+      setDeletingId(null);
+      fetchTabItems(activeTab);
+      fetchCounts();
     } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
   };
 
-  const deleteGroup = async () => {
-    if (!groupDelete) return;
-    await supabase.from('dim_product_groups').delete().eq('group_id', groupDelete);
-    toast({ title: 'Đã xóa' });
-    setGroupDelete(null);
-    fetchGroups();
-  };
-
-  // ─── Units ───────────────────────────────────────────────────────────────────
-  const [units, setUnits] = useState<any[]>([]);
-  const [unitLoading, setUnitLoading] = useState(false);
-  const [unitDialog, setUnitDialog] = useState<{ open: boolean; item: any | null }>({ open: false, item: null });
-  const [unitDelete, setUnitDelete] = useState<string | null>(null);
-
-  const fetchUnits = useCallback(async () => {
-    setUnitLoading(true);
-    const { data } = await supabase.from('dim_units').select('*').order('unit_name');
-    setUnits(data || []);
-    setUnitLoading(false);
-  }, []);
-
-  useEffect(() => { if (activeTab === 'units') fetchUnits(); }, [activeTab, fetchUnits]);
-
-  const filteredUnits = units.filter(u =>
-    !searchTerm || u.unit_name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const totalUnitPages = Math.ceil(filteredUnits.length / ITEMS_PER_PAGE) || 1;
-  const paginatedUnits = filteredUnits.slice((unitPage - 1) * ITEMS_PER_PAGE, unitPage * ITEMS_PER_PAGE);
-
-  const saveUnit = async (form: any) => {
-    try {
-      if (form.unit_id) {
-        await supabase.from('dim_units').update({ unit_name: form.unit_name, description: form.description, inactive: form.inactive }).eq('unit_id', form.unit_id);
-      } else {
-        await supabase.from('dim_units').insert({ unit_name: form.unit_name, description: form.description, inactive: false });
-      }
-      toast({ title: 'Thành công' });
-      setUnitDialog({ open: false, item: null });
-      fetchUnits();
-    } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
-  };
-
-  const deleteUnit = async () => {
-    if (!unitDelete) return;
-    await supabase.from('dim_units').delete().eq('unit_id', unitDelete);
-    toast({ title: 'Đã xóa' });
-    setUnitDelete(null);
-    fetchUnits();
-  };
-
-  // ─── Customer Groups ─────────────────────────────────────────────────────────
-  const [cusGroups, setCusGroups] = useState<any[]>([]);
-  const [cusGroupLoading, setCusGroupLoading] = useState(false);
-  const [cusGroupDialog, setCusGroupDialog] = useState<{ open: boolean; item: any | null }>({ open: false, item: null });
-  const [cusGroupDelete, setCusGroupDelete] = useState<string | null>(null);
-
-  const fetchCusGroups = useCallback(async () => {
-    setCusGroupLoading(true);
-    const { data } = await supabase.from('dim_customer_groups').select('*').order('group_name');
-    setCusGroups(data || []);
-    setCusGroupLoading(false);
-  }, []);
-
-  useEffect(() => { if (activeTab === 'cus-groups') fetchCusGroups(); }, [activeTab, fetchCusGroups]);
-
-  const filteredCusGroups = cusGroups.filter(g =>
-    !searchTerm || g.group_name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const totalCusGroupPages = Math.ceil(filteredCusGroups.length / ITEMS_PER_PAGE) || 1;
-  const paginatedCusGroups = filteredCusGroups.slice((cusGroupPage - 1) * ITEMS_PER_PAGE, cusGroupPage * ITEMS_PER_PAGE);
-
-  const saveCusGroup = async (form: any) => {
-    try {
-      if (form.group_id) {
-        await supabase.from('dim_customer_groups').update({ group_name: form.group_name, description: form.description, inactive: form.inactive }).eq('group_id', form.group_id);
-      } else {
-        await supabase.from('dim_customer_groups').insert({ group_name: form.group_name, description: form.description, inactive: false });
-      }
-      toast({ title: 'Thành công' });
-      setCusGroupDialog({ open: false, item: null });
-      fetchCusGroups();
-    } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
-  };
-
-  const deleteCusGroup = async () => {
-    if (!cusGroupDelete) return;
-    await supabase.from('dim_customer_groups').delete().eq('group_id', cusGroupDelete);
-    toast({ title: 'Đã xóa' });
-    setCusGroupDelete(null);
-    fetchCusGroups();
-  };
-
-  // ─── Warehouses ──────────────────────────────────────────────────────────────
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-  const [whLoading, setWhLoading] = useState(false);
-  const [whDialog, setWhDialog] = useState<{ open: boolean; item: any | null }>({ open: false, item: null });
-  const [whDelete, setWhDelete] = useState<string | null>(null);
-
-  const fetchWarehouses = useCallback(async () => {
-    setWhLoading(true);
-    const { data } = await supabase.from('inventory_warehouses').select('*').order('name');
-    setWarehouses(data || []);
-    setWhLoading(false);
-  }, []);
-
-  useEffect(() => { if (activeTab === 'warehouses') fetchWarehouses(); }, [activeTab, fetchWarehouses]);
-
-  const filteredWarehouses = warehouses.filter(w =>
-    !searchTerm || w.name?.toLowerCase().includes(searchTerm.toLowerCase()) || w.code?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const totalWhPages = Math.ceil(filteredWarehouses.length / ITEMS_PER_PAGE) || 1;
-  const paginatedWarehouses = filteredWarehouses.slice((whPage - 1) * ITEMS_PER_PAGE, whPage * ITEMS_PER_PAGE);
-
-  const saveWh = async (form: any) => {
-    try {
-      if (form.id) {
-        await supabase.from('inventory_warehouses').update({ name: form.name, address: form.address, is_active: form.is_active }).eq('id', form.id);
-      } else {
-        await supabase.from('inventory_warehouses').insert({ code: form.code, name: form.name, address: form.address, is_active: true });
-      }
-      toast({ title: 'Thành công' });
-      setWhDialog({ open: false, item: null });
-      fetchWarehouses();
-    } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
-  };
-
-  const deleteWh = async () => {
-    if (!whDelete) return;
-    await supabase.from('inventory_warehouses').delete().eq('id', whDelete);
-    toast({ title: 'Đã xóa' });
-    setWhDelete(null);
-    fetchWarehouses();
-  };
-
-  // ─── Render helpers ───────────────────────────────────────────────────────────
-  const BoolBadge = ({ val, trueLabel = 'Đang dùng', falseLabel = 'Ngừng dùng' }: any) => (
-    <Badge variant={val ? 'default' : 'secondary'}>{val ? trueLabel : falseLabel}</Badge>
-  );
-
-  const ActionButtons = ({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) => (
-    <div className="flex justify-end gap-1">
-      <Button variant="ghost" size="icon" onClick={onEdit}><Edit className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={onDelete}><Trash2 className="h-4 w-4" /></Button>
-    </div>
-  );
-
-  const DeleteConfirm = ({ open, onClose, onConfirm }: { open: boolean; onClose: () => void; onConfirm: () => void }) => (
-    <AlertDialog open={open} onOpenChange={o => { if (!o) onClose(); }}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-          <AlertDialogDescription>Hành động này không thể hoàn tác. Bạn chắc chắn muốn xóa?</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={onClose}>Hủy</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-red-600">Xóa</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-
-  const TableEmpty = ({ cols }: { cols: number }) => (
-    <TableRow><TableCell colSpan={cols} className="text-center py-8 text-muted-foreground">Chưa có dữ liệu. Hãy thử Đồng bộ từ MISA.</TableCell></TableRow>
-  );
-
-  // ─── Generic Edit Dialog ──────────────────────────────────────────────────────
-  function EditDialog({ open, title, onClose, onSave, children }: {
-    open: boolean; title: string; onClose: () => void; onSave: () => void; children: React.ReactNode;
-  }) {
+  if (!canView) {
     return (
-      <Dialog open={open} onOpenChange={o => { if (!o) onClose(); }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">{children}</div>
-          <DialogFooter>
-            <Button variant="outline" onClick={onClose}>Hủy</Button>
-            <Button onClick={onSave}>Lưu lại</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <div className="flex flex-col items-center justify-center h-64 gap-4 text-center">
+        <ShieldOff className="h-12 w-12 text-muted-foreground opacity-40" />
+        <h2 className="text-xl font-semibold text-muted-foreground">Không có quyền truy cập</h2>
+        <p className="text-sm text-muted-foreground max-w-md">Bạn không có quyền xem trang Danh mục MISA. Vui lòng liên hệ quản trị viên.</p>
+      </div>
     );
   }
 
-  // ─── Form states for editing ──────────────────────────────────────────────────
-  const [custForm, setCustForm] = useState<any>({});
-  const [prodForm, setProdForm] = useState<any>({});
-  const [groupForm, setGroupForm] = useState<any>({});
-  const [unitForm, setUnitForm] = useState<any>({});
-  const [cusGroupForm, setCusGroupForm] = useState<any>({});
-  const [whForm, setWhForm] = useState<any>({});
-
-  // Open functions
-  const openCust = (item: any | null) => { setCustForm(item ? { ...item } : { customer_name: '', misa_code: '', address: '', tax_code: '', inactive: false }); setCustDialog({ open: true, item }); };
-  const openProd = (item: any | null) => { setProdForm(item ? { ...item } : { product_name: '', sku_code: '', unit_price: 0, tax_rate: 0 }); setProdDialog({ open: true, item }); };
-  const openGroup = (item: any | null) => { setGroupForm(item ? { ...item } : { group_name: '', group_code: '', inactive: false }); setGroupDialog({ open: true, item }); };
-  const openUnit = (item: any | null) => { setUnitForm(item ? { ...item } : { unit_name: '', description: '', inactive: false }); setUnitDialog({ open: true, item }); };
-  const openCusGroup = (item: any | null) => { setCusGroupForm(item ? { ...item } : { group_name: '', description: '', inactive: false }); setCusGroupDialog({ open: true, item }); };
-  const openWh = (item: any | null) => { setWhForm(item ? { ...item } : { code: '', name: '', address: '', is_active: true }); setWhDialog({ open: true, item }); };
-
   return (
     <ErrorBoundaryWrapper>
-      <div className="container mx-auto max-w-[1170px] p-6 space-y-6">
-        <div className="flex items-center justify-between">
+      <div className="container mx-auto max-w-[1170px] p-4 sm:p-6 space-y-6 font-['Be_Vietnam_Pro'] animate-in fade-in duration-500">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold flex items-center gap-2">
-              <DatabaseZap className="h-8 w-8 text-[#1A6B3C]" />
+            <h1 className="text-2xl font-bold flex items-center gap-2 text-[#1A1A1A]">
+              <DatabaseZap className="h-6 w-6 text-[#1A6B3C]" />
               MISA Master Data
             </h1>
-            <p className="text-muted-foreground mt-1">Quản lý và đồng bộ danh mục từ AMIS Kế toán. Hỗ trợ CRUD đầy đủ.</p>
+            <p className="text-sm text-[#888] mt-1">Quản lý và đồng bộ danh mục từ AMIS Kế toán.</p>
           </div>
         </div>
 
-        <div className="relative">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Tìm kiếm trong tab hiện tại..."
-            className="pl-9 max-w-sm"
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-          />
-        </div>
-
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
-          <TabsList className="grid w-full md:w-[900px] grid-cols-6">
-            <TabsTrigger value="customers" className="flex items-center gap-1">
-              <Users className="h-4 w-4" /><span className="hidden sm:inline">Khách hàng</span>
-            </TabsTrigger>
-            <TabsTrigger value="products" className="flex items-center gap-1">
-              <Box className="h-4 w-4" /><span className="hidden sm:inline">Vật tư</span>
-            </TabsTrigger>
-            <TabsTrigger value="groups" className="flex items-center gap-1">
-              <FolderTree className="h-4 w-4" /><span className="hidden sm:inline">Nhóm V/T</span>
-            </TabsTrigger>
-            <TabsTrigger value="units" className="flex items-center gap-1">
-              <Ruler className="h-4 w-4" /><span className="hidden sm:inline">Đơn vị tính</span>
-            </TabsTrigger>
-            <TabsTrigger value="cus-groups" className="flex items-center gap-1">
-              <LayoutGrid className="h-4 w-4" /><span className="hidden sm:inline">Nhóm KH</span>
-            </TabsTrigger>
-            <TabsTrigger value="warehouses" className="flex items-center gap-1">
-              <Warehouse className="h-4 w-4" /><span className="hidden sm:inline">Kho</span>
-            </TabsTrigger>
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
+          <TabsList className="flex flex-wrap h-auto bg-transparent border-b p-0 gap-2 overflow-x-auto no-scrollbar">
+            {[
+              { id: 'customers', label: 'Khách hàng', icon: <Users className="h-4 w-4" /> },
+              { id: 'products', label: 'Vật tư', icon: <Box className="h-4 w-4" /> },
+              { id: 'groups', label: 'Nhóm V/T', icon: <FolderTree className="h-4 w-4" /> },
+              { id: 'units', label: 'Đơn vị tính', icon: <Ruler className="h-4 w-4" /> },
+              { id: 'cus-groups', label: 'Nhóm KH', icon: <LayoutGrid className="h-4 w-4" /> },
+              { id: 'warehouses', label: 'Kho', icon: <Warehouse className="h-4 w-4" /> },
+            ].map(tab => (
+              <TabsTrigger 
+                key={tab.id} 
+                value={tab.id}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2 border-b-2 border-transparent data-[state=active]:border-[#1A6B3C] data-[state=active]:text-[#1A6B3C] rounded-none bg-transparent hover:text-[#1A6B3C] transition-all",
+                  "text-sm font-medium whitespace-nowrap"
+                )}
+              >
+                {tab.icon}
+                {tab.label}
+                <Badge variant="secondary" className="bg-[#F0F7F3] text-[#1A6B3C] border-none ml-1 px-1.5 py-0">
+                  {counts[tab.id] || 0}
+                </Badge>
+              </TabsTrigger>
+            ))}
           </TabsList>
 
-          {/* ─── CUSTOMERS ─────────────────────────────────────────────────────── */}
-          <TabsContent value="customers">
-            <Card className="p-4 space-y-4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <h2 className="font-semibold text-lg">Khách hàng ({filteredCustomers.length})</h2>
-                <div className="flex flex-wrap gap-2">
-                  <SyncButton onClick={() => sync(MisaIntegrationService.syncCustomers.bind(MisaIntegrationService), 'Đã đồng bộ Khách hàng từ MISA', fetchCustomers)} syncing={syncing} label="Đồng bộ MISA" />
-                  <Button size="sm" onClick={() => openCust(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
+          <TabsContent value={activeTab} className="mt-0">
+            <Card className="p-4 border shadow-sm rounded-xl overflow-hidden space-y-4">
+              {/* Intelligent Filter Bar */}
+              <div className="flex flex-wrap items-center gap-3 bg-[#FAFBF9] p-3 rounded-lg border">
+                <div className="relative w-full sm:w-64">
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#888]" />
+                  <Input 
+                    placeholder="Tìm mã hoặc tên..." 
+                    className="pl-9 bg-white border-[#E8E8E3] h-9 text-sm" 
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 border-l pl-3 border-[#E8E8E3]">
+                  <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Trạng thái:</span>
+                  <select 
+                    className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C]"
+                    value={statusFilter}
+                    onChange={e => setStatusFilter(e.target.value)}
+                  >
+                    <option value="ALL">Tất cả</option>
+                    <option value="ACTIVE">Đang dùng</option>
+                    <option value="INACTIVE">Ngừng dùng</option>
+                  </select>
+                </div>
+
+                {/* Conditional Group Filter */}
+                {(activeTab === 'customers' || activeTab === 'products') && (
+                  <div className="flex items-center gap-2 border-l pl-3 border-[#E8E8E3]">
+                    <span className="text-xs font-semibold text-[#888] whitespace-nowrap">
+                      {activeTab === 'customers' ? 'Nhóm KH:' : 'Nhóm V/T:'}
+                    </span>
+                    <select 
+                      className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C] max-w-[200px]"
+                      value={groupFilter}
+                      onChange={e => setGroupFilter(e.target.value)}
+                    >
+                      <option value="ALL">Tất cả</option>
+                      {(activeTab === 'customers' ? customerGroups : productGroups).map(g => (
+                        <option key={g.group_id} value={g.group_id}>{g.group_name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="flex-1 flex justify-end gap-2">
+                  <Button variant="ghost" size="sm" className="h-9 text-[#888]" onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setGroupFilter('ALL'); }}>
+                    <FilterX className="w-4 h-4 mr-2" /> Xóa lọc
+                  </Button>
+                  <SyncButton 
+                    onClick={() => {
+                      const apiMap: Record<string, keyof typeof MisaIntegrationService> = {
+                        customers: 'syncCustomers', products: 'syncProducts', groups: 'syncGroups',
+                        units: 'syncUnits', 'cus-groups': 'syncCustomerGroups', warehouses: 'syncWarehouses'
+                      };
+                      const method = MisaIntegrationService[apiMap[activeTab]].bind(MisaIntegrationService);
+                      sync(method, () => fetchTabItems(activeTab));
+                    }} 
+                    syncing={syncing} 
+                    label="Đồng bộ MISA"
+                    disabled={!canSync}
+                   />
+                  {canAdd && <Button size="sm" onClick={() => openEdit(null)} className="h-9 bg-[#1A6B3C] hover:bg-[#155730]"><Plus className="h-4 w-4 mr-2" />Thêm mới</Button>}
                 </div>
               </div>
-              <div className="border rounded-lg overflow-x-auto min-w-full">
-                <Table className="min-w-[800px]">
-                  <TableHeader>
+
+              {/* Table Section */}
+              <div className="border rounded-lg overflow-hidden bg-white">
+                <Table>
+                  <TableHeader className="bg-[#FAFBF9]">
                     <TableRow>
-                      <TableHead>Mã MISA</TableHead>
-                      <TableHead>Tên Khách hàng</TableHead>
-                      <TableHead>MST</TableHead>
-                      <TableHead>Địa chỉ</TableHead>
-                      <TableHead>Trạng thái</TableHead>
-                      <TableHead className="text-right">Thao tác</TableHead>
+                      <TableHead className="font-bold text-[#888] text-xs uppercase">Mã</TableHead>
+                      <TableHead className="font-bold text-[#888] text-xs uppercase">Tên / Mô tả</TableHead>
+                      {activeTab === 'customers' && <TableHead className="font-bold text-[#888] text-xs uppercase">MST / Địa chỉ</TableHead>}
+                      {activeTab === 'products' && <>
+                        <TableHead className="font-bold text-[#888] text-xs uppercase text-right">Đơn giá</TableHead>
+                        <TableHead className="font-bold text-[#888] text-xs uppercase text-right">Thuế (%)</TableHead>
+                      </>}
+                      <TableHead className="font-bold text-[#888] text-xs uppercase">Trạng thái</TableHead>
+                      <TableHead className="text-right text-xs uppercase">Thao tác</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {custLoading ? <TableRow><TableCell colSpan={6} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                      : paginatedCustomers.length === 0 ? <TableEmpty cols={6} />
-                      : paginatedCustomers.map((c: any) => (
-                        <TableRow key={c.customer_id}>
-                          <TableCell className="font-medium text-blue-700">{c.misa_code || '-'}</TableCell>
-                          <TableCell className="font-semibold">{c.customer_name}</TableCell>
-                          <TableCell>{c.tax_code || '-'}</TableCell>
-                          <TableCell className="max-w-[250px] truncate">{c.address || '-'}</TableCell>
-                          <TableCell><BoolBadge val={!c.inactive} trueLabel="Đang dùng" falseLabel="Ngừng" /></TableCell>
-                          <TableCell><ActionButtons onEdit={() => openCust(c)} onDelete={() => setCustDelete(c.customer_id)} /></TableCell>
-                        </TableRow>
-                      ))}
+                    {loading[activeTab] ? (
+                      <TableRow><TableCell colSpan={6} className="text-center py-12"><Loader2 className="h-6 w-6 animate-spin mx-auto text-[#1A6B3C] opacity-50" /></TableCell></TableRow>
+                    ) : paginatedItems.length === 0 ? (
+                      <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#888] italic">Chưa có dữ liệu. Hãy đồng bộ từ MISA.</TableCell></TableRow>
+                    ) : (
+                      paginatedItems.map((item: any) => {
+                        const id = item.customer_id || item.sku_id || item.group_id || item.unit_id || item.id;
+                        const code = item.misa_code || item.sku_code || item.group_code || item.code || '-';
+                        const name = item.customer_name || item.product_name || item.group_name || item.unit_name || item.name;
+                        const isActive = activeTab === 'warehouses' ? !!item.is_active : !item.inactive;
+                        
+                        return (
+                          <TableRow key={id} className="hover:bg-[#FAFBF9]">
+                            <TableCell className="font-medium text-[#1A6B3C] font-mono text-xs">{code}</TableCell>
+                            <TableCell>
+                              <div className="font-semibold text-[#333]">{name}</div>
+                              {item.description && <div className="text-[10px] text-[#999]">{item.description}</div>}
+                            </TableCell>
+                            {activeTab === 'customers' && (
+                              <TableCell>
+                                <div className="text-xs font-medium text-[#555]">{item.tax_code || '-'}</div>
+                                <div className="text-[10px] text-[#888] max-w-[200px] truncate">{item.address || '-'}</div>
+                              </TableCell>
+                            )}
+                            {activeTab === 'products' && (
+                              <>
+                                <TableCell className="text-right font-mono">{Number(item.unit_price || 0).toLocaleString('vi-VN')} đ</TableCell>
+                                <TableCell className="text-right">{item.tax_rate || 0}%</TableCell>
+                              </>
+                            )}
+                            <TableCell><BoolBadge val={isActive} /></TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-1">
+                                {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-[#1A6B3C]" onClick={() => openEdit(item)}><Edit className="h-4 w-4" /></Button>}
+                                {canDelete && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50" 
+                                    onClick={() => setDeletingId(id)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
                   </TableBody>
                 </Table>
               </div>
-              
-              {totalCustPages > 1 && (
-                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between px-2 pt-2">
+                  <div className="text-xs text-[#888]">
+                    Hiển thị <b>{((pages[activeTab] - 1) * ITEMS_PER_PAGE) + 1}</b> - <b>{Math.min(pages[activeTab] * ITEMS_PER_PAGE, filteredItems.length)}</b> / <b>{filteredItems.length}</b>
+                  </div>
                   <PaginationControls
-                    currentPage={custPage}
-                    totalPages={totalCustPages}
+                    currentPage={pages[activeTab]}
+                    totalPages={totalPages}
                     pageSize={ITEMS_PER_PAGE}
-                    totalCount={filteredCustomers.length}
-                    onPageChange={setCustPage}
+                    totalCount={filteredItems.length}
+                    onPageChange={p => setPages(prev => ({ ...prev, [activeTab]: p }))}
                     onPageSizeChange={() => {}}
                   />
                 </div>
               )}
             </Card>
-            <EditDialog open={custDialog.open} title={custDialog.item ? 'Sửa Khách hàng' : 'Thêm Khách hàng'} onClose={() => setCustDialog({ open: false, item: null })} onSave={() => saveCust(custForm)}>
-              {!custDialog.item && <div className="space-y-1"><Label>Mã MISA</Label><Input value={custForm.misa_code || ''} onChange={e => setCustForm({ ...custForm, misa_code: e.target.value })} /></div>}
-              <div className="space-y-1"><Label>Tên Khách hàng (*)</Label><Input value={custForm.customer_name || ''} onChange={e => setCustForm({ ...custForm, customer_name: e.target.value })} /></div>
-              <div className="space-y-1"><Label>MST</Label><Input value={custForm.tax_code || ''} onChange={e => setCustForm({ ...custForm, tax_code: e.target.value })} /></div>
-              <div className="space-y-1"><Label>Địa chỉ</Label><Input value={custForm.address || ''} onChange={e => setCustForm({ ...custForm, address: e.target.value })} /></div>
-              {custDialog.item && <div className="flex items-center gap-2"><Switch checked={!custForm.inactive} onCheckedChange={v => setCustForm({ ...custForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-            </EditDialog>
-            <DeleteConfirm open={!!custDelete} onClose={() => setCustDelete(null)} onConfirm={deleteCust} />
-          </TabsContent>
-
-          {/* ─── PRODUCTS ──────────────────────────────────────────────────────── */}
-          <TabsContent value="products">
-            <Card className="p-4 space-y-4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <h2 className="font-semibold text-lg">Danh mục Vật tư ({filteredProducts.length})</h2>
-                <div className="flex flex-wrap gap-2">
-                  <SyncButton onClick={() => sync(MisaIntegrationService.syncProducts.bind(MisaIntegrationService), 'Đã đồng bộ Vật tư từ MISA', fetchProducts)} syncing={syncing} label="Đồng bộ MISA" />
-                  <Button size="sm" onClick={() => openProd(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-                </div>
-              </div>
-              <div className="border rounded-lg overflow-x-auto min-w-full">
-                <Table className="min-w-[800px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Mã SKU</TableHead>
-                      <TableHead>Tên Vật tư</TableHead>
-                      <TableHead className="text-right">Đơn giá</TableHead>
-                      <TableHead className="text-right">Thuế (%)</TableHead>
-                      <TableHead>Trạng thái</TableHead>
-                      <TableHead className="text-right">Thao tác</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {prodLoading ? <TableRow><TableCell colSpan={6} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                      : paginatedProducts.length === 0 ? <TableEmpty cols={6} />
-                      : paginatedProducts.map((p: any) => (
-                        <TableRow key={p.sku_id}>
-                          <TableCell className="font-medium text-blue-700">{p.sku_code || '-'}</TableCell>
-                          <TableCell className="font-semibold max-w-[250px] truncate">{p.product_name}</TableCell>
-                          <TableCell className="text-right">{Number(p.unit_price || 0).toLocaleString('vi-VN')}</TableCell>
-                          <TableCell className="text-right">{p.tax_rate || 0}%</TableCell>
-                          <TableCell><BoolBadge val={!p.inactive} /></TableCell>
-                          <TableCell><ActionButtons onEdit={() => openProd(p)} onDelete={() => setProdDelete(p.sku_id)} /></TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              </div>
-              
-              {totalProdPages > 1 && (
-                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
-                  <PaginationControls
-                    currentPage={prodPage}
-                    totalPages={totalProdPages}
-                    pageSize={ITEMS_PER_PAGE}
-                    totalCount={filteredProducts.length}
-                    onPageChange={setProdPage}
-                    onPageSizeChange={() => {}}
-                  />
-                </div>
-              )}
-            </Card>
-            <EditDialog open={prodDialog.open} title={prodDialog.item ? 'Sửa Vật tư' : 'Thêm Vật tư'} onClose={() => setProdDialog({ open: false, item: null })} onSave={() => saveProd(prodForm)}>
-              <div className="space-y-1"><Label>Mã SKU</Label><Input value={prodForm.sku_code || ''} onChange={e => setProdForm({ ...prodForm, sku_code: e.target.value })} /></div>
-              <div className="space-y-1"><Label>Tên Vật tư (*)</Label><Input value={prodForm.product_name || ''} onChange={e => setProdForm({ ...prodForm, product_name: e.target.value })} /></div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1"><Label>Đơn giá</Label><Input type="number" value={prodForm.unit_price || ''} onChange={e => setProdForm({ ...prodForm, unit_price: parseFloat(e.target.value) || 0 })} /></div>
-                <div className="space-y-1"><Label>Thuế (%)</Label><Input type="number" value={prodForm.tax_rate || ''} onChange={e => setProdForm({ ...prodForm, tax_rate: parseFloat(e.target.value) || 0 })} /></div>
-              </div>
-              {prodDialog.item && <div className="flex items-center gap-2"><Switch checked={!prodForm.inactive} onCheckedChange={v => setProdForm({ ...prodForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-            </EditDialog>
-            <DeleteConfirm open={!!prodDelete} onClose={() => setProdDelete(null)} onConfirm={deleteProd} />
-          </TabsContent>
-
-          {/* ─── PRODUCT GROUPS ─────────────────────────────────────────────────── */}
-          <TabsContent value="groups">
-            <Card className="p-4 space-y-4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <h2 className="font-semibold text-lg">Nhóm Vật tư ({filteredGroups.length})</h2>
-                <div className="flex flex-wrap gap-2">
-                  <SyncButton onClick={() => sync(MisaIntegrationService.syncGroups.bind(MisaIntegrationService), 'Đã đồng bộ Nhóm V/T từ MISA', fetchGroups)} syncing={syncing} label="Đồng bộ MISA" />
-                  <Button size="sm" onClick={() => openGroup(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-                </div>
-              </div>
-              <div className="border rounded-lg overflow-x-auto min-w-full">
-                <Table className="min-w-[800px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Mã</TableHead>
-                      <TableHead>Tên Nhóm</TableHead>
-                      <TableHead>Trạng thái</TableHead>
-                      <TableHead className="text-right">Thao tác</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {groupLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                      : paginatedGroups.length === 0 ? <TableEmpty cols={4} />
-                      : paginatedGroups.map((g: any) => (
-                        <TableRow key={g.group_id}>
-                          <TableCell className="font-medium text-blue-700">{g.group_code || '-'}</TableCell>
-                          <TableCell className="font-semibold">{g.group_name}</TableCell>
-                          <TableCell><BoolBadge val={!g.inactive} /></TableCell>
-                          <TableCell><ActionButtons onEdit={() => openGroup(g)} onDelete={() => setGroupDelete(g.group_id)} /></TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {totalGroupPages > 1 && (
-                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
-                  <PaginationControls
-                    currentPage={groupPage}
-                    totalPages={totalGroupPages}
-                    pageSize={ITEMS_PER_PAGE}
-                    totalCount={filteredGroups.length}
-                    onPageChange={setGroupPage}
-                    onPageSizeChange={() => {}}
-                  />
-                </div>
-              )}
-            </Card>
-            <EditDialog open={groupDialog.open} title={groupDialog.item ? 'Sửa Nhóm V/T' : 'Thêm Nhóm V/T'} onClose={() => setGroupDialog({ open: false, item: null })} onSave={() => saveGroup(groupForm)}>
-              <div className="space-y-1"><Label>Tên Nhóm (*)</Label><Input value={groupForm.group_name || ''} onChange={e => setGroupForm({ ...groupForm, group_name: e.target.value })} /></div>
-              {groupDialog.item && <div className="flex items-center gap-2"><Switch checked={!groupForm.inactive} onCheckedChange={v => setGroupForm({ ...groupForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-            </EditDialog>
-            <DeleteConfirm open={!!groupDelete} onClose={() => setGroupDelete(null)} onConfirm={deleteGroup} />
-          </TabsContent>
-
-          {/* ─── UNITS ──────────────────────────────────────────────────────────── */}
-          <TabsContent value="units">
-            <Card className="p-4 space-y-4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <h2 className="font-semibold text-lg">Đơn vị tính ({filteredUnits.length})</h2>
-                <div className="flex flex-wrap gap-2">
-                  <SyncButton onClick={() => sync(MisaIntegrationService.syncUnits.bind(MisaIntegrationService), 'Đã đồng bộ Đơn vị tính từ MISA', fetchUnits)} syncing={syncing} label="Đồng bộ MISA" />
-                  <Button size="sm" onClick={() => openUnit(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-                </div>
-              </div>
-              <div className="border rounded-lg overflow-x-auto min-w-full">
-                <Table className="min-w-[800px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Tên ĐVT</TableHead>
-                      <TableHead>Mô tả</TableHead>
-                      <TableHead>Trạng thái</TableHead>
-                      <TableHead className="text-right">Thao tác</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {unitLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                      : paginatedUnits.length === 0 ? <TableEmpty cols={4} />
-                      : paginatedUnits.map((u: any) => (
-                        <TableRow key={u.unit_id}>
-                          <TableCell className="font-semibold">{u.unit_name}</TableCell>
-                          <TableCell>{u.description || '-'}</TableCell>
-                          <TableCell><BoolBadge val={!u.inactive} /></TableCell>
-                          <TableCell><ActionButtons onEdit={() => openUnit(u)} onDelete={() => setUnitDelete(u.unit_id)} /></TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {totalUnitPages > 1 && (
-                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
-                  <PaginationControls
-                    currentPage={unitPage}
-                    totalPages={totalUnitPages}
-                    pageSize={ITEMS_PER_PAGE}
-                    totalCount={filteredUnits.length}
-                    onPageChange={setUnitPage}
-                    onPageSizeChange={() => {}}
-                  />
-                </div>
-              )}
-            </Card>
-            <EditDialog open={unitDialog.open} title={unitDialog.item ? 'Sửa Đơn vị tính' : 'Thêm Đơn vị tính'} onClose={() => setUnitDialog({ open: false, item: null })} onSave={() => saveUnit(unitForm)}>
-              <div className="space-y-1"><Label>Tên ĐVT (*)</Label><Input value={unitForm.unit_name || ''} onChange={e => setUnitForm({ ...unitForm, unit_name: e.target.value })} /></div>
-              <div className="space-y-1"><Label>Mô tả</Label><Input value={unitForm.description || ''} onChange={e => setUnitForm({ ...unitForm, description: e.target.value })} /></div>
-              {unitDialog.item && <div className="flex items-center gap-2"><Switch checked={!unitForm.inactive} onCheckedChange={v => setUnitForm({ ...unitForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-            </EditDialog>
-            <DeleteConfirm open={!!unitDelete} onClose={() => setUnitDelete(null)} onConfirm={deleteUnit} />
-          </TabsContent>
-
-          {/* ─── CUSTOMER GROUPS ─────────────────────────────────────────────────── */}
-          <TabsContent value="cus-groups">
-            <Card className="p-4 space-y-4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <h2 className="font-semibold text-lg">Nhóm Khách hàng ({filteredCusGroups.length})</h2>
-                <div className="flex flex-wrap gap-2">
-                  <SyncButton onClick={() => sync(MisaIntegrationService.syncCustomerGroups.bind(MisaIntegrationService), 'Đã đồng bộ Nhóm KH từ MISA', fetchCusGroups)} syncing={syncing} label="Đồng bộ MISA" />
-                  <Button size="sm" onClick={() => openCusGroup(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-                </div>
-              </div>
-              <div className="border rounded-lg overflow-x-auto min-w-full">
-                <Table className="min-w-[800px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Tên Nhóm KH</TableHead>
-                      <TableHead>Mô tả</TableHead>
-                      <TableHead>Trạng thái</TableHead>
-                      <TableHead className="text-right">Thao tác</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {cusGroupLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                      : paginatedCusGroups.length === 0 ? <TableEmpty cols={4} />
-                      : paginatedCusGroups.map((g: any) => (
-                        <TableRow key={g.group_id}>
-                          <TableCell className="font-semibold">{g.group_name}</TableCell>
-                          <TableCell>{g.description || '-'}</TableCell>
-                          <TableCell><BoolBadge val={!g.inactive} /></TableCell>
-                          <TableCell><ActionButtons onEdit={() => openCusGroup(g)} onDelete={() => setCusGroupDelete(g.group_id)} /></TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {totalCusGroupPages > 1 && (
-                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
-                  <PaginationControls
-                    currentPage={cusGroupPage}
-                    totalPages={totalCusGroupPages}
-                    pageSize={ITEMS_PER_PAGE}
-                    totalCount={filteredCusGroups.length}
-                    onPageChange={setCusGroupPage}
-                    onPageSizeChange={() => {}}
-                  />
-                </div>
-              )}
-            </Card>
-            <EditDialog open={cusGroupDialog.open} title={cusGroupDialog.item ? 'Sửa Nhóm KH' : 'Thêm Nhóm KH'} onClose={() => setCusGroupDialog({ open: false, item: null })} onSave={() => saveCusGroup(cusGroupForm)}>
-              <div className="space-y-1"><Label>Tên Nhóm KH (*)</Label><Input value={cusGroupForm.group_name || ''} onChange={e => setCusGroupForm({ ...cusGroupForm, group_name: e.target.value })} /></div>
-              <div className="space-y-1"><Label>Mô tả</Label><Input value={cusGroupForm.description || ''} onChange={e => setCusGroupForm({ ...cusGroupForm, description: e.target.value })} /></div>
-              {cusGroupDialog.item && <div className="flex items-center gap-2"><Switch checked={!cusGroupForm.inactive} onCheckedChange={v => setCusGroupForm({ ...cusGroupForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-            </EditDialog>
-            <DeleteConfirm open={!!cusGroupDelete} onClose={() => setCusGroupDelete(null)} onConfirm={deleteCusGroup} />
-          </TabsContent>
-
-          {/* ─── WAREHOUSES ─────────────────────────────────────────────────────── */}
-          <TabsContent value="warehouses">
-            <Card className="p-4 space-y-4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <h2 className="font-semibold text-lg">Danh mục Kho ({filteredWarehouses.length})</h2>
-                <div className="flex flex-wrap gap-2">
-                  <SyncButton onClick={() => sync(MisaIntegrationService.syncWarehouses.bind(MisaIntegrationService), 'Đã đồng bộ Kho từ MISA', fetchWarehouses)} syncing={syncing} label="Đồng bộ MISA" />
-                  <Button size="sm" onClick={() => openWh(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-                </div>
-              </div>
-              <div className="border rounded-lg overflow-x-auto min-w-full">
-                <Table className="min-w-[800px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Mã Kho</TableHead>
-                      <TableHead>Tên Kho</TableHead>
-                      <TableHead>Địa chỉ</TableHead>
-                      <TableHead>Trạng thái</TableHead>
-                      <TableHead className="text-right">Thao tác</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {whLoading ? <TableRow><TableCell colSpan={5} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                      : paginatedWarehouses.length === 0 ? <TableEmpty cols={5} />
-                      : paginatedWarehouses.map((w: any) => (
-                        <TableRow key={w.id}>
-                          <TableCell className="font-medium text-amber-700">{w.code || '-'}</TableCell>
-                          <TableCell className="font-semibold">{w.name}</TableCell>
-                          <TableCell>{w.address || '-'}</TableCell>
-                          <TableCell><Badge variant={w.is_active ? 'default' : 'secondary'}>{w.is_active ? 'Đang dùng' : 'Ngừng'}</Badge></TableCell>
-                          <TableCell><ActionButtons onEdit={() => openWh(w)} onDelete={() => setWhDelete(w.id)} /></TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {totalWhPages > 1 && (
-                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
-                  <PaginationControls
-                    currentPage={whPage}
-                    totalPages={totalWhPages}
-                    pageSize={ITEMS_PER_PAGE}
-                    totalCount={filteredWarehouses.length}
-                    onPageChange={setWhPage}
-                    onPageSizeChange={() => {}}
-                  />
-                </div>
-              )}
-            </Card>
-            <EditDialog open={whDialog.open} title={whDialog.item ? 'Sửa Kho' : 'Thêm Kho'} onClose={() => setWhDialog({ open: false, item: null })} onSave={() => saveWh(whForm)}>
-              {!whDialog.item && <div className="space-y-1"><Label>Mã Kho (*)</Label><Input value={whForm.code || ''} onChange={e => setWhForm({ ...whForm, code: e.target.value.toUpperCase() })} /></div>}
-              <div className="space-y-1"><Label>Tên Kho (*)</Label><Input value={whForm.name || ''} onChange={e => setWhForm({ ...whForm, name: e.target.value })} /></div>
-              <div className="space-y-1"><Label>Địa chỉ</Label><Input value={whForm.address || ''} onChange={e => setWhForm({ ...whForm, address: e.target.value })} /></div>
-              {whDialog.item && <div className="flex items-center gap-2"><Switch checked={!!whForm.is_active} onCheckedChange={v => setWhForm({ ...whForm, is_active: v })} /><Label>Đang hoạt động</Label></div>}
-            </EditDialog>
-            <DeleteConfirm open={!!whDelete} onClose={() => setWhDelete(null)} onConfirm={deleteWh} />
           </TabsContent>
         </Tabs>
+
+        {/* Generic Edit Dialog */}
+        <Dialog open={dialog.open} onOpenChange={o => { if (!o) setDialog({ open: false, item: null }); }}>
+          <DialogContent className="max-w-md font-['Be_Vietnam_Pro'] animate-in zoom-in-95 duration-200">
+            <DialogHeader>
+              <DialogTitle className="text-[#1A6B3C]">{dialog.item ? 'Cập nhật thông tin' : 'Thêm danh mục mới'}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              {/* Common Fields */}
+              <div className="space-y-1">
+                <Label className="text-xs text-[#888] font-bold">Tên / Label (*)</Label>
+                <Input 
+                  value={form.customer_name || form.product_name || form.group_name || form.unit_name || form.name || ''} 
+                  onChange={e => {
+                    const key = activeTab === 'customers' ? 'customer_name' : 
+                               activeTab === 'products' ? 'product_name' : 
+                               activeTab === 'warehouses' ? 'name' : 
+                               activeTab === 'units' || activeTab === 'cus-groups' || activeTab === 'groups' ? 'group_name' : 'name';
+                    // Special case for units
+                    const actualKey = activeTab === 'units' ? 'unit_name' : key;
+                    setForm({ ...form, [actualKey]: e.target.value });
+                  }} 
+                />
+              </div>
+
+              {(activeTab === 'customers' || activeTab === 'products' || activeTab === 'warehouses') && (
+                <div className="space-y-1">
+                  <Label className="text-xs text-[#888] font-bold">Mã CODE (Misa)</Label>
+                  <Input 
+                    value={form.misa_code || form.sku_code || form.code || ''} 
+                    disabled={!!dialog.item}
+                    onChange={e => {
+                      const key = activeTab === 'customers' ? 'misa_code' : activeTab === 'products' ? 'sku_code' : 'code';
+                      setForm({ ...form, [key]: e.target.value });
+                    }}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'products' && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-[#888] font-bold">Đơn giá</Label>
+                    <Input type="number" value={form.unit_price} onChange={e => setForm({ ...form, unit_price: parseFloat(e.target.value) || 0 })} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-[#888] font-bold">Thuế (%)</Label>
+                    <Input type="number" value={form.tax_rate} onChange={e => setForm({ ...form, tax_rate: parseFloat(e.target.value) || 0 })} />
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'customers' && (
+                <div className="space-y-1">
+                  <Label className="text-xs text-[#888] font-bold">Địa chỉ</Label>
+                  <Input value={form.address || ''} onChange={e => setForm({ ...form, address: e.target.value })} />
+                </div>
+              )}
+
+              {(activeTab === 'customers' || activeTab === 'products') && (
+                <div className="space-y-1">
+                  <Label className="text-xs text-[#888] font-bold">Nhóm</Label>
+                  <select 
+                    className="w-full h-10 px-3 rounded-md border text-sm"
+                    value={form.group_id || ''}
+                    onChange={e => setForm({ ...form, group_id: e.target.value || null })}
+                  >
+                    <option value="">-- Không chọn --</option>
+                    {(activeTab === 'customers' ? customerGroups : productGroups).map(g => (
+                      <option key={g.group_id} value={g.group_id}>{g.group_name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-2">
+                <Switch 
+                  checked={activeTab === 'warehouses' ? !!form.is_active : !form.inactive} 
+                  onCheckedChange={v => {
+                    if (activeTab === 'warehouses') setForm({ ...form, is_active: v });
+                    else setForm({ ...form, inactive: !v });
+                  }} 
+                />
+                <Label className="text-sm font-medium">Đang sử dụng</Label>
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setDialog({ open: false, item: null })}>Hủy</Button>
+              <Button onClick={handleSave} className="bg-[#1A6B3C] hover:bg-[#155730]">Lưu lại</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Confirm */}
+        <AlertDialog open={!!deletingId} onOpenChange={o => { if (!o) setDeletingId(null); }}>
+          <AlertDialogContent className="font-['Be_Vietnam_Pro']">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-red-600">Xác nhận xóa</AlertDialogTitle>
+              <AlertDialogDescription>Dữ liệu này có thể liên quan đến các chứng từ. Bạn chắc chắn muốn xóa?</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setDeletingId(null)}>Hủy bỏ</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Xác nhận xóa</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </ErrorBoundaryWrapper>
   );

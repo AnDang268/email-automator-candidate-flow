@@ -158,6 +158,22 @@ export interface UserPermissions {
   migrations?: Permission;
   system_debug?: Permission;
   wiki_admin?: Permission;
+  // Sales & MISA
+  sale_orders?: {
+    view: boolean;
+    add: boolean;
+    edit: boolean;
+    delete: boolean;
+    export: boolean;
+    print: boolean;
+  };
+  misa_master_data?: {
+    view: boolean;
+    sync: boolean;   // trigger MISA sync
+    add: boolean;
+    edit: boolean;
+    delete: boolean;
+  };
 }
 
 export interface Role {
@@ -375,7 +391,22 @@ export const usePermissions = () => {
         edit: false,
         delete: false,
         export: false
-      }
+      },
+      sale_orders: {
+        view: false,
+        add: false,
+        edit: false,
+        delete: false,
+        export: false,
+        print: false,
+      },
+      misa_master_data: {
+        view: false,
+        sync: false,
+        add: false,
+        edit: false,
+        delete: false,
+      },
     };
   }, []);
 
@@ -750,6 +781,23 @@ export const usePermissions = () => {
         canAccessMasterData: () => can.viewMasterData(),
         canAccessMigrations: () => can.viewMigrations(),
         canAccessSystemDebug: () => can.viewSystemDebug(),
+
+        // Sale Orders
+        viewSaleOrders: () => shouldBypassPermissions || permissions?.sale_orders?.view || false,
+        addSaleOrder: () => shouldBypassPermissions || permissions?.sale_orders?.add || false,
+        editSaleOrder: () => shouldBypassPermissions || permissions?.sale_orders?.edit || false,
+        deleteSaleOrder: () => shouldBypassPermissions || permissions?.sale_orders?.delete || false,
+        exportSaleOrders: () => shouldBypassPermissions || permissions?.sale_orders?.export || false,
+        printSaleOrder: () => shouldBypassPermissions || permissions?.sale_orders?.print || false,
+        canAccessSaleOrders: () => shouldBypassPermissions || permissions?.sale_orders?.view || false,
+
+        // MISA Master Data
+        viewMisaMasterData: () => shouldBypassPermissions || permissions?.misa_master_data?.view || false,
+        syncMisaMasterData: () => shouldBypassPermissions || permissions?.misa_master_data?.sync || false,
+        addMisaMasterData: () => shouldBypassPermissions || permissions?.misa_master_data?.add || false,
+        editMisaMasterData: () => shouldBypassPermissions || permissions?.misa_master_data?.edit || false,
+        deleteMisaMasterData: () => shouldBypassPermissions || permissions?.misa_master_data?.delete || false,
+        canAccessMisaMasterData: () => shouldBypassPermissions || permissions?.misa_master_data?.view || false,
       };
     },
     [permissions, profile, isUsingCustomPermissions],

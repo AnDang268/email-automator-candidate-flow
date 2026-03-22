@@ -106,6 +106,7 @@ Deno.serve(async (req: Request) => {
           misa_code: c.account_object_code,
           tax_code: c.company_tax_code,
           address: c.address,
+          group_id: c.account_object_group_id, // Added
           inactive: c.inactive || false,
         });
         break;
@@ -119,6 +120,7 @@ Deno.serve(async (req: Request) => {
           product_name: p.inventory_item_name,
           unit_price: p.unit_price || 0,
           tax_rate: p.tax_rate || 0,
+          group_id: p.inventory_category_id, // Added
           inactive: p.inactive || false,
         });
         break;
