@@ -151,8 +151,10 @@ const FullScreenDialogContent = React.forwardRef<
   const leftOffset = state === "expanded" ? "lg:left-72" : "lg:left-16";
 
   // Auto-collapse sidebar on mount and restore on unmount if it was expanded
+  const wasExpandedRef = React.useRef(state === "expanded");
+  
   React.useEffect(() => {
-    const wasExpanded = state === "expanded";
+    const wasExpanded = wasExpandedRef.current;
     if (wasExpanded) {
       setOpen(false);
     }
@@ -164,7 +166,8 @@ const FullScreenDialogContent = React.forwardRef<
         setOpen(true);
       }
     };
-  }, [setOpen]); // Only run on mount/unmount
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run exactly once on mount/unmount
 
   return (
     <DialogPortal>
