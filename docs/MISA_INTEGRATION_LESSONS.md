@@ -65,3 +65,48 @@ API Document của MISA đôi khi chưa mô tả đầy đủ tất cả bảng 
 - `units` (Đơn vị tính) = 4
 - `customer-groups` (Nhóm KH) = 7
 - `product-groups` (Nhóm Vật tư) = 14
+
+## 5. CÁC MẪU CÂU LỆNH CURL TEST API MISA
+
+Nếu bạn cần kiểm tra trực tiếp qua Terminal/Postman, dưới đây là các câu lệnh `curl` tiêu chuẩn:
+
+### 5.1. Kéo Token (Access Token) từ MISA Kế Toán
+Lưu ý: MISA yêu cầu `app_id`, `access_code` và `org_company_code` truyền vào body dạng JSON.
+
+```bash
+curl -X POST "https://actapp.misa.vn/api/oauth/actopen/connect" \
+     -H "Content-Type: application/json" \
+     -d '{
+           "app_id": "MÃ_APP_ID_CỦA_BẠN",
+           "access_code": "MÃ_ACCESS_CODE_TRA_CỨU_TRONG_PHẦN_MỀM",
+           "org_company_code": "TÊN_CÔNG_TY_HOẶC_MÃ_ĐƠN_VỊ"
+         }'
+```
+*Kết quả trả về sẽ có chứa `Data` là một chuỗi JSON (nhớ parse ra để lấy `access_token` lõi).*
+
+### 5.2. Các lệnh kéo dữ liệu Master Data (`get_dictionary`)
+Tất cả các lệnh khai thác dữ liệu sẽ dùng chung API `/apir/sync/actopen/get_dictionary` cùng một header Header chung `X-MISA-AccessToken: <Token lõi>`. Điểm khác biệt duy nhất là trường `data_type` ở body.
+
+**Ví dụ chung cho Danh mục Khách hàng (`data_type`: 1):**
+
+```bash
+curl -X POST "https://actapp.misa.vn/apir/sync/actopen/get_dictionary" \
+     -H "Content-Type: application/json" \
+     -H "X-MISA-AccessToken: ĐIỀN_TOKEN_VÀO_ĐÂY" \
+     -d '{
+           "data_type": 1, 
+           "skip": 0, 
+           "take": 1000, 
+           "app_id": "MÃ_APP_ID", 
+           "last_sync_time": "2020-01-01T00:00:00"
+         }'
+```
+
+*(Bạn có thể thay thế giá trị số `1` của trường `data_type` bằng một trong các số sau tùy theo mục đích)*:
+- Lấy **Vật tư Hàng hóa**, thay `"data_type": 2`
+- Lấy **Kho**, thay `"data_type": 3`
+- Lấy **Đơn vị tính**, thay `"data_type": 4`
+- Lấy **Nhóm Khách hàng**, thay `"data_type": 7` 
+- Lấy **Nhóm Vật tư**, thay `"data_type": 14`
+
+*(Lưu ý: Format thời gian của `last_sync_time` phải là `YYYY-MM-DDTHH:mm:ss`)*
