@@ -569,18 +569,22 @@ export function OperaStyleSidebar({
         tabIndex={0}
         onMouseEnter={() => {
           // Only auto-expand on desktop
-          // Disable if a full-screen dialog is active to prevent flickering
+          // Disable if any dialog is open to prevent flickering (important for full-screen forms)
+          const isDialogOpen = !!document.querySelector('[role="dialog"]');
           const isFullScreenOpen = !!document.querySelector('[data-layout="full-screen"]');
-          if (window.innerWidth >= 1024 && !isExpanded && !isFullScreenOpen) {
+          
+          if (window.innerWidth >= 1024 && !isExpanded && !isDialogOpen && !isFullScreenOpen) {
             setIsExpanded(true);
             onToggle?.(true);
           }
         }}
         onMouseLeave={() => {
           // Only auto-collapse on desktop
-          // Disable if a full-screen dialog is active to prevent flickering
+          // Disable if any dialog is open to prevent flickering
+          const isDialogOpen = !!document.querySelector('[role="dialog"]');
           const isFullScreenOpen = !!document.querySelector('[data-layout="full-screen"]');
-          if (window.innerWidth >= 1024 && !isFullScreenOpen) {
+          
+          if (window.innerWidth >= 1024 && !isDialogOpen && !isFullScreenOpen) {
             setIsExpanded(false);
             onToggle?.(false);
           }

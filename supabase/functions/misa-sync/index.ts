@@ -59,19 +59,49 @@ Deno.serve(async (req: Request) => {
       throw new Error(`MISA Configuration is incomplete in app_config. Missing one of: APP_ID, ACCESS_CODE, ORG_CODE, BASE_URL.`);
     }
 
-    // 2. Skip Token Exchange (The provided Access Code is actually the Token in this configuration)
-    const accessToken = config.access_code;
-    console.log(`Using provided Access Code as AccessToken directly.`);
+    // 2. MISA V2 Authentication Flow
+    // Step 1: Exchange App ID and Access Code for a Bearer Token
+    const accountUrl = `${config.base_url}/api/v2/Account`;
+    console.log(`Authenticating with MISA V2: ${accountUrl}`);
+    
+    const loginResponse = await fetch(accountUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: config.app_id,
+        client_secret: config.access_code
+      })
+    });
 
-    // 3. Determine data_type and mapping
-    let dataType = 0;
+    if (!loginResponse.ok) {
+      const errorText = await loginResponse.text();
+      throw new Error(`MISA Authentication failed (${loginResponse.status}): ${errorText}`);
+    }
+
+    const loginData = await loginResponse.json();
+    if (!loginData.data) {
+      throw new Error(`MISA Authentication response missing token data: ${JSON.stringify(loginData)}`);
+    }
+
+    const accessToken = loginData.data;
+    console.log(`Successfully obtained MISA V2 Access Token.`);
+
+    // 3. Determine V2 endpoint and mapping
+    let endpoint = "";
     let tableName = "";
     let conflictColumn = "";
     let mapFn = (item: any) => item;
 
+    // V2 Data Fetch parameters
+    const queryParams = new URLSearchParams({
+      page: "1",
+      pageSize: "5000",
+      CompanyCode: config.org_code
+    });
+
     switch (entity) {
       case 'customers':
-        dataType = 1;
+        endpoint = `customers?${queryParams.toString()}`;
         tableName = "dim_customers";
         conflictColumn = "customer_id";
         mapFn = (c: any) => ({
@@ -84,7 +114,7 @@ Deno.serve(async (req: Request) => {
         });
         break;
       case 'products':
-        dataType = 2;
+        endpoint = `Products?${queryParams.toString()}`;
         tableName = "dim_products";
         conflictColumn = "sku_id";
         mapFn = (p: any) => ({
@@ -97,7 +127,7 @@ Deno.serve(async (req: Request) => {
         });
         break;
       case 'product-groups':
-        dataType = 14;
+        endpoint = `InventoryItemCategories?${queryParams.toString()}`;
         tableName = "dim_product_groups";
         conflictColumn = "group_id";
         mapFn = (g: any) => ({
@@ -108,7 +138,7 @@ Deno.serve(async (req: Request) => {
         });
         break;
       case 'units':
-        dataType = 4;
+        endpoint = `Units?${queryParams.toString()}`;
         tableName = "dim_units";
         conflictColumn = "unit_id";
         mapFn = (u: any) => ({
@@ -119,7 +149,7 @@ Deno.serve(async (req: Request) => {
         });
         break;
       case 'warehouses':
-        dataType = 3;
+        endpoint = `Stocks?${queryParams.toString()}`;
         tableName = "inventory_warehouses";
         conflictColumn = "code";
         mapFn = (w: any) => ({
@@ -130,42 +160,40 @@ Deno.serve(async (req: Request) => {
         });
         break;
       default:
-        throw new Error(`Unsupported entity: ${entity}`);
+        throw new Error(`Unsupported entity for MISA V2: ${entity}`);
     }
 
-    // 4. Call MISA Dictionary API
-    const dictionaryUrl = `${config.base_url}/apir/sync/actopen/get_dictionary`;
-    console.log(`Calling MISA Dictionary API: ${dictionaryUrl} for type ${dataType}`);
+    // 4. Call MISA V2 API
+    const businessUrl = `${config.base_url}/api/v2/${endpoint}`;
+    console.log(`Calling MISA V2 Business API: ${businessUrl}`);
     
-    const dictionaryResponse = await fetch(dictionaryUrl, {
-      method: 'POST',
+    const businessResponse = await fetch(businessUrl, {
+      method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        'X-MISA-AccessToken': accessToken
-      },
-      body: JSON.stringify({
-        data_type: dataType,
-        skip: 0,
-        take: 5000,
-        app_id: config.app_id,
-        last_sync_time: "2020-01-01T00:00:00" // Fetch all from 2020
-      })
+        'Authorization': `Bearer ${accessToken}`,
+        'Clientid': config.app_id,
+        'CompanyCode': config.org_code
+      }
     });
 
-    if (!dictionaryResponse.ok) {
-      const errorText = await dictionaryResponse.text();
-      throw new Error(`MISA API error (${dictionaryResponse.status}): ${errorText}`);
+    if (!businessResponse.ok) {
+      const errorText = await businessResponse.text();
+      throw new Error(`MISA Business API error (${businessResponse.status}): ${errorText}`);
     }
 
-    const misaData = await dictionaryResponse.json();
-    console.log(`MISA API response Success=${misaData.Success}, Count=${misaData.Data?.length}`);
+    const misaData = await businessResponse.json();
+    console.log(`MISA V2 API response Success=${misaData.success}, Count=${misaData.data?.data?.length || misaData.data?.length}`);
     
-    if (!misaData.Success || !Array.isArray(misaData.Data)) {
-      throw new Error(`MISA API returned unsuccessful: ${misaData.ErrorMessage || JSON.stringify(misaData)}`);
+    // MISA V2 often wraps data in response.data or response.data.data
+    const items = misaData.data?.data || misaData.data;
+    
+    if (!misaData.success || !Array.isArray(items)) {
+      throw new Error(`MISA V2 API returned unsuccessful: ${misaData.message || JSON.stringify(misaData)}`);
     }
 
-    // 4. Upsert into Database with explicit conflict column
-    const parsedData = misaData.Data.map(mapFn);
+    // 4. Upsert into Database
+    const parsedData = items.map(mapFn);
     
     const { error: upsertError } = await supabaseAdmin
       .from(tableName)
