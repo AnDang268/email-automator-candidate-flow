@@ -386,7 +386,8 @@ export default function MisaMasterData() {
                         customers: 'syncCustomers', products: 'syncProducts', groups: 'syncGroups',
                         units: 'syncUnits', 'cus-groups': 'syncCustomerGroups', warehouses: 'syncWarehouses'
                       };
-                      const method = MisaIntegrationService[apiMap[activeTab]].bind(MisaIntegrationService);
+                      const methodName = apiMap[activeTab];
+                      const method = (MisaIntegrationService[methodName] as () => Promise<any>).bind(MisaIntegrationService);
                       sync(method, () => fetchTabItems(activeTab));
                     }} 
                     syncing={syncing} 
