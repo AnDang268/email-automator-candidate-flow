@@ -133,6 +133,17 @@ Deno.serve(async (req: Request) => {
           inactive: g.inactive || false,
         });
         break;
+      case 'customer-groups':
+        dataType = 7; // Assuming 7 based on API scan gaps and naming convention
+        tableName = "dim_customer_groups";
+        conflictColumn = "group_id";
+        mapFn = (g: any) => ({
+          group_id: g.account_object_group_id,
+          group_code: g.account_object_group_code,
+          group_name: g.account_object_group_name,
+          inactive: g.inactive || false,
+        });
+        break;
       case 'units':
         dataType = 4;
         tableName = "dim_units";
