@@ -33,7 +33,8 @@ export const MisaIntegrationService = {
 
     const config: any = {};
     data.forEach(item => {
-      const val = item.is_encrypted ? item.encrypted_value : item.value;
+      // Prefer plain value for MISA keys to avoid accidental ciphertext issues
+      const val = item.value || item.encrypted_value;
       if (val) {
         if (item.key === 'MISA_AMIS_ACT_APP_ID') config.MISA_AMIS_ACT_APP_ID = val;
         if (item.key === 'MISA_AMIS_ACT_ACCESS_CODE') config.MISA_AMIS_ACT_ACCESS_CODE = val;

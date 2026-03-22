@@ -46,123 +46,122 @@ Deno.serve(async (req: Request) => {
 
     const config: any = {};
     configData.forEach((item: any) => {
-      const val = item.is_encrypted ? item.encrypted_value : item.value;
+      // IMPORTANT: Prefer plain value to avoid accidental ciphertext from encrypted_value
+      const val = item.value || item.encrypted_value;
       if (item.key === 'MISA_AMIS_ACT_APP_ID') config.app_id = val;
       if (item.key === 'MISA_AMIS_ACT_ACCESS_CODE') config.access_code = val;
       if (item.key === 'MISA_AMIS_ACT_ORG_CODE') config.org_code = val;
       if (item.key === 'MISA_AMIS_ACT_BASE_URL') config.base_url = val;
     });
 
-    if (!config.base_url || !config.app_id) {
-      throw new Error("MISA Configuration is incomplete in app_config");
+    if (!config.base_url || !config.app_id || !config.access_code || !config.org_code) {
+      console.error('Incomplete MISA config keys:', Object.keys(config));
+      throw new Error(`MISA Configuration is incomplete in app_config. Missing one of: APP_ID, ACCESS_CODE, ORG_CODE, BASE_URL.`);
     }
 
-    // 2. Determine Endpoint and Mapping
-    let endpoint = "";
+    // 2. Skip Token Exchange (The provided Access Code is actually the Token in this configuration)
+    const accessToken = config.access_code;
+    console.log(`Using provided Access Code as AccessToken directly.`);
+
+    // 3. Determine data_type and mapping
+    let dataType = 0;
     let tableName = "";
     let conflictColumn = "";
     let mapFn = (item: any) => item;
 
     switch (entity) {
       case 'customers':
-        endpoint = "account_object";
+        dataType = 1;
         tableName = "dim_customers";
         conflictColumn = "customer_id";
         mapFn = (c: any) => ({
-          customer_id: c.AccountObjectID,
-          customer_name: c.AccountObjectName,
-          misa_code: c.AccountObjectCode,
-          tax_code: c.CompanyTaxCode,
-          address: c.Address,
-          inactive: c.Inactive || false,
+          customer_id: c.account_object_id,
+          customer_name: c.account_object_name,
+          misa_code: c.account_object_code,
+          tax_code: c.company_tax_code,
+          address: c.address,
+          inactive: c.inactive || false,
         });
         break;
       case 'products':
-        endpoint = "inventory_item";
+        dataType = 2;
         tableName = "dim_products";
         conflictColumn = "sku_id";
         mapFn = (p: any) => ({
-          sku_id: p.InventoryItemID,
-          sku_code: p.InventoryItemCode,
-          product_name: p.InventoryItemName,
-          unit_price: p.UnitPrice || 0,
-          tax_rate: p.TaxRate || 0,
-          inactive: p.Inactive || false,
+          sku_id: p.inventory_item_id,
+          sku_code: p.inventory_item_code,
+          product_name: p.inventory_item_name,
+          unit_price: p.unit_price || 0,
+          tax_rate: p.tax_rate || 0,
+          inactive: p.inactive || false,
         });
         break;
       case 'product-groups':
-        endpoint = "inventory_item_category";
+        dataType = 14;
         tableName = "dim_product_groups";
         conflictColumn = "group_id";
         mapFn = (g: any) => ({
-          group_id: g.InventoryItemCategoryID,
-          group_code: g.InventoryItemCategoryCode,
-          group_name: g.InventoryItemCategoryName,
-          inactive: g.Inactive || false,
+          group_id: g.inventory_category_id,
+          group_code: g.inventory_category_code,
+          group_name: g.inventory_category_name,
+          inactive: g.inactive || false,
         });
         break;
       case 'units':
-        endpoint = "unit";
+        dataType = 4;
         tableName = "dim_units";
         conflictColumn = "unit_id";
         mapFn = (u: any) => ({
-          unit_id: u.UnitID,
-          unit_name: u.UnitName,
-          description: u.Description,
-          inactive: u.Inactive || false
-        });
-        break;
-      case 'customer-groups':
-        endpoint = "account_object_group";
-        tableName = "dim_customer_groups";
-        conflictColumn = "group_id";
-        mapFn = (g: any) => ({
-          group_id: g.AccountObjectGroupID,
-          group_name: g.AccountObjectGroupName,
-          parent_id: g.ParentID,
-          description: g.Description,
-          inactive: g.Inactive || false,
+          unit_id: u.unit_id,
+          unit_name: u.unit_name,
+          description: u.description || '',
+          inactive: u.inactive || false
         });
         break;
       case 'warehouses':
-        endpoint = "stock";
+        dataType = 3;
         tableName = "inventory_warehouses";
         conflictColumn = "code";
         mapFn = (w: any) => ({
-          code: w.StockCode,
-          name: w.StockName,
-          address: w.Address || w.Description || '',
-          is_active: !(w.Inactive || false),
+          code: w.stock_code,
+          name: w.stock_name,
+          address: w.address || '',
+          is_active: !(w.inactive || false),
         });
         break;
       default:
         throw new Error(`Unsupported entity: ${entity}`);
     }
 
-    // 3. Call MISA API
-    const misaUrl = `${config.base_url}/api/v1/${endpoint}`;
-    console.log(`Calling MISA API: ${misaUrl}`);
+    // 4. Call MISA Dictionary API
+    const dictionaryUrl = `${config.base_url}/apir/sync/actopen/get_dictionary`;
+    console.log(`Calling MISA Dictionary API: ${dictionaryUrl} for type ${dataType}`);
     
-    const misaResponse = await fetch(misaUrl, {
-      method: 'GET',
+    const dictionaryResponse = await fetch(dictionaryUrl, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-MISA-AppID': config.app_id,
-        'X-MISA-AccessCode': config.access_code,
-        ...(config.org_code ? { 'X-MISA-OrgCode': config.org_code } : {})
-      }
+        'X-MISA-AccessToken': accessToken
+      },
+      body: JSON.stringify({
+        data_type: dataType,
+        skip: 0,
+        take: 5000,
+        app_id: config.app_id,
+        last_sync_time: "2020-01-01T00:00:00" // Fetch all from 2020
+      })
     });
 
-    if (!misaResponse.ok) {
-      const errorText = await misaResponse.text();
-      throw new Error(`MISA API error (${misaResponse.status}): ${errorText}`);
+    if (!dictionaryResponse.ok) {
+      const errorText = await dictionaryResponse.text();
+      throw new Error(`MISA API error (${dictionaryResponse.status}): ${errorText}`);
     }
 
-    const misaData = await misaResponse.json();
-    console.log(`MISA API response success=${misaData.Success}, count=${misaData.Data?.length}`);
+    const misaData = await dictionaryResponse.json();
+    console.log(`MISA API response Success=${misaData.Success}, Count=${misaData.Data?.length}`);
     
     if (!misaData.Success || !Array.isArray(misaData.Data)) {
-      throw new Error(`MISA API returned unsuccessful: ${JSON.stringify(misaData.Message || misaData)}`);
+      throw new Error(`MISA API returned unsuccessful: ${misaData.ErrorMessage || JSON.stringify(misaData)}`);
     }
 
     // 4. Upsert into Database with explicit conflict column

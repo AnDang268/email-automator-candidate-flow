@@ -52,6 +52,7 @@ export function MisaConfigPanel() {
 
   useEffect(() => { loadConfigs(); }, []);
 
+
   const handleSave = async () => {
     setSaving(true);
     try {

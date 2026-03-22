@@ -349,7 +349,7 @@ export function OperaStyleSidebar({
     };
 
     loadMenu();
-  }, [profile?.id, toast]);
+  }, [profile?.id]);
 
   // Collapsed state for groups and subgroups
   const [collapsedState, setCollapsedState] = useState<Record<string, boolean>>(() => {
