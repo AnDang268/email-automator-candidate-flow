@@ -60,9 +60,34 @@ Deno.serve(async (req: Request) => {
       throw new Error(`MISA Configuration is incomplete in app_config. Missing one of: APP_ID, ACCESS_CODE, ORG_CODE, BASE_URL.`);
     }
 
-    // 2. Skip Token Exchange (The provided Access Code is actually the Token in this configuration)
-    const accessToken = config.access_code;
-    console.log(`Using provided Access Code as AccessToken directly.`);
+    // 2. EXCHANGE KẾ TOÁN TOKEN
+    const authUrl = `${config.base_url}/api/oauth/actopen/connect`;
+    console.log(`Authenticating with MISA Kế Toán: ${authUrl}`);
+    
+    const tokenResponse = await fetch(authUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        app_id: config.app_id,
+        access_code: config.access_code,
+        org_company_code: config.org_code
+      })
+    });
+
+    if (!tokenResponse.ok) {
+      const errTxt = await tokenResponse.text();
+      throw new Error(`Kế Toán Token API failed (${tokenResponse.status}): ${errTxt}`);
+    }
+
+    const tokenData = await tokenResponse.json();
+    if (!tokenData.Success || !tokenData.Data) {
+      throw new Error(`Failed to extract token: ${tokenData.ErrorMessage || JSON.stringify(tokenData)}`);
+    }
+
+    // MISA Kế Toán returns token stringified in the Data property
+    const innerData = JSON.parse(tokenData.Data);
+    const accessToken = innerData.access_token;
+    console.log(`Successfully acquired Kế Toán Access Token`);
 
     // 3. Determine data_type and mapping
     let dataType = 0;
@@ -134,9 +159,38 @@ Deno.serve(async (req: Request) => {
         throw new Error(`Unsupported entity: ${entity}`);
     }
 
+    // TỐI ƯU HÓA: Chỉ lấy dữ liệu từ MISA nếu có thay đổi gần đây (Incremental Sync)
+    // Thay vì gửi 2020-01-01, chúng ta tìm ngày cập nhật mới nhất trong database
+    const { data: latestRecord } = await supabaseAdmin
+      .from(tableName)
+      .select('updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(1);
+
+    // MISA yêu cầu format YYYY-MM-DDTHH:mm:ss, nếu không có record thì lấy từ 2020
+    let lastSyncTime = "2020-01-01T00:00:00";
+    if (latestRecord && latestRecord.length > 0 && latestRecord[0].updated_at) {
+      // Chuyển từ định dạng DB sang định dạng MISA
+      try {
+        const dateObj = new Date(latestRecord[0].updated_at);
+        // Trừ đi 1 ngày dự phòng để không miss dữ liệu sát nút
+        dateObj.setDate(dateObj.getDate() - 1); 
+        lastSyncTime = dateObj.toISOString().split('.')[0];
+      } catch (e) {
+        // Fallback
+      }
+    }
+
     // 4. Call MISA Dictionary API
     const dictionaryUrl = `${config.base_url}/apir/sync/actopen/get_dictionary`;
-    console.log(`Calling MISA Dictionary API: ${dictionaryUrl} for type ${dataType}`);
+    const payload = {
+      data_type: dataType,
+      skip: 0,
+      take: 1000,
+      app_id: config.app_id,
+      last_sync_time: lastSyncTime // Optimize data fetching
+    };
+    console.log(`Calling MISA Dictionary API: ${dictionaryUrl} with payload:`, JSON.stringify(payload));
     
     // Note: MISA needs the token as X-MISA-AccessToken
     const dictionaryResponse = await fetch(dictionaryUrl, {
@@ -145,29 +199,40 @@ Deno.serve(async (req: Request) => {
         'Content-Type': 'application/json',
         'X-MISA-AccessToken': accessToken
       },
-      body: JSON.stringify({
-        data_type: dataType,
-        skip: 0,
-        take: 1000,
-        app_id: config.app_id,
-        last_sync_time: "2020-01-01T00:00:00" // Fetch all from 2020
-      })
+      body: JSON.stringify(payload)
     });
 
+    const responseText = await dictionaryResponse.text();
+    console.log(`MISA Dictionary API raw response (Status: ${dictionaryResponse.status}):`, responseText);
+
     if (!dictionaryResponse.ok) {
-      const errorText = await dictionaryResponse.text();
-      throw new Error(`MISA API error (${dictionaryResponse.status}): ${errorText}`);
+      throw new Error(`MISA API error (${dictionaryResponse.status}): ${responseText}`);
     }
 
-    const misaData = await dictionaryResponse.json();
-    console.log(`MISA API response Success=${misaData.Success}, Count=${misaData.Data?.length}`);
+    const misaData = JSON.parse(responseText);
+    console.log(`MISA API parsed response Success=${misaData.Success}, Count=${misaData.Data?.length}`);
     
     if (!misaData.Success || !Array.isArray(misaData.Data)) {
       throw new Error(`MISA API returned unsuccessful: ${misaData.ErrorMessage || JSON.stringify(misaData)}`);
     }
 
+    const items = misaData.Data;
+    if (items.length === 0) {
+      console.log("No new data to sync from MISA.");
+      return new Response(JSON.stringify({
+        success: true,
+        count: 0,
+        entity: entity,
+        message: "No new data since " + lastSyncTime
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      });
+    }
+
     // 4. Upsert into Database with explicit conflict column
-    const parsedData = misaData.Data.map(mapFn);
+    // Upsert sẽ tự động CẬP NHẬT nếu record đã có (dựa vào conflictColumn), tránh TRÙNG LẶP.
+    const parsedData = items.map(mapFn);
     
     const { error: upsertError } = await supabaseAdmin
       .from(tableName)
