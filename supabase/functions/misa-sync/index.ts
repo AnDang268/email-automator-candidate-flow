@@ -223,11 +223,22 @@ Deno.serve(async (req: Request) => {
     const misaData = JSON.parse(responseText);
     console.log(`MISA API parsed response Success=${misaData.Success}, Count=${misaData.Data?.length}`);
     
-    if (!misaData.Success || !Array.isArray(misaData.Data)) {
+    if (!misaData.Success) {
       throw new Error(`MISA API returned unsuccessful: ${misaData.ErrorMessage || JSON.stringify(misaData)}`);
     }
 
-    const items = misaData.Data;
+    let items: any[] = [];
+    if (typeof misaData.Data === 'string') {
+        try {
+            items = JSON.parse(misaData.Data);
+        } catch (e) {
+            throw new Error(`Failed to parse MISA Data string: ${e}`);
+        }
+    } else if (Array.isArray(misaData.Data)) {
+        items = misaData.Data;
+    } else {
+        throw new Error(`MISA API Data is neither string nor array: ${typeof misaData.Data}`);
+    }
     if (items.length === 0) {
       console.log("No new data to sync from MISA.");
       return new Response(JSON.stringify({

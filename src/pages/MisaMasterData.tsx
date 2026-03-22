@@ -24,6 +24,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { MisaIntegrationService } from '@/services/misaIntegrationService';
+import { PaginationControls } from '@/components/ui/pagination-controls';
+import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 
 // ─── Generic CRUD helpers ────────────────────────────────────────────────────
 
@@ -46,9 +48,26 @@ export default function MisaMasterData() {
   const [syncing, setSyncing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
+  const ITEMS_PER_PAGE = 10;
+  const [custPage, setCustPage] = useState(1);
+  const [prodPage, setProdPage] = useState(1);
+  const [groupPage, setGroupPage] = useState(1);
+  const [unitPage, setUnitPage] = useState(1);
+  const [cusGroupPage, setCusGroupPage] = useState(1);
+  const [whPage, setWhPage] = useState(1);
+
   useEffect(() => {
     if (tabParam && tabParam !== activeTab) setActiveTab(tabParam);
   }, [tabParam, activeTab]);
+
+  useEffect(() => {
+    setCustPage(1);
+    setProdPage(1);
+    setGroupPage(1);
+    setUnitPage(1);
+    setCusGroupPage(1);
+    setWhPage(1);
+  }, [searchTerm, activeTab]);
 
   const handleTabChange = (value: string) => {
     setActiveTab(value);
@@ -87,6 +106,9 @@ export default function MisaMasterData() {
   const filteredCustomers = customers.filter(c =>
     !searchTerm || c.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) || c.misa_code?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  
+  const totalCustPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE) || 1;
+  const paginatedCustomers = filteredCustomers.slice((custPage - 1) * ITEMS_PER_PAGE, custPage * ITEMS_PER_PAGE);
 
   const saveCust = async (form: any) => {
     try {
@@ -128,6 +150,9 @@ export default function MisaMasterData() {
     !searchTerm || p.product_name?.toLowerCase().includes(searchTerm.toLowerCase()) || p.sku_code?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const totalProdPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE) || 1;
+  const paginatedProducts = filteredProducts.slice((prodPage - 1) * ITEMS_PER_PAGE, prodPage * ITEMS_PER_PAGE);
+
   const saveProd = async (form: any) => {
     try {
       if (form.sku_id) {
@@ -168,12 +193,15 @@ export default function MisaMasterData() {
     !searchTerm || g.group_name?.toLowerCase().includes(searchTerm.toLowerCase()) || g.group_code?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const totalGroupPages = Math.ceil(filteredGroups.length / ITEMS_PER_PAGE) || 1;
+  const paginatedGroups = filteredGroups.slice((groupPage - 1) * ITEMS_PER_PAGE, groupPage * ITEMS_PER_PAGE);
+
   const saveGroup = async (form: any) => {
     try {
       if (form.group_id) {
         await supabase.from('dim_product_groups').update({ group_name: form.group_name, inactive: form.inactive }).eq('group_id', form.group_id);
       } else {
-        await supabase.from('dim_product_groups').insert({ group_name: form.group_name, group_code: form.group_code, inactive: false });
+        await supabase.from('dim_product_groups').insert({ group_name: form.group_name, inactive: false }); // REMUX: Removed group_code
       }
       toast({ title: 'Thành công' });
       setGroupDialog({ open: false, item: null });
@@ -207,6 +235,9 @@ export default function MisaMasterData() {
   const filteredUnits = units.filter(u =>
     !searchTerm || u.unit_name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const totalUnitPages = Math.ceil(filteredUnits.length / ITEMS_PER_PAGE) || 1;
+  const paginatedUnits = filteredUnits.slice((unitPage - 1) * ITEMS_PER_PAGE, unitPage * ITEMS_PER_PAGE);
 
   const saveUnit = async (form: any) => {
     try {
@@ -248,6 +279,9 @@ export default function MisaMasterData() {
     !searchTerm || g.group_name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const totalCusGroupPages = Math.ceil(filteredCusGroups.length / ITEMS_PER_PAGE) || 1;
+  const paginatedCusGroups = filteredCusGroups.slice((cusGroupPage - 1) * ITEMS_PER_PAGE, cusGroupPage * ITEMS_PER_PAGE);
+
   const saveCusGroup = async (form: any) => {
     try {
       if (form.group_id) {
@@ -287,6 +321,9 @@ export default function MisaMasterData() {
   const filteredWarehouses = warehouses.filter(w =>
     !searchTerm || w.name?.toLowerCase().includes(searchTerm.toLowerCase()) || w.code?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const totalWhPages = Math.ceil(filteredWarehouses.length / ITEMS_PER_PAGE) || 1;
+  const paginatedWarehouses = filteredWarehouses.slice((whPage - 1) * ITEMS_PER_PAGE, whPage * ITEMS_PER_PAGE);
 
   const saveWh = async (form: any) => {
     try {
@@ -375,324 +412,403 @@ export default function MisaMasterData() {
   const openWh = (item: any | null) => { setWhForm(item ? { ...item } : { code: '', name: '', address: '', is_active: true }); setWhDialog({ open: true, item }); };
 
   return (
-    <div className="p-6 max-w-[1200px] mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <DatabaseZap className="h-8 w-8 text-[#1A6B3C]" />
-            MISA Master Data
-          </h1>
-          <p className="text-muted-foreground mt-1">Quản lý và đồng bộ danh mục từ AMIS Kế toán. Hỗ trợ CRUD đầy đủ.</p>
+    <ErrorBoundaryWrapper>
+      <div className="container mx-auto max-w-[1170px] p-6 space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold flex items-center gap-2">
+              <DatabaseZap className="h-8 w-8 text-[#1A6B3C]" />
+              MISA Master Data
+            </h1>
+            <p className="text-muted-foreground mt-1">Quản lý và đồng bộ danh mục từ AMIS Kế toán. Hỗ trợ CRUD đầy đủ.</p>
+          </div>
         </div>
+
+        <div className="relative">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Tìm kiếm trong tab hiện tại..."
+            className="pl-9 max-w-sm"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
+          <TabsList className="grid w-full md:w-[900px] grid-cols-6">
+            <TabsTrigger value="customers" className="flex items-center gap-1">
+              <Users className="h-4 w-4" /><span className="hidden sm:inline">Khách hàng</span>
+            </TabsTrigger>
+            <TabsTrigger value="products" className="flex items-center gap-1">
+              <Box className="h-4 w-4" /><span className="hidden sm:inline">Vật tư</span>
+            </TabsTrigger>
+            <TabsTrigger value="groups" className="flex items-center gap-1">
+              <FolderTree className="h-4 w-4" /><span className="hidden sm:inline">Nhóm V/T</span>
+            </TabsTrigger>
+            <TabsTrigger value="units" className="flex items-center gap-1">
+              <Ruler className="h-4 w-4" /><span className="hidden sm:inline">Đơn vị tính</span>
+            </TabsTrigger>
+            <TabsTrigger value="cus-groups" className="flex items-center gap-1">
+              <LayoutGrid className="h-4 w-4" /><span className="hidden sm:inline">Nhóm KH</span>
+            </TabsTrigger>
+            <TabsTrigger value="warehouses" className="flex items-center gap-1">
+              <Warehouse className="h-4 w-4" /><span className="hidden sm:inline">Kho</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* ─── CUSTOMERS ─────────────────────────────────────────────────────── */}
+          <TabsContent value="customers">
+            <Card className="p-4 space-y-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <h2 className="font-semibold text-lg">Khách hàng ({filteredCustomers.length})</h2>
+                <div className="flex flex-wrap gap-2">
+                  <SyncButton onClick={() => sync(MisaIntegrationService.syncCustomers.bind(MisaIntegrationService), 'Đã đồng bộ Khách hàng từ MISA', fetchCustomers)} syncing={syncing} label="Đồng bộ MISA" />
+                  <Button size="sm" onClick={() => openCust(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
+                </div>
+              </div>
+              <div className="border rounded-lg overflow-x-auto min-w-full">
+                <Table className="min-w-[800px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mã MISA</TableHead>
+                      <TableHead>Tên Khách hàng</TableHead>
+                      <TableHead>MST</TableHead>
+                      <TableHead>Địa chỉ</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead className="text-right">Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {custLoading ? <TableRow><TableCell colSpan={6} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
+                      : paginatedCustomers.length === 0 ? <TableEmpty cols={6} />
+                      : paginatedCustomers.map((c: any) => (
+                        <TableRow key={c.customer_id}>
+                          <TableCell className="font-medium text-blue-700">{c.misa_code || '-'}</TableCell>
+                          <TableCell className="font-semibold">{c.customer_name}</TableCell>
+                          <TableCell>{c.tax_code || '-'}</TableCell>
+                          <TableCell className="max-w-[250px] truncate">{c.address || '-'}</TableCell>
+                          <TableCell><BoolBadge val={!c.inactive} trueLabel="Đang dùng" falseLabel="Ngừng" /></TableCell>
+                          <TableCell><ActionButtons onEdit={() => openCust(c)} onDelete={() => setCustDelete(c.customer_id)} /></TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </div>
+              
+              {totalCustPages > 1 && (
+                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
+                  <PaginationControls
+                    currentPage={custPage}
+                    totalPages={totalCustPages}
+                    pageSize={ITEMS_PER_PAGE}
+                    totalCount={filteredCustomers.length}
+                    onPageChange={setCustPage}
+                    onPageSizeChange={() => {}}
+                  />
+                </div>
+              )}
+            </Card>
+            <EditDialog open={custDialog.open} title={custDialog.item ? 'Sửa Khách hàng' : 'Thêm Khách hàng'} onClose={() => setCustDialog({ open: false, item: null })} onSave={() => saveCust(custForm)}>
+              {!custDialog.item && <div className="space-y-1"><Label>Mã MISA</Label><Input value={custForm.misa_code || ''} onChange={e => setCustForm({ ...custForm, misa_code: e.target.value })} /></div>}
+              <div className="space-y-1"><Label>Tên Khách hàng (*)</Label><Input value={custForm.customer_name || ''} onChange={e => setCustForm({ ...custForm, customer_name: e.target.value })} /></div>
+              <div className="space-y-1"><Label>MST</Label><Input value={custForm.tax_code || ''} onChange={e => setCustForm({ ...custForm, tax_code: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Địa chỉ</Label><Input value={custForm.address || ''} onChange={e => setCustForm({ ...custForm, address: e.target.value })} /></div>
+              {custDialog.item && <div className="flex items-center gap-2"><Switch checked={!custForm.inactive} onCheckedChange={v => setCustForm({ ...custForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
+            </EditDialog>
+            <DeleteConfirm open={!!custDelete} onClose={() => setCustDelete(null)} onConfirm={deleteCust} />
+          </TabsContent>
+
+          {/* ─── PRODUCTS ──────────────────────────────────────────────────────── */}
+          <TabsContent value="products">
+            <Card className="p-4 space-y-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <h2 className="font-semibold text-lg">Danh mục Vật tư ({filteredProducts.length})</h2>
+                <div className="flex flex-wrap gap-2">
+                  <SyncButton onClick={() => sync(MisaIntegrationService.syncProducts.bind(MisaIntegrationService), 'Đã đồng bộ Vật tư từ MISA', fetchProducts)} syncing={syncing} label="Đồng bộ MISA" />
+                  <Button size="sm" onClick={() => openProd(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
+                </div>
+              </div>
+              <div className="border rounded-lg overflow-x-auto min-w-full">
+                <Table className="min-w-[800px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mã SKU</TableHead>
+                      <TableHead>Tên Vật tư</TableHead>
+                      <TableHead className="text-right">Đơn giá</TableHead>
+                      <TableHead className="text-right">Thuế (%)</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead className="text-right">Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {prodLoading ? <TableRow><TableCell colSpan={6} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
+                      : paginatedProducts.length === 0 ? <TableEmpty cols={6} />
+                      : paginatedProducts.map((p: any) => (
+                        <TableRow key={p.sku_id}>
+                          <TableCell className="font-medium text-blue-700">{p.sku_code || '-'}</TableCell>
+                          <TableCell className="font-semibold max-w-[250px] truncate">{p.product_name}</TableCell>
+                          <TableCell className="text-right">{Number(p.unit_price || 0).toLocaleString('vi-VN')}</TableCell>
+                          <TableCell className="text-right">{p.tax_rate || 0}%</TableCell>
+                          <TableCell><BoolBadge val={!p.inactive} /></TableCell>
+                          <TableCell><ActionButtons onEdit={() => openProd(p)} onDelete={() => setProdDelete(p.sku_id)} /></TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </div>
+              
+              {totalProdPages > 1 && (
+                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
+                  <PaginationControls
+                    currentPage={prodPage}
+                    totalPages={totalProdPages}
+                    pageSize={ITEMS_PER_PAGE}
+                    totalCount={filteredProducts.length}
+                    onPageChange={setProdPage}
+                    onPageSizeChange={() => {}}
+                  />
+                </div>
+              )}
+            </Card>
+            <EditDialog open={prodDialog.open} title={prodDialog.item ? 'Sửa Vật tư' : 'Thêm Vật tư'} onClose={() => setProdDialog({ open: false, item: null })} onSave={() => saveProd(prodForm)}>
+              <div className="space-y-1"><Label>Mã SKU</Label><Input value={prodForm.sku_code || ''} onChange={e => setProdForm({ ...prodForm, sku_code: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Tên Vật tư (*)</Label><Input value={prodForm.product_name || ''} onChange={e => setProdForm({ ...prodForm, product_name: e.target.value })} /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1"><Label>Đơn giá</Label><Input type="number" value={prodForm.unit_price || ''} onChange={e => setProdForm({ ...prodForm, unit_price: parseFloat(e.target.value) || 0 })} /></div>
+                <div className="space-y-1"><Label>Thuế (%)</Label><Input type="number" value={prodForm.tax_rate || ''} onChange={e => setProdForm({ ...prodForm, tax_rate: parseFloat(e.target.value) || 0 })} /></div>
+              </div>
+              {prodDialog.item && <div className="flex items-center gap-2"><Switch checked={!prodForm.inactive} onCheckedChange={v => setProdForm({ ...prodForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
+            </EditDialog>
+            <DeleteConfirm open={!!prodDelete} onClose={() => setProdDelete(null)} onConfirm={deleteProd} />
+          </TabsContent>
+
+          {/* ─── PRODUCT GROUPS ─────────────────────────────────────────────────── */}
+          <TabsContent value="groups">
+            <Card className="p-4 space-y-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <h2 className="font-semibold text-lg">Nhóm Vật tư ({filteredGroups.length})</h2>
+                <div className="flex flex-wrap gap-2">
+                  <SyncButton onClick={() => sync(MisaIntegrationService.syncGroups.bind(MisaIntegrationService), 'Đã đồng bộ Nhóm V/T từ MISA', fetchGroups)} syncing={syncing} label="Đồng bộ MISA" />
+                  <Button size="sm" onClick={() => openGroup(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
+                </div>
+              </div>
+              <div className="border rounded-lg overflow-x-auto min-w-full">
+                <Table className="min-w-[800px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mã</TableHead>
+                      <TableHead>Tên Nhóm</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead className="text-right">Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {groupLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
+                      : paginatedGroups.length === 0 ? <TableEmpty cols={4} />
+                      : paginatedGroups.map((g: any) => (
+                        <TableRow key={g.group_id}>
+                          <TableCell className="font-medium text-blue-700">{g.group_code || '-'}</TableCell>
+                          <TableCell className="font-semibold">{g.group_name}</TableCell>
+                          <TableCell><BoolBadge val={!g.inactive} /></TableCell>
+                          <TableCell><ActionButtons onEdit={() => openGroup(g)} onDelete={() => setGroupDelete(g.group_id)} /></TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {totalGroupPages > 1 && (
+                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
+                  <PaginationControls
+                    currentPage={groupPage}
+                    totalPages={totalGroupPages}
+                    pageSize={ITEMS_PER_PAGE}
+                    totalCount={filteredGroups.length}
+                    onPageChange={setGroupPage}
+                    onPageSizeChange={() => {}}
+                  />
+                </div>
+              )}
+            </Card>
+            <EditDialog open={groupDialog.open} title={groupDialog.item ? 'Sửa Nhóm V/T' : 'Thêm Nhóm V/T'} onClose={() => setGroupDialog({ open: false, item: null })} onSave={() => saveGroup(groupForm)}>
+              <div className="space-y-1"><Label>Tên Nhóm (*)</Label><Input value={groupForm.group_name || ''} onChange={e => setGroupForm({ ...groupForm, group_name: e.target.value })} /></div>
+              {groupDialog.item && <div className="flex items-center gap-2"><Switch checked={!groupForm.inactive} onCheckedChange={v => setGroupForm({ ...groupForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
+            </EditDialog>
+            <DeleteConfirm open={!!groupDelete} onClose={() => setGroupDelete(null)} onConfirm={deleteGroup} />
+          </TabsContent>
+
+          {/* ─── UNITS ──────────────────────────────────────────────────────────── */}
+          <TabsContent value="units">
+            <Card className="p-4 space-y-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <h2 className="font-semibold text-lg">Đơn vị tính ({filteredUnits.length})</h2>
+                <div className="flex flex-wrap gap-2">
+                  <SyncButton onClick={() => sync(MisaIntegrationService.syncUnits.bind(MisaIntegrationService), 'Đã đồng bộ Đơn vị tính từ MISA', fetchUnits)} syncing={syncing} label="Đồng bộ MISA" />
+                  <Button size="sm" onClick={() => openUnit(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
+                </div>
+              </div>
+              <div className="border rounded-lg overflow-x-auto min-w-full">
+                <Table className="min-w-[800px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tên ĐVT</TableHead>
+                      <TableHead>Mô tả</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead className="text-right">Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {unitLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
+                      : paginatedUnits.length === 0 ? <TableEmpty cols={4} />
+                      : paginatedUnits.map((u: any) => (
+                        <TableRow key={u.unit_id}>
+                          <TableCell className="font-semibold">{u.unit_name}</TableCell>
+                          <TableCell>{u.description || '-'}</TableCell>
+                          <TableCell><BoolBadge val={!u.inactive} /></TableCell>
+                          <TableCell><ActionButtons onEdit={() => openUnit(u)} onDelete={() => setUnitDelete(u.unit_id)} /></TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {totalUnitPages > 1 && (
+                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
+                  <PaginationControls
+                    currentPage={unitPage}
+                    totalPages={totalUnitPages}
+                    pageSize={ITEMS_PER_PAGE}
+                    totalCount={filteredUnits.length}
+                    onPageChange={setUnitPage}
+                    onPageSizeChange={() => {}}
+                  />
+                </div>
+              )}
+            </Card>
+            <EditDialog open={unitDialog.open} title={unitDialog.item ? 'Sửa Đơn vị tính' : 'Thêm Đơn vị tính'} onClose={() => setUnitDialog({ open: false, item: null })} onSave={() => saveUnit(unitForm)}>
+              <div className="space-y-1"><Label>Tên ĐVT (*)</Label><Input value={unitForm.unit_name || ''} onChange={e => setUnitForm({ ...unitForm, unit_name: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Mô tả</Label><Input value={unitForm.description || ''} onChange={e => setUnitForm({ ...unitForm, description: e.target.value })} /></div>
+              {unitDialog.item && <div className="flex items-center gap-2"><Switch checked={!unitForm.inactive} onCheckedChange={v => setUnitForm({ ...unitForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
+            </EditDialog>
+            <DeleteConfirm open={!!unitDelete} onClose={() => setUnitDelete(null)} onConfirm={deleteUnit} />
+          </TabsContent>
+
+          {/* ─── CUSTOMER GROUPS ─────────────────────────────────────────────────── */}
+          <TabsContent value="cus-groups">
+            <Card className="p-4 space-y-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <h2 className="font-semibold text-lg">Nhóm Khách hàng ({filteredCusGroups.length})</h2>
+                <div className="flex flex-wrap gap-2">
+                  <SyncButton onClick={() => sync(MisaIntegrationService.syncCustomerGroups.bind(MisaIntegrationService), 'Đã đồng bộ Nhóm KH từ MISA', fetchCusGroups)} syncing={syncing} label="Đồng bộ MISA" />
+                  <Button size="sm" onClick={() => openCusGroup(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
+                </div>
+              </div>
+              <div className="border rounded-lg overflow-x-auto min-w-full">
+                <Table className="min-w-[800px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tên Nhóm KH</TableHead>
+                      <TableHead>Mô tả</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead className="text-right">Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {cusGroupLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
+                      : paginatedCusGroups.length === 0 ? <TableEmpty cols={4} />
+                      : paginatedCusGroups.map((g: any) => (
+                        <TableRow key={g.group_id}>
+                          <TableCell className="font-semibold">{g.group_name}</TableCell>
+                          <TableCell>{g.description || '-'}</TableCell>
+                          <TableCell><BoolBadge val={!g.inactive} /></TableCell>
+                          <TableCell><ActionButtons onEdit={() => openCusGroup(g)} onDelete={() => setCusGroupDelete(g.group_id)} /></TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {totalCusGroupPages > 1 && (
+                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
+                  <PaginationControls
+                    currentPage={cusGroupPage}
+                    totalPages={totalCusGroupPages}
+                    pageSize={ITEMS_PER_PAGE}
+                    totalCount={filteredCusGroups.length}
+                    onPageChange={setCusGroupPage}
+                    onPageSizeChange={() => {}}
+                  />
+                </div>
+              )}
+            </Card>
+            <EditDialog open={cusGroupDialog.open} title={cusGroupDialog.item ? 'Sửa Nhóm KH' : 'Thêm Nhóm KH'} onClose={() => setCusGroupDialog({ open: false, item: null })} onSave={() => saveCusGroup(cusGroupForm)}>
+              <div className="space-y-1"><Label>Tên Nhóm KH (*)</Label><Input value={cusGroupForm.group_name || ''} onChange={e => setCusGroupForm({ ...cusGroupForm, group_name: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Mô tả</Label><Input value={cusGroupForm.description || ''} onChange={e => setCusGroupForm({ ...cusGroupForm, description: e.target.value })} /></div>
+              {cusGroupDialog.item && <div className="flex items-center gap-2"><Switch checked={!cusGroupForm.inactive} onCheckedChange={v => setCusGroupForm({ ...cusGroupForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
+            </EditDialog>
+            <DeleteConfirm open={!!cusGroupDelete} onClose={() => setCusGroupDelete(null)} onConfirm={deleteCusGroup} />
+          </TabsContent>
+
+          {/* ─── WAREHOUSES ─────────────────────────────────────────────────────── */}
+          <TabsContent value="warehouses">
+            <Card className="p-4 space-y-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <h2 className="font-semibold text-lg">Danh mục Kho ({filteredWarehouses.length})</h2>
+                <div className="flex flex-wrap gap-2">
+                  <SyncButton onClick={() => sync(MisaIntegrationService.syncWarehouses.bind(MisaIntegrationService), 'Đã đồng bộ Kho từ MISA', fetchWarehouses)} syncing={syncing} label="Đồng bộ MISA" />
+                  <Button size="sm" onClick={() => openWh(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
+                </div>
+              </div>
+              <div className="border rounded-lg overflow-x-auto min-w-full">
+                <Table className="min-w-[800px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mã Kho</TableHead>
+                      <TableHead>Tên Kho</TableHead>
+                      <TableHead>Địa chỉ</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead className="text-right">Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {whLoading ? <TableRow><TableCell colSpan={5} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
+                      : paginatedWarehouses.length === 0 ? <TableEmpty cols={5} />
+                      : paginatedWarehouses.map((w: any) => (
+                        <TableRow key={w.id}>
+                          <TableCell className="font-medium text-amber-700">{w.code || '-'}</TableCell>
+                          <TableCell className="font-semibold">{w.name}</TableCell>
+                          <TableCell>{w.address || '-'}</TableCell>
+                          <TableCell><Badge variant={w.is_active ? 'default' : 'secondary'}>{w.is_active ? 'Đang dùng' : 'Ngừng'}</Badge></TableCell>
+                          <TableCell><ActionButtons onEdit={() => openWh(w)} onDelete={() => setWhDelete(w.id)} /></TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {totalWhPages > 1 && (
+                <div className="flex flex-col gap-2 sm:flex-row items-center justify-between mt-4">
+                  <PaginationControls
+                    currentPage={whPage}
+                    totalPages={totalWhPages}
+                    pageSize={ITEMS_PER_PAGE}
+                    totalCount={filteredWarehouses.length}
+                    onPageChange={setWhPage}
+                    onPageSizeChange={() => {}}
+                  />
+                </div>
+              )}
+            </Card>
+            <EditDialog open={whDialog.open} title={whDialog.item ? 'Sửa Kho' : 'Thêm Kho'} onClose={() => setWhDialog({ open: false, item: null })} onSave={() => saveWh(whForm)}>
+              {!whDialog.item && <div className="space-y-1"><Label>Mã Kho (*)</Label><Input value={whForm.code || ''} onChange={e => setWhForm({ ...whForm, code: e.target.value.toUpperCase() })} /></div>}
+              <div className="space-y-1"><Label>Tên Kho (*)</Label><Input value={whForm.name || ''} onChange={e => setWhForm({ ...whForm, name: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Địa chỉ</Label><Input value={whForm.address || ''} onChange={e => setWhForm({ ...whForm, address: e.target.value })} /></div>
+              {whDialog.item && <div className="flex items-center gap-2"><Switch checked={!!whForm.is_active} onCheckedChange={v => setWhForm({ ...whForm, is_active: v })} /><Label>Đang hoạt động</Label></div>}
+            </EditDialog>
+            <DeleteConfirm open={!!whDelete} onClose={() => setWhDelete(null)} onConfirm={deleteWh} />
+          </TabsContent>
+        </Tabs>
       </div>
-
-      <div className="relative">
-        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Tìm kiếm trong tab hiện tại..."
-          className="pl-9 max-w-sm"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-        />
-      </div>
-
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
-        <TabsList className="grid w-full md:w-[900px] grid-cols-6">
-          <TabsTrigger value="customers" className="flex items-center gap-1">
-            <Users className="h-4 w-4" /><span className="hidden sm:inline">Khách hàng</span>
-          </TabsTrigger>
-          <TabsTrigger value="products" className="flex items-center gap-1">
-            <Box className="h-4 w-4" /><span className="hidden sm:inline">Vật tư</span>
-          </TabsTrigger>
-          <TabsTrigger value="groups" className="flex items-center gap-1">
-            <FolderTree className="h-4 w-4" /><span className="hidden sm:inline">Nhóm V/T</span>
-          </TabsTrigger>
-          <TabsTrigger value="units" className="flex items-center gap-1">
-            <Ruler className="h-4 w-4" /><span className="hidden sm:inline">Đơn vị tính</span>
-          </TabsTrigger>
-          <TabsTrigger value="cus-groups" className="flex items-center gap-1">
-            <LayoutGrid className="h-4 w-4" /><span className="hidden sm:inline">Nhóm KH</span>
-          </TabsTrigger>
-          <TabsTrigger value="warehouses" className="flex items-center gap-1">
-            <Warehouse className="h-4 w-4" /><span className="hidden sm:inline">Kho</span>
-          </TabsTrigger>
-        </TabsList>
-
-        {/* ─── CUSTOMERS ─────────────────────────────────────────────────────── */}
-        <TabsContent value="customers">
-          <Card className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-lg">Khách hàng ({filteredCustomers.length})</h2>
-              <div className="flex gap-2">
-                <SyncButton onClick={() => sync(MisaIntegrationService.syncCustomers.bind(MisaIntegrationService), 'Đã đồng bộ Khách hàng từ MISA', fetchCustomers)} syncing={syncing} label="Đồng bộ MISA" />
-                <Button size="sm" onClick={() => openCust(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-              </div>
-            </div>
-            <div className="border rounded-lg overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Mã MISA</TableHead>
-                    <TableHead>Tên Khách hàng</TableHead>
-                    <TableHead>MST</TableHead>
-                    <TableHead>Địa chỉ</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead className="text-right">Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {custLoading ? <TableRow><TableCell colSpan={6} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                    : filteredCustomers.length === 0 ? <TableEmpty cols={6} />
-                    : filteredCustomers.map(c => (
-                      <TableRow key={c.customer_id}>
-                        <TableCell className="font-medium text-blue-700">{c.misa_code || '-'}</TableCell>
-                        <TableCell className="font-semibold">{c.customer_name}</TableCell>
-                        <TableCell>{c.tax_code || '-'}</TableCell>
-                        <TableCell className="max-w-[200px] truncate">{c.address || '-'}</TableCell>
-                        <TableCell><BoolBadge val={!c.inactive} trueLabel="Đang dùng" falseLabel="Ngừng" /></TableCell>
-                        <TableCell><ActionButtons onEdit={() => openCust(c)} onDelete={() => setCustDelete(c.customer_id)} /></TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
-          <EditDialog open={custDialog.open} title={custDialog.item ? 'Sửa Khách hàng' : 'Thêm Khách hàng'} onClose={() => setCustDialog({ open: false, item: null })} onSave={() => saveCust(custForm)}>
-            {!custDialog.item && <div className="space-y-1"><Label>Mã MISA</Label><Input value={custForm.misa_code || ''} onChange={e => setCustForm({ ...custForm, misa_code: e.target.value })} /></div>}
-            <div className="space-y-1"><Label>Tên Khách hàng (*)</Label><Input value={custForm.customer_name || ''} onChange={e => setCustForm({ ...custForm, customer_name: e.target.value })} /></div>
-            <div className="space-y-1"><Label>MST</Label><Input value={custForm.tax_code || ''} onChange={e => setCustForm({ ...custForm, tax_code: e.target.value })} /></div>
-            <div className="space-y-1"><Label>Địa chỉ</Label><Input value={custForm.address || ''} onChange={e => setCustForm({ ...custForm, address: e.target.value })} /></div>
-            {custDialog.item && <div className="flex items-center gap-2"><Switch checked={!custForm.inactive} onCheckedChange={v => setCustForm({ ...custForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-          </EditDialog>
-          <DeleteConfirm open={!!custDelete} onClose={() => setCustDelete(null)} onConfirm={deleteCust} />
-        </TabsContent>
-
-        {/* ─── PRODUCTS ──────────────────────────────────────────────────────── */}
-        <TabsContent value="products">
-          <Card className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-lg">Danh mục Vật tư ({filteredProducts.length})</h2>
-              <div className="flex gap-2">
-                <SyncButton onClick={() => sync(MisaIntegrationService.syncProducts.bind(MisaIntegrationService), 'Đã đồng bộ Vật tư từ MISA', fetchProducts)} syncing={syncing} label="Đồng bộ MISA" />
-                <Button size="sm" onClick={() => openProd(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-              </div>
-            </div>
-            <div className="border rounded-lg overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Mã SKU</TableHead>
-                    <TableHead>Tên Vật tư</TableHead>
-                    <TableHead className="text-right">Đơn giá</TableHead>
-                    <TableHead className="text-right">Thuế (%)</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead className="text-right">Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {prodLoading ? <TableRow><TableCell colSpan={6} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                    : filteredProducts.length === 0 ? <TableEmpty cols={6} />
-                    : filteredProducts.map(p => (
-                      <TableRow key={p.sku_id}>
-                        <TableCell className="font-medium text-blue-700">{p.sku_code || '-'}</TableCell>
-                        <TableCell className="font-semibold">{p.product_name}</TableCell>
-                        <TableCell className="text-right">{Number(p.unit_price || 0).toLocaleString('vi-VN')}</TableCell>
-                        <TableCell className="text-right">{p.tax_rate || 0}%</TableCell>
-                        <TableCell><BoolBadge val={!p.inactive} /></TableCell>
-                        <TableCell><ActionButtons onEdit={() => openProd(p)} onDelete={() => setProdDelete(p.sku_id)} /></TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
-          <EditDialog open={prodDialog.open} title={prodDialog.item ? 'Sửa Vật tư' : 'Thêm Vật tư'} onClose={() => setProdDialog({ open: false, item: null })} onSave={() => saveProd(prodForm)}>
-            <div className="space-y-1"><Label>Mã SKU</Label><Input value={prodForm.sku_code || ''} onChange={e => setProdForm({ ...prodForm, sku_code: e.target.value })} /></div>
-            <div className="space-y-1"><Label>Tên Vật tư (*)</Label><Input value={prodForm.product_name || ''} onChange={e => setProdForm({ ...prodForm, product_name: e.target.value })} /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1"><Label>Đơn giá</Label><Input type="number" value={prodForm.unit_price || ''} onChange={e => setProdForm({ ...prodForm, unit_price: parseFloat(e.target.value) || 0 })} /></div>
-              <div className="space-y-1"><Label>Thuế (%)</Label><Input type="number" value={prodForm.tax_rate || ''} onChange={e => setProdForm({ ...prodForm, tax_rate: parseFloat(e.target.value) || 0 })} /></div>
-            </div>
-            {prodDialog.item && <div className="flex items-center gap-2"><Switch checked={!prodForm.inactive} onCheckedChange={v => setProdForm({ ...prodForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-          </EditDialog>
-          <DeleteConfirm open={!!prodDelete} onClose={() => setProdDelete(null)} onConfirm={deleteProd} />
-        </TabsContent>
-
-        {/* ─── PRODUCT GROUPS ─────────────────────────────────────────────────── */}
-        <TabsContent value="groups">
-          <Card className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-lg">Nhóm Vật tư ({filteredGroups.length})</h2>
-              <div className="flex gap-2">
-                <SyncButton onClick={() => sync(MisaIntegrationService.syncGroups.bind(MisaIntegrationService), 'Đã đồng bộ Nhóm V/T từ MISA', fetchGroups)} syncing={syncing} label="Đồng bộ MISA" />
-                <Button size="sm" onClick={() => openGroup(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-              </div>
-            </div>
-            <div className="border rounded-lg overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Mã</TableHead>
-                    <TableHead>Tên Nhóm</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead className="text-right">Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {groupLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                    : filteredGroups.length === 0 ? <TableEmpty cols={4} />
-                    : filteredGroups.map(g => (
-                      <TableRow key={g.group_id}>
-                        <TableCell className="font-medium text-blue-700">{g.group_code || '-'}</TableCell>
-                        <TableCell className="font-semibold">{g.group_name}</TableCell>
-                        <TableCell><BoolBadge val={!g.inactive} /></TableCell>
-                        <TableCell><ActionButtons onEdit={() => openGroup(g)} onDelete={() => setGroupDelete(g.group_id)} /></TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
-          <EditDialog open={groupDialog.open} title={groupDialog.item ? 'Sửa Nhóm V/T' : 'Thêm Nhóm V/T'} onClose={() => setGroupDialog({ open: false, item: null })} onSave={() => saveGroup(groupForm)}>
-            {!groupDialog.item && <div className="space-y-1"><Label>Mã Nhóm</Label><Input value={groupForm.group_code || ''} onChange={e => setGroupForm({ ...groupForm, group_code: e.target.value })} /></div>}
-            <div className="space-y-1"><Label>Tên Nhóm (*)</Label><Input value={groupForm.group_name || ''} onChange={e => setGroupForm({ ...groupForm, group_name: e.target.value })} /></div>
-            {groupDialog.item && <div className="flex items-center gap-2"><Switch checked={!groupForm.inactive} onCheckedChange={v => setGroupForm({ ...groupForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-          </EditDialog>
-          <DeleteConfirm open={!!groupDelete} onClose={() => setGroupDelete(null)} onConfirm={deleteGroup} />
-        </TabsContent>
-
-        {/* ─── UNITS ──────────────────────────────────────────────────────────── */}
-        <TabsContent value="units">
-          <Card className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-lg">Đơn vị tính ({filteredUnits.length})</h2>
-              <div className="flex gap-2">
-                <SyncButton onClick={() => sync(MisaIntegrationService.syncUnits.bind(MisaIntegrationService), 'Đã đồng bộ Đơn vị tính từ MISA', fetchUnits)} syncing={syncing} label="Đồng bộ MISA" />
-                <Button size="sm" onClick={() => openUnit(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-              </div>
-            </div>
-            <div className="border rounded-lg overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Tên ĐVT</TableHead>
-                    <TableHead>Mô tả</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead className="text-right">Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {unitLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                    : filteredUnits.length === 0 ? <TableEmpty cols={4} />
-                    : filteredUnits.map(u => (
-                      <TableRow key={u.unit_id}>
-                        <TableCell className="font-semibold">{u.unit_name}</TableCell>
-                        <TableCell>{u.description || '-'}</TableCell>
-                        <TableCell><BoolBadge val={!u.inactive} /></TableCell>
-                        <TableCell><ActionButtons onEdit={() => openUnit(u)} onDelete={() => setUnitDelete(u.unit_id)} /></TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
-          <EditDialog open={unitDialog.open} title={unitDialog.item ? 'Sửa Đơn vị tính' : 'Thêm Đơn vị tính'} onClose={() => setUnitDialog({ open: false, item: null })} onSave={() => saveUnit(unitForm)}>
-            <div className="space-y-1"><Label>Tên ĐVT (*)</Label><Input value={unitForm.unit_name || ''} onChange={e => setUnitForm({ ...unitForm, unit_name: e.target.value })} /></div>
-            <div className="space-y-1"><Label>Mô tả</Label><Input value={unitForm.description || ''} onChange={e => setUnitForm({ ...unitForm, description: e.target.value })} /></div>
-            {unitDialog.item && <div className="flex items-center gap-2"><Switch checked={!unitForm.inactive} onCheckedChange={v => setUnitForm({ ...unitForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-          </EditDialog>
-          <DeleteConfirm open={!!unitDelete} onClose={() => setUnitDelete(null)} onConfirm={deleteUnit} />
-        </TabsContent>
-
-        {/* ─── CUSTOMER GROUPS ─────────────────────────────────────────────────── */}
-        <TabsContent value="cus-groups">
-          <Card className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-lg">Nhóm Khách hàng ({filteredCusGroups.length})</h2>
-              <div className="flex gap-2">
-                <SyncButton onClick={() => sync(MisaIntegrationService.syncCustomerGroups.bind(MisaIntegrationService), 'Đã đồng bộ Nhóm KH từ MISA', fetchCusGroups)} syncing={syncing} label="Đồng bộ MISA" />
-                <Button size="sm" onClick={() => openCusGroup(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-              </div>
-            </div>
-            <div className="border rounded-lg overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Tên Nhóm KH</TableHead>
-                    <TableHead>Mô tả</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead className="text-right">Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {cusGroupLoading ? <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                    : filteredCusGroups.length === 0 ? <TableEmpty cols={4} />
-                    : filteredCusGroups.map(g => (
-                      <TableRow key={g.group_id}>
-                        <TableCell className="font-semibold">{g.group_name}</TableCell>
-                        <TableCell>{g.description || '-'}</TableCell>
-                        <TableCell><BoolBadge val={!g.inactive} /></TableCell>
-                        <TableCell><ActionButtons onEdit={() => openCusGroup(g)} onDelete={() => setCusGroupDelete(g.group_id)} /></TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
-          <EditDialog open={cusGroupDialog.open} title={cusGroupDialog.item ? 'Sửa Nhóm KH' : 'Thêm Nhóm KH'} onClose={() => setCusGroupDialog({ open: false, item: null })} onSave={() => saveCusGroup(cusGroupForm)}>
-            <div className="space-y-1"><Label>Tên Nhóm KH (*)</Label><Input value={cusGroupForm.group_name || ''} onChange={e => setCusGroupForm({ ...cusGroupForm, group_name: e.target.value })} /></div>
-            <div className="space-y-1"><Label>Mô tả</Label><Input value={cusGroupForm.description || ''} onChange={e => setCusGroupForm({ ...cusGroupForm, description: e.target.value })} /></div>
-            {cusGroupDialog.item && <div className="flex items-center gap-2"><Switch checked={!cusGroupForm.inactive} onCheckedChange={v => setCusGroupForm({ ...cusGroupForm, inactive: !v })} /><Label>Đang dùng</Label></div>}
-          </EditDialog>
-          <DeleteConfirm open={!!cusGroupDelete} onClose={() => setCusGroupDelete(null)} onConfirm={deleteCusGroup} />
-        </TabsContent>
-
-        {/* ─── WAREHOUSES ─────────────────────────────────────────────────────── */}
-        <TabsContent value="warehouses">
-          <Card className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-lg">Danh mục Kho ({filteredWarehouses.length})</h2>
-              <div className="flex gap-2">
-                <SyncButton onClick={() => sync(MisaIntegrationService.syncWarehouses.bind(MisaIntegrationService), 'Đã đồng bộ Kho từ MISA', fetchWarehouses)} syncing={syncing} label="Đồng bộ MISA" />
-                <Button size="sm" onClick={() => openWh(null)} className="gap-1"><Plus className="h-4 w-4" />Thêm mới</Button>
-              </div>
-            </div>
-            <div className="border rounded-lg overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Mã Kho</TableHead>
-                    <TableHead>Tên Kho</TableHead>
-                    <TableHead>Địa chỉ</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead className="text-right">Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {whLoading ? <TableRow><TableCell colSpan={5} className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin mx-auto" /></TableCell></TableRow>
-                    : filteredWarehouses.length === 0 ? <TableEmpty cols={5} />
-                    : filteredWarehouses.map(w => (
-                      <TableRow key={w.id}>
-                        <TableCell className="font-medium text-amber-700">{w.code || '-'}</TableCell>
-                        <TableCell className="font-semibold">{w.name}</TableCell>
-                        <TableCell>{w.address || '-'}</TableCell>
-                        <TableCell><Badge variant={w.is_active ? 'default' : 'secondary'}>{w.is_active ? 'Đang dùng' : 'Ngừng'}</Badge></TableCell>
-                        <TableCell><ActionButtons onEdit={() => openWh(w)} onDelete={() => setWhDelete(w.id)} /></TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
-          <EditDialog open={whDialog.open} title={whDialog.item ? 'Sửa Kho' : 'Thêm Kho'} onClose={() => setWhDialog({ open: false, item: null })} onSave={() => saveWh(whForm)}>
-            {!whDialog.item && <div className="space-y-1"><Label>Mã Kho (*)</Label><Input value={whForm.code || ''} onChange={e => setWhForm({ ...whForm, code: e.target.value.toUpperCase() })} /></div>}
-            <div className="space-y-1"><Label>Tên Kho (*)</Label><Input value={whForm.name || ''} onChange={e => setWhForm({ ...whForm, name: e.target.value })} /></div>
-            <div className="space-y-1"><Label>Địa chỉ</Label><Input value={whForm.address || ''} onChange={e => setWhForm({ ...whForm, address: e.target.value })} /></div>
-            {whDialog.item && <div className="flex items-center gap-2"><Switch checked={!!whForm.is_active} onCheckedChange={v => setWhForm({ ...whForm, is_active: v })} /><Label>Đang hoạt động</Label></div>}
-          </EditDialog>
-          <DeleteConfirm open={!!whDelete} onClose={() => setWhDelete(null)} onConfirm={deleteWh} />
-        </TabsContent>
-      </Tabs>
-    </div>
+    </ErrorBoundaryWrapper>
   );
 }
