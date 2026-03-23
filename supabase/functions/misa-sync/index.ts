@@ -130,16 +130,18 @@ Deno.serve(async (req: Request) => {
         conflictColumn = "group_id";
         mapFn = (g: any) => ({
           group_id: g.inventory_category_id,
+          group_code: g.inventory_category_code || '',
           group_name: g.inventory_category_name,
           inactive: g.inactive || false,
         });
         break;
       case 'customer-groups':
-        dataType = 7; // Assuming 7 based on API scan gaps and naming convention
+        dataType = 17; // MISA AMIS Data Type 17 is AccountObjectGroup
         tableName = "dim_customer_groups";
         conflictColumn = "group_id";
         mapFn = (g: any) => ({
           group_id: g.account_object_group_id,
+          group_code: g.account_object_group_code || '',
           group_name: g.account_object_group_name,
           inactive: g.inactive || false,
         });
@@ -158,11 +160,12 @@ Deno.serve(async (req: Request) => {
       case 'warehouses':
         dataType = 3;
         tableName = "inventory_warehouses";
-        conflictColumn = "code";
+        conflictColumn = "id"; // Use id to match UI
         mapFn = (w: any) => ({
+          id: w.stock_id,
           code: w.stock_code,
           name: w.stock_name,
-          address: w.address || '',
+          address: w.description || '', // MISA uses description for stock address
           is_active: !(w.inactive || false),
         });
         break;

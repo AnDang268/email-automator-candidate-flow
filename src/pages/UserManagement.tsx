@@ -466,10 +466,10 @@ const UserManagement = () => {
             </div>
           </CardHeader>
 
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
+          <CardContent className="p-0 flex flex-col">
+            <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-280px)] relative w-full border-b">
               <Table>
-                <TableHeader>
+                <TableHeader className="sticky top-0 z-20 bg-background shadow-sm ring-1 ring-border">
                   <TableRow>
                     <ResizableTableHead
                       columnKey="email"
@@ -714,7 +714,7 @@ const UserManagement = () => {
             </div>
 
             {totalPages > 1 && (
-              <div className="flex items-center justify-between px-4 py-3 bg-white border-t rounded-b-xl">
+              <div className="flex items-center justify-between px-4 py-3 bg-white mt-auto">
                 <div className="text-xs text-muted-foreground">
                   Hiển thị <span className="font-semibold text-foreground">{((currentPage - 1) * pageSize) + 1}</span> đến <span className="font-semibold text-foreground">{Math.min(currentPage * pageSize, filteredProfiles.length)}</span> trong số <span className="font-semibold text-foreground">{filteredProfiles.length}</span> người dùng
                 </div>
