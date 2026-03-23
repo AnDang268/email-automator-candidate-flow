@@ -508,13 +508,11 @@ export const usePermissions = () => {
     () => {
       /**
        * ⭐ SMART SUPER ADMIN BYPASS
-       * - If using DEFAULT permissions => Full bypass (backward compatible)
-       * - If using CUSTOM permissions from DB => Respect admin's custom settings
-       *
-       * This allows admins to customize super_admin permissions via UI if needed
+       * - Super Admin always gets bypass to prevent being locked out
+       * from new features that haven't been added to their role permissions json yet.
        */
       const isSuperAdmin = profile?.role_code === 'super_admin';
-      const shouldBypassPermissions = isSuperAdmin && !isUsingCustomPermissions;
+      const shouldBypassPermissions = isSuperAdmin;
 
       return {
         // Candidates

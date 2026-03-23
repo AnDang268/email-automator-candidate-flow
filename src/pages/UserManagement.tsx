@@ -28,7 +28,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
 import { CreateUserFromEmployeeDialog } from "@/components/CreateUserFromEmployeeDialog";
-import { Mail, KeyRound, UserCog, Lock } from "lucide-react";
+import { Mail, KeyRound, UserCog, Lock, ChevronLeft, ChevronRight } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
@@ -78,6 +78,13 @@ const UserManagement = () => {
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, roleFilter, statusFilter]);
+
   const { user } = useAuth();
   const { can, fetchUserPermissions } = usePermissions();
 
@@ -113,6 +120,9 @@ const UserManagement = () => {
 
     return true;
   });
+
+  const totalPages = Math.ceil(filteredProfiles.length / pageSize);
+  const paginatedProfiles = filteredProfiles.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   // Export functionality
   const { exportCSV, exportExcel, exportJSON } = useTableExport({
@@ -518,8 +528,8 @@ const UserManagement = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredProfiles.length > 0 ? (
-                    filteredProfiles.map((profile) => (
+                  {paginatedProfiles.length > 0 ? (
+                    paginatedProfiles.map((profile) => (
                       <TableRow key={profile.id}>
                         <TableCell className="font-medium">
                           {profile.email}
@@ -702,6 +712,19 @@ const UserManagement = () => {
                 </TableBody>
               </Table>
             </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between px-4 py-3 bg-white border-t rounded-b-xl">
+                <div className="text-xs text-muted-foreground">
+                  Hiển thị <span className="font-semibold text-foreground">{((currentPage - 1) * pageSize) + 1}</span> đến <span className="font-semibold text-foreground">{Math.min(currentPage * pageSize, filteredProfiles.length)}</span> trong số <span className="font-semibold text-foreground">{filteredProfiles.length}</span> người dùng
+                </div>
+                <div className="flex gap-1">
+                  <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}><ChevronLeft className="w-4 h-4" /></Button>
+                  <div className="flex items-center px-3 text-sm font-medium">{currentPage} / {totalPages}</div>
+                  <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}><ChevronRight className="w-4 h-4" /></Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
