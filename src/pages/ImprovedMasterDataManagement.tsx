@@ -1517,7 +1517,7 @@ const ImprovedMasterDataManagement = () => {
 
       if (error) {
         // If table doesn't exist, create the data in memory for now
-        if (error.code === '42P01') {
+        if ((error as any).code === '42P01') {
           const newId = Math.max(...(genderOptions || []).map(g => g.id || 0), 0) + 1;
           const newGender = { ...genderData, id: newId } as GenderOption;
 
@@ -1650,15 +1650,15 @@ const ImprovedMasterDataManagement = () => {
       if (error) {
         console.error('Department save error details:', {
           message: error.message,
-          code: error.code,
-          details: error.details,
-          hint: error.hint
+          code: (error as any).code,
+          details: (error as any).details,
+          hint: (error as any).hint
         });
 
         // Handle specific error cases
         if (error.message?.includes('violates unique constraint')) {
           throw new Error('Phòng ban đã tồn tại. Vui lòng chọn tên khác.');
-        } else if (error.code === 'PGRST116') {
+        } else if ((error as any).code === 'PGRST116') {
           throw new Error('Không có quyền tạo phòng ban. Vui lòng liên hệ admin.');
         } else {
           throw new Error(`Lỗi database: ${error.message}`);
@@ -1955,7 +1955,6 @@ const ImprovedMasterDataManagement = () => {
       const locationData = {
         code: locationFormData.code.trim(),
         label: locationFormData.label.trim(),
-        description: locationFormData.description?.trim() || null,
         is_active: locationFormData.is_active ?? true,
         sort_order: locationFormData.sort_order || (locationOptions?.length || 0) + 1
       };
@@ -3548,7 +3547,7 @@ const ImprovedMasterDataManagement = () => {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-gray-100 bg-white">
-                            {companyInfo.map((company) => (
+                            {companyInfo.map((company: any) => (
                               <tr key={company.id} className="hover:bg-gray-50/50 transition-colors">
                                 <td className="px-4 py-3">
                                   {company.company_logo_url ? (
@@ -3959,7 +3958,7 @@ const ImprovedMasterDataManagement = () => {
               <Label htmlFor="dept-company">Công ty</Label>
               <Select
                 value={departmentFormData.company_id || ""}
-                onValueChange={(value) => setDepartmentFormData(prev => ({ ...prev, company_id: value }))}
+                onValueChange={(value) => setDepartmentFormData((prev: typeof departmentFormData) => ({ ...prev, company_id: value }))}
               >
                 <SelectTrigger id="dept-company">
                   <SelectValue placeholder="Chọn công ty..." />
@@ -3980,7 +3979,7 @@ const ImprovedMasterDataManagement = () => {
                 id="dept-sort"
                 type="number"
                 value={departmentFormData.sort_order || ""}
-                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                onChange={(e) => setDepartmentFormData((prev: typeof departmentFormData) => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
                 placeholder="1, 2, 3..."
               />
             </div>
@@ -3989,7 +3988,7 @@ const ImprovedMasterDataManagement = () => {
               <Switch
                 id="dept-active"
                 checked={departmentFormData.is_active !== false}
-                onCheckedChange={(checked) => setDepartmentFormData(prev => ({ ...prev, is_active: checked }))}
+                onCheckedChange={(checked) => setDepartmentFormData((prev: typeof departmentFormData) => ({ ...prev, is_active: checked }))}
               />
               <Label htmlFor="dept-active">Kích hoạt</Label>
             </div>
@@ -4309,7 +4308,7 @@ const ImprovedMasterDataManagement = () => {
               <Switch
                 id="company-active"
                 checked={companyInfoFormData.is_active !== false}
-                onCheckedChange={(checked) => setCompanyInfoFormData(prev => ({ ...prev, is_active: checked }))}
+                onCheckedChange={(checked) => setCompanyInfoFormData((prev: typeof companyInfoFormData) => ({ ...prev, is_active: checked }))}
               />
               <Label htmlFor="company-active">Kích hoạt</Label>
             </div>
