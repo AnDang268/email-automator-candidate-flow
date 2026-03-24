@@ -1,8 +1,8 @@
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { Button } from "@/components/ui/button";
-import { Printer, CheckCircle2 } from "lucide-react";
+import { Printer, CheckCircle2, FileText } from "lucide-react";
 
 export interface ResourceHandoverData {
     id: string;
@@ -74,6 +74,11 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     recallDate
 }) => {
     const componentRef = useRef<HTMLDivElement>(null);
+    const [selectedTemplate, setSelectedTemplate] = useState<'KTT' | 'TFLEX'>('KTT');
+
+    const templateConfig = selectedTemplate === 'TFLEX'
+        ? { logoSrc: '/lovable-uploads/tflex-logo.png', logoText: 'TFLEXVN', logoColor: '#1d4ed8', companyName: 'T-FLEX ENGINEERING CO. LTD', docCode: 'TFX-P.NSHC-QT01-F06' }
+        : { logoSrc: '/logo-ktt-do.png', logoText: 'KIẾN THÀNH TÍN', logoColor: '#dc2626', companyName: 'CTY TNHH KIÊN THÀNH TÍN', docCode: 'KTT-P.NSHC-QT01-F06' };
 
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
@@ -107,12 +112,42 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
             <div style={{ background: '#fff', padding: 16, borderRadius: 8, width: '100%', maxWidth: 960, maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
 
                 {/* ─── Toolbar ─── */}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, position: 'sticky', top: 0, background: '#fff', padding: 8, borderBottom: '1px solid #e5e7eb', zIndex: 10 }}>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>Đóng</Button>
-                    <Button onClick={handlePrint} style={{ background: '#2563eb', color: '#fff', border: 'none' }}>
-                        <Printer style={{ width: 16, height: 16, marginRight: 6 }} />
-                        In Biên Bản
-                    </Button>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, position: 'sticky', top: 0, background: '#fff', padding: 8, borderBottom: '1px solid #e5e7eb', zIndex: 10 }}>
+                    {/* Template Selector */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Mẫu in:</span>
+                        <button
+                            onClick={() => setSelectedTemplate('KTT')}
+                            style={{
+                                display: 'flex', alignItems: 'center', gap: 4, padding: '4px 10px',
+                                border: selectedTemplate === 'KTT' ? '2px solid #2563eb' : '2px solid #e5e7eb',
+                                borderRadius: 6, background: selectedTemplate === 'KTT' ? '#eff6ff' : '#fff',
+                                cursor: 'pointer', fontSize: '12px', fontWeight: 600,
+                            }}
+                        >
+                            <FileText style={{ width: 13, height: 13, color: '#dc2626' }} />
+                            KTT
+                        </button>
+                        <button
+                            onClick={() => setSelectedTemplate('TFLEX')}
+                            style={{
+                                display: 'flex', alignItems: 'center', gap: 4, padding: '4px 10px',
+                                border: selectedTemplate === 'TFLEX' ? '2px solid #2563eb' : '2px solid #e5e7eb',
+                                borderRadius: 6, background: selectedTemplate === 'TFLEX' ? '#eff6ff' : '#fff',
+                                cursor: 'pointer', fontSize: '12px', fontWeight: 600,
+                            }}
+                        >
+                            <FileText style={{ width: 13, height: 13, color: '#1d4ed8' }} />
+                            TFlex
+                        </button>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <Button variant="outline" onClick={() => onOpenChange(false)}>Đóng</Button>
+                        <Button onClick={handlePrint} style={{ background: '#2563eb', color: '#fff', border: 'none' }}>
+                            <Printer style={{ width: 16, height: 16, marginRight: 6 }} />
+                            In Biên Bản
+                        </Button>
+                    </div>
                 </div>
 
                 {/* ─── Print Preview ─── */}
@@ -145,17 +180,18 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                 <tr style={{ height: '35px' }}>
                                     <td rowSpan={4} style={cell({ width: '22%', textAlign: 'center', padding: '5px' })}>
                                         <img
-                                            src="/logo-ktt-do.png"
-                                            alt="KTT Logo"
+                                            src={templateConfig.logoSrc}
+                                            alt="Logo"
                                             style={{ maxWidth: '90%', height: 'auto', display: 'block', margin: '0 auto' }}
                                             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                         />
+                                        <div style={{ color: templateConfig.logoColor, fontWeight: 'bold', fontSize: '9pt', marginTop: 4 }}>{templateConfig.logoText}</div>
                                     </td>
                                     <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', verticalAlign: 'middle', fontSize: '12pt' })}>
-                                        CTY TNHH KIÊN THÀNH TÍN
+                                        {templateConfig.companyName}
                                     </td>
                                     <td style={cell({ width: '19.76%', fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Mã tài liệu:</td>
-                                    <td style={cell({ width: '18.24%', fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>KTT-P.NSHC-QT01-F06</td>
+                                    <td style={cell({ width: '18.24%', fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>{templateConfig.docCode}</td>
                                 </tr>
                                 <tr style={{ height: '35px' }}>
                                     <td style={cell({ fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Phiên bản:</td>
