@@ -2330,13 +2330,13 @@ const ImprovedMasterDataManagement = () => {
       const companyData = {
         company_name: companyInfoFormData.company_name.trim(),
         company_full_name: companyInfoFormData.company_full_name?.trim() || null,
-        company_address: companyInfoFormData.address?.trim() || null,
-        company_branch_address: companyInfoFormData.branch_address?.trim() || null,
-        company_tax_code: companyInfoFormData.tax_code?.trim() || null,
-        company_phone: companyInfoFormData.phone?.trim() || null,
-        company_email: companyInfoFormData.email?.trim() || null,
-        company_website: companyInfoFormData.website?.trim() || null,
-        company_logo_url: companyInfoFormData.logo_url?.trim() || null,
+        address: companyInfoFormData.address?.trim() || null,
+        branch_address: companyInfoFormData.branch_address?.trim() || null,
+        tax_code: companyInfoFormData.tax_code?.trim() || null,
+        phone: companyInfoFormData.phone?.trim() || null,
+        email: companyInfoFormData.email?.trim() || null,
+        website: companyInfoFormData.website?.trim() || null,
+        logo_url: companyInfoFormData.logo_url?.trim() || null,
         is_active: companyInfoFormData.is_active ?? true
       };
 
@@ -2606,8 +2606,8 @@ const ImprovedMasterDataManagement = () => {
         actions={null}
       />
 
-      <ResponsiveContainer className="overflow-visible">
-        <div className="space-y-8 py-8 w-full max-w-full overflow-visible">
+      <ResponsiveContainer className="px-2 sm:px-6">
+        <div className="space-y-8 py-4 sm:py-8 w-full max-w-full overflow-hidden">
           {/* Main Content Tabs - Data Categories Only */}
           <Tabs defaultValue="sources" className="w-full max-w-full master-data-tabs">
             <div className="relative w-full">
@@ -2621,7 +2621,7 @@ const ImprovedMasterDataManagement = () => {
                 });
                 return null;
               })()}
-              <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit bg-muted/50 p-1.5 rounded-lg border border-border/40">
+              <TabsList className="flex w-full overflow-x-auto scrollbar-hide bg-muted/50 p-1.5 rounded-lg border border-border/40 justify-start items-center">
                 <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">👤 Nguồn UV</TabsTrigger>
                 <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">� Vị trí</TabsTrigger>
                 <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">🏢 Phòng ban</TabsTrigger>
@@ -3534,7 +3534,8 @@ const ImprovedMasterDataManagement = () => {
                                       alt="Company Logo"
                                       className="max-w-full max-h-full object-contain"
                                       onError={(e) => {
-                                        (e.target as HTMLImageElement).src = "https://via.placeholder.com/150?text=No+Logo";
+                                        e.currentTarget.onerror = null; // Prevent infinite loop
+                                        e.currentTarget.style.display = 'none'; // Hide broken image
                                       }}
                                     />
                                   </div>
@@ -4245,7 +4246,15 @@ const ImprovedMasterDataManagement = () => {
                 />
                 {companyInfoFormData.logo_url && (
                   <div className="mt-2 p-2 border rounded-lg bg-gray-50 flex justify-center">
-                    <img src={companyInfoFormData.logo_url} alt="Logo Preview" className="h-12 object-contain" />
+                    <img 
+                      src={companyInfoFormData.logo_url} 
+                      alt="Logo Preview" 
+                      className="h-12 object-contain" 
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
                   </div>
                 )}
               </div>

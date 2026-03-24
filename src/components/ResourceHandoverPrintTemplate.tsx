@@ -86,8 +86,8 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     }, [open]);
 
     const templateConfig = selectedTemplate === 'TFLEX'
-        ? { logoSrc: tflexLogoUrl || '', logoText: 'TFLEXVN', logoColor: '#1d4ed8', companyName: 'T-FLEX ENGINEERING CO. LTD', docCode: 'TFX-P.NSHC-QT01-F06' }
-        : { logoSrc: '/logo-ktt-do.png', logoText: 'KIÊN THÀNH TÍN', logoColor: '#dc2626', companyName: 'CTY TNHH KIÊN THÀNH TÍN', docCode: 'KTT-P.NSHC-QT01-F06' };
+        ? { logoSrc: tflexLogoUrl || '/Logo Tflexvn.png', companyName: 'T-FLEX ENGINEERING CO. LTD', docCode: 'TFX-P.NSHC-QT01-F06' }
+        : { logoSrc: '/logo-ktt-do.png', companyName: 'CTY TNHH KIÊN THÀNH TÍN', docCode: 'KTT-P.NSHC-QT01-F06' };
 
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
@@ -194,7 +194,6 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                             style={{ maxWidth: '90%', height: 'auto', display: 'block', margin: '0 auto' }}
                                             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                         />
-                                        <div style={{ color: templateConfig.logoColor, fontWeight: 'bold', fontSize: '9pt', marginTop: 4 }}>{templateConfig.logoText}</div>
                                     </td>
                                     <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', verticalAlign: 'middle', fontSize: '12pt' })}>
                                         {templateConfig.companyName}
