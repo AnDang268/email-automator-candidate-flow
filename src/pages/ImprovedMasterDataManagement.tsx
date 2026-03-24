@@ -4580,7 +4580,7 @@ const ImprovedMasterDataManagement = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>{/* end page-container */}
+    </div>
   );
 };
 
