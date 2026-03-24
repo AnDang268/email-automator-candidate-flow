@@ -3171,7 +3171,7 @@ export const UserResourcesManager = () => {
 
           {/* Resource Dialog */}
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-[95vw] w-full max-h-[90vh] h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>
                   {editingResource ? '✏️ Chỉnh sửa Tài nguyên' : '➕ Cấp phát Tài nguyên mới'}

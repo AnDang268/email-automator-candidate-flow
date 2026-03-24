@@ -78,6 +78,7 @@ import {
   Building,
   Search,
   Phone,
+  Pencil,
 } from "lucide-react";
 import SimplePositionsManagement from "@/components/SimplePositionsManagement";
 import { CreateInterviewerFromEmployeeDialog } from "@/components/CreateInterviewerFromEmployeeDialog";
@@ -2330,13 +2331,13 @@ const ImprovedMasterDataManagement = () => {
       const companyData = {
         company_name: companyInfoFormData.company_name.trim(),
         company_full_name: companyInfoFormData.company_full_name?.trim() || null,
-        address: companyInfoFormData.address?.trim() || null,
-        branch_address: companyInfoFormData.branch_address?.trim() || null,
-        tax_code: companyInfoFormData.tax_code?.trim() || null,
-        phone: companyInfoFormData.phone?.trim() || null,
-        email: companyInfoFormData.email?.trim() || null,
-        website: companyInfoFormData.website?.trim() || null,
-        logo_url: companyInfoFormData.logo_url?.trim() || null,
+        company_address: companyInfoFormData.address?.trim() || null,
+        company_branch_address: companyInfoFormData.branch_address?.trim() || null,
+        company_tax_code: companyInfoFormData.tax_code?.trim() || null,
+        company_phone: companyInfoFormData.phone?.trim() || null,
+        company_email: companyInfoFormData.email?.trim() || null,
+        company_website: companyInfoFormData.website?.trim() || null,
+        company_logo_url: companyInfoFormData.logo_url?.trim() || null,
         is_active: companyInfoFormData.is_active ?? true
       };
 
@@ -2391,6 +2392,31 @@ const ImprovedMasterDataManagement = () => {
       toast({
         title: "Lỗi",
         description: "Không thể xóa thông tin công ty",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const toggleCompanyStatus = async (company: any) => {
+    try {
+      const newStatus = !company.is_active;
+      const { error } = await supabase
+        .from("company_info")
+        .update({ is_active: newStatus })
+        .eq("id", company.id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Thành công",
+        description: `Đã ${newStatus ? 'kích hoạt' : 'ngừng'} hoạt động công ty`,
+      });
+      fetchAllMasterData();
+    } catch (error) {
+      console.error("Error toggling company status:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể cập nhật trạng thái",
         variant: "destructive",
       });
     }
@@ -3520,76 +3546,107 @@ const ImprovedMasterDataManagement = () => {
                       </div>
                     </div>
 
-                    {/* Company Information Display */}
+                    {/* Company Information Display - Professional Table View */}
                     {companyInfo && companyInfo.length > 0 ? (
-                      <div className="space-y-4">
-                        {companyInfo.map((company) => (
-                          <Card key={company.id} className="border-l-4 border-l-blue-500">
-                            <CardContent className="p-6">
-                              <div className="flex flex-col md:flex-row gap-6 mb-6">
-                                {company.company_logo_url && (
-                                  <div className="w-24 h-24 rounded-lg border border-gray-100 flex items-center justify-center bg-white p-2 shrink-0 shadow-sm">
-                                    <img
-                                      src={company.company_logo_url}
-                                      alt="Company Logo"
-                                      className="max-w-full max-h-full object-contain"
-                                      onError={(e) => {
-                                        e.currentTarget.onerror = null; // Prevent infinite loop
-                                        e.currentTarget.style.display = 'none'; // Hide broken image
-                                      }}
+                      <div className="rounded-md border border-gray-200 overflow-hidden shadow-sm">
+                        <table className="w-full text-sm text-left">
+                          <thead className="bg-gray-50 text-gray-700 uppercase text-[11px] font-bold border-b">
+                            <tr>
+                              <th className="px-4 py-3">Logo</th>
+                              <th className="px-4 py-3">Tên Công ty</th>
+                              <th className="px-4 py-3">Mã số thuế / MST</th>
+                              <th className="px-4 py-3">Liên hệ</th>
+                              <th className="px-4 py-3">Trạng thái</th>
+                              <th className="px-4 py-3 text-right">Thao tác</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100 bg-white">
+                            {companyInfo.map((company) => (
+                              <tr key={company.id} className="hover:bg-gray-50/50 transition-colors">
+                                <td className="px-4 py-3">
+                                  {company.company_logo_url ? (
+                                    <div className="w-10 h-10 rounded border border-gray-100 bg-white p-1 flex items-center justify-center shrink-0">
+                                      <img
+                                        src={company.company_logo_url}
+                                        alt="Logo"
+                                        className="max-w-full max-h-full object-contain"
+                                        onError={(e) => {
+                                          e.currentTarget.onerror = null;
+                                          e.currentTarget.style.display = 'none';
+                                        }}
+                                      />
+                                    </div>
+                                  ) : (
+                                    <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400">
+                                      <Building className="h-5 w-5" />
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="font-semibold text-gray-900">{company.company_name}</div>
+                                  <div className="text-[11px] text-gray-500 line-clamp-1 truncate max-w-[200px]" title={company.company_address}>
+                                    📍 {company.company_address || 'N/A'}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 font-mono text-gray-600">
+                                  {company.company_tax_code || '-'}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="text-gray-700">{company.company_phone || '-'}</div>
+                                  <div className="text-[11px] text-gray-500">{company.company_email || '-'}</div>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="flex items-center">
+                                    <Switch
+                                      checked={company.is_active}
+                                      onCheckedChange={() => toggleCompanyStatus(company)}
+                                      className="scale-75 origin-left"
                                     />
+                                    <span className={`ml-2 text-[10px] font-bold uppercase tracking-wider ${company.is_active
+                                      ? 'text-green-700'
+                                      : 'text-zinc-500'
+                                      }`}>
+                                      {company.is_active ? 'Kích hoạt' : 'Ngừng'}
+                                    </span>
                                   </div>
-                                )}
-                                <div className="grid md:grid-cols-2 gap-4">
-                                  <div className="space-y-2">
-                                    <div>
-                                      <label className="text-sm font-medium text-gray-700">Mã số thuế</label>
-                                      <p className="text-sm text-gray-900">{company.company_tax_code || 'Chưa cập nhật'}</p>
-                                    </div>
-                                    <div>
-                                      <label className="text-sm font-medium text-gray-700">Điện thoại</label>
-                                      <p className="text-sm text-gray-900">{company.company_phone || 'Chưa cập nhật'}</p>
-                                    </div>
-                                    <div>
-                                      <label className="text-sm font-medium text-gray-700">Email liên hệ</label>
-                                      <p className="text-sm text-gray-900">{company.company_email || 'Chưa cập nhật'}</p>
-                                    </div>
-                                    <div>
-                                      <label className="text-sm font-medium text-gray-700">Website</label>
-                                      <p className="text-sm text-gray-900">{company.company_website || 'Chưa cập nhật'}</p>
-                                    </div>
-                                  </div>
-
-                                  <div className="space-y-2">
-                                    <div>
-                                      <label className="text-sm font-medium text-gray-700">Địa chỉ chính</label>
-                                      <p className="text-sm text-gray-900">{company.company_address || 'Chưa cập nhật'}</p>
-                                    </div>
-                                    <div>
-                                      <label className="text-sm font-medium text-gray-700">Chi nhánh 1</label>
-                                      <p className="text-sm text-gray-900">{company.company_branch_address || 'Chưa cập nhật'}</p>
-                                    </div>
-                                    <div>
-                                      <label className="text-sm font-medium text-gray-700">HR Contact</label>
-                                      <p className="text-sm text-gray-900">
-                                        Chưa có dữ liệu HR Contact
-                                      </p>
-                                    </div>
-                                    <div>
-                                      <label className="text-sm font-medium text-gray-700">Trạng thái</label>
-                                      <span className={`inline-flex px-2 py-1 text-xs rounded-full ${company.is_active
-                                        ? 'bg-green-100 text-green-800'
-                                        : 'bg-red-100 text-red-800'
-                                        }`}>
-                                        {company.is_active ? 'Hoạt động' : 'Không hoạt động'}
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            </CardContent>
-                          </Card>
-                        ))}
+                                </td>
+                                <td className="px-4 py-3 text-right space-x-1 shrink-0 whitespace-nowrap">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                    onClick={() => {
+                                      setSelectedCompanyInfo(company);
+                                      setCompanyInfoFormData({
+                                        company_name: company.company_name,
+                                        company_full_name: company.company_full_name,
+                                        address: company.company_address,
+                                        branch_address: company.company_branch_address,
+                                        tax_code: company.company_tax_code,
+                                        phone: company.company_phone,
+                                        email: company.company_email,
+                                        website: company.company_website,
+                                        logo_url: company.company_logo_url,
+                                        is_active: company.is_active
+                                      });
+                                      setIsCompanyInfoDialogOpen(true);
+                                    }}
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                    onClick={() => handleCompanyInfoDelete(company)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     ) : (
                       <div className="text-center py-12">

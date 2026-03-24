@@ -184,11 +184,9 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
           } ml-0 sidebar-content-area overflow-y-auto`}
         data-sidebar-expanded={sidebarExpanded}
       >
-        {/* Vercel Standard Layout: Container with max-width 1170px */}
-        <main className="min-h-screen w-full">
-          <div className="container-main section-spacing">
-            {children}
-          </div>
+        {/* Clean Layout: Allow individual pages to set their own constraints */}
+        <main className="min-h-screen w-full relative">
+          {children}
         </main>
       </div>
     </div>
