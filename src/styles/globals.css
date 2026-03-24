@@ -1,0 +1,181 @@
+
+/* ============================================
+   LAYER 0 — PAGE SHELL
+   ============================================ */
+html, body {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+}
+
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+
+/* ============================================
+   LAYER 1 — APP LAYOUT (sidebar + main)
+   ============================================ */
+.app-layout {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background-color: #f8fafc;
+}
+
+.app-sidebar {
+  flex-shrink: 0;
+  height: 100vh;
+  overflow: hidden;
+  z-index: 50;
+  position: relative;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ============================================
+   LAYER 2 — PAGE STRUCTURE (header + tab + body)
+   ============================================ */
+.page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+}
+
+.page-header-wrapper {
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+/* Fix 2 – scrollable tabs */
+.tab-bar {
+  flex-shrink: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  gap: 4px;
+  padding: 8px 16px;
+  scrollbar-width: none;          /* Firefox */
+  -ms-overflow-style: none;       /* IE */
+  border-bottom: 1px solid #e2e8f0;
+  background: white;
+}
+.tab-bar::-webkit-scrollbar {
+  display: none;                  /* Chrome/Safari */
+}
+
+.page-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px;
+  min-height: 0;
+}
+
+/* ============================================
+   LAYER 3 — TABLE (fix overflow + column width)
+   ============================================ */
+/* Fix 1 – table overflow */
+.table-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: white;
+  width: 100%;
+}
+
+.standard-table {
+  width: 100%;
+  min-width: max-content;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.standard-table td, 
+.standard-table th {
+  padding: 12px 16px;
+  vertical-align: middle;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+/* Fix 5 – table cell truncate */
+.table-cell-truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.standard-table th {
+  background-color: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 13px;
+  text-align: left;
+}
+
+/* Column widths */
+.col-selection { width: 48px; }
+.col-code      { width: 120px; min-width: 100px; }
+.col-name      { width: 220px; min-width: 160px; }
+.col-status    { width: 120px; min-width: 100px; }
+.col-actions   { width: 90px;  min-width: 90px; }
+
+/* ============================================
+   LAYER 3 — BADGE / PILL
+   ============================================ */
+/* Fix 3 – badge/pill */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.badge-active   { background: #1D9E75; color: #fff; }
+.badge-inactive { background: #e5e7eb; color: #374151; }
+.badge-warning  { background: #F59E0B; color: #fff; }
+
+/* ============================================
+   LAYER 3 — SIDEBAR / EMPTY / RED
+   ============================================ */
+.header-background-red {
+  background: linear-gradient(135deg, #be123c 0%, #9f1239 100%) !important;
+  color: white !important;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  color: #6b7280;
+  text-align: center;
+  gap: 8px;
+}
+.empty-state h3 {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  margin: 0;
+}

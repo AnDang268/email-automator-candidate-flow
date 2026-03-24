@@ -2620,21 +2620,21 @@ const ImprovedMasterDataManagement = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50">
-      <PageHeader
-        title="Danh mục"
-        description="Quản lý dữ liệu danh mục hệ thống"
-        badge="ADMIN"
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Danh mục", href: "/master-data" }
-        ]}
-        actions={null}
-      />
+    <div className="page-container">
+      <div className="page-header-wrapper">
+        <PageHeader
+          title="Danh mục"
+          description="Quản lý dữ liệu danh mục hệ thống"
+          badge="ADMIN"
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" },
+            { label: "Danh mục", href: "/master-data" }
+          ]}
+          actions={null}
+        />
+      </div>
 
-      <ResponsiveContainer className="px-2 sm:px-6">
-        <div className="space-y-8 py-4 sm:py-8 w-full max-w-full overflow-hidden">
-          {/* Main Content Tabs - Data Categories Only */}
+      <div className="page-body">
           <Tabs defaultValue="sources" className="w-full max-w-full master-data-tabs">
             <div className="relative w-full">
               {/* Debug tab data */}
@@ -3700,12 +3700,11 @@ const ImprovedMasterDataManagement = () => {
               <EnhancedAppConfigManager />
             </TabsContent >
 
-          </Tabs >
-        </div >
-      </ResponsiveContainer >
+          </Tabs>
+      </div>{/* end page-body */}
 
       {/* Gender Options Dialog */}
-      < Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen} >
+      <Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen}>
         <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
@@ -3950,7 +3949,7 @@ const ImprovedMasterDataManagement = () => {
               <Input
                 id="dept-name"
                 value={departmentFormData.name || ""}
-                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, name: e.target.value }))}
+                onChange={(e) => setDepartmentFormData((prev: typeof departmentFormData) => ({ ...prev, name: e.target.value }))}
                 placeholder="Ví dụ: Sales Department, HR Department..."
                 className="min-h-[44px] md:min-h-[40px]"
               />
@@ -4581,9 +4580,8 @@ const ImprovedMasterDataManagement = () => {
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog >
-
-    </div >
+      </AlertDialog>
+    </div>{/* end page-container */}
   );
 };
 
