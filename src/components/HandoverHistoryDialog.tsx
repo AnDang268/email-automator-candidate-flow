@@ -325,7 +325,7 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                                 <FileText className="w-5 h-5 text-red-600" />
                                 <span className="font-semibold text-sm">Mẫu KTT</span>
                             </div>
-                            <div className="text-xs text-gray-500">CTY TNHH KIẾN THÀNH TÍN</div>
+                            <div className="text-xs text-gray-500">CTY TNHH KIÊN THÀNH TÍN</div>
                         </button>
                         <button
                             onClick={() => setSelectedTemplate('TFLEX')}

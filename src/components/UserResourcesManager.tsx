@@ -112,7 +112,8 @@ import {
   ChevronsUpDown,
   Check,
   Save,
-  Link as LinkIcon
+  Link as LinkIcon,
+  ExternalLink
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import {
@@ -743,6 +744,16 @@ export const UserResourcesManager = () => {
   const [showPrintDialog, setShowPrintDialog] = useState(false);
   const [printData, setPrintData] = useState<any>(null);
   const [handoverLink, setHandoverLink] = useState('');
+
+  // Template Selection for Signing
+  const [showSignTemplateSelect, setShowSignTemplateSelect] = useState(false);
+  const [selectedSignTemplate, setSelectedSignTemplate] = useState<'KTT' | 'TFLEX'>('KTT');
+  const [pendingSignData, setPendingSignData] = useState<{
+    employeeId: string;
+    resources: any;
+    batchId?: string;
+    resourceId?: string;
+  } | null>(null);
   
   // Recall State
   const [showRecallDialog, setShowRecallDialog] = useState(false);
@@ -2555,27 +2566,13 @@ export const UserResourcesManager = () => {
         return;
       }
 
-      // 1. Generate Token
-      const token = crypto.randomUUID();
-
-      // 2. Save to database
-      const { error } = await supabase
-        .from('asset_handovers')
-        .insert([{
-          employee_id: empId,
-          created_by: user?.id,
-          resources: data,
-          token: token,
-          status: 'PENDING'
-        }]);
-
-      if (error) throw error;
-
-      // 3. Show Link (Use shared handover states)
-      const link = `${window.location.origin}/handover/sign/${token}`;
-      setHandoverLink(link);
-      setShowHandoverDialog(true);
-      toast({ title: "Thành công", description: "Đã tạo link ký online thành công!" });
+      // Show template selection instead of creating immediately
+      setPendingSignData({
+        employeeId: empId,
+        resources: data,
+        resourceId: resource.id
+      });
+      setShowSignTemplateSelect(true);
 
     } catch (error: any) {
       console.error("Create Link Error", error);
@@ -2626,27 +2623,52 @@ export const UserResourcesManager = () => {
         return;
       }
 
+      // Show template selection
+      setPendingSignData({
+        employeeId: employeeId,
+        resources: data,
+        batchId: batchId
+      });
+      setShowSignTemplateSelect(true);
+
+    } catch (error: any) {
+      console.error("Create Batch Link Error", error);
+      toast({ title: "Lỗi tạo link ký", description: error.message, variant: "destructive" });
+    }
+  };
+
+  const confirmCreateSigningLink = async () => {
+    if (!pendingSignData || !user) return;
+    
+    try {
+      setSaving(true);
       const token = crypto.randomUUID();
+      
       const { error } = await supabase
         .from('asset_handovers')
         .insert([{
-          employee_id: employeeId,
-          created_by: user?.id,
-          resources: data,
+          employee_id: pendingSignData.employeeId,
+          created_by: user.id,
+          resources: pendingSignData.resources,
           token: token,
           status: 'PENDING',
-          batch_id: batchId
+          batch_id: pendingSignData.batchId || null,
+          template_type: selectedSignTemplate
         }]);
 
       if (error) throw error;
 
       const link = `${window.location.origin}/handover/sign/${token}`;
       setHandoverLink(link);
+      setShowSignTemplateSelect(false);
+      setPendingSignData(null);
       setShowHandoverDialog(true);
-      toast({ title: "Thành công", description: `Đã tạo link ký cho đợt bàn giao ${batchId}!` });
+      toast({ title: "Thành công", description: "Đã tạo link ký online thành công!" });
     } catch (error: any) {
-      console.error("Create Batch Link Error", error);
+      console.error("Confirm Create Link Error", error);
       toast({ title: "Lỗi tạo link ký", description: error.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -4277,6 +4299,67 @@ export const UserResourcesManager = () => {
               </div>
             </DialogContent>
           </Dialog>
+
+          {/* Template Selection Modal for Signing */}
+          {showSignTemplateSelect && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+                <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md border border-zinc-100 animate-in zoom-in-95 duration-200">
+                    <h3 className="text-xl font-bold mb-1 text-zinc-900">Chọn mẫu ký online</h3>
+                    <p className="text-sm text-zinc-500 mb-6">Chọn mẫu biên bản bàn giao để nhân viên ký online.</p>
+                    <div className="grid grid-cols-1 gap-4 mb-8">
+                        <button
+                            onClick={() => setSelectedSignTemplate('KTT')}
+                            className={`flex items-center gap-4 border-2 rounded-xl p-5 text-left transition-all ${
+                                selectedSignTemplate === 'KTT'
+                                    ? 'border-zinc-900 bg-zinc-50 ring-4 ring-zinc-900/5'
+                                    : 'border-zinc-100 hover:border-zinc-200 hover:bg-zinc-50/50'
+                            }`}
+                        >
+                            <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${selectedSignTemplate === 'KTT' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-400'}`}>
+                                <FileText className="w-6 h-6" />
+                            </div>
+                            <div className="flex-1">
+                                <span className="font-bold text-sm block text-zinc-900">Mẫu KTT</span>
+                                <span className="text-xs text-zinc-500">CÔNG TY TNHH KIÊN THÀNH TÍN</span>
+                            </div>
+                            {selectedSignTemplate === 'KTT' && <div className="w-5 h-5 bg-zinc-900 rounded-full flex items-center justify-center"><Check className="w-3 h-3 text-white" /></div>}
+                        </button>
+                        <button
+                            onClick={() => setSelectedSignTemplate('TFLEX')}
+                            className={`flex items-center gap-4 border-2 rounded-xl p-5 text-left transition-all ${
+                                selectedSignTemplate === 'TFLEX'
+                                    ? 'border-indigo-600 bg-indigo-50/50 ring-4 ring-indigo-600/5'
+                                    : 'border-zinc-100 hover:border-indigo-200 hover:bg-indigo-50/30'
+                            }`}
+                        >
+                            <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${selectedSignTemplate === 'TFLEX' ? 'bg-indigo-600 text-white' : 'bg-zinc-100 text-zinc-400'}`}>
+                                <FileText className="w-6 h-6" />
+                            </div>
+                            <div className="flex-1">
+                                <span className="font-bold text-sm block text-zinc-900">Mẫu TFlex</span>
+                                <span className="text-xs text-zinc-500">T-FLEX ENGINEERING CO. LTD</span>
+                            </div>
+                            {selectedSignTemplate === 'TFLEX' && <div className="w-5 h-5 bg-indigo-600 rounded-full flex items-center justify-center"><Check className="w-3 h-3 text-white" /></div>}
+                        </button>
+                    </div>
+                    <div className="flex gap-3">
+                        <Button variant="ghost" className="flex-1 h-12 rounded-xl font-semibold" onClick={() => { setShowSignTemplateSelect(false); setPendingSignData(null); }}>Hủy</Button>
+                        <Button 
+                          className="flex-1 h-12 rounded-xl font-bold bg-zinc-900 hover:bg-zinc-800 text-white shadow-xl shadow-zinc-200 transition-all active:scale-[0.98]" 
+                          onClick={confirmCreateSigningLink}
+                          disabled={saving}
+                        >
+                            {saving ? (
+                              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <ExternalLink className="w-4 h-4 mr-2" />
+                            )}
+                            Tạo link ngay
+                        </Button>
+                    </div>
+                </div>
+            </div>
+          )}
         </div>
       </div>
     </>

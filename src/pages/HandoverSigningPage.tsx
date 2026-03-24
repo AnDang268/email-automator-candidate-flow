@@ -19,6 +19,7 @@ export default function HandoverSigningPage() {
     const [signing, setSigning] = useState(false);
     const [isConfirming, setIsConfirming] = useState(false);
     const [driveUrl, setDriveUrl] = useState('');
+    const [tflexLogoUrl, setTflexLogoUrl] = useState('');
     const sigCanvas = useRef<SignatureCanvas>(null);
     const printRef = useRef<HTMLDivElement>(null);
 
@@ -41,7 +42,17 @@ export default function HandoverSigningPage() {
             setDriveUrl(data.value);
         } else if (error) {
             console.error("Error fetching system settings:", error);
-            // Optionally toast an error or set a default URL
+        }
+
+        // Fetch TFlex Logo
+        const { data: logoData } = await supabase
+            .from('system_settings')
+            .select('value')
+            .eq('key', 'tflex_logo_url')
+            .maybeSingle();
+        
+        if (logoData) {
+            setTflexLogoUrl(logoData.value);
         }
     };
 
@@ -311,17 +322,19 @@ export default function HandoverSigningPage() {
                                         <tr style={{ height: '35px' }}>
                                             <td rowSpan={4} style={cell({ width: '22%', textAlign: 'center', padding: '5px' })}>
                                                 <img
-                                                    src="/logo-ktt-do.png"
-                                                    alt="KTT Logo"
+                                                    src={handoverData.template_type === 'TFLEX' ? (tflexLogoUrl || "/logo-ktt-do.png") : "/logo-ktt-do.png"}
+                                                    alt="Logo"
                                                     style={{ maxWidth: '90%', height: 'auto', display: 'block', margin: '0 auto' }}
                                                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                                 />
                                             </td>
-                                            <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', verticalAlign: 'middle' })}>
-                                                CTY TNHH KIÊN THÀNH TÍN
+                                            <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', fontSize: '10.5pt', verticalAlign: 'middle' })}>
+                                                {handoverData.template_type === 'TFLEX' ? "T-FLEX ENGINEERING CO. LTD" : "CTY TNHH KIÊN THÀNH TÍN"}
                                             </td>
                                             <td style={cell({ width: '19.76%', fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Mã tài liệu:</td>
-                                            <td style={cell({ width: '18.24%', fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>KTT-P.NSHC-QT01-F06</td>
+                                            <td style={cell({ width: '18.24%', fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>
+                                                {handoverData.template_type === 'TFLEX' ? "TFX-P.NSHC-QT01-F06" : "KTT-P.NSHC-QT01-F06"}
+                                            </td>
                                         </tr>
                                         <tr style={{ height: '35px' }}>
                                             <td style={cell({ fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Phiên bản:</td>
