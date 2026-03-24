@@ -119,8 +119,9 @@ BEGIN
     NOW()
   );
 
-  -- Delete user from auth.users (CASCADE will automatically delete profile and related data)
+  -- Delete user from auth.users and profile (to prevent orphaned profiles)
   BEGIN
+    DELETE FROM public.profiles WHERE id = user_id_to_delete;
     DELETE FROM auth.users WHERE id = user_id_to_delete;
 
     -- If we reach here, deletion was successful

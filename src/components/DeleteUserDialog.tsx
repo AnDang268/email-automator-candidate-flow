@@ -96,6 +96,14 @@ const DeleteUserDialog = ({
         return;
       }
 
+      // Explicitly try to clean up the profile in case the RPC left an orphaned 
+      // record (RPC delete on auth.users succeeds even if 0 rows are affected)
+      try {
+        await supabase.from("profiles").delete().eq("id", userId);
+      } catch (e) {
+        console.warn("Explicit profile deletion fallback failed:", e);
+      }
+
       toast.success(`✅ Đã xóa vĩnh viễn người dùng: ${userName}`);
       console.log(`✅ User deleted permanently: ${userEmail}`);
 
