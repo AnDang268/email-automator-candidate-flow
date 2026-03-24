@@ -1,8 +1,9 @@
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { Button } from "@/components/ui/button";
 import { Printer, CheckCircle2, FileText } from "lucide-react";
+import { supabase } from '../integrations/supabase/client';
 
 export interface ResourceHandoverData {
     id: string;
@@ -75,10 +76,18 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 }) => {
     const componentRef = useRef<HTMLDivElement>(null);
     const [selectedTemplate, setSelectedTemplate] = useState<'KTT' | 'TFLEX'>('KTT');
+    const [tflexLogoUrl, setTflexLogoUrl] = useState('');
+
+    useEffect(() => {
+        if (open) {
+            supabase.from('system_settings').select('value').eq('key', 'tflex_logo_url').single()
+                .then(({ data }) => { if (data?.value) setTflexLogoUrl(data.value); });
+        }
+    }, [open]);
 
     const templateConfig = selectedTemplate === 'TFLEX'
-        ? { logoSrc: '/lovable-uploads/tflex-logo.png', logoText: 'TFLEXVN', logoColor: '#1d4ed8', companyName: 'T-FLEX ENGINEERING CO. LTD', docCode: 'TFX-P.NSHC-QT01-F06' }
-        : { logoSrc: '/logo-ktt-do.png', logoText: 'KIẾN THÀNH TÍN', logoColor: '#dc2626', companyName: 'CTY TNHH KIÊN THÀNH TÍN', docCode: 'KTT-P.NSHC-QT01-F06' };
+        ? { logoSrc: tflexLogoUrl || '', logoText: 'TFLEXVN', logoColor: '#1d4ed8', companyName: 'T-FLEX ENGINEERING CO. LTD', docCode: 'TFX-P.NSHC-QT01-F06' }
+        : { logoSrc: '/logo-ktt-do.png', logoText: 'KIÊN THÀNH TÍN', logoColor: '#dc2626', companyName: 'CTY TNHH KIÊN THÀNH TÍN', docCode: 'KTT-P.NSHC-QT01-F06' };
 
     const handlePrint = useReactToPrint({
         contentRef: componentRef,

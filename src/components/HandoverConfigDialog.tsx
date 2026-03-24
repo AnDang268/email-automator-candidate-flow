@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { supabase } from '../integrations/supabase/client';
 import { toast } from 'sonner';
-import { Settings, ExternalLink } from 'lucide-react';
+import { Settings, ExternalLink, Upload, ImageIcon } from 'lucide-react';
 
 interface HandoverConfigDialogProps {
     open: boolean;
@@ -14,8 +14,11 @@ interface HandoverConfigDialogProps {
 
 export function HandoverConfigDialog({ open, onOpenChange }: HandoverConfigDialogProps) {
     const [driveUrl, setDriveUrl] = useState('');
+    const [tflexLogoUrl, setTflexLogoUrl] = useState('');
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (open) {
@@ -25,38 +28,24 @@ export function HandoverConfigDialog({ open, onOpenChange }: HandoverConfigDialo
 
     const fetchSettings = async () => {
         setLoading(true);
-        const { data, error } = await supabase
-            .from('system_settings')
-            .select('value')
-            .eq('key', 'handover_drive_url')
-            .single();
-
-        if (error) {
-            if (error.code !== 'PGRST116') { // Ignore not found error
-                console.error('Error fetching settings:', error);
-                toast.error("Không thể tải cài đặt");
-            }
-        } else if (data) {
-            setDriveUrl(data.value || '');
-        }
+        const [driveRes, logoRes] = await Promise.all([
+            supabase.from('system_settings').select('value').eq('key', 'handover_drive_url').single(),
+            supabase.from('system_settings').select('value').eq('key', 'tflex_logo_url').single(),
+        ]);
+        if (driveRes.data?.value) setDriveUrl(driveRes.data.value);
+        if (logoRes.data?.value) setTflexLogoUrl(logoRes.data.value);
         setLoading(false);
     };
 
     const handleSave = async () => {
         try {
             setSaving(true);
-
-            // Upsert logic
-            const { error } = await supabase
-                .from('system_settings')
-                .upsert({
-                    key: 'handover_drive_url',
-                    value: driveUrl,
-                    description: 'Public Google Drive folder for storing handover PDFs'
-                });
-
+            const upserts = [
+                { key: 'handover_drive_url', value: driveUrl, description: 'Public Google Drive folder for storing handover PDFs' },
+                { key: 'tflex_logo_url', value: tflexLogoUrl, description: 'Logo URL for TFlex print template' },
+            ];
+            const { error } = await supabase.from('system_settings').upsert(upserts);
             if (error) throw error;
-
             toast.success("Đã lưu cấu hình thành công!");
             onOpenChange(false);
         } catch (error) {
@@ -64,6 +53,27 @@ export function HandoverConfigDialog({ open, onOpenChange }: HandoverConfigDialo
             toast.error("Lỗi khi lưu cấu hình.");
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) { toast.error('Chỉ chấp nhận file ảnh'); return; }
+        try {
+            setUploading(true);
+            const ext = file.name.split('.').pop();
+            const path = `company-logos/tflex-logo-${Date.now()}.${ext}`;
+            const { error: upErr } = await supabase.storage.from('handover-docs').upload(path, file, { upsert: true });
+            if (upErr) throw upErr;
+            const { data: urlData } = supabase.storage.from('handover-docs').getPublicUrl(path);
+            setTflexLogoUrl(urlData.publicUrl);
+            toast.success('Đã upload logo thành công!');
+        } catch (err) {
+            console.error(err);
+            toast.error('Lỗi khi upload logo');
+        } finally {
+            setUploading(false);
         }
     };
 
@@ -105,6 +115,37 @@ export function HandoverConfigDialog({ open, onOpenChange }: HandoverConfigDialo
                             </a>
                         </div>
                     )}
+
+                    {/* TFlex Logo */}
+                    <div className="grid gap-2 border-t pt-4">
+                        <Label className="flex items-center gap-1"><ImageIcon className="h-4 w-4" /> Logo mẫu in TFlex</Label>
+                        <div className="flex items-center gap-2">
+                            <Input
+                                value={tflexLogoUrl}
+                                onChange={(e) => setTflexLogoUrl(e.target.value)}
+                                placeholder="https://... (URL ảnh logo)"
+                                className="flex-1"
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={uploading}
+                            >
+                                <Upload className="h-3.5 w-3.5 mr-1" />
+                                {uploading ? 'Đang upload...' : 'Upload'}
+                            </Button>
+                            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+                        </div>
+                        {tflexLogoUrl && (
+                            <div className="flex items-center gap-3 p-2 border rounded bg-gray-50">
+                                <img src={tflexLogoUrl} alt="TFlex Logo" className="h-10 object-contain border" onError={(e) => { (e.target as HTMLImageElement).style.display='none'; }} />
+                                <span className="text-xs text-gray-500">Preview logo TFlex</span>
+                            </div>
+                        )}
+                        <p className="text-xs text-gray-500">Logo hiển thị trong mẫu in biên bản của TFlex Engineering.</p>
+                    </div>
                 </div>
 
                 <DialogFooter>
