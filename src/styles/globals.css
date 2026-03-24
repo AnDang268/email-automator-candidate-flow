@@ -50,8 +50,9 @@ html, body {
 .page-container {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  height: 100vh; /* changed from 100% to 100vh to constrain height */
   width: 100%;
+  overflow: hidden; /* prevent page itself from scrolling, rely on page-body */
 }
 
 .page-header-wrapper {
