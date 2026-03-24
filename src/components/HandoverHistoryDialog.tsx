@@ -7,8 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { supabase } from '../integrations/supabase/client';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { ExternalLink, Copy, Edit2, Save, X, Printer } from 'lucide-react';
+import { ExternalLink, Copy, Edit2, Save, X, Printer, FileText } from 'lucide-react';
 import { AssetHandoverPrintTemplate } from './AssetHandoverPrintTemplate';
+import { AssetHandoverPrintTemplateTFlex } from './AssetHandoverPrintTemplateTFlex';
 
 interface HandoverHistoryDialogProps {
     open: boolean;
@@ -26,6 +27,8 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
     // Print State
     const [showPrintDialog, setShowPrintDialog] = useState(false);
     const [printData, setPrintData] = useState<any>(null);
+    const [showTemplateSelector, setShowTemplateSelector] = useState(false);
+    const [selectedTemplate, setSelectedTemplate] = useState<'KTT' | 'TFLEX'>('KTT');
 
     useEffect(() => {
         if (open) {
@@ -145,7 +148,7 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                 status: item.status,
                 signature_url: item.signature_url
             });
-            setShowPrintDialog(true);
+            setShowTemplateSelector(true);
         } catch (error) {
             console.error("Error preparing print data:", error);
             toast.error("Không thể tạo bản in");
@@ -303,8 +306,60 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-        {printData && (
+        {/* Template Selector Modal */}
+        {showTemplateSelector && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+                <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md">
+                    <h3 className="text-lg font-bold mb-1">Chọn mẫu in</h3>
+                    <p className="text-sm text-gray-500 mb-4">Chọn mẫu biên bản bàn giao tài sản phù hợp.</p>
+                    <div className="grid grid-cols-2 gap-3 mb-5">
+                        <button
+                            onClick={() => setSelectedTemplate('KTT')}
+                            className={`border-2 rounded-lg p-4 text-left transition-all ${
+                                selectedTemplate === 'KTT'
+                                    ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200'
+                                    : 'border-gray-200 hover:border-blue-300'
+                            }`}
+                        >
+                            <div className="flex items-center gap-2 mb-2">
+                                <FileText className="w-5 h-5 text-red-600" />
+                                <span className="font-semibold text-sm">Mẫu KTT</span>
+                            </div>
+                            <div className="text-xs text-gray-500">CTY TNHH KIẾN THÀNH TÍN</div>
+                        </button>
+                        <button
+                            onClick={() => setSelectedTemplate('TFLEX')}
+                            className={`border-2 rounded-lg p-4 text-left transition-all ${
+                                selectedTemplate === 'TFLEX'
+                                    ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200'
+                                    : 'border-gray-200 hover:border-blue-300'
+                            }`}
+                        >
+                            <div className="flex items-center gap-2 mb-2">
+                                <FileText className="w-5 h-5 text-blue-700" />
+                                <span className="font-semibold text-sm">Mẫu TFlex</span>
+                            </div>
+                            <div className="text-xs text-gray-500">T-FLEX ENGINEERING CO. LTD</div>
+                        </button>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => { setShowTemplateSelector(false); setPrintData(null); }}>Hủy</Button>
+                        <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => { setShowTemplateSelector(false); setShowPrintDialog(true); }}>
+                            <Printer className="w-4 h-4 mr-2" /> Tiếp tục
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        )}
+        {printData && selectedTemplate === 'KTT' && (
             <AssetHandoverPrintTemplate
+                data={printData}
+                open={showPrintDialog}
+                onOpenChange={setShowPrintDialog}
+            />
+        )}
+        {printData && selectedTemplate === 'TFLEX' && (
+            <AssetHandoverPrintTemplateTFlex
                 data={printData}
                 open={showPrintDialog}
                 onOpenChange={setShowPrintDialog}
