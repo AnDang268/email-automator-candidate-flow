@@ -108,7 +108,6 @@ export default function WarehouseManagement() {
         if (!editingItem) return;
 
         try {
-            console.log("Updating warehouse:", editingItem);
             const { error, data } = await supabase
                 .from('inventory_warehouses')
                 .update({
@@ -119,28 +118,14 @@ export default function WarehouseManagement() {
                 .eq('id', editingItem.id)
                 .select();
 
-            console.log("Update result:", { error, data });
+            if (error) throw error;
+            if (!data || data.length === 0) throw new Error("Không thể cập nhật.");
 
-            if (error) {
-                console.error("Supabase update error:", error);
-                throw error;
-            }
-            if (!data || data.length === 0) {
-                console.error("No data returned from update. Check RLS or IDs.");
-                throw new Error("Không thể cập nhật. Có thể do lỗi phân quyền (RLS) hoặc dữ liệu đã bị xóa.");
-            }
-
-            console.log("Successfully updated warehouse:", data[0]);
             toast({ title: "Thành công", description: "Đã cập nhật thông tin kho." });
             setIsEditOpen(false);
             setEditingItem(null);
-
-            // Force a small delay before refetching to ensure DB propagation
-            setTimeout(() => {
-                fetchWarehouses();
-            }, 500);
+            fetchWarehouses();
         } catch (e: any) {
-            console.error("Update error:", e);
             toast({ title: "Lỗi cập nhật", description: e.message, variant: "destructive" });
         }
     };
@@ -166,7 +151,7 @@ export default function WarehouseManagement() {
             setItemToDelete(null);
             fetchWarehouses();
         } catch (e: any) {
-            toast({ title: "Lỗi xóa", description: "Không thể xóa kho này (có thể đang được sử dụng). Hãy thử tắt kích hoạt.", variant: "destructive" });
+            toast({ title: "Lỗi xóa", description: "Không thể xóa kho.", variant: "destructive" });
         }
     };
 
@@ -190,7 +175,7 @@ export default function WarehouseManagement() {
                         onClick={() => setIsNormalizationOpen(true)}
                         disabled={!can.check('master_data.edit')}
                     >
-                        <h1 className="text-sm">Chuẩn hóa dữ liệu</h1>
+                        Chuẩn hóa dữ liệu
                     </Button>
                     <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                         <DialogTrigger asChild>
@@ -242,135 +227,134 @@ export default function WarehouseManagement() {
                         </DialogContent>
                     </Dialog>
                 </div>
+            </div>
 
-                <div className="border rounded-lg">
-                    <Table>
-                        <TableHeader>
+            <div className="border rounded-lg">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Mã Kho</TableHead>
+                            <TableHead>Tên Kho</TableHead>
+                            <TableHead>Địa chỉ</TableHead>
+                            <TableHead>Trạng thái</TableHead>
+                            <TableHead className="text-right">Thao tác</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {warehouses.length === 0 ? (
                             <TableRow>
-                                <TableHead>Mã Kho</TableHead>
-                                <TableHead>Tên Kho</TableHead>
-                                <TableHead>Địa chỉ</TableHead>
-                                <TableHead>Trạng thái</TableHead>
-                                <TableHead className="text-right">Thao tác</TableHead>
+                                <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
+                                    Chưa có dữ liệu kho.
+                                </TableCell>
                             </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {warehouses.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
-                                        Chưa có dữ liệu kho.
+                        ) : (
+                            warehouses.map((item) => (
+                                <TableRow key={item.id}>
+                                    <TableCell className="font-medium">{item.code}</TableCell>
+                                    <TableCell>{item.name}</TableCell>
+                                    <TableCell>{item.address || '-'}</TableCell>
+                                    <TableCell>
+                                        {item.is_active ? (
+                                            <Badge variant="default" className="bg-green-600 hover:bg-green-700">
+                                                Hoạt động
+                                            </Badge>
+                                        ) : (
+                                            <Badge variant="secondary">Ngưng hoạt động</Badge>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <div className="flex justify-end gap-2">
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() => openEdit(item)}
+                                                disabled={!can.check('master_data.edit')}
+                                            >
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                                                onClick={() => confirmDelete(item.id)}
+                                                disabled={!can.check('master_data.delete')}
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
-                            ) : (
-                                warehouses.map((item) => (
-                                    <TableRow key={item.id}>
-                                        <TableCell className="font-medium">{item.code}</TableCell>
-                                        <TableCell>{item.name}</TableCell>
-                                        <TableCell>{item.address || '-'}</TableCell>
-                                        <TableCell>
-                                            {item.is_active ? (
-                                                <Badge variant="default" className="bg-green-600 hover:bg-green-700">
-                                                    Hoạt động
-                                                </Badge>
-                                            ) : (
-                                                <Badge variant="secondary">Ngưng hoạt động</Badge>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex justify-end gap-2">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => openEdit(item)}
-                                                    disabled={!can.check('master_data.edit')}
-                                                >
-                                                    <Edit className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="text-red-500 hover:text-red-600 hover:bg-red-50"
-                                                    onClick={() => confirmDelete(item.id)}
-                                                    disabled={!can.check('master_data.delete')}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-
-                {/* Edit Dialog */}
-                <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Sửa Thông Tin Kho</DialogTitle>
-                        </DialogHeader>
-                        {editingItem && (
-                            <div className="space-y-4 py-4">
-                                <div className="space-y-2">
-                                    <Label>Mã Kho</Label>
-                                    <Input value={editingItem.code} disabled className="bg-muted" />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Tên Kho (*)</Label>
-                                    <Input
-                                        value={editingItem.name}
-                                        onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Địa chỉ</Label>
-                                    <Input
-                                        value={editingItem.address || ''}
-                                        onChange={(e) => setEditingItem({ ...editingItem, address: e.target.value })}
-                                    />
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                    <Switch
-                                        id="edit-active-mode"
-                                        checked={editingItem.is_active}
-                                        onCheckedChange={(checked) => setEditingItem({ ...editingItem, is_active: checked })}
-                                    />
-                                    <Label htmlFor="edit-active-mode">Đang hoạt động</Label>
-                                </div>
-                            </div>
+                            ))
                         )}
-                        <DialogFooter>
-                            <Button onClick={handleUpdate}>Cập nhật</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-
-                {/* Delete Alert */}
-                <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Bạn có chắc chắn muốn xóa kho này? Hành động này không thể hoàn tác.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Hủy</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleDelete} className="bg-red-600">Xóa</AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-
-                <WarehouseNormalizationDialog
-                    open={isNormalizationOpen}
-                    onOpenChange={setIsNormalizationOpen}
-                    onSuccess={() => {
-                        toast({ title: "Done", description: "Normalization complete." });
-                        // Optionally refresh logic if needed
-                    }}
-                />
+                    </TableBody>
+                </Table>
             </div>
+
+            {/* Edit Dialog */}
+            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Sửa Thông Tin Kho</DialogTitle>
+                    </DialogHeader>
+                    {editingItem && (
+                        <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                                <Label>Mã Kho</Label>
+                                <Input value={editingItem.code} disabled className="bg-muted" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Tên Kho (*)</Label>
+                                <Input
+                                    value={editingItem.name}
+                                    onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Địa chỉ</Label>
+                                <Input
+                                    value={editingItem.address || ''}
+                                    onChange={(e) => setEditingItem({ ...editingItem, address: e.target.value })}
+                                />
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Switch
+                                    id="edit-active-mode"
+                                    checked={editingItem.is_active}
+                                    onCheckedChange={(checked) => setEditingItem({ ...editingItem, is_active: checked })}
+                                />
+                                <Label htmlFor="edit-active-mode">Đang hoạt động</Label>
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button onClick={handleUpdate}>Cập nhật</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete Alert */}
+            <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Bạn có chắc chắn muốn xóa kho này? Hành động này không thể hoàn tác.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-red-600">Xóa</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <WarehouseNormalizationDialog
+                open={isNormalizationOpen}
+                onOpenChange={setIsNormalizationOpen}
+                onSuccess={() => {
+                    toast({ title: "Done", description: "Normalization complete." });
+                }}
+            />
         </div>
     );
 }

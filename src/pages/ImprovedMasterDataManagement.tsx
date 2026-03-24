@@ -2834,16 +2834,12 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Positions Management Tab */}
             <TabsContent value="positions" className="mt-6">
-              <div className="space-y-4">
-                <div className="text-center p-4 bg-blue-50 rounded-lg border border-blue-200 overflow-hidden">
-                  <Building className="h-8 w-8 mx-auto mb-2 text-blue-600 shrink-0" />
-                  <h3 className="font-medium text-blue-900 break-words">Quản lý Vị trí Tuyển dụng</h3>
-                  <p className="text-sm text-blue-700 mt-1 break-words line-clamp-2 max-w-full">
-                    21 vị trí từ Marketing đến IT với email integration
-                  </p>
-                </div>
-                <SimplePositionsManagement />
-              </div>
+              <SimplePositionsManagement />
+            </TabsContent>
+
+            {/* Warehouse Management Tab */}
+            <TabsContent value="warehouses" className="mt-6">
+              <WarehouseManagement />
             </TabsContent>
 
             {/* Location Options Tab - Table with bulk selection */}
@@ -3076,7 +3072,7 @@ const ImprovedMasterDataManagement = () => {
                     </div>
                     <div className="flex gap-2 ml-auto">
                       <Button
-                        onClick={() => handleSourceBulkEnable(true)}
+                        onClick={() => handleSourceBulkEnable(Array.from(selectedSources), true)}
                         size="sm"
                         variant="outline"
                         className="min-h-[36px]"
@@ -3085,7 +3081,7 @@ const ImprovedMasterDataManagement = () => {
                         Bật ({selectedSources.size})
                       </Button>
                       <Button
-                        onClick={() => handleSourceBulkEnable(false)}
+                        onClick={() => handleSourceBulkEnable(Array.from(selectedSources), false)}
                         size="sm"
                         variant="outline"
                         className="min-h-[36px]"
@@ -3095,7 +3091,7 @@ const ImprovedMasterDataManagement = () => {
                       </Button>
                       {can.deleteMasterData() && (
                         <Button
-                          onClick={handleSourceBulkDelete}
+                          onClick={() => handleSourceBulkDelete(Array.from(selectedSources))}
                           size="sm"
                           variant="destructive"
                           className="min-h-[36px]"
@@ -3163,7 +3159,7 @@ const ImprovedMasterDataManagement = () => {
                                   }
                                   setSelectedSources(newSelected);
                                 }}
-                                aria-label={`Chọn ${source.source_name}`}
+                                aria-label={`Chọn ${source.label}`}
                               />
                             </TableCell>
                             <TableCell className="font-medium">{source.label}</TableCell>
@@ -3362,15 +3358,6 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 )}
               </div>
-            </TabsContent>
-
-            {/* New Warehouse Tab Content */}
-            <TabsContent value="positions" className="space-y-4">
-              <SimplePositionsManagement />
-            </TabsContent>
-
-            <TabsContent value="warehouses" className="space-y-4">
-              <WarehouseManagement />
             </TabsContent>
 
             {/* Interviewers Tab - Table with bulk selection */}
@@ -4091,7 +4078,7 @@ const ImprovedMasterDataManagement = () => {
             <FormField label="Họ tên" required>
               <EnhancedInput
                 value={contactFormData.full_name || ""}
-                onChange={(e) => setContactFormData(prev => ({ ...prev, full_name: e.target.value }))}
+                onChange={(e) => setContactFormData((prev: any) => ({ ...prev, full_name: e.target.value }))}
                 placeholder="Nguyễn Văn A"
               />
             </FormField>
@@ -4100,7 +4087,7 @@ const ImprovedMasterDataManagement = () => {
               <EnhancedInput
                 type="email"
                 value={contactFormData.email || ""}
-                onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
+                onChange={(e) => setContactFormData((prev: any) => ({ ...prev, email: e.target.value }))}
                 placeholder="nguyen.vana@company.com"
               />
             </FormField>
@@ -4108,7 +4095,7 @@ const ImprovedMasterDataManagement = () => {
             <FormField label="Chức vụ">
               <EnhancedSelect
                 value={contactFormData.position_title || ''}
-                onValueChange={(value) => setContactFormData(prev => ({ ...prev, position_title: value }))}
+                onValueChange={(value) => setContactFormData((prev: any) => ({ ...prev, position_title: value }))}
                 placeholder="Chọn vị trí tuyển dụng"
               >
                 {positions.map((pos) => (
@@ -4122,7 +4109,7 @@ const ImprovedMasterDataManagement = () => {
             <FormField label="Điện thoại">
               <EnhancedInput
                 value={contactFormData.phone || ""}
-                onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
+                onChange={(e) => setContactFormData((prev: any) => ({ ...prev, phone: e.target.value }))}
                 placeholder="0901 234 567"
               />
             </FormField>
@@ -4130,7 +4117,7 @@ const ImprovedMasterDataManagement = () => {
             <FormField label="Bộ phận (Department)">
               <EnhancedSelect
                 value={contactFormData.department_id?.toString() || ''}
-                onValueChange={(value) => setContactFormData(prev => ({ ...prev, department_id: parseInt(value) }))}
+                onValueChange={(value) => setContactFormData((prev: any) => ({ ...prev, department_id: parseInt(value) }))}
                 placeholder="Chọn bộ phận"
               >
                 {departments.map((dept) => (
@@ -4141,10 +4128,10 @@ const ImprovedMasterDataManagement = () => {
               </EnhancedSelect>
             </FormField>
 
-            <FormField label="Team (Nhóm)" hint="Có thể chọn hoặc nhập tay">
+            <FormField label="Team (Nhóm)">
               <EnhancedInput
                 value={contactFormData.team || ""}
-                onChange={(e) => setContactFormData(prev => ({ ...prev, team: e.target.value }))}
+                onChange={(e) => setContactFormData((prev: any) => ({ ...prev, team: e.target.value }))}
                 placeholder="Backend, Frontend, QA..."
                 list="team-suggestions"
               />
@@ -4161,28 +4148,28 @@ const ImprovedMasterDataManagement = () => {
               label="Có thể phỏng vấn"
               description="Cho phép nhân viên này thực hiện phỏng vấn ứng viên"
               checked={contactFormData.can_be_interviewer !== false}
-              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_interviewer: checked }))}
+              onCheckedChange={(checked) => setContactFormData((prev: any) => ({ ...prev, can_be_interviewer: checked }))}
             />
 
             <SwitchField
               label="Liên hệ HR"
               description="Đánh dấu là người liên hệ chính của phòng HR"
               checked={contactFormData.can_be_hr_contact === true}
-              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_hr_contact: checked }))}
+              onCheckedChange={(checked) => setContactFormData((prev: any) => ({ ...prev, can_be_hr_contact: checked }))}
             />
 
             <SwitchField
               label="Gửi email"
               description="Cho phép gửi email thông báo đến người này"
               checked={contactFormData.can_send_emails === true}
-              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_send_emails: checked }))}
+              onCheckedChange={(checked) => setContactFormData((prev: any) => ({ ...prev, can_send_emails: checked }))}
             />
 
             <SwitchField
               label="Trạng thái hoạt động"
               description="Kích hoạt tài khoản trong hệ thống"
               checked={contactFormData.is_active !== false}
-              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, is_active: checked }))}
+              onCheckedChange={(checked) => setContactFormData((prev: any) => ({ ...prev, is_active: checked }))}
             />
           </FormSection>
 
@@ -4212,7 +4199,7 @@ const ImprovedMasterDataManagement = () => {
               <Input
                 id="company-name"
                 value={companyInfoFormData.company_name || ""}
-                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_name: e.target.value }))}
+                onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, company_name: e.target.value }))}
                 placeholder="CÔNG TY TNHH KIÊN THÀNH TÍN"
               />
             </div>
@@ -4222,7 +4209,7 @@ const ImprovedMasterDataManagement = () => {
               <Input
                 id="company-full-name"
                 value={companyInfoFormData.company_full_name || ""}
-                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_full_name: e.target.value }))}
+                onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, company_full_name: e.target.value }))}
                 placeholder="CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN"
               />
             </div>
@@ -4233,7 +4220,7 @@ const ImprovedMasterDataManagement = () => {
                 <Input
                   id="company-address"
                   value={companyInfoFormData.address || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, address: e.target.value }))}
+                  onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, address: e.target.value }))}
                   placeholder="30 Đường số 5, Phường Bình Phú, TP.HCM"
                 />
               </div>
@@ -4243,7 +4230,7 @@ const ImprovedMasterDataManagement = () => {
                 <Input
                   id="company-branch"
                   value={companyInfoFormData.branch_address || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, branch_address: e.target.value }))}
+                  onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, branch_address: e.target.value }))}
                   placeholder="66 An Dương Vương, Phường An Lạc, TP.HCM"
                 />
               </div>
@@ -4255,7 +4242,7 @@ const ImprovedMasterDataManagement = () => {
                 <Input
                   id="company-tax"
                   value={companyInfoFormData.tax_code || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, tax_code: e.target.value }))}
+                  onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, tax_code: e.target.value }))}
                   placeholder="0311814107"
                 />
               </div>
@@ -4265,7 +4252,7 @@ const ImprovedMasterDataManagement = () => {
                 <Input
                   id="company-phone"
                   value={companyInfoFormData.phone || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, phone: e.target.value }))}
                   placeholder="(028) 3751 9135"
                 />
               </div>
@@ -4278,7 +4265,7 @@ const ImprovedMasterDataManagement = () => {
                   id="company-email"
                   type="email"
                   value={companyInfoFormData.email || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, email: e.target.value }))}
+                  onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, email: e.target.value }))}
                   placeholder="nhansu@kienthanhtin.com"
                 />
               </div>
@@ -4288,7 +4275,7 @@ const ImprovedMasterDataManagement = () => {
                 <Input
                   id="company-website"
                   value={companyInfoFormData.website || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, website: e.target.value }))}
+                  onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, website: e.target.value }))}
                   placeholder="https://example.com"
                 />
               </div>
@@ -4298,7 +4285,7 @@ const ImprovedMasterDataManagement = () => {
                 <Input
                   id="company-logo"
                   value={companyInfoFormData.logo_url || ""}
-                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, logo_url: e.target.value }))}
+                  onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, logo_url: e.target.value }))}
                   placeholder="https://example.com/logo.png"
                 />
                 {companyInfoFormData.logo_url && (

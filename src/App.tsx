@@ -181,11 +181,10 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
       />
       <div
         className={`flex-1 transition-all duration-300 ease-in-out ${sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
-          } ml-0 sidebar-content-area overflow-y-auto`}
+          } ml-0 sidebar-content-area overflow-y-auto overflow-x-hidden`}
         data-sidebar-expanded={sidebarExpanded}
       >
-        {/* Clean Layout: Allow individual pages to set their own constraints */}
-        <main className="min-h-screen w-full relative">
+        <main className="w-full relative flex flex-col min-h-screen">
           {children}
         </main>
       </div>
