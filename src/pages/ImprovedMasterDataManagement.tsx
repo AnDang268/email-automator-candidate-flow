@@ -77,6 +77,8 @@ import {
   Search,
   Phone,
   Pencil,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import SimplePositionsManagement from "@/components/SimplePositionsManagement";
 import { CreateInterviewerFromEmployeeDialog } from "@/components/CreateInterviewerFromEmployeeDialog";
@@ -85,6 +87,7 @@ import {
   PageHeader,
   ResponsiveContainer
 } from "@/components/ui/responsive-layout";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 
 
 interface GenderOption {
@@ -104,6 +107,7 @@ interface LocationOption {
   is_active: boolean;
   sort_order: number;
 }
+
 
 
 const ImprovedMasterDataManagement = () => {
@@ -131,22 +135,11 @@ const ImprovedMasterDataManagement = () => {
     }
   }, [candidateSources]);
 
-  // Fix: Lock the global sidebar scroller when this module is active
-  // This ensures our internal .page-body takes over scrolling and the header stays pinned.
+  // Header logic handled by sticky positioning in the layout
   useEffect(() => {
-    const scroller = document.querySelector('.sidebar-content-area');
-    if (scroller instanceof HTMLElement) {
-      const originalOverflow = scroller.style.overflow;
-      const originalHeight = scroller.style.height;
-      
-      scroller.style.overflow = 'hidden';
-      scroller.style.height = '100vh';
-      
-      return () => {
-        scroller.style.overflow = originalOverflow;
-        scroller.style.height = originalHeight;
-      };
-    }
+    // Ensure any parent overflow that might block sticky is minimized
+    const main = document.querySelector('main');
+    if (main) main.style.overflow = 'visible';
   }, []);
 
   // Individual fetch functions
@@ -2375,8 +2368,8 @@ const ImprovedMasterDataManagement = () => {
   };
 
   return (
-    <Tabs defaultValue="sources" className="page-container is-fixed master-data-tabs">
-      <div className="page-header-wrapper shadow-sm border-b bg-background">
+    <Tabs defaultValue="sources" className="page-container master-data-tabs">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-md border-b">
         <PageHeader
           title="Danh mục"
           description="Quản lý dữ liệu danh mục hệ thống"
@@ -2563,15 +2556,14 @@ const ImprovedMasterDataManagement = () => {
                 </div>
 
                 {/* Pagination Controls */}
-                {paginatedGenderOptions.totalPages > 1 && (
-                  <div className="flex items-center justify-between mt-4">
-                    <div className="text-sm text-muted-foreground">Hiển thị {((genderPage - 1) * itemsPerPage) + 1}-{Math.min(genderPage * itemsPerPage, paginatedGenderOptions.totalItems)} trong tổng số {paginatedGenderOptions.totalItems} mục</div>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setGenderPage(p => Math.max(1, p - 1))} disabled={genderPage === 1}>Trước</Button>
-                      <Button variant="outline" size="sm" onClick={() => setGenderPage(p => Math.min(p + 1, paginatedGenderOptions.totalPages))} disabled={genderPage === paginatedGenderOptions.totalPages}>Tiếp</Button>
-                    </div>
-                  </div>
-                )}
+                <PaginationControls
+                  currentPage={genderPage}
+                  totalPages={paginatedGenderOptions.totalPages}
+                  onPageChange={setGenderPage}
+                  totalItems={paginatedGenderOptions.totalItems}
+                  itemsPerPage={itemsPerPage}
+                  label="tùy chọn giới tính"
+                />
               </div>
             </TabsContent>
 
@@ -2936,30 +2928,14 @@ const ImprovedMasterDataManagement = () => {
                 </div>
 
                 {/* Pagination */}
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-muted-foreground">
-                    Hiển thị {((sourcePage - 1) * itemsPerPage) + 1}-{Math.min(sourcePage * itemsPerPage, filteredSources.length)}
-                    trong {filteredSources.length} nguồn
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSourcePage(p => Math.max(1, p - 1))}
-                      disabled={sourcePage === 1}
-                    >
-                      Trước
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSourcePage(p => p + 1)}
-                      disabled={sourcePage >= Math.ceil(filteredSources.length / itemsPerPage)}
-                    >
-                      Sau
-                    </Button>
-                  </div>
-                </div>
+                <PaginationControls
+                  currentPage={sourcePage}
+                  totalPages={Math.ceil(filteredSources.length / itemsPerPage)}
+                  onPageChange={setSourcePage}
+                  totalItems={filteredSources.length}
+                  itemsPerPage={itemsPerPage}
+                  label="nguồn"
+                />
               </div>
             </TabsContent>
 
@@ -3244,15 +3220,15 @@ const ImprovedMasterDataManagement = () => {
                   </Table>
                 </div>
 
-                {paginatedInterviewers.totalPages > 1 && (
-                  <div className="flex items-center justify-between mt-4">
-                    <div className="text-sm text-muted-foreground">Hiển thị {((interviewerPage - 1) * itemsPerPage) + 1}-{Math.min(interviewerPage * itemsPerPage, paginatedInterviewers.totalItems)} trong tổng số {paginatedInterviewers.totalItems} mục</div>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setInterviewerPage(p => Math.max(1, p - 1))} disabled={interviewerPage === 1}>Trước</Button>
-                      <Button variant="outline" size="sm" onClick={() => setInterviewerPage(p => Math.min(p + 1, paginatedInterviewers.totalPages))} disabled={interviewerPage === paginatedInterviewers.totalPages}>Tiếp</Button>
-                    </div>
-                  </div>
-                )}
+                {/* Pagination Controls */}
+                <PaginationControls
+                  currentPage={interviewerPage}
+                  totalPages={paginatedInterviewers.totalPages}
+                  onPageChange={setInterviewerPage}
+                  totalItems={paginatedInterviewers.totalItems}
+                  itemsPerPage={itemsPerPage}
+                  label="người phỏng vấn"
+                />
               </div>
             </TabsContent>
 
@@ -3380,15 +3356,15 @@ const ImprovedMasterDataManagement = () => {
                           </table>
                         </div>
 
-                        {paginatedCompanyInfo.totalPages > 1 && (
-                          <div className="flex items-center justify-between mt-4">
-                            <div className="text-sm text-muted-foreground">Hiển thị {((companyPage - 1) * itemsPerPage) + 1}-{Math.min(companyPage * itemsPerPage, paginatedCompanyInfo.totalItems)} trong tổng số {paginatedCompanyInfo.totalItems} mục</div>
-                            <div className="flex gap-2">
-                              <Button variant="outline" size="sm" onClick={() => setCompanyPage(p => Math.max(1, p - 1))} disabled={companyPage === 1}>Trước</Button>
-                              <Button variant="outline" size="sm" onClick={() => setCompanyPage(p => Math.min(p + 1, paginatedCompanyInfo.totalPages))} disabled={companyPage === paginatedCompanyInfo.totalPages}>Tiếp</Button>
-                            </div>
-                          </div>
-                        )}
+                        {/* Pagination Controls */}
+                        <PaginationControls
+                          currentPage={companyPage}
+                          totalPages={paginatedCompanyInfo.totalPages}
+                          onPageChange={setCompanyPage}
+                          totalItems={paginatedCompanyInfo.totalItems}
+                          itemsPerPage={itemsPerPage}
+                          label="mục"
+                        />
                       </div>
                     ) : (
                       <div className="text-center py-12">

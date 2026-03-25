@@ -14,13 +14,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { 
-  CheckCircle, 
-  XCircle, 
-  Trash2, 
+  CheckCircle,
+  XCircle,
+  Trash2,
   Plus, 
   Edit,
   AlertTriangle 
 } from 'lucide-react';
+import { PaginationControls } from '@/components/ui/pagination-controls';
 import { toast } from '@/components/ui/use-toast';
 import { 
   AlertDialog,
@@ -97,7 +98,7 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
       currentSelection: Array.from(selectedIds)
     });
     // Temporarily disable clearing selection to debug
-    // setSelectedIds(prev => {
+    // setSelectedIds(_ => {
     //   const currentIds = new Set(items.map(item => item.id).filter(id => id !== undefined));
     //   const filteredSelected = new Set(Array.from(prev).filter(id => currentIds.has(id)));
     //   return filteredSelected;
@@ -362,8 +363,8 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+      {/* Header handled by parent or simplified here */}
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between pb-2">
         <div>
           <h3 className="text-lg font-semibold">{title}</h3>
           <p className="text-sm text-muted-foreground">{description}</p>
@@ -482,31 +483,14 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
 
       {/* Pagination */}
       {totalPages > 1 && onPageChange && (
-        <div className="flex items-center justify-between">
-          <div className="text-sm text-muted-foreground">
-            Trang {currentPage} / {totalPages} • {filteredItems.length} mục
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onPageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="min-h-[40px]"
-            >
-              Trước
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onPageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className="min-h-[40px]"
-            >
-              Sau
-            </Button>
-          </div>
-        </div>
+        <PaginationControls
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+          totalItems={filteredItems.length}
+          itemsPerPage={items.length / totalPages || 15}
+          label="mục"
+        />
       )}
 
       {/* Delete Confirmation Dialogs */}

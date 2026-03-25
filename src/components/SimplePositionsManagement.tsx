@@ -41,6 +41,7 @@ import {
   Star,
   Search,
 } from "lucide-react";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 
 const SimplePositionsManagement = () => {
   const { toast } = useToast();
@@ -543,33 +544,14 @@ const SimplePositionsManagement = () => {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <div className="text-sm text-muted-foreground">
-            Hiển thị {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, filteredPositions.length)} trong tổng số {filteredPositions.length} mục
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="min-h-[40px]"
-            >
-              Trước
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
-              disabled={currentPage === totalPages}
-              className="min-h-[40px]"
-            >
-              Sau
-            </Button>
-          </div>
-        </div>
-      )}
+      <PaginationControls
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        totalItems={filteredPositions.length}
+        itemsPerPage={itemsPerPage}
+        label="vị trí"
+      />
 
       {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

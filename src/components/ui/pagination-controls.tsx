@@ -1,128 +1,60 @@
-/**
- * 📄 Pagination Controls - Vercel Standard
- *
- * Reusable pagination component following Vercel Design Guidelines
- * Pattern 9: Pagination & Sorting
- */
-
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-  PaginationEllipsis,
-} from "@/components/ui/pagination";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import React from "react";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface PaginationControlsProps {
   currentPage: number;
   totalPages: number;
-  pageSize: number;
-  totalCount: number;
   onPageChange: (page: number) => void;
-  onPageSizeChange: (pageSize: number) => void;
-  pageSizeOptions?: number[];
+  totalItems: number;
+  itemsPerPage: number;
+  label: string;
 }
 
-export function PaginationControls({
-  currentPage,
-  totalPages,
-  pageSize,
-  totalCount,
-  onPageChange,
-  onPageSizeChange,
-  pageSizeOptions = [10, 20, 50, 100],
-}: PaginationControlsProps) {
-  // Calculate display info
-  const startItem = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const endItem = Math.min(currentPage * pageSize, totalCount);
-
-  // Generate smart page numbers (GitHub style)
-  const getPageNumbers = (current: number, total: number): (number | 'ellipsis')[] => {
-    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-
-    if (current <= 4) return [1, 2, 3, 4, 5, 'ellipsis', total];
-    if (current >= total - 3) return [1, 'ellipsis', total - 4, total - 3, total - 2, total - 1, total];
-
-    return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total];
-  };
-
-  if (totalCount === 0) {
-    return null;
-  }
-
+/**
+ * Unified Pagination Controls used across Master Data tabs
+ */
+export const PaginationControls = ({ 
+  currentPage, 
+  totalPages, 
+  onPageChange, 
+  totalItems, 
+  itemsPerPage, 
+  label 
+}: PaginationControlsProps) => {
+  if (totalItems === 0) return null;
+  
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
-      {/* Left: Result count */}
-      <div className="text-sm text-muted-foreground">
-        Hiển thị <span className="font-medium">{startItem}-{endItem}</span> trong tổng số <span className="font-medium">{totalCount}</span> kết quả
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 px-4 py-5 border-t border-gray-100 bg-white/50 backdrop-blur-sm rounded-b-lg">
+      <div className="text-sm text-muted-foreground order-2 sm:order-1 flex items-center gap-2">
+        <span className="flex h-2 w-2 rounded-full bg-primary/40 animate-pulse" />
+        Hiển thị <span className="font-semibold text-foreground">{(currentPage - 1) * itemsPerPage + 1}</span> đến <span className="font-semibold text-foreground">{Math.min(currentPage * itemsPerPage, totalItems)}</span> trong <span className="font-semibold text-foreground">{totalItems}</span> {label}
       </div>
-
-      {/* Center: Page navigation */}
-      {totalPages > 1 && (
-        <Pagination className="sm:gap-1">
-          <PaginationContent className="gap-1">
-            <PaginationItem>
-              <PaginationPrevious
-                onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-                className={`h-10 px-4 sm:h-9 sm:px-3 ${
-                  currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'
-                }`}
-              />
-            </PaginationItem>
-
-            {getPageNumbers(currentPage, totalPages).map((pageNum, idx) => (
-              pageNum === 'ellipsis' ? (
-                <PaginationEllipsis key={`ellipsis-${idx}`} />
-              ) : (
-                <PaginationItem key={pageNum}>
-                  <PaginationLink
-                    onClick={() => onPageChange(pageNum as number)}
-                    isActive={currentPage === pageNum}
-                    className="cursor-pointer h-10 w-10 sm:h-9 sm:w-9"
-                  >
-                    {pageNum}
-                  </PaginationLink>
-                </PaginationItem>
-              )
-            ))}
-
-            <PaginationItem>
-              <PaginationNext
-                onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-                className={`h-10 px-4 sm:h-9 sm:px-3 ${
-                  currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'
-                }`}
-              />
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
-      )}
-
-      {/* Right: Page size selector */}
-      <Select
-        value={pageSize.toString()}
-        onValueChange={(val) => onPageSizeChange(Number(val))}
-      >
-        <SelectTrigger className="w-[130px] h-10 sm:h-9">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {pageSizeOptions.map((size) => (
-            <SelectItem key={size} value={size.toString()}>
-              {size} / trang
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="flex items-center gap-2 order-1 sm:order-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+          disabled={currentPage === 1}
+          className="h-9 px-3 gap-1 hover:bg-primary/5 transition-colors border-gray-200"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          <span className="hidden xs:inline">Trước</span>
+        </Button>
+        <div className="flex items-center justify-center h-9 px-3 text-sm font-semibold bg-primary/5 text-primary rounded-md min-w-[5rem]">
+          {currentPage} / {totalPages}
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+          disabled={currentPage === totalPages}
+          className="h-9 px-3 gap-1 hover:bg-primary/5 transition-colors border-gray-200"
+        >
+          <span className="hidden xs:inline">Sau</span>
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   );
-}
+};

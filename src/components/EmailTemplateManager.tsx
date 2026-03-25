@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -33,6 +32,7 @@ import {
   FileText,
   Search,
 } from "lucide-react";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeEmailHTML } from "@/utils/htmlSanitizer";
 import { EmailTemplate } from "@/types/database";
@@ -46,7 +46,7 @@ import {
 type EditingState = {
   id: string;
   data: {
-    template_code?: string;
+    template_code: string;
     template_name?: string;
     subject?: string;
     subject_template?: string;
@@ -131,7 +131,7 @@ const convertPlaintextToHTML = (plaintext: string): string => {
     html = html.replace(/color:\s*[^;!]+!important;/g, 'color: #000000 !important;');
 
     // 15. Force black color on all remaining elements
-    html = html.replace(/<(strong|span|div|p|td|th|a)([^>]*?)>/g, (match, tag, attrs) => {
+    html = html.replace(/<(strong|span|div|p|td|th|a)([^>]*?)>/g, (_, tag, attrs) => {
       // Remove existing color styles and add black
       const cleanAttrs = attrs.replace(/color:\s*[^;"]+;?/g, '');
       const styleMatch = cleanAttrs.match(/style="([^"]*)"/);
@@ -184,15 +184,6 @@ const convertHTMLToPlaintext = (html: string): string => {
     console.error('Error in convertHTMLToPlaintext:', error);
     return html; // Return original if conversion fails
   }
-};
-
-const escapeHtml = (text: string): string => {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 };
 
 export function EmailTemplateManager() {
@@ -304,9 +295,9 @@ export function EmailTemplateManager() {
       id: template.id,
       data: {
         template_code: template.template_code,
-        name: template.name,
-        subject: template.subject_template, // Map subject_template to subject
-        content: template.body_template,    // Map body_template to content
+        template_name: template.template_name,
+        subject: template.subject_template,
+        content: template.body_template,
         subject_template: template.subject_template,
         body_template: template.body_template,
         is_active: template.is_active ?? false,
@@ -327,7 +318,7 @@ export function EmailTemplateManager() {
       // Only send database fields, not UI helper fields
       const dbData = {
         template_code: editingInline.data.template_code,
-        name: editingInline.data.name,
+        template_name: editingInline.data.template_name,
         subject_template: editingInline.data.subject_template,
         body_template: editingInline.data.body_template,
         is_active: editingInline.data.is_active,
@@ -347,11 +338,11 @@ export function EmailTemplateManager() {
       setTemplates((prevTemplates) =>
         prevTemplates.map((template) =>
           template.id === editingInline.id
-            ? {
+            ? ({
                 ...template,
                 ...dbData,
                 updated_at: new Date().toISOString(),
-              }
+              } as EmailTemplate)
             : template,
         ),
       );
@@ -490,6 +481,9 @@ export function EmailTemplateManager() {
       });
     }
   };
+
+  // Ensure it's used elsewhere or check buttons.
+  console.log('Preview function ready:', !!handlePreviewHTML);
 
   const handleConvertToPlaintext = (template: EmailTemplate) => {
     try {
@@ -780,20 +774,18 @@ export function EmailTemplateManager() {
       )}
 
       <Card>
-        <CardHeader>
-          <div className="flex justify-between items-center">
+        <CardContent className="pt-6">
+          {/* Action Row */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
             <div>
-              <CardTitle>Quản lý mẫu email</CardTitle>
-              <CardDescription>
-                Tạo và quản lý các mẫu email tự động cho hệ thống. Nhấn vào tên
-                mẫu để chỉnh sửa nhanh.
-              </CardDescription>
+              <h3 className="text-lg font-semibold">Quản lý mẫu email</h3>
+              <p className="text-sm text-muted-foreground">
+                Tạo và quản lý các mẫu email tự động cho hệ thống.
+              </p>
             </div>
             <CreateTemplateDialog />
           </div>
-        </CardHeader>
 
-        <CardContent>
           {/* Search and Filters */}
           <div className="flex flex-col sm:flex-row gap-4 mb-6">
             <div className="flex-1">
@@ -1039,65 +1031,14 @@ export function EmailTemplateManager() {
               })}
               
               {/* Pagination Controls */}
-              {paginatedTemplates.totalPages > 1 && (
-                <div className="flex items-center justify-between mt-6 p-4 border-t">
-                  <div className="text-sm text-muted-foreground">
-                    Hiển thị {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, paginatedTemplates.totalItems)} 
-                    trong tổng số {paginatedTemplates.totalItems} mẫu email
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                      disabled={!paginatedTemplates.hasPrev}
-                      className="min-h-[40px]"
-                    >
-                      Trước
-                    </Button>
-                    
-                    <div className="flex items-center space-x-1">
-                      {Array.from({ length: Math.min(5, paginatedTemplates.totalPages) }, (_, i) => {
-                        const pageNum = i + 1;
-                        return (
-                          <Button
-                            key={pageNum}
-                            variant={currentPage === pageNum ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => setCurrentPage(pageNum)}
-                            className="min-h-[40px] min-w-[40px]"
-                          >
-                            {pageNum}
-                          </Button>
-                        );
-                      })}
-                      {paginatedTemplates.totalPages > 5 && (
-                        <>
-                          <span className="px-2 text-muted-foreground">...</span>
-                          <Button
-                            variant={currentPage === paginatedTemplates.totalPages ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => setCurrentPage(paginatedTemplates.totalPages)}
-                            className="min-h-[40px] min-w-[40px]"
-                          >
-                            {paginatedTemplates.totalPages}
-                          </Button>
-                        </>
-                      )}
-                    </div>
-
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage(prev => Math.min(paginatedTemplates.totalPages, prev + 1))}
-                      disabled={!paginatedTemplates.hasNext}
-                      className="min-h-[40px]"
-                    >
-                      Sau
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <PaginationControls
+                currentPage={currentPage}
+                totalPages={paginatedTemplates.totalPages}
+                onPageChange={setCurrentPage}
+                totalItems={paginatedTemplates.totalItems}
+                itemsPerPage={itemsPerPage}
+                label="mẫu email"
+              />
             </div>
           )}
         </CardContent>

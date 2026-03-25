@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from "react";
 import { Plus, Edit, Trash2, Search } from "lucide-react";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -198,13 +199,13 @@ export default function WarehouseManagement() {
     if (loading) return <PageLoading />;
 
     return (
-        <div className="p-8 space-y-8">
+        <div className="space-y-4">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Quản lý Kho</h1>
-                    <p className="text-muted-foreground">Danh sách các kho hàng trong hệ thống.</p>
+                    <h3 className="text-lg font-semibold">Quản lý Kho hàng</h3>
+                    <p className="text-sm text-muted-foreground">Danh sách các kho hàng trong hệ thống.</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                     <Button
                         variant="outline"
                         onClick={() => setIsNormalizationOpen(true)}
@@ -349,33 +350,14 @@ export default function WarehouseManagement() {
             </div>
 
             {/* Pagination */}
-            {totalPages > 1 && (
-                <div className="flex items-center justify-between">
-                    <div className="text-sm text-muted-foreground">
-                        Hiển thị {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, filteredWarehouses.length)} trong tổng số {filteredWarehouses.length} mục
-                    </div>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                            disabled={currentPage === 1}
-                            className="min-h-[40px]"
-                        >
-                            Trước
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
-                            disabled={currentPage === totalPages}
-                            className="min-h-[40px]"
-                        >
-                            Sau
-                        </Button>
-                    </div>
-                </div>
-            )}
+            <PaginationControls
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                totalItems={filteredWarehouses.length}
+                itemsPerPage={itemsPerPage}
+                label="kho hàng"
+            />
 
             {/* Edit Dialog */}
             <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
