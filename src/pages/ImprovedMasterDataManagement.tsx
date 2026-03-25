@@ -131,6 +131,24 @@ const ImprovedMasterDataManagement = () => {
     }
   }, [candidateSources]);
 
+  // Fix: Lock the global sidebar scroller when this module is active
+  // This ensures our internal .page-body takes over scrolling and the header stays pinned.
+  useEffect(() => {
+    const scroller = document.querySelector('.sidebar-content-area');
+    if (scroller instanceof HTMLElement) {
+      const originalOverflow = scroller.style.overflow;
+      const originalHeight = scroller.style.height;
+      
+      scroller.style.overflow = 'hidden';
+      scroller.style.height = '100vh';
+      
+      return () => {
+        scroller.style.overflow = originalOverflow;
+        scroller.style.height = originalHeight;
+      };
+    }
+  }, []);
+
   // Individual fetch functions
   const fetchGenderOptions = async () => {
     try {
@@ -2357,8 +2375,8 @@ const ImprovedMasterDataManagement = () => {
   };
 
   return (
-    <Tabs defaultValue="sources" className="page-container master-data-tabs">
-      <div className="page-header-wrapper sticky top-0 z-[40] bg-background/95 backdrop-blur shadow-sm border-b">
+    <Tabs defaultValue="sources" className="page-container is-fixed master-data-tabs">
+      <div className="page-header-wrapper shadow-sm border-b bg-background">
         <PageHeader
           title="Danh mục"
           description="Quản lý dữ liệu danh mục hệ thống"
@@ -2384,7 +2402,7 @@ const ImprovedMasterDataManagement = () => {
             </div>
       </div>
 
-      <div className="page-body">
+      <div className="page-body p-6 overflow-y-auto">
 
             {/* Gender Options Tab - Table with bulk selection */}
             <TabsContent value="genders" className="mt-6">
