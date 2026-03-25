@@ -47,12 +47,17 @@ html, body {
 /* ============================================
    LAYER 2 — PAGE STRUCTURE (header + tab + body)
    ============================================ */
+/* page-container: fills remaining vertical space inside the sidebar-content-area.
+   AppLayout uses overflow-y:auto on the content column, so the page must NOT
+   use height:100vh (that would make it taller than the viewport and scroll
+   inside-a-scroll). Instead we set flex:1 + min-height:0 so the
+   flex items (header, body) size naturally within the column. */
 .page-container {
   display: flex;
   flex-direction: column;
-  height: 100vh; /* changed from 100% to 100vh to constrain height */
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  overflow: hidden; /* prevent page itself from scrolling, rely on page-body */
 }
 
 .page-header-wrapper {
