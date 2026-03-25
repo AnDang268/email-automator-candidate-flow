@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -26,7 +26,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -38,7 +37,6 @@ import {
   RefreshCw,
   CheckCircle,
   XCircle,
-  Users,
   Trash2,
   Star,
   Search,
@@ -56,9 +54,18 @@ const SimplePositionsManagement = () => {
   const [selectedPositions, setSelectedPositions] = useState<Set<string>>(new Set());
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingPosition, setEditingPosition] = useState<PositionOption | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 15;
 
   // Form data
-  const [formData, setFormData] = useState({
+  interface PositionFormData {
+    position_code: string;
+    position_name: string;
+    department_id: number | null;
+    status: string;
+  }
+
+  const [formData, setFormData] = useState<PositionFormData>({
     position_code: '',
     position_name: '',
     department_id: null,
@@ -66,7 +73,7 @@ const SimplePositionsManagement = () => {
   });
 
   // Departments state
-  const [departments, setDepartments] = useState([]);
+  const [departments, setDepartments] = useState<any[]>([]);
 
   // Load positions and departments
   const fetchPositions = async () => {
@@ -115,7 +122,7 @@ const SimplePositionsManagement = () => {
         // Map positions with department names
         const mappedPositions = positionsData.map(pos => ({
           ...pos,
-          department_name: pos.departments?.name || 'Chưa có phòng ban'
+          department_name: (pos.departments as any)?.name || 'Chưa có phòng ban'
         }));
         console.log('🔍 Loaded positions with departments:', mappedPositions);
         setPositions(mappedPositions);
@@ -163,6 +170,17 @@ const SimplePositionsManagement = () => {
 
     return matchesSearch && matchesStatus;
   });
+
+  // Reset pagination on filter change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
+
+  const totalPages = Math.ceil(filteredPositions.length / itemsPerPage);
+  const paginatedPositions = filteredPositions.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   // Handle form submission
   const handleSave = async () => {
@@ -228,7 +246,7 @@ const SimplePositionsManagement = () => {
     setEditingPosition(null);
   };
 
-  const handleEdit = (position: PositionOption) => {
+  const handleEdit = (position: PositionOption | any) => {
     setFormData({
       position_code: position.position_code,
       position_name: position.position_name,
@@ -247,9 +265,12 @@ const SimplePositionsManagement = () => {
   // Selection handlers
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedPositions(new Set(filteredPositions.map(p => p.id)));
+      const allIds = paginatedPositions.map(p => p.id);
+      setSelectedPositions(new Set([...selectedPositions, ...allIds]));
     } else {
-      setSelectedPositions(new Set());
+      const newSelection = new Set(selectedPositions);
+      paginatedPositions.forEach(p => newSelection.delete(p.id));
+      setSelectedPositions(newSelection);
     }
   };
 
@@ -457,9 +478,9 @@ const SimplePositionsManagement = () => {
             <TableRow>
               <TableHead className="w-[50px]">
                 <Checkbox
-                  checked={filteredPositions.length > 0 && selectedPositions.size === filteredPositions.length}
+                  checked={paginatedPositions.length > 0 && paginatedPositions.every(p => selectedPositions.has(p.id))}
                   onCheckedChange={handleSelectAll}
-                  aria-label="Chọn tất cả vị trí"
+                  aria-label="Chọn tất cả vị trí trang này"
                 />
               </TableHead>
               <TableHead>Mã vị trí</TableHead>
@@ -484,7 +505,7 @@ const SimplePositionsManagement = () => {
                 </TableCell>
               </TableRow>
             ) : (
-              filteredPositions.map((position) => (
+              paginatedPositions.map((position) => (
                 <TableRow key={position.id}>
                   <TableCell>
                     <Checkbox
@@ -520,6 +541,35 @@ const SimplePositionsManagement = () => {
           </TableBody>
         </Table>
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <div className="text-sm text-muted-foreground">
+            Hiển thị {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, filteredPositions.length)} trong tổng số {filteredPositions.length} mục
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="min-h-[40px]"
+            >
+              Trước
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
+              disabled={currentPage === totalPages}
+              className="min-h-[40px]"
+            >
+              Sau
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

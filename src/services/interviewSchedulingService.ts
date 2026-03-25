@@ -9,7 +9,6 @@ import { supabase } from '@/integrations/supabase/client';
 import type { EvaluationStage } from '@/types/evaluation';
 import { toast } from 'sonner';
 import { CalendarEventService } from './calendarEventService';
-import { CalendarEventService } from './calendarEventService';
 import { UnifiedEmailService } from './unifiedEmailService';
 import { companyInfoService } from './companyInfoService';
 

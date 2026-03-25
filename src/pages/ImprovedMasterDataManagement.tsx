@@ -86,8 +86,6 @@ import { positionsService, PositionOption } from "@/services/positionsService";
 import {
   PageHeader,
   ResponsiveContainer,
-  ResponsiveGrid,
-  StatsCard,
   MobileCard
 } from "@/components/ui/responsive-layout";
 
@@ -938,6 +936,8 @@ const ImprovedMasterDataManagement = () => {
   const [employeeDepartments, setEmployeeDepartments] = useState<string[]>([]);
   const [employeeTeams, setEmployeeTeams] = useState<string[]>([]);
 
+
+
   // Positions list for dropdown
   const [positions, setPositions] = useState<PositionOption[]>([]);
 
@@ -969,6 +969,7 @@ const ImprovedMasterDataManagement = () => {
   const [locationPage, setLocationPage] = useState(1);
   const [departmentPage, setDepartmentPage] = useState(1);
   const [interviewerPage, setInterviewerPage] = useState(1);
+  const [companyPage, setCompanyPage] = useState(1);
   const [sourcePage, setSourcePage] = useState(1);
   const itemsPerPage = 10;
 
@@ -988,8 +989,7 @@ const ImprovedMasterDataManagement = () => {
   // Company Info State
   const [companyInfo, setCompanyInfo] = useState<any>(null);
 
-  // Email Templates State - just for count
-  const [emailTemplatesCount, setEmailTemplatesCount] = useState(0);
+
 
   // Delete confirmation state
   const [itemToDelete, setItemToDelete] = useState<{
@@ -999,7 +999,6 @@ const ImprovedMasterDataManagement = () => {
 
   // Loading states
   const [loading, setLoading] = useState(true);
-  const [isInitializing, setIsInitializing] = useState(false);
   const [saving, setSaving] = useState(false);
 
 
@@ -1447,6 +1446,7 @@ const ImprovedMasterDataManagement = () => {
   const paginatedDepartments = paginateData(filteredDepartments, departmentPage);
   const paginatedInterviewers = paginateData(filteredInterviewers, interviewerPage);
   const paginatedSources = paginateData(filteredSources, sourcePage);
+  const paginatedCompanyInfo = paginateData(companyInfo || [], companyPage);
 
   // Check if auth is still loading
   if (!profile && loading) {
@@ -1911,31 +1911,7 @@ const ImprovedMasterDataManagement = () => {
     setIsContactDialogOpen(true);
   };
 
-  const handleContactDelete = async (contact: any) => {
-    try {
-      const { error } = await supabase
-        .from("company_contacts")
-        .delete()
-        .eq("id", contact.id);
 
-      if (error) {
-        throw error;
-      }
-
-      toast({
-        title: "Thành công",
-        description: "Đã xóa người phỏng vấn",
-      });
-      fetchAllMasterData();
-    } catch (error) {
-      console.error("Error deleting contact:", error);
-      toast({
-        title: "Lỗi",
-        description: "Không thể xóa người phỏng vấn",
-        variant: "destructive",
-      });
-    }
-  };
 
   // Location Options CRUD Functions
   const handleLocationSave = async () => {
@@ -2135,62 +2111,10 @@ const ImprovedMasterDataManagement = () => {
   };
 
   // Initialize sources function
-  const handleInitializeSources = async () => {
-    try {
-      setIsInitializing(true);
-      const result = await CandidateSourceInitializer.initializeCandidateSources();
 
-      if (result.success) {
-        toast({
-          title: "Thành công",
-          description: result.message,
-        });
-        fetchAllMasterData();
-      } else {
-        throw new Error(result.message);
-      }
-    } catch (error) {
-      console.error("Error initializing sources:", error);
-      toast({
-        title: "Lỗi",
-        description: "Không thể khởi tạo nguồn ứng viên",
-        variant: "destructive",
-      });
-    } finally {
-      setIsInitializing(false);
-    }
-  };
 
   // Initialize all master data function
-  const handleInitializeAllMasterData = async () => {
-    try {
-      setIsInitializing(true);
-      const result = await MasterDataInitializer.initializeAllMasterData();
 
-      if (result.success) {
-        toast({
-          title: "Thành công",
-          description: result.message,
-        });
-        fetchAllMasterData();
-      } else {
-        toast({
-          title: "Cảnh báo",
-          description: result.message,
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error("Error initializing master data:", error);
-      toast({
-        title: "Lỗi",
-        description: "Không thể khởi tạo dữ liệu danh mục",
-        variant: "destructive",
-      });
-    } finally {
-      setIsInitializing(false);
-    }
-  };
 
 
   // Company Info Table functions
@@ -2281,21 +2205,7 @@ const ImprovedMasterDataManagement = () => {
   };
 
   // Company Info CRUD functions
-  const handleCompanyInfoEdit = (company: any) => {
-    setSelectedCompanyInfo(company);
-    setCompanyInfoFormData({
-      ...company,
-      // Map DB columns to form state
-      address: company.company_address || company.address || '',
-      branch_address: company.company_branch_address || company.branch_address || '',
-      tax_code: company.company_tax_code || company.tax_code || '',
-      phone: company.company_phone || company.phone || '',
-      email: company.company_email || company.email || '',
-      website: company.company_website || company.website || '',
-      logo_url: company.company_logo_url || company.logo_url || ''
-    });
-    setIsCompanyInfoDialogOpen(true);
-  };
+
 
   const handleCompanyInfoAdd = () => {
     setSelectedCompanyInfo(null);
@@ -2422,152 +2332,14 @@ const ImprovedMasterDataManagement = () => {
   };
 
   // Database diagnostic function
-  const handleDatabaseDiagnostic = async () => {
-    try {
-      setLoading(true);
-      const health = await DatabaseHealth.checkHealth();
-      const report = DatabaseHealth.formatHealthReport(health);
 
-      console.log("Database Health Report:", report);
-
-      // Provide detailed feedback to user
-      if (!health.connected) {
-        toast({
-          title: "❌ Lỗi kết nối database",
-          description: "Không thể kết nối đến database. Kiểm tra mạng hoặc cấu hình Supabase.",
-          variant: "destructive",
-        });
-      } else {
-        const missingTables = Object.entries(health.tables || {})
-          .filter(([_, info]) => !info.exists)
-          .map(([name, _]) => name);
-
-        const existingTables = Object.entries(health.tables || {})
-          .filter(([_, info]) => info.exists)
-          .map(([name, info]) => `${name} (${info.count || 0} records)`);
-
-        if (missingTables.length === 0) {
-          toast({
-            title: "✅ Database khỏe mạnh",
-            description: `Tất cả ${existingTables.length} bảng đều tồn tại và hoạt động tốt.`,
-          });
-        } else {
-          const masterDataMissingTables = missingTables.filter(table =>
-            ['gender_options', 'location_options', 'candidate_sources'].includes(table)
-          );
-
-          if (masterDataMissingTables.length > 0) {
-            toast({
-              title: `⚠️ Thiếu ${missingTables.length} bảng`,
-              description: `Bảng thiếu: ${missingTables.join(', ')}. Hãy chạy migration hoặc khởi tạo dữ liệu.`,
-              variant: "destructive",
-            });
-          } else {
-            toast({
-              title: "✅ Master data OK",
-              description: `Các bảng master data đã sẵn sàng. Còn thiếu ${missingTables.length} bảng khác.`,
-            });
-          }
-        }
-
-        // Log detailed report for admin
-        toast({
-          title: "📊 Báo cáo chi tiết",
-          description: "Xem console để biết thêm thông tin về từng bảng.",
-        });
-      }
-    } catch (error) {
-      console.error("Database diagnostic error:", error);
-      toast({
-        title: "❌ Lỗi chẩn đoán",
-        description: `Không thể chạy chẩn đoán: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
 
 
   // Render functions
-  const renderGenderItem = (gender: GenderOption) => (
-    <MobileCard
-      key={gender.id}
-      title={gender.label}
-      subtitle={`Mã: ${gender.code}`}
-      status={gender.is_active ?
-        { label: "Hoạt động", variant: "default" } :
-        { label: "Tạm dừng", variant: "secondary" }
-      }
-      metadata={[
-        { label: "Thứ tự", value: gender.sort_order.toString() }
-      ]}
-      actions={
-        <div className="flex gap-1">
-          {can.editMasterData() && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => handleGenderEdit(gender)}
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-          )}
-          {can.deleteMasterData() && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setItemToDelete({ type: 'gender', item: gender as unknown as Record<string, unknown> })}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      }
-    />
-  );
 
-  const renderLocationItem = (location: LocationOption) => (
-    <MobileCard
-      key={location.id}
-      title={location.label}
-      subtitle={`Mã: ${location.code}`}
-      status={location.is_active ?
-        { label: "Hoạt động", variant: "default" } :
-        { label: "Tạm dừng", variant: "secondary" }
-      }
-      metadata={[
-        { label: "Thứ tự", value: location.sort_order.toString() }
-      ]}
-      actions={
-        <div className="flex gap-1">
-          {can.editMasterData() && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setSelectedLocation(location);
-                setLocationFormData(location);
-                setIsLocationDialogOpen(true);
-              }}
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-          )}
-          {can.deleteMasterData() && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setItemToDelete({ type: 'location', item: location as unknown as Record<string, unknown> })}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      }
-    />
-  );
+
+
 
   const confirmDelete = async () => {
     if (!itemToDelete) return;
@@ -2619,7 +2391,7 @@ const ImprovedMasterDataManagement = () => {
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container is-fixed">
       <div className="page-header-wrapper">
         <PageHeader
           title="Danh mục"
@@ -3534,105 +3306,117 @@ const ImprovedMasterDataManagement = () => {
 
                     {/* Company Information Display - Professional Table View */}
                     {companyInfo && companyInfo.length > 0 ? (
-                      <div className="rounded-md border border-gray-200 overflow-hidden shadow-sm">
-                        <table className="w-full text-sm text-left">
-                          <thead className="bg-gray-50 text-gray-700 uppercase text-[11px] font-bold border-b">
-                            <tr>
-                              <th className="px-4 py-3">Logo</th>
-                              <th className="px-4 py-3">Tên Công ty</th>
-                              <th className="px-4 py-3">Mã số thuế / MST</th>
-                              <th className="px-4 py-3">Liên hệ</th>
-                              <th className="px-4 py-3">Trạng thái</th>
-                              <th className="px-4 py-3 text-right">Thao tác</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-100 bg-white">
-                            {companyInfo.map((company: any) => (
-                              <tr key={company.id} className="hover:bg-gray-50/50 transition-colors">
-                                <td className="px-4 py-3">
-                                  {company.company_logo_url ? (
-                                    <div className="w-10 h-10 rounded border border-gray-100 bg-white p-1 flex items-center justify-center shrink-0">
-                                      <img
-                                        src={company.company_logo_url}
-                                        alt="Logo"
-                                        className="max-w-full max-h-full object-contain"
-                                        onError={(e) => {
-                                          e.currentTarget.onerror = null;
-                                          e.currentTarget.style.display = 'none';
-                                        }}
-                                      />
-                                    </div>
-                                  ) : (
-                                    <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400">
-                                      <Building className="h-5 w-5" />
-                                    </div>
-                                  )}
-                                </td>
-                                <td className="px-4 py-3">
-                                  <div className="font-semibold text-gray-900">{company.company_name}</div>
-                                  <div className="text-[11px] text-gray-500 line-clamp-1 truncate max-w-[200px]" title={company.company_address}>
-                                    📍 {company.company_address || 'N/A'}
-                                  </div>
-                                </td>
-                                <td className="px-4 py-3 font-mono text-gray-600">
-                                  {company.company_tax_code || '-'}
-                                </td>
-                                <td className="px-4 py-3">
-                                  <div className="text-gray-700">{company.company_phone || '-'}</div>
-                                  <div className="text-[11px] text-gray-500">{company.company_email || '-'}</div>
-                                </td>
-                                <td className="px-4 py-3">
-                                  <div className="flex items-center">
-                                    <Switch
-                                      checked={company.is_active}
-                                      onCheckedChange={() => toggleCompanyStatus(company)}
-                                      className="scale-75 origin-left"
-                                    />
-                                    <span className={`ml-2 text-[10px] font-bold uppercase tracking-wider ${company.is_active
-                                      ? 'text-green-700'
-                                      : 'text-zinc-500'
-                                      }`}>
-                                      {company.is_active ? 'Kích hoạt' : 'Ngừng'}
-                                    </span>
-                                  </div>
-                                </td>
-                                <td className="px-4 py-3 text-right space-x-1 shrink-0 whitespace-nowrap">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                                    onClick={() => {
-                                      setSelectedCompanyInfo(company);
-                                      setCompanyInfoFormData({
-                                        company_name: company.company_name,
-                                        company_full_name: company.company_full_name,
-                                        address: company.company_address,
-                                        branch_address: company.company_branch_address,
-                                        tax_code: company.company_tax_code,
-                                        phone: company.company_phone,
-                                        email: company.company_email,
-                                        website: company.company_website,
-                                        logo_url: company.company_logo_url,
-                                        is_active: company.is_active
-                                      });
-                                      setIsCompanyInfoDialogOpen(true);
-                                    }}
-                                  >
-                                    <Pencil className="h-4 w-4" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                    onClick={() => handleCompanyInfoDelete(company)}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </td>
+                      <div className="space-y-4">
+                        <div className="rounded-md border border-gray-200 overflow-hidden shadow-sm">
+                          <table className="w-full text-sm text-left">
+                            <thead className="bg-gray-50 text-gray-700 uppercase text-[11px] font-bold border-b">
+                              <tr>
+                                <th className="px-4 py-3">Logo</th>
+                                <th className="px-4 py-3">Tên Công ty</th>
+                                <th className="px-4 py-3">Mã số thuế / MST</th>
+                                <th className="px-4 py-3">Liên hệ</th>
+                                <th className="px-4 py-3">Trạng thái</th>
+                                <th className="px-4 py-3 text-right">Thao tác</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100 bg-white">
+                              {paginatedCompanyInfo.items.map((company: any) => (
+                                <tr key={company.id} className="hover:bg-gray-50/50 transition-colors">
+                                  <td className="px-4 py-3">
+                                    {company.company_logo_url ? (
+                                      <div className="w-10 h-10 rounded border border-gray-100 bg-white p-1 flex items-center justify-center shrink-0">
+                                        <img
+                                          src={company.company_logo_url}
+                                          alt="Logo"
+                                          className="max-w-full max-h-full object-contain"
+                                          onError={(e) => {
+                                            e.currentTarget.onerror = null;
+                                            e.currentTarget.style.display = 'none';
+                                          }}
+                                        />
+                                      </div>
+                                    ) : (
+                                      <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400">
+                                        <Building className="h-5 w-5" />
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="font-semibold text-gray-900">{company.company_name}</div>
+                                    <div className="text-[11px] text-gray-500 line-clamp-1 truncate max-w-[200px]" title={company.company_address}>
+                                      📍 {company.company_address || 'N/A'}
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3 font-mono text-gray-600">
+                                    {company.company_tax_code || '-'}
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="text-gray-700">{company.company_phone || '-'}</div>
+                                    <div className="text-[11px] text-gray-500">{company.company_email || '-'}</div>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="flex items-center">
+                                      <Switch
+                                        checked={company.is_active}
+                                        onCheckedChange={() => toggleCompanyStatus(company)}
+                                        className="scale-75 origin-left"
+                                      />
+                                      <span className={`ml-2 text-[10px] font-bold uppercase tracking-wider ${company.is_active
+                                        ? 'text-green-700'
+                                        : 'text-zinc-500'
+                                        }`}>
+                                        {company.is_active ? 'Kích hoạt' : 'Ngừng'}
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3 text-right space-x-1 shrink-0 whitespace-nowrap">
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                      onClick={() => {
+                                        setSelectedCompanyInfo(company);
+                                        setCompanyInfoFormData({
+                                          company_name: company.company_name,
+                                          company_full_name: company.company_full_name,
+                                          address: company.company_address,
+                                          branch_address: company.company_branch_address,
+                                          tax_code: company.company_tax_code,
+                                          phone: company.company_phone,
+                                          email: company.company_email,
+                                          website: company.company_website,
+                                          logo_url: company.company_logo_url,
+                                          is_active: company.is_active
+                                        });
+                                        setIsCompanyInfoDialogOpen(true);
+                                      }}
+                                    >
+                                      <Pencil className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                      onClick={() => handleCompanyInfoDelete(company)}
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {paginatedCompanyInfo.totalPages > 1 && (
+                          <div className="flex items-center justify-between mt-4">
+                            <div className="text-sm text-muted-foreground">Hiển thị {((companyPage - 1) * itemsPerPage) + 1}-{Math.min(companyPage * itemsPerPage, paginatedCompanyInfo.totalItems)} trong tổng số {paginatedCompanyInfo.totalItems} mục</div>
+                            <div className="flex gap-2">
+                              <Button variant="outline" size="sm" onClick={() => setCompanyPage(p => Math.max(1, p - 1))} disabled={companyPage === 1}>Trước</Button>
+                              <Button variant="outline" size="sm" onClick={() => setCompanyPage(p => Math.min(p + 1, paginatedCompanyInfo.totalPages))} disabled={companyPage === paginatedCompanyInfo.totalPages}>Tiếp</Button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="text-center py-12">

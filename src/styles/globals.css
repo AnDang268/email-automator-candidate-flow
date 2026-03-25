@@ -47,19 +47,34 @@ html, body {
 /* ============================================
    LAYER 2 — PAGE STRUCTURE (header + tab + body)
    ============================================ */
-/* page-container: simple block wrapper.
-   The AppLayout's sidebar-content-area already handles scrolling via overflow-y:auto.
-   We just need the page to stack naturally: header on top, then body.
-   No flex tricks needed — just let content flow. */
+/* page-container: absolutely fills the <main relative min-h-screen> wrapper.
+   This guarantees it exactly fits the viewport and delegates all scrolling
+   to the inner .page-body, preventing Radix Tabs from jumping the outer scrollbar. */
+/* page-container: The top-level wrapper for most pages.
+   By default it follows the flow, but can be locked with .is-fixed
+   to prevent outer scroll jumping (e.g. Master Data). */
 .page-container {
-  display: block;
+  display: flex !important;
+  flex-direction: column !important;
   width: 100%;
+  position: relative;
   min-height: 100%;
 }
 
+.page-container.is-fixed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100vh;
+  overflow: hidden;
+  z-index: 1;
+}
+
+
 .page-header-wrapper {
-  /* ensures header is always visible above the rest */
-  position: relative;
+  flex-shrink: 0;
   z-index: 10;
 }
 
@@ -82,7 +97,9 @@ html, body {
 }
 
 .page-body {
-  /* no overflow-y here — let the outer AppLayout scroll */
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 24px;
 }
 

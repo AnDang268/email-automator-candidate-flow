@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -36,6 +36,13 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { WarehouseNormalizationDialog } from "@/components/warehouse/WarehouseNormalizationDialog";
 
 export default function WarehouseManagement() {
@@ -43,6 +50,12 @@ export default function WarehouseManagement() {
     const { can } = usePermissions();
     const [loading, setLoading] = useState(true);
     const [warehouses, setWarehouses] = useState<any[]>([]);
+    
+    // Pagination & Filters
+    const [searchTerm, setSearchTerm] = useState("");
+    const [statusFilter, setStatusFilter] = useState("all");
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 15;
 
     // Dialog States
     const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -63,6 +76,28 @@ export default function WarehouseManagement() {
     useEffect(() => {
         fetchWarehouses();
     }, []);
+
+    // Reset pagination on filter change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, statusFilter]);
+
+    const filteredWarehouses = warehouses.filter((w) => {
+        const matchesSearch = searchTerm === '' || 
+            (w.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (w.code || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (w.address || '').toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesStatus = statusFilter === 'all' ||
+            (statusFilter === 'active' && w.is_active) ||
+            (statusFilter === 'inactive' && !w.is_active);
+        return matchesSearch && matchesStatus;
+    });
+
+    const totalPages = Math.ceil(filteredWarehouses.length / itemsPerPage);
+    const paginatedWarehouses = filteredWarehouses.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
 
     const fetchWarehouses = async () => {
         setLoading(true);
@@ -229,6 +264,29 @@ export default function WarehouseManagement() {
                 </div>
             </div>
 
+            {/* Search and Filters */}
+            <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Tìm kiếm kho hàng..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10 min-h-[44px] md:min-h-[40px]"
+                    />
+                </div>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-full md:w-48 min-h-[44px] md:min-h-[40px]">
+                        <SelectValue placeholder="Trạng thái" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Tất cả ({filteredWarehouses.length})</SelectItem>
+                        <SelectItem value="active">Hoạt động ({filteredWarehouses.filter(w => w.is_active).length})</SelectItem>
+                        <SelectItem value="inactive">Không hoạt động ({filteredWarehouses.filter(w => !w.is_active).length})</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+
             <div className="border rounded-lg">
                 <Table>
                     <TableHeader>
@@ -241,14 +299,14 @@ export default function WarehouseManagement() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {warehouses.length === 0 ? (
+                        {filteredWarehouses.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
-                                    Chưa có dữ liệu kho.
+                                    Không tìm thấy dữ liệu kho.
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            warehouses.map((item) => (
+                            paginatedWarehouses.map((item) => (
                                 <TableRow key={item.id}>
                                     <TableCell className="font-medium">{item.code}</TableCell>
                                     <TableCell>{item.name}</TableCell>
@@ -289,6 +347,35 @@ export default function WarehouseManagement() {
                     </TableBody>
                 </Table>
             </div>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+                <div className="flex items-center justify-between">
+                    <div className="text-sm text-muted-foreground">
+                        Hiển thị {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, filteredWarehouses.length)} trong tổng số {filteredWarehouses.length} mục
+                    </div>
+                    <div className="flex gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                            disabled={currentPage === 1}
+                            className="min-h-[40px]"
+                        >
+                            Trước
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
+                            disabled={currentPage === totalPages}
+                            className="min-h-[40px]"
+                        >
+                            Sau
+                        </Button>
+                    </div>
+                </div>
+            )}
 
             {/* Edit Dialog */}
             <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
