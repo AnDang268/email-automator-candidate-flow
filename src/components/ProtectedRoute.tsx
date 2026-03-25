@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent } from "@/components/ui/card";
@@ -47,7 +47,8 @@ const ProtectedRoute = ({
   requirePermission,
   requirePermissionPath,
 }: ProtectedRouteProps) => {
-  const location = useLocation();
+  // location hook for potential future redirects
+  useLocation();
   const { user, profile, loading } = useAuth();
   const { can, permissions, loading: permissionsLoading } = usePermissions();
 
@@ -104,7 +105,8 @@ const ProtectedRoute = ({
     const { resource, action = 'view' } = requirePermission;
 
     // Super Admin bypass - grant access to all resources
-    if (can.accessAdminFeatures()) {
+    if (can?.accessAdminFeatures?.()) {
+      console.log('🔑 Can access admin features: true');
       // Super Admin has access to everything
       return <>{children}</>;
     }

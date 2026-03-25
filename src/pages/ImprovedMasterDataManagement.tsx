@@ -58,8 +58,6 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import { CandidateSource } from "@/services/candidateSourceService";
 import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
-import { MasterDataInitializer } from "@/utils/initializeMasterData";
-import { DatabaseHealth } from "@/utils/databaseHealth";
 import { createCompanyInfoTable, verifyCompanyInfoTable } from "@/utils/createCompanyInfoTable";
 import { safeUpsert } from "@/utils/safeSupabaseOperations";
 import {
@@ -85,8 +83,7 @@ import { CreateInterviewerFromEmployeeDialog } from "@/components/CreateIntervie
 import { positionsService, PositionOption } from "@/services/positionsService";
 import {
   PageHeader,
-  ResponsiveContainer,
-  MobileCard
+  ResponsiveContainer
 } from "@/components/ui/responsive-layout";
 
 
@@ -121,6 +118,7 @@ const ImprovedMasterDataManagement = () => {
   const [sourceFormData, setSourceFormData] = useState<Partial<CandidateSource>>({});
 
   // Company Info State
+  const [companyInfo, setCompanyInfo] = useState<any[]>([]);
   const [selectedCompanyInfo, setSelectedCompanyInfo] = useState<any | null>(null);
   const [isCompanyInfoDialogOpen, setIsCompanyInfoDialogOpen] = useState(false);
   const [companyInfoFormData, setCompanyInfoFormData] = useState<any>({});
@@ -863,11 +861,9 @@ const ImprovedMasterDataManagement = () => {
       }
 
       // Extract distinct departments & teams
-      const depts = [...new Set((data || []).map(p => p.department).filter(d => d && d.trim() !== ''))] as string[];
       const teams = [...new Set((data || []).map(p => p.team).filter(t => t && t.trim() !== ''))] as string[];
 
-      console.log('✅ Found', depts.length, 'departments and', teams.length, 'teams from employees');
-      setEmployeeDepartments(depts.sort());
+      console.log('✅ Found', teams.length, 'teams from employees');
       setEmployeeTeams(teams.sort());
       return { success: true };
     } catch (error) {
@@ -933,7 +929,6 @@ const ImprovedMasterDataManagement = () => {
   const [departments, setDepartments] = useState<any[]>([]);
 
   // Employee Departments & Teams (from profiles table)
-  const [employeeDepartments, setEmployeeDepartments] = useState<string[]>([]);
   const [employeeTeams, setEmployeeTeams] = useState<string[]>([]);
 
 
@@ -985,11 +980,6 @@ const ImprovedMasterDataManagement = () => {
   const [interviewerDepartmentFilter, setInterviewerDepartmentFilter] = useState('all');
   const [sourceSearch, setSourceSearch] = useState('');
   const [sourceStatusFilter, setSourceStatusFilter] = useState('all');
-
-  // Company Info State
-  const [companyInfo, setCompanyInfo] = useState<any>(null);
-
-
 
   // Delete confirmation state
   const [itemToDelete, setItemToDelete] = useState<{
@@ -1046,28 +1036,7 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      // Fetch all tables (just count for email templates)
-      const fetchEmailTemplatesCount = async () => {
-        try {
-          const { count, error } = await supabase
-            .from('email_templates')
-            .select('*', { count: 'exact', head: true });
 
-          if (error && error.code === '42P01') {
-            setEmailTemplatesCount(0);
-            return { success: true, missing: true };
-          } else if (error) {
-            setEmailTemplatesCount(0);
-            return { success: false, error };
-          } else {
-            setEmailTemplatesCount(count || 0);
-            return { success: true, missing: false };
-          }
-        } catch (error) {
-          setEmailTemplatesCount(0);
-          return { success: false, error };
-        }
-      };
 
       // Fetch candidate sources specifically with proper typing
       const fetchCandidateSources = async () => {
@@ -1255,11 +1224,19 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult, employeeDataResult, positionsResult] = await Promise.all([
+      const [
+        genderResult,
+        locationResult,
+        sourcesResult,
+        contactsResult,
+        departmentsResult,
+        employeeDataResult,
+        positionsResult,
+        companyInfoResult
+      ] = await Promise.all([
         fetchTable("gender_options", (data) => setGenderOptions(data as GenderOption[])),
         fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])),
         fetchCandidateSources(),
-        fetchEmailTemplatesCount(),
         fetchCompanyContacts(),
         fetchDepartments(),
         fetchEmployeeDepartmentsAndTeams(),
@@ -1268,8 +1245,8 @@ const ImprovedMasterDataManagement = () => {
       ]);
 
       // Check if all failed
-      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !templatesResult.success && !contactsResult.success && !departmentsResult.success && !employeeDataResult.success && !positionsResult.success;
-      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || templatesResult.success || contactsResult.success || departmentsResult.success || employeeDataResult.success || positionsResult.success;
+      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !contactsResult.success && !departmentsResult.success && !employeeDataResult.success && !positionsResult.success && !companyInfoResult.success;
+      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || contactsResult.success || departmentsResult.success || employeeDataResult.success || positionsResult.success || companyInfoResult.success;
 
       if (allFailed) {
         toast({
@@ -1289,7 +1266,7 @@ const ImprovedMasterDataManagement = () => {
         if (genderResult.missing) missingTables.push("gender_options");
         if (locationResult.missing) missingTables.push("location_options");
         if (sourcesResult.missing) missingTables.push("candidate_sources");
-        if (templatesResult.missing) missingTables.push("email_templates");
+
         if (contactsResult.missing) missingTables.push("company_contacts");
         if (departmentsResult.missing) missingTables.push("departments");
 
@@ -2331,16 +2308,6 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
-  // Database diagnostic function
-
-
-
-
-  // Render functions
-
-
-
-
   const confirmDelete = async () => {
     if (!itemToDelete) return;
 
@@ -2352,7 +2319,6 @@ const ImprovedMasterDataManagement = () => {
           await handleGenderDelete(item as unknown as GenderOption);
           break;
         case 'location': {
-          // Similar implementation for location delete
           const { error } = await supabase
             .from("location_options")
             .delete()
@@ -2391,8 +2357,8 @@ const ImprovedMasterDataManagement = () => {
   };
 
   return (
-    <div className="page-container is-fixed">
-      <div className="page-header-wrapper">
+    <Tabs defaultValue="sources" className="page-container is-fixed master-data-tabs">
+      <div className="page-header-wrapper shadow-sm border-b">
         <PageHeader
           title="Danh mục"
           description="Quản lý dữ liệu danh mục hệ thống"
@@ -2403,34 +2369,22 @@ const ImprovedMasterDataManagement = () => {
           ]}
           actions={null}
         />
-      </div>
-
-      <div className="page-body">
-          <Tabs defaultValue="sources" className="w-full max-w-full master-data-tabs">
-            <div className="relative w-full">
-              {/* Debug tab data */}
-              {(() => {
-                console.log('🔍 Tab data:', {
-                  genderOptions: genderOptions?.length,
-                  locationOptions: locationOptions?.length,
-                  candidateSources: candidateSources?.length,
-                  companyContacts: companyContacts?.length
-                });
-                return null;
-              })()}
-              <TabsList className="flex w-full overflow-x-auto scrollbar-hide bg-muted/50 p-1.5 rounded-lg border border-border/40 justify-start items-center">
-                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">👤 Nguồn UV</TabsTrigger>
-                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">� Vị trí</TabsTrigger>
-                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">🏢 Phòng ban</TabsTrigger>
-                <TabsTrigger value="warehouses" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">🏭 Kho hàng</TabsTrigger>
-                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">👨‍💼 PV viên</TabsTrigger>
-                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">👫 Giới tính ({genderOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">📍 Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+        {/* Fixed Tabs Header */}
+        <div className="px-4 sm:px-6 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <TabsList className="flex w-full overflow-x-auto scrollbar-hide bg-transparent p-1 shadow-none justify-start items-center border-none">
+            <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">👤 Nguồn UV</TabsTrigger>
+            <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">👔 Vị trí</TabsTrigger>
+            <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">🏢 Phòng ban</TabsTrigger>
+            <TabsTrigger value="warehouses" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">🏭 Kho hàng</TabsTrigger>
+            <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">👨‍💼 PV viên</TabsTrigger>
                 <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">🏢 Công ty</TabsTrigger>
                 <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">📧 Email</TabsTrigger>
                 <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">⚙️ Config</TabsTrigger>
               </TabsList>
             </div>
+      </div>
+
+      <div className="page-body p-6">
 
             {/* Gender Options Tab - Table with bulk selection */}
             <TabsContent value="genders" className="mt-6">
@@ -3471,7 +3425,7 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 </CardContent>
               </Card>
-            </TabsContent >
+             </TabsContent >
 
             {/* Email Templates Tab */}
             < TabsContent value="emails" className="mt-6" >
@@ -3483,8 +3437,7 @@ const ImprovedMasterDataManagement = () => {
               <EnhancedAppConfigManager />
             </TabsContent >
 
-          </Tabs>
-      </div>{/* end page-body */}
+       {/* Master Data Dialogs */}
 
       {/* Gender Options Dialog */}
       <Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen}>
@@ -4364,7 +4317,8 @@ const ImprovedMasterDataManagement = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+      </div> {/* end page-body */}
+    </Tabs>
   );
 };
 
