@@ -2357,8 +2357,8 @@ const ImprovedMasterDataManagement = () => {
   };
 
   return (
-    <Tabs defaultValue="sources" className="page-container is-fixed master-data-tabs">
-      <div className="page-header-wrapper shadow-sm border-b">
+    <Tabs defaultValue="sources" className="page-container master-data-tabs">
+      <div className="page-header-wrapper sticky top-0 z-[40] bg-background/95 backdrop-blur shadow-sm border-b">
         <PageHeader
           title="Danh mục"
           description="Quản lý dữ liệu danh mục hệ thống"
@@ -2384,7 +2384,7 @@ const ImprovedMasterDataManagement = () => {
             </div>
       </div>
 
-      <div className="page-body p-6">
+      <div className="page-body">
 
             {/* Gender Options Tab - Table with bulk selection */}
             <TabsContent value="genders" className="mt-6">

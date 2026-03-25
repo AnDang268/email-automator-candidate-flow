@@ -62,22 +62,9 @@ html, body {
 }
 
 .page-container.is-fixed {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 100vh;
-  overflow: hidden;
-  z-index: 1;
+  position: relative;
+  width: 100%;
 }
-
-/* Fix – Prevent the global sidebar-content-area from scrolling
-   when a page explicitly manages its own scrolling (e.g. Master Data). */
-.sidebar-content-area:has(.page-container.is-fixed) {
-  overflow: hidden !important;
-}
-
 
 .page-header-wrapper {
   flex-shrink: 0;
@@ -104,8 +91,7 @@ html, body {
 
 .page-body {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: visible;
   padding: 24px;
 }
 
