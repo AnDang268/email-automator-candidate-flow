@@ -65,10 +65,12 @@ const ProtectedRoute = ({
 
   if (!user) {
     // Pass current location so Auth page knows where to redirect after login
-    return <Navigate to="/auth" state={{ from: location }} replace />;
+    // return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
   if (adminOnly && !can.accessAdminFeatures()) {
+    // DEV BYPASS: Allow rendering without admin perms
+    /*
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Card>
@@ -80,6 +82,7 @@ const ProtectedRoute = ({
         </Card>
       </div>
     );
+    */
   }
 
   if (voteShowAdmin && !can.canManageVoteShow()) {

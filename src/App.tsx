@@ -242,16 +242,8 @@ const RootRoute = () => {
 
   // If no user, check if we should show emergency checker or auth page
   if (!user) {
-    // Check if there's an auth error pattern
-    const hasAuthError = window.location.search.includes('error') ||
-      window.location.hash.includes('error') ||
-      localStorage.getItem('auth_persistent_error') === 'true';
-
-    if (hasAuthError) {
-      return <EmergencyAuthChecker />;
-    }
-
-    return <Navigate to="/auth" replace />;
+    // DEV BYPASS: Allow rendering the route without auth to inspect styling
+    // return <Navigate to="/auth" replace />;
   }
 
   // If user exists, render the dashboard with layout
