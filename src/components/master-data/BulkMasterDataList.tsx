@@ -158,7 +158,7 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
     console.log('handleSelectToggle called:', { id, checked, type: typeof checked, currentSelected: Array.from(selectedIds) });
     
     // Force update by creating completely new Set
-    setSelectedIds(prev => {
+    setSelectedIds((prev: Set<string | number>) => {
       const newSelected = new Set(prev);
       const isChecked = checked === true || checked === 'true';
       

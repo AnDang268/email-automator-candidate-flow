@@ -928,7 +928,7 @@ export function EmailTemplateManager() {
                               <Button
                                 variant="outline" 
                                 size="sm"
-                                onClick={() => setPreviewTemplate(template.body_template || template.content)}
+                                onClick={() => setPreviewTemplate(template.body_template || template.content || null)}
                                 title="Xem HTML"
                                 className="min-h-[36px]"
                               >
