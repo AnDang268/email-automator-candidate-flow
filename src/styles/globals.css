@@ -47,21 +47,19 @@ html, body {
 /* ============================================
    LAYER 2 — PAGE STRUCTURE (header + tab + body)
    ============================================ */
-/* page-container: fills remaining vertical space inside the sidebar-content-area.
-   AppLayout uses overflow-y:auto on the content column, so the page must NOT
-   use height:100vh (that would make it taller than the viewport and scroll
-   inside-a-scroll). Instead we set flex:1 + min-height:0 so the
-   flex items (header, body) size naturally within the column. */
+/* page-container: simple block wrapper.
+   The AppLayout's sidebar-content-area already handles scrolling via overflow-y:auto.
+   We just need the page to stack naturally: header on top, then body.
+   No flex tricks needed — just let content flow. */
 .page-container {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
+  display: block;
   width: 100%;
+  min-height: 100%;
 }
 
 .page-header-wrapper {
-  flex-shrink: 0;
+  /* ensures header is always visible above the rest */
+  position: relative;
   z-index: 10;
 }
 
@@ -84,11 +82,8 @@ html, body {
 }
 
 .page-body {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
+  /* no overflow-y here — let the outer AppLayout scroll */
   padding: 24px;
-  min-height: 0;
 }
 
 /* ============================================
