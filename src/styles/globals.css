@@ -72,6 +72,12 @@ html, body {
   z-index: 1;
 }
 
+/* Fix – Prevent the global sidebar-content-area from scrolling
+   when a page explicitly manages its own scrolling (e.g. Master Data). */
+.sidebar-content-area:has(.page-container.is-fixed) {
+  overflow: hidden !important;
+}
+
 
 .page-header-wrapper {
   flex-shrink: 0;
