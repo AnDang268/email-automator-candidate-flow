@@ -15,6 +15,8 @@ import { initializeImportConfigs } from '@/services/importConfigService';
 import { importFromExcel, ImportResult, summarizeResults } from '@/services/genericImportEngine';
 import { useToast } from '@/hooks/use-toast';
 
+import { PageHeader } from "@/components/ui/responsive-layout";
+
 export default function ImportConfigSetup() {
   const [initializing, setInitializing] = useState(false);
   const [initialized, setInitialized] = useState(false);
@@ -116,14 +118,20 @@ export default function ImportConfigSetup() {
   const summary = importResults.length > 0 ? summarizeResults(importResults) : null;
 
   return (
-    <div className="container mx-auto max-w-[1170px] p-6 space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold">Import Configuration Setup</h1>
-        <p className="text-muted-foreground mt-2">
-          Initialize and manage config-driven imports (NO HARDCODING)
-        </p>
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <PageHeader
+          title="Cấu hình Import"
+          description="Khởi tạo và quản lý cấu hình import từ Excel (Dynamic Mapping)"
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" },
+            { label: "Import Setup", href: "/import-setup" }
+          ]}
+        />
       </div>
+
+      <div className="page-body p-6 overflow-y-auto">
+        <div className="container mx-auto max-w-[1170px] space-y-6">
 
       {/* Step 1: Initialize Configs */}
       <Card>
@@ -287,6 +295,8 @@ export default function ImportConfigSetup() {
           </ul>
         </AlertDescription>
       </Alert>
+        </div>
+      </div>
     </div>
   );
 }

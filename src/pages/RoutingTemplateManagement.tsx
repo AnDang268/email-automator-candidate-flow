@@ -82,6 +82,8 @@ interface Department {
   name: string;
 }
 
+import { PageHeader } from "@/components/ui/responsive-layout";
+
 export default function RoutingTemplateManagement() {
   const { can } = usePermissions();
   const [templates, setTemplates] = useState<TemplateWithStats[]>([]);
@@ -370,28 +372,34 @@ export default function RoutingTemplateManagement() {
   }
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Quản lý Routing Templates</h1>
-          <p className="text-muted-foreground mt-1">
-            Cấu hình quy trình phỏng vấn cho từng phòng ban
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={() => loadTemplates()} variant="outline" size="sm">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          {can.addRoutingTemplate() && (
-            <Button onClick={() => setIsCreating(true)} className="bg-blue-600 hover:bg-blue-700">
-              <Plus className="h-4 w-4 mr-2" />
-              Tạo Template Mới
-            </Button>
-          )}
-        </div>
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <PageHeader
+          title="Quản lý Routing Templates"
+          description="Cấu hình quy trình phỏng vấn cho từng phòng ban"
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" },
+            { label: "Routing Templates", href: "/routing-templates" }
+          ]}
+          actions={
+            <div className="flex gap-2">
+              <Button onClick={() => loadTemplates()} variant="outline" size="sm">
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Refresh
+              </Button>
+              {can.addRoutingTemplate() && (
+                <Button onClick={() => setIsCreating(true)} className="bg-blue-600 hover:bg-blue-700 font-medium">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Tạo Template Mới
+                </Button>
+              )}
+            </div>
+          }
+        />
       </div>
+
+      <div className="page-body p-6 overflow-y-auto">
+        <div className="container mx-auto space-y-6">
 
       {/* Warning if no default template */}
       {!hasDefaultTemplate && !isLoading && (
@@ -796,7 +804,7 @@ export default function RoutingTemplateManagement() {
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-red-600 hover:bg-red-700"
-              disabled={templateToDelete?.candidates_count && templateToDelete.candidates_count > 0}
+              disabled={Boolean(templateToDelete?.candidates_count && templateToDelete.candidates_count > 0)}
             >
               Xóa
             </AlertDialogAction>
@@ -836,6 +844,8 @@ export default function RoutingTemplateManagement() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+        </div>
+      </div>
     </div>
   );
 }

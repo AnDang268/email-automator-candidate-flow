@@ -587,54 +587,58 @@ const HRDashboard = () => {
 
   return (
     <>
-      <ResponsiveContainer className="page-background">
-        <div className="space-y-6">
-          <PageHeader
-            title="📊 HR Management"
-            description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
-            breadcrumbs={[
-              { label: "HR Management", href: "/" }
-            ]}
-            actions={
-              <HeaderActionButtonGroup>
-                {/* Add Candidate button - shown based on permissions */}
-                {can.addCandidate() && (
-                  <HeaderActionButton
-                    icon={UserPlus}
-                    onClick={() => setShowAddDialog(true)}
-                  >
-                    Thêm ứng viên
-                  </HeaderActionButton>
-                )}
-                {/* Import CV button - shown based on permissions */}
-                {can.importCandidates() && (
-                  <HeaderActionButton
-                    icon={Upload}
-                    onClick={() => setShowImportDialog(true)}
-                  >
-                    Import CV
-                  </HeaderActionButton>
-                )}
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
+        <PageHeader
+          title="📊 HR Management"
+          description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
+          breadcrumbs={[
+            { label: "HR Management", href: "/" }
+          ]}
+          actions={
+            <HeaderActionButtonGroup>
+              {/* Add Candidate button - shown based on permissions */}
+              {can.addCandidate() && (
                 <HeaderActionButton
-                  icon={Download}
-                  onClick={() => setShowExportDialog(true)}
-                  variant="outline"
+                  icon={UserPlus}
+                  onClick={() => setShowAddDialog(true)}
                 >
-                  Xuất file
+                  Thêm ứng viên
                 </HeaderActionButton>
-                {selectedCandidates.length > 0 && (
-                  <HeaderActionButton
-                    icon={Mail}
-                    onClick={() => setShowBulkEmailDialog(true)}
-                  >
-                    Gửi email ({selectedCandidates.length})
-                  </HeaderActionButton>
-                )}
-              </HeaderActionButtonGroup>
-            }
-          />
+              )}
+              {/* Import CV button - shown based on permissions */}
+              {can.importCandidates() && (
+                <HeaderActionButton
+                  icon={Upload}
+                  onClick={() => setShowImportDialog(true)}
+                >
+                  Import CV
+                </HeaderActionButton>
+              )}
+              <HeaderActionButton
+                icon={Download}
+                onClick={() => setShowExportDialog(true)}
+                variant="outline"
+              >
+                Xuất file
+              </HeaderActionButton>
+              {selectedCandidates.length > 0 && (
+                <HeaderActionButton
+                  icon={Mail}
+                  onClick={() => setShowBulkEmailDialog(true)}
+                >
+                  Gửi email ({selectedCandidates.length})
+                </HeaderActionButton>
+              )}
+            </HeaderActionButtonGroup>
+          }
+        />
+      </div>
 
-          <div className="space-y-6 py-6">
+      <div className="page-body flex-1 overflow-y-auto">
+        <ResponsiveContainer className="page-background py-6">
+          <div className="space-y-6">
+            <div className="space-y-6">
             {/* Statistics Cards */}
             <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 5 }}>
               <StatsCard
@@ -920,9 +924,11 @@ const HRDashboard = () => {
                 <ScheduledEmailManagement />
               </TabsContent>
             </Tabs>
+            </div>
           </div>
-        </div>
-      </ResponsiveContainer>
+        </ResponsiveContainer>
+      </div>
+    </div>
 
       {/* Dialogs */}
       <AddCandidateDialog

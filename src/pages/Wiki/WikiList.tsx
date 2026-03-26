@@ -39,6 +39,13 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
+  PageHeader,
+  ResponsiveContainer,
+  ResponsiveGrid,
+  StatsCard
+} from '@/components/ui/responsive-layout';
+import {
+  ArrowLeft,
   Search,
   Bell,
   Home,
@@ -404,63 +411,47 @@ export default function WikiList() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans pb-20 md:pb-8 relative">
-      {/* Pull to Refresh Spinner */}
+    <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50">
+      {/* Pull to Refresh Spinner - Adjusted for page-body */}
       <div
         id="ptr-spinner"
-        className="fixed top-0 left-0 right-0 flex justify-center pt-16 transition-transform duration-300 pointer-events-none z-[100] -translate-y-full"
+        className="fixed top-0 left-0 right-0 flex justify-center pt-24 transition-transform duration-300 pointer-events-none z-[100] -translate-y-full"
       >
         <div className="bg-white p-2 rounded-full shadow-lg border border-slate-100 flex items-center justify-center">
           <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent"></div>
         </div>
       </div>
 
-      {/* Header - Clean White */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between gap-4">
-            {/* Title & Back */}
-            <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon" className="shrink-0 text-slate-500 hover:text-slate-900 -ml-2" onClick={() => navigate('/')}>
-                <ChevronLeft className="w-6 h-6" />
-              </Button>
-              <div>
-                <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2 tracking-tight">
-                  Wiki Thư Viện <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-mono border border-slate-200">v1.0.6</span>
-                </h1>
-                <p className="text-xs text-slate-500 font-medium hidden md:block">Kiến thức & Quy định công ty</p>
-              </div>
-            </div>
-
-            {/* Actions */}
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-white border-b flex-shrink-0">
+        <PageHeader
+          title="Wiki Thư Viện"
+          description="Kiến thức & Quy định công ty"
+          actions={
             <div className="flex items-center gap-2">
-              {/* Search Trigger (Mobile) or Input (Desktop) */}
               <div className="hidden md:block relative w-64 lg:w-80">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Tìm kiếm tài liệu..."
-                  className="pl-9 bg-slate-50 border-slate-200 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all"
+                  className="pl-9 bg-slate-50 border-slate-200 focus:bg-white transition-all h-9"
                 />
               </div>
 
-              {/* Notification Bell */}
               <DropdownMenu open={showNotifications} onOpenChange={setShowNotifications}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="relative text-slate-500 hover:bg-slate-50 rounded-full">
+                  <Button variant="ghost" size="icon" className="relative text-slate-500 hover:bg-slate-50 rounded-full h-9 w-9">
                     <Bell className="w-5 h-5" />
                     {unreadCount > 0 && (
-                      <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+                      <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
                     )}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-80 p-0 rounded-xl border-slate-200 shadow-xl">
-                  {/* Notification Content */}
                   <div className="px-4 py-3 border-b border-slate-100 bg-white rounded-t-xl flex justify-between items-center">
                     <span className="font-semibold text-sm">Thông báo</span>
                     {unreadNotificationIds.length > 0 && (
-                      <button onClick={handleClearHistory} className="text-xs text-red-600 hover:underline">Xóa đọc</button>
+                      <button onClick={handleClearHistory} className="text-xs text-red-600 hover:underline font-medium">Xóa đọc</button>
                     )}
                   </div>
                   <div className="max-h-[60vh] overflow-y-auto">
@@ -477,10 +468,10 @@ export default function WikiList() {
                           }}
                         >
                           <div className="flex gap-3">
-                            <div className="mt-1">{post.icon_emoji || '📄'}</div>
+                            <div className="mt-1 text-lg">{post.icon_emoji || '📄'}</div>
                             <div>
-                              <p className="text-sm font-medium text-slate-900 line-clamp-2">{post.title}</p>
-                              <p className="text-xs text-slate-500 mt-1">{formatDate(post.created_at)}</p>
+                              <p className="text-sm font-medium text-slate-900 line-clamp-2 leading-snug">{post.title}</p>
+                              <p className="text-[10px] text-slate-500 mt-1 uppercase tracking-wider font-bold">{formatDate(post.created_at)}</p>
                             </div>
                           </div>
                         </div>
@@ -489,326 +480,295 @@ export default function WikiList() {
                       <div className="p-8 text-center text-slate-400 text-sm">Không có thông báo mới</div>
                     )}
                   </div>
-                  {/* View All Button */}
                   {!showAllNotifications && unreadCount > 0 && (
                     <div className="p-2 border-t border-slate-100">
-                      <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setShowAllNotifications(true)}>Xem tất cả</Button>
+                      <Button variant="ghost" size="sm" className="w-full text-xs font-semibold" onClick={() => setShowAllNotifications(true)}>Xem tất cả</Button>
                     </div>
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          </div>
+          }
+        />
+      </div>
 
-          {/* Mobile Search Bar (Below Header) */}
-          <div className="mt-3 md:hidden">
+      <div className="page-body flex-1 overflow-y-auto p-4 md:p-6 pb-24 md:pb-12">
+        <div className="max-w-5xl mx-auto">
+          {/* Mobile Search Bar */}
+          <div className="mb-6 md:hidden">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Tìm kiếm..."
-                className="pl-9 bg-slate-50 border-slate-200 w-full"
+                className="pl-9 bg-white border-slate-200 w-full"
               />
             </div>
           </div>
-        </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-6 max-w-5xl">
-
-        {/* Stats Cards - Modern Clean */}
-        <div className="grid grid-cols-2 gap-4 mb-8">
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">Quan trọng</p>
-              <p className="text-2xl font-bold text-slate-900">{importantCount}</p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-red-600">
-              <Flame className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">Chưa đọc</p>
-              <p className="text-2xl font-bold text-slate-900">{unreadCount}</p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
-              <FileText className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Category Filter (Horizontal Scrollable Tabs) */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-gray-900 flex items-center gap-2 text-sm tracking-tight">
-              <span className="w-1 h-4 bg-gray-900 rounded-full"></span>
-              Danh mục
-            </h3>
-          </div>
-
-          <div className="flex gap-2.5 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide snap-x">
-            <button
-              onClick={() => setSelectedCategory('all')}
-              className={`
-                snap-start flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 
-                border shadow-sm active:scale-95
-                ${selectedCategory === 'all'
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-1 ring-slate-900/10'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
-                }
-              `}
-            >
-              Tất cả <span className={`ml-1.5 text-xs ${selectedCategory === 'all' ? 'opacity-70' : 'opacity-50'}`}>
-                {posts.length}
-              </span>
-            </button>
-            {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(cat => (
-              categoryCounts[cat] > 0 && (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`
-                    snap-start flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 
-                    border shadow-sm active:scale-95 whitespace-nowrap
-                    ${selectedCategory === cat
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-1 ring-slate-900/10'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
-                    }
-                  `}
-                >
-                  {CATEGORY_LABELS[cat]}
-                  <span className={`ml-1.5 text-xs ${selectedCategory === cat ? 'opacity-70' : 'opacity-50'}`}>
-                    {categoryCounts[cat]}
-                  </span>
-                </button>
-              )
-            ))}
-          </div>
-        </div>
-
-        {/* Sort & Count */}
-        <div className="flex items-center justify-between mb-4">
-          <p className="text-sm text-gray-500 font-medium">
-            {filteredPosts.length} tài liệu
-          </p>
-          <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-            <SelectTrigger className="w-auto h-8 gap-2 border-0 bg-transparent hover:bg-gray-100 rounded-lg px-2 text-sm font-medium text-gray-600 focus:ring-0">
-              <span className="mr-1">Sắp xếp:</span>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="latest">Mới nhất</SelectItem>
-              <SelectItem value="mostViewed">Xem nhiều nhất</SelectItem>
-              <SelectItem value="alphabetical">Tên A-Z</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Posts List - Responsive Grid/List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6">
-          {paginatedPosts.map((post) => {
-            const isUnread = unreadNotificationIds.includes(post.id);
-            const colors = CATEGORY_COLORS[post.category];
-            const urlParam = post.slug || post.id;
-
-            // Handle Click: Mark Read + Navigate
-            const handlePostClick = async () => {
-              // Invalidate cache immediately to ensure fresh data on return
-              sessionStorage.removeItem('wiki-cache');
-
-              if (isUnread) {
-                // Optimistic update
-                setViewedPostIds(prev => [...prev, post.id]);
-                setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
-
-                // Background sync
-                wikiNotificationReadService.markAsRead(post.id, deviceFingerprint).catch(console.error);
-
-                // Notify other tabs
-                try {
-                  const channel = new BroadcastChannel('wiki-notifications');
-                  channel.postMessage({ type: 'notification-update' });
-                  channel.close();
-                } catch (e) { console.error(e); }
-              }
-
-              // Navigate
-              navigate(`/wiki/${urlParam}`);
-            };
-
-            return (
-              <div key={post.id} onClick={handlePostClick} className="block group cursor-pointer h-full">
-                <Card className={`
-                  border shadow-sm h-full flex flex-col justify-between
-                  hover:shadow-md hover:border-gray-300 hover:-translate-y-1
-                  transition-all duration-200 rounded-xl relative overflow-hidden
-                  ${isUnread ? 'bg-blue-50/40 border-blue-100' : 'bg-white border-gray-100'}
-                `}>
-                  {isUnread && (
-                    <div className="absolute top-0 right-0 p-0 z-10">
-                      <div className="bg-blue-600 text-white text-[9px] font-bold px-2 py-1 rounded-bl-lg shadow-sm">
-                        MỚI
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="p-4 flex flex-row md:flex-col gap-4 items-start md:items-stretch relative z-0 h-full">
-                    {/* Icon - Left on Mobile, Top/Left on Desktop */}
-                    <div className="flex-shrink-0">
-                      <div className={`
-                        w-12 h-12 md:w-14 md:h-14 rounded-xl flex items-center justify-center text-2xl md:text-3xl
-                        ${colors.bg} transition-transform group-hover:scale-110 duration-200 shadow-sm
-                      `}>
-                        {post.icon_emoji || '📄'}
-                      </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 min-w-0 flex flex-col h-full">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className={`
-                          text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border
-                          ${colors.bg.replace('bg-', 'bg-opacity-50 ')} ${colors.text} border-transparent
-                        `}>
-                          {CATEGORY_LABELS[post.category]}
-                        </span>
-                        {post.is_important && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-100 flex items-center gap-1">
-                            <Flame className="h-3 w-3" /> <span className="hidden md:inline">Quan trọng</span>
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className={`
-                        text-base md:text-lg leading-snug mb-2 line-clamp-2 group-hover:text-brand-red-600 transition-colors
-                        ${isUnread ? 'font-bold text-gray-900' : 'font-semibold text-gray-800'}
-                      `}>
-                        {post.title}
-                      </h3>
-
-                      {post.summary && (
-                        <p className="text-xs md:text-sm text-gray-500 line-clamp-2 md:line-clamp-3 mb-3 leading-relaxed hidden md:block">
-                          {post.summary}
-                        </p>
-                      )}
-
-                      {/* Meta - Pushed to bottom on desktop */}
-                      <div className="mt-auto pt-2 flex items-center justify-between text-xs text-gray-400 font-medium border-t border-gray-50 md:border-transparent">
-                        <span className="flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5" />
-                          {formatDate(post.created_at)}
-                        </span>
-
-                        {post.require_acknowledge && (
-                          <span className="flex items-center gap-1 text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-100">
-                            <CheckCircle className="h-3 w-3" />
-                            <span className="hidden sm:inline">Cần ký</span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </Card>
+          {/* Stats Cards */}
+          <div className="grid grid-cols-2 gap-4 mb-8">
+            <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Quan trọng</p>
+                <p className="text-2xl font-bold text-slate-900">{importantCount}</p>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Version Footer - Redundant but good for scroll testing */}
-        <div className="mt-8 text-center pb-4 opacity-50">
-          {/* Hidden redundant version */}
-        </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-8">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-9 w-9 rounded-full border-gray-200"
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="text-sm font-medium text-gray-600 px-2">
-              Trang {currentPage} / {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-9 w-9 rounded-full border-gray-200"
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+              <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-red-600">
+                <Flame className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Chưa đọc</p>
+                <p className="text-2xl font-bold text-slate-900">{unreadCount}</p>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+                <FileText className="w-5 h-5" />
+              </div>
+            </div>
           </div>
-        )}
-      </main>
+
+          {/* Category Filter */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm tracking-tight uppercase">
+                <span className="w-1 h-4 bg-blue-600 rounded-full"></span>
+                Danh mục
+              </h3>
+            </div>
+
+            <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide snap-x">
+              <button
+                onClick={() => setSelectedCategory('all')}
+                className={`
+                  snap-start flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 
+                  border shadow-sm active:scale-95 uppercase tracking-wide
+                  ${selectedCategory === 'all'
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-2 ring-slate-900/10'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                  }
+                `}
+              >
+                Tất cả <span className={`ml-1 text-[10px] ${selectedCategory === 'all' ? 'text-slate-400' : 'text-slate-400'}`}>
+                  ({posts.length})
+                </span>
+              </button>
+              {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(cat => (
+                categoryCounts[cat] > 0 && (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`
+                      snap-start flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 
+                      border shadow-sm active:scale-95 whitespace-nowrap uppercase tracking-wide
+                      ${selectedCategory === cat
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-2 ring-slate-900/10'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                      }
+                    `}
+                  >
+                    {CATEGORY_LABELS[cat]}
+                    <span className={`ml-1 text-[10px] text-slate-400`}>
+                      ({categoryCounts[cat]})
+                    </span>
+                  </button>
+                )
+              ))}
+            </div>
+          </div>
+
+          {/* Sort & Count */}
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">
+              {filteredPosts.length} tài liệu tìm thấy
+            </p>
+            <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+              <SelectTrigger className="w-auto h-8 gap-2 border-0 bg-transparent hover:bg-slate-100 rounded-lg px-2 text-xs font-bold text-slate-600 focus:ring-0 uppercase tracking-tight">
+                <span className="mr-1 opacity-60">Sắp xếp:</span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end" className="rounded-xl border-slate-200">
+                <SelectItem value="latest">Mới nhất</SelectItem>
+                <SelectItem value="alphabetical">Tên A-Z</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Posts List */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+            {paginatedPosts.map((post) => {
+              const isUnread = unreadNotificationIds.includes(post.id);
+              const colors = CATEGORY_COLORS[post.category];
+              const urlParam = post.slug || post.id;
+
+              const handlePostClick = async () => {
+                sessionStorage.removeItem('wiki-cache');
+                if (isUnread) {
+                  setViewedPostIds(prev => [...prev, post.id]);
+                  setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
+                  wikiNotificationReadService.markAsRead(post.id, deviceFingerprint).catch(console.error);
+                  try {
+                    const channel = new BroadcastChannel('wiki-notifications');
+                    channel.postMessage({ type: 'notification-update' });
+                    channel.close();
+                  } catch (e) { console.error(e); }
+                }
+                navigate(`/wiki/${urlParam}`);
+              };
+
+              return (
+                <div key={post.id} onClick={handlePostClick} className="block group cursor-pointer h-full">
+                  <Card className={`
+                    border shadow-sm h-full flex flex-col justify-between
+                    hover:shadow-md hover:border-blue-200 hover:-translate-y-1
+                    transition-all duration-300 rounded-2xl relative overflow-hidden
+                    ${isUnread ? 'bg-blue-50/50 border-blue-100' : 'bg-white border-slate-100'}
+                  `}>
+                    {isUnread && (
+                      <div className="absolute top-0 right-0 z-10">
+                        <div className="bg-blue-600 text-white text-[9px] font-black px-2.5 py-1 rounded-bl-xl shadow-sm tracking-tighter">
+                          MỚI
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="p-5 flex flex-row md:flex-col gap-4 items-start md:items-stretch h-full">
+                      <div className="flex-shrink-0">
+                        <div className={`
+                          w-12 h-12 md:w-16 md:h-16 rounded-2xl flex items-center justify-center text-2xl md:text-4xl
+                          ${colors.bg} transition-transform group-hover:scale-110 duration-500 shadow-sm border border-white/50
+                        `}>
+                          {post.icon_emoji || '📄'}
+                        </div>
+                      </div>
+
+                      <div className="flex-1 min-w-0 flex flex-col h-full">
+                        <div className="flex items-center gap-2 mb-2.5">
+                          <span className={`
+                            text-[9px] font-black px-2 py-0.5 rounded-lg uppercase tracking-widest border
+                            ${colors.bg} ${colors.text} border-slate-100 shadow-sm
+                          `}>
+                            {CATEGORY_LABELS[post.category]}
+                          </span>
+                          {post.is_important && (
+                            <span className="text-[9px] font-black px-2 py-0.5 rounded-lg bg-red-50 text-red-600 border border-red-100 flex items-center gap-1 shadow-sm uppercase tracking-widest">
+                              <Flame className="h-3 w-3" /> Quan trọng
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className={`
+                          text-sm md:text-base leading-tight mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors
+                          ${isUnread ? 'font-black text-slate-900' : 'font-bold text-slate-800'}
+                        `}>
+                          {post.title}
+                        </h3>
+
+                        {post.summary && (
+                          <p className="text-xs text-slate-500 line-clamp-2 md:line-clamp-3 mb-4 leading-relaxed hidden md:block font-medium">
+                            {post.summary}
+                          </p>
+                        )}
+
+                        <div className="mt-auto pt-3 flex items-center justify-between text-[10px] text-slate-400 font-bold border-t border-slate-50 uppercase tracking-tighter">
+                          <span className="flex items-center gap-1.5 opacity-80">
+                            <Calendar className="h-3 w-3" />
+                            {formatDate(post.created_at)}
+                          </span>
+
+                          {post.require_acknowledge && (
+                            <span className="flex items-center gap-1 text-purple-600 bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-100 shadow-sm">
+                              <CheckCircle className="h-2.5 w-2.5" />
+                              Cần ký
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3 mt-10">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-10 w-10 rounded-xl border-slate-200 shadow-sm hover:bg-white hover:border-blue-300"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <div className="bg-white px-4 py-2 rounded-xl border border-slate-100 shadow-sm font-bold text-xs text-slate-600">
+                <span className="opacity-50 font-normal">Trang</span> {currentPage} <span className="opacity-30 font-light mx-1">/</span> {totalPages}
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-10 w-10 rounded-xl border-slate-200 shadow-sm hover:bg-white hover:border-blue-300"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+              >
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Bottom Navigation (Mobile) */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-t border-slate-200 shadow-lg md:hidden z-50 pb-safe">
+      <nav className="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-xl border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] md:hidden z-50 pb-safe">
         <div className="grid grid-cols-3 h-16">
-          {/* Tab 1: Trang chủ */}
           <button
             onClick={() => {
               navigate('/wiki');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              const body = document.querySelector('.page-body');
+              body?.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex flex-col items-center justify-center gap-1 text-slate-900 relative group"
+            className="flex flex-col items-center justify-center gap-1 text-blue-600 relative"
           >
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-slate-900 rounded-b-full"></div>
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-blue-600 rounded-b-full"></div>
             <Home className="h-6 w-6" />
-            <span className="text-[10px] font-bold">Trang chủ</span>
+            <span className="text-[10px] font-black uppercase tracking-tighter">Trang chủ</span>
           </button>
 
-          {/* Tab 2: Tìm kiếm */}
           <button
             onClick={() => {
-              document.getElementById('wiki-search')?.focus();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              navigate('/');
             }}
-            className="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600 transition-colors"
+            className="flex flex-col items-center justify-center gap-1 text-slate-400"
           >
-            <Search className="h-6 w-6" />
-            <span className="text-[10px] font-medium">Tìm kiếm</span>
+            <ArrowLeft className="h-6 w-6" />
+            <span className="text-[10px] font-bold uppercase tracking-tighter">Quay lại</span>
           </button>
 
-          {/* Tab 3: Thông báo */}
           <button
             onClick={() => setShowNotifications(!showNotifications)}
-            className="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600 transition-colors relative"
+            className="flex flex-col items-center justify-center gap-1 text-slate-400 relative"
           >
             <div className="relative">
               <Bell className="h-6 w-6" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold rounded-full h-4 w-4 flex items-center justify-center ring-2 ring-white">
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-black rounded-full h-4 w-4 flex items-center justify-center ring-2 ring-white">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </div>
-            <span className="text-[10px] font-medium">Thông báo</span>
+            <span className="text-[10px] font-bold uppercase tracking-tighter">Thông báo</span>
           </button>
         </div>
       </nav>
 
-      {/* Add scrollbar hide CSS */}
       <style>{`
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        .pb-safe {
-          padding-bottom: env(safe-area-inset-bottom);
-        }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
       `}</style>
-    </div >
+    </div>
   );
 }

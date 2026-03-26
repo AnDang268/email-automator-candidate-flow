@@ -36,6 +36,7 @@ import DeleteUserDialog from "@/components/DeleteUserDialog";
 import { UserPermissionOverrideDialog } from "@/components/UserPermissionOverrideDialog";
 import { AssetTableHeader } from "@/components/ui/asset-table-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PageHeader } from "@/components/ui/responsive-layout";
 
 interface Profile {
   id: string;
@@ -390,8 +391,8 @@ const UserManagement = () => {
   // Check if current user has admin permissions
   if (!can.accessAdminFeatures()) {
     return (
-      <div className="flex items-center justify-center p-6">
-        <Card>
+      <div className="flex items-center justify-center p-6 h-screen">
+        <Card className="max-w-md w-full">
           <CardContent className="pt-6">
             <p className="text-center text-muted-foreground">
               Bạn không có quyền truy cập trang này
@@ -404,344 +405,348 @@ const UserManagement = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-6">
+      <div className="flex items-center justify-center p-6 h-screen">
         <p>Đang tải...</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-background p-6">
-      <div className="max-w-6xl mx-auto">
-        <Card className="border-t-4 border-t-primary/20 shadow-md">
-          <CardHeader className="space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <CardTitle>Quản lý người dùng</CardTitle>
-                <CardDescription>
-                  Quản lý tài khoản và phân quyền người dùng trong hệ thống ({filteredProfiles.length} tài khoản)
-                </CardDescription>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <TableActionButtons
-                  onExportCSV={() => exportCSV(filteredProfiles)}
-                  onExportExcel={() => exportExcel(filteredProfiles)}
-                  onExportJSON={() => exportJSON(filteredProfiles)}
-                  onResetColumns={resetColumnWidths}
-                  showImport={false}
-                />
-                <CreateUserFromEmployeeDialog onUserCreated={fetchProfiles} />
-                <AddUserDialog onUserAdded={fetchProfiles} />
-              </div>
-            </div>
-
-            <div className="space-y-4 pt-4 border-t">
-              <AssetTableHeader
-                searchValue={searchTerm}
-                onSearchChange={setSearchTerm}
-                searchPlaceholder="Tìm kiếm người dùng (tên, email, quyền)..."
-                filters={[
-                  { value: 'all', label: 'Tất cả trạng thái' },
-                  { value: 'active', label: 'Đang hoạt động' },
-                  { value: 'inactive', label: 'Vô hiệu hóa' }
-                ]}
-                activeFilter={statusFilter}
-                onFilterChange={setStatusFilter}
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
+        <PageHeader
+          title="Quản lý người dùng"
+          description={`Quản lý tài khoản và phân quyền người dùng trong hệ thống (${filteredProfiles.length} tài khoản)`}
+          breadcrumbs={[
+            { label: "Quản trị", href: "/admin" },
+            { label: "Người dùng", href: "/admin/users" }
+          ]}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <TableActionButtons
+                onExportCSV={() => exportCSV(filteredProfiles)}
+                onExportExcel={() => exportExcel(filteredProfiles)}
+                onExportJSON={() => exportJSON(filteredProfiles)}
+                onResetColumns={resetColumnWidths}
+                showImport={false}
               />
-
-              {/* Additional Role Filter */}
-              <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-md w-fit">
-                <span className="text-sm font-medium whitespace-nowrap">Quyền hạn:</span>
-                <Select value={roleFilter} onValueChange={setRoleFilter}>
-                  <SelectTrigger className="w-40 h-9 bg-white">
-                    <SelectValue placeholder="Tất cả quyền" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Tất cả</SelectItem>
-                    <SelectItem value="admin">Admin / Quản trị</SelectItem>
-                    <SelectItem value="user">User / Nhân viên</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <CreateUserFromEmployeeDialog onUserCreated={fetchProfiles} />
+              <AddUserDialog onUserAdded={fetchProfiles} />
             </div>
-          </CardHeader>
+          }
+        />
+      </div>
 
-          <CardContent className="p-0 flex flex-col">
-            <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-280px)] relative w-full border-b">
-              <Table>
-                <TableHeader className="sticky top-0 z-20 bg-background shadow-sm ring-1 ring-border">
-                  <TableRow>
-                    <ResizableTableHead
-                      columnKey="email"
-                      width={columnWidths.email}
-                      minWidth={200}
-                      onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'email'}
-                    >
-                      Email
-                    </ResizableTableHead>
-                    <ResizableTableHead
-                      columnKey="full_name"
-                      width={columnWidths.full_name}
-                      minWidth={150}
-                      onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'full_name'}
-                    >
-                      Họ tên
-                    </ResizableTableHead>
-                    <ResizableTableHead
-                      columnKey="role"
-                      width={columnWidths.role}
-                      minWidth={120}
-                      onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'role'}
-                    >
-                      Quyền
-                    </ResizableTableHead>
-                    <ResizableTableHead
-                      columnKey="status"
-                      width={columnWidths.status}
-                      minWidth={100}
-                      onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'status'}
-                    >
-                      Trạng thái
-                    </ResizableTableHead>
-                    <ResizableTableHead
-                      columnKey="created_at"
-                      width={columnWidths.created_at}
-                      minWidth={100}
-                      onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'created_at'}
-                    >
-                      Ngày tạo
-                    </ResizableTableHead>
-                    <ResizableTableHead
-                      columnKey="actions"
-                      width={columnWidths.actions}
-                      minWidth={250}
-                      onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'actions'}
-                    >
-                      Thao tác
-                    </ResizableTableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedProfiles.length > 0 ? (
-                    paginatedProfiles.map((profile) => (
-                      <TableRow key={profile.id}>
-                        <TableCell className="font-medium">
-                          {profile.email}
-                        </TableCell>
-                        <TableCell>
-                          {profile.full_name || "Chưa cập nhật"}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              profile.role === "admin" || profile.role_code === "super_admin" || profile.role_code === "hr_admin"
-                                ? "destructive"
-                                : "secondary"
-                            }
-                          >
-                            {profile.role_code
-                              ? (profile.role_code === "super_admin" ? "👑 Super Admin"
-                                : profile.role_code === "hr_admin" ? "🛡️ HR Admin"
-                                  : profile.role_code === "hr_staff" ? "👥 HR Staff"
-                                    : profile.role_code === "vote_admin" ? "🗳️ Vote Admin"
-                                      : "👀 User")
-                              : (profile.role === "admin" ? "Admin" : "User")
-                            }
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={profile.is_active ? "default" : "secondary"}
-                          >
-                            {profile.is_active ? "Hoạt động" : "Vô hiệu"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {new Date(profile.created_at).toLocaleDateString("vi-VN")}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {profile.id !== user?.id && (
-                              <>
-                                <div className="flex items-center justify-between w-full mb-1">
-                                  <Label
-                                    htmlFor={`user-status-${profile.id}`}
-                                    className="text-sm whitespace-nowrap"
-                                  >
-                                    Trạng thái:
-                                  </Label>
-                                  <Switch
-                                    id={`user-status-${profile.id}`}
-                                    name={`user-status-${profile.id}`}
-                                    checked={profile.is_active}
-                                    onCheckedChange={() =>
-                                      toggleUserStatus(
-                                        profile.id,
-                                        profile.is_active,
-                                      )
-                                    }
-                                    disabled={updating.has(profile.id)}
-                                    aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
-                                  />
-                                </div>
-                                <EditUserDialog
-                                  profile={profile}
-                                  onUserUpdated={fetchProfiles}
-                                />
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    const currentRole = profile.role_code || profile.role;
-                                    const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                    updateUserRole(
-                                      profile.id,
-                                      isAdmin ? "user" : "admin",
-                                    );
-                                  }}
-                                  disabled={updating.has(profile.id)}
-                                  className="text-xs"
-                                  title={
-                                    updating.has(profile.id)
-                                      ? "Đang cập nhật..."
-                                      : (() => {
-                                        const currentRole = profile.role_code || profile.role;
-                                        const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                        return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
-                                      })()
-                                  }
-                                >
-                                  {(() => {
-                                    const currentRole = profile.role_code || profile.role;
-                                    const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                    return isAdmin ? "Hạ quyền" : "Nâng quyền";
-                                  })()}
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => sendActivationEmail(profile.email)}
-                                  disabled={updating.has(profile.id)}
-                                  title="Gửi email kích hoạt tài khoản"
-                                  className="px-2"
-                                >
-                                  <Mail className="w-4 h-4" />
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => sendPasswordResetEmail(profile.email)}
-                                  disabled={updating.has(profile.id)}
-                                  title="Gửi email đặt lại mật khẩu"
-                                  className="px-2"
-                                >
-                                  <KeyRound className="w-4 h-4" />
-                                </Button>
-                              </>
-                            )}
-                            <ChangePasswordDialog
-                              userId={profile.id}
-                              userEmail={profile.email}
-                              userName={profile.full_name || profile.email}
-                              onPasswordChanged={fetchProfiles}
-                              trigger={
-                                profile.id === user?.id ? (
-                                  <Button variant="outline" size="sm" className="gap-2 text-primary border-primary/30 hover:bg-primary/5">
-                                    <Lock className="w-4 h-4" />
-                                    Đổi mật khẩu
-                                  </Button>
-                                ) : undefined
+      <div className="page-body flex-1 overflow-y-auto p-6">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <Card className="border-t-4 border-t-primary/20 shadow-md">
+            <CardHeader className="space-y-4">
+              <div className="space-y-4 pt-0">
+                <AssetTableHeader
+                  searchValue={searchTerm}
+                  onSearchChange={setSearchTerm}
+                  searchPlaceholder="Tìm kiếm người dùng (tên, email, quyền)..."
+                  filters={[
+                    { value: 'all', label: 'Tất cả trạng thái' },
+                    { value: 'active', label: 'Đang hoạt động' },
+                    { value: 'inactive', label: 'Vô hiệu hóa' }
+                  ]}
+                  activeFilter={statusFilter}
+                  onFilterChange={setStatusFilter}
+                />
+
+                {/* Additional Role Filter */}
+                <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-md w-fit">
+                  <span className="text-sm font-medium whitespace-nowrap">Quyền hạn:</span>
+                  <Select value={roleFilter} onValueChange={setRoleFilter}>
+                    <SelectTrigger className="w-40 h-9 bg-white">
+                      <SelectValue placeholder="Tất cả quyền" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả</SelectItem>
+                      <SelectItem value="admin">Admin / Quản trị</SelectItem>
+                      <SelectItem value="user">User / Nhân viên</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardHeader>
+
+            <CardContent className="p-0 flex flex-col">
+              <div className="overflow-x-auto relative w-full border-b">
+                <Table>
+                  <TableHeader className="sticky top-0 z-20 bg-background shadow-sm ring-1 ring-border">
+                    <TableRow>
+                      <ResizableTableHead
+                        columnKey="email"
+                        width={columnWidths.email}
+                        minWidth={200}
+                        onResizeStart={handleResizeStart}
+                        isResizing={resizingColumn === 'email'}
+                      >
+                        Email
+                      </ResizableTableHead>
+                      <ResizableTableHead
+                        columnKey="full_name"
+                        width={columnWidths.full_name}
+                        minWidth={150}
+                        onResizeStart={handleResizeStart}
+                        isResizing={resizingColumn === 'full_name'}
+                      >
+                        Họ tên
+                      </ResizableTableHead>
+                      <ResizableTableHead
+                        columnKey="role"
+                        width={columnWidths.role}
+                        minWidth={120}
+                        onResizeStart={handleResizeStart}
+                        isResizing={resizingColumn === 'role'}
+                      >
+                        Quyền
+                      </ResizableTableHead>
+                      <ResizableTableHead
+                        columnKey="status"
+                        width={columnWidths.status}
+                        minWidth={100}
+                        onResizeStart={handleResizeStart}
+                        isResizing={resizingColumn === 'status'}
+                      >
+                        Trạng thái
+                      </ResizableTableHead>
+                      <ResizableTableHead
+                        columnKey="created_at"
+                        width={columnWidths.created_at}
+                        minWidth={100}
+                        onResizeStart={handleResizeStart}
+                        isResizing={resizingColumn === 'created_at'}
+                      >
+                        Ngày tạo
+                      </ResizableTableHead>
+                      <ResizableTableHead
+                        columnKey="actions"
+                        width={columnWidths.actions}
+                        minWidth={250}
+                        onResizeStart={handleResizeStart}
+                        isResizing={resizingColumn === 'actions'}
+                      >
+                        Thao tác
+                      </ResizableTableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedProfiles.length > 0 ? (
+                      paginatedProfiles.map((profile) => (
+                        <TableRow key={profile.id}>
+                          <TableCell className="font-medium">
+                            {profile.email}
+                          </TableCell>
+                          <TableCell>
+                            {profile.full_name || "Chưa cập nhật"}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                profile.role === "admin" || profile.role_code === "super_admin" || profile.role_code === "hr_admin"
+                                  ? "destructive"
+                                  : "secondary"
                               }
-                            />
-                            {profile.id !== user?.id && (
-                              <>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => openPermissionDialog(profile.id, profile.email)}
-                                  disabled={updating.has(profile.id)}
-                                  title="Quản lý quyền cá nhân của user"
-                                  className="px-2"
-                                >
-                                  <UserCog className="w-4 h-4" />
-                                </Button>
-                                {/* Delete button - Only visible to super_admin */}
-                                {currentUserRoleCode === "super_admin" && (
-                                  <DeleteUserDialog
-                                    userId={profile.id}
-                                    userEmail={profile.email}
-                                    userName={profile.full_name || profile.email}
-                                    onUserDeleted={fetchProfiles}
+                            >
+                              {profile.role_code
+                                ? (profile.role_code === "super_admin" ? "👑 Super Admin"
+                                  : profile.role_code === "hr_admin" ? "🛡️ HR Admin"
+                                    : profile.role_code === "hr_staff" ? "👥 HR Staff"
+                                      : profile.role_code === "vote_admin" ? "🗳️ Vote Admin"
+                                        : "👀 User")
+                                : (profile.role === "admin" ? "Admin" : "User")
+                              }
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={profile.is_active ? "default" : "secondary"}
+                            >
+                              {profile.is_active ? "Hoạt động" : "Vô hiệu"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {new Date(profile.created_at).toLocaleDateString("vi-VN")}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {profile.id !== user?.id && (
+                                <>
+                                  <div className="flex items-center justify-between w-full mb-1">
+                                    <Label
+                                      htmlFor={`user-status-${profile.id}`}
+                                      className="text-sm whitespace-nowrap"
+                                    >
+                                      Trạng thái:
+                                    </Label>
+                                    <Switch
+                                      id={`user-status-${profile.id}`}
+                                      name={`user-status-${profile.id}`}
+                                      checked={profile.is_active}
+                                      onCheckedChange={() =>
+                                        toggleUserStatus(
+                                          profile.id,
+                                          profile.is_active,
+                                        )
+                                      }
+                                      disabled={updating.has(profile.id)}
+                                      aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
+                                    />
+                                  </div>
+                                  <EditUserDialog
+                                    profile={profile}
+                                    onUserUpdated={fetchProfiles}
                                   />
-                                )}
-                              </>
-                            )}
-                          </div>
-                          {profile.id === user?.id && (
-                            <div className="mt-1">
-                              <span className="text-xs text-muted-foreground bg-slate-100 px-2 py-0.5 rounded-full">
-                                Bản thân
-                              </span>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      const currentRole = profile.role_code || profile.role;
+                                      const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                      updateUserRole(
+                                        profile.id,
+                                        isAdmin ? "user" : "admin",
+                                      );
+                                    }}
+                                    disabled={updating.has(profile.id)}
+                                    className="text-xs"
+                                    title={
+                                      updating.has(profile.id)
+                                        ? "Đang cập nhật..."
+                                        : (() => {
+                                          const currentRole = profile.role_code || profile.role;
+                                          const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                          return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
+                                        })()
+                                    }
+                                  >
+                                    {(() => {
+                                      const currentRole = profile.role_code || profile.role;
+                                      const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                      return isAdmin ? "Hạ quyền" : "Nâng quyền";
+                                    })()}
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => sendActivationEmail(profile.email)}
+                                    disabled={updating.has(profile.id)}
+                                    title="Gửi email kích hoạt tài khoản"
+                                    className="px-2"
+                                  >
+                                    <Mail className="w-4 h-4" />
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => sendPasswordResetEmail(profile.email)}
+                                    disabled={updating.has(profile.id)}
+                                    title="Gửi email đặt lại mật khẩu"
+                                    className="px-2"
+                                  >
+                                    <KeyRound className="w-4 h-4" />
+                                  </Button>
+                                </>
+                              )}
+                              <ChangePasswordDialog
+                                userId={profile.id}
+                                userEmail={profile.email}
+                                userName={profile.full_name || profile.email}
+                                onPasswordChanged={fetchProfiles}
+                                trigger={
+                                  profile.id === user?.id ? (
+                                    <Button variant="outline" size="sm" className="gap-2 text-primary border-primary/30 hover:bg-primary/5">
+                                      <Lock className="w-4 h-4" />
+                                      Đổi mật khẩu
+                                    </Button>
+                                  ) : undefined
+                                }
+                              />
+                              {profile.id !== user?.id && (
+                                <>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => openPermissionDialog(profile.id, profile.email)}
+                                    disabled={updating.has(profile.id)}
+                                    title="Quản lý quyền cá nhân của user"
+                                    className="px-2"
+                                  >
+                                    <UserCog className="w-4 h-4" />
+                                  </Button>
+                                  {/* Delete button - Only visible to super_admin */}
+                                  {currentUserRoleCode === "super_admin" && (
+                                    <DeleteUserDialog
+                                      userId={profile.id}
+                                      userEmail={profile.email}
+                                      userName={profile.full_name || profile.email}
+                                      onUserDeleted={fetchProfiles}
+                                    />
+                                  )}
+                                </>
+                              )}
                             </div>
-                          )}
+                            {profile.id === user?.id && (
+                              <div className="mt-1">
+                                <span className="text-xs text-muted-foreground bg-slate-100 px-2 py-0.5 rounded-full">
+                                  Bản thân
+                                </span>
+                              </div>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="h-24 text-center">
+                          <div className="flex flex-col items-center justify-center text-muted-foreground gap-2">
+                            <p>Không tìm thấy người dùng nào phù hợp.</p>
+                            <Button variant="link" onClick={() => {
+                              setSearchTerm("");
+                              setRoleFilter("all");
+                              setStatusFilter("all");
+                            }}>
+                              Xóa bộ lọc
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center">
-                        <div className="flex flex-col items-center justify-center text-muted-foreground gap-2">
-                          <p>Không tìm thấy người dùng nào phù hợp.</p>
-                          <Button variant="link" onClick={() => {
-                            setSearchTerm("");
-                            setRoleFilter("all");
-                            setStatusFilter("all");
-                          }}>
-                            Xóa bộ lọc
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between px-4 py-3 bg-white mt-auto">
-                <div className="text-xs text-muted-foreground">
-                  Hiển thị <span className="font-semibold text-foreground">{((currentPage - 1) * pageSize) + 1}</span> đến <span className="font-semibold text-foreground">{Math.min(currentPage * pageSize, filteredProfiles.length)}</span> trong số <span className="font-semibold text-foreground">{filteredProfiles.length}</span> người dùng
-                </div>
-                <div className="flex gap-1">
-                  <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}><ChevronLeft className="w-4 h-4" /></Button>
-                  <div className="flex items-center px-3 text-sm font-medium">{currentPage} / {totalPages}</div>
-                  <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}><ChevronRight className="w-4 h-4" /></Button>
-                </div>
+                    )}
+                  </TableBody>
+                </Table>
               </div>
-            )}
-          </CardContent>
-        </Card>
+
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between px-4 py-3 bg-white mt-auto">
+                  <div className="text-xs text-muted-foreground">
+                    Hiển thị <span className="font-semibold text-foreground">{((currentPage - 1) * pageSize) + 1}</span> đến <span className="font-semibold text-foreground">{Math.min(currentPage * pageSize, filteredProfiles.length)}</span> trong số <span className="font-semibold text-foreground">{filteredProfiles.length}</span> người dùng
+                  </div>
+                  <div className="flex gap-1">
+                    <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}><ChevronLeft className="w-4 h-4" /></Button>
+                    <div className="flex items-center px-3 text-sm font-medium">{currentPage} / {totalPages}</div>
+                    <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}><ChevronRight className="w-4 h-4" /></Button>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* User Permission Override Dialog */}
-      {
-        selectedUserForPermissions && (
-          <UserPermissionOverrideDialog
-            userId={selectedUserForPermissions.id}
-            userEmail={selectedUserForPermissions.email}
-            open={permissionDialogOpen}
-            onOpenChange={setPermissionDialogOpen}
-            onPermissionsChanged={handlePermissionsChanged}
-          />
-        )
-      }
-    </div >
+      {selectedUserForPermissions && (
+        <UserPermissionOverrideDialog
+          userId={selectedUserForPermissions.id}
+          userEmail={selectedUserForPermissions.email}
+          open={permissionDialogOpen}
+          onOpenChange={setPermissionDialogOpen}
+          onPermissionsChanged={handlePermissionsChanged}
+        />
+      )}
+    </div>
   );
 };
 

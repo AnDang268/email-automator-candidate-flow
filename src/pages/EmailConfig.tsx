@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { PageHeader } from '@/components/ui/responsive-layout';
 import { 
   Mail, 
   TestTube, 
@@ -72,10 +73,7 @@ const EmailConfigPage = () => {
         return;
       }
       
-      if (!diagnostics.sessionValid) {
-        setAuthError("Session không hợp lệ. Vui lòng đăng nhập lại.");
-        return;
-      }
+      // session check handled by ProtectedRoute
 
       const [allConfigs, activeConf] = await Promise.all([
         EmailConfigService.getAllConfigs(),
@@ -98,7 +96,7 @@ const EmailConfigPage = () => {
           if (false) { // Disabled autofix
             toast({
               title: "Đã tự động sửa lỗi",
-              description: fixResult.message,
+              description: "Vui lòng tải lại trang",
             });
             // Retry loading
             setTimeout(() => loadConfigs(), 1000);
@@ -241,23 +239,32 @@ const EmailConfigPage = () => {
   }
 
   return (
-    <div className="container mx-auto max-w-[1170px] py-6 space-y-6">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-            <Mail className="w-8 h-8 text-blue-600" />
-            Cấu hình Email
-          </h1>
-          <p className="text-gray-600 mt-2">
-            Quản lý cấu hình gửi email tự động cho hệ thống
-          </p>
-        </div>
-        <Button onClick={loadConfigs} variant="outline">
-          <Settings className="h-4 w-4 mr-2" />
-          Refresh
-        </Button>
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <PageHeader
+          title="Cấu hình Email"
+          description="Quản lý cấu hình gửi email tự động cho hệ thống"
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" },
+            { label: "Cấu hình Email", href: "/email-config" }
+          ]}
+        >
+          <div className="flex items-center gap-3">
+            <Button onClick={loadConfigs} variant="outline" size="sm" className="bg-white/20 border-white/40 text-white hover:bg-white/30 transition-all font-medium">
+              <Settings className="h-4 w-4 mr-2" />
+              Làm mới
+            </Button>
+            {activeConfig && (
+              <Badge variant="outline" className="text-white/90 border-white/30 bg-white/5">
+                {activeConfig.email_method}
+              </Badge>
+            )}
+          </div>
+        </PageHeader>
       </div>
+
+      <div className="page-body p-6 overflow-y-auto">
+        <div className="container mx-auto max-w-[1170px] space-y-6">
 
       {/* Auth Error Alert */}
       {authError && (
@@ -265,47 +272,10 @@ const EmailConfigPage = () => {
           <XCircle className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between">
             <span>{authError}</span>
-            <div className="flex gap-2">
-              {process.env.NODE_ENV === 'development' && (
-                <>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={async () => {
-                      const diagnostics = await AuthDebugService.runDiagnostics();
-                      console.log('🔍 Email Config Diagnostics:', diagnostics);
-                      toast({
-                        title: `Diagnostics: ${diagnostics.errors.length} errors found`,
-                        description: "Check console for details",
-                      });
-                    }}
-                  >
-                    🔍 Diagnostics
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={async () => {
-                      const result = await AuthDebugService.autoFix();
-                      toast({
-                        title: result.fixed ? "Auto-fix completed" : "Auto-fix failed",
-                        description: result.message,
-                        variant: result.fixed ? "default" : "destructive"
-                      });
-                      if (result.fixed) {
-                        setTimeout(() => loadConfigs(), 1000);
-                      }
-                    }}
-                  >
-                    🔧 Auto Fix
-                  </Button>
-                </>
-              )}
-              <Button size="sm" variant="outline" onClick={loadConfigs}>
-                <Settings className="h-4 w-4 mr-1" />
-                Retry
-              </Button>
-            </div>
+            <Button size="sm" variant="outline" onClick={loadConfigs}>
+              <Settings className="h-4 w-4 mr-1" />
+              Retry
+            </Button>
           </AlertDescription>
         </Alert>
       )}
@@ -605,6 +575,8 @@ const EmailConfigPage = () => {
           </div>
         </CardContent>
       </Card>
+        </div>
+      </div>
     </div>
   );
 };

@@ -96,47 +96,69 @@ export default function EvaluationFormPage() {
   }
 
   return (
-    <div className="min-h-screen py-8">
-      <div className="container max-w-4xl mx-auto">
-        <div className="mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => navigate('/')}
-            className="mb-4"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Quay lại
-          </Button>
+    <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50/50">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <PageHeader
+          title="Đánh giá ứng viên"
+          description={candidate ? `Điền thông tin đánh giá cho ứng viên: ${candidate.full_name}` : "Đang tải thông tin ứng viên..."}
+          breadcrumbs={[
+            { label: "Trang chủ", href: "/" },
+            { label: "Phỏng vấn", href: "/interviews" }
+          ]}
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/')}
+              className="bg-white hover:bg-white/90"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Quay lại
+            </Button>
+          }
+        />
+      </div>
 
-          <div className="bg-white rounded-lg shadow p-6 mb-4">
-            <h1 className="text-2xl font-bold mb-2">Đánh giá ứng viên</h1>
-            <p className="text-muted-foreground">
-              Điền thông tin đánh giá cho ứng viên: <span className="font-semibold">{candidate.full_name}</span>
-            </p>
-            {candidate.position && (
-              <p className="text-sm text-muted-foreground mt-1">
-                Vị trí: {candidate.position}
-              </p>
-            )}
-          </div>
+      <div className="page-body p-6 overflow-y-auto">
+        <div className="max-w-4xl mx-auto">
+          {candidate && (
+            <div className="bg-white rounded-lg shadow-sm border p-6 mb-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-xl">
+                  {candidate.full_name.charAt(0)}
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold">{candidate.full_name}</h2>
+                  <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <FileText className="h-4 w-4" />
+                      {candidate.position || 'N/A'}
+                    </span>
+                    <span>{candidate.email}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {candidate && showDialog && (
+            <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
+              <CandidateEvaluationDialog
+                open={showDialog}
+                onOpenChange={(open) => {
+                  setShowDialog(open);
+                  if (!open) {
+                    navigate('/');
+                  }
+                }}
+                candidateId={candidate.id}
+                candidateName={candidate.full_name}
+                position={candidate.position || ''}
+                onEvaluationSaved={handleEvaluationSaved}
+              />
+            </div>
+          )}
         </div>
-
-        {candidate && showDialog && (
-          <CandidateEvaluationDialog
-            open={showDialog}
-            onOpenChange={(open) => {
-              setShowDialog(open);
-              if (!open) {
-                navigate('/');
-              }
-            }}
-            candidateId={candidate.id}
-            candidateName={candidate.full_name}
-            candidateEmail={candidate.email || ''}
-            position={candidate.position || ''}
-            onEvaluationSaved={handleEvaluationSaved}
-          />
-        )}
       </div>
     </div>
   );

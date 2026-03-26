@@ -395,8 +395,8 @@ const AnalyticsDashboard = () => {
   };
 
   return (
-    <ResponsiveContainer className="page-background">
-      <div className="space-y-6">
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
         <PageHeader
           title="📊 Analytics Dashboard"
           description="Phân tích hiệu quả tuyển dụng và đánh giá ứng viên"
@@ -417,213 +417,219 @@ const AnalyticsDashboard = () => {
             </div>
           }
         />
-
-        {/* Filters */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-2">
-                <Filter className="h-5 w-5 text-muted-foreground" />
-                <span className="font-medium text-sm">Bộ lọc phân tích</span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Date Range Filter */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Khoảng thời gian</label>
-                  <Select value={dateRange} onValueChange={setDateRange}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn khoảng thời gian" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="last_7_days">7 ngày qua</SelectItem>
-                      <SelectItem value="last_30_days">30 ngày qua</SelectItem>
-                      <SelectItem value="last_90_days">90 ngày qua</SelectItem>
-                      <SelectItem value="all_time">Tất cả</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Evaluator Role Filter */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Vai trò đánh giá</label>
-                  <Select value={filterRole} onValueChange={setFilterRole}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn vai trò" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Tất cả vai trò</SelectItem>
-                      <SelectItem value="hr">HR</SelectItem>
-                      <SelectItem value="interviewer">Interviewer</SelectItem>
-                      <SelectItem value="manager">Manager</SelectItem>
-                      <SelectItem value="director">Director</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Evaluation Stage Filter */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Giai đoạn đánh giá</label>
-                  <Select value={filterStage} onValueChange={setFilterStage}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn giai đoạn" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Tất cả giai đoạn</SelectItem>
-                      <SelectItem value="screening">Sàng lọc CV</SelectItem>
-                      <SelectItem value="interview_r1">Phỏng vấn vòng 1</SelectItem>
-                      <SelectItem value="interview_r2">Phỏng vấn vòng 2</SelectItem>
-                      <SelectItem value="final_decision">Quyết định cuối</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Evaluation Type Filter */}
-                <div>
-                  <label className="text-sm font-medium mb-2 block">Loại quyết định</label>
-                  <Select value={filterType} onValueChange={setFilterType}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn loại" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Tất cả quyết định</SelectItem>
-                      <SelectItem value="accept">Chấp nhận</SelectItem>
-                      <SelectItem value="reject">Từ chối</SelectItem>
-                      <SelectItem value="hold">Giữ lại</SelectItem>
-                      <SelectItem value="forward">Chuyển tiếp</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              {/* Filter Summary */}
-              {(filterRole !== 'all' || filterStage !== 'all' || filterType !== 'all') && (
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground">Đang lọc:</span>
-                  {filterRole !== 'all' && (
-                    <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
-                      Vai trò: {filterRole}
-                    </span>
-                  )}
-                  {filterStage !== 'all' && (
-                    <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
-                      Giai đoạn: {filterStage}
-                    </span>
-                  )}
-                  {filterType !== 'all' && (
-                    <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
-                      Quyết định: {filterType}
-                    </span>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setFilterRole('all');
-                      setFilterStage('all');
-                      setFilterType('all');
-                    }}
-                  >
-                    Xóa bộ lọc
-                  </Button>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Analytics Cards */}
-        <ResponsiveGrid cols={{ base: 1, lg: 2 }}>
-          {/* Recruitment Funnel */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5" />
-                Phễu tuyển dụng
-              </CardTitle>
-              <CardDescription>
-                Tỷ lệ pass/fail theo từng giai đoạn
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="text-center py-8">
-                  <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                renderFunnelChart()
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Evaluator Performance */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                So sánh người đánh giá
-              </CardTitle>
-              <CardDescription>
-                Hiệu suất đánh giá theo vai trò
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="text-center py-8">
-                  <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                renderEvaluatorComparison()
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Rejection Analysis */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Target className="h-5 w-5" />
-                Phân tích lý do từ chối
-              </CardTitle>
-              <CardDescription>
-                Các lý do phổ biến ứng viên bị từ chối
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="text-center py-8">
-                  <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                renderRejectionAnalysis()
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Source Quality */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
-                Chất lượng theo nguồn
-              </CardTitle>
-              <CardDescription>
-                ROI theo kênh tuyển dụng
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="text-center py-8">
-                  <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                renderSourceQuality()
-              )}
-            </CardContent>
-          </Card>
-        </ResponsiveGrid>
       </div>
-    </ResponsiveContainer>
+
+      <div className="page-body flex-1 overflow-y-auto">
+        <ResponsiveContainer className="page-background py-6">
+          <div className="space-y-6">
+            {/* Filters */}
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-center gap-2">
+                    <Filter className="h-5 w-5 text-muted-foreground" />
+                    <span className="font-medium text-sm">Bộ lọc phân tích</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {/* Date Range Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Khoảng thời gian</label>
+                      <Select value={dateRange} onValueChange={setDateRange}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Chọn khoảng thời gian" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="last_7_days">7 ngày qua</SelectItem>
+                          <SelectItem value="last_30_days">30 ngày qua</SelectItem>
+                          <SelectItem value="last_90_days">90 ngày qua</SelectItem>
+                          <SelectItem value="all_time">Tất cả</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Evaluator Role Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Vai trò đánh giá</label>
+                      <Select value={filterRole} onValueChange={setFilterRole}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Chọn vai trò" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Tất cả vai trò</SelectItem>
+                          <SelectItem value="hr">HR</SelectItem>
+                          <SelectItem value="interviewer">Interviewer</SelectItem>
+                          <SelectItem value="manager">Manager</SelectItem>
+                          <SelectItem value="director">Director</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Evaluation Stage Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Giai đoạn đánh giá</label>
+                      <Select value={filterStage} onValueChange={setFilterStage}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Chọn giai đoạn" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Tất cả giai đoạn</SelectItem>
+                          <SelectItem value="screening">Sàng lọc CV</SelectItem>
+                          <SelectItem value="interview_r1">Phỏng vấn vòng 1</SelectItem>
+                          <SelectItem value="interview_r2">Phỏng vấn vòng 2</SelectItem>
+                          <SelectItem value="final_decision">Quyết định cuối</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Evaluation Type Filter */}
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Loại quyết định</label>
+                      <Select value={filterType} onValueChange={setFilterType}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Chọn loại" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Tất cả quyết định</SelectItem>
+                          <SelectItem value="accept">Chấp nhận</SelectItem>
+                          <SelectItem value="reject">Từ chối</SelectItem>
+                          <SelectItem value="hold">Giữ lại</SelectItem>
+                          <SelectItem value="forward">Chuyển tiếp</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Filter Summary */}
+                  {(filterRole !== 'all' || filterStage !== 'all' || filterType !== 'all') && (
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">Đang lọc:</span>
+                      {filterRole !== 'all' && (
+                        <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
+                          Vai trò: {filterRole}
+                        </span>
+                      )}
+                      {filterStage !== 'all' && (
+                        <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
+                          Giai đoạn: {filterStage}
+                        </span>
+                      )}
+                      {filterType !== 'all' && (
+                        <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
+                          Quyết định: {filterType}
+                        </span>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setFilterRole('all');
+                          setFilterStage('all');
+                          setFilterType('all');
+                        }}
+                      >
+                        Xóa bộ lọc
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Analytics Cards */}
+            <ResponsiveGrid cols={{ base: 1, lg: 2 }}>
+              {/* Recruitment Funnel */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5" />
+                    Phễu tuyển dụng
+                  </CardTitle>
+                  <CardDescription>
+                    Tỷ lệ pass/fail theo từng giai đoạn
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {loading ? (
+                    <div className="text-center py-8">
+                      <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : (
+                    renderFunnelChart()
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Evaluator Performance */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Users className="h-5 w-5" />
+                    So sánh người đánh giá
+                  </CardTitle>
+                  <CardDescription>
+                    Hiệu suất đánh giá theo vai trò
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {loading ? (
+                    <div className="text-center py-8">
+                      <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : (
+                    renderEvaluatorComparison()
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Rejection Analysis */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Target className="h-5 w-5" />
+                    Phân tích lý do từ chối
+                  </CardTitle>
+                  <CardDescription>
+                    Các lý do phổ biến ứng viên bị từ chối
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {loading ? (
+                    <div className="text-center py-8">
+                      <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : (
+                    renderRejectionAnalysis()
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Source Quality */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5" />
+                    Chất lượng theo nguồn
+                  </CardTitle>
+                  <CardDescription>
+                    ROI theo kênh tuyển dụng
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {loading ? (
+                    <div className="text-center py-8">
+                      <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : (
+                    renderSourceQuality()
+                  )}
+                </CardContent>
+              </Card>
+            </ResponsiveGrid>
+          </div>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 };
 

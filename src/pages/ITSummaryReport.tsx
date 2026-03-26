@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
-    CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/responsive-layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -149,18 +149,26 @@ export default function ITSummaryReport() {
     }
 
     return (
-        <div className="space-y-8 p-6 pb-16 min-h-screen">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-gray-900">Báo cáo Tổng hợp IT</h1>
-                    <p className="text-muted-foreground mt-1">Tổng quan Phần cứng, Tài khoản/Phần mềm và Mua sắm</p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={fetchData} className="shadow-sm">
-                        <RefreshCw className="mr-2 h-4 w-4" /> Làm mới
-                    </Button>
-                </div>
+        <div className="page-container flex flex-col h-screen overflow-hidden">
+            <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+                <PageHeader
+                    title="Báo cáo Tổng hợp IT"
+                    description="Tổng quan Phần cứng, Tài khoản/Phần mềm và Mua sắm"
+                    breadcrumbs={[
+                        { label: "Dashboard", href: "/" },
+                        { label: "Báo cáo IT", href: "/it-report" }
+                    ]}
+                >
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={fetchData} className="bg-white/20 border-white/40 text-white hover:bg-white/30 transition-all font-medium">
+                            <RefreshCw className="mr-2 h-4 w-4" /> Làm mới
+                        </Button>
+                    </div>
+                </PageHeader>
             </div>
+
+            <div className="page-body p-6 overflow-y-auto">
+                <div className="container mx-auto space-y-8">
 
             {/* Overview Cards */}
             <div className="grid gap-6 md:grid-cols-3">
@@ -266,7 +274,7 @@ export default function ITSummaryReport() {
                                         nameKey="name"
                                         label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                                     >
-                                        {assetChartData.map((entry, index) => (
+                                        {assetChartData.map((_, index) => (
                                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                         ))}
                                     </Pie>
@@ -300,6 +308,8 @@ export default function ITSummaryReport() {
                         )}
                     </CardContent>
                 </Card>
+            </div>
+                </div>
             </div>
         </div>
     );

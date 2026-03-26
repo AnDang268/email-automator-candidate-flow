@@ -9,14 +9,12 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Calendar, Plus, Filter, RefreshCw, Settings, Share2, Loader2, FileSync } from 'lucide-react';
+import { Plus, Filter, RefreshCw, Settings, Share2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -38,6 +36,7 @@ import GoogleCalendarSettings from '@/components/calendar/GoogleCalendarSettings
 import EventDetailDialog from '@/components/calendar/EventDetailDialog';
 import { CalendarSharingDialog } from '@/components/calendar/CalendarSharingDialog';
 import { usePermissions } from "@/hooks/usePermissions";
+import { PageHeader } from "@/components/ui/responsive-layout";
 
 export default function CalendarPage() {
   const { toast } = useToast();
@@ -204,7 +203,7 @@ export default function CalendarPage() {
   /**
    * Handle event created
    */
-  const handleEventCreated = async (event: CalendarEvent) => {
+  const handleEventCreated = async () => {
     // Reload events from database to ensure we have the latest data
     await loadEvents();
     toast({
@@ -216,7 +215,7 @@ export default function CalendarPage() {
   /**
    * Handle event updated
    */
-  const handleEventUpdated = async (updatedEvent: CalendarEvent) => {
+  const handleEventUpdated = async () => {
     // Reload events from database to ensure we have the latest data
     await loadEvents();
     toast({
@@ -228,7 +227,7 @@ export default function CalendarPage() {
   /**
    * Handle event deleted
    */
-  const handleEventDeleted = async (eventId: string) => {
+  const handleEventDeleted = async () => {
     // Reload events from database to ensure we have the latest data
     await loadEvents();
     toast({
@@ -334,72 +333,73 @@ export default function CalendarPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Calendar className="w-8 h-8" />
-            Quản lý Lịch
-          </h1>
-          <p className="text-muted-foreground">
-            Quản lý tất cả sự kiện, cuộc họp và lịch phỏng vấn
-          </p>
-        </div>
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <PageHeader
+          title="Quản lý Lịch"
+          description="Quản lý tất cả sự kiện, cuộc họp và lịch phỏng vấn"
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" },
+            { label: "Lịch", href: "/calendar" }
+          ]}
+          actions={
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSyncEvaluations}
+                disabled={isSyncingEvaluations}
+              >
+                {isSyncingEvaluations ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                )}
+                Sync từ đánh giá
+              </Button>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleSyncEvaluations}
-            disabled={isSyncingEvaluations}
-          >
-            {isSyncingEvaluations ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <RefreshCw className="w-4 h-4 mr-2" />
-            )}
-            Sync từ đánh giá
-          </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSharingDialogOpen(true)}
+              >
+                <Share2 className="w-4 h-4 mr-2" />
+                Chia sẻ
+              </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSharingDialogOpen(true)}
-          >
-            <Share2 className="w-4 h-4 mr-2" />
-            Chia sẻ
-          </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSettingsDialogOpen(true)}
+              >
+                <Settings className="w-4 h-4 mr-2" />
+                Google Calendar
+              </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSettingsDialogOpen(true)}
-          >
-            <Settings className="w-4 h-4 mr-2" />
-            Google Calendar
-          </Button>
-
-          {can.addCalendarEvent() && (
-            <Button onClick={() => setCreateDialogOpen(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              Tạo sự kiện
-            </Button>
-          )}
-        </div>
+              {can.addCalendarEvent() && (
+                <Button onClick={() => setCreateDialogOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Tạo sự kiện
+                </Button>
+              )}
+            </div>
+          }
+        />
       </div>
 
-      {/* Google Calendar Status */}
-      {isGoogleConnected && (
-        <Card className="bg-green-50 border-green-200">
-          <CardHeader className="py-3">
-            <CardDescription className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-              Đã kết nối với Google Calendar - Sự kiện sẽ tự động đồng bộ
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
+      <div className="page-body p-6 overflow-y-auto">
+        <div className="container mx-auto max-w-[1170px] space-y-6">
+          {/* Google Calendar Status */}
+          {isGoogleConnected && (
+            <Card className="bg-green-50 border-green-200">
+              <CardHeader className="py-3">
+                <CardDescription className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                  Đã kết nối với Google Calendar - Sự kiện sẽ tự động đồng bộ
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          )}
 
       {/* Filters and Navigation */}
       <Card>
@@ -557,8 +557,8 @@ export default function CalendarPage() {
         onOpenChange={setEventDetailDialogOpen}
         event={selectedEvent}
         onEventEdit={handleEventEditFromDetail}
-        onEventDeleted={(eventId) => {
-          handleEventDeleted(eventId);
+        onEventDeleted={() => {
+          handleEventDeleted();
           setEventDetailDialogOpen(false);
         }}
       />
@@ -568,6 +568,8 @@ export default function CalendarPage() {
         onOpenChange={setSharingDialogOpen}
         onShared={loadEvents}
       />
+        </div>
+      </div>
     </div>
   );
 }

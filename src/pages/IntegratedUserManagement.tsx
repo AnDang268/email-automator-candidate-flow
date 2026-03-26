@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, Shield } from "lucide-react";
+import { PageHeader } from "@/components/ui/responsive-layout";
 
 // Import existing components
 import UserManagement from "./UserManagement";
@@ -25,36 +26,42 @@ const IntegratedUserManagement: React.FC = () => {
   }, [activeTab]);
 
   return (
-    <div className="container mx-auto max-w-[1170px] py-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Quản lý người dùng & Phân quyền</h1>
-          <p className="text-gray-600 mt-2">
-            Quản lý tài khoản, phân quyền và roles trong hệ thống
-          </p>
-        </div>
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <PageHeader
+          title="Quản lý người dùng & Phân quyền"
+          description="Quản lý tài khoản, phân quyền và roles trong hệ thống"
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" },
+            { label: "Người dùng", href: "/users" }
+          ]}
+        />
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="users" className="flex items-center gap-2">
-            <Users className="w-4 h-4" />
-            Danh sách người dùng
-          </TabsTrigger>
-          <TabsTrigger value="roles" className="flex items-center gap-2">
-            <Shield className="w-4 h-4" />
-            Quản lý phân quyền
-          </TabsTrigger>
-        </TabsList>
+      <div className="page-body p-6 overflow-y-auto">
+        <div className="container mx-auto max-w-[1170px] space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="users" className="flex items-center gap-2">
+                <Users className="w-4 h-4" />
+                Danh sách người dùng
+              </TabsTrigger>
+              <TabsTrigger value="roles" className="flex items-center gap-2">
+                <Shield className="w-4 h-4" />
+                Quản lý phân quyền
+              </TabsTrigger>
+            </TabsList>
 
-        <TabsContent value="users" className="space-y-6">
-          <UserManagement />
-        </TabsContent>
+            <TabsContent value="users" className="space-y-6">
+              <UserManagement />
+            </TabsContent>
 
-        <TabsContent value="roles" className="space-y-6">
-          <EnhancedPermissionManagement />
-        </TabsContent>
-      </Tabs>
+            <TabsContent value="roles" className="space-y-6">
+              <EnhancedPermissionManagement />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
     </div>
   );
 };

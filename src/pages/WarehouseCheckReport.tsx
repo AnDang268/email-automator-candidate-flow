@@ -36,6 +36,7 @@ import { X, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { PageHeader } from "@/components/ui/responsive-layout";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -565,107 +566,105 @@ export default function WarehouseCheckReport() {
     };
 
     return (
-        <div className="space-y-6 p-6 pb-16 container max-w-[1400px]">
-            <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-6">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-                        <Box className="w-6 h-6 text-blue-600" />
-                        Báo cáo kiểm kê kho
-                    </h1>
-                    <p className="text-sm text-gray-500 mt-1">
-                        Tổng hợp số liệu từ các phiếu kiểm kê mobile
-                    </p>
-                </div>
+        <div className="page-container flex flex-col h-screen overflow-hidden">
+            <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
+                <PageHeader
+                    title="Báo cáo kiểm kê kho"
+                    description="Tổng hợp số liệu từ các phiếu kiểm kê mobile"
+                    breadcrumbs={[
+                        { label: "Trang chủ", href: "/" },
+                        { label: "Báo cáo kiểm kê", href: "/warehouse/report" }
+                    ]}
+                    actions={
+                        <div className="flex items-center gap-2">
+                            <div className="flex items-center space-x-2 mr-2">
+                                <Checkbox
+                                    id="export-mode"
+                                    checked={isExportSummary}
+                                    onCheckedChange={(checked) => setIsExportSummary(checked as boolean)}
+                                />
+                                <Label htmlFor="export-mode" className="text-sm cursor-pointer whitespace-nowrap">Xuất tổng hợp</Label>
+                            </div>
 
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center space-x-2">
-                        <Checkbox
-                            id="export-mode"
-                            checked={isExportSummary}
-                            onCheckedChange={(checked) => setIsExportSummary(checked as boolean)}
-                        />
-                        <Label htmlFor="export-mode" className="text-sm cursor-pointer">Xuất tổng hợp (theo Mã/Kho)</Label>
-                    </div>
+                            {selectedIds.size > 0 && can.check("mobile_scanner.delete") && (
+                                <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={() => setIsDeleteDialogOpen(true)}
+                                    className="gap-2"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                    <span className="hidden sm:inline">Xóa ({selectedIds.size})</span>
+                                </Button>
+                            )}
 
-                    {selectedIds.size > 0 && can.check("mobile_scanner.delete") && (
-                        <Button
-                            variant="destructive"
-                            onClick={() => setIsDeleteDialogOpen(true)}
-                            className="gap-2"
-                        >
-                            <Trash2 className="w-4 h-4" />
-                            Xóa ({selectedIds.size})
-                        </Button>
-                    )}
+                            <Button variant="outline" size="sm" onClick={fetchData} disabled={loading} className="gap-2">
+                                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                                <span className="hidden sm:inline">Tải lại</span>
+                            </Button>
+                            <Button
+                                variant="default"
+                                size="sm"
+                                disabled={loading || scans.length === 0}
+                                className="gap-2 bg-green-600 hover:bg-green-700 text-white"
+                                onClick={() => {
+                                    if (isExportSummary) {
+                                        const groups: Record<string, any> = {};
+                                        filteredScans.forEach(item => {
+                                            const dateStr = new Date(item.created_at).toLocaleDateString('vi-VN');
+                                            const key = `${item.warehouse}|${item.sku}|${item.product_name}|${item.lot_no}|${dateStr}`;
+                                            if (!groups[key]) {
+                                                groups[key] = {
+                                                    date: dateStr,
+                                                    warehouse: item.warehouse,
+                                                    sku: item.sku,
+                                                    product_name: item.product_name,
+                                                    lot_no: item.lot_no,
+                                                    total_qty: 0
+                                                };
+                                            }
+                                            groups[key].total_qty += (Number(item.scan_qty) || 0);
+                                        });
 
-                    <Button variant="outline" onClick={fetchData} disabled={loading} className="gap-2">
-                        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                        Tải lại
-                    </Button>
-                    <Button
-                        variant="default"
-                        disabled={loading || scans.length === 0}
-                        className="gap-2 bg-green-600 hover:bg-green-700 text-white"
-                        onClick={() => {
-                            if (isExportSummary) {
-                                // Group by Warehouse + SKU + Name + LotNo + Date
-                                const groups: Record<string, any> = {};
+                                        const summaryExport = Object.values(groups).map((item, idx) => ({
+                                            STT: idx + 1,
+                                            'Ngày': item.date,
+                                            'Kho hàng': getWarehouseName(item.warehouse),
+                                            'Mã SKU': item.sku,
+                                            'Tên sản phẩm': item.product_name,
+                                            'Lot No': item.lot_no,
+                                            'Tổng số lượng': item.total_qty
+                                        }));
 
-                                // Use filteredScans to respect current filters
-                                filteredScans.forEach(item => {
-                                    // Key by Warehouse + SKU + Lot + Date
-                                    // Date: use format(new Date(item.created_at), 'yyyy-MM-dd')
-                                    const dateStr = new Date(item.created_at).toLocaleDateString('vi-VN');
-                                    const key = `${item.warehouse}|${item.sku}|${item.product_name}|${item.lot_no}|${dateStr}`;
-
-                                    if (!groups[key]) {
-                                        groups[key] = {
-                                            date: dateStr,
-                                            warehouse: item.warehouse,
-                                            sku: item.sku,
-                                            product_name: item.product_name,
-                                            lot_no: item.lot_no,
-                                            total_qty: 0
-                                        };
+                                        exportToExcel(summaryExport, { filename: 'Bao_Cao_Tong_Hop_Theo_Ma' });
+                                        toast({ title: "Đã xuất file tổng hợp (SKU/Kho/Lot/Ngày)" });
+                                    } else {
+                                        const detailExport = filteredScans.map((item, idx) => ({
+                                            STT: idx + 1,
+                                            'Thời gian': new Date(item.created_at).toLocaleString('vi-VN'),
+                                            'Kho hàng': getWarehouseName(item.warehouse),
+                                            'NV Kiểm kho': item.checker_name,
+                                            'Mã SKU': item.sku,
+                                            'Tên sản phẩm': item.product_name,
+                                            'Lot No': item.lot_no,
+                                            'SL Quét': item.scan_qty,
+                                            'Ghi chú': item.note
+                                        }));
+                                        exportToExcel(detailExport, { filename: 'Bao_Cao_Chi_Tiet_Kiem_Ke' });
+                                        toast({ title: "Đã xuất file chi tiết" });
                                     }
-                                    groups[key].total_qty += (Number(item.scan_qty) || 0);
-                                });
-
-                                const summaryExport = Object.values(groups).map((item, idx) => ({
-                                    STT: idx + 1,
-                                    'Ngày': item.date,
-                                    'Kho hàng': getWarehouseName(item.warehouse),
-                                    'Mã SKU': item.sku,
-                                    'Tên sản phẩm': item.product_name,
-                                    'Lot No': item.lot_no,
-                                    'Tổng số lượng': item.total_qty
-                                }));
-
-                                exportToExcel(summaryExport, { filename: 'Bao_Cao_Tong_Hop_Theo_Ma' });
-                                toast({ title: "Đã xuất file tổng hợp (SKU/Kho/Lot/Ngày)" });
-                            } else {
-                                // Default Detail Export
-                                const detailExport = filteredScans.map((item, idx) => ({
-                                    STT: idx + 1,
-                                    'Thời gian': new Date(item.created_at).toLocaleString('vi-VN'),
-                                    'Kho hàng': getWarehouseName(item.warehouse),
-                                    'NV Kiểm kho': item.checker_name,
-                                    'Mã SKU': item.sku,
-                                    'Tên sản phẩm': item.product_name,
-                                    'Lot No': item.lot_no,
-                                    'SL Quét': item.scan_qty,
-                                    'Ghi chú': item.note
-                                }));
-                                exportToExcel(detailExport, { filename: 'Bao_Cao_Chi_Tiet_Kiem_Ke' });
-                                toast({ title: "Đã xuất file chi tiết" });
-                            }
-                        }}
-                    >
-                        <Download className="w-4 h-4" />
-                        Xuất Excel
-                    </Button>
-                </div>
+                                }}
+                            >
+                                <Download className="w-4 h-4" />
+                                <span className="hidden sm:inline">Xuất Excel</span>
+                            </Button>
+                        </div>
+                    }
+                />
             </div>
+
+            <div className="page-body flex-1 overflow-y-auto p-6">
+                <div className="max-w-[1400px] mx-auto space-y-6">
 
             <Card className="bg-blue-50/50 border-blue-100">
                 <CardContent className="p-4 flex flex-wrap gap-4 items-center">
@@ -978,10 +977,10 @@ export default function WarehouseCheckReport() {
                         <PaginationControls
                             currentPage={summaryPage}
                             totalPages={Math.ceil(filteredSummaryData.length / summaryPageSize)}
-                            pageSize={summaryPageSize}
-                            totalCount={filteredSummaryData.length}
+                            itemsPerPage={summaryPageSize}
+                            totalItems={filteredSummaryData.length}
+                            label="dòng tổng hợp"
                             onPageChange={setSummaryPage}
-                            onPageSizeChange={setSummaryPageSize}
                         />
                     </div>
                 </TabsContent>
@@ -1109,10 +1108,10 @@ export default function WarehouseCheckReport() {
                         <PaginationControls
                             currentPage={detailPage}
                             totalPages={Math.ceil(filteredScans.length / detailPageSize)}
-                            pageSize={detailPageSize}
-                            totalCount={filteredScans.length}
+                            itemsPerPage={detailPageSize}
+                            totalItems={filteredScans.length}
+                            label="lượt quét"
                             onPageChange={setDetailPage}
-                            onPageSizeChange={setDetailPageSize}
                         />
                     </div>
                 </TabsContent>
@@ -1135,6 +1134,8 @@ export default function WarehouseCheckReport() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+                </div>
+            </div>
         </div>
     );
 }

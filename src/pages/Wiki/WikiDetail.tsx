@@ -38,6 +38,12 @@ import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { sanitizeWikiContent } from '@/utils/htmlSanitizer';
+import {
+  PageHeader,
+  ResponsiveContainer,
+  ResponsiveGrid,
+  StatsCard
+} from '@/components/ui/responsive-layout';
 import { detectDevice, getClientIP, generateDeviceFingerprint } from '@/utils/deviceDetection';
 import { useWikiPermissions } from '@/hooks/useWikiPermissions';
 import { SignaturePad } from '@/components/SignaturePad';
@@ -642,26 +648,28 @@ export default function WikiDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 select-none [user-select:none] [-webkit-user-select:none] pb-20 md:pb-8">
-      {/* Breadcrumb Navigation - Clean & Minimal */}
-      <div className="bg-white/80 backdrop-blur-md border-b sticky top-0 z-20">
-        <div className="container mx-auto px-4 md:px-6 py-3">
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <button
-              onClick={() => navigate('/wiki')}
-              className="hover:text-gray-900 transition-colors font-medium flex items-center gap-1"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Wiki
-            </button>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-900 font-medium truncate max-w-[200px] md:max-w-md">{post.title}</span>
-          </div>
-        </div>
+    <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50 select-none">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-white border-b flex-shrink-0">
+        <PageHeader
+          title={post.title}
+          description={post.summary || "Chi tiết tài liệu"}
+          breadcrumbs={[
+            { label: "Wiki", href: "/wiki" },
+            { label: post.title }
+          ]}
+          actions={
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={handleShare} size="sm" className="bg-white hover:bg-gray-50 h-9">
+                <Share2 className="h-4 w-4 mr-2" />
+                Chia sẻ
+              </Button>
+            </div>
+          }
+        />
       </div>
 
-      <main
-        className="container mx-auto px-4 md:px-6 py-8 md:py-12 max-w-4xl"
+      <div
+        className="page-body flex-1 overflow-y-auto p-4 md:p-8 lg:p-12"
         onCopy={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể copy", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
         onCut={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể cut", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
         onPaste={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
@@ -1122,7 +1130,19 @@ export default function WikiDetail() {
             </div>
           )}
         </div>
-      </main>
+      </div>
+
+      <style>{`
+        @keyframes bounce-subtle {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-3px); }
+        }
+        .animate-bounce-subtle {
+          animation: bounce-subtle 3s ease-in-out infinite;
+        }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </div>
   );
 }

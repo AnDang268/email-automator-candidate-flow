@@ -13,12 +13,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -36,10 +35,8 @@ import {
   Calendar,
   Clock,
   MapPin,
-  User,
   Mail,
   Phone,
-  Briefcase,
   Star,
   CheckCircle2,
   History,
@@ -929,250 +926,252 @@ export default function InterviewerDashboard() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header - Standard PageHeader with red background */}
-      <PageHeader
-        title="Phỏng vấn của tôi"
-        description={`Xin chào, ${profile?.full_name || user?.email}`}
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="bg-white hover:bg-white/90 min-h-[40px]"
-          >
-            {refreshing ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <RefreshCw className="h-4 w-4 mr-2" />
-            )}
-            Làm mới
-          </Button>
-        }
-      />
-
-      <ResponsiveContainer>
-        {/* Search Bar and Page Size Selector */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-6">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Tìm kiếm theo tên ứng viên, email, vị trí..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-          <Select
-            value={pageSize.toString()}
-            onValueChange={(value) => {
-              setPageSize(Number(value));
-              setPendingPage(1);
-              setCompletedPage(1);
-            }}
-          >
-            <SelectTrigger className="w-full sm:w-[180px]">
-              <SelectValue placeholder="Số lượng/trang" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="6">6 / trang</SelectItem>
-              <SelectItem value="9">9 / trang</SelectItem>
-              <SelectItem value="12">12 / trang</SelectItem>
-              <SelectItem value="18">18 / trang</SelectItem>
-              <SelectItem value="24">24 / trang</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Stats Cards - Using StatsCard component */}
-        <ResponsiveGrid cols={{ base: 1, sm: 2, lg: 3 }} className="mb-6">
-          <StatsCard
-            title="Chờ đánh giá"
-            value={stats.pending}
-            icon={<AlertCircle className="h-5 w-5" />}
-            description="Số buổi phỏng vấn đang chờ"
-          />
-          <StatsCard
-            title="Hoàn thành"
-            value={stats.completed}
-            icon={<CheckCircle2 className="h-5 w-5" />}
-            description="Số buổi đã đánh giá"
-          />
-          <StatsCard
-            title="Tổng cộng"
-            value={stats.total}
-            icon={<Star className="h-5 w-5" />}
-            description="Tổng số buổi phỏng vấn"
-          />
-        </ResponsiveGrid>
-
-        {/* Tabs */}
-        <Tabs defaultValue="pending" className="space-y-6">
-          <TabsList>
-            <TabsTrigger value="pending">
-              Chờ đánh giá
-              {stats.pending > 0 && (
-                <Badge variant="default" className="ml-2">
-                  {stats.pending}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="completed">
-              Đã hoàn thành
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="pending">
-            {filteredPendingInterviews.length === 0 ? (
-              <Card className="p-12 text-center">
-                <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle2 className="h-6 w-6 text-muted-foreground" />
-                </div>
-                <h3 className="text-base font-medium mb-1">
-                  {searchTerm ? 'Không tìm thấy kết quả' : 'Không có phỏng vấn nào'}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {searchTerm
-                    ? 'Thử thay đổi từ khóa tìm kiếm'
-                    : 'Bạn không có lịch phỏng vấn nào sắp tới'}
-                </p>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
-                  {paginatedPendingInterviews.map((interview) => renderInterviewCard(interview, true))}
-                </ResponsiveGrid>
-                <PaginationControls
-                  currentPage={pendingPage}
-                  totalPages={pendingTotalPages}
-                  onPageChange={setPendingPage}
-                  itemCount={filteredPendingInterviews.length}
-                />
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="completed">
-            {filteredCompletedInterviews.length === 0 ? (
-              <Card className="p-12 text-center">
-                <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                  <History className="h-6 w-6 text-muted-foreground" />
-                </div>
-                <h3 className="text-base font-medium mb-1">
-                  {searchTerm ? 'Không tìm thấy kết quả' : 'Chưa có lịch sử'}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {searchTerm
-                    ? 'Thử thay đổi từ khóa tìm kiếm'
-                    : 'Bạn chưa hoàn thành phỏng vấn nào'}
-                </p>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
-                  {paginatedCompletedInterviews.map((interview) => renderInterviewCard(interview, false))}
-                </ResponsiveGrid>
-                <PaginationControls
-                  currentPage={completedPage}
-                  totalPages={completedTotalPages}
-                  onPageChange={setCompletedPage}
-                  itemCount={filteredCompletedInterviews.length}
-                />
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
-      </ResponsiveContainer>
-
-      {/* Evaluation Dialog */}
-      {selectedInterview && selectedInterview.candidates && (
-        <CandidateEvaluationDialog
-          open={showEvaluationDialog}
-          onOpenChange={(open) => {
-            setShowEvaluationDialog(open);
-            if (!open) setSelectedInterview(null);
-          }}
-          candidateId={selectedInterview.candidate_id}
-          candidateName={selectedInterview.candidates.full_name}
-          candidateEmail={selectedInterview.candidates.email}
-          position={selectedInterview.candidates.position || ''}
-          defaultStage={selectedInterview.interview_round}
-          onEvaluationSaved={handleEvaluationSaved}
-        />
-      )}
-
-      {/* History Dialog */}
-      <Dialog open={showHistoryDialog} onOpenChange={setShowHistoryDialog}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <History className="h-5 w-5" />
-              Lịch sử đánh giá
-            </DialogTitle>
-          </DialogHeader>
-          {selectedInterview && selectedInterview.candidates && (
-            <CandidateEvaluationHistory
-              candidateId={selectedInterview.candidate_id}
-              candidateName={selectedInterview.candidates.full_name}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Cancel Interview Dialog */}
-      <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <XCircle className="h-5 w-5 text-destructive" />
-              Xác nhận hủy lịch phỏng vấn
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Bạn có chắc muốn hủy lịch phỏng vấn với{' '}
-              <span className="font-semibold">
-                {interviewToCancel?.candidates?.full_name}
-              </span>
-              ?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="py-4">
-            <label className="text-sm font-medium mb-2 block">
-              Lý do hủy <span className="text-destructive">*</span>
-            </label>
-            <Input
-              placeholder="Nhập lý do hủy lịch phỏng vấn..."
-              value={cancelReason}
-              onChange={(e) => setCancelReason(e.target.value)}
-              className="w-full"
-            />
-          </div>
-
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={cancelling}>
-              Không
-            </AlertDialogCancel>
+    <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50/50">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <PageHeader
+          title="Phỏng vấn của tôi"
+          description={`Xin chào, ${profile?.full_name || user?.email}`}
+          actions={
             <Button
-              variant="destructive"
-              onClick={confirmCancelInterview}
-              disabled={cancelling || !cancelReason.trim()}
+              variant="outline"
+              size="sm"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="bg-white hover:bg-white/90 min-h-[40px]"
             >
-              {cancelling ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Đang hủy...
-                </>
+              {refreshing ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
               ) : (
-                <>
-                  <XCircle className="h-4 w-4 mr-2" />
-                  Xác nhận hủy
-                </>
+                <RefreshCw className="h-4 w-4 mr-2" />
               )}
+              Làm mới
             </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          }
+        />
+      </div>
+
+      <div className="page-body p-6 overflow-y-auto">
+        <ResponsiveContainer>
+          {/* Search Bar and Page Size Selector */}
+          <div className="flex flex-col sm:flex-row gap-4 mb-6">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Tìm kiếm theo tên ứng viên, email, vị trí..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Select
+              value={pageSize.toString()}
+              onValueChange={(value) => {
+                setPageSize(Number(value));
+                setPendingPage(1);
+                setCompletedPage(1);
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectValue placeholder="Số lượng/trang" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="6">6 / trang</SelectItem>
+                <SelectItem value="9">9 / trang</SelectItem>
+                <SelectItem value="12">12 / trang</SelectItem>
+                <SelectItem value="18">18 / trang</SelectItem>
+                <SelectItem value="24">24 / trang</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Stats Cards - Using StatsCard component */}
+          <ResponsiveGrid cols={{ base: 1, sm: 2, lg: 3 }} className="mb-6">
+            <StatsCard
+              title="Chờ đánh giá"
+              value={stats.pending}
+              icon={<AlertCircle className="h-5 w-5" />}
+              description="Số buổi phỏng vấn đang chờ"
+            />
+            <StatsCard
+              title="Hoàn thành"
+              value={stats.completed}
+              icon={<CheckCircle2 className="h-5 w-5" />}
+              description="Số buổi đã đánh giá"
+            />
+            <StatsCard
+              title="Tổng cộng"
+              value={stats.total}
+              icon={<Star className="h-5 w-5" />}
+              description="Tổng số buổi phỏng vấn"
+            />
+          </ResponsiveGrid>
+
+          {/* Tabs */}
+          <Tabs defaultValue="pending" className="space-y-6">
+            <TabsList>
+              <TabsTrigger value="pending">
+                Chờ đánh giá
+                {stats.pending > 0 && (
+                  <Badge variant="default" className="ml-2">
+                    {stats.pending}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="completed">
+                Đã hoàn thành
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="pending">
+              {filteredPendingInterviews.length === 0 ? (
+                <Card className="p-12 text-center">
+                  <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                    <CheckCircle2 className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-base font-medium mb-1">
+                    {searchTerm ? 'Không tìm thấy kết quả' : 'Không có phỏng vấn nào'}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {searchTerm
+                      ? 'Thử thay đổi từ khóa tìm kiếm'
+                      : 'Bạn không có lịch phỏng vấn nào sắp tới'}
+                  </p>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
+                    {paginatedPendingInterviews.map((interview) => renderInterviewCard(interview, true))}
+                  </ResponsiveGrid>
+                  <PaginationControls
+                    currentPage={pendingPage}
+                    totalPages={pendingTotalPages}
+                    onPageChange={setPendingPage}
+                    itemCount={filteredPendingInterviews.length}
+                  />
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="completed">
+              {filteredCompletedInterviews.length === 0 ? (
+                <Card className="p-12 text-center">
+                  <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                    <History className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-base font-medium mb-1">
+                    {searchTerm ? 'Không tìm thấy kết quả' : 'Chưa có lịch sử'}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {searchTerm
+                      ? 'Thử thay đổi từ khóa tìm kiếm'
+                      : 'Bạn chưa hoàn thành phỏng vấn nào'}
+                  </p>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
+                    {paginatedCompletedInterviews.map((interview) => renderInterviewCard(interview, false))}
+                  </ResponsiveGrid>
+                  <PaginationControls
+                    currentPage={completedPage}
+                    totalPages={completedTotalPages}
+                    onPageChange={setCompletedPage}
+                    itemCount={filteredCompletedInterviews.length}
+                  />
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
+        </ResponsiveContainer>
+
+        {/* Evaluation Dialog */}
+        {selectedInterview && selectedInterview.candidates && (
+          <CandidateEvaluationDialog
+            open={showEvaluationDialog}
+            onOpenChange={(open) => {
+              setShowEvaluationDialog(open);
+              if (!open) setSelectedInterview(null);
+            }}
+            candidateId={selectedInterview.candidate_id}
+            candidateName={selectedInterview.candidates.full_name}
+            position={selectedInterview.candidates.position || ''}
+            defaultStage={selectedInterview.interview_round}
+            onEvaluationSaved={handleEvaluationSaved}
+          />
+        )}
+
+        {/* History Dialog */}
+        <Dialog open={showHistoryDialog} onOpenChange={setShowHistoryDialog}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <History className="h-5 w-5" />
+                Lịch sử đánh giá
+              </DialogTitle>
+            </DialogHeader>
+            {selectedInterview && selectedInterview.candidates && (
+              <CandidateEvaluationHistory
+                candidateId={selectedInterview.candidate_id}
+                candidateName={selectedInterview.candidates.full_name}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Cancel Interview Dialog */}
+        <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="flex items-center gap-2">
+                <XCircle className="h-5 w-5 text-destructive" />
+                Xác nhận hủy lịch phỏng vấn
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Bạn có chắc muốn hủy lịch phỏng vấn với{' '}
+                <span className="font-semibold">
+                  {interviewToCancel?.candidates?.full_name}
+                </span>
+                ?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+
+            <div className="py-4">
+              <label className="text-sm font-medium mb-2 block">
+                Lý do hủy <span className="text-destructive">*</span>
+              </label>
+              <Input
+                placeholder="Nhập lý do hủy lịch phỏng vấn..."
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                className="w-full"
+              />
+            </div>
+
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={cancelling}>
+                Không
+              </AlertDialogCancel>
+              <Button
+                variant="destructive"
+                onClick={confirmCancelInterview}
+                disabled={cancelling || !cancelReason.trim()}
+              >
+                {cancelling ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Đang hủy...
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="h-4 w-4 mr-2" />
+                    Xác nhận hủy
+                  </>
+                )}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </div>
   );
 }

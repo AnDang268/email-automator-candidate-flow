@@ -72,6 +72,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { EvaluationExportService } from '@/services/evaluationExportService';
 import { usePermissions } from "@/hooks/usePermissions";
+import { PageHeader } from '@/components/ui/responsive-layout';
 
 interface EvaluationWithCandidate {
   id: string;
@@ -748,24 +749,36 @@ export default function EvaluationReport() {
   };
 
   return (
-    <div className="container-main py-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Báo cáo đánh giá ứng viên</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {activeTab === 'overview'
-              ? 'Tổng hợp kết quả đánh giá theo tháng và tiêu chí'
-              : `Chi tiết đánh giá: ${selectedCandidate?.name || ''}`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {activeTab === 'detail' && (
-            <Button onClick={() => setActiveTab('overview')} variant="outline">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Quay lại
-            </Button>
-          )}
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
+        <PageHeader
+          title="Báo cáo đánh giá ứng viên"
+          description={activeTab === 'overview'
+            ? 'Tổng hợp kết quả đánh giá theo tháng và tiêu chí'
+            : `Chi tiết đánh giá: ${selectedCandidate?.name || ''}`}
+          breadcrumbs={[
+            { label: "Trang chủ", href: "/" },
+            { label: "Báo cáo", href: "/reports/evaluation" }
+          ]}
+          actions={
+            <div className="flex items-center gap-2">
+              {activeTab === 'detail' && (
+                <Button onClick={() => setActiveTab('overview')} variant="outline" size="sm">
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Quay lại
+                </Button>
+              )}
+              <Button onClick={fetchEvaluations} variant="outline" size="sm" disabled={isLoading}>
+                <Filter className="h-4 w-4 mr-2" />
+                Lọc dữ liệu
+              </Button>
+            </div>
+          }
+        />
+      </div>
+
+      <div className="page-body flex-1 overflow-y-auto p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
 
           {/* Batch selection controls */}
           {activeTab === 'overview' && filteredEvaluations.length > 0 && (

@@ -28,6 +28,7 @@ import { PaginationControls } from '@/components/ui/pagination-controls';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
+import { PageHeader } from '@/components/ui/responsive-layout';
 
 // ─── Helper Components ───────────────────────────────────────────────────────
 
@@ -292,44 +293,44 @@ export default function MisaMasterData() {
 
   return (
     <ErrorBoundaryWrapper>
-      <div className="container mx-auto max-w-[1170px] p-4 sm:p-6 space-y-6 font-['Be_Vietnam_Pro'] animate-in fade-in duration-500">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2 text-[#1A1A1A]">
-              <DatabaseZap className="h-6 w-6 text-[#1A6B3C]" />
-              MISA Master Data
-            </h1>
-            <p className="text-sm text-[#888] mt-1">Quản lý và đồng bộ danh mục từ AMIS Kế toán.</p>
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="page-container flex flex-col h-screen overflow-hidden font-['Be_Vietnam_Pro'] animate-in fade-in duration-500">
+        <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b flex-shrink-0">
+          <PageHeader
+            title="MISA Master Data"
+            description="Quản lý và đồng bộ danh mục từ AMIS Kế toán."
+            badge="MISA"
+          />
+          
+          <div className="bg-white/95 backdrop-blur px-4 sm:px-6 border-t border-gray-100">
+            <TabsList className="flex flex-wrap h-auto bg-transparent border-none p-0 gap-2 overflow-x-auto no-scrollbar justify-start">
+              {[
+                { id: 'customers', label: 'Khách hàng', icon: <Users className="h-4 w-4" /> },
+                { id: 'products', label: 'Vật tư', icon: <Box className="h-4 w-4" /> },
+                { id: 'groups', label: 'Nhóm V/T', icon: <FolderTree className="h-4 w-4" /> },
+                { id: 'units', label: 'Đơn vị tính', icon: <Ruler className="h-4 w-4" /> },
+                { id: 'cus-groups', label: 'Nhóm KH', icon: <LayoutGrid className="h-4 w-4" /> },
+                { id: 'warehouses', label: 'Kho', icon: <Warehouse className="h-4 w-4" /> },
+              ].map(tab => (
+                <TabsTrigger 
+                  key={tab.id} 
+                  value={tab.id}
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-3 border-b-2 border-transparent data-[state=active]:border-[#be123c] data-[state=active]:text-[#be123c] rounded-none bg-transparent hover:text-[#be123c] transition-all",
+                    "text-sm font-medium whitespace-nowrap"
+                  )}
+                >
+                  {tab.icon}
+                  {tab.label}
+                  <Badge variant="secondary" className="bg-red-50 text-red-700 border-none ml-1 px-1.5 py-0">
+                    {counts[tab.id] || 0}
+                  </Badge>
+                </TabsTrigger>
+              ))}
+            </TabsList>
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-          <TabsList className="flex flex-wrap h-auto bg-transparent border-b p-0 gap-2 overflow-x-auto no-scrollbar">
-            {[
-              { id: 'customers', label: 'Khách hàng', icon: <Users className="h-4 w-4" /> },
-              { id: 'products', label: 'Vật tư', icon: <Box className="h-4 w-4" /> },
-              { id: 'groups', label: 'Nhóm V/T', icon: <FolderTree className="h-4 w-4" /> },
-              { id: 'units', label: 'Đơn vị tính', icon: <Ruler className="h-4 w-4" /> },
-              { id: 'cus-groups', label: 'Nhóm KH', icon: <LayoutGrid className="h-4 w-4" /> },
-              { id: 'warehouses', label: 'Kho', icon: <Warehouse className="h-4 w-4" /> },
-            ].map(tab => (
-              <TabsTrigger 
-                key={tab.id} 
-                value={tab.id}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 border-b-2 border-transparent data-[state=active]:border-[#1A6B3C] data-[state=active]:text-[#1A6B3C] rounded-none bg-transparent hover:text-[#1A6B3C] transition-all",
-                  "text-sm font-medium whitespace-nowrap"
-                )}
-              >
-                {tab.icon}
-                {tab.label}
-                <Badge variant="secondary" className="bg-[#F0F7F3] text-[#1A6B3C] border-none ml-1 px-1.5 py-0">
-                  {counts[tab.id] || 0}
-                </Badge>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
+        <div className="page-body flex-1 overflow-y-auto p-4 sm:p-6 pb-20">
           <TabsContent value={activeTab} className="mt-0">
             <Card className="p-4 border shadow-sm rounded-xl overflow-hidden space-y-4">
               {/* Intelligent Filter Bar */}
@@ -478,16 +479,16 @@ export default function MisaMasterData() {
                   <PaginationControls
                     currentPage={pages[activeTab]}
                     totalPages={totalPages}
-                    pageSize={ITEMS_PER_PAGE}
-                    totalCount={filteredItems.length}
+                    totalItems={filteredItems.length}
+                    itemsPerPage={ITEMS_PER_PAGE}
+                    label="bản ghi"
                     onPageChange={p => setPages(prev => ({ ...prev, [activeTab]: p }))}
-                    onPageSizeChange={() => {}}
                   />
                 </div>
               )}
             </Card>
           </TabsContent>
-        </Tabs>
+        </div>
 
         {/* Generic Edit Dialog */}
         <Dialog open={dialog.open} onOpenChange={o => { if (!o) setDialog({ open: false, item: null }); }}>
@@ -594,7 +595,7 @@ export default function MisaMasterData() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
+      </Tabs>
     </ErrorBoundaryWrapper>
   );
 }
