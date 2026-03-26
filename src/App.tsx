@@ -403,6 +403,7 @@ const App = () => {
                     </ProtectedRoute>
                   } />
                   <Route path="/warehouse-check-report" element={<WarehouseCheckReport />} />
+                  {/* Master Data Management */}
                   <Route path="/master-data" element={
                     <ProtectedRoute adminOnly>
                       <AppLayout>
@@ -619,22 +620,6 @@ const App = () => {
                         </AppLayout>
                       </ProtectedRoute>
                     }
-                  />
-                  <Route
-                    path="/master-data"
-                    element={
-                      <ProtectedRoute adminOnly>
-                        <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
-                            <ImprovedMasterDataManagement />
-                          </Suspense>
-                        </AppLayout>
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/master-data"
-                    element={<Navigate to="/master-data-management" replace />}
                   />
                   <Route
                     path="/misa-master-data"

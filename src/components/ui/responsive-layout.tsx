@@ -59,7 +59,8 @@ export const PageHeader = ({
   breadcrumbs,
   showBack = false,
   metadata,
-  className
+  className,
+  children
 }: {
   title: string
   description?: string
@@ -69,6 +70,7 @@ export const PageHeader = ({
   showBack?: boolean
   metadata?: { label: string; value: string }[]
   className?: string
+  children?: React.ReactNode
 }) => (
   <div className={cn('header-background-red text-white shadow-lg border-b border-red-700', className)}>
     <ResponsiveContainer>
@@ -111,6 +113,7 @@ export const PageHeader = ({
                 ))}
               </div>
             )}
+            {children && <div className="mt-2">{children}</div>}
           </div>
 
           <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2 lg:gap-3">

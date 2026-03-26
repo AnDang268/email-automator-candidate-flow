@@ -120,6 +120,9 @@ const ImprovedMasterDataManagement = () => {
   const [selectedSource, setSelectedSource] = useState<CandidateSource | null>(null);
   const [isSourceDialogOpen, setIsSourceDialogOpen] = useState(false);
   const [sourceFormData, setSourceFormData] = useState<Partial<CandidateSource>>({});
+  
+  // Tab State
+  const [activeTab, setActiveTab] = useState("sources");
 
   // Company Info State
   const [companyInfo, setCompanyInfo] = useState<any[]>([]);
@@ -2368,31 +2371,49 @@ const ImprovedMasterDataManagement = () => {
   };
 
   return (
-    <Tabs defaultValue="sources" className="page-container master-data-tabs">
-      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-md border-b">
+    <Tabs 
+      value={activeTab} 
+      onValueChange={setActiveTab} 
+      className="page-container master-data-tabs flex flex-col h-screen overflow-hidden"
+    >
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-md border-b flex-shrink-0">
         <PageHeader
-          title="Danh mục"
-          description="Quản lý dữ liệu danh mục hệ thống"
+          title="Danh mục hệ thống"
+          description="Quản lý dữ liệu danh mục hệ thống và cấu hình email"
           badge="ADMIN"
           breadcrumbs={[
             { label: "Dashboard", href: "/" },
             { label: "Danh mục", href: "/master-data" }
           ]}
-          actions={null}
-        />
-        {/* Fixed Tabs Header */}
-        <div className="px-4 sm:px-6 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <TabsList className="flex w-full overflow-x-auto scrollbar-hide bg-transparent p-1 shadow-none justify-start items-center border-none">
-            <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">👤 Nguồn UV</TabsTrigger>
-            <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">👔 Vị trí</TabsTrigger>
-            <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">🏢 Phòng ban</TabsTrigger>
-            <TabsTrigger value="warehouses" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">🏭 Kho hàng</TabsTrigger>
-            <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-muted data-[state=active]:shadow-sm rounded-md">👨‍💼 PV viên</TabsTrigger>
-                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">🏢 Công ty</TabsTrigger>
-                <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">📧 Email</TabsTrigger>
-                <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">⚙️ Config</TabsTrigger>
-              </TabsList>
-            </div>
+        >
+          <div className="flex items-center gap-3 mt-2">
+            <Button 
+              onClick={fetchAllMasterData} 
+              variant="outline" 
+              size="sm" 
+              className="bg-white/20 border-white/40 text-white hover:bg-white/30 transition-all font-medium py-2 px-4"
+            >
+              <RefreshCw className="h-4 w-4 mr-2" /> Làm mới dữ liệu
+            </Button>
+            <div className="h-4 w-[1px] bg-white/20 mx-1" />
+            <Badge variant="outline" className="text-white/90 border-white/30 bg-white/5">
+              {candidateSources.length} Nguồn
+            </Badge>
+          </div>
+        </PageHeader>
+        
+        <div className="bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60 border-t border-gray-100">
+          <TabsList className="flex w-full overflow-x-auto scrollbar-hide bg-transparent p-0 justify-start items-center border-none rounded-none h-auto">
+            <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👤 Nguồn UV</TabsTrigger>
+            <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👔 Vị trí</TabsTrigger>
+            <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏢 Phòng ban</TabsTrigger>
+            <TabsTrigger value="warehouses" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏭 Kho hàng</TabsTrigger>
+            <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👨‍💼 PV viên</TabsTrigger>
+            <TabsTrigger value="company" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏢 Công ty</TabsTrigger>
+            <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">📧 Email</TabsTrigger>
+            <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">⚙️ Config</TabsTrigger>
+          </TabsList>
+        </div>
       </div>
 
       <div className="page-body p-6 overflow-y-auto">
