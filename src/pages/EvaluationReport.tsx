@@ -32,7 +32,6 @@ import {
 } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-  Calendar,
   Download,
   Filter,
   Search,
@@ -42,8 +41,6 @@ import {
   Clock,
   Send,
   User,
-  TrendingUp,
-  TrendingDown,
   BarChart3,
   ChevronLeft,
   ChevronRight,
@@ -53,9 +50,7 @@ import {
   FileText,
   Trash2,
   AlertTriangle,
-  Loader2,
-  CheckSquare,
-  Square
+  Loader2
 } from 'lucide-react';
 import {
   AlertDialog,
@@ -651,10 +646,6 @@ export default function EvaluationReport() {
     return paginatedEvaluations.length > 0 && paginatedEvaluations.every(e => selectedIds.has(e.id));
   };
 
-  const isSomeOnPageSelected = () => {
-    return paginatedEvaluations.some(e => selectedIds.has(e.id)) && !isAllOnPageSelected();
-  };
-
   // Batch delete handler
   const handleBatchDelete = async () => {
     if (selectedIds.size === 0) return;
@@ -763,15 +754,27 @@ export default function EvaluationReport() {
           actions={
             <div className="flex items-center gap-2">
               {activeTab === 'detail' && (
-                <Button onClick={() => setActiveTab('overview')} variant="outline" size="sm">
+                <Button onClick={() => setActiveTab('overview')} variant="outline" size="sm" className="bg-white/10 text-white hover:bg-white/20">
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Quay lại
                 </Button>
               )}
-              <Button onClick={fetchEvaluations} variant="outline" size="sm" disabled={isLoading}>
+              <Button onClick={fetchEvaluations} variant="outline" size="sm" disabled={isLoading} className="bg-white/10 text-white hover:bg-white/20">
                 <Filter className="h-4 w-4 mr-2" />
                 Lọc dữ liệu
               </Button>
+              {can.exportEvaluation() && (
+                <Button onClick={exportToExcel} size="sm" className="bg-white text-green-700 hover:bg-white/90 font-bold border-none shadow-sm">
+                  <Download className="h-4 w-4 mr-2" />
+                  Excel
+                </Button>
+              )}
+              {can.exportEvaluation() && (
+                <Button onClick={exportToCSV} variant="outline" size="sm" className="bg-white/10 text-white hover:bg-white/20">
+                  <Download className="h-4 w-4 mr-2" />
+                  CSV
+                </Button>
+              )}
             </div>
           }
         />
@@ -780,115 +783,58 @@ export default function EvaluationReport() {
       <div className="page-body flex-1 overflow-y-auto p-6">
         <div className="max-w-7xl mx-auto space-y-6">
 
-          {/* Batch selection controls */}
-          {activeTab === 'overview' && filteredEvaluations.length > 0 && (
-            <>
-              {selectedIds.size > 0 && (
-                <div className="flex items-center gap-2 bg-red-50 px-3 py-1 rounded-md border border-red-200">
-                  <span className="text-sm font-medium text-red-700">
-                    Đã chọn: {selectedIds.size}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={deselectAll}
-                    className="h-7 text-red-600 hover:text-red-700 hover:bg-red-100"
-                  >
-                    Bỏ chọn
-                  </Button>
-                </div>
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  if (selectedIds.size === filteredEvaluations.length) {
-                    deselectAll();
-                  } else {
-                    selectAllFiltered();
-                  }
-                }}
-              >
-                {selectedIds.size === filteredEvaluations.length ? (
-                  <>
-                    <Square className="h-4 w-4 mr-1" />
-                    Bỏ chọn tất cả
-                  </>
-                ) : (
-                  <>
-                    <CheckSquare className="h-4 w-4 mr-1" />
-                    Chọn tất cả ({filteredEvaluations.length})
-                  </>
-                )}
-              </Button>
-              {selectedIds.size > 0 && (
-                <Button
-                  variant="destructive"
+          {/* Selection Toolbar (Conditional) */}
+          {activeTab === 'overview' && selectedIds.size > 0 && (
+            <div className="flex items-center justify-between bg-white p-4 rounded-xl border border-red-100 shadow-sm animate-in slide-in-from-top-2">
+              <div className="flex items-center gap-3">
+                <Badge className="bg-red-600 text-white px-3 py-1">Đã chọn: {selectedIds.size}</Badge>
+                <Button variant="ghost" size="sm" onClick={deselectAll} className="text-muted-foreground hover:text-red-600">Bỏ chọn</Button>
+              </div>
+              <div className="flex items-center gap-2">
+                 <Button
+                  variant="outline"
                   size="sm"
-                  onClick={() => setIsBatchDeleteDialogOpen(true)}
-                  disabled={isBatchDeleting}
+                  onClick={() => selectedIds.size === filteredEvaluations.length ? deselectAll() : selectAllFiltered()}
                 >
-                  {isBatchDeleting ? (
-                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-4 w-4 mr-1" />
-                  )}
-                  Xóa đã chọn ({selectedIds.size})
+                  {selectedIds.size === filteredEvaluations.length ? "Bỏ chọn tất cả" : "Chọn tất cả trang"}
                 </Button>
-              )}
-            </>
+                {can.deleteEvaluation() && (
+                  <Button variant="destructive" size="sm" onClick={() => setIsBatchDeleteDialogOpen(true)} disabled={isBatchDeleting}>
+                    {isBatchDeleting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Trash2 className="h-4 w-4 mr-1" />}
+                    Xóa {selectedIds.size} đánh giá
+                  </Button>
+                )}
+              </div>
+            </div>
           )}
 
-          {/* Clean duplicates button */}
-          {can.deleteEvaluation() && countDuplicates() > 0 && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" disabled={isCleaningDuplicates}>
-                  {isCleaningDuplicates ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-4 w-4 mr-2" />
-                  )}
-                  Xóa {countDuplicates()} trùng lặp
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle className="flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5 text-amber-500" />
-                    Xóa đánh giá trùng lặp
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Tìm thấy <strong>{countDuplicates()}</strong> đánh giá trùng lặp (cùng ứng viên + cùng giai đoạn).
-                    Hệ thống sẽ giữ lại đánh giá mới nhất và xóa các bản cũ hơn.
-                    <br /><br />
-                    <strong>Thao tác này không thể hoàn tác!</strong>
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Hủy</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={cleanDuplicateEvaluations}
-                    className="bg-red-600 hover:bg-red-700"
-                  >
-                    Xóa đánh giá trùng
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
-
-          {can.exportEvaluation() && (
-            <Button onClick={exportToExcel} className="bg-green-600 hover:bg-green-700">
-              <Download className="h-4 w-4 mr-2" />
-              Xuất Excel
-            </Button>
-          )}
-          {can.exportEvaluation() && (
-            <Button onClick={exportToCSV} variant="outline" className="border-green-600 text-green-600 hover:bg-green-50">
-              <Download className="h-4 w-4 mr-2" />
-              Xuất CSV
-            </Button>
+          {/* Duplicates Alert (Conditional) */}
+          {can.deleteEvaluation() && countDuplicates() > 0 && selectedIds.size === 0 && (
+            <Card className="bg-amber-50 border-amber-200 shadow-none">
+              <CardContent className="p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-amber-100 rounded-lg"><AlertTriangle className="h-5 w-5 text-amber-600" /></div>
+                  <div>
+                    <p className="text-sm font-bold text-amber-900">Phát hiện trùng lặp</p>
+                    <p className="text-xs text-amber-700">Tìm thấy {countDuplicates()} đánh giá trùng lặp cần được dọn dẹp.</p>
+                  </div>
+                </div>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="outline" size="sm" className="border-amber-400 text-amber-700 hover:bg-amber-100" disabled={isCleaningDuplicates}>
+                       Xử lý ngay
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Dọn dẹp trùng lặp</AlertDialogTitle>
+                      <AlertDialogDescription>Giữ lại bản mới nhất và xóa {countDuplicates()} bản ghi cũ.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter><AlertDialogCancel>Hủy</AlertDialogCancel><AlertDialogAction onClick={cleanDuplicateEvaluations} className="bg-amber-600 hover:bg-amber-700">Dọn dẹp</AlertDialogAction></AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </CardContent>
+            </Card>
           )}
         </div>
       </div>

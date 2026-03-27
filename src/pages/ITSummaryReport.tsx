@@ -6,6 +6,30 @@ import {
     CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { 
+    Tabs, 
+    TabsContent, 
+    TabsList, 
+    TabsTrigger 
+} from "@/components/ui/tabs";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/responsive-layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -22,15 +46,36 @@ import {
     Pie,
     Cell
 } from 'recharts';
-import { Loader2, RefreshCw, Laptop, Key, ShoppingCart } from "lucide-react";
+import { 
+    Loader2, 
+    RefreshCw, 
+    Laptop, 
+    Key, 
+    ShoppingCart, 
+    Download, 
+    Filter, 
+    Search, 
+    LayoutDashboard,
+    ClipboardList,
+    History
+} from "lucide-react";
+import { format } from 'date-fns';
+import * as XLSX from 'xlsx';
 
+// --- Types ---
 interface AssetData {
     id: string;
+    asset_code: string;
+    asset_name: string;
     category: string;
     department: string;
     status: string;
+    condition: string;
     purchase_price: number;
-    employee_id: string | null;
+    purchase_date?: string;
+    quantity: number;
+    quantity_allocated: number;
+    employee_id?: string | null;
 }
 
 interface DigitalResourceData {
@@ -45,47 +90,77 @@ interface PurchaseRequestData {
     total_estimated_cost: number;
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
+interface MaintenanceLogWithAsset {
+    id: string;
+    asset_id: string;
+    maintenance_date: string;
+    maintenance_type: string;
+    cost: number;
+    performed_by: string;
+    notes: string;
+    status: string;
+    assets: {
+        asset_code: string;
+        asset_name: string;
+        category: string;
+        department: string;
+    };
+}
+
+const COLORS = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#4f46e5'];
 
 export default function ITSummaryReport() {
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
+    const [activeTab, setActiveTab] = useState("overview");
+
+    // Unified Data State
     const [assets, setAssets] = useState<AssetData[]>([]);
     const [resources, setResources] = useState<DigitalResourceData[]>([]);
     const [purchases, setPurchases] = useState<PurchaseRequestData[]>([]);
+    const [maintenanceLogs, setMaintenanceLogs] = useState<MaintenanceLogWithAsset[]>([]);
+    
+    // UI Filters
+    const [selectedYear, setSelectedYear] = useState<string>("ALL");
+    const [inventoryGroupBy, setInventoryGroupBy] = useState<'category' | 'department' | 'status'>('category');
+    const [maintFilters, setMaintFilters] = useState({
+        type: 'ALL',
+        category: 'ALL',
+        department: 'ALL',
+        search: '',
+    });
 
     const fetchData = async () => {
         try {
             setLoading(true);
 
-            // 1. Fetch Hardware
-            const { data: assetsData, error: assetsError } = await supabase
-                .from('assets')
-                .select('id, category, department, status, purchase_price, employee_id');
-            if (assetsError) throw assetsError;
+            // Fetch everything in parallel
+            const [assetsRes, resourcesRes, purchasesRes, logsRes] = await Promise.all([
+                supabase.from('assets').select('*'),
+                supabase.from('user_resources').select('id, resource_type, status').neq('resource_type', 'HARDWARE_DEVICE'),
+                supabase.from('purchase_requests').select('id, status, total_estimated_cost'),
+                supabase.from('asset_maintenance_logs').select(`
+                    *,
+                    assets (
+                        asset_code,
+                        asset_name,
+                        category,
+                        department
+                    )
+                `).order('maintenance_date', { ascending: false })
+            ]);
 
-            // 2. Fetch Digital Resources
-            const { data: resourcesData, error: resourcesError } = await supabase
-                .from('user_resources')
-                .select('id, resource_type, status')
-                .neq('resource_type', 'HARDWARE_DEVICE');
-            if (resourcesError) throw resourcesError;
+            if (assetsRes.error) throw assetsRes.error;
+            if (resourcesRes.error) throw resourcesRes.error;
+            if (logsRes.error) throw logsRes.error;
 
-            // 3. Fetch Purchase Requests
-            const { data: purchasesData, error: purchasesError } = await supabase
-                .from('purchase_requests')
-                .select('id, status, total_estimated_cost');
-            // If table doesn't exist yet in user's env, fail silently or handle
-            if (purchasesError) {
-                console.warn('Purchase requests table error:', purchasesError);
-            }
-
-            setAssets(assetsData || []);
-            setResources(resourcesData || []);
-            setPurchases(purchasesData || []);
+            setAssets(assetsRes.data || []);
+            setResources(resourcesRes.data || []);
+            setPurchases(purchasesRes.data || []);
+            setMaintenanceLogs(logsRes.data as any || []);
 
         } catch (error: any) {
-            console.error('Error fetching summary:', error);
+            console.error('Error fetching data:', error);
             toast({
                 title: "Lỗi tải dữ liệu",
                 description: error.message,
@@ -100,216 +175,448 @@ export default function ITSummaryReport() {
         fetchData();
     }, []);
 
-    // --- Calculators ---
-    const hardwareSummary = useMemo(() => {
-        const totalQuantity = assets.length;
-        const totalAllocated = assets.filter(a => a.employee_id).length;
-        const totalValue = assets.reduce((sum, a) => sum + (a.purchase_price || 0), 0);
-        return { totalQuantity, totalAllocated, totalValue, activeCount: assets.filter(a => a.status === 'ACTIVE').length };
-    }, [assets]);
+    // --- Overview Logic ---
+    const overviewStats = useMemo(() => {
+        const totalValue = assets.reduce((sum, a) => sum + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
+        const totalAllocated = assets.reduce((sum, a) => sum + (a.quantity_allocated || 0), 0);
+        const totalQuantity = assets.reduce((sum, a) => sum + (a.quantity || 1), 0);
+        
+        return {
+            totalValue,
+            totalAllocated,
+            totalQuantity,
+            softwareActive: resources.filter(r => r.status === 'ACTIVE').length,
+            softwareTotal: resources.length,
+            prPending: purchases.filter(p => p.status === 'PENDING').length,
+            prPendingValue: purchases.filter(p => p.status === 'PENDING').reduce((sum, p) => sum + (p.total_estimated_cost || 0), 0)
+        };
+    }, [assets, resources, purchases]);
 
-    const softwareSummary = useMemo(() => {
-        const activeResources = resources.filter(r => r.status === 'ACTIVE').length;
-        const totalResources = resources.length;
-        return { activeResources, totalResources };
-    }, [resources]);
-
-    const procurementSummary = useMemo(() => {
-        const pendingValue = purchases.filter(p => p.status === 'PENDING').reduce((sum, p) => sum + (p.total_estimated_cost || 0), 0);
-        const pendingCount = purchases.filter(p => p.status === 'PENDING').length;
-        const approvedCount = purchases.filter(p => p.status === 'APPROVED').length;
-        return { pendingValue, pendingCount, approvedCount, totalRequests: purchases.length };
-    }, [purchases]);
-
-    const assetChartData = useMemo(() => {
+    const hardwareChartData = useMemo(() => {
         const map = new Map<string, number>();
         assets.forEach(a => {
             const cat = a.category || 'Khác';
-            map.set(cat, (map.get(cat) || 0) + 1);
+            map.set(cat, (map.get(cat) || 0) + (a.quantity || 1));
         });
-        return Array.from(map.entries()).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5);
+        return Array.from(map.entries()).map(([name, value]) => ({ name, value }))
+            .sort((a, b) => b.value - a.value).slice(0, 6);
     }, [assets]);
 
-    const resourceChartData = useMemo(() => {
-        const map = new Map<string, number>();
-        resources.forEach(r => {
-            const type = r.resource_type || 'Khác';
-            map.set(type, (map.get(type) || 0) + 1);
+    // --- Inventory Tab Logic ---
+    const filteredAssets = useMemo(() => {
+        if (selectedYear === 'ALL') return assets;
+        return assets.filter(a => {
+            if (!a.purchase_date) return false;
+            return new Date(a.purchase_date).getFullYear().toString() === selectedYear;
         });
-        return Array.from(map.entries()).map(([name, Quantity]) => ({ name, Quantity })).sort((a, b) => b.Quantity - a.Quantity);
-    }, [resources]);
+    }, [assets, selectedYear]);
+
+    const inventoryGrouped = useMemo(() => {
+        const map = new Map<string, {
+            name: string;
+            count: number;
+            quantity: number;
+            allocated: number;
+            value: number;
+        }>();
+
+        filteredAssets.forEach(asset => {
+            const key = (asset[inventoryGroupBy] as string) || 'Chưa xác định';
+            if (!map.has(key)) {
+                map.set(key, { name: key, count: 0, quantity: 0, allocated: 0, value: 0 });
+            }
+            const item = map.get(key)!;
+            item.count += 1;
+            item.quantity += (asset.quantity || 1);
+            item.allocated += (asset.quantity_allocated || 0);
+            item.value += ((asset.purchase_price || 0) * (asset.quantity || 1));
+        });
+
+        return Array.from(map.values()).sort((a, b) => b.value - a.value);
+    }, [filteredAssets, inventoryGroupBy]);
+
+    // --- Maintenance Tab Logic ---
+    const filteredLogs = useMemo(() => {
+        return maintenanceLogs.filter(log => {
+            const matchType = maintFilters.type === 'ALL' || log.maintenance_type === maintFilters.type;
+            const matchCategory = maintFilters.category === 'ALL' || log.assets?.category === maintFilters.category;
+            const matchDepartment = maintFilters.department === 'ALL' || log.assets?.department === maintFilters.department;
+            
+            if (maintFilters.search) {
+                const searchLower = maintFilters.search.toLowerCase();
+                const matchSearch = 
+                    log.assets?.asset_name?.toLowerCase().includes(searchLower) ||
+                    log.assets?.asset_code?.toLowerCase().includes(searchLower) ||
+                    log.performed_by?.toLowerCase().includes(searchLower) ||
+                    log.notes?.toLowerCase().includes(searchLower);
+                return matchType && matchCategory && matchDepartment && matchSearch;
+            }
+            
+            return matchType && matchCategory && matchDepartment;
+        });
+    }, [maintenanceLogs, maintFilters]);
+
+    const totalMaintCost = filteredLogs.reduce((sum, log) => sum + (log.cost || 0), 0);
+
+    const exportToExcel = (type: 'inventory' | 'maintenance') => {
+        let exportData: any[] = [];
+        let fileName = "";
+
+        if (type === 'inventory') {
+            exportData = inventoryGrouped.map(item => ({
+                'Nhóm': item.name,
+                'Số mã TS': item.count,
+                'Tổng SL': item.quantity,
+                'Đã cấp': item.allocated,
+                'Giá trị (VND)': item.value
+            }));
+            fileName = `Bao_cao_ton_kho_${inventoryGroupBy}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        } else {
+            exportData = filteredLogs.map(log => ({
+                'Ngày': log.maintenance_date ? format(new Date(log.maintenance_date), 'dd/MM/yyyy') : '',
+                'Tên tài sản': log.assets?.asset_name,
+                'Mã TS': log.assets?.asset_code,
+                'Loại hình': log.maintenance_type,
+                'Chi phí': log.cost,
+                'Người thực hiện': log.performed_by,
+                'Trạng thái': log.status
+            }));
+            fileName = `Bao_cao_bao_tri_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        }
+
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
+        XLSX.writeFile(workbook, fileName);
+    };
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-96">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <span className="ml-2 text-muted-foreground">Đang tải báo cáo tổng hợp...</span>
+            <div className="flex items-center justify-center h-[80vh]">
+                <div className="flex flex-col items-center gap-4">
+                    <Loader2 className="h-12 w-12 animate-spin text-red-600" />
+                    <span className="text-muted-foreground font-medium animate-pulse">Đang chuẩn bị báo cáo...</span>
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="page-container flex flex-col h-screen overflow-hidden">
-            <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50/50">
+            <div className="page-header-wrapper sticky top-0 z-[50] shadow-sm border-b flex-shrink-0">
                 <PageHeader
-                    title="Báo cáo Tổng hợp IT"
-                    description="Tổng quan Phần cứng, Tài khoản/Phần mềm và Mua sắm"
+                    title="Báo cáo Tổng hợp & Chi tiết IT"
+                    description="Quản lý tập trung Tồn kho, Tài sản, Bảo trì và Ngân sắm"
                     breadcrumbs={[
                         { label: "Dashboard", href: "/" },
-                        { label: "Báo cáo IT", href: "/it-report" }
+                        { label: "Báo cáo IT" }
                     ]}
-                >
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={fetchData} className="bg-white/20 border-white/40 text-white hover:bg-white/30 transition-all font-medium">
-                            <RefreshCw className="mr-2 h-4 w-4" /> Làm mới
-                        </Button>
+                    actions={
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={fetchData} className="bg-white/10 hover:bg-white/20 text-white border-white/30 transition-colors">
+                                <RefreshCw className="mr-2 h-4 w-4" /> Làm mới
+                            </Button>
+                            {activeTab !== 'overview' && (
+                                <Button size="sm" onClick={() => exportToExcel(activeTab as any)} className="bg-white text-red-600 hover:bg-white/90 border-transparent shadow-sm font-semibold">
+                                    <Download className="mr-2 h-4 w-4" /> Xuất Excel
+                                </Button>
+                            )}
+                        </div>
+                    }
+                />
+            </div>
+
+            <div className="page-body flex-1 overflow-hidden flex flex-col">
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full">
+                    <div className="px-6 border-b bg-white">
+                        <TabsList className="h-14 bg-transparent border-none gap-8 p-0">
+                            <TabsTrigger value="overview" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
+                                <LayoutDashboard className="w-4 h-4" /> Báo cáo Tổng quan
+                            </TabsTrigger>
+                            <TabsTrigger value="inventory" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
+                                <ClipboardList className="w-4 h-4" /> Chi tiết Tồn kho
+                            </TabsTrigger>
+                            <TabsTrigger value="maintenance" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
+                                <History className="w-4 h-4" /> Lịch sử Bảo trì
+                            </TabsTrigger>
+                        </TabsList>
                     </div>
-                </PageHeader>
-            </div>
 
-            <div className="page-body p-6 overflow-y-auto">
-                <div className="container mx-auto space-y-8">
+                    <div className="flex-1 overflow-y-auto p-6">
+                        {/* --- Tab Overview --- */}
+                        <TabsContent value="overview" className="mt-0 space-y-8 animate-in fade-in slide-in-from-bottom-2">
+                            <div className="grid gap-6 md:grid-cols-3">
+                                <Card className="border-l-4 border-l-blue-600 shadow-sm overflow-hidden">
+                                    <CardContent className="p-6">
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <p className="text-sm font-medium text-blue-600 uppercase tracking-wider mb-1">Thiết bị Hardware</p>
+                                                <h3 className="text-3xl font-bold text-slate-900">{overviewStats.totalQuantity.toLocaleString()}</h3>
+                                                <p className="text-xs text-slate-500 mt-1 italic">Đã cấp phát: {overviewStats.totalAllocated}</p>
+                                            </div>
+                                            <div className="p-3 bg-blue-50 rounded-lg"><Laptop className="w-6 h-6 text-blue-600" /></div>
+                                        </div>
+                                        <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-baseline">
+                                            <span className="text-xs font-semibold text-slate-400">Ước tính giá trị:</span>
+                                            <span className="text-lg font-bold text-slate-900">{overviewStats.totalValue.toLocaleString('vi-VN')} đ</span>
+                                        </div>
+                                    </CardContent>
+                                </Card>
 
-            {/* Overview Cards */}
-            <div className="grid gap-6 md:grid-cols-3">
-                {/* Hardware */}
-                <Card className="rounded-xl shadow-sm border-blue-200 bg-blue-50/50">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-base font-semibold text-blue-900">Phần cứng (Hardware)</CardTitle>
-                        <div className="w-8 h-8 flex items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                            <Laptop className="h-4 w-4" />
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-3xl font-bold tracking-tight text-blue-950">{hardwareSummary.totalQuantity.toLocaleString()}</div>
-                        <p className="text-sm text-blue-700 mt-1 mb-3">Tổng thiết bị đang quản lý</p>
-                        <div className="space-y-1 text-sm text-blue-800">
-                            <div className="flex justify-between">
-                                <span>Đã cấp phát:</span>
-                                <strong>{hardwareSummary.totalAllocated}</strong>
-                            </div>
-                            <div className="flex justify-between">
-                                <span>Tồn kho:</span>
-                                <strong>{hardwareSummary.totalQuantity - hardwareSummary.totalAllocated}</strong>
-                            </div>
-                            <div className="flex justify-between pt-2 border-t border-blue-200 mt-2">
-                                <span>Ước tính giá trị:</span>
-                                <strong>{hardwareSummary.totalValue.toLocaleString('vi-VN')} đ</strong>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                                <Card className="border-l-4 border-l-purple-600 shadow-sm overflow-hidden">
+                                    <CardContent className="p-6">
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <p className="text-sm font-medium text-purple-600 uppercase tracking-wider mb-1">Tài khoản & Phần mềm</p>
+                                                <h3 className="text-3xl font-bold text-slate-900">{overviewStats.softwareTotal.toLocaleString()}</h3>
+                                                <p className="text-xs text-slate-500 mt-1 italic">Đang hoạt động: {overviewStats.softwareActive}</p>
+                                            </div>
+                                            <div className="p-3 bg-purple-50 rounded-lg"><Key className="w-6 h-6 text-purple-600" /></div>
+                                        </div>
+                                        <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-baseline">
+                                            <span className="text-xs font-semibold text-slate-400">Tỉ lệ sử dụng:</span>
+                                            <span className="text-lg font-bold text-purple-700">{overviewStats.softwareTotal > 0 ? ((overviewStats.softwareActive/overviewStats.softwareTotal)*100).toFixed(1) : 0}%</span>
+                                        </div>
+                                    </CardContent>
+                                </Card>
 
-                {/* Software */}
-                <Card className="rounded-xl shadow-sm border-purple-200 bg-purple-50/50">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-base font-semibold text-purple-900">Tài khoản & Phần mềm</CardTitle>
-                        <div className="w-8 h-8 flex items-center justify-center rounded-full bg-purple-100 text-purple-600">
-                            <Key className="h-4 w-4" />
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-3xl font-bold tracking-tight text-purple-950">{softwareSummary.totalResources.toLocaleString()}</div>
-                        <p className="text-sm text-purple-700 mt-1 mb-3">Tổng số tài khoản / license</p>
-                        <div className="space-y-1 text-sm text-purple-800">
-                            <div className="flex justify-between">
-                                <span>Đang hoạt động (Active):</span>
-                                <strong>{softwareSummary.activeResources}</strong>
+                                <Card className="border-l-4 border-l-emerald-600 shadow-sm overflow-hidden">
+                                    <CardContent className="p-6">
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <p className="text-sm font-medium text-emerald-600 uppercase tracking-wider mb-1">Yêu cầu Mua sắm</p>
+                                                <h3 className="text-3xl font-bold text-slate-900">{overviewStats.prPending.toLocaleString()}</h3>
+                                                <p className="text-xs text-slate-500 mt-1 italic">Đang chờ duyệt</p>
+                                            </div>
+                                            <div className="p-3 bg-emerald-50 rounded-lg"><ShoppingCart className="w-6 h-6 text-emerald-600" /></div>
+                                        </div>
+                                        <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-baseline">
+                                            <span className="text-xs font-semibold text-slate-400">Ngân sách dự kiến:</span>
+                                            <span className="text-lg font-bold text-slate-900">{overviewStats.prPendingValue.toLocaleString('vi-VN')} đ</span>
+                                        </div>
+                                    </CardContent>
+                                </Card>
                             </div>
-                            <div className="flex justify-between">
-                                <span>Đã thu hồi / Khác:</span>
-                                <strong>{softwareSummary.totalResources - softwareSummary.activeResources}</strong>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
 
-                {/* Procurement */}
-                <Card className="rounded-xl shadow-sm border-emerald-200 bg-emerald-50/50">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-base font-semibold text-emerald-900">Mua sắm (Procurement)</CardTitle>
-                        <div className="w-8 h-8 flex items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                            <ShoppingCart className="h-4 w-4" />
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-3xl font-bold tracking-tight text-emerald-950">{procurementSummary.totalRequests.toLocaleString()}</div>
-                        <p className="text-sm text-emerald-700 mt-1 mb-3">Tổng số yêu cầu mua sắm</p>
-                        <div className="space-y-1 text-sm text-emerald-800">
-                            <div className="flex justify-between">
-                                <span>Chờ duyệt (Pending):</span>
-                                <strong>{procurementSummary.pendingCount}</strong>
-                            </div>
-                            <div className="flex justify-between">
-                                <span>Đã duyệt (Approved):</span>
-                                <strong>{procurementSummary.approvedCount}</strong>
-                            </div>
-                            <div className="flex justify-between pt-2 border-t border-emerald-200 mt-2">
-                                <span>Ngân sách chờ duyệt:</span>
-                                <strong>{procurementSummary.pendingValue.toLocaleString('vi-VN')} đ</strong>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+                            <div className="grid gap-6 lg:grid-cols-2">
+                                <Card className="shadow-sm border-slate-200">
+                                    <CardHeader className="pb-2 border-b mb-6 bg-slate-50/50">
+                                        <CardTitle className="text-lg font-bold text-slate-800">Cơ cấu Thiết bị (Theo Danh mục)</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="h-[350px] w-full">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <PieChart>
+                                                    <Pie
+                                                        data={hardwareChartData}
+                                                        cx="50%"
+                                                        cy="50%"
+                                                        innerRadius={80}
+                                                        outerRadius={120}
+                                                        paddingAngle={5}
+                                                        dataKey="value"
+                                                        label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                                                    >
+                                                        {hardwareChartData.map((_, index) => (
+                                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                        ))}
+                                                    </Pie>
+                                                    <Tooltip />
+                                                    <Legend />
+                                                </PieChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                    </CardContent>
+                                </Card>
 
-            {/* Charts */}
-            <div className="grid gap-6 md:grid-cols-2">
-                <Card className="rounded-xl shadow-sm border-zinc-200/60">
-                    <CardHeader>
-                        <CardTitle className="text-lg">Phân bổ Thiết bị theo Danh mục</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex justify-center">
-                        {assetChartData.length > 0 ? (
-                            <ResponsiveContainer width="100%" height={300}>
-                                <PieChart>
-                                    <Pie
-                                        data={assetChartData}
-                                        cx="50%"
-                                        cy="50%"
-                                        labelLine={false}
-                                        outerRadius={100}
-                                        fill="#8884d8"
-                                        dataKey="value"
-                                        nameKey="name"
-                                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                                    >
-                                        {assetChartData.map((_, index) => (
-                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                <Card className="shadow-sm border-slate-200">
+                                    <CardHeader className="pb-2 border-b mb-6 bg-slate-50/50">
+                                        <CardTitle className="text-lg font-bold text-slate-800">Tỉ lệ cấp phát nhóm tài sản</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                         <div className="h-[350px] w-full">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <BarChart data={inventoryGrouped.slice(0, 5)}>
+                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                                    <XAxis dataKey="name" axisLine={false} tickLine={false} fontSize={12} />
+                                                    <YAxis axisLine={false} tickLine={false} fontSize={12} />
+                                                    <Tooltip cursor={{ fill: '#f8fafc' }} />
+                                                    <Bar dataKey="quantity" name="Tổng SL" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                                                    <Bar dataKey="allocated" name="Đã cấp" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                                                </BarChart>
+                                            </ResponsiveContainer>
+                                         </div>
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        </TabsContent>
+
+                        {/* --- Tab Inventory --- */}
+                        <TabsContent value="inventory" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
+                             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border shadow-sm">
+                                <div className="flex items-center gap-4">
+                                    <div className="space-y-1">
+                                        <Label className="text-xs font-bold uppercase text-slate-500">Năm lựa chọn</Label>
+                                        <Select value={selectedYear} onValueChange={setSelectedYear}>
+                                            <SelectTrigger className="w-[180px] h-10 border-slate-200 bg-slate-50/50">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="ALL">Tất cả thời gian</SelectItem>
+                                                {[2026, 2025, 2024, 2023, 2022].map(y => <SelectItem key={y} value={y.toString()}>Năm {y}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs font-bold uppercase text-slate-500">Nhóm theo</Label>
+                                        <Select value={inventoryGroupBy} onValueChange={(val: any) => setInventoryGroupBy(val)}>
+                                            <SelectTrigger className="w-[180px] h-10 border-slate-200 bg-slate-50/50">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="category">Danh mục</SelectItem>
+                                                <SelectItem value="department">Phòng ban</SelectItem>
+                                                <SelectItem value="status">Trạng thái</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <p className="text-sm text-slate-500">Tổng giá trị (Theo năm):</p>
+                                    <p className="text-2xl font-bold text-red-600">{inventoryGrouped.reduce((s, i) => s + i.value, 0).toLocaleString('vi-VN')} đ</p>
+                                </div>
+                             </div>
+
+                             <Card className="shadow-sm border-slate-200 overflow-hidden">
+                                <CardContent className="p-0">
+                                    <Table>
+                                        <TableHeader className="bg-slate-50/30">
+                                            <TableRow className="hover:bg-transparent">
+                                                <TableHead className="font-bold py-4">NHÓM</TableHead>
+                                                <TableHead className="text-right font-bold">Số Mã TSCĐ</TableHead>
+                                                <TableHead className="text-right font-bold">TỔNG SL</TableHead>
+                                                <TableHead className="text-right font-bold">ĐÃ CẤP</TableHead>
+                                                <TableHead className="text-right font-bold">GIÁ TRỊ (VND)</TableHead>
+                                                <TableHead className="text-right font-bold">% SỬ DỤNG</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {inventoryGrouped.map((item) => (
+                                                <TableRow key={item.name} className="hover:bg-slate-50/50 transition-colors">
+                                                    <TableCell className="font-semibold text-slate-900">{item.name}</TableCell>
+                                                    <TableCell className="text-right tabular-nums text-slate-600">{item.count}</TableCell>
+                                                    <TableCell className="text-right font-bold text-blue-900 tabular-nums">{item.quantity}</TableCell>
+                                                    <TableCell className="text-right font-medium text-emerald-600 tabular-nums">{item.allocated}</TableCell>
+                                                    <TableCell className="text-right font-bold text-slate-900 tabular-nums">{item.value.toLocaleString('vi-VN')}</TableCell>
+                                                    <TableCell className="text-right">
+                                                        <div className="flex items-center justify-end gap-2">
+                                                            <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                                                <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.min(100, item.quantity > 0 ? (item.allocated/item.quantity)*100 : 0)}%` }} />
+                                                            </div>
+                                                            <span className="text-sm font-medium text-slate-500 w-10">{item.quantity > 0 ? ((item.allocated/item.quantity)*100).toFixed(0) : 0}%</span>
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                            <TableRow className="bg-slate-100/50 font-black border-t-2">
+                                                <TableCell>TỔNG CỘNG</TableCell>
+                                                <TableCell className="text-right">{inventoryGrouped.reduce((s,i) => s+i.count, 0)}</TableCell>
+                                                <TableCell className="text-right">{inventoryGrouped.reduce((s,i) => s+i.quantity, 0)}</TableCell>
+                                                <TableCell className="text-right text-blue-700">{inventoryGrouped.reduce((s,i) => s+i.allocated, 0)}</TableCell>
+                                                <TableCell className="text-right text-red-600 font-black text-lg">{inventoryGrouped.reduce((s,i) => s+i.value, 0).toLocaleString('vi-VN')}</TableCell>
+                                                <TableCell className="text-right">
+                                                     {((inventoryGrouped.reduce((s,i) => s+i.allocated, 0) / (inventoryGrouped.reduce((s,i) => s+i.quantity, 0) || 1)) * 100).toFixed(1)}%
+                                                </TableCell>
+                                            </TableRow>
+                                        </TableBody>
+                                    </Table>
+                                </CardContent>
+                             </Card>
+                        </TabsContent>
+
+                        {/* --- Tab Maintenance --- */}
+                        <TabsContent value="maintenance" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
+                            <Card className="shadow-sm border-slate-200">
+                                <CardHeader className="bg-slate-50/50 border-b py-3">
+                                    <div className="flex items-center justify-between">
+                                        <CardTitle className="text-base font-bold flex items-center gap-2">
+                                            <Filter className="w-4 h-4 text-slate-500" /> Bộ lọc Lịch sử Bảo trì
+                                        </CardTitle>
+                                        <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
+                                            Tổng chi phí: {totalMaintCost.toLocaleString('vi-VN')} đ
+                                        </Badge>
+                                    </div>
+                                </CardHeader>
+                                <CardContent className="pt-6">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-bold uppercase text-slate-500">Danh mục TS</Label>
+                                            <Select value={maintFilters.category} onValueChange={(val) => setMaintFilters({ ...maintFilters, category: val })}>
+                                                <SelectTrigger className="h-10 border-slate-200 bg-slate-50/50"><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="ALL">Tất cả danh mục</SelectItem>
+                                                    {Array.from(new Set(assets.map(a => a.category).filter(Boolean))).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-1.5 lg:col-span-2">
+                                            <Label className="text-xs font-bold uppercase text-slate-500">Tìm kiếm nhanh</Label>
+                                            <div className="relative">
+                                                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                                                <Input 
+                                                    placeholder="Tìm theo tên TS, mã TS, người thực hiện..." 
+                                                    className="pl-9 h-10 border-slate-200 bg-slate-50/50" 
+                                                    value={maintFilters.search}
+                                                    onChange={e => setMaintFilters({...maintFilters, search: e.target.value})}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
+
+                            <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
+                                <Table>
+                                    <TableHeader className="bg-slate-50/80">
+                                        <TableRow>
+                                            <TableHead className="font-bold">Ngày</TableHead>
+                                            <TableHead className="font-bold">Tài sản</TableHead>
+                                            <TableHead className="font-bold">Loại hình</TableHead>
+                                            <TableHead className="font-bold">Nội dung</TableHead>
+                                            <TableHead className="font-bold text-right">Chi phí (VND)</TableHead>
+                                            <TableHead className="font-bold">Thực hiện</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {filteredLogs.length === 0 ? (
+                                            <TableRow><TableCell colSpan={6} className="h-40 text-center text-slate-400 italic">Không tìm thấy dữ lịch sử bảo trì phù hợp</TableCell></TableRow>
+                                        ) : filteredLogs.map(log => (
+                                            <TableRow key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                                                <TableCell className="font-medium text-slate-600">
+                                                    {log.maintenance_date ? format(new Date(log.maintenance_date), 'dd/MM/yyyy') : '-'}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="flex flex-col">
+                                                        <span className="font-bold text-slate-800 text-sm">{log.assets?.asset_name}</span>
+                                                        <span className="text-xs text-slate-500">{log.assets?.asset_code}</span>
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-100">{log.maintenance_type}</Badge>
+                                                </TableCell>
+                                                <TableCell className="max-w-xs truncate text-sm" title={log.notes}>{log.notes || "-"}</TableCell>
+                                                <TableCell className="text-right font-bold text-red-600">
+                                                    {log.cost ? log.cost.toLocaleString('vi-VN') : '-'}
+                                                </TableCell>
+                                                <TableCell className="text-sm font-medium">{log.performed_by || '-'}</TableCell>
+                                            </TableRow>
                                         ))}
-                                    </Pie>
-                                    <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
-                                    <Legend />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        ) : (
-                            <div className="h-[300px] flex items-center justify-center text-muted-foreground">Không có dữ liệu thiết bị</div>
-                        )}
-                    </CardContent>
-                </Card>
-
-                <Card className="rounded-xl shadow-sm border-zinc-200/60">
-                    <CardHeader>
-                        <CardTitle className="text-lg">Tài khoản & License (Theo loại)</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {resourceChartData.length > 0 ? (
-                            <ResponsiveContainer width="100%" height={300}>
-                                <BarChart data={resourceChartData}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                                    <XAxis dataKey="name" tickLine={false} axisLine={false} />
-                                    <YAxis tickLine={false} axisLine={false} />
-                                    <Tooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
-                                    <Bar dataKey="Quantity" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="Số lượng" />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        ) : (
-                            <div className="h-[300px] flex items-center justify-center text-muted-foreground">Không có dữ liệu tài khoản</div>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-                </div>
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </TabsContent>
+                    </div>
+                </Tabs>
             </div>
         </div>
     );

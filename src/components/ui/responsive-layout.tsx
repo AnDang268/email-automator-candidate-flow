@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { NotificationBell } from '@/components/NotificationBell'
+import { ArrowLeft } from 'lucide-react'
 
 // Responsive Container Component
 export const ResponsiveContainer = ({ children, className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -58,6 +59,7 @@ export const PageHeader = ({
   actions,
   breadcrumbs,
   showBack = false,
+  onBackClick,
   metadata,
   className,
   children
@@ -68,6 +70,7 @@ export const PageHeader = ({
   actions?: React.ReactNode
   breadcrumbs?: { label: string; href?: string }[]
   showBack?: boolean
+  onBackClick?: () => void
   metadata?: { label: string; value: string }[]
   className?: string
   children?: React.ReactNode
@@ -88,38 +91,57 @@ export const PageHeader = ({
           </nav>
         )}
 
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-2 flex-1">
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
-                {title}
-              </h1>
-              {badge && (
-                <Badge variant="secondary" className="bg-white/20 text-white border-white/30 hover:bg-white/30">
-                  {badge}
-                </Badge>
-              )}
-            </div>
-            {description && (
-              <p className="text-base lg:text-lg text-red-50 max-w-3xl leading-relaxed">{description}</p>
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div className="flex-1 flex items-start gap-4 min-w-0">
+            {showBack && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onBackClick}
+                className="mt-1 text-white hover:bg-white/20 -ml-2 shrink-0 h-10 w-10"
+              >
+                <ArrowLeft className="h-6 w-6" />
+              </Button>
             )}
-            {metadata && metadata.length > 0 && (
-              <div className="flex flex-wrap gap-4 text-sm text-red-50 mt-2">
-                {metadata.map((item, index) => (
-                  <div key={index} className="flex gap-2">
-                    <span className="font-medium">{item.label}:</span>
-                    <span className="opacity-90">{item.value}</span>
-                  </div>
-                ))}
+            <div className="space-y-2 flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white leading-tight">
+                  {title}
+                </h1>
+                {badge && (
+                  <Badge variant="secondary" className="bg-white/20 text-white border-white/30 hover:bg-white/30 whitespace-nowrap">
+                    {badge}
+                  </Badge>
+                )}
               </div>
-            )}
-            {children && <div className="mt-2">{children}</div>}
+              {description && (
+                <p className="text-base lg:text-lg text-red-50 max-w-3xl leading-relaxed opacity-90 truncate-sm line-clamp-2">{description}</p>
+              )}
+              {metadata && metadata.length > 0 && (
+                <div className="flex flex-wrap gap-4 text-sm text-red-100 mt-2">
+                  {metadata.map((item, index) => (
+                    <div key={index} className="flex gap-2 items-center">
+                      <span className="font-semibold">{item.label}:</span>
+                      <span className="opacity-90">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {children && <div className="mt-4">{children}</div>}
+            </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2 lg:gap-3">
-            {actions && actions}
-            <NotificationBell />
-          </div>
+          {actions && (
+            <div className="flex flex-wrap items-center gap-2 lg:gap-3 shrink-0">
+              {actions}
+              <NotificationBell />
+            </div>
+          )}
+          {!actions && (
+            <div className="shrink-0">
+              <NotificationBell />
+            </div>
+          )}
         </div>
       </div>
     </ResponsiveContainer>
