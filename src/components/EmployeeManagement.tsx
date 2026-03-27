@@ -19,6 +19,7 @@ import { EmployeeAssetDetailDialog } from '@/components/EmployeeAssetDetailDialo
 
 import { PageHeader } from './ui/responsive-layout';
 import { employeeService } from '@/services/employeeService';
+import { cn } from '@/lib/utils';
 
 interface Employee {
   id: string;
@@ -159,16 +160,21 @@ export function EmployeeManagement() {
 
     // Filter by search term
     if (searchTerm) {
+      const lowerSearch = searchTerm.toLowerCase().trim();
       filtered = filtered.filter(emp =>
-        emp.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        emp.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        emp.employee_code?.toLowerCase().includes(searchTerm.toLowerCase())
+        emp.full_name?.toLowerCase().includes(lowerSearch) ||
+        emp.email?.toLowerCase().includes(lowerSearch) ||
+        emp.employee_code?.toLowerCase().includes(lowerSearch) ||
+        emp.department?.toLowerCase().includes(lowerSearch) ||
+        emp.position?.toLowerCase().includes(lowerSearch)
       );
     }
 
     // Filter by department
-    if (selectedDepartment !== 'all') {
-      filtered = filtered.filter(emp => emp.department === selectedDepartment);
+    if (selectedDepartment && selectedDepartment !== 'all') {
+      filtered = filtered.filter(emp => 
+        emp.department?.toLowerCase().trim() === selectedDepartment.toLowerCase().trim()
+      );
     }
 
     // Apply sorting
@@ -190,8 +196,8 @@ export function EmployeeManagement() {
     }
 
     setFilteredEmployees(filtered);
-    // Only reset page if search or department changes, strict logic might require tracking prev values
-    // For now, keeping simple: checking if total items changed might be better, but this is safe
+    // Reset to page 1 whenever filters change
+    setCurrentPage(1);
   };
 
   const handleSort = (key: string) => {
@@ -548,30 +554,44 @@ export function EmployeeManagement() {
 
       <div className="page-body p-6 overflow-y-auto">
         <div className="container mx-auto max-w-[1400px] space-y-6">
-          {/* Search & Filters Section */}
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          {/* Search & Filters Section - Redesigned for better balance */}
+          <div className="flex flex-col md:flex-row items-center gap-4 bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div className="w-full md:flex-1 relative group">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 group-focus-within:text-red-500 transition-colors" />
               <Input
-                placeholder="Tìm kiếm theo tên, email, mã NV..."
+                placeholder="Tìm kiếm nhân viên (Tên, Email, Mã NV, Bộ phận...)"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 min-h-[44px] md:min-h-[40px] border-gray-200 focus:border-red-500 focus:ring-red-500 rounded-lg"
+                className="pl-12 h-12 md:h-11 text-base bg-gray-50/50 border-gray-100 hover:bg-white focus:bg-white focus:border-red-500 focus:ring-4 focus:ring-red-500/10 rounded-xl transition-all"
               />
             </div>
-            <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-              <SelectTrigger className="w-full md:w-64 min-h-[44px] md:min-h-[40px] border-gray-200 focus:border-red-500 focus:ring-red-500 rounded-lg">
-                <SelectValue placeholder="Tất cả bộ phận" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tất cả bộ phận</SelectItem>
-                {departments.map((dept: any) => (
-                  <SelectItem key={dept.id} value={dept.name}>
-                    {dept.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            
+            <div className="w-full md:w-80 flex items-center gap-2">
+              <div className="text-xs font-bold text-gray-400 uppercase tracking-widest px-2 whitespace-nowrap">Bộ phận:</div>
+              <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                <SelectTrigger className="flex-1 h-12 md:h-11 bg-gray-50/50 border-gray-100 hover:bg-white focus:bg-white focus:border-red-500 focus:ring-4 focus:ring-red-500/10 rounded-xl transition-all">
+                  <SelectValue placeholder="Tất cả bộ phận" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-gray-100 shadow-xl">
+                  <SelectItem value="all" className="font-medium">🌍 Tất cả bộ phận</SelectItem>
+                  {departments.map((dept: any) => (
+                    <SelectItem key={dept.id} value={dept.name}>
+                      {dept.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <Button 
+              variant="outline" 
+              size="icon" 
+              onClick={loadEmployees}
+              className="hidden md:flex h-11 w-11 rounded-xl border-gray-100 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-all active:scale-95"
+              title="Làm mới dữ liệu"
+            >
+              <RefreshCw className={cn("h-5 w-5", loading && "animate-spin")} />
+            </Button>
           </div>
 
           {/* Table Toolbar (Bulk Actions) */}
