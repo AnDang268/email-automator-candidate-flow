@@ -166,7 +166,6 @@ export default function BulkQrPrintingPage() {
         setShowProductForm(true);
     };
 
-
     const loadFilters = async () => {
         const { data: whRes } = await supabase.from('inventory_warehouses').select('name').eq('is_active', true).order('name');
         const dbWarehouses = whRes?.map(w => w.name) || [];
@@ -317,27 +316,24 @@ export default function BulkQrPrintingPage() {
     if (checkingAuth) return <div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div>;
 
     return (
-        <div className="page-container min-h-screen bg-background flex flex-col relative">
-            <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); }} className="w-full flex-1 flex flex-col">
-                <div className="sticky top-0 z-[50] w-full shadow-sm">
-                    <div className="shrink-0">
-                        <PageHeader
-                            title="In Mã QR Hàng Loạt"
-                            description="Quản lý tem nhãn hiệu quả"
-                            showBack={true}
-                            onBackClick={() => navigate('/')}
-                            actions={
-                                <div className="flex gap-2">
-                                    <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white"><Settings className="w-4 h-4 mr-1" /> Settings</Button>
-                                    <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white"><Key className="w-4 h-4 mr-1" /> Auth</Button>
-                                    <Button size="sm" onClick={() => setShowImport(true)} className="bg-white text-red-600 font-bold"><Upload className="w-4 h-4 mr-1" /> Import</Button>
-                                    <Button size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-red-800"><Plus className="w-4 h-4 mr-1" /> Add</Button>
-                                </div>
-                            }
-                        />
-                    </div>
-                    
-                    <div className="px-6 border-b bg-white shrink-0">
+        <div className="page-container h-screen overflow-hidden flex flex-col bg-slate-50/50">
+            <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); }} className="flex-1 flex flex-col h-full">
+                <div className="flex-shrink-0 z-[50] shadow-sm bg-white">
+                    <PageHeader
+                        title="In Mã QR Hàng Loạt"
+                        description="Quản lý tem nhãn hiệu quả"
+                        showBack={true}
+                        onBackClick={() => navigate('/')}
+                        actions={
+                            <div className="flex gap-2">
+                                <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white"><Settings className="w-4 h-4 mr-1" /> Settings</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white"><Key className="w-4 h-4 mr-1" /> Auth</Button>
+                                <Button size="sm" onClick={() => setShowImport(true)} className="bg-white text-red-600 font-bold"><Upload className="w-4 h-4 mr-1" /> Import</Button>
+                                <Button size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-red-800"><Plus className="w-4 h-4 mr-1" /> Add</Button>
+                            </div>
+                        }
+                    />
+                    <div className="px-6 border-b bg-white">
                         <TabsList className="h-14 bg-transparent border-none gap-8 p-0">
                             <TabsTrigger value="pending" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Đang chờ</TabsTrigger>
                             <TabsTrigger value="printed" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Đã in</TabsTrigger>
@@ -345,7 +341,7 @@ export default function BulkQrPrintingPage() {
                     </div>
                 </div>
 
-                <div className="page-body flex-1 p-6 pt-4">
+                <div className="flex-1 overflow-y-auto p-6 pt-4">
                     <TabsContent value="pending" className="mt-0">
                         <PrintingFilters
                             productGroups={productGroups} selectedGroup={selectedGroup} setSelectedGroup={setSelectedGroup}
