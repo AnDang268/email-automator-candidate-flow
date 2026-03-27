@@ -321,8 +321,8 @@ export default function BulkQrPrintingPage() {
     if (checkingAuth) return <div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div>;
 
     return (
-        <div className="page-container flex flex-col h-screen overflow-hidden bg-background">
-            <div className="page-header-wrapper sticky top-0 z-[50] shadow-sm border-b shrink-0">
+        <div className="page-container is-fixed bg-background flex flex-col overflow-hidden">
+            <div className="page-header-wrapper shrink-0 border-b shadow-sm">
                 <PageHeader
                     title="In Mã QR Hàng Loạt"
                     description="Quản lý tem nhãn hiệu quả"
@@ -339,13 +339,17 @@ export default function BulkQrPrintingPage() {
                 />
             </div>
 
-            <div className="page-body p-6 pt-2 overflow-y-auto flex-1">
-                <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); }} className="w-full">
-                    <TabsList className="w-full justify-start h-auto bg-transparent border-b gap-4 mb-4">
-                        <TabsTrigger value="pending" className="h-12 border-b-2 border-transparent data-[state=active]:border-red-600 rounded-none bg-transparent">Đang chờ</TabsTrigger>
-                        <TabsTrigger value="printed" className="h-12 border-b-2 border-transparent data-[state=active]:border-red-600 rounded-none bg-transparent">Đã in</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="pending" className="mt-0">
+            <div className="page-body flex-1 overflow-hidden flex flex-col p-0">
+                <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); }} className="flex-1 flex flex-col h-full w-full">
+                    <div className="px-6 border-b bg-white shrink-0">
+                        <TabsList className="h-14 bg-transparent border-none gap-8 p-0">
+                            <TabsTrigger value="pending" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Chờ in</TabsTrigger>
+                            <TabsTrigger value="printed" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Đã in</TabsTrigger>
+                        </TabsList>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto p-6 pt-2">
+                        <TabsContent value="pending" className="mt-0">
                         <PrintingFilters
                             productGroups={productGroups} selectedGroup={selectedGroup} setSelectedGroup={setSelectedGroup}
                             lotNos={lotNos} selectedLot={selectedLot} setSelectedLot={setSelectedLot}
@@ -382,7 +386,8 @@ export default function BulkQrPrintingPage() {
                             handleEditProduct={handleEditProduct} canDelete={true} columnFilters={columnFilters} setColumnFilters={setColumnFilters}
                             sortColumn={sortColumn as any} sortDirection={sortDirection} onSort={(c) => { if (sortColumn === c) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc'); else { setSortColumn(c); setSortDirection('asc'); } }}
                         />
-                    </TabsContent>
+                        </TabsContent>
+                    </div>
                 </Tabs>
             </div>
 
