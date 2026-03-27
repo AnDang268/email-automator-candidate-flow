@@ -179,7 +179,6 @@ interface PrintingTableProps {
     page: number;
     setPage: (p: number) => void;
     pageSize: number;
-    setPageSize: (s: number) => void;
     selectedItems: Map<string, Product>;
     setSelectedItems: React.Dispatch<React.SetStateAction<Map<string, Product>>>;
     updateQty: (id: string, qty: number) => void;
@@ -207,7 +206,6 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
     page,
     setPage,
     pageSize,
-    setPageSize,
     selectedItems,
     setSelectedItems,
     updateQty,
@@ -218,6 +216,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
     handleDeleteAll,
     handleDeleteSelected,
     handleDeleteOne,
+    activeTab,
     handleEditProduct,
     canDelete,
     columnFilters,
@@ -278,7 +277,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
     return (
         <div className="space-y-4">
             {/* Action Bar */}
-            <div className="flex flex-wrap justify-between items-center bg-white p-2 rounded border shadow-sm sticky top-0 z-10 gap-2">
+            <div className="flex flex-wrap justify-between items-center bg-white p-2 rounded border shadow-sm gap-2">
                 <div className="flex items-center gap-2">
                     <Badge variant="outline">{selectedItems.size} selected</Badge>
                 </div>
@@ -403,12 +402,11 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
             <div className="flex justify-center mt-4">
                 <PaginationControls
                     currentPage={page}
-                    totalCount={totalCount}
-                    pageSize={pageSize}
+                    totalItems={totalCount}
+                    itemsPerPage={pageSize}
                     totalPages={Math.ceil(totalCount / pageSize)}
                     onPageChange={setPage}
-                    onPageSizeChange={setPageSize}
-                    pageSizeOptions={[10, 20, 50, 100, 200, 500]}
+                    label={activeTab === 'pending' ? 'sản phẩm đang chờ' : 'sản phẩm đã in'}
                 />
             </div>
         </div>

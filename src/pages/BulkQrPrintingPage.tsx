@@ -136,7 +136,7 @@ export default function BulkQrPrintingPage() {
     const [columnFilters, setColumnFilters] = useState<Record<string, FilterValue | null>>({});
     const [page, setPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
-    const [pageSize, setPageSize] = useState(100);
+    const [pageSize] = useState(100);
 
     const [showQrSettings, setShowQrSettings] = useState(false);
     const [qrConfig, setQrConfig] = useState<QRConfig>(() => {
@@ -166,10 +166,6 @@ export default function BulkQrPrintingPage() {
         setShowProductForm(true);
     };
 
-    const handlePageSizeChange = (newPageSize: number) => {
-        setPageSize(newPageSize);
-        setPage(1);
-    };
 
     const loadFilters = async () => {
         const { data: whRes } = await supabase.from('inventory_warehouses').select('name').eq('is_active', true).order('name');
@@ -361,7 +357,7 @@ export default function BulkQrPrintingPage() {
                         />
                         <PrintingTable
                             products={products} loading={loading} totalCount={totalCount} page={page} setPage={setPage}
-                            pageSize={pageSize} setPageSize={handlePageSizeChange} selectedItems={selectedItems} setSelectedItems={setSelectedItems}
+                            pageSize={pageSize} selectedItems={selectedItems} setSelectedItems={setSelectedItems}
                             updateQty={updateQty} handlePrint={handlePrint} handleDownloadPdf={handleDownloadPdf}
                             handleExportExcel={handleExportExcel} handlePreviewExcel={() => {}} handleDeleteAll={handleDeleteAll}
                             handleDeleteSelected={handleDeleteSelected} handleDeleteOne={handleDeleteOne} activeTab={activeTab}
@@ -380,7 +376,7 @@ export default function BulkQrPrintingPage() {
                         />
                          <PrintingTable
                             products={products} loading={loading} totalCount={totalCount} page={page} setPage={setPage}
-                            pageSize={pageSize} setPageSize={handlePageSizeChange} selectedItems={selectedItems} setSelectedItems={setSelectedItems}
+                            pageSize={pageSize} selectedItems={selectedItems} setSelectedItems={setSelectedItems}
                             updateQty={updateQty} handlePrint={handlePrint} handleDownloadPdf={handleDownloadPdf}
                             handleExportExcel={handleExportExcel} handlePreviewExcel={() => {}} handleDeleteAll={handleDeleteAll}
                             handleDeleteSelected={handleDeleteSelected} handleDeleteOne={handleDeleteOne} activeTab={activeTab}
