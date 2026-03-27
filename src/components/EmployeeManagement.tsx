@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw, ArrowUpDown, ArrowUp, ArrowDown, Filter } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { EmployeeImportService } from '@/services/employeeImportService';
@@ -554,25 +554,30 @@ export function EmployeeManagement() {
 
       <div className="page-body p-6 overflow-y-auto">
         <div className="container mx-auto max-w-[1400px] space-y-6">
-          {/* Search & Filters Section - Redesigned for better balance */}
-          <div className="flex flex-col md:flex-row items-center gap-4 bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-            <div className="w-full md:flex-1 relative group">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 group-focus-within:text-red-500 transition-colors" />
+          {/* Search & Filters Section - Redesigned using Grid for better control */}
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div className="lg:col-span-2 relative group-focus-within:ring-2 group-focus-within:ring-red-500/20 rounded-xl transition-all">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <Search className="h-5 w-5 text-gray-400 group-focus-within:text-red-500 transition-colors" />
+              </div>
               <Input
-                placeholder="Tìm kiếm nhân viên (Tên, Email, Mã NV, Bộ phận...)"
+                placeholder="Tìm tên, email, mã NV, chức vụ..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-12 h-12 md:h-11 text-base bg-gray-50/50 border-gray-100 hover:bg-white focus:bg-white focus:border-red-500 focus:ring-4 focus:ring-red-500/10 rounded-xl transition-all"
+                className="block w-full pl-12 h-12 text-base bg-gray-50 hover:bg-white focus:bg-white border-gray-200 focus:border-red-500 focus:ring-0 rounded-xl transition-all shadow-sm"
               />
             </div>
             
-            <div className="w-full md:w-80 flex items-center gap-2">
-              <div className="text-xs font-bold text-gray-400 uppercase tracking-widest px-2 whitespace-nowrap">Bộ phận:</div>
+            <div className="lg:col-span-1 flex items-center gap-3">
+              <div className="text-xs font-bold text-gray-500 uppercase tracking-widest whitespace-nowrap hidden xl:block">Lọc:</div>
               <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-                <SelectTrigger className="flex-1 h-12 md:h-11 bg-gray-50/50 border-gray-100 hover:bg-white focus:bg-white focus:border-red-500 focus:ring-4 focus:ring-red-500/10 rounded-xl transition-all">
-                  <SelectValue placeholder="Tất cả bộ phận" />
+                <SelectTrigger className="w-full h-12 bg-gray-50 hover:bg-white focus:bg-white border-gray-200 focus:border-red-500 focus:ring-0 rounded-xl transition-all shadow-sm">
+                  <span className="flex items-center gap-2">
+                    <Filter className="h-4 w-4 text-gray-400" />
+                    <SelectValue placeholder="Tất cả bộ phận" />
+                  </span>
                 </SelectTrigger>
-                <SelectContent className="rounded-xl border-gray-100 shadow-xl">
+                <SelectContent className="rounded-xl border-gray-200 shadow-2xl">
                   <SelectItem value="all" className="font-medium">🌍 Tất cả bộ phận</SelectItem>
                   {departments.map((dept: any) => (
                     <SelectItem key={dept.id} value={dept.name}>
@@ -582,16 +587,17 @@ export function EmployeeManagement() {
                 </SelectContent>
               </Select>
             </div>
-            
-            <Button 
-              variant="outline" 
-              size="icon" 
-              onClick={loadEmployees}
-              className="hidden md:flex h-11 w-11 rounded-xl border-gray-100 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-all active:scale-95"
-              title="Làm mới dữ liệu"
-            >
-              <RefreshCw className={cn("h-5 w-5", loading && "animate-spin")} />
-            </Button>
+
+            <div className="lg:col-span-1 flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                onClick={loadEmployees}
+                className="flex-1 h-12 rounded-xl border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-all font-medium"
+              >
+                <RefreshCw className={cn("h-4 w-4 mr-2", loading && "animate-spin")} />
+                Làm mới
+              </Button>
+            </div>
           </div>
 
           {/* Table Toolbar (Bulk Actions) */}

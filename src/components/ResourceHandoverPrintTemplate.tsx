@@ -205,15 +205,15 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                         <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 10, tableLayout: 'fixed' }}>
                             <tbody>
                                 <tr style={{ height: '35px' }}>
-                                    <td rowSpan={4} style={cell({ width: '22%', textAlign: 'center', padding: '5px' })}>
+                                    <td rowSpan={4} style={cell({ width: '25%', textAlign: 'center', padding: '10px' })}>
                                         <img
                                             src={templateConfig.logoSrc}
                                             alt="Logo"
-                                            style={{ maxWidth: '90%', height: 'auto', display: 'block', margin: '0 auto' }}
+                                            style={{ maxWidth: '100%', maxHeight: '50px', objectFit: 'contain', display: 'block', margin: '0 auto' }}
                                             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                         />
                                     </td>
-                                    <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', verticalAlign: 'middle', fontSize: '12pt' })}>
+                                    <td rowSpan={2} style={cell({ width: '37%', textAlign: 'center', fontWeight: 'bold', verticalAlign: 'middle', fontSize: '12pt' })}>
                                         {templateConfig.companyName}
                                     </td>
                                     <td style={cell({ width: '19.76%', fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Mã tài liệu:</td>
