@@ -1,12 +1,7 @@
-/**
- * 👥 Employee Management Component
- * CRUD interface for managing employees (profiles table)
- */
-
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -16,11 +11,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { EmployeeImportService, EmployeeData } from '@/services/employeeImportService';
+import { EmployeeImportService } from '@/services/employeeImportService';
 import { CreateEmployeeFromCandidateDialog } from '@/components/CreateEmployeeFromCandidateDialog';
 import { positionsService, PositionOption } from '@/services/positionsService';
 import { ImportExportService } from '@/services/importExportService';
 import { EmployeeAssetDetailDialog } from '@/components/EmployeeAssetDetailDialog';
+
+import { PageHeader } from './ui/responsive-layout';
+import { employeeService } from '@/services/employeeService';
 
 interface Employee {
   id: string;
@@ -35,6 +33,7 @@ interface Employee {
   hire_date?: string;
   employment_status?: string;
   is_system_user?: boolean;
+  signature_url?: string;
   created_at?: string;
 }
 
@@ -48,6 +47,9 @@ export function EmployeeManagement() {
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [formData, setFormData] = useState<Partial<Employee>>({});
+  const [signatureFile, setSignatureFile] = useState<File | null>(null);
+  const [deleteSignature, setDeleteSignature] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [departments, setDepartments] = useState<any[]>([]);
   const [positions, setPositions] = useState<PositionOption[]>([]);
@@ -193,7 +195,7 @@ export function EmployeeManagement() {
   };
 
   const handleSort = (key: string) => {
-    setSortConfig(current => {
+    setSortConfig((current: { key: string; direction: 'asc' | 'desc' } | null) => {
       if (current?.key === key) {
         return {
           key,
@@ -244,7 +246,7 @@ export function EmployeeManagement() {
     };
   };
 
-  const paginatedEmployees = paginateData(filteredEmployees, currentPage);
+  const paginatedEmployees = paginateData<Employee>(filteredEmployees, currentPage);
 
   // Bulk delete handler
   const handleBulkDelete = async () => {
@@ -289,15 +291,41 @@ export function EmployeeManagement() {
   };
 
   const handleSave = async () => {
+    if (!formData.full_name) {
+      toast({
+        title: "Lỗi",
+        description: "Họ tên là bắt buộc",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSaving(true);
     try {
+      let finalSignatureUrl = editingEmployee?.signature_url;
+
+      if (deleteSignature) {
+        finalSignatureUrl = null as any;
+      } else if (signatureFile) {
+        const idToUse = editingEmployee?.id || 'new_temp';
+        const uploadResult = await employeeService.uploadSignature(signatureFile, idToUse);
+        if (uploadResult.success && uploadResult.data) {
+          finalSignatureUrl = uploadResult.data.url;
+        }
+      }
+
       // Remove computed/joined fields that don't exist in employees table
       const { is_system_user, user, ...cleanFormData } = formData as any;
+      const submissionData = {
+        ...cleanFormData,
+        signature_url: finalSignatureUrl
+      };
 
       if (editingEmployee) {
         // Update employee
         const { error } = await supabase
           .from('employees')
-          .update(cleanFormData)
+          .update(submissionData)
           .eq('id', editingEmployee.id);
 
         if (error) throw error;
@@ -311,7 +339,7 @@ export function EmployeeManagement() {
         const { error } = await supabase
           .from('employees')
           .insert([{
-            ...cleanFormData,
+            ...submissionData,
             source: 'MANUAL'
           }]);
 
@@ -326,6 +354,8 @@ export function EmployeeManagement() {
       setShowDialog(false);
       setEditingEmployee(null);
       setFormData({});
+      setSignatureFile(null);
+      setDeleteSignature(false);
       loadEmployees();
     } catch (error: any) {
       toast({
@@ -333,6 +363,8 @@ export function EmployeeManagement() {
         description: error.message,
         variant: 'destructive'
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -457,23 +489,30 @@ export function EmployeeManagement() {
   };
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Quản lý nhân viên</CardTitle>
-              <CardDescription>
-                Danh sách và quản lý thông tin nhân viên
-              </CardDescription>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={loadEmployees}>
+    <div className="page-container flex flex-col h-screen overflow-hidden bg-[#fafafa]">
+      <div className="page-header-wrapper sticky top-0 z-[50] w-full flex-shrink-0">
+        <PageHeader
+          title="👥 Quản lý nhân viên"
+          description="Danh sách và quản lý thông tin nhân viên"
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" },
+            { label: "Nhân viên", href: "/employees" }
+          ]}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={loadEmployees}
+                className="header-action-button"
+              >
                 <RefreshCw className="h-4 w-4 mr-2" />
                 Làm mới
               </Button>
               <Button
                 variant="outline"
+                size="sm"
+                className="header-action-button"
                 onClick={() => {
                   ImportExportService.exportEmployees(employees, "danh_sach_nhan_vien");
                   toast({
@@ -485,43 +524,48 @@ export function EmployeeManagement() {
                 <Download className="h-4 w-4 mr-2" />
                 Export Excel
               </Button>
-              <Button variant="outline" onClick={downloadTemplate}>
+              <Button variant="outline" size="sm" className="header-action-button" onClick={downloadTemplate}>
                 <Download className="h-4 w-4 mr-2" />
                 Tải Template
               </Button>
-              <Button variant="outline" onClick={() => setShowImportDialog(true)}>
+              <Button variant="outline" size="sm" className="header-action-button" onClick={() => setShowImportDialog(true)}>
                 <Upload className="h-4 w-4 mr-2" />
                 Import CSV
               </Button>
               <CreateEmployeeFromCandidateDialog onEmployeeCreated={loadEmployees} />
-              <Button onClick={openNewDialog}>
+              <Button 
+                size="sm" 
+                onClick={openNewDialog}
+                className="bg-white text-red-600 hover:bg-white/90 border-none shadow-md font-bold"
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 Thêm nhân viên
               </Button>
             </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Filters */}
-          <div className="flex gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Tìm kiếm theo tên, email, mã NV..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
-                />
-              </div>
+          }
+        />
+      </div>
+
+      <div className="page-body p-6 overflow-y-auto">
+        <div className="container mx-auto max-w-[1400px] space-y-6">
+          {/* Search & Filters Section */}
+          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Tìm kiếm theo tên, email, mã NV..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 min-h-[44px] md:min-h-[40px] border-gray-200 focus:border-red-500 focus:ring-red-500 rounded-lg"
+              />
             </div>
             <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Bộ phận" />
+              <SelectTrigger className="w-full md:w-64 min-h-[44px] md:min-h-[40px] border-gray-200 focus:border-red-500 focus:ring-red-500 rounded-lg">
+                <SelectValue placeholder="Tất cả bộ phận" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả bộ phận</SelectItem>
-                {departments.map(dept => (
+                {departments.map((dept: any) => (
                   <SelectItem key={dept.id} value={dept.name}>
                     {dept.name}
                   </SelectItem>
@@ -530,36 +574,48 @@ export function EmployeeManagement() {
             </Select>
           </div>
 
-          {/* Table */}
-          {loading ? (
-            <div className="text-center py-8">Đang tải...</div>
-          ) : (
-            <>
-              {/* Bulk Actions Toolbar */}
-              {selectedEmployees.size > 0 && (
-                <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between">
-                  <span className="text-sm font-medium">
-                    Đã chọn {selectedEmployees.size} / {paginatedEmployees.totalItems} nhân viên
-                  </span>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedEmployees(new Set())}
-                    >
-                      Bỏ chọn
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={handleBulkDelete}
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Xóa {selectedEmployees.size}
-                    </Button>
-                  </div>
+          {/* Table Toolbar (Bulk Actions) */}
+          {selectedEmployees.size > 0 && (
+            <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between shadow-sm animate-in fade-in slide-in-from-top-2">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold">
+                  {selectedEmployees.size}
                 </div>
-              )}
+                <span className="text-sm font-medium text-blue-900">
+                  yêu cầu đang được chọn
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedEmployees(new Set())}
+                  className="bg-white"
+                >
+                  Bỏ chọn
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleBulkDelete}
+                  className="gap-2"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Xóa vĩnh viễn
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Table Container */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            {loading ? (
+              <div className="text-center py-20">
+                <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-red-600 border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]" />
+                <p className="mt-4 text-gray-500 font-medium">Đang tải danh sách nhân viên...</p>
+              </div>
+            ) : (
+              <>
 
               <div className="border rounded-lg">
                 <Table>
@@ -706,10 +762,12 @@ export function EmployeeManagement() {
               <div className="mt-4 text-sm text-muted-foreground">
                 Tổng số: {paginatedEmployees.totalItems} nhân viên
               </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
 
       {/* Edit/Create Dialog */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
@@ -766,7 +824,7 @@ export function EmployeeManagement() {
                   <SelectValue placeholder="Chọn chức vụ" />
                 </SelectTrigger>
                 <SelectContent>
-                  {positions.map(pos => (
+                  {positions.map((pos: PositionOption) => (
                     <SelectItem key={pos.id} value={pos.position_name}>
                       {pos.position_name}
                     </SelectItem>
@@ -784,11 +842,11 @@ export function EmployeeManagement() {
                   <SelectValue placeholder="Chọn bộ phận" />
                 </SelectTrigger>
                 <SelectContent>
-                  {departments.map(dept => (
-                    <SelectItem key={dept.id} value={dept.name}>
-                      {dept.name}
-                    </SelectItem>
-                  ))}
+                {departments.map((dept: any) => (
+                  <SelectItem key={dept.id} value={dept.name}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
                 </SelectContent>
               </Select>
             </div>
@@ -817,13 +875,53 @@ export function EmployeeManagement() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="col-span-2">
+              <Label>Chữ ký mặc định (người bàn giao)</Label>
+              <div className="mt-2 space-y-4">
+                <Input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] || null;
+                    setSignatureFile(file);
+                    setDeleteSignature(false);
+                  }}
+                />
+                {(formData.signature_url || signatureFile) && !deleteSignature && (
+                  <div className="relative w-48 h-24 border rounded bg-white overflow-hidden group">
+                    <img
+                      src={signatureFile ? URL.createObjectURL(signatureFile) : formData.signature_url}
+                      alt="Signature Preview"
+                      className="w-full h-full object-contain"
+                    />
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => {
+                        setDeleteSignature(true);
+                        setSignatureFile(null);
+                      }}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                )}
+                {deleteSignature && (
+                  <p className="text-sm text-destructive">Chữ ký sẽ bị xóa khi lưu</p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Dùng để tự động chèn vào biên bản bàn giao thiết bị khi nhân viên này là người bàn giao.
+                </p>
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDialog(false)}>
               Hủy
             </Button>
-            <Button onClick={handleSave}>
-              Lưu thay đổi
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -870,3 +968,4 @@ export function EmployeeManagement() {
     </div>
   );
 }
+

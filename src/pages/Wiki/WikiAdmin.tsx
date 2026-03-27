@@ -59,6 +59,7 @@ import {
   Link
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
+import { PageHeader } from '@/components/ui/responsive-layout';
 import { useToast } from '@/hooks/use-toast';
 import { RichTextEditor } from '@/components/RichTextEditor';
 const COMMON_EMOJIS = [
@@ -808,48 +809,55 @@ export default function WikiAdmin() {
   }, {} as Record<string, number>);
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-3xl font-bold">Quản lý Wiki Công ty</h1>
-          <p className="text-gray-600 mt-1">Tạo và chỉnh sửa tài liệu, chính sách, quy định</p>
-        </div>
-
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => navigate('/wiki/analytics')}>
-            <BarChart3 className="h-4 w-4 mr-2" />
-            Analytics
-          </Button>
-          <Button variant="outline" onClick={handleClearViewHistory}>
-            <Trash2 className="h-4 w-4 mr-2" />
-            Xóa lịch sử cá nhân
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={handleClearAllAnalytics}
-            title="Xóa toàn bộ analytics - KHÔNG THỂ KHÔI PHỤC!"
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            Xóa Analytics
-          </Button>
-          <Button variant="outline" onClick={() => navigate('/wiki/docsign/new')}>
-            <Send className="h-4 w-4 mr-2" />
-            Trình ký văn bản
-          </Button>
-          <Button onClick={() => handleOpenDialog()}>
-            <Plus className="h-4 w-4 mr-2" />
-            Tạo tài liệu mới
-          </Button>
-        </div>
+    <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <PageHeader
+          title="🔧 Quản lý Wiki Công ty"
+          description="Tạo và chỉnh sửa tài liệu, chính sách, quy định"
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" },
+            { label: "Wiki Admin", href: "/wiki/admin" }
+          ]}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => navigate('/wiki/analytics')}>
+                <BarChart3 className="h-4 w-4 mr-2" />
+                Analytics
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleClearViewHistory}>
+                <Trash2 className="h-4 w-4 mr-2" />
+                Xóa lịch sử cá nhân
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={handleClearAllAnalytics}
+                title="Xóa toàn bộ analytics - KHÔNG THỂ KHÔI PHỤC!"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Xóa Analytics
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/wiki/docsign/new')}>
+                <Send className="h-4 w-4 mr-2" />
+                Trình ký văn bản
+              </Button>
+              <Button size="sm" onClick={() => handleOpenDialog()}>
+                <Plus className="h-4 w-4 mr-2" />
+                Tạo tài liệu mới
+              </Button>
+            </div>
+          }
+        />
       </div>
 
+      <div className="page-body p-6 overflow-y-auto">
+        <div className="container mx-auto max-w-[1200px] space-y-6">
+          {error && (
+            <Alert variant="destructive" className="mb-6">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
-
-      {error && (
-        <Alert variant="destructive" className="mb-6">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
 
       {/* Filters & Search */}
       <Card className="mb-6">
@@ -1199,6 +1207,8 @@ export default function WikiAdmin() {
           </div>
         </CardContent>
       </Card>
+        </div>
+      </div>
 
       {/* Quick View Dialog */}
       <Dialog open={quickViewOpen} onOpenChange={setQuickViewOpen}>

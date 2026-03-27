@@ -77,13 +77,31 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     const componentRef = useRef<HTMLDivElement>(null);
     const [selectedTemplate, setSelectedTemplate] = useState<'KTT' | 'TFLEX'>('KTT');
     const [tflexLogoUrl, setTflexLogoUrl] = useState('');
+    const [delivererSignatureUrl, setDelivererSignatureUrl] = useState('');
 
     useEffect(() => {
         if (open) {
             supabase.from('system_settings').select('value').eq('key', 'tflex_logo_url').single()
                 .then(({ data }) => { if (data?.value) setTflexLogoUrl(data.value); });
+
+            // Reset signature when re-opened
+            setDelivererSignatureUrl('');
         }
     }, [open]);
+
+    // Fetch the IT deliverer's signature whenever their name is known
+    useEffect(() => {
+        if (!open || !data) return;
+        const delivererName = data.itName || 'Đặng Hoàng Ân';
+        supabase
+            .from('employees')
+            .select('signature_url')
+            .ilike('full_name', delivererName)
+            .maybeSingle()
+            .then(({ data: emp }) => {
+                if (emp?.signature_url) setDelivererSignatureUrl(emp.signature_url);
+            });
+    }, [open, data]);
 
     const templateConfig = selectedTemplate === 'TFLEX'
         ? { logoSrc: tflexLogoUrl || '/Logo Tflexvn.png', companyName: 'T-FLEX ENGINEERING CO. LTD', docCode: 'TFX-P.NSHC-QT01-F06' }
@@ -342,10 +360,18 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                 <tr>
                                     <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
                                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                                            <div style={{ fontSize: '9pt', color: '#666', fontStyle: 'italic', marginBottom: 'auto', paddingTop: 10 }}>
-                                                (Xác nhận bởi hệ thống)
-                                            </div>
-                                            <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 10 }}>{itName}</div>
+                                            {delivererSignatureUrl ? (
+                                                <img
+                                                    src={delivererSignatureUrl}
+                                                    alt="Chữ ký người bàn giao"
+                                                    style={{ height: 70, maxWidth: '90%', objectFit: 'contain', marginBottom: 5 }}
+                                                />
+                                            ) : (
+                                                <div style={{ fontSize: '9pt', color: '#666', fontStyle: 'italic', marginBottom: 'auto', paddingTop: 10 }}>
+                                                    (Xác nhận bởi hệ thống)
+                                                </div>
+                                            )}
+                                            <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 'auto' }}>{itName}</div>
                                         </div>
                                     </td>
                                     <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
