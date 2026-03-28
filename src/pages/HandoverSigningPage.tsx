@@ -59,52 +59,86 @@ export default function HandoverSigningPage() {
     // Function to fetch handover data
     const fetchHandoverData = async () => {
         setLoading(true);
-        const { data, error } = await supabase
-            .from('asset_handovers')
-            .select('*, employees(full_name, department)')
-            .eq('token', token)
-            .single();
+        try {
+            // Fetch the main handover record
+            // We fetch without join first to avoid 406 errors if relationship is restricted
+            const { data: handover, error: hError } = await supabase
+                .from('asset_handovers')
+                .select('*')
+                .eq('token', token)
+                .maybeSingle();
 
-        if (error) {
-            toast.error("Không tìm thấy yêu cầu bàn giao.");
-        } else {
+            if (hError) {
+                console.error("Handover fetch error:", hError);
+                toast.error("Lỗi khi tải dữ liệu bàn giao.");
+                setLoading(false);
+                return;
+            }
+
+            if (!handover) {
+                setLoading(false);
+                return;
+            }
+
+            // Fetch employee details separately to be robust
+            if (handover.employee_id) {
+                const { data: emp, error: eError } = await supabase
+                    .from('employees')
+                    .select('full_name, department, employee_code')
+                    .eq('id', handover.employee_id)
+                    .maybeSingle();
+                
+                if (eError) {
+                    console.warn("Could not fetch employee details", eError);
+                } else if (emp) {
+                    setReceiverName(emp.full_name);
+                    setDepartment(emp.department);
+                    // Add to handover object for consistent usage
+                    handover.employees = emp;
+                }
+            }
+
             // Override static Handover details with live dynamic values from db if available
             try {
-                let filterId = data.batch_id;
+                let filterId = handover.batch_id;
                 let queryCol = 'batch_id';
                 if (!filterId) {
-                    if (data.resources?.resources?.length > 0) {
-                        filterId = data.resources.resources[0].id;
+                    if (handover.resources?.resources?.length > 0) {
+                        filterId = handover.resources.resources[0].id;
                         queryCol = 'id';
-                    } else if (data.resources?.id) {
-                        filterId = data.resources.id;
+                    } else if (handover.resources?.id) {
+                        filterId = handover.resources.id;
                         queryCol = 'id';
                     }
                 }
                 
                 if (filterId) {
-                    const { data: ud } = await supabase.from('user_resources').select('sender_name, sender_dept, it_name, it_dept, handover_date').eq(queryCol, filterId).limit(1).maybeSingle();
+                    const { data: ud } = await supabase
+                        .from('user_resources')
+                        .select('sender_name, sender_dept, it_name, it_dept, handover_date')
+                        .eq(queryCol, filterId)
+                        .limit(1)
+                        .maybeSingle();
+                    
                     if (ud) {
-                        if (ud.sender_name) data.resources.senderName = ud.sender_name;
-                        if (ud.sender_dept) data.resources.senderDept = ud.sender_dept;
-                        if (ud.it_name) data.resources.itName = ud.it_name;
-                        if (ud.it_dept) data.resources.itDept = ud.it_dept;
-                        if (ud.handover_date) data.resources.created_at = ud.handover_date;
+                        if (ud.sender_name) handover.resources.senderName = ud.sender_name;
+                        if (ud.sender_dept) handover.resources.senderDept = ud.sender_dept;
+                        if (ud.it_name) handover.resources.itName = ud.it_name;
+                        if (ud.it_dept) handover.resources.itDept = ud.it_dept;
+                        if (ud.handover_date) handover.resources.created_at = ud.handover_date;
                     }
                 }
             } catch (err) {
                 console.warn("Could not fetch dynamic sender details", err);
             }
 
-            setHandoverData(data);
-            if (data.employees) {
-                // Handle array or object based on join
-                const emp = Array.isArray(data.employees) ? data.employees[0] : data.employees;
-                setReceiverName(emp?.full_name);
-                setDepartment(emp?.department);
-            }
+            setHandoverData(handover);
+        } catch (err) {
+            console.error("Critical error fetching handover data:", err);
+            toast.error("Đã có lỗi xảy ra khi tải dữ liệu.");
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     };
 
     const clearSignature = () => {
@@ -259,7 +293,8 @@ export default function HandoverSigningPage() {
             const rDate = snapshot.created_at || handoverData.created_at;
             const dateObj = new Date(rDate);
             const dateStr = `${String(dateObj.getDate()).padStart(2, '0')}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${dateObj.getFullYear()}`;
-            const fileName = `BBBG ${rName}, ${dateStr}.pdf`;
+            const prefix = handoverData.is_recall ? 'BBTH' : 'BBBG';
+            const fileName = `${prefix} ${rName}, ${dateStr}.pdf`;
 
             pdf.save(fileName);
             toast.dismiss(toastId);
@@ -291,7 +326,7 @@ export default function HandoverSigningPage() {
                         <CheckCircle2 className="w-6 h-6 text-green-600" />
                     </div>
                     <div>
-                        <h4 className="font-bold text-green-900">Biên bản đã được ký nhận thành công</h4>
+                        <h4 className="font-bold text-green-900">Biên bản đã được ký {handoverData.is_recall ? 'trả' : 'nhận'} thành công</h4>
                         <p className="text-sm text-green-700">
                             Xác nhận hoàn tất vào lúc: {new Date(handoverData.signed_at).toLocaleString('vi-VN')}
                         </p>
@@ -342,7 +377,7 @@ export default function HandoverSigningPage() {
                                         </tr>
                                         <tr style={{ height: '35px' }}>
                                             <td rowSpan={2} style={cell({ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt', verticalAlign: 'middle' })}>
-                                                BIÊN BẢN BÀN GIAO TÀI SẢN
+                                                {handoverData.is_recall ? "BIÊN BẢN THU HỒI TÀI SẢN" : "BIÊN BẢN BÀN GIAO TÀI SẢN"}
                                             </td>
                                             <td style={cell({ fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Ngày hiệu lực:</td>
                                             <td style={cell({ fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>{dateStr}</td>
@@ -362,13 +397,13 @@ export default function HandoverSigningPage() {
                                     {/* Bên A - Grouped */}
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 4 }}>
                                         <div>
-                                            1/ Bên A - Người bàn giao: <strong>{handoverData.resources?.senderName || 'Trần Thúy Ngọc'}</strong>
+                                            1/ Bên A - Người {handoverData.is_recall ? 'nhận' : 'bàn giao'}: <strong>{handoverData.resources?.senderName || 'Trần Thúy Ngọc'}</strong>
                                         </div>
                                         <div style={{ paddingLeft: 10 }}>Bộ phận: {handoverData.resources?.senderDept || 'Nhân sự'}</div>
                                     </div>
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 8 }}>
                                         <div style={{ paddingLeft: 18 }}>
-                                            - Người bàn giao: <strong>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</strong>
+                                            - Người {handoverData.is_recall ? 'nhận' : 'bàn giao'}: <strong>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</strong>
                                         </div>
                                         <div style={{ paddingLeft: 10 }}>Bộ phận: {handoverData.resources?.itDept || 'IT'}</div>
                                     </div>
@@ -376,7 +411,7 @@ export default function HandoverSigningPage() {
                                     {/* Bên B */}
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 8, paddingTop: 4, borderTop: '1px dashed #f0f0f0' }}>
                                         <div>
-                                            2/ Bên B - Người nhận: <strong>{displayReceiverName}{displayEmployeeCode ? ` (${displayEmployeeCode})` : ''}</strong>
+                                            2/ Bên B - Người {handoverData.is_recall ? 'trả' : 'nhận'}: <strong>{displayReceiverName}{displayEmployeeCode ? ` (${displayEmployeeCode})` : ''}</strong>
                                         </div>
                                         <div style={{ paddingLeft: 10 }}>Bộ phận: {displayDepartment}</div>
                                     </div>
@@ -384,22 +419,26 @@ export default function HandoverSigningPage() {
                                     {/* Meta Info */}
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginTop: 4 }}>
                                         <div>
-                                            3/ Ngày bàn giao: <strong>{dateStr}</strong>
+                                            3/ Ngày {handoverData.is_recall ? 'thu hồi' : 'bàn giao'}: <strong>{dateStr}</strong>
                                         </div>
-                                        {(handoverData.batch_id || handoverData.id) && String(handoverData.batch_id || handoverData.id).startsWith('BBBG') && (
-                                        <div style={{ paddingLeft: 10 }}>
-                                            BBBG số: <strong>{handoverData.batch_id || handoverData.id}</strong>
-                                        </div>
+                                        {handoverData.is_recall && handoverData.recall_reason ? (
+                                            <div style={{ paddingLeft: 10 }}>
+                                                Lý do: <strong>{handoverData.recall_reason}</strong>
+                                            </div>
+                                        ) : (handoverData.batch_id || handoverData.id) && String(handoverData.batch_id || handoverData.id).startsWith('BBBG') && (
+                                            <div style={{ paddingLeft: 10 }}>
+                                                BBBG số: <strong>{handoverData.batch_id || handoverData.id}</strong>
+                                            </div>
                                         )}
                                     </div>
                                 </div>
 
                                 {/* ═══ SECTION II: NỘI DUNG BÀN GIAO ═══ */}
                                 <div style={{ fontWeight: 'bold', margin: '16px 0 8px', fontSize: '12pt' }}>
-                                    II/ NỘI DUNG BÀN GIAO:
+                                    II/ NỘI DUNG {handoverData.is_recall ? 'THU HỒI' : 'BÀN GIAO'}:
                                 </div>
                                 <div style={{ marginBottom: 10, fontSize: '12pt' }}>
-                                    Bên A tiến hành bàn giao tài sản cho Bên B như sau:
+                                    Bên A tiến hành {handoverData.is_recall ? 'thu hồi' : 'bàn giao'} tài sản {handoverData.is_recall ? 'từ' : 'cho'} Bên B như sau:
                                 </div>
 
                                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11pt', tableLayout: 'fixed' }}>
@@ -453,10 +492,14 @@ export default function HandoverSigningPage() {
 
                                 {/* Terms & Footer */}
                                 <div style={{ margin: '14px 0', fontSize: '12pt' }}>
-                                    Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc.
+                                    {handoverData.is_recall 
+                                        ? "Bên A đã nhận lại đầy đủ tài sản từ Bên B. Bên B cam kết đã hoàn tất việc bàn giao lại tài sản cho công ty."
+                                        : "Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc."}
                                 </div>
                                 <div style={{ fontStyle: 'italic', fontWeight: 'bold', fontSize: '12pt', margin: '8px 0 20px' }}>
-                                    Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.
+                                    {handoverData.is_recall 
+                                        ? "Biên bản thu hồi có hiệu lực ngay sau khi hai bên ký xác nhận."
+                                        : "Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty."}
                                 </div>
 
                                 {/* ═══ SIGNATURES (Audit Clean Style) ═══ */}
@@ -464,10 +507,10 @@ export default function HandoverSigningPage() {
                                     <tbody>
                                         <tr>
                                             <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', width: '50%', background: '#f9f9f9' }}>
-                                                BÊN GIAO (Bên A)
+                                                {handoverData.is_recall ? 'BÊN NHẬN (Bên A)' : 'BÊN GIAO (Bên A)'}
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', background: '#f9f9f9' }}>
-                                                BÊN NHẬN (Bên B)
+                                                {handoverData.is_recall ? 'BÊN TRẢ (Bên B)' : 'BÊN NHẬN (Bên B)'}
                                             </td>
                                         </tr>
                                         <tr>

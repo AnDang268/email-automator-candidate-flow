@@ -754,6 +754,9 @@ export const UserResourcesManager = () => {
     batchId?: string;
     resourceId?: string;
     existingHandoverId?: string;
+    isRecall?: boolean;
+    recallReason?: string;
+    recallDate?: string;
   } | null>(null);
   
   // Recall State
@@ -1712,7 +1715,6 @@ export const UserResourcesManager = () => {
     if (!recallingResource) return;
     setSaving(true);
     try {
-      // Create new note
       const dateStr = fmtDate(recallDate);
       const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` + 
         (recallingResource.notes ? `\n--- Ghi chú cũ ---\n${recallingResource.notes}` : '');
@@ -1721,15 +1723,13 @@ export const UserResourcesManager = () => {
         .from('user_resources')
         .update({
           status: 'REVOKED',
-          handover_status: 'NA', // Thu hồi thì không còn chờ bàn giao nữa
+          handover_status: 'NA',
           notes: newNote,
           updated_at: new Date().toISOString()
         })
         .eq('id', recallingResource.id);
 
       if (error) throw error;
-
-      // TODO: Could also update related_asset quantity here if needed, but not doing it blindly
 
       toast({
         title: "Thu hồi thành công",
@@ -1738,8 +1738,6 @@ export const UserResourcesManager = () => {
 
       await loadResources();
       
-      // Setup print data for Recall Protocol
-      // We pass the recalled resource as if it was a handover, but the PrintTemplate will say "Biên bản thu hồi"
       const recalledData = { ...recallingResource, status: 'REVOKED' } as UserResource;
       const printData = await prepareHandoverData([recalledData]);
       
@@ -1759,6 +1757,71 @@ export const UserResourcesManager = () => {
       setSaving(false);
       setShowRecallDialog(false);
       setRecallingResource(null);
+    }
+  };
+
+  const handleCreateRecallSigningLink = async () => {
+    if (!recallingResource || !recallReason.trim()) {
+      toast({ title: "Thiếu thông tin", description: "Vui lòng nhập lý do thu hồi.", variant: "destructive" });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // 1. Mark resource as REVOKED first
+      const dateStr = fmtDate(recallDate);
+      const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` + 
+        (recallingResource.notes ? `\n--- Ghi chú cũ ---\n${recallingResource.notes}` : '');
+
+      const { error: updateError } = await supabase
+        .from('user_resources')
+        .update({
+          status: 'REVOKED',
+          handover_status: 'NA',
+          notes: newNote,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', recallingResource.id);
+
+      if (updateError) throw updateError;
+      
+      // 2. Prepare data for Signing
+      const recalledData = { ...recallingResource, status: 'REVOKED' } as any;
+      const handoverData = await prepareHandoverData([recalledData]);
+
+      if (!handoverData) {
+        toast({ title: "Lỗi dữ liệu", description: "Không thể chuẩn bị dữ liệu biên bản.", variant: "destructive" });
+        return;
+      }
+
+      // Check if there is an existing PENDING recall handover for this resource
+      const { data: existingHandover } = await supabase
+        .from('asset_handovers')
+        .select('id, token')
+        .eq('status', 'PENDING')
+        .eq('is_recall', true)
+        .contains('resources', { resources: [{ id: recallingResource.id }] })
+        .maybeSingle();
+
+      setPendingSignData({
+        employeeId: recallingResource.employee_id || recallingResource.user_id || '',
+        resources: handoverData,
+        resourceId: recallingResource.id,
+        isRecall: true,
+        recallReason,
+        recallDate,
+        existingHandoverId: existingHandover?.token // Store token for update
+      });
+
+      setSelectedSignTemplate('KTT');
+      setShowRecallDialog(false); // Close recall dialog
+      setShowSignTemplateSelect(true); // Open template selection
+
+    } catch (error) {
+      console.error('Error creating recall signing link:', error);
+      toast({ title: "Lỗi", description: "Không thể tạo link ký online.", variant: "destructive" });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -2672,7 +2735,10 @@ export const UserResourcesManager = () => {
         token: pendingSignData.existingHandoverId || token, // Use existing token if updating
         status: 'PENDING',
         batch_id: pendingSignData.batchId || null,
-        template_type: selectedSignTemplate
+        template_type: selectedSignTemplate,
+        is_recall: pendingSignData.isRecall || false,
+        recall_reason: pendingSignData.recallReason || null,
+        recall_date: pendingSignData.recallDate || null
       };
 
       console.log(pendingSignData.existingHandoverId ? "Updating signing link..." : "Creating signing link with payload:", payload);
@@ -3208,12 +3274,21 @@ export const UserResourcesManager = () => {
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowRecallDialog(false)}>
+          <DialogFooter className="flex flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => setShowRecallDialog(false)} className="sm:flex-1">
               Hủy
             </Button>
-            <Button variant="destructive" onClick={handleConfirmRecall} disabled={saving || !recallReason.trim()}>
-              {saving ? 'Đang xử lý...' : 'Xác nhận thu hồi'}
+            <Button 
+              variant="outline" 
+              className="border-blue-200 text-blue-700 hover:bg-blue-50 sm:flex-1"
+              onClick={handleCreateRecallSigningLink} 
+              disabled={saving || !recallReason.trim()}
+            >
+              {saving ? <RefreshCw className="h-4 w-4 mr-2 animate-spin" /> : <ExternalLink className="h-4 w-4 mr-2" />}
+              Xác nhận & Tạo link ký online
+            </Button>
+            <Button variant="destructive" onClick={handleConfirmRecall} disabled={saving || !recallReason.trim()} className="sm:flex-1">
+              {saving ? 'Đang xử lý...' : 'Xác nhận thu hồi & In'}
             </Button>
           </DialogFooter>
         </DialogContent>
