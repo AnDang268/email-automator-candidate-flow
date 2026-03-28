@@ -2795,7 +2795,8 @@ export const UserResourcesManager = () => {
         }
       }
 
-      const link = `${window.location.origin}/handover/sign/${token}`;
+      const tokenToUse = pendingSignData.existingHandoverId || token;
+      const link = `${window.location.origin}/handover/sign/${tokenToUse}`;
       setHandoverLink(link);
       setShowSignTemplateSelect(false);
       setPendingSignData(null);
