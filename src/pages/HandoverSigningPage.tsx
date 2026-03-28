@@ -69,13 +69,16 @@ export default function HandoverSigningPage() {
                 .maybeSingle();
 
             if (hError) {
-                console.error("Handover fetch error:", hError);
-                toast.error("Lỗi khi tải dữ liệu bàn giao.");
+                console.error('Error fetching handover:', hError);
+                toast.error("Lỗi khi tải dữ liệu bàn giao: " + hError.message);
                 setLoading(false);
                 return;
             }
 
+            console.log('Handover fetch result:', handover);
+
             if (!handover) {
+                console.warn('No handover record found for token:', token);
                 setLoading(false);
                 return;
             }
