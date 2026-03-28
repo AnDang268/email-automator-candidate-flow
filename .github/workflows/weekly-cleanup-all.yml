@@ -10,6 +10,8 @@ jobs:
   cleanup-workflow-runs:
     name: 1. Cleanup GitHub Actions Runs
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     permissions:
       actions: write
       contents: read
@@ -31,6 +33,8 @@ jobs:
   cleanup-git-branches:
     name: 2. Cleanup Old Git Branches
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     needs: cleanup-workflow-runs
     permissions:
       contents: write
@@ -67,6 +71,8 @@ jobs:
   cleanup-vercel-deployments:
     name: 3. Cleanup Old Vercel Deployments
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     needs: cleanup-git-branches
     steps:
       - name: Checkout
@@ -75,7 +81,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Install Vercel CLI
         run: npm install -g vercel@latest
@@ -129,6 +135,8 @@ jobs:
   summary:
     name: 4. Cleanup Summary
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     needs: [cleanup-workflow-runs, cleanup-git-branches, cleanup-vercel-deployments]
     if: always()
     steps:
