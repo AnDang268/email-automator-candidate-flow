@@ -12,7 +12,7 @@ export async function createCompanyInfoTable() {
     // 1. Lấy company data từ company_contacts trước
     const { data: companyData, error: fetchError } = await supabase
       .from('company_contacts')
-      .select('company_name, company_full_name, company_address, company_branch_address, company_tax_code, company_phone, company_email, company_website, company_logo_url')
+      .select('*')
       .eq('is_active', true)
       .limit(1);
 
@@ -122,6 +122,14 @@ export async function createCompanyInfoTable() {
     try {
       console.log('🚀 Executing SQL migration...');
       let { error: sqlError } = await supabase.rpc('exec_sql', { sql: createTableSQL });
+      
+      if (sqlError && (sqlError.message?.includes('not found') || sqlError.code === 'PGRST100' || sqlError.message?.includes('404'))) {
+        console.error('❌ RPC exec_sql is missing on this project.');
+        return {
+          success: false,
+          error: 'Cần cài đặt hàm SQL rpc "exec_sql" trong Supabase SQL Editor trước khi sử dụng tính năng này.'
+        };
+      }
       
       if (sqlError && sqlError.hint?.includes('sql_query')) {
         console.log('🔄 Retrying exec_sql with sql_query parameter...');

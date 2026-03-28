@@ -3415,17 +3415,6 @@ const ImprovedMasterDataManagement = () => {
                       </div>
                     )}
 
-                    <div className="mt-6">
-                      <h4 className="font-medium mb-3">💡 Hướng dẫn:</h4>
-                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                        <ol className="text-sm space-y-2">
-                          <li><strong>1.</strong> Click "Create Table" để tạo company_info table</li>
-                          <li><strong>2.</strong> Data sẽ được migrate từ company_contacts tự động</li>
-                          <li><strong>3.</strong> Email templates sẽ lấy company info từ table mới</li>
-                          <li><strong>4.</strong> company_contacts chỉ còn employee data</li>
-                        </ol>
-                      </div>
-                    </div>
                   </div>
                 </CardContent>
               </Card>
