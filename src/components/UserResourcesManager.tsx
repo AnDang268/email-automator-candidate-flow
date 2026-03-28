@@ -753,6 +753,7 @@ export const UserResourcesManager = () => {
     resources: any;
     batchId?: string;
     resourceId?: string;
+    existingHandoverId?: string;
   } | null>(null);
   
   // Recall State
@@ -2570,23 +2571,25 @@ export const UserResourcesManager = () => {
         .limit(1)
         .maybeSingle();
 
-      if (existingHandover) {
-        // Reuse existing token
+      if (existingHandover && existingHandover.status === 'SIGNED') {
+        // Reuse existing token only for SIGNED
         const link = `${window.location.origin}/handover/sign/${existingHandover.token}`;
         setHandoverLink(link);
         setShowHandoverDialog(true);
         toast({ 
-          title: existingHandover.status === 'SIGNED' ? "Đã ký" : "Link hiện có", 
-          description: existingHandover.status === 'SIGNED' ? "Tài nguyên này đã được ký biên bản." : "Sử dụng lại link ký cũ đang chờ." 
+          title: "Đã ký", 
+          description: "Tài nguyên này đã được ký biên bản." 
         });
         return;
       }
 
       // Show template selection instead of creating immediately
+      setSelectedSignTemplate('KTT'); // Reset to default
       setPendingSignData({
         employeeId: empId,
         resources: data,
-        resourceId: resource.id
+        resourceId: resource.id,
+        existingHandoverId: (existingHandover && (existingHandover as any).status === 'PENDING') ? (existingHandover as any).token : undefined // Store token for update if pending
       });
       setShowSignTemplateSelect(true);
 
@@ -2628,22 +2631,24 @@ export const UserResourcesManager = () => {
         .limit(1)
         .maybeSingle();
 
-      if (existingBatch) {
+      if (existingBatch && existingBatch.status === 'SIGNED') {
         const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
         setHandoverLink(link);
         setShowHandoverDialog(true);
         toast({ 
-          title: existingBatch.status === 'SIGNED' ? "Đã ký" : "Link hiện có", 
-          description: existingBatch.status === 'SIGNED' ? "Đợt này đã được ký biên bản gộp." : "Sử dụng lại link ký đợt cũ." 
+          title: "Đã ký", 
+          description: "Đợt này đã được ký biên bản gộp." 
         });
         return;
       }
 
       // Show template selection
+      setSelectedSignTemplate('KTT'); // Reset to default
       setPendingSignData({
         employeeId: employeeId,
         resources: data,
-        batchId: batchId
+        batchId: batchId,
+        existingHandoverId: (existingBatch && (existingBatch as any).status === 'PENDING') ? (existingBatch as any).token : undefined // Store token for update if pending
       });
       setShowSignTemplateSelect(true);
 
@@ -2664,25 +2669,37 @@ export const UserResourcesManager = () => {
         employee_id: pendingSignData.employeeId,
         created_by: user.id,
         resources: pendingSignData.resources,
-        token: token,
+        token: pendingSignData.existingHandoverId || token, // Use existing token if updating
         status: 'PENDING',
         batch_id: pendingSignData.batchId || null,
         template_type: selectedSignTemplate
       };
 
-      console.log("Creating signing link with payload:", payload);
+      console.log(pendingSignData.existingHandoverId ? "Updating signing link..." : "Creating signing link with payload:", payload);
 
-      const { error: insertError } = await supabase
-        .from('asset_handovers')
-        .insert([payload]);
+      let error;
+      if (pendingSignData.existingHandoverId) {
+        // Update existing record
+        const { error: updateError } = await supabase
+          .from('asset_handovers')
+          .update(payload)
+          .eq('token', pendingSignData.existingHandoverId);
+        error = updateError;
+      } else {
+        // Insert new record
+        const { error: insertError } = await supabase
+          .from('asset_handovers')
+          .insert([payload]);
+        error = insertError;
+      }
 
-      if (insertError) {
+      if (error) {
         // Handle common schema errors: PGRST204 (column not found), 42703 (undefined column)
-        const errorCode = (insertError as any).code;
-        const errorMessage = insertError.message || '';
+        const errorCode = (error as any).code;
+        const errorMessage = error.message || '';
         
         if (errorCode === 'PGRST204' || errorCode === '42703' || errorMessage.includes('column')) {
-          console.warn("Retrying insert without template_type/batch_id due to legacy schema:", insertError);
+          console.warn("Retrying insert/update without template_type/batch_id due to legacy schema:", error);
           
           const legacyPayload = {
             employee_id: payload.employee_id,
@@ -2692,13 +2709,23 @@ export const UserResourcesManager = () => {
             status: payload.status
           };
 
-          const { error: retryError } = await supabase
-            .from('asset_handovers')
-            .insert([legacyPayload]);
+          let retryError;
+          if (pendingSignData.existingHandoverId) {
+            const { error: rError } = await supabase
+              .from('asset_handovers')
+              .update(legacyPayload)
+              .eq('token', pendingSignData.existingHandoverId);
+            retryError = rError;
+          } else {
+            const { error: rError } = await supabase
+              .from('asset_handovers')
+              .insert([legacyPayload]);
+            retryError = rError;
+          }
 
           if (retryError) throw retryError;
         } else {
-          throw insertError;
+          throw error;
         }
       }
 
