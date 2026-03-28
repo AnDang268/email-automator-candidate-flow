@@ -2117,33 +2117,28 @@ const ImprovedMasterDataManagement = () => {
 
       if (result.success) {
         toast({
-          title: "✅ Company info table created",
-          description: result.message || "Table created and data migrated successfully",
+          title: "✅ Thông tin công ty đã được khởi tạo",
+          description: result.message || "Đã khởi tạo bảng và dữ liệu mẫu (KTT & TFLEX)",
         });
         // Refresh all data to load the newly created company info
-        fetchAllMasterData();
+        await fetchAllMasterData();
       } else if (result.needsManualCreation) {
         toast({
-          title: "⚠️ Manual table creation needed",
-          description: "Table creation requires admin access. Check console for SQL.",
+          title: "⚠️ Cần tạo bảng thủ công",
+          description: "Vui lòng chạy lệnh SQL trong migration để tạo bảng.",
           variant: "destructive",
         });
         console.log('📋 Execute this SQL manually:', result.sqlToExecute);
         console.log('📋 Then insert this data:', result.dataToInsert);
       } else {
         toast({
-          title: "❌ Lỗi tạo table",
-          description: result.error || "Không thể tạo company_info table",
+          title: "❌ Lỗi khởi tạo",
+          description: result.error || "Không thể tạo bảng thông tin công ty",
           variant: "destructive",
         });
       }
     } catch (error) {
-      console.error("Error creating company info table:", error);
-      toast({
-        title: "❌ Lỗi hệ thống",
-        description: "Không thể tạo company info table",
-        variant: "destructive",
-      });
+      console.error("Error creating company table:", error);
     } finally {
       setLoading(false);
     }
@@ -3247,10 +3242,20 @@ const ImprovedMasterDataManagement = () => {
                       </div>
                       <div className="flex gap-2">
                         {can.addMasterData() && (
-                          <Button onClick={handleCompanyInfoAdd} className="min-h-[40px]">
-                            <Plus className="h-4 w-4 mr-2" />
-                            Thêm mới
-                          </Button>
+                          <div className="flex gap-2">
+                            <Button 
+                              onClick={handleCreateCompanyInfoTable} 
+                              variant="outline" 
+                              className="min-h-[40px] border-blue-200 text-blue-700 hover:bg-blue-50"
+                            >
+                              <Plus className="h-4 w-4 mr-2" />
+                              Khởi tạo dữ liệu mẫu
+                            </Button>
+                            <Button onClick={handleCompanyInfoAdd} className="min-h-[40px]">
+                              <Plus className="h-4 w-4 mr-2" />
+                              Thêm mới
+                            </Button>
+                          </div>
                         )}
                       </div>
                     </div>

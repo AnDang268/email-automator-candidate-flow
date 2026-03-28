@@ -70,7 +70,7 @@ export async function createCompanyInfoTable() {
     }
 
     // 4. Try to insert data directly (table might exist)
-    const companyInfoData = {
+    const kttData = {
       company_name: company.company_name,
       company_full_name: company.company_full_name,
       address: company.company_address,
@@ -80,12 +80,33 @@ export async function createCompanyInfoTable() {
       email: company.company_email,
       website: company.company_website,
       logo_url: company.company_logo_url,
+      code: 'KTT',
+      doc_prefix: 'KTT-P.NSHC-QT01-F06',
+      color_theme: '#000000',
+      is_default: true,
+      is_active: true
+    };
+
+    const tflexData = {
+      company_name: 'TFLEX',
+      company_full_name: 'T-FLEX ENGINEERING CO. LTD',
+      address: '66 An Dương Vương, Phường An Lạc, Quận Bình Tân, TP.HCM',
+      branch_address: '66 An Dương Vương, Phường An Lạc, Quận Bình Tân, TP.HCM',
+      tax_code: '-',
+      phone: '-',
+      email: '-',
+      website: '-',
+      logo_url: '/logo-tflex.png',
+      code: 'TFLEX',
+      doc_prefix: 'TFX-P.NSHC-QT01-F06',
+      color_theme: '#4f46e5',
+      is_default: false,
       is_active: true
     };
 
     const { error: insertError } = await supabase
       .from('company_info')
-      .upsert(companyInfoData, { onConflict: 'company_name' });
+      .upsert([kttData, tflexData], { onConflict: 'company_name' });
 
     if (insertError) {
       console.warn('⚠️ Direct insert failed:', insertError.message);
@@ -94,12 +115,12 @@ export async function createCompanyInfoTable() {
         success: false,
         needsManualCreation: true,
         sqlToExecute: createTableSQL,
-        dataToInsert: companyInfoData,
-        error: 'Table chưa tồn tại, cần tạo manual trong database'
+        dataToInsert: [kttData, tflexData],
+        error: 'Table chưa tồn tại hoặc lỗi seeding'
       };
     }
 
-    console.log('✅ Company info data inserted successfully');
+    console.log('✅ Company info data (KTT & TFLEX) inserted successfully');
 
     // 5. Verify table exists and has data
     const { data: verifyData, error: verifyError } = await supabase
