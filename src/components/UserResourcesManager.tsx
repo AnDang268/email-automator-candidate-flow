@@ -747,7 +747,7 @@ export const UserResourcesManager = () => {
 
   // Template Selection for Signing
   const [showSignTemplateSelect, setShowSignTemplateSelect] = useState(false);
-  const [selectedSignTemplate, setSelectedSignTemplate] = useState<'KTT' | 'TFLEX'>('KTT');
+  const [selectedSignTemplate, setSelectedSignTemplate] = useState<string>('');
   const [pendingSignData, setPendingSignData] = useState<{
     employeeId: string;
     resources: any;
@@ -795,6 +795,7 @@ export const UserResourcesManager = () => {
   const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string; quantity: number; quantity_allocated: number }>>([]);
   const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
   const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
+  const [companies, setCompanies] = useState<any[]>([]);
 
   // Load resources from database with server-side pagination
   const loadResources = useCallback(async () => {
@@ -986,6 +987,34 @@ export const UserResourcesManager = () => {
           variant: "destructive"
         });
       } else {
+        // Load other options
+        const [
+          { data: profilesData },
+          { data: assetsData },
+          { data: networkDevicesData },
+          { data: contractsData },
+          { data: companiesData }
+        ] = await Promise.all([
+          supabase.from('profiles').select('id, full_name, email, department').order('full_name'),
+          supabase.from('assets').select('id, asset_name, asset_code, quantity, quantity_allocated').order('asset_name'),
+          supabase.from('network_devices').select('id, location, ip_address').order('location'),
+          supabase.from('contracts').select('id, contract_title, contract_number').order('contract_title'),
+          supabase.from('company_info').select('*').eq('is_active', true).order('is_default', { ascending: false }).order('company_name')
+        ]);
+
+        setProfiles(profilesData || []);
+        setEmployeesList(employeesData || []);
+        setAssets(assetsData || []);
+        setNetworkDevices(networkDevicesData || []);
+        setContracts(contractsData || []);
+        setCompanies(companiesData || []);
+        
+        // Set default template if available
+        if (companiesData && companiesData.length > 0) {
+          const defaultComp = companiesData.find(c => c.is_default) || companiesData[0];
+          setSelectedSignTemplate(defaultComp.code || defaultComp.id);
+        }
+
         console.log('Employees fetched:', employeesData?.length);
         // TEMPORARY DEBUG: Show count
         if (!employeesData || employeesData.length === 0) {
@@ -2706,7 +2735,8 @@ export const UserResourcesManager = () => {
       }
 
       // Show template selection
-      setSelectedSignTemplate('KTT'); // Reset to default
+      const defaultComp = companies.find(c => c.is_default) || companies[0];
+      setSelectedSignTemplate(defaultComp?.code || defaultComp?.id || ''); 
       setPendingSignData({
         employeeId: employeeId,
         resources: data,
@@ -4457,48 +4487,56 @@ export const UserResourcesManager = () => {
                 <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md border border-zinc-100 animate-in zoom-in-95 duration-200">
                     <h3 className="text-xl font-bold mb-1 text-zinc-900">Chọn mẫu ký online</h3>
                     <p className="text-sm text-zinc-500 mb-6">Chọn mẫu biên bản bàn giao để nhân viên ký online.</p>
-                    <div className="grid grid-cols-1 gap-4 mb-8">
-                        <button
-                            onClick={() => setSelectedSignTemplate('KTT')}
-                            className={`flex items-center gap-4 border-2 rounded-xl p-5 text-left transition-all ${
-                                selectedSignTemplate === 'KTT'
-                                    ? 'border-zinc-900 bg-zinc-50 ring-4 ring-zinc-900/5'
-                                    : 'border-zinc-100 hover:border-zinc-200 hover:bg-zinc-50/50'
-                            }`}
-                        >
-                            <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${selectedSignTemplate === 'KTT' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-400'}`}>
-                                <FileText className="w-6 h-6" />
-                            </div>
-                            <div className="flex-1">
-                                <span className="font-bold text-sm block text-zinc-900">Mẫu KTT</span>
-                                <span className="text-xs text-zinc-500">CÔNG TY TNHH KIÊN THÀNH TÍN</span>
-                            </div>
-                            {selectedSignTemplate === 'KTT' && <div className="w-5 h-5 bg-zinc-900 rounded-full flex items-center justify-center"><Check className="w-3 h-3 text-white" /></div>}
-                        </button>
-                        <button
-                            onClick={() => setSelectedSignTemplate('TFLEX')}
-                            className={`flex items-center gap-4 border-2 rounded-xl p-5 text-left transition-all ${
-                                selectedSignTemplate === 'TFLEX'
-                                    ? 'border-indigo-600 bg-indigo-50/50 ring-4 ring-indigo-600/5'
-                                    : 'border-zinc-100 hover:border-indigo-200 hover:bg-indigo-50/30'
-                            }`}
-                        >
-                            <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${selectedSignTemplate === 'TFLEX' ? 'bg-indigo-600 text-white' : 'bg-zinc-100 text-zinc-400'}`}>
-                                <FileText className="w-6 h-6" />
-                            </div>
-                            <div className="flex-1">
-                                <span className="font-bold text-sm block text-zinc-900">Mẫu TFlex</span>
-                                <span className="text-xs text-zinc-500">T-FLEX ENGINEERING CO. LTD</span>
-                            </div>
-                            {selectedSignTemplate === 'TFLEX' && <div className="w-5 h-5 bg-indigo-600 rounded-full flex items-center justify-center"><Check className="w-3 h-3 text-white" /></div>}
-                        </button>
+                    <div className="grid grid-cols-1 gap-4 mb-8 max-h-[400px] overflow-y-auto pr-1">
+                        {companies.length > 0 ? (
+                          companies.map((company) => (
+                            <button
+                                key={company.id}
+                                onClick={() => setSelectedSignTemplate(company.code || company.id)}
+                                className={`flex items-center gap-4 border-2 rounded-xl p-5 text-left transition-all ${
+                                    selectedSignTemplate === (company.code || company.id)
+                                        ? 'border-zinc-900 bg-zinc-50 ring-4 ring-zinc-900/5'
+                                        : 'border-zinc-100 hover:border-zinc-200 hover:bg-zinc-50/50'
+                                }`}
+                                style={selectedSignTemplate === (company.code || company.id) ? { borderColor: company.color_theme || '#18181b', backgroundColor: `${company.color_theme}08` || '#fafafa' } : {}}
+                            >
+                                <div 
+                                  className={`w-12 h-12 rounded-lg flex items-center justify-center ${selectedSignTemplate === (company.code || company.id) ? 'text-white' : 'bg-zinc-100 text-zinc-400'}`}
+                                  style={selectedSignTemplate === (company.code || company.id) ? { backgroundColor: company.color_theme || '#18181b' } : {}}
+                                >
+                                    {company.company_logo_url ? (
+                                      <img src={company.company_logo_url} className="w-8 h-8 object-contain brightness-0 invert" alt="" />
+                                    ) : (
+                                      <FileText className="w-6 h-6" />
+                                    )}
+                                </div>
+                                <div className="flex-1">
+                                    <span className="font-bold text-sm block text-zinc-900">{company.company_name}</span>
+                                    <span className="text-xs text-zinc-500 line-clamp-1">{company.company_full_name}</span>
+                                </div>
+                                {selectedSignTemplate === (company.code || company.id) && (
+                                  <div 
+                                    className="w-5 h-5 rounded-full flex items-center justify-center"
+                                    style={{ backgroundColor: company.color_theme || '#18181b' }}
+                                  >
+                                    <Check className="w-3 h-3 text-white" />
+                                  </div>
+                                )}
+                            </button>
+                          ))
+                        ) : (
+                          <div className="py-8 text-center border-2 border-dashed border-zinc-100 rounded-xl">
+                            <RefreshCw className="w-8 h-8 mx-auto text-zinc-200 animate-spin mb-2" />
+                            <p className="text-xs text-zinc-400">Đang tải danh sách công ty...</p>
+                          </div>
+                        )}
                     </div>
                     <div className="flex gap-3">
                         <Button variant="ghost" className="flex-1 h-12 rounded-xl font-semibold" onClick={() => { setShowSignTemplateSelect(false); setPendingSignData(null); }}>Hủy</Button>
                         <Button 
                           className="flex-1 h-12 rounded-xl font-bold bg-zinc-900 hover:bg-zinc-800 text-white shadow-xl shadow-zinc-200 transition-all active:scale-[0.98]" 
                           onClick={confirmCreateSigningLink}
-                          disabled={saving}
+                          disabled={saving || !selectedSignTemplate}
                         >
                             {saving ? (
                               <RefreshCw className="w-4 h-4 mr-2 animate-spin" />

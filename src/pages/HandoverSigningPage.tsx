@@ -19,7 +19,7 @@ export default function HandoverSigningPage() {
     const [signing, setSigning] = useState(false);
     const [isConfirming, setIsConfirming] = useState(false);
     const [driveUrl, setDriveUrl] = useState('');
-    const [tflexLogoUrl, setTflexLogoUrl] = useState('');
+    const [companyInfo, setCompanyInfo] = useState<any>(null);
     const sigCanvas = useRef<SignatureCanvas>(null);
     const printRef = useRef<HTMLDivElement>(null);
 
@@ -44,15 +44,10 @@ export default function HandoverSigningPage() {
             console.error("Error fetching system settings:", error);
         }
 
-        // Fetch TFlex Logo
-        const { data: logoData } = await supabase
-            .from('system_settings')
-            .select('value')
-            .eq('key', 'tflex_logo_url')
-            .maybeSingle();
-        
-        if (logoData) {
-            setTflexLogoUrl(logoData.value);
+        if (data) {
+            setDriveUrl(data.value);
+        } else if (error) {
+            console.error("Error fetching system settings:", error);
         }
     };
 
@@ -81,6 +76,29 @@ export default function HandoverSigningPage() {
                 console.warn('No handover record found for token:', token);
                 setLoading(false);
                 return;
+            }
+
+            // Fetch Branding Info based on template_type
+            if (handover.template_type) {
+                const { data: compData } = await supabase
+                    .from('company_info')
+                    .select('*')
+                    .or(`code.eq.${handover.template_type},id.eq.${handover.template_type}`)
+                    .maybeSingle();
+                
+                if (compData) {
+                    setCompanyInfo(compData);
+                } else {
+                    console.warn(`Branding for ${handover.template_type} not found, using default fallback.`);
+                }
+            } else {
+                // Fallback to default company
+                const { data: defaultComp } = await supabase
+                    .from('company_info')
+                    .select('*')
+                    .eq('is_default', true)
+                    .maybeSingle();
+                if (defaultComp) setCompanyInfo(defaultComp);
             }
 
             // Fetch employee details separately to be robust
@@ -360,27 +378,21 @@ export default function HandoverSigningPage() {
                                         <tr style={{ height: '35px' }}>
                                             <td rowSpan={4} style={cell({ width: '22%', textAlign: 'center', padding: '5px' })}>
                                                 <img
-                                                    src={handoverData.template_type === 'TFLEX' ? (tflexLogoUrl || "/logo-tflex.png") : "/logo-ktt-do.png"}
+                                                    src={companyInfo?.company_logo_url || (handoverData.template_type === 'TFLEX' ? "/logo-tflex.png" : "/logo-ktt-do.png")}
                                                     alt="Logo"
                                                     style={{ maxWidth: '90%', height: 'auto', display: 'block', margin: '0 auto' }}
                                                     onError={e => { 
                                                         const img = e.target as HTMLImageElement;
-                                                        if (handoverData.template_type === 'TFLEX' && img.src.includes('logo-tflex.png')) {
-                                                            img.style.display = 'none';
-                                                        } else if (handoverData.template_type === 'TFLEX') {
-                                                            img.src = "/logo-tflex.png";
-                                                        } else {
-                                                            img.style.display = 'none';
-                                                        }
+                                                        img.style.display = 'none';
                                                     }}
                                                 />
                                             </td>
-                                            <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', fontSize: '10.5pt', verticalAlign: 'middle' })}>
-                                                {handoverData.template_type === 'TFLEX' ? "T-FLEX ENGINEERING CO. LTD" : "CTY TNHH KIÊN THÀNH TÍN"}
+                                            <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', fontSize: '10.5pt', verticalAlign: 'middle', color: companyInfo?.color_theme || 'inherit' })}>
+                                                {companyInfo?.company_full_name || (handoverData.template_type === 'TFLEX' ? "T-FLEX ENGINEERING CO. LTD" : "CTY TNHH KIÊN THÀNH TÍN")}
                                             </td>
                                             <td style={cell({ width: '19.76%', fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Mã tài liệu:</td>
                                             <td style={cell({ width: '18.24%', fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>
-                                                {handoverData.template_type === 'TFLEX' ? "TFX-P.NSHC-QT01-F06" : "KTT-P.NSHC-QT01-F06"}
+                                                {companyInfo?.doc_prefix || (handoverData.template_type === 'TFLEX' ? "TFX-P.NSHC-QT01-F06" : "KTT-P.NSHC-QT01-F06")}
                                             </td>
                                         </tr>
                                         <tr style={{ height: '35px' }}>
@@ -437,9 +449,9 @@ export default function HandoverSigningPage() {
                                             <div style={{ paddingLeft: 10 }}>
                                                 Lý do: <strong>{handoverData.recall_reason}</strong>
                                             </div>
-                                        ) : (handoverData.batch_id || handoverData.id) && String(handoverData.batch_id || handoverData.id).startsWith('BBBG') && (
+                                        ) : (companyInfo?.doc_prefix || handoverData.batch_id || handoverData.id) && (
                                             <div style={{ paddingLeft: 10 }}>
-                                                BBBG số: <strong>{handoverData.batch_id || handoverData.id}</strong>
+                                                Mã BB: <strong>{handoverData.batch_id || handoverData.id}</strong>
                                             </div>
                                         )}
                                     </div>

@@ -74,11 +74,10 @@ import {
   X,
   Mail,
   Building,
+  FileText,
   Search,
   Phone,
   Pencil,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import SimplePositionsManagement from "@/components/SimplePositionsManagement";
 import { CreateInterviewerFromEmployeeDialog } from "@/components/CreateInterviewerFromEmployeeDialog";
@@ -2210,6 +2209,10 @@ const ImprovedMasterDataManagement = () => {
       email: '',
       website: '',
       logo_url: '',
+      code: '',
+      doc_prefix: '',
+      color_theme: '#000000',
+      is_default: false,
       is_active: true
     });
     setIsCompanyInfoDialogOpen(true);
@@ -2238,6 +2241,10 @@ const ImprovedMasterDataManagement = () => {
         company_email: companyInfoFormData.email?.trim() || null,
         company_website: companyInfoFormData.website?.trim() || null,
         company_logo_url: companyInfoFormData.logo_url?.trim() || null,
+        code: companyInfoFormData.code?.trim().toUpperCase() || null,
+        doc_prefix: companyInfoFormData.doc_prefix?.trim() || null,
+        color_theme: companyInfoFormData.color_theme || '#000000',
+        is_default: companyInfoFormData.is_default ?? false,
         is_active: companyInfoFormData.is_active ?? true
       };
 
@@ -2292,31 +2299,6 @@ const ImprovedMasterDataManagement = () => {
       toast({
         title: "Lỗi",
         description: "Không thể xóa thông tin công ty",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const toggleCompanyStatus = async (company: any) => {
-    try {
-      const newStatus = !company.is_active;
-      const { error } = await supabase
-        .from("company_info")
-        .update({ is_active: newStatus })
-        .eq("id", company.id);
-
-      if (error) throw error;
-      
-      toast({
-        title: "Thành công",
-        description: `Đã ${newStatus ? 'kích hoạt' : 'ngừng'} hoạt động công ty`,
-      });
-      fetchAllMasterData();
-    } catch (error) {
-      console.error("Error toggling company status:", error);
-      toast({
-        title: "Lỗi",
-        description: "Không thể cập nhật trạng thái",
         variant: "destructive",
       });
     }
@@ -3281,10 +3263,10 @@ const ImprovedMasterDataManagement = () => {
                             <thead className="bg-gray-50 text-gray-700 uppercase text-[11px] font-bold border-b">
                               <tr>
                                 <th className="px-4 py-3">Logo</th>
-                                <th className="px-4 py-3">Tên Công ty</th>
-                                <th className="px-4 py-3">Mã số thuế / MST</th>
+                                <th className="px-4 py-3">Mã/Công ty</th>
+                                <th className="px-4 py-3">Mẫu Biên bản / MST</th>
                                 <th className="px-4 py-3">Liên hệ</th>
-                                <th className="px-4 py-3">Trạng thái</th>
+                                <th className="px-4 py-3">Mặc định</th>
                                 <th className="px-4 py-3 text-right">Thao tác</th>
                               </tr>
                             </thead>
@@ -3311,13 +3293,22 @@ const ImprovedMasterDataManagement = () => {
                                     )}
                                   </td>
                                   <td className="px-4 py-3">
-                                    <div className="font-semibold text-gray-900">{company.company_name}</div>
+                                    <div className="font-semibold text-gray-900">
+                                      {company.code && <Badge variant="outline" className="mr-2 border-zinc-200">{company.code}</Badge>}
+                                      {company.company_name}
+                                    </div>
                                     <div className="text-[11px] text-gray-500 line-clamp-1 truncate max-w-[200px]" title={company.company_address}>
                                       📍 {company.company_address || 'N/A'}
                                     </div>
                                   </td>
-                                  <td className="px-4 py-3 font-mono text-gray-600">
-                                    {company.company_tax_code || '-'}
+                                  <td className="px-4 py-3">
+                                    <div className="font-mono text-[11px] font-bold text-zinc-600 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-100 flex items-center w-fit mb-1">
+                                      <FileText className="w-3 h-3 mr-1" />
+                                      {company.doc_prefix || 'Chưa thiết lập'}
+                                    </div>
+                                    <div className="text-[11px] font-mono text-gray-400">
+                                      MST: {company.company_tax_code || '-'}
+                                    </div>
                                   </td>
                                   <td className="px-4 py-3">
                                     <div className="text-gray-700">{company.company_phone || '-'}</div>
@@ -3325,17 +3316,11 @@ const ImprovedMasterDataManagement = () => {
                                   </td>
                                   <td className="px-4 py-3">
                                     <div className="flex items-center">
-                                      <Switch
-                                        checked={company.is_active}
-                                        onCheckedChange={() => toggleCompanyStatus(company)}
-                                        className="scale-75 origin-left"
-                                      />
-                                      <span className={`ml-2 text-[10px] font-bold uppercase tracking-wider ${company.is_active
-                                        ? 'text-green-700'
-                                        : 'text-zinc-500'
-                                        }`}>
-                                        {company.is_active ? 'Kích hoạt' : 'Ngừng'}
-                                      </span>
+                                      {company.is_default ? (
+                                        <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-green-200">Mặc định</Badge>
+                                      ) : (
+                                        <Badge variant="outline" className="text-gray-400">Thường</Badge>
+                                      )}
                                     </div>
                                   </td>
                                   <td className="px-4 py-3 text-right space-x-1 shrink-0 whitespace-nowrap">
@@ -3355,6 +3340,10 @@ const ImprovedMasterDataManagement = () => {
                                           email: company.company_email,
                                           website: company.company_website,
                                           logo_url: company.company_logo_url,
+                                          code: company.code,
+                                          doc_prefix: company.doc_prefix,
+                                          color_theme: company.color_theme,
+                                          is_default: company.is_default,
                                           is_active: company.is_active
                                         });
                                         setIsCompanyInfoDialogOpen(true);
@@ -4032,12 +4021,14 @@ const ImprovedMasterDataManagement = () => {
 
               <div className="grid gap-2">
                 <Label htmlFor="company-logo">Link Logo (URL)</Label>
-                <Input
-                  id="company-logo"
-                  value={companyInfoFormData.logo_url || ""}
-                  onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, logo_url: e.target.value }))}
-                  placeholder="https://example.com/logo.png"
-                />
+                <div className="flex gap-2">
+                  <Input
+                    id="company-logo"
+                    value={companyInfoFormData.logo_url || ""}
+                    onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, logo_url: e.target.value }))}
+                    placeholder="https://example.com/logo.png"
+                  />
+                </div>
                 {companyInfoFormData.logo_url && (
                   <div className="mt-2 p-2 border rounded-lg bg-gray-50 flex justify-center">
                     <img 
@@ -4052,6 +4043,61 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 )}
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 bg-zinc-50 p-4 rounded-xl border border-zinc-100">
+               <div className="grid gap-2">
+                  <Label htmlFor="company-code" className="text-xs font-bold text-zinc-500 uppercase">Mã Hệ Thống (Mẫu)*</Label>
+                  <Input
+                    id="company-code"
+                    value={companyInfoFormData.code || ""}
+                    onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, code: e.target.value.toUpperCase() }))}
+                    placeholder="VD: KTT, TFLEX..."
+                    className="font-bold border-zinc-200"
+                  />
+                  <p className="text-[10px] text-zinc-400">Mã này dùng để nhận diện template trong hệ thống.</p>
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="doc-prefix" className="text-xs font-bold text-zinc-500 uppercase">Mã Biên Bản (Doc Prefix)</Label>
+                  <Input
+                    id="doc-prefix"
+                    value={companyInfoFormData.doc_prefix || ""}
+                    onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, doc_prefix: e.target.value }))}
+                    placeholder="KTT-P.NSHC-QT01-F06"
+                    className="font-mono border-zinc-200"
+                  />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="color-theme">Màu thương hiệu (Hex)</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="color-theme"
+                      type="color"
+                      value={companyInfoFormData.color_theme || "#000000"}
+                      onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, color_theme: e.target.value }))}
+                      className="w-12 p-1 h-10"
+                    />
+                    <Input
+                      value={companyInfoFormData.color_theme || "#000000"}
+                      onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, color_theme: e.target.value }))}
+                      placeholder="#000000"
+                      className="flex-1"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-2 pt-8">
+                  <Switch
+                    id="is-default"
+                    checked={companyInfoFormData.is_default === true}
+                    onCheckedChange={(checked) => setCompanyInfoFormData((prev: any) => ({ ...prev, is_default: checked }))}
+                  />
+                  <Label htmlFor="is-default">Đặt làm mặc định</Label>
+                </div>
             </div>
 
 
