@@ -2644,19 +2644,47 @@ export const UserResourcesManager = () => {
       setSaving(true);
       const token = crypto.randomUUID();
       
-      const { error } = await supabase
-        .from('asset_handovers')
-        .insert([{
-          employee_id: pendingSignData.employeeId,
-          created_by: user.id,
-          resources: pendingSignData.resources,
-          token: token,
-          status: 'PENDING',
-          batch_id: pendingSignData.batchId || null,
-          template_type: selectedSignTemplate
-        }]);
+      const payload: any = {
+        employee_id: pendingSignData.employeeId,
+        created_by: user.id,
+        resources: pendingSignData.resources,
+        token: token,
+        status: 'PENDING',
+        batch_id: pendingSignData.batchId || null,
+        template_type: selectedSignTemplate
+      };
 
-      if (error) throw error;
+      console.log("Creating signing link with payload:", payload);
+
+      const { error: insertError } = await supabase
+        .from('asset_handovers')
+        .insert([payload]);
+
+      if (insertError) {
+        // Handle common schema errors: PGRST204 (column not found), 42703 (undefined column)
+        const errorCode = (insertError as any).code;
+        const errorMessage = insertError.message || '';
+        
+        if (errorCode === 'PGRST204' || errorCode === '42703' || errorMessage.includes('column')) {
+          console.warn("Retrying insert without template_type/batch_id due to legacy schema:", insertError);
+          
+          const legacyPayload = {
+            employee_id: payload.employee_id,
+            created_by: payload.created_by,
+            resources: payload.resources,
+            token: payload.token,
+            status: payload.status
+          };
+
+          const { error: retryError } = await supabase
+            .from('asset_handovers')
+            .insert([legacyPayload]);
+
+          if (retryError) throw retryError;
+        } else {
+          throw insertError;
+        }
+      }
 
       const link = `${window.location.origin}/handover/sign/${token}`;
       setHandoverLink(link);
@@ -2666,7 +2694,11 @@ export const UserResourcesManager = () => {
       toast({ title: "Thành công", description: "Đã tạo link ký online thành công!" });
     } catch (error: any) {
       console.error("Confirm Create Link Error", error);
-      toast({ title: "Lỗi tạo link ký", description: error.message, variant: "destructive" });
+      toast({ 
+        title: "Lỗi tạo link ký", 
+        description: error.message || "Không thể khởi tạo yêu cầu ký online.", 
+        variant: "destructive" 
+      });
     } finally {
       setSaving(false);
     }
