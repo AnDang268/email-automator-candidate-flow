@@ -2461,30 +2461,46 @@ export const UserResourcesManager = () => {
     let existingSigUrl = undefined;
 
     try {
+      let hData = null;
+
+      // Primary Attempt: Try by Batch ID
       if (firstResource.batch_id) {
-        // Query by Batch ID
-        const { data: hData } = await supabase
+        const { data } = await supabase
           .from('asset_handovers')
           .select('status, signature_url')
           .eq('batch_id', firstResource.batch_id)
           .maybeSingle();
-        if (hData) {
-          existingStatus = hData.status;
-          existingSigUrl = hData.signature_url;
-        }
-      } else {
-        // Query by specific item ID
-        const { data: hData } = await supabase
+        hData = data;
+      }
+
+      // Fallback 1: Search by resource ID in flat array structure
+      if (!hData) {
+        const { data } = await supabase
+          .from('asset_handovers')
+          .select('status, signature_url')
+          .contains('resources', [{ id: firstResource.id }])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        hData = data;
+      }
+
+      // Fallback 2: Search by resource ID in legacy object-wrapped structure
+      if (!hData) {
+        const { data } = await supabase
           .from('asset_handovers')
           .select('status, signature_url')
           .contains('resources', { resources: [{ id: firstResource.id }] })
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();
-        if (hData) {
-          existingStatus = hData.status;
-          existingSigUrl = hData.signature_url;
-        }
+        hData = data;
+      }
+
+      if (hData) {
+        existingStatus = hData.status;
+        existingSigUrl = hData.signature_url;
+        console.log("Found existing signature data:", { existingStatus, hasSignature: !!existingSigUrl });
       }
     } catch (err) {
       console.warn("Could not fetch existing signature status", err);
