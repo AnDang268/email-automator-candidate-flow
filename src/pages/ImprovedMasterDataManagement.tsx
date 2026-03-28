@@ -3237,20 +3237,23 @@ const ImprovedMasterDataManagement = () => {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between mb-6">
                       <div>
-                        <h3 className="text-lg font-semibold">Thông tin công ty</h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-lg font-semibold">Thông tin công ty</h3>
+                          <Badge variant="secondary" className="bg-blue-50 text-blue-600 border-blue-100">v2.1 (Branding Update)</Badge>
+                        </div>
                         <p className="text-sm text-muted-foreground">Quản lý thông tin doanh nghiệp cho email templates</p>
                       </div>
                       <div className="flex gap-2">
                         {can.addMasterData() && (
                           <div className="flex gap-2">
-                            <Button 
-                              onClick={handleCreateCompanyInfoTable} 
-                              variant="outline" 
-                              className="min-h-[40px] border-blue-200 text-blue-700 hover:bg-blue-50"
-                            >
-                              <Plus className="h-4 w-4 mr-2" />
-                              Khởi tạo dữ liệu mẫu
-                            </Button>
+                              <Button 
+                                onClick={handleCreateCompanyInfoTable} 
+                                variant="default" 
+                                className="min-h-[40px] bg-indigo-600 hover:bg-indigo-700 text-white shadow-md animate-pulse"
+                              >
+                                <RefreshCw className="h-4 w-4 mr-2" />
+                                🔄 Khởi tạo dữ liệu mẫu (TFLEX/KTT)
+                              </Button>
                             <Button onClick={handleCompanyInfoAdd} className="min-h-[40px]">
                               <Plus className="h-4 w-4 mr-2" />
                               Thêm mới

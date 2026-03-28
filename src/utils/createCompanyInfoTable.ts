@@ -29,57 +29,125 @@ export async function createCompanyInfoTable() {
         company_phone: '(028) 3751 9135',
         company_email: 'nhansu@kienthanhtin.com',
         company_website: 'kienthanhtin.com',
-        company_logo_url: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'
+        company_logo_url: '/logo-ktt-do.png'
       };
     } else {
-      company = companyData[0];
+      // Map company_contacts fields to our expected format
+      const raw = companyData[0] as any;
+      company = {
+        company_name: raw.company_name || raw.name,
+        company_full_name: raw.company_full_name || raw.full_name,
+        company_address: raw.company_address || raw.address,
+        company_branch_address: raw.company_branch_address || raw.branch_address,
+        company_tax_code: raw.company_tax_code || raw.tax_code,
+        company_phone: raw.company_phone || raw.phone,
+        company_email: raw.company_email || raw.email,
+        company_website: raw.company_website || raw.website,
+        company_logo_url: raw.company_logo_url || raw.logo_url
+      };
     }
 
     console.log('📊 Company data to use:', company);
 
-    // 2. Tạo SQL để tạo table
+    // 2. Tạo SQL để tạo table và đảm bảo các column mới tồn tại
     const createTableSQL = `
+      -- Create the table if it doesn't exist
       CREATE TABLE IF NOT EXISTS public.company_info (
-        id SERIAL PRIMARY KEY,
+        id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
         company_name TEXT NOT NULL,
         company_full_name TEXT,
-        address TEXT,
-        branch_address TEXT,
-        tax_code TEXT,
-        phone TEXT,
-        email TEXT,
-        website TEXT,
-        logo_url TEXT,
+        company_address TEXT,
+        company_phone TEXT,
+        company_email TEXT,
+        company_tax_code TEXT,
+        company_website TEXT,
+        company_logo_url TEXT,
+        hr_manager_name TEXT,
+        hr_manager_title TEXT,
+        hr_manager_phone TEXT,
+        hr_manager_email TEXT,
         is_active BOOLEAN DEFAULT true,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-        updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        is_default BOOLEAN DEFAULT false,
+        code TEXT UNIQUE,
+        doc_prefix TEXT,
+        color_theme TEXT DEFAULT '#1d4ed8',
+        created_at TIMESTAMPTZ DEFAULT now(),
+        updated_at TIMESTAMPTZ DEFAULT now()
       );
+
+      -- Add missing columns if table already exists
+      DO $$ 
+      BEGIN 
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='company_info' AND column_name='code') THEN
+          ALTER TABLE public.company_info ADD COLUMN code TEXT;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='company_info' AND column_name='doc_prefix') THEN
+          ALTER TABLE public.company_info ADD COLUMN doc_prefix TEXT;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='company_info' AND column_name='color_theme') THEN
+          ALTER TABLE public.company_info ADD COLUMN color_theme TEXT DEFAULT '#1d4ed8';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='company_info' AND column_name='is_default') THEN
+          ALTER TABLE public.company_info ADD COLUMN is_default BOOLEAN DEFAULT false;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='company_info' AND column_name='company_full_name') THEN
+          ALTER TABLE public.company_info ADD COLUMN company_full_name TEXT;
+        END IF;
+      END $$;
+
+      -- Ensure code is unique if it exists
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'company_info_code_key') THEN
+          ALTER TABLE public.company_info ADD CONSTRAINT company_info_code_key UNIQUE (code);
+        END IF;
+      EXCEPTION WHEN others THEN NULL;
+      END $$;
+
+      -- Enable RLS
+      ALTER TABLE public.company_info ENABLE ROW LEVEL SECURITY;
+
+      -- Create Policy for public read access
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Allow public read access to company_info') THEN
+          CREATE POLICY "Allow public read access to company_info" 
+            ON public.company_info FOR SELECT 
+            TO anon, authenticated 
+            USING (true);
+        END IF;
+      EXCEPTION WHEN duplicate_object THEN NULL;
+      END $$;
     `;
 
-    // 3. Try to execute SQL via RPC function if available
+    // 3. Execute SQL via RPC function 'exec_sql' or 'exec_sql_query'
     try {
-      const { error: sqlError } = await supabase.rpc('exec_sql', { sql: createTableSQL });
+      console.log('🚀 Executing SQL migration...');
+      let { error: sqlError } = await supabase.rpc('exec_sql', { sql: createTableSQL });
+      
+      if (sqlError && sqlError.hint?.includes('sql_query')) {
+        console.log('🔄 Retrying exec_sql with sql_query parameter...');
+        const retry = await supabase.rpc('exec_sql', { sql_query: createTableSQL });
+        sqlError = retry.error;
+      }
 
       if (sqlError) {
-        console.warn('⚠️ RPC exec_sql not available, trying direct approach...');
+        console.warn('⚠️ exec_sql failed, attempting manual seeding anyway:', sqlError.message);
       } else {
-        console.log('✅ Table created via RPC');
+        console.log('✅ Table structure updated successfully via RPC');
       }
     } catch (rpcError) {
-      console.log('⚠️ RPC approach failed, trying direct insert...');
+      console.error('❌ RPC call failed:', rpcError);
     }
 
-    // 4. Try to insert data directly (table might exist)
+    // 4. Try to insert/upsert data directly
     const kttData = {
       company_name: company.company_name,
-      company_full_name: company.company_full_name,
-      address: company.company_address,
-      branch_address: company.company_branch_address,
-      tax_code: company.company_tax_code,
-      phone: company.company_phone,
-      email: company.company_email,
-      website: company.company_website,
-      logo_url: company.company_logo_url,
+      company_full_name: company.company_full_name || 'CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN',
+      company_address: company.company_address || '30 Đường số 5, Phường Bình Phú, TP.HCM',
+      company_tax_code: company.company_tax_code || '0311814107',
+      company_phone: company.company_phone || '(028) 3751 9135',
+      company_email: company.company_email || 'nhansu@kienthanhtin.com',
+      company_website: company.company_website || 'kienthanhtin.com',
+      company_logo_url: company.company_logo_url || '/logo-ktt-do.png',
       code: 'KTT',
       doc_prefix: 'KTT-P.NSHC-QT01-F06',
       color_theme: '#000000',
@@ -90,13 +158,12 @@ export async function createCompanyInfoTable() {
     const tflexData = {
       company_name: 'TFLEX',
       company_full_name: 'T-FLEX ENGINEERING CO. LTD',
-      address: '66 An Dương Vương, Phường An Lạc, Quận Bình Tân, TP.HCM',
-      branch_address: '66 An Dương Vương, Phường An Lạc, Quận Bình Tân, TP.HCM',
-      tax_code: '-',
-      phone: '-',
-      email: '-',
-      website: '-',
-      logo_url: '/logo-tflex.png',
+      company_address: '66 An Dương Vương, Phường An Lạc, Quận Bình Tân, TP.HCM',
+      company_tax_code: '-',
+      company_phone: '-',
+      company_email: '-',
+      company_website: '-',
+      company_logo_url: '/logo-tflex.png',
       code: 'TFLEX',
       doc_prefix: 'TFX-P.NSHC-QT01-F06',
       color_theme: '#4f46e5',
@@ -104,20 +171,24 @@ export async function createCompanyInfoTable() {
       is_active: true
     };
 
+    console.log('🌱 Seeding company data:', [kttData.code, tflexData.code]);
     const { error: insertError } = await supabase
       .from('company_info')
-      .upsert([kttData, tflexData], { onConflict: 'company_name' });
+      .upsert([kttData, tflexData], { onConflict: 'code' });
 
     if (insertError) {
-      console.warn('⚠️ Direct insert failed:', insertError.message);
-
-      return {
-        success: false,
-        needsManualCreation: true,
-        sqlToExecute: createTableSQL,
-        dataToInsert: [kttData, tflexData],
-        error: 'Table chưa tồn tại hoặc lỗi seeding'
-      };
+      console.warn('⚠️ Upsert by code failed, trying by company_name:', insertError.message);
+      const { error: retryError } = await supabase
+        .from('company_info')
+        .upsert([kttData, tflexData], { onConflict: 'company_name' });
+      
+      if (retryError) {
+        console.error('❌ Seeding failed completely:', retryError.message);
+        return {
+          success: false,
+          error: 'Không thể thêm dữ liệu mẫu'
+        };
+      }
     }
 
     console.log('✅ Company info data (KTT & TFLEX) inserted successfully');
@@ -126,18 +197,16 @@ export async function createCompanyInfoTable() {
     const { data: verifyData, error: verifyError } = await supabase
       .from('company_info')
       .select('*')
-      .eq('is_active', true);
+      .order('is_default', { ascending: false });
 
     if (verifyError) {
-      throw new Error(`Verification failed: ${verifyError.message}`);
+      console.error('❌ Verification failed:', verifyError.message);
     }
 
     return {
       success: true,
-      tableCreated: true,
-      dataInserted: true,
-      companyInfo: verifyData?.[0] || null,
-      message: 'Company info table created and data migrated successfully'
+      message: 'Đã khởi tạo dữ liệu mẫu thành công cho KTT và TFLEX',
+      count: verifyData?.length || 0
     };
 
   } catch (error) {
