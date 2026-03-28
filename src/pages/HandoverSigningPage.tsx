@@ -360,10 +360,19 @@ export default function HandoverSigningPage() {
                                         <tr style={{ height: '35px' }}>
                                             <td rowSpan={4} style={cell({ width: '22%', textAlign: 'center', padding: '5px' })}>
                                                 <img
-                                                    src={handoverData.template_type === 'TFLEX' ? (tflexLogoUrl || "/logo-ktt-do.png") : "/logo-ktt-do.png"}
+                                                    src={handoverData.template_type === 'TFLEX' ? (tflexLogoUrl || "/logo-tflex.png") : "/logo-ktt-do.png"}
                                                     alt="Logo"
                                                     style={{ maxWidth: '90%', height: 'auto', display: 'block', margin: '0 auto' }}
-                                                    onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                                                    onError={e => { 
+                                                        const img = e.target as HTMLImageElement;
+                                                        if (handoverData.template_type === 'TFLEX' && img.src.includes('logo-tflex.png')) {
+                                                            img.style.display = 'none';
+                                                        } else if (handoverData.template_type === 'TFLEX') {
+                                                            img.src = "/logo-tflex.png";
+                                                        } else {
+                                                            img.style.display = 'none';
+                                                        }
+                                                    }}
                                                 />
                                             </td>
                                             <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', fontSize: '10.5pt', verticalAlign: 'middle' })}>
