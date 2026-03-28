@@ -21,6 +21,7 @@ interface HandoverData {
     status?: string;
     signature_url?: string;
     department?: string;
+    company_info?: any;
 
     receiver_name: string;
     receiver_department?: string;
@@ -117,19 +118,27 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
                                     <td className="border-r border-black p-2 w-[150px] text-center align-middle" rowSpan={4}>
                                         <div className="flex flex-col items-center justify-center h-full">
                                             <img
-                                                src="/lovable-uploads/ktt-logo.png"
+                                                src={data.company_info?.company_logo_url || "/logo-ktt-do.png"}
                                                 alt="Logo"
                                                 className="h-16 mb-2 object-contain"
+                                                crossOrigin="anonymous"
                                                 onError={(e) => {
-                                                    (e.target as HTMLImageElement).style.display = 'none';
+                                                    const target = e.target as HTMLImageElement;
+                                                    if (target.src.includes('http')) {
+                                                        target.src = "/logo-ktt-do.png";
+                                                    } else {
+                                                        target.style.display = 'none';
+                                                    }
                                                 }}
                                             />
-                                            <div className="text-red-600 font-bold text-xs uppercase text-center leading-tight">KIẾN THÀNH TÍN</div>
+                                            <div className="text-xs font-bold text-[#e11d48]">
+                                                {data.company_info?.company_full_name || "CTY TNHH KIÊN THÀNH TÍN"}
+                                            </div>
                                         </div>
                                     </td>
                                     {/* Company Name */}
                                     <td className="border-b border-r border-black p-2 text-center font-bold uppercase align-middle" rowSpan={2} style={{ fontSize: '12pt' }}>
-                                        CTY TNHH KIÊN THÀNH TÍN
+                                        {data.company_info?.company_full_name || "CTY TNHH KIÊN THÀNH TÍN"}
                                     </td>
                                     {/* Right Side Info */}
                                     <td className="border-b border-black p-1 pl-2 w-[120px] text-xs">Mã số Tài liệu:</td>

@@ -23,6 +23,7 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editForm, setEditForm] = useState({ document_url: '', storage_provider: 'SUPABASE' });
     const [globalDriveUrl, setGlobalDriveUrl] = useState('');
+    const [companies, setCompanies] = useState<any[]>([]);
 
     // Print State
     const [showPrintDialog, setShowPrintDialog] = useState(false);
@@ -34,6 +35,7 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
         if (open) {
             fetchHandovers();
             fetchSettings();
+            fetchCompanies();
         }
     }, [open]);
 
@@ -44,6 +46,13 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
             .eq('key', 'handover_drive_url')
             .single();
         if (data?.value) setGlobalDriveUrl(data.value);
+    };
+
+    const fetchCompanies = async () => {
+        const { data } = await supabase
+            .from('company_info')
+            .select('*');
+        if (data) setCompanies(data);
     };
 
     const fetchHandovers = async () => {
@@ -137,6 +146,11 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                 });
             }
 
+            // Find branding
+            const companyInfo = companies.find(c => c.code === item.template_type || c.id === item.template_type) 
+                             || companies.find(c => c.is_default)
+                             || companies[0];
+
             setPrintData({
                 id: item.id,
                 created_at: item.created_at,
@@ -146,7 +160,8 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                 deliverer_department: delivererDept,
                 resources: mappedResources,
                 status: item.status,
-                signature_url: item.signature_url
+                signature_url: item.signature_url,
+                company_info: companyInfo
             });
             setShowTemplateSelector(true);
         } catch (error) {

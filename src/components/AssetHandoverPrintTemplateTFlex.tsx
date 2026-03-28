@@ -21,6 +21,7 @@ interface HandoverData {
     status?: string;
     signature_url?: string;
     department?: string;
+    company_info?: any;
 
     receiver_name: string;
     receiver_department?: string;
@@ -99,19 +100,27 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                                     <td className="border-r border-black p-2 w-[150px] text-center align-middle" rowSpan={4}>
                                         <div className="flex flex-col items-center justify-center h-full">
                                             <img
-                                                src="/lovable-uploads/tflex-logo.png"
+                                                src={data.company_info?.company_logo_url || "/logo-tflex.png"}
                                                 alt="Logo Tflexvn"
                                                 className="h-16 mb-2 object-contain"
+                                                crossOrigin="anonymous"
                                                 onError={(e) => {
-                                                    (e.target as HTMLImageElement).style.display = 'none';
+                                                    const target = e.target as HTMLImageElement;
+                                                    if (target.src.includes('http')) {
+                                                        target.src = "/logo-tflex.png";
+                                                    } else {
+                                                        target.style.display = 'none';
+                                                    }
                                                 }}
                                             />
-                                            <div className="text-blue-700 font-bold text-xs uppercase text-center leading-tight">TFLEXVN</div>
+                                            <div className="text-xs font-bold text-[#1e40af]">
+                                                {data.company_info?.company_full_name || "TFLEXVN"}
+                                            </div>
                                         </div>
                                     </td>
                                     {/* Company Name */}
                                     <td className="border-b border-r border-black p-2 text-center font-bold uppercase align-middle" rowSpan={2} style={{ fontSize: '12pt' }}>
-                                        T-FLEX ENGINEERING CO. LTD
+                                        {data.company_info?.company_full_name || "T-FLEX ENGINEERING CO. LTD"}
                                     </td>
                                     {/* Right Side Info */}
                                     <td className="border-b border-black p-1 pl-2 w-[120px] text-xs">Mã số Tài liệu:</td>

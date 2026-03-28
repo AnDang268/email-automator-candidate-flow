@@ -58,7 +58,6 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import { CandidateSource } from "@/services/candidateSourceService";
 import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
-import { createCompanyInfoTable, verifyCompanyInfoTable } from "@/utils/createCompanyInfoTable";
 import { safeUpsert } from "@/utils/safeSupabaseOperations";
 import {
   Plus,
@@ -2100,87 +2099,6 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
-  // Initialize sources function
-
-
-  // Initialize all master data function
-
-
-
-  // Company Info Table functions
-  const handleCreateCompanyInfoTable = async () => {
-    try {
-      setLoading(true);
-      console.log('🏢 Creating company_info table...');
-
-      const result = await createCompanyInfoTable();
-
-      if (result.success) {
-        toast({
-          title: "✅ Thông tin công ty đã được khởi tạo",
-          description: result.message || "Đã khởi tạo bảng và dữ liệu mẫu (KTT & TFLEX)",
-        });
-        // Refresh all data to load the newly created company info
-        await fetchAllMasterData();
-      } else {
-        toast({
-          title: "❌ Lỗi khởi tạo",
-          description: result.error || "Không thể tạo bảng thông tin công ty",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error("Error creating company table:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyCompanyTable = async () => {
-    try {
-      setLoading(true);
-      console.log('🔍 Verifying company_info table...');
-
-      const result = await verifyCompanyInfoTable();
-
-      if (result.success) {
-        if (result.exists && result.hasData) {
-          toast({
-            title: "✅ Company info table OK",
-            description: `Table exists with ${result.recordCount} records`,
-          });
-        } else if (result.exists) {
-          toast({
-            title: "⚠️ Table exists but empty",
-            description: "Run Create Company Info Table to populate data",
-            variant: "destructive",
-          });
-        } else {
-          toast({
-            title: "❌ Table không tồn tại",
-            description: "Chạy Create Company Info Table để tạo",
-            variant: "destructive",
-          });
-        }
-      } else {
-        toast({
-          title: "❌ Lỗi verify",
-          description: result.error || "Không thể verify table",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error("Error verifying company table:", error);
-      toast({
-        title: "❌ Lỗi hệ thống",
-        description: "Không thể verify company table",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   // Company Info CRUD functions
 
 
@@ -3238,15 +3156,7 @@ const ImprovedMasterDataManagement = () => {
                       <div className="flex gap-2">
                         {can.addMasterData() && (
                           <div className="flex gap-2">
-                              <Button 
-                                onClick={handleCreateCompanyInfoTable} 
-                                variant="default" 
-                                className="min-h-[40px] bg-indigo-600 hover:bg-indigo-700 text-white shadow-md animate-pulse"
-                              >
-                                <RefreshCw className="h-4 w-4 mr-2" />
-                                🔄 Khởi tạo dữ liệu mẫu (TFLEX/KTT)
-                              </Button>
-                            <Button onClick={handleCompanyInfoAdd} className="min-h-[40px]">
+                            <Button onClick={handleCompanyInfoAdd} className="min-h-[40px] bg-indigo-600 hover:bg-indigo-700 shadow-md">
                               <Plus className="h-4 w-4 mr-2" />
                               Thêm mới
                             </Button>
@@ -3386,31 +3296,15 @@ const ImprovedMasterDataManagement = () => {
                         <div className="flex justify-center gap-4">
                           {can.addMasterData() && (
                             <Button
-                              onClick={handleCreateCompanyInfoTable}
+                              onClick={handleCompanyInfoAdd}
+                              variant="default"
+                              className="bg-indigo-600 hover:bg-indigo-700 shadow-md"
                               disabled={loading}
                             >
                               <Plus className="h-4 w-4 mr-2" />
-                              Tạo bảng Company Info
+                              Khởi tạo / Thêm thông tin công ty
                             </Button>
                           )}
-                          {can.addMasterData() && (
-                            <Button
-                              onClick={handleCompanyInfoAdd}
-                              variant="outline"
-                              disabled={loading}
-                            >
-                              <Building className="h-4 w-4 mr-2" />
-                              Thêm thông tin công ty
-                            </Button>
-                          )}
-                          <Button
-                            onClick={handleVerifyCompanyTable}
-                            variant="outline"
-                            disabled={loading}
-                          >
-                            <CheckCircle className="h-4 w-4 mr-2" />
-                            Kiểm tra bảng
-                          </Button>
                         </div>
                       </div>
                     )}

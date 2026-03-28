@@ -10,6 +10,7 @@ export interface ResourceHandoverData {
     created_at: string;
     status?: string;
     signature_url?: string;
+    company_info?: any;
 
     // Bên B — Người nhận
     employee_code: string;
@@ -104,8 +105,16 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     }, [open, data]);
 
     const templateConfig = selectedTemplate === 'TFLEX'
-        ? { logoSrc: tflexLogoUrl || '/Logo Tflexvn.png', companyName: 'T-FLEX ENGINEERING CO. LTD', docCode: 'TFX-P.NSHC-QT01-F06' }
-        : { logoSrc: '/logo-ktt-do.png', companyName: 'CTY TNHH KIÊN THÀNH TÍN', docCode: 'KTT-P.NSHC-QT01-F06' };
+        ? { 
+            logoSrc: data?.company_info?.company_logo_url || tflexLogoUrl || '/logo-tflex.png', 
+            companyName: data?.company_info?.company_full_name || 'T-FLEX ENGINEERING CO. LTD', 
+            docCode: data?.company_info?.doc_prefix || 'TFX-P.NSHC-QT01-F06' 
+          }
+        : { 
+            logoSrc: data?.company_info?.company_logo_url || '/logo-ktt-do.png', 
+            companyName: data?.company_info?.company_full_name || 'CTY TNHH KIÊN THÀNH TÍN', 
+            docCode: data?.company_info?.doc_prefix || 'KTT-P.NSHC-QT01-F06' 
+          };
 
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
