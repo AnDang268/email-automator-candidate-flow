@@ -2122,14 +2122,6 @@ const ImprovedMasterDataManagement = () => {
         });
         // Refresh all data to load the newly created company info
         await fetchAllMasterData();
-      } else if (result.needsManualCreation) {
-        toast({
-          title: "⚠️ Cần tạo bảng thủ công",
-          description: "Vui lòng chạy lệnh SQL trong migration để tạo bảng.",
-          variant: "destructive",
-        });
-        console.log('📋 Execute this SQL manually:', result.sqlToExecute);
-        console.log('📋 Then insert this data:', result.dataToInsert);
       } else {
         toast({
           title: "❌ Lỗi khởi tạo",
