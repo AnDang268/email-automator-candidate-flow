@@ -60,6 +60,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Plus,
   Edit,
   Trash2,
@@ -377,7 +384,7 @@ export const BasicAssetsManager = () => {
                       });
                     }
                   }}
-                  className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
+                  className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 font-semibold"
                 >
                   Setup Database
                 </button>
@@ -836,38 +843,152 @@ export const BasicAssetsManager = () => {
               
               <div className="xl:col-span-7 flex flex-wrap items-center gap-2 justify-end">
                 <div className="bg-zinc-50 p-1 rounded-xl border border-zinc-100 flex items-center gap-1 flex-wrap">
-                  <select
-                    className="h-9 w-[150px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer"
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
-                  >
-                    <option value="all">Tất cả danh mục</option>
-                    {categoryOptions.map(opt => (
-                      <option key={opt.value} value={opt.value}>{opt.icon} {opt.label}</option>
-                    ))}
-                  </select>
+                  {/* Category Filter */}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-9 w-[160px] justify-between text-sm font-semibold text-zinc-600 hover:bg-zinc-100/50"
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <span className="truncate">
+                            {categoryFilter === 'all' 
+                              ? "Tất cả danh mục" 
+                              : (categoryOptions.find(opt => opt.value === categoryFilter)?.label || "Danh mục...")}
+                          </span>
+                        </div>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-0 rounded-xl shadow-xl border-zinc-100" align="start">
+                      <Command>
+                        <CommandInput placeholder="Tìm danh mục..." className="h-9" />
+                        <CommandList>
+                          <CommandEmpty>Không thấy.</CommandEmpty>
+                          <CommandGroup>
+                            <CommandItem
+                              value="all"
+                              onSelect={() => setCategoryFilter('all')}
+                              className="cursor-pointer"
+                            >
+                              <Check className={cn("mr-2 h-4 w-4", categoryFilter === 'all' ? "opacity-100" : "opacity-0")} />
+                              Tất cả danh mục
+                            </CommandItem>
+                            {categoryOptions.map((opt) => (
+                              <CommandItem
+                                key={opt.value}
+                                value={opt.label}
+                                onSelect={() => setCategoryFilter(opt.value)}
+                                className="cursor-pointer"
+                              >
+                                <Check className={cn("mr-2 h-4 w-4", categoryFilter === opt.value ? "opacity-100" : "opacity-0")} />
+                                {opt.icon} {opt.label}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+
                   <div className="hidden sm:block w-px h-4 bg-zinc-200"></div>
-                  <select
-                    className="h-9 w-[140px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer text-center"
-                    value={purchaseYearFilter}
-                    onChange={(e) => setPurchaseYearFilter(e.target.value)}
-                  >
-                    <option value="all">Tất cả các năm</option>
-                    {yearOptions.map(year => (
-                      <option key={year} value={year.toString()}>{year}</option>
-                    ))}
-                  </select>
+                  
+                  {/* Year Filter */}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-9 w-[130px] justify-between text-sm font-semibold text-zinc-600 hover:bg-zinc-100/50"
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <span className="truncate">
+                            {purchaseYearFilter === 'all' ? "Tất cả các năm" : purchaseYearFilter}
+                          </span>
+                        </div>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[150px] p-0 rounded-xl shadow-xl border-zinc-100" align="start">
+                      <Command>
+                        <CommandInput placeholder="Tìm năm..." className="h-9" />
+                        <CommandList>
+                          <CommandEmpty>Không thấy.</CommandEmpty>
+                          <CommandGroup>
+                            <CommandItem
+                              value="all"
+                              onSelect={() => setPurchaseYearFilter('all')}
+                              className="cursor-pointer"
+                            >
+                              <Check className={cn("mr-2 h-4 w-4", purchaseYearFilter === 'all' ? "opacity-100" : "opacity-0")} />
+                              Tất cả các năm
+                            </CommandItem>
+                            {yearOptions.map((year) => (
+                              <CommandItem
+                                key={year}
+                                value={year.toString()}
+                                onSelect={() => setPurchaseYearFilter(year.toString())}
+                                className="cursor-pointer"
+                              >
+                                <Check className={cn("mr-2 h-4 w-4", purchaseYearFilter === year.toString() ? "opacity-100" : "opacity-0")} />
+                                {year}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+
                   <div className="hidden sm:block w-px h-4 bg-zinc-200"></div>
-                  <select
-                    className="h-9 w-[150px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer"
-                    value={departmentFilter}
-                    onChange={(e) => setDepartmentFilter(e.target.value)}
-                  >
-                    <option value="all">Tất cả bộ phận</option>
-                    {Array.from(new Set(assets.map(a => a.department).filter(Boolean))).sort().map(dept => (
-                      <option key={dept} value={dept}>{dept}</option>
-                    ))}
-                  </select>
+
+                  {/* Department Filter */}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-9 w-[160px] justify-between text-sm font-semibold text-zinc-600 hover:bg-zinc-100/50"
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <span className="truncate">
+                            {departmentFilter === 'all' ? "Tất cả bộ phận" : departmentFilter}
+                          </span>
+                        </div>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-0 rounded-xl shadow-xl border-zinc-100" align="start">
+                      <Command>
+                        <CommandInput placeholder="Tìm bộ phận..." className="h-9" />
+                        <CommandList>
+                          <CommandEmpty>Không thấy.</CommandEmpty>
+                          <CommandGroup>
+                            <CommandItem
+                              value="all"
+                              onSelect={() => setDepartmentFilter('all')}
+                              className="cursor-pointer"
+                            >
+                              <Check className={cn("mr-2 h-4 w-4", departmentFilter === 'all' ? "opacity-100" : "opacity-0")} />
+                              Tất cả bộ phận
+                            </CommandItem>
+                            {departments.map((dept) => (
+                              <CommandItem
+                                key={dept}
+                                value={dept}
+                                onSelect={() => setDepartmentFilter(dept)}
+                                className="cursor-pointer"
+                              >
+                                <Check className={cn("mr-2 h-4 w-4", departmentFilter === dept ? "opacity-100" : "opacity-0")} />
+                                {dept}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                   
                   <div className="hidden sm:block w-px h-4 bg-zinc-200"></div>
                   
@@ -1289,41 +1410,71 @@ export const BasicAssetsManager = () => {
 
                   <div>
                     <Label htmlFor="category">Danh mục *</Label>
-                    <select
-                      id="category"
-                      value={formData.category}
-                      onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                      className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
-                      required
+                    <Select 
+                      value={formData.category} 
+                      onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
                     >
-                      {categoryOptions.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.icon} {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger className="w-full h-10 bg-white">
+                        <SelectValue placeholder="Chọn danh mục..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categoryOptions.map(option => (
+                          <SelectItem key={option.value} value={option.value}>
+                            <span className="flex items-center gap-2">
+                              <span>{option.icon}</span>
+                              <span>{option.label}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div>
                     <Label htmlFor="department">Bộ phận *</Label>
-                    <select
-                      id="department"
-                      value={formData.department}
-                      onChange={(e) => setFormData(prev => ({ ...prev, department: e.target.value }))}
-                      className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
-                      required
-                    >
-                      <option value="">Chọn bộ phận...</option>
-                      {departments.map(dept => (
-                        <option key={dept} value={dept}>
-                          {dept}
-                        </option>
-                      ))}
-                      {/* Fallback option if current department is not in list */}
-                      {formData.department && !departments.includes(formData.department) && (
-                        <option value={formData.department}>{formData.department}</option>
-                      )}
-                    </select>
+                    <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={openEmployeeCombobox}
+                          className="w-full h-10 justify-between bg-white px-3 font-normal"
+                        >
+                          {formData.department || "Chọn bộ phận..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                        <Command>
+                          <CommandInput placeholder="Tìm bộ phận..." className="h-9" />
+                          <CommandList>
+                            <CommandEmpty>Không thấy bộ phận.</CommandEmpty>
+                            <CommandGroup>
+                              {departments.map((dept) => (
+                                <CommandItem
+                                  key={dept}
+                                  value={dept}
+                                  onSelect={(currentValue) => {
+                                    setFormData(prev => ({ ...prev, department: currentValue }));
+                                    setOpenEmployeeCombobox(false);
+                                  }}
+                                  className="cursor-pointer"
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      formData.department === dept ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  {dept}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    {/* Fallback for external department if needed managed by logic already */}
                   </div>
 
                   {formData.category === 'SOFTWARE' && (
@@ -1366,30 +1517,36 @@ export const BasicAssetsManager = () => {
                         </div>
                         <div>
                           <Label htmlFor="licensing_type">Loại bản quyền</Label>
-                          <select
-                            id="licensing_type"
-                            value={formData.licensing_type || 'SUBSCRIPTION'}
-                            onChange={(e) => setFormData(prev => ({ ...prev, licensing_type: e.target.value }))}
-                            className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
+                          <Select 
+                            value={formData.licensing_type || 'SUBSCRIPTION'} 
+                            onValueChange={(value) => setFormData(prev => ({ ...prev, licensing_type: value }))}
                           >
-                            <option value="PERPETUAL">Vĩnh viễn (Perpetual)</option>
-                            <option value="SUBSCRIPTION">Trả phí định kỳ (Subscription)</option>
-                          </select>
+                            <SelectTrigger className="w-full h-10 bg-white">
+                              <SelectValue placeholder="Loại bản quyền..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="PERPETUAL">Vĩnh viễn (Perpetual)</SelectItem>
+                              <SelectItem value="SUBSCRIPTION">Trả phí định kỳ (Subscription)</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
                         {formData.licensing_type === 'SUBSCRIPTION' && (
                           <>
                             <div>
                               <Label htmlFor="billing_cycle">Chu kỳ thanh toán</Label>
-                              <select
-                                id="billing_cycle"
-                                value={formData.billing_cycle || 'YEARLY'}
-                                onChange={(e) => setFormData(prev => ({ ...prev, billing_cycle: e.target.value }))}
-                                className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
+                              <Select 
+                                value={formData.billing_cycle || 'YEARLY'} 
+                                onValueChange={(value) => setFormData(prev => ({ ...prev, billing_cycle: value }))}
                               >
-                                <option value="MONTHLY">Hàng tháng</option>
-                                <option value="QUARTERLY">Hàng quý</option>
-                                <option value="YEARLY">Hàng năm</option>
-                              </select>
+                                <SelectTrigger className="w-full h-10 bg-white">
+                                  <SelectValue placeholder="Chu kỳ..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="MONTHLY">Hàng tháng</SelectItem>
+                                  <SelectItem value="QUARTERLY">Hàng quý</SelectItem>
+                                  <SelectItem value="YEARLY">Hàng năm</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </div>
                             <div>
                               <Label htmlFor="subscription_renew_date">Ngày gia hạn tiếp theo</Label>
@@ -1413,40 +1570,46 @@ export const BasicAssetsManager = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="status">Trạng thái</Label>
-                    <select
-                      id="status"
-                      value={formData.status}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        status: e.target.value as FormData['status']
-                      }))}
-                      className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
+                    <Select 
+                      value={formData.status} 
+                      onValueChange={(value) => setFormData(prev => ({ ...prev, status: value as any }))}
                     >
-                      {statusOptions.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.icon} {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger className="w-full h-10 bg-white">
+                        <SelectValue placeholder="Trạng thái..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {statusOptions.map(option => (
+                          <SelectItem key={option.value} value={option.value}>
+                            <span className="flex items-center gap-2">
+                              <span>{option.icon}</span>
+                              <span>{option.label}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div>
                     <Label htmlFor="condition">Tình trạng</Label>
-                    <select
-                      id="condition"
-                      value={formData.condition}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        condition: e.target.value as FormData['condition']
-                      }))}
-                      className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
+                    <Select 
+                      value={formData.condition} 
+                      onValueChange={(value) => setFormData(prev => ({ ...prev, condition: value as any }))}
                     >
-                      {conditionOptions.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.icon} {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger className="w-full h-10 bg-white">
+                        <SelectValue placeholder="Tình trạng..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {conditionOptions.map(option => (
+                          <SelectItem key={option.value} value={option.value}>
+                            <span className="flex items-center gap-2">
+                              <span>{option.icon}</span>
+                              <span>{option.label}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div>

@@ -2,8 +2,21 @@ import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { 
     Laptop, Users, Check, Search, X, Printer, 
-    Loader2, CheckCircle, User, Plus 
+    Loader2, CheckCircle, User, Plus, ChevronsUpDown 
 } from 'lucide-react';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command";
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -221,14 +234,39 @@ export function AssetAssignmentWizard({
     const uniqueEmployeeDepartments = Array.from(new Set(employees.map(e => e.department).filter(Boolean))).sort() as string[];
 
     const filteredEmployees = employees.filter(e => {
+        // Search by name or department (if not using the new dropdown)
         const matchesSearch = !searchEmployee || 
             e.name?.toLowerCase().includes(searchEmployee.toLowerCase()) ||
-            e.department?.toLowerCase().includes(searchEmployee.toLowerCase());
+            e.department?.toLowerCase().includes(searchEmployee.toLowerCase()) ||
+            e.id?.toLowerCase().includes(searchEmployee.toLowerCase());
         
         const matchesDept = employeeDepartmentFilter === 'all' || e.department === employeeDepartmentFilter;
         
         return matchesSearch && matchesDept;
     });
+
+    // ─── SAFE DB HELPERS ──────────────────────────────────────────────────
+    const safeInsertUserResources = async (payload: any[]) => {
+        // Try the insert
+        const { data, error } = await supabase.from('user_resources').insert(payload);
+        
+        if (error && (error.message?.includes('column') || (error as any).code === 'PGRST204')) {
+            console.warn("Retrying with stripped payload due to schema mismatch:", error.message);
+            // Identify which columns failed (usually device_serial based on our research)
+            const retryPayload = payload.map(row => {
+                const r = { ...row };
+                // Move device_serial to details if it's causing issues
+                if (r.device_serial && !r.details?.device_serial) {
+                   r.details = { ...r.details, device_serial: r.device_serial };
+                }
+                delete r.device_serial;
+                // Repeat for others if needed, but device_serial is the prime suspect
+                return r;
+            });
+            return await supabase.from('user_resources').insert(retryPayload);
+        }
+        return { data, error };
+    };
 
     const uniqueAssetCategories = Array.from(new Set(assets.map(a => a.category).filter(Boolean))).sort() as string[];
 
@@ -304,19 +342,19 @@ export function AssetAssignmentWizard({
                 return {
                     resource_type: isSoftware ? 'SOFTWARE_LICENSE' : 'HARDWARE_DEVICE',
                     resource_name: asset.asset_name,
-                    device_serial: isSoftware ? null : asset.asset_code,
+                    // device_serial: isSoftware ? null : asset.asset_code, // ❌ CAUSING 400 - Moving to details
                     license_key: isSoftware ? asset.software_license_id : null,
                     expiry_date: asset.subscription_renew_date,
                     vendor_name: asset.vendor_name,
                     related_asset_id: asset.id,
                     employee_id: selectedEmployee.id,
-                    // employee_name, department, position must be removed (Dropped from table - using joins now)
                     allocated_date: format(assignmentDate, 'yyyy-MM-dd'),
                     notes: note,
                     status: 'ACTIVE',
                     handover_status: 'COMPLETED',
                     registered_email: assetEmails[instanceId] || null,
                     details: {
+                         device_serial: isSoftware ? null : asset.asset_code, // ✅ Store here for safety
                          condition: (asset as any).condition || 'Tốt',
                          _source_id: selectedEmployee.id,
                          _employee_name: selectedEmployee.name,
@@ -326,9 +364,7 @@ export function AssetAssignmentWizard({
                 };
             });
 
-            const { error: insertError } = await supabase
-                .from('user_resources')
-                .insert(assignments);
+            const { error: insertError } = await safeInsertUserResources(assignments);
 
             if (insertError) throw insertError;
 
@@ -448,13 +484,58 @@ export function AssetAssignmentWizard({
                                 
                                 <div className="flex flex-col sm:flex-row gap-4 items-center">
                                     <div className="relative group flex-1 w-full">
-                                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-zinc-900 transition-colors" />
-                                        <Input
-                                            placeholder="Tìm theo tên hoặc mã nhân viên..."
-                                            value={searchEmployee}
-                                            onChange={(e) => setSearchEmployee(e.target.value)}
-                                            className="pl-10 h-12 bg-zinc-100/50 border-zinc-200 focus:bg-white focus:ring-2 focus:ring-zinc-900/5 transition-all rounded-xl"
-                                        />
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <Button
+                                                    variant="outline"
+                                                    role="combobox"
+                                                    className="w-full h-12 justify-between bg-zinc-100/50 border-zinc-200 rounded-xl px-4 hover:bg-zinc-100 transition-all font-normal"
+                                                >
+                                                    <div className="flex items-center gap-3 overflow-hidden">
+                                                        <Search className="h-4 w-4 text-zinc-400 shrink-0" />
+                                                        <span className="truncate">
+                                                            {selectedEmployee ? selectedEmployee.name : "Tìm và chọn nhân sự..."}
+                                                        </span>
+                                                    </div>
+                                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                                                <Command className="w-full">
+                                                    <CommandInput 
+                                                        placeholder="Nhập tên hoặc bộ phận..." 
+                                                        onValueChange={setSearchEmployee}
+                                                    />
+                                                    <CommandList className="max-h-[300px]">
+                                                        <CommandEmpty>Không tìm thấy nhân sự phù hợp.</CommandEmpty>
+                                                        <CommandGroup heading="Danh sách nhân sự">
+                                                            {filteredEmployees.map((emp) => (
+                                                                <CommandItem
+                                                                    key={emp.id}
+                                                                    value={`${emp.name} ${emp.department} ${emp.id}`}
+                                                                    onSelect={() => {
+                                                                        setSelectedEmployee(emp);
+                                                                        // Optional: clear search after select 
+                                                                    }}
+                                                                    className="flex items-center gap-3 p-3 cursor-pointer"
+                                                                >
+                                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${selectedEmployee?.id === emp.id ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                                                                        <User className="w-4 h-4" />
+                                                                    </div>
+                                                                    <div className="flex-1 overflow-hidden">
+                                                                        <div className="font-medium truncate">{emp.name}</div>
+                                                                        <div className="text-[10px] text-zinc-400 uppercase tracking-tighter">{emp.department} • {emp.position}</div>
+                                                                    </div>
+                                                                    {selectedEmployee?.id === emp.id && (
+                                                                        <Check className="h-4 w-4 text-red-600" />
+                                                                    )}
+                                                                </CommandItem>
+                                                            ))}
+                                                        </CommandGroup>
+                                                    </CommandList>
+                                                </Command>
+                                            </PopoverContent>
+                                        </Popover>
                                     </div>
                                     <div className="w-full sm:w-64">
                                         <Select value={employeeDepartmentFilter} onValueChange={setEmployeeDepartmentFilter}>
