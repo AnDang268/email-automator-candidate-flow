@@ -164,30 +164,15 @@ export function AssetAssignmentWizard({
     const [assetCategoryFilter, setAssetCategoryFilter] = useState('all');
 
     const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+    const [openEmployeePicker, setOpenEmployeePicker] = useState(false);
+    const [existingBatches, setExistingBatches] = useState<any[]>([]);
+    const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
     const [selectedAssets, setSelectedAssets] = useState<{ asset: Asset; instanceId: string }[]>([]);
     const [assetEmails, setAssetEmails] = useState<Record<string, string>>({}); // ✅ instanceId -> email mapping
     const [assignmentDate, setAssignmentDate] = useState<Date>(new Date());
     const [note, setNote] = useState('');
 
     const [receiptData, setReceiptData] = useState<ResourceHandoverData | null>(null);
-
-    useEffect(() => {
-        if (open) {
-            setStep(1);
-            setSelectedEmployee(null);
-            setSelectedAssets([]);
-            setAssignmentDate(new Date());
-            setNote('');
-            setShowPrint(false);
-            loadEmployees();
-        }
-    }, [open]);
-
-    useEffect(() => {
-        if (step === 2) {
-            loadAssets();
-        }
-    }, [step]);
 
     const loadEmployees = async () => {
         try {
@@ -213,16 +198,54 @@ export function AssetAssignmentWizard({
         }
     };
 
+    const loadExistingBatches = async (employeeId: string) => {
+        try {
+            const { data, error } = await supabase
+                .from('user_resources')
+                .select('batch_id, allocated_date, it_name, sender_name')
+                .eq('employee_id', employeeId)
+                .not('batch_id', 'is', null)
+                .in('handover_status', ['NOT_STARTED', 'IN_PROGRESS'])
+                .order('allocated_date', { ascending: false });
+
+            if (error) throw error;
+
+            // Unique batches
+            const unique = Array.from(new Set(data.map(b => b.batch_id))).map(id => {
+                return data.find(b => b.batch_id === id);
+            });
+            setExistingBatches(unique || []);
+        } catch (err) {
+            console.error("Error loading existing batches:", err);
+        }
+    };
+
     const loadAssets = async () => {
         try {
             setLoading(true);
             const { data, error } = await supabase
                 .from('assets')
-                .select('id, asset_code, asset_name, category, status, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated')
-                .eq('status', 'ACTIVE'); // 🛠️ Relaxed: we will filter available ones in frontend
+                .select('id, asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated')
+                .eq('status', 'ACTIVE');
 
             if (error) throw error;
-            setAssets(data || []);
+            
+            // Filter out assigned hardware (quantity=1) and fully allocated multi-items
+            const available = (data || []).filter(a => {
+                const isSoftware = a.category?.toUpperCase() === 'SOFTWARE';
+                const totalCap = isSoftware ? (a.seat_count || 0) : (a.quantity || 1);
+                const currentAlloc = a.quantity_allocated || 0;
+                
+                // If quantity 1 and not software, must have no employee_id
+                if (!isSoftware && totalCap === 1) {
+                    return !a.employee_id;
+                }
+                
+                // For multi-item or software, must have capacity left
+                return currentAlloc < totalCap;
+            });
+            
+            setAssets(available);
         } catch (err: any) {
             console.error(err);
             toast({ title: "Lỗi tải tài sản", description: err.message, variant: "destructive" });
@@ -230,6 +253,33 @@ export function AssetAssignmentWizard({
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        if (open) {
+            setStep(1);
+            setSelectedEmployee(null);
+            setSelectedAssets([]);
+            setAssignmentDate(new Date());
+            setNote('');
+            setShowPrint(false);
+            loadEmployees();
+        }
+    }, [open]);
+
+    useEffect(() => {
+        if (step === 2) {
+            loadAssets();
+        }
+    }, [step]);
+
+    useEffect(() => {
+        if (selectedEmployee) {
+            loadExistingBatches(selectedEmployee.id);
+        } else {
+            setExistingBatches([]);
+            setSelectedBatchId(null);
+        }
+    }, [selectedEmployee]);
 
     const uniqueEmployeeDepartments = Array.from(new Set(employees.map(e => e.department).filter(Boolean))).sort() as string[];
 
@@ -337,12 +387,38 @@ export function AssetAssignmentWizard({
 
         try {
             setSubmitting(true);
+            // Logic for Batch ID: Use selected one, or check for next numeric BBBG-XXXXX
+            let finalBatchId = selectedBatchId;
+            if (!finalBatchId) {
+                try {
+                    const { data } = await supabase
+                        .from('user_resources')
+                        .select('batch_id')
+                        .ilike('batch_id', 'BBBG-%')
+                        .order('batch_id', { ascending: false })
+                        .limit(1);
+                    
+                    if (data && data.length > 0 && data[0].batch_id) {
+                        const match = data[0].batch_id.match(/BBBG-(\d+)/);
+                        if (match) {
+                            const nextNum = parseInt(match[1]) + 1;
+                            finalBatchId = `BBBG-${nextNum.toString().padStart(5, '0')}`;
+                        }
+                    }
+                } catch (e) {
+                    console.warn("Failed to generate incrementing ID, falling back to date-based.", e);
+                }
+                
+                if (!finalBatchId) {
+                    finalBatchId = `BBBG-${format(new Date(), 'yyyyMMdd')}-${Math.floor(Math.random() * 1000)}`;
+                }
+            }
+
             const assignments = selectedAssets.map(({ asset, instanceId }) => {
                 const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
                 return {
                     resource_type: isSoftware ? 'SOFTWARE_LICENSE' : 'HARDWARE_DEVICE',
                     resource_name: asset.asset_name,
-                    // device_serial: isSoftware ? null : asset.asset_code, // ❌ CAUSING 400 - Moving to details
                     license_key: isSoftware ? asset.software_license_id : null,
                     expiry_date: asset.subscription_renew_date,
                     vendor_name: asset.vendor_name,
@@ -353,8 +429,9 @@ export function AssetAssignmentWizard({
                     status: 'ACTIVE',
                     handover_status: 'COMPLETED',
                     registered_email: assetEmails[instanceId] || null,
+                    batch_id: finalBatchId,
                     details: {
-                         device_serial: isSoftware ? null : asset.asset_code, // ✅ Store here for safety
+                         device_serial: isSoftware ? null : asset.asset_code,
                          condition: (asset as any).condition || 'Tốt',
                          _source_id: selectedEmployee.id,
                          _employee_name: selectedEmployee.name,
@@ -369,28 +446,53 @@ export function AssetAssignmentWizard({
             if (insertError) throw insertError;
 
             
-            // Only update employee_id for hardware assets with quantity = 1
-            // Software assets and multi-item assets should not be locked to one employee record
-            const assetsToLock = selectedAssets
-                .filter(({ asset }) => asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1)
-                .map(({ asset }) => asset.id);
-
-            if (assetsToLock.length > 0) {
+            // Update asset status/employee_id for quantity=1 items
+            const assetsToUpdate = selectedAssets
+                .filter(({ asset }) => asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1);
+            
+            if (assetsToUpdate.length > 0) {
+                const ids = assetsToUpdate.map(({ asset }) => asset.id);
                 const { error: updateError } = await supabase
                     .from('assets')
                     .update({ 
                         employee_id: selectedEmployee.id,
-                        status: 'ACTIVE'
+                        status: 'ALLOCATED' // Change from ACTIVE to ALLOCATED for hardware
                     })
-                    .in('id', assetsToLock);
+                    .in('id', ids);
 
                 if (updateError) throw updateError;
+            }
+
+            // Increment quantity_allocated for multi-item or software assets
+            const multiAssets = selectedAssets
+                .filter(({ asset }) => asset.category?.toUpperCase() === 'SOFTWARE' || (asset.quantity || 1) > 1);
+            
+            if (multiAssets.length > 0) {
+                // Group by asset ID to handle multiple seats of same license
+                const counts: Record<string, number> = {};
+                multiAssets.forEach(({ asset }) => {
+                    counts[asset.id] = (counts[asset.id] || 0) + 1;
+                });
+
+                for (const assetId in counts) {
+                    // We need to fetch current quantity_allocated first or use rpc
+                    const asset = assets.find(a => a.id === assetId);
+                    if (asset) {
+                        const newAllocated = (asset.quantity_allocated || 0) + counts[assetId];
+                        const { error: qtyError } = await supabase
+                            .from('assets')
+                            .update({ quantity_allocated: newAllocated })
+                            .eq('id', assetId);
+                        
+                        if (qtyError) console.error("Failed to update quantity_allocated for", assetId, qtyError);
+                    }
+                }
             }
 
             toast({ title: "Cấp phát thành công!", description: `Đã bàn giao ${selectedAssets.length} hạng mục.` });
 
             setReceiptData({
-                id: `BBBG-${format(new Date(), 'yyyyMMdd')}-${Math.floor(Math.random() * 1000)}`,
+                id: finalBatchId,
                 created_at: assignmentDate.toISOString(),
                 employee_code: '-',
                 employee_name: selectedEmployee.name,
@@ -400,7 +502,7 @@ export function AssetAssignmentWizard({
                     resource_name: a.asset_name,
                     resource_type: a.category === 'SOFTWARE' ? 'SOFTWARE_LICENSE' : 'HARDWARE_DEVICE',
                     username: '',
-                    email: assetEmails[iid] || '', // ✅ Pass individual email to receipt
+                    email: assetEmails[iid] || '', 
                     license_key: a.software_license_id,
                     device_serial: a.category === 'SOFTWARE' ? '' : a.asset_code,
                     allocated_date: format(assignmentDate, 'dd/MM/yyyy'),
@@ -484,11 +586,12 @@ export function AssetAssignmentWizard({
                                 
                                 <div className="flex flex-col sm:flex-row gap-4 items-center">
                                     <div className="relative group flex-1 w-full">
-                                        <Popover>
+                                        <Popover open={openEmployeePicker} onOpenChange={setOpenEmployeePicker}>
                                             <PopoverTrigger asChild>
                                                 <Button
                                                     variant="outline"
                                                     role="combobox"
+                                                    aria-expanded={openEmployeePicker}
                                                     className="w-full h-12 justify-between bg-zinc-100/50 border-zinc-200 rounded-xl px-4 hover:bg-zinc-100 transition-all font-normal"
                                                 >
                                                     <div className="flex items-center gap-3 overflow-hidden">
@@ -500,7 +603,7 @@ export function AssetAssignmentWizard({
                                                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                                 </Button>
                                             </PopoverTrigger>
-                                            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                                            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 z-[1000]" align="start">
                                                 <Command className="w-full">
                                                     <CommandInput 
                                                         placeholder="Nhập tên hoặc bộ phận..." 
@@ -515,7 +618,7 @@ export function AssetAssignmentWizard({
                                                                     value={`${emp.name} ${emp.department} ${emp.id}`}
                                                                     onSelect={() => {
                                                                         setSelectedEmployee(emp);
-                                                                        // Optional: clear search after select 
+                                                                        setOpenEmployeePicker(false);
                                                                     }}
                                                                     className="flex items-center gap-3 p-3 cursor-pointer"
                                                                 >
@@ -551,6 +654,71 @@ export function AssetAssignmentWizard({
                                         </Select>
                                     </div>
                                 </div>
+
+                                {selectedEmployee && (
+                                    <div className="mt-8 pt-8 border-t border-slate-100 animate-in fade-in slide-in-from-top-4 duration-500">
+                                        <div className="flex items-center justify-between mb-4 px-1">
+                                            <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2 uppercase tracking-tight">
+                                                <Printer className="w-4 h-4 text-red-600" />
+                                                ĐỢT BÀN GIAO (BẢN GHI)
+                                            </h4>
+                                            <Badge variant="outline" className="text-[10px] font-bold py-0 h-5 bg-white text-slate-500">
+                                                {existingBatches.length > 0 ? `${existingBatches.length} ĐỢT ĐANG TREO` : "ĐỢT MỚI"}
+                                            </Badge>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div 
+                                                onClick={() => setSelectedBatchId(null)}
+                                                className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between ${!selectedBatchId ? 'border-red-600 bg-red-50 shadow-md shadow-red-100' : 'border-slate-100 bg-slate-50 hover:border-slate-300'}`}
+                                            >
+                                                <div className="flex items-center gap-3">
+                                                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${!selectedBatchId ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
+                                                        <Plus className="w-5 h-5" />
+                                                    </div>
+                                                    <div>
+                                                        <div className="font-bold text-sm">Tạo đợt bàn giao mới</div>
+                                                        <div className="text-[10px] text-slate-500 uppercase tracking-wider font-medium mt-0.5">Một biên bản BBBG mới hoàn toàn</div>
+                                                    </div>
+                                                </div>
+                                                {!selectedBatchId && <CheckCircle className="w-5 h-5 text-red-600 shrink-0" />}
+                                            </div>
+
+                                            {existingBatches.map((batch) => (
+                                                <div 
+                                                    key={batch.batch_id}
+                                                    onClick={() => {
+                                                        setSelectedBatchId(batch.batch_id);
+                                                        if (batch.allocated_date) setAssignmentDate(new Date(batch.allocated_date));
+                                                    }}
+                                                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between ${selectedBatchId === batch.batch_id ? 'border-red-600 bg-red-50 shadow-md shadow-red-100' : 'border-slate-100 bg-slate-50 hover:border-slate-300'}`}
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${selectedBatchId === batch.batch_id ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
+                                                            <CheckCircle className="w-5 h-5" />
+                                                        </div>
+                                                        <div className="overflow-hidden">
+                                                            <div className="font-bold text-sm truncate">{batch.batch_id}</div>
+                                                            <div className="text-[10px] text-slate-500 uppercase tracking-wider font-medium mt-0.5 truncate">
+                                                                Ngày: {batch.allocated_date ? format(new Date(batch.allocated_date), 'dd/MM/yyyy') : "—"} • IT: {batch.it_name || "—"}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    {selectedBatchId === batch.batch_id && <CheckCircle className="w-5 h-5 text-red-600 shrink-0" />}
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {existingBatches.length > 0 && selectedBatchId && (
+                                            <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-800 flex items-start gap-2 animate-in slide-in-from-left-2 duration-300">
+                                                <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                                                <span>
+                                                    <strong>Lưu ý:</strong> Tài sản mới sẽ được thêm vào biên bản <strong>{selectedBatchId}</strong>. Ngày cấp phát sẽ được đồng bộ theo biên bản này.
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6 pb-4">
                                     {loading ? (

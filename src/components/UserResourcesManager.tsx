@@ -18,7 +18,7 @@ const NEW_UI_CSS = `
   --b1: #E4E4E7; --b2: #D4D4D8; --b3: #A1A1AA;
   --tx1: #09090B; --tx2: #52525B; --tx3: #A1A1AA;
   --acc: #18181B;
-  --blue: #2563EB; --blue-bg: #EFF6FF; --blue-bd: #BFDBFE; --blue-tx: #1D4ED8;
+  --blue: #DC2626; --blue-bg: #FEF2F2; --blue-bd: #FECACA; --blue-tx: #B91C1C;
   --grn: #16A34A; --grn-bg: #F0FDF4; --grn-bd: #BBF7D0; --grn-tx: #15803D;
   --amb: #D97706; --amb-bg: #FFFBEB; --amb-bd: #FDE68A; --amb-tx: #B45309;
   --red: #DC2626; --red-bg: #FEF2F2; --red-bd: #FECACA; --red-tx: #B91C1C;
@@ -412,7 +412,7 @@ const ResourceRow = ({
   const typeLabel = RESOURCE_TYPE_LABELS[item.resource_type] ?? item.resource_type;
   
   return (
-    <div className={cn("data-row-styled", selected && "bg-blue-50/50")}>
+    <div className={cn("data-row-styled", selected && "bg-red-50/50")}>
       <div className="flex justify-center">
         <input 
           type="checkbox" 
@@ -571,7 +571,7 @@ const BatchGroupComponent = ({
           
           <div className="flex items-center gap-1.5 h-full border-l border-slate-100 pl-4">
             {canEdit && (
-              <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onAddToBatch(batchId, resources); }}>
+              <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onAddToBatch(batchId, resources); }}>
                 <Plus className="h-4 w-4" /> Thêm vào đợt này
               </Button>
             )}
@@ -1497,6 +1497,8 @@ export const UserResourcesManager = () => {
 
       } else {
         // CREATE SINGLE (Legacy/Fallback)
+        const batchId = formData.batch_id || await generateNextBatchId();
+        
         const resourceData = constructResourceData(
           formData.resource_name,
           formData.resource_type,
@@ -1505,7 +1507,7 @@ export const UserResourcesManager = () => {
           formData.details,
           formData.condition,
           formData.notes,
-          formData.batch_id,
+          batchId,
           formData.registered_email
         );
 
@@ -2600,8 +2602,12 @@ export const UserResourcesManager = () => {
     }
 
     // 5. Construct Final Data
+    const displayBatchId = firstResource.batch_id && firstResource.batch_id.startsWith('BBBG-') 
+      ? firstResource.batch_id 
+      : (firstResource.batch_id || `BBBG-F-${(firstResource.id || crypto.randomUUID()).substring(0, 8)}`);
+    
     return {
-      id: firstResource.batch_id || firstResource.id || crypto.randomUUID(),
+      id: displayBatchId,
       created_at: firstResource.handover_date || firstResource.assigned_at || firstResource.allocated_date || new Date().toISOString(),
       status: existingStatus,
       signature_url: existingSigUrl,
@@ -2949,7 +2955,7 @@ export const UserResourcesManager = () => {
           
           <div className="flex items-center gap-2">
             {can.addUserResource() && (
-              <Button onClick={() => handleOpenDialog()} variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 h-8 text-xs gap-1.5 px-3 font-medium shadow-sm">
+              <Button onClick={() => handleOpenDialog()} className="bg-red-600 hover:bg-red-700 text-white border-none h-8 text-xs gap-1.5 px-4 font-bold shadow-lg shadow-red-200 transition-all active:scale-[0.98]">
                 <Plus className="w-3.5 h-3.5" /> Cấp phát tài nguyên
               </Button>
             )}
@@ -4351,7 +4357,7 @@ export const UserResourcesManager = () => {
                       variant="secondary" 
                       onClick={(e) => handleSubmit(e, true)} 
                       disabled={saving}
-                      className="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200"
+                      className="bg-red-50 text-red-700 hover:bg-red-100 border-red-200"
                     >
                       {saving ? (
                         <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
