@@ -113,7 +113,10 @@ import {
   Check,
   Save,
   Link as LinkIcon,
-  ExternalLink
+  ExternalLink,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import {
@@ -721,6 +724,8 @@ export const UserResourcesManager = () => {
   const [editingResource, setEditingResource] = useState<UserResource | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
+  const [sortField, setSortField] = useState<string>('allocated_date');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -1090,6 +1095,15 @@ export const UserResourcesManager = () => {
     };
   }, [totalCount, globalStats]);
 
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortOrder('desc'); // Default to descending for new fields (like dates)
+    }
+  };
+
   // Apply client-side expiry filter
   const filteredResourcesByExpiry = useMemo(() => {
     let filtered = resources;
@@ -1114,8 +1128,52 @@ export const UserResourcesManager = () => {
       });
     }
 
+    // Handle sorting
+    filtered = [...filtered].sort((a, b) => {
+      let valA: any = '';
+      let valB: any = '';
+
+      switch (sortField) {
+        case 'employee':
+          valA = a.profiles?.full_name || '';
+          valB = b.profiles?.full_name || '';
+          break;
+        case 'employee_code':
+          valA = a.profiles?.employee_code || '';
+          valB = b.profiles?.employee_code || '';
+          break;
+        case 'department':
+          valA = a.profiles?.department || '';
+          valB = b.profiles?.department || '';
+          break;
+        case 'resource_name':
+          valA = a.resource_name || '';
+          valB = b.resource_name || '';
+          break;
+        case 'status':
+          valA = a.status || '';
+          valB = b.status || '';
+          break;
+        case 'allocated_date':
+          valA = a.allocated_date || '';
+          valB = b.allocated_date || '';
+          break;
+        case 'expiry_date':
+          valA = a.expiry_date || '';
+          valB = b.expiry_date || '';
+          break;
+        default:
+          valA = (a as any)[sortField] || '';
+          valB = (b as any)[sortField] || '';
+      }
+
+      if (valA < valB) return sortOrder === 'asc' ? -1 : 1;
+      if (valA > valB) return sortOrder === 'asc' ? 1 : -1;
+      return 0;
+    });
+
     return filtered;
-  }, [resources, expiryFilter, activeTab]);
+  }, [resources, expiryFilter, activeTab, sortField, sortOrder]);
 
   // Group by batch
   const groupedBatches = useMemo(() => {
@@ -3115,17 +3173,29 @@ export const UserResourcesManager = () => {
           )}
 
           {/* Table Header */}
-          <div className="grid grid-cols-[40px_140px_140px_1fr_140px_140px_120px_120px_160px] bg-slate-50/50 border-bottom border-slate-200 py-3 px-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
+          <div className="grid grid-cols-[40px_140px_140px_1fr_140px_140px_120px_120px_160px] bg-slate-50/50 border-bottom border-slate-200 py-2 px-3 items-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
             <div className="flex justify-center">
               <input type="checkbox" checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0} onChange={handleSelectAll} className="h-4 w-4 rounded border-gray-300 text-primary" />
             </div>
-            <div>Mã NV / Nhân viên</div>
-            <div>Phòng ban</div>
-            <div>Thông tin tài nguyên</div>
-            <div>Trạng thái</div>
+            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('employee')}>
+              Mã NV / Nhân viên {sortField === 'employee' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+            </div>
+            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('department')}>
+              Phòng ban {sortField === 'department' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+            </div>
+            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('resource_name')}>
+              Thông tin tài nguyên {sortField === 'resource_name' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+            </div>
+            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('status')}>
+              Trạng thái {sortField === 'status' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+            </div>
             <div>Bàn giao</div>
-            <div>Ngày cấp</div>
-            <div>Hạn dùng</div>
+            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('allocated_date')}>
+              Ngày cấp {sortField === 'allocated_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+            </div>
+            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('expiry_date')}>
+              Hạn dùng {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+            </div>
             <div className="text-right">Thao tác</div>
           </div>
 
