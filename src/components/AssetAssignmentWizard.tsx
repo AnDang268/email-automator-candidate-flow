@@ -372,6 +372,13 @@ export function AssetAssignmentWizard({
                                 Bàn giao thiết bị cho nhân sự theo quy trình đồng bộ.
                             </DialogDescription>
                         </div>
+                        <button
+                            onClick={() => onOpenChange(false)}
+                            className="p-2 rounded-full hover:bg-slate-200/50 transition-colors text-slate-400 hover:text-slate-600"
+                            aria-label="Close"
+                        >
+                            <X className="w-6 h-6" />
+                        </button>
                     </div>
 
                     <div className="flex items-center justify-center gap-4 mt-8 max-w-2xl mx-auto px-4">

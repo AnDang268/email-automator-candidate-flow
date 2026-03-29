@@ -276,7 +276,7 @@ export const BasicAssetsManager = () => {
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
 
   // Bulk selection state
@@ -727,7 +727,7 @@ export const BasicAssetsManager = () => {
   return (
     <div className="asset-container p-6 animate-in fade-in duration-500 overflow-x-hidden">
       <style dangerouslySetInnerHTML={{ __html: ASSET_MANAGER_STYLE }} />
-      <div className="max-w-[1600px] mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <Card className="asset-card overflow-hidden border-none shadow-xl">
           <div className="header-gradient">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -1178,13 +1178,10 @@ export const BasicAssetsManager = () => {
               <PaginationControls
                 currentPage={currentPage}
                 totalPages={totalPages}
-                pageSize={pageSize}
-                totalCount={totalCount}
                 onPageChange={setCurrentPage}
-                onPageSizeChange={(newSize) => {
-                  setPageSize(newSize);
-                  setCurrentPage(1); // Reset to first page
-                }}
+                totalItems={totalCount}
+                itemsPerPage={pageSize}
+                label="tài sản"
               />
             )}
           </CardContent>
