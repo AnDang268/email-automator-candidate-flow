@@ -23,8 +23,8 @@ database/scripts/
 !README.md
 
 # Development scripts
-scripts/database/
-scripts/test/
+scripts/
+!scripts/SCRIPTS_INDEX.md
 
 # Debug and temporary files
 *.log

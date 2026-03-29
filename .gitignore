@@ -49,3 +49,18 @@ credentials/
 
 # Claude Code configuration (personal notes)
 CLAUDE.md
+
+# Temporary and generated files
+*-keys.json
+lint_output.json
+parsed_lint*.txt
+result.json
+plan.txt
+supabase_schema_dump.sql
+
+# Scripts and Backups
+backups/
+archive/
+reports/
+test-cvs/
+tmp/
