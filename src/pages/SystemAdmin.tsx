@@ -9,7 +9,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -29,7 +29,6 @@ import {
   XCircle,
   AlertCircle,
   RefreshCw,
-  ArrowLeft,
   Activity,
   Wrench,
   FileText,
@@ -69,7 +68,6 @@ import { Link2 } from 'lucide-react';
 
 const SystemAdministration = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   
   // States
   const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr' | 'calendar' | 'sharelink' | 'misa'>(() => {
@@ -275,7 +273,7 @@ const SystemAdministration = () => {
         </div>
 
         <div className="page-body flex-1 overflow-y-auto p-6">
-          <div className="max-w-6xl mx-auto space-y-6">
+          <div className="w-full space-y-6">
             {/* Main Configuration Tabs */}
             <Tabs value={activeTab} onValueChange={(value) => {
               const newTab = value as 'overview' | 'email' | 'ai' | 'ocr' | 'calendar' | 'sharelink' | 'misa';

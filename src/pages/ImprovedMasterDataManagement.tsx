@@ -2482,7 +2482,7 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Warehouse Management Tab */}
             <TabsContent value="warehouses" className="mt-6">
-              <WarehouseManagement />
+              <WarehouseManagement isEmbedded={true} />
             </TabsContent>
 
             {/* Location Options Tab - Table with bulk selection */}

@@ -47,7 +47,7 @@ import {
 } from "@/components/ui/select";
 import { WarehouseNormalizationDialog } from "@/components/warehouse/WarehouseNormalizationDialog";
 
-export default function WarehouseManagement() {
+export default function WarehouseManagement({ isEmbedded = false }: { isEmbedded?: boolean }) {
     const { toast } = useToast();
     const { can } = usePermissions();
     const [loading, setLoading] = useState(true);
@@ -200,81 +200,150 @@ export default function WarehouseManagement() {
     if (loading) return <PageLoading />;
 
     return (
-        <div className="page-container flex flex-col h-screen overflow-hidden">
-            <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
-                <PageHeader
-                    title="Quản lý Kho hàng"
-                    description="Danh sách các kho hàng trong hệ thống."
-                    breadcrumbs={[
-                        { label: "Trang chủ", href: "/" },
-                        { label: "Kho hàng", href: "/warehouse" }
-                    ]}
-                    actions={
-                        <div className="flex items-center gap-2">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setIsNormalizationOpen(true)}
-                                disabled={!can.check('master_data.edit')}
-                            >
-                                Chuẩn hóa dữ liệu
-                            </Button>
-                            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-                                <DialogTrigger asChild>
-                                    <Button size="sm" disabled={!can.check('master_data.add')}>
-                                        <Plus className="mr-2 h-4 w-4" /> Thêm Kho
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <DialogHeader>
-                                        <DialogTitle>Thêm Kho Mới</DialogTitle>
-                                    </DialogHeader>
-                                    <div className="space-y-4 py-4">
-                                        <div className="space-y-2">
-                                            <Label>Mã Kho (*)</Label>
-                                            <Input
-                                                placeholder="VD: KHO_HCM"
-                                                value={newItem.code}
-                                                onChange={(e) => setNewItem({ ...newItem, code: e.target.value })}
-                                            />
+        <div className={isEmbedded ? "flex flex-col h-full" : "page-container flex flex-col h-screen overflow-hidden"}>
+            {!isEmbedded && (
+                <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
+                    <PageHeader
+                        title="Quản lý Kho hàng"
+                        description="Danh sách các kho hàng trong hệ thống."
+                        breadcrumbs={[
+                            { label: "Trang chủ", href: "/" },
+                            { label: "Kho hàng", href: "/warehouse" }
+                        ]}
+                        actions={
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setIsNormalizationOpen(true)}
+                                    disabled={!can.check('master_data.edit')}
+                                >
+                                    Chuẩn hóa dữ liệu
+                                </Button>
+                                <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button size="sm" disabled={!can.check('master_data.add')}>
+                                            <Plus className="mr-2 h-4 w-4" /> Thêm Kho
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Thêm Kho Mới</DialogTitle>
+                                        </DialogHeader>
+                                        <div className="space-y-4 py-4">
+                                            <div className="space-y-2">
+                                                <Label>Mã Kho (*)</Label>
+                                                <Input
+                                                    placeholder="VD: KHO_HCM"
+                                                    value={newItem.code}
+                                                    onChange={(e) => setNewItem({ ...newItem, code: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>Tên Kho (*)</Label>
+                                                <Input
+                                                    placeholder="VD: Kho Hồ Chí Minh"
+                                                    value={newItem.name}
+                                                    onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>Địa chỉ</Label>
+                                                <Input
+                                                    placeholder="Địa chỉ kho..."
+                                                    value={newItem.address}
+                                                    onChange={(e) => setNewItem({ ...newItem, address: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="flex items-center space-x-2">
+                                                <Switch
+                                                    id="active-mode"
+                                                    checked={newItem.is_active}
+                                                    onCheckedChange={(checked) => setNewItem({ ...newItem, is_active: checked })}
+                                                />
+                                                <Label htmlFor="active-mode">Đang hoạt động</Label>
+                                            </div>
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label>Tên Kho (*)</Label>
-                                            <Input
-                                                placeholder="VD: Kho Hồ Chí Minh"
-                                                value={newItem.name}
-                                                onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Địa chỉ</Label>
-                                            <Input
-                                                placeholder="Địa chỉ kho..."
-                                                value={newItem.address}
-                                                onChange={(e) => setNewItem({ ...newItem, address: e.target.value })}
-                                            />
-                                        </div>
-                                        <div className="flex items-center space-x-2">
-                                            <Switch
-                                                id="active-mode"
-                                                checked={newItem.is_active}
-                                                onCheckedChange={(checked) => setNewItem({ ...newItem, is_active: checked })}
-                                            />
-                                            <Label htmlFor="active-mode">Đang hoạt động</Label>
-                                        </div>
-                                    </div>
-                                    <DialogFooter>
-                                        <Button onClick={handleCreate}>Lưu lại</Button>
-                                    </DialogFooter>
-                                </DialogContent>
-                            </Dialog>
-                        </div>
-                    }
-                />
-            </div>
+                                        <DialogFooter>
+                                            <Button onClick={handleCreate}>Lưu lại</Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            </div>
+                        }
+                    />
+                </div>
+            )}
 
-            <div className="page-body flex-1 overflow-y-auto p-6">
-                <div className="max-w-7xl mx-auto space-y-6">
+            <div className={isEmbedded ? "flex-1 overflow-y-auto" : "page-body flex-1 overflow-y-auto p-6"}>
+                <div className={isEmbedded ? "w-full space-y-6" : "max-w-7xl mx-auto space-y-6"}>
+                    {isEmbedded && (
+                        <div className="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 className="text-lg font-semibold">Quản lý kho hàng</h3>
+                                <p className="text-sm text-muted-foreground">Danh sách các kho hàng trong hệ thống</p>
+                            </div>
+                            <div className="flex gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setIsNormalizationOpen(true)}
+                                    disabled={!can.check('master_data.edit')}
+                                >
+                                    Chuẩn hóa
+                                </Button>
+                                <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button size="sm" disabled={!can.check('master_data.add')}>
+                                            <Plus className="mr-2 h-4 w-4" /> Thêm Kho
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Thêm Kho Mới</DialogTitle>
+                                        </DialogHeader>
+                                        <div className="space-y-4 py-4">
+                                            <div className="space-y-2">
+                                                <Label>Mã Kho (*)</Label>
+                                                <Input
+                                                    placeholder="VD: KHO_HCM"
+                                                    value={newItem.code}
+                                                    onChange={(e) => setNewItem({ ...newItem, code: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>Tên Kho (*)</Label>
+                                                <Input
+                                                    placeholder="VD: Kho Hồ Chí Minh"
+                                                    value={newItem.name}
+                                                    onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>Địa chỉ</Label>
+                                                <Input
+                                                    placeholder="Địa chỉ kho..."
+                                                    value={newItem.address}
+                                                    onChange={(e) => setNewItem({ ...newItem, address: e.target.value })}
+                                                />
+                                            </div>
+                                            <div className="flex items-center space-x-2">
+                                                <Switch
+                                                    id="active-mode"
+                                                    checked={newItem.is_active}
+                                                    onCheckedChange={(checked) => setNewItem({ ...newItem, is_active: checked })}
+                                                />
+                                                <Label htmlFor="active-mode">Đang hoạt động</Label>
+                                            </div>
+                                        </div>
+                                        <DialogFooter>
+                                            <Button onClick={handleCreate}>Lưu lại</Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            </div>
+                        </div>
+                    )}
 
             {/* Search and Filters */}
             <div className="flex flex-col md:flex-row gap-4">

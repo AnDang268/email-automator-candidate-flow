@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import {
     Dialog,
-    DialogContent,
+    FullScreenDialogContent,
     DialogDescription,
     DialogHeader,
     DialogTitle,
@@ -357,7 +357,7 @@ export function AssetAssignmentWizard({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-[95vw] w-full h-[92vh] max-h-[92vh] flex flex-col p-0 border-none rounded-2xl overflow-hidden shadow-2xl bg-white">
+            <FullScreenDialogContent className="flex flex-col p-0 border-none overflow-hidden bg-white">
                 <style>{WIZARD_UI_CSS}</style>
                 <DialogHeader className="p-8 pb-4 bg-red-50/50 border-b border-red-100/50">
                     <div className="flex justify-between items-start">
@@ -399,7 +399,7 @@ export function AssetAssignmentWizard({
                 <div className="flex-1 overflow-hidden">
                     {step === 1 && (
                         <div className="h-full overflow-y-auto p-8 wizard-scroll-container">
-                            <div className="max-w-4xl mx-auto space-y-6">
+                            <div className="w-full space-y-6">
                                 <div className="flex items-center justify-between mb-2">
                                     <h4 className="text-sm font-semibold text-zinc-900 flex items-center gap-2">
                                         <Users className="w-4 h-4" />
@@ -630,7 +630,7 @@ export function AssetAssignmentWizard({
 
                     {step === 3 && (
                         <div className="h-full overflow-y-auto p-8 wizard-scroll-container">
-                            <div className="max-w-2xl mx-auto py-6 space-y-8 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <div className="w-full py-6 space-y-8 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
                                 <div className="relative inline-block">
                                     <div className="absolute inset-0 bg-green-500/10 blur-3xl rounded-full scale-150" />
                                     <div className="relative w-20 h-20 bg-zinc-900 rounded-3xl flex items-center justify-center mx-auto shadow-2xl rotate-3">
@@ -754,7 +754,7 @@ export function AssetAssignmentWizard({
                     onOpenChange={setShowPrint}
                     data={receiptData}
                 />
-            </DialogContent>
+                </FullScreenDialogContent>
         </Dialog>
     );
 }

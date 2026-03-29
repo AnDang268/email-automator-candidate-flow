@@ -5,12 +5,12 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./dialog";
 import { Button } from "./button";
 import { Label } from "./label";
 import { Input } from "./input";
 import { Textarea } from "./textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "./select";
 import { Switch } from "./switch";
 import { Save, X, Loader2 } from "lucide-react";
 
@@ -60,8 +60,8 @@ export function EnhancedDialog({
           )}
         </DialogHeader>
 
-        {/* Content - Scrollable */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        {/* Content - Scrollable if not using FormContainer or if explicitly needed */}
+        <div className="flex-1 overflow-y-auto">
           {children}
         </div>
       </DialogContent>
@@ -91,7 +91,7 @@ export function FormContainer({
     <div className="flex flex-col h-full">
       {/* Form Content - Scrollable */}
       <form onSubmit={onSubmit} className="flex flex-col h-full">
-        <div className="flex-1 space-y-6 pb-6 px-6">
+        <div className="flex-1 space-y-6 pt-6 pb-6 px-6 overflow-y-auto">
           {children}
         </div>
 

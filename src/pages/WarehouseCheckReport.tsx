@@ -27,7 +27,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Download, Filter, RefreshCw, Calendar as CalendarIcon, Box, Check, ChevronsUpDown } from "lucide-react";
 import { exportToExcel } from "@/utils/tableExport";
 import { format, startOfDay, endOfDay } from "date-fns";
-import { vi } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -48,20 +47,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-interface ScanRecord {
-    id: string;
-    created_at: string;
-    user_id: string;
-    warehouse: string;
-    sku: string;
-    product_name: string;
-    lot_no: string;
-    scan_qty: number;
-    note: string;
-    user_email?: string; // Loaded via join if possible, or separate fetch
-    checker_name?: string;
-    checker_id?: string;
-}
+
 
 
 
@@ -486,9 +472,9 @@ export default function WarehouseCheckReport() {
 
     // Pagination State
     const [summaryPage, setSummaryPage] = useState(1);
-    const [summaryPageSize, setSummaryPageSize] = useState(50);
+    const [summaryPageSize] = useState(50);
     const [detailPage, setDetailPage] = useState(1);
-    const [detailPageSize, setDetailPageSize] = useState(50);
+    const [detailPageSize] = useState(50);
 
     // Reset pagination when filters change
     useEffect(() => {
@@ -664,7 +650,7 @@ export default function WarehouseCheckReport() {
             </div>
 
             <div className="page-body flex-1 overflow-y-auto p-6">
-                <div className="max-w-[1400px] mx-auto space-y-6">
+                <div className="w-full space-y-6">
 
             <Card className="bg-blue-50/50 border-blue-100">
                 <CardContent className="p-4 flex flex-wrap gap-4 items-center">
