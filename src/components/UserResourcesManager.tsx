@@ -4534,7 +4534,14 @@ export const UserResourcesManager = () => {
                     <div className="flex gap-3">
                         <Button variant="ghost" className="flex-1 h-12 rounded-xl font-semibold" onClick={() => { setShowSignTemplateSelect(false); setPendingSignData(null); }}>Hủy</Button>
                         <Button 
-                          className="flex-1 h-12 rounded-xl font-bold bg-zinc-900 hover:bg-zinc-800 text-white shadow-xl shadow-zinc-200 transition-all active:scale-[0.98]" 
+                          className={cn(
+                            "flex-1 h-12 rounded-xl font-bold transition-all active:scale-[0.98]",
+                            selectedSignTemplate ? "text-white shadow-xl" : "bg-zinc-100 text-zinc-400 opacity-50"
+                          )}
+                          style={selectedSignTemplate ? { 
+                            backgroundColor: companies.find(c => (c.code || c.id) === selectedSignTemplate)?.color_theme || '#18181b',
+                            boxShadow: `0 10px 15px -3px ${companies.find(c => (c.code || c.id) === selectedSignTemplate)?.color_theme}40`
+                          } : {}}
                           onClick={confirmCreateSigningLink}
                           disabled={saving || !selectedSignTemplate}
                         >
