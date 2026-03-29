@@ -107,8 +107,8 @@ const ProtectedRoute = ({
     // Super Admin bypass - grant access to all resources
     if (can?.accessAdminFeatures?.()) {
       console.log('🔑 Can access admin features: true');
-      // Super Admin has access to everything
-      return <>{children}</>;
+      // TEMPORARY: Bypass authentication for development/testing
+      // return <>{children}</>;
     }
 
     const resourcePermissions = permissions?.[resource];

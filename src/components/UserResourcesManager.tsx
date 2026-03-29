@@ -1973,13 +1973,32 @@ export const UserResourcesManager = () => {
         const typeInfo = getTypeInfo(resource.resource_type);
         const statusInfo = getStatusInfo(resource.status);
         
+        // Build detailed resource name with technical focus
+        let resourceDetails = resource.resource_name;
+        const subDetails = [];
+        
+        // 1. Access Info (Email, Username)
+        if (resource.registered_email) subDetails.push(`📧 Email: ${resource.registered_email}`);
+        if (resource.username && resource.resource_type !== 'EMAIL_ACCOUNT') subDetails.push(`👤 Acc: ${resource.username}`);
+        
+        // 2. Technical Info (SN, Key)
+        if (resource.device_serial) subDetails.push(`🔢 SN: ${resource.device_serial}`);
+        if (resource.license_key) subDetails.push(`🔑 Key: ${resource.license_key}`);
+        
+        // 3. Notes
+        if (resource.notes) subDetails.push(`📝 Note: ${resource.notes}`);
+        
+        if (subDetails.length > 0) {
+          resourceDetails += "\n" + subDetails.join("\n");
+        }
+        
         return {
           'Mã NV': resource.profiles?.employee_code || '---',
           'Nhân viên': resource.profiles?.full_name || 'N/A',
           'Phòng ban': resource.profiles?.department || 'N/A',
           'Chức vụ': resource.profiles?.position || '-',
           'Loại tài nguyên': typeInfo.label,
-          'Tên tài nguyên': resource.resource_name,
+          'Tên tài nguyên': resourceDetails,
           'Trạng thái': statusInfo.label,
           'Ngày cấp phát': resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---',
           'Ngày hết hạn': resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
@@ -2057,17 +2076,44 @@ export const UserResourcesManager = () => {
       const allocatedDate = resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---';
       const expiryDate = resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có';
 
+      // Build extra info for the resource name cell (Access, Technical, Notes)
+      let extraInfoHtml = '';
+      
+      // Access Info
+      if (resource.registered_email || (resource.username && resource.resource_type !== 'EMAIL_ACCOUNT')) {
+        extraInfoHtml += '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; border-top: 1px solid #efefef; padding-top: 2px;">';
+        if (resource.registered_email) extraInfoHtml += `<span style="font-size: 8pt; color: #3b82f6;">📧 ${resource.registered_email}</span>`;
+        if (resource.username && resource.resource_type !== 'EMAIL_ACCOUNT') extraInfoHtml += `<span style="font-size: 8pt; color: #64748b;">👤 ${resource.username}</span>`;
+        extraInfoHtml += '</div>';
+      }
+
+      // Technical Info
+      if (resource.device_serial || resource.license_key) {
+        extraInfoHtml += '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px;">';
+        if (resource.device_serial) extraInfoHtml += `<span style="font-size: 8pt; color: #0d9488;">🔢 SN: ${resource.device_serial}</span>`;
+        if (resource.license_key) extraInfoHtml += `<span style="font-size: 8pt; color: #7c3aed; font-family: monospace; background: #f5f3ff; padding: 0 2px;">🔑 ${resource.license_key}</span>`;
+        extraInfoHtml += '</div>';
+      }
+
+      // Notes
+      if (resource.notes) {
+        extraInfoHtml += `<div style="font-size: 8pt; color: #71717a; font-style: italic; margin-top: 4px; border-top: 1px dotted #e4e4e7; padding-top: 2px;">📝 ${resource.notes}</div>`;
+      }
+
       return `
         ${groupHeader}
         <tr>
-          <td>${resource.profiles?.employee_code || '---'}</td>
+          <td style="text-align: center;">${resource.profiles?.employee_code || '---'}</td>
           <td>${empName}</td>
           <td>${dept}</td>
           <td>${typeLabel}</td>
-          <td>${resource.resource_name}</td>
+          <td>
+            <div style="font-weight: 700; color: #1f2937;">${resource.resource_name}</div>
+            ${extraInfoHtml}
+          </td>
           <td class="status ${resource.status.toLowerCase()}">${statusLabel}</td>
-          <td>${allocatedDate}</td>
-          <td>${expiryDate}</td>
+          <td style="text-align: center;">${allocatedDate}</td>
+          <td style="text-align: center;">${expiryDate}</td>
         </tr>
       `;
     }).join('');
