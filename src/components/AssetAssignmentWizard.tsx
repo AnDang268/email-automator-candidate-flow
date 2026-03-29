@@ -372,13 +372,14 @@ export function AssetAssignmentWizard({
                                 Bàn giao thiết bị cho nhân sự theo quy trình đồng bộ.
                             </DialogDescription>
                         </div>
-                        <button
+                        <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() => onOpenChange(false)}
-                            className="p-2 rounded-full hover:bg-slate-200/50 transition-colors text-slate-400 hover:text-slate-600"
-                            aria-label="Close"
+                            className="rounded-full hover:bg-slate-100 transition-colors -mt-2 -mr-2"
                         >
-                            <X className="w-6 h-6" />
-                        </button>
+                            <X className="w-6 h-6 text-slate-400" />
+                        </Button>
                     </div>
 
                     <div className="flex items-center justify-center gap-4 mt-8 max-w-2xl mx-auto px-4">
@@ -721,6 +722,16 @@ export function AssetAssignmentWizard({
                     </Button>
                     
                     <div className="flex gap-3">
+                        {step < 3 && (
+                            <Button
+                                variant="ghost"
+                                onClick={() => onOpenChange(false)}
+                                className="rounded-xl px-6 h-11 font-medium text-zinc-500 hover:bg-zinc-100"
+                            >
+                                Hủy & Thoát
+                            </Button>
+                        )}
+                        
                         {step < 3 ? (
                             <Button
                                 onClick={() => {
@@ -747,7 +758,7 @@ export function AssetAssignmentWizard({
                         ) : (
                             <Button
                                 onClick={() => onOpenChange(false)}
-                                className="bg-red-600 hover:bg-red-700 text-white rounded-xl px-8 h-11 font-semibold shadow-lg shadow-red-200 shadow-red-200"
+                                className="bg-red-600 hover:bg-red-700 text-white rounded-xl px-8 h-11 font-semibold shadow-lg shadow-red-200"
                             >
                                 Hoàn tất & Đóng
                             </Button>
