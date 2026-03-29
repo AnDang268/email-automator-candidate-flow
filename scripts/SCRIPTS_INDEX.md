@@ -28,4 +28,4 @@ The following types of scripts were removed as they were one-off checks or super
 - `misa-keys.json`: Temporary storage for MISA integration keys (Moved to secure environment variables).
 
 ---
-*Created by Antigravity - Optimized for Production Readiness*
+Created by Antigravity - Optimized for Production Readiness
