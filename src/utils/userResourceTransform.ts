@@ -1,10 +1,7 @@
-
 /**
  * userResourceTransform.ts
  * Utilities for parsing CSV data into UserResource objects and generating print forms.
  */
-
-import { parse } from 'csv-parse/browser/esm';
 
 export interface TransformedUserResource {
     user_id?: string;
@@ -74,10 +71,10 @@ export const parseCSVToUserResources = (csvContent: string): TransformedUserReso
         });
 
         // Transform strict fields
-        const transformed: TransformedUserResource = {
+        // Transform to schema-compliant object
+        const transformed: any = {
             employee_id: resource['employee_id'] || resource['user_id'] || '',
             user_id: resource['user_id'] || resource['employee_id'] || '',
-            employee_name: resource['employee_name'] || '',
             resource_type: mapResourceType(resource['resource_type']),
             resource_name: resource['resource_name'] || 'Unnamed Resource',
             username: resource['username'],
@@ -94,12 +91,17 @@ export const parseCSVToUserResources = (csvContent: string): TransformedUserReso
             handover_date: formatDate(resource['handover_date']),
             handover_notes: resource['handover_notes'],
             notes: resource['notes'],
-            details: {}
+            details: {
+                employee_name: resource['employee_name'] || '',
+                department: resource['department'] || '',
+                position: resource['position'] || ''
+            }
         };
 
-        // Populate details for specific types
+        // Populate additional details for specific types
         if (transformed.resource_type === 'EMAIL_ACCOUNT') {
             transformed.details = {
+                ...transformed.details,
                 email_address: resource['email_assigned'] || resource['username'],
                 provider: 'Google' // Default
             };

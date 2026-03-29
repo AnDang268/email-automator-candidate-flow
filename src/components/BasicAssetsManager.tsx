@@ -268,6 +268,7 @@ export const BasicAssetsManager = () => {
   const [categoryFilter, setCategoryFilter] = useState('all'); 
   const [purchaseYearFilter, setPurchaseYearFilter] = useState(new Date().getFullYear().toString()); // ✅ Default to current year
   const [employeeFilter, setEmployeeFilter] = useState('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
   const [openEmployeeFilterCombobox, setOpenEmployeeFilterCombobox] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<BasicAsset | null>(null);
@@ -328,6 +329,11 @@ export const BasicAssetsManager = () => {
       // Apply employee filter
       if (employeeFilter && employeeFilter !== 'all') {
         query = query.eq('employee_id', employeeFilter);
+      }
+      
+      // Apply department filter
+      if (departmentFilter && departmentFilter !== 'all') {
+        query = query.eq('department', departmentFilter);
       }
 
       if (searchTerm) {
@@ -399,7 +405,7 @@ export const BasicAssetsManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, categoryFilter, purchaseYearFilter, searchTerm, toast, employeeFilter]);
+  }, [currentPage, pageSize, statusFilter, categoryFilter, purchaseYearFilter, searchTerm, toast, employeeFilter, departmentFilter]);
 
   const loadEmployeesAndDepartments = useCallback(async () => {
     try {
@@ -436,7 +442,7 @@ export const BasicAssetsManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set()); // Clear selection on filter change
-  }, [searchTerm, statusFilter, categoryFilter, purchaseYearFilter, employeeFilter]);
+  }, [searchTerm, statusFilter, categoryFilter, purchaseYearFilter, employeeFilter, departmentFilter]);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -725,7 +731,7 @@ export const BasicAssetsManager = () => {
   const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear - i); // Last 10 years + current year
 
   return (
-    <div className="asset-container p-6 animate-in fade-in duration-500 overflow-x-hidden">
+    <div className="asset-container p-0 animate-in fade-in duration-500 overflow-x-hidden">
       <style dangerouslySetInnerHTML={{ __html: ASSET_MANAGER_STYLE }} />
       <div className="w-full space-y-6">
         <Card className="asset-card overflow-hidden border-none shadow-xl">
@@ -761,7 +767,7 @@ export const BasicAssetsManager = () => {
                   <DropdownMenuTrigger asChild>
                     <HeaderActionButton 
                       icon={ClipboardList} 
-                      className="bg-primary/5 text-primary hover:bg-primary/10 border-transparent"
+                      className="bg-white text-red-600 hover:bg-red-50 border-red-200 shadow-sm"
                     >
                       Báo cáo
                     </HeaderActionButton>
@@ -794,7 +800,11 @@ export const BasicAssetsManager = () => {
                 </DropdownMenu>
 
                 {can.addAsset() && (
-                  <HeaderActionButton icon={Plus} onClick={() => setShowAssignmentWizard(true)}>
+                  <HeaderActionButton 
+                    icon={Plus} 
+                    onClick={() => setShowAssignmentWizard(true)}
+                    className="bg-red-600 text-white hover:bg-red-700 border-transparent shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  >
                     Cấp phát
                   </HeaderActionButton>
                 )}
@@ -802,7 +812,7 @@ export const BasicAssetsManager = () => {
                   <HeaderActionButton 
                     icon={Plus} 
                     onClick={() => handleOpenDialog()}
-                    className="bg-zinc-900 text-white hover:bg-zinc-800 border-transparent"
+                    className="bg-zinc-900 text-white hover:bg-zinc-800 border-transparent shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
                   >
                     Thêm mới
                   </HeaderActionButton>
@@ -845,6 +855,17 @@ export const BasicAssetsManager = () => {
                     <option value="all">Tất cả các năm</option>
                     {yearOptions.map(year => (
                       <option key={year} value={year.toString()}>{year}</option>
+                    ))}
+                  </select>
+                  <div className="hidden sm:block w-px h-4 bg-zinc-200"></div>
+                  <select
+                    className="h-9 w-[150px] bg-transparent border-none text-sm font-semibold text-zinc-600 focus:ring-0 cursor-pointer"
+                    value={departmentFilter}
+                    onChange={(e) => setDepartmentFilter(e.target.value)}
+                  >
+                    <option value="all">Tất cả bộ phận</option>
+                    {Array.from(new Set(assets.map(a => a.department).filter(Boolean))).sort().map(dept => (
+                      <option key={dept} value={dept}>{dept}</option>
                     ))}
                   </select>
                   

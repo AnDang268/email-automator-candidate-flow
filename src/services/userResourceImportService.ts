@@ -4,7 +4,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
-import { parseCSVToUserResources, TransformedUserResource, generateHandoverForm } from '@/utils/userResourceTransform';
+import { parseCSVToUserResources, generateHandoverForm } from '@/utils/userResourceTransform';
 
 export class UserResourceImportService {
   /**
@@ -40,14 +40,14 @@ export class UserResourceImportService {
             .insert([resource]);
 
           if (error) {
-            errors.push(`Failed to import resource for ${resource.employee_name}: ${error.message}`);
+            errors.push(`Failed to import resource for ${resource.details?.employee_name || 'unknown'}: ${error.message}`);
           } else {
             imported++;
             console.log('Imported user resource:', resource.employee_id, resource.resource_name);
           }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-          errors.push(`Error importing resource for ${resource.employee_name}: ${errorMessage}`);
+          errors.push(`Error importing resource for ${resource.details?.employee_name || 'unknown'}: ${errorMessage}`);
         }
       }
 

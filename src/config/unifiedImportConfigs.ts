@@ -195,14 +195,18 @@ export const userResourcesImportConfig: ImportConfig = {
     },
     {
       csvHeader: 'Employee Name',
-      dbField: 'employee_name',
-      required: true,
-      type: 'string'
+      dbField: 'temp_employee_name',
+      required: false,
+      type: 'string',
+      transform: (val) => {
+        // We handle this via joins in UI, but keep for logging if needed
+        return val;
+      }
     },
     {
       csvHeader: 'Department',
-      dbField: 'department',
-      required: true,
+      dbField: 'temp_department',
+      required: false,
       type: 'enum',
       enumValues: ['Sales', 'IT', 'HR', 'Marketing', 'Accounting', 'Purchasing', 'Warehouse', 'BOD']
     },

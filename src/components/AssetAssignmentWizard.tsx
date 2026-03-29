@@ -13,6 +13,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -140,6 +147,8 @@ export function AssetAssignmentWizard({
 
     const [searchEmployee, setSearchEmployee] = useState('');
     const [searchAsset, setSearchAsset] = useState('');
+    const [employeeDepartmentFilter, setEmployeeDepartmentFilter] = useState('all');
+    const [assetCategoryFilter, setAssetCategoryFilter] = useState('all');
 
     const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
     const [selectedAssets, setSelectedAssets] = useState<{ asset: Asset; instanceId: string }[]>([]);
@@ -209,16 +218,30 @@ export function AssetAssignmentWizard({
         }
     };
 
-    const filteredEmployees = employees.filter(e =>
-        e.name?.toLowerCase().includes(searchEmployee.toLowerCase()) ||
-        e.department?.toLowerCase().includes(searchEmployee.toLowerCase())
-    );
+    const uniqueEmployeeDepartments = Array.from(new Set(employees.map(e => e.department).filter(Boolean))).sort() as string[];
+
+    const filteredEmployees = employees.filter(e => {
+        const matchesSearch = !searchEmployee || 
+            e.name?.toLowerCase().includes(searchEmployee.toLowerCase()) ||
+            e.department?.toLowerCase().includes(searchEmployee.toLowerCase());
+        
+        const matchesDept = employeeDepartmentFilter === 'all' || e.department === employeeDepartmentFilter;
+        
+        return matchesSearch && matchesDept;
+    });
+
+    const uniqueAssetCategories = Array.from(new Set(assets.map(a => a.category).filter(Boolean))).sort() as string[];
 
     const filteredAssets = assets.filter(a => {
         // 1. Search filter
-        const matchesSearch = a.asset_name?.toLowerCase().includes(searchAsset.toLowerCase()) ||
+        const matchesSearch = !searchAsset ||
+                             a.asset_name?.toLowerCase().includes(searchAsset.toLowerCase()) ||
                              a.asset_code?.toLowerCase().includes(searchAsset.toLowerCase());
         if (!matchesSearch) return false;
+
+        // 2. Category filter
+        const matchesCategory = assetCategoryFilter === 'all' || a.category === assetCategoryFilter;
+        if (!matchesCategory) return false;
 
         // 2. Availability filter
         const isSoftware = a.category?.toUpperCase() === 'SOFTWARE';
@@ -287,14 +310,19 @@ export function AssetAssignmentWizard({
                     vendor_name: asset.vendor_name,
                     related_asset_id: asset.id,
                     employee_id: selectedEmployee.id,
-                    employee_name: selectedEmployee.name,
-                    department: selectedEmployee.department,
-                    position: selectedEmployee.position,
+                    // employee_name, department, position must be removed (Dropped from table - using joins now)
                     allocated_date: format(assignmentDate, 'yyyy-MM-dd'),
                     notes: note,
                     status: 'ACTIVE',
                     handover_status: 'COMPLETED',
-                    registered_email: assetEmails[instanceId] || null // ✅ Use instance-specific email
+                    registered_email: assetEmails[instanceId] || null,
+                    details: {
+                         condition: (asset as any).condition || 'Tốt',
+                         _source_id: selectedEmployee.id,
+                         _employee_name: selectedEmployee.name,
+                         _employee_dept: selectedEmployee.department,
+                         _employee_pos: selectedEmployee.position
+                    }
                 };
             });
 
@@ -418,14 +446,29 @@ export function AssetAssignmentWizard({
                                     </Badge>
                                 </div>
                                 
-                                <div className="relative group">
-                                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-zinc-900 transition-colors" />
-                                    <Input
-                                        placeholder="Tìm theo tên, mã hoặc phòng ban..."
-                                        value={searchEmployee}
-                                        onChange={(e) => setSearchEmployee(e.target.value)}
-                                        className="pl-10 h-12 bg-zinc-100/50 border-zinc-200 focus:bg-white focus:ring-2 focus:ring-zinc-900/5 transition-all rounded-xl"
-                                    />
+                                <div className="flex flex-col sm:flex-row gap-4 items-center">
+                                    <div className="relative group flex-1 w-full">
+                                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-zinc-900 transition-colors" />
+                                        <Input
+                                            placeholder="Tìm theo tên hoặc mã nhân viên..."
+                                            value={searchEmployee}
+                                            onChange={(e) => setSearchEmployee(e.target.value)}
+                                            className="pl-10 h-12 bg-zinc-100/50 border-zinc-200 focus:bg-white focus:ring-2 focus:ring-zinc-900/5 transition-all rounded-xl"
+                                        />
+                                    </div>
+                                    <div className="w-full sm:w-64">
+                                        <Select value={employeeDepartmentFilter} onValueChange={setEmployeeDepartmentFilter}>
+                                            <SelectTrigger className="h-12 bg-zinc-100/50 border-zinc-200 rounded-xl">
+                                                <SelectValue placeholder="Tất cả bộ phận" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">Tất cả bộ phận</SelectItem>
+                                                {uniqueEmployeeDepartments.map(dept => (
+                                                    <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6 pb-4">
@@ -478,14 +521,29 @@ export function AssetAssignmentWizard({
                                         {filteredAssets.length} hạng mục
                                     </Badge>
                                 </div>
-                                <div className="relative group mb-6">
-                                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                                    <Input
-                                        placeholder="Tìm mã hoặc tên thiết bị..."
-                                        value={searchAsset}
-                                        onChange={(e) => setSearchAsset(e.target.value)}
-                                        className="pl-10 h-11 bg-white border-zinc-200 focus:ring-2 focus:ring-zinc-900/5 rounded-xl transition-all"
-                                    />
+                                <div className="flex flex-col sm:flex-row gap-4 items-center mb-6">
+                                    <div className="relative group flex-1 w-full">
+                                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                                        <Input
+                                            placeholder="Tìm mã hoặc tên thiết bị..."
+                                            value={searchAsset}
+                                            onChange={(e) => setSearchAsset(e.target.value)}
+                                            className="pl-10 h-11 bg-white border-zinc-200 focus:ring-2 focus:ring-zinc-900/5 rounded-xl transition-all"
+                                        />
+                                    </div>
+                                    <div className="w-full sm:w-56">
+                                        <Select value={assetCategoryFilter} onValueChange={setAssetCategoryFilter}>
+                                            <SelectTrigger className="h-11 bg-white border-zinc-200 rounded-xl">
+                                                <SelectValue placeholder="Tất cả danh mục" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">Tất cả danh mục</SelectItem>
+                                                {uniqueAssetCategories.map(cat => (
+                                                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
                                 <div className="flex-1 overflow-y-auto space-y-2.5 wizard-scroll-container pr-2 pb-4">
                                     {loading ? (

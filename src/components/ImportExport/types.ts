@@ -8,7 +8,7 @@ export interface ImportColumnMapping {
   required: boolean       // Is this field required?
   type: 'string' | 'number' | 'date' | 'boolean' | 'enum'
   enumValues?: string[]   // Allowed values for enum type
-  transform?: (value: any) => any  // Transform function
+  transform?: (value: any, row: any, index: number) => any  // Transform function
   validate?: (value: any) => string | null  // Validation function, returns error message
 }
 
