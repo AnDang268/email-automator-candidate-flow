@@ -23,7 +23,8 @@ import {
   X, 
   Code, 
   ChevronLeft,
-  Loader2
+  Loader2,
+  Upload
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { RichTextEditor } from '@/components/RichTextEditor';
@@ -128,6 +129,53 @@ export default function TemplateAdmin() {
     setEditingTemplate({ ...editingTemplate, field_definitions: newFields });
   };
 
+  const handleImportHTML = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      if (!content) return;
+
+      // Extract merge fields using regex {{field_name}}
+      const fieldMatches = content.match(/\{\{([\w.]+)\}\}/g);
+      const uniqueFields = Array.from(new Set(fieldMatches || [])).map(match => {
+        const key = match.replace(/\{\{|\}\}/g, '');
+        return {
+          key,
+          label: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+          type: 'text',
+          required: false
+        };
+      });
+
+      // Filter out fields already present
+      const existingKeys = (editingTemplate?.field_definitions || []).map((f: any) => f.key);
+      const newFields = uniqueFields.filter(f => !existingKeys.includes(f.key));
+
+      setEditingTemplate(prev => ({
+        ...prev,
+        content_html: content,
+        name: prev?.name || file.name.replace(/\.[^/.]+$/, ""),
+        field_definitions: [...(prev?.field_definitions || []), ...newFields]
+      }));
+
+      // If not already in a dialog, open one
+      if (!isDialogOpen) {
+        setIsDialogOpen(true);
+      }
+
+      toast({
+        title: "Đã import HTML",
+        description: `Tìm thấy ${uniqueFields.length} trường dữ liệu tự động.`,
+      });
+    };
+    reader.readAsText(file);
+    // Reset input so it can be used again for the same file
+    e.target.value = '';
+  };
+
   if (loading && templates.length === 0) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -147,9 +195,25 @@ export default function TemplateAdmin() {
             <h1 className="text-2xl font-bold text-slate-900">Quản lý Thư viện Mẫu</h1>
             <p className="text-sm text-slate-500">Tạo các biểu mẫu có sẵn trường dữ liệu để ký nhanh</p>
           </div>
-          <Button onClick={() => handleOpenDialog()} className="bg-blue-600 hover:bg-blue-700">
-            <Plus className="w-4 h-4 mr-2" /> Tạo mẫu mới
-          </Button>
+          <div className="flex gap-2">
+            <input
+              type="file"
+              id="template-import"
+              accept=".html,.htm"
+              onChange={handleImportHTML}
+              className="hidden"
+            />
+            <Button 
+              variant="outline" 
+              onClick={() => document.getElementById('template-import')?.click()}
+              className="border-slate-200 hover:bg-slate-100"
+            >
+              <Upload className="w-4 h-4 mr-2" /> Import HTML
+            </Button>
+            <Button onClick={() => handleOpenDialog()} className="bg-blue-600 hover:bg-blue-700">
+              <Plus className="w-4 h-4 mr-2" /> Tạo mẫu mới
+            </Button>
+          </div>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
