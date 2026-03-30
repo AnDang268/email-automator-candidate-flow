@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { docSignService, DocSignTemplate } from '@/services/docSignService';
+import * as mammoth from 'mammoth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -129,13 +130,25 @@ export default function TemplateAdmin() {
     setEditingTemplate({ ...editingTemplate, field_definitions: newFields });
   };
 
-  const handleImportHTML = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImportHTML = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
+    try {
+      let content = '';
+      const isWord = file.name.endsWith('.docx');
+
+      if (isWord) {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.convertToHtml({ arrayBuffer });
+        content = result.value;
+        if (result.messages.length > 0) {
+          console.warn('Mammoth messages:', result.messages);
+        }
+      } else {
+        content = await file.text();
+      }
+
       if (!content) return;
 
       // Extract merge fields using regex {{field_name}}
@@ -167,13 +180,19 @@ export default function TemplateAdmin() {
       }
 
       toast({
-        title: "Đã import HTML",
+        title: isWord ? "Đã import từ Word" : "Đã import HTML",
         description: `Tìm thấy ${uniqueFields.length} trường dữ liệu tự động.`,
       });
-    };
-    reader.readAsText(file);
-    // Reset input so it can be used again for the same file
-    e.target.value = '';
+    } catch (error: any) {
+      toast({
+        title: "Lỗi import",
+        description: error.message || "Không thể đọc file",
+        variant: "destructive"
+      });
+    } finally {
+      // Reset input so it can be used again for the same file
+      e.target.value = '';
+    }
   };
 
   if (loading && templates.length === 0) {
@@ -199,7 +218,7 @@ export default function TemplateAdmin() {
             <input
               type="file"
               id="template-import"
-              accept=".html,.htm"
+              accept=".html,.htm,.docx"
               onChange={handleImportHTML}
               className="hidden"
             />
@@ -208,7 +227,7 @@ export default function TemplateAdmin() {
               onClick={() => document.getElementById('template-import')?.click()}
               className="border-slate-200 hover:bg-slate-100"
             >
-              <Upload className="w-4 h-4 mr-2" /> Import HTML
+              <Upload className="w-4 h-4 mr-2" /> Import File (Word/HTML)
             </Button>
             <Button onClick={() => handleOpenDialog()} className="bg-blue-600 hover:bg-blue-700">
               <Plus className="w-4 h-4 mr-2" /> Tạo mẫu mới
