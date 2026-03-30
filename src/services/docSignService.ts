@@ -98,7 +98,7 @@ export class DocSignService extends BaseService {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Unauthorized');
 
-        const { data: doc, error } = await supabase
+        const { data: results, error } = await supabase
           .from('docsign_documents')
           .insert({
             ...data,
@@ -106,10 +106,11 @@ export class DocSignService extends BaseService {
             created_by: user.id,
             updated_by: user.id
           })
-          .select()
-          .single();
+          .select();
 
         if (error) throw error;
+        const doc = results?.[0];
+        if (!doc) throw new Error('Không thể tạo tài liệu');
 
         await this.logEvent(doc.id, 'CREATED', 'Tài liệu được tạo mới');
         
@@ -156,7 +157,7 @@ export class DocSignService extends BaseService {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Unauthorized');
 
-        const { data: doc, error } = await supabase
+        const { data: results, error } = await supabase
           .from('docsign_documents')
           .update({
             ...updates,
@@ -164,10 +165,11 @@ export class DocSignService extends BaseService {
             updated_at: new Date().toISOString()
           })
           .eq('id', documentId)
-          .select()
-          .single();
+          .select();
 
         if (error) throw error;
+        const doc = results?.[0];
+        if (!doc) throw new Error('Không thể cập nhật tài liệu');
 
         await this.logEvent(documentId, 'UPDATED', 'Cập nhật nội dung tài liệu');
         
@@ -304,12 +306,13 @@ export class DocSignService extends BaseService {
 
         if (allSigned) {
           // 1. Update Document status
-          const { data: docData } = await supabase
+          const { data: updateRes } = await supabase
             .from('docsign_documents')
             .update({ status: 'completed', completed_at: new Date().toISOString() })
             .eq('id', documentId)
-            .select('auto_publish')
-            .single();
+            .select('auto_publish');
+          
+          const docData = updateRes?.[0];
           
           await this.logEvent(documentId, 'COMPLETED', 'Tài liệu đã hoàn tất tất cả chữ ký');
 
@@ -382,17 +385,18 @@ export class DocSignService extends BaseService {
   async getDocumentById(id: string): Promise<ServiceResult<DocSignDocument>> {
     return this.execute(
       async () => {
-        const { data, error } = await supabase
+        const { data: results, error } = await supabase
           .from('docsign_documents')
           .select(`
             *,
             signers:docsign_signers(*)
           `)
-          .eq('id', id)
-          .single();
+          .eq('id', id);
 
         if (error) throw error;
-        return data as DocSignDocument;
+        const item = results?.[0];
+        if (!item) throw new Error('Không tìm thấy tài liệu');
+        return item as DocSignDocument;
       },
       'getDocumentById',
       { id }
@@ -439,14 +443,15 @@ export class DocSignService extends BaseService {
   async getTemplateById(id: string): Promise<ServiceResult<DocSignTemplate>> {
     return this.execute(
       async () => {
-        const { data, error } = await supabase
+        const { data: results, error } = await supabase
           .from('docsign_templates')
           .select('*')
-          .eq('id', id)
-          .single();
+          .eq('id', id);
         
         if (error) throw error;
-        return data as DocSignTemplate;
+        const item = results?.[0];
+        if (!item) throw new Error('Không tìm thấy mẫu');
+        return item as DocSignTemplate;
       },
       'getTemplateById',
       { id }
@@ -462,16 +467,17 @@ export class DocSignService extends BaseService {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error('Unauthorized');
 
-        const { data: template, error } = await supabase
+        const { data: results, error } = await supabase
           .from('docsign_templates')
           .insert({
             ...data,
             created_by: user.id
           })
-          .select()
-          .single();
+          .select();
 
         if (error) throw error;
+        const template = results?.[0];
+        if (!template) throw new Error('Không thể tạo mẫu');
         return template as DocSignTemplate;
       },
       'createTemplate',
@@ -485,17 +491,18 @@ export class DocSignService extends BaseService {
   async updateTemplate(id: string, updates: Partial<DocSignTemplate>): Promise<ServiceResult<DocSignTemplate>> {
     return this.execute(
       async () => {
-        const { data: template, error } = await supabase
+        const { data: results, error } = await supabase
           .from('docsign_templates')
           .update({
             ...updates,
             updated_at: new Date().toISOString()
           })
           .eq('id', id)
-          .select()
-          .single();
+          .select();
         
         if (error) throw error;
+        const template = results?.[0];
+        if (!template) throw new Error('Không thể cập nhật mẫu');
         return template as DocSignTemplate;
       },
       'updateTemplate',
@@ -535,13 +542,13 @@ export class DocSignService extends BaseService {
         if (!user) throw new Error('Unauthorized');
 
         // 1. Get template content
-        const { data: template, error: tError } = await supabase
+        const { data: tResults, error: tError } = await supabase
           .from('docsign_templates')
           .select('content_html')
-          .eq('id', templateId)
-          .single();
+          .eq('id', templateId);
         
-        if (tError) throw tError;
+        const template = tResults?.[0];
+        if (tError || !template) throw tError || new Error('Không tìm thấy mẫu');
 
         // 2. Simple Merge: Replace {{key}} with value
         let mergedHtml = template.content_html;
@@ -551,7 +558,7 @@ export class DocSignService extends BaseService {
         });
 
         // 3. Create document
-        const { data: doc, error: dError } = await supabase
+        const { data: dResults, error: dError } = await supabase
           .from('docsign_documents')
           .insert({
             title: meta.title,
@@ -563,10 +570,11 @@ export class DocSignService extends BaseService {
             created_by: user.id,
             updated_by: user.id
           })
-          .select()
-          .single();
+          .select();
 
         if (dError) throw dError;
+        const doc = dResults?.[0];
+        if (!doc) throw new Error('Không thể tạo tài liệu từ mẫu');
 
         // 4. Add signers if provided
         if (meta.signers && meta.signers.length > 0) {

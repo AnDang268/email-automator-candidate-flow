@@ -141,6 +141,7 @@ export default function TemplateAdmin() {
       if (isWord) {
         const arrayBuffer = await file.arrayBuffer();
         const result = await mammoth.convertToHtml({ arrayBuffer });
+        console.log('Mammoth conversion result:', result);
         content = result.value;
         if (result.messages.length > 0) {
           console.warn('Mammoth messages:', result.messages);
@@ -148,6 +149,8 @@ export default function TemplateAdmin() {
       } else {
         content = await file.text();
       }
+
+      console.log('Imported content length:', content?.length || 0);
 
       if (!content) return;
 
@@ -167,12 +170,21 @@ export default function TemplateAdmin() {
       const existingKeys = (editingTemplate?.field_definitions || []).map((f: any) => f.key);
       const newFields = uniqueFields.filter(f => !existingKeys.includes(f.key));
 
-      setEditingTemplate(prev => ({
-        ...prev,
-        content_html: content,
-        name: prev?.name || file.name.replace(/\.[^/.]+$/, ""),
-        field_definitions: [...(prev?.field_definitions || []), ...newFields]
-      }));
+      setEditingTemplate(prev => {
+        const base = prev || {
+          category: 'general',
+          description: '',
+          context_tags: [],
+          is_active: true
+        };
+        
+        return {
+          ...base,
+          content_html: content,
+          name: base.name || file.name.replace(/\.[^/.]+$/, ""),
+          field_definitions: [...(base.field_definitions || []), ...newFields]
+        };
+      });
 
       // If not already in a dialog, open one
       if (!isDialogOpen) {
@@ -281,7 +293,7 @@ export default function TemplateAdmin() {
 
       {/* Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-[95vw] w-[1200px] h-[90vh] flex flex-col p-0 overflow-hidden">
+        <DialogContent className="max-w-[95vw] w-[1200px] h-[90vh] flex flex-col p-0 overflow-hidden bg-white">
           <DialogHeader className="p-6 pb-0">
             <DialogTitle>{editingTemplate?.id ? 'Chỉnh sửa mẫu' : 'Tạo mẫu mới'}</DialogTitle>
             <DialogDescription>Định nghĩa cấu trúc và nội dung HTML cho mẫu tài liệu.</DialogDescription>
@@ -289,7 +301,7 @@ export default function TemplateAdmin() {
 
           <div className="flex-1 overflow-hidden flex flex-col md:flex-row p-6 gap-6">
             {/* Form Info */}
-            <div className="w-full md:w-1/3 flex flex-col gap-4 overflow-y-auto pr-2">
+            <div className="w-full md:w-1/3 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar">
               <div className="space-y-2">
                 <Label>Tên mẫu *</Label>
                 <Input 

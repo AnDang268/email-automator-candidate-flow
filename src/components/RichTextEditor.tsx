@@ -179,8 +179,8 @@ export function RichTextEditor({
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm sm:prose max-w-none focus:outline-none min-h-[400px] p-6',
-        style: 'font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.6; color: #111;'
+        class: 'prose prose-sm sm:prose max-w-none focus:outline-none min-h-[400px] h-full p-6',
+        style: 'font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.6; color: #111; height: 100%;'
       },
     },
   });
@@ -495,7 +495,7 @@ export function RichTextEditor({
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto min-h-0 h-full">
         <style>{`
           .wiki-prose .ProseMirror {
             font-family: "Times New Roman", Times, serif;
@@ -513,8 +513,8 @@ export function RichTextEditor({
         `}</style>
         <EditorContent
           editor={editor}
-          style={{ minHeight }}
-          className="bg-white wiki-prose"
+          style={{ minHeight: '100%' }}
+          className="bg-white wiki-prose h-full"
         />
       </div>
 
