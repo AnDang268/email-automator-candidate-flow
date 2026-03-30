@@ -81,11 +81,11 @@ export const SECURITY_HEADERS = {
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://vercel.live https://*.vercel.app https://*.vercel-insights.com", // Allow PDF.js CDN + Vercel
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: https: blob:", // Allow Supabase Storage + blob URLs
-    "connect-src 'self' https://gfsokdunlgahmjdarwaf.supabase.co wss://gfsokdunlgahmjdarwaf.supabase.co https://cdn.jsdelivr.net https://api.ipify.org https://vercel.live https://*.vercel.app https://*.vercel-insights.com https://vitals.vercel-insights.com",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://api.ipify.org https://vercel.live https://*.vercel.app https://*.vercel-insights.com https://vitals.vercel-insights.com",
     "font-src 'self' https://fonts.gstatic.com https://vercel.live data:",
-    "object-src 'self' https://gfsokdunlgahmjdarwaf.supabase.co", // Allow PDF object/embed tags
-    "media-src 'self' https://gfsokdunlgahmjdarwaf.supabase.co blob:",
-    "frame-src 'self' blob: https://gfsokdunlgahmjdarwaf.supabase.co", // Allow Supabase Storage iframes
+    "object-src 'self' https://*.supabase.co blob:", // Allow PDF object/embed tags
+    "media-src 'self' https://*.supabase.co blob:",
+    "frame-src 'self' blob: https://*.supabase.co https://vercel.live https://docs.google.com https://drive.google.com https://*.googleusercontent.com https://content.googleapis.com https://*.google.com", // Allow Supabase Storage iframes
     "worker-src 'self' blob: https://cdn.jsdelivr.net" // Allow PDF.js web worker
   ].join('; ')
 } as const;

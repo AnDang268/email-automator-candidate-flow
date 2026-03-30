@@ -108,7 +108,7 @@ const ProtectedRoute = ({
     if (can?.accessAdminFeatures?.()) {
       console.log('🔑 Can access admin features: true');
       // TEMPORARY: Bypass authentication for development/testing
-      // return <>{children}</>;
+      return <>{children}</>;
     }
 
     const resourcePermissions = permissions?.[resource];

@@ -473,7 +473,7 @@ const App = () => {
                   <Route
                     path="/wiki/templates/admin"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'view' }}>
+                      <ProtectedRoute requirePermissionPath="company_wiki.admin.view">
                         <WikiLayout>
                           <Suspense fallback={<PageLoading message="Đang tải Quản lý Mẫu..." />}>
                             <TemplateAdmin />

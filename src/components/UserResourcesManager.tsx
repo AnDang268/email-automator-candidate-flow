@@ -161,7 +161,7 @@ interface UserResource {
   resource_name: string;
   resource_description?: string;
   username?: string;
-  password_encrypted?: string;
+  password?: string;
   access_url?: string;
   access_level?: string;
   license_key?: string;
@@ -1821,7 +1821,7 @@ export const UserResourcesManager = () => {
         resource_name: resource.resource_name || '',
         resource_description: resource.resource_description || '',
         username: resource.username || '',
-        password: '', // Don't load password for security/editing by default unless needed
+        password: resource.password || '',
         access_url: resource.access_url || '',
         access_level: resource.access_level || 'read',
         license_key: resource.license_key || '',
