@@ -7,6 +7,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
 
 
 // ─── NEW UI CSS ──────────────────────────────────────────────────────────
@@ -713,6 +714,7 @@ export const UserResourcesManager = () => {
   const [resources, setResources] = useState<UserResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
   const [statusFilter, _setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
@@ -842,8 +844,8 @@ export const UserResourcesManager = () => {
       // }
 
       // Apply search filter (simple fields only, no JOINs)
-      if (searchTerm) {
-        query = query.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,resource_description.ilike.%${searchTerm}%`);
+      if (debouncedSearchTerm) {
+        query = query.or(`resource_name.ilike.%${debouncedSearchTerm}%,username.ilike.%${debouncedSearchTerm}%,resource_description.ilike.%${debouncedSearchTerm}%`);
       }
 
       // Apply allocation year filter
@@ -866,7 +868,7 @@ export const UserResourcesManager = () => {
       // Mirror the same filters to statsQuery
       if (statusFilter && statusFilter !== 'all') statsQuery = statsQuery.eq('status', statusFilter);
       if (typeFilter && typeFilter !== 'all') statsQuery = statsQuery.eq('resource_type', typeFilter);
-      if (searchTerm) statsQuery = statsQuery.or(`resource_name.ilike.%${searchTerm}%,username.ilike.%${searchTerm}%,resource_description.ilike.%${searchTerm}%`);
+      if (debouncedSearchTerm) statsQuery = statsQuery.or(`resource_name.ilike.%${debouncedSearchTerm}%,username.ilike.%${debouncedSearchTerm}%,resource_description.ilike.%${debouncedSearchTerm}%`);
       if (allocationYearFilter && allocationYearFilter !== 'all') {
         const start = `${allocationYearFilter}-01-01`; const end = `${allocationYearFilter}-12-31`;
         statsQuery = statsQuery.gte('allocated_date', start).lte('allocated_date', end);
@@ -966,7 +968,7 @@ export const UserResourcesManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, allocationYearFilter, employeeFilter, searchTerm, toast]);
+  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, allocationYearFilter, employeeFilter, debouncedSearchTerm, toast]);
 
   // Load dropdown options for form
   const loadDropdownOptions = useCallback(async () => {
@@ -1083,7 +1085,7 @@ export const UserResourcesManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set());
-  }, [searchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter, allocationYearFilter, employeeFilter]);
+  }, [debouncedSearchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter, allocationYearFilter, employeeFilter]);
 
   const stats = useMemo(() => {
     return {

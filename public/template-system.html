@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DocFlow — Hệ thống mẫu tài liệu</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0f0f0f;
+  --surface:#161616;
+  --surface2:#1e1e1e;
+  --surface3:#262626;
+  --border:#2a2a2a;
+  --border2:#333;
+  --text:#f0ede8;
+  --text2:#a09d98;
+  --text3:#6b6864;
+  --accent:#e8c87a;
+  --accent2:#c9a84c;
+  --accent-bg:rgba(232,200,122,0.08);
+  --accent-border:rgba(232,200,122,0.2);
+  --red:#e06c6c;
+  --green:#6cb88a;
+  --blue:#6ca0e0;
+  --sidebar:240px;
+  --header:56px;
+  --radius:10px;
+  --radius-sm:6px;
+}
+
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow:hidden;font-size:14px}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar);height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid var(--border)}
+.logo-mark{display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:grid;place-items:center;flex-shrink:0}
+.logo-icon svg{width:18px;height:18px;fill:var(--bg)}
+.logo-text{font-family:'Instrument Serif',serif;font-size:20px;color:var(--text);letter-spacing:-0.3px}
+.logo-sub{font-size:11px;color:var(--text3);margin-top:1px}
+
+.sidebar-section{padding:16px 12px 8px;font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1.2px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius-sm);cursor:pointer;transition:all 150ms;color:var(--text2);font-size:13px;position:relative;margin:1px 0}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent-border)}
+.nav-item .nav-icon{width:16px;height:16px;opacity:.7;flex-shrink:0}
+.nav-item.active .nav-icon{opacity:1}
+.nav-badge{margin-left:auto;background:var(--surface3);color:var(--text2);font-size:10px;padding:2px 7px;border-radius:20px;font-weight:500}
+.nav-item.active .nav-badge{background:var(--accent-bg);color:var(--accent)}
+
+.sidebar-bottom{margin-top:auto;padding:12px;border-top:1px solid var(--border)}
+.user-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer}
+.user-card:hover{background:var(--surface2)}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--bg);flex-shrink:0}
+.user-name{font-size:13px;font-weight:500}
+.user-role{font-size:11px;color:var(--text3)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;min-width:0}
+
+/* HEADER */
+.header{height:var(--header);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0}
+.page-title{font-family:'Instrument Serif',serif;font-size:22px;letter-spacing:-0.3px}
+.header-tabs{display:flex;gap:2px;margin-left:24px}
+.htab{padding:6px 14px;border-radius:var(--radius-sm);font-size:13px;color:var(--text2);cursor:pointer;transition:all 150ms}
+.htab:hover{background:var(--surface2);color:var(--text)}
+.htab.active{background:var(--surface3);color:var(--text);font-weight:500}
+.header-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;width:220px}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;width:100%}
+.search-box input::placeholder{color:var(--text3)}
+.search-box svg{width:14px;height:14px;opacity:.4;flex-shrink:0}
+
+.btn{display:inline-flex;align-items:center;gap:7px;padding:7px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all 150ms;font-family:'DM Sans',sans-serif}
+.btn-primary{background:var(--accent);color:var(--bg)}
+.btn-primary:hover{background:var(--accent2)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn svg{width:15px;height:15px;flex-shrink:0}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:24px;display:none}
+.content.active{display:block}
+
+/* TEMPLATE GRID */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.section-title{font-size:15px;font-weight:500}
+.section-meta{font-size:12px;color:var(--text3)}
+.filter-row{display:flex;gap:8px;margin-bottom:20px}
+.filter-chip{padding:5px 12px;border-radius:20px;font-size:12px;border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all 150ms}
+.filter-chip:hover{border-color:var(--border2);color:var(--text)}
+.filter-chip.active{background:var(--accent-bg);border-color:var(--accent-border);color:var(--accent)}
+
+.template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.tcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:all 200ms;position:relative}
+.tcard:hover{border-color:var(--border2);transform:translateY(-1px)}
+.tcard.add-card{border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:200px;gap:12px;transition:all 200ms}
+.tcard.add-card:hover{border-color:var(--accent-border);background:var(--accent-bg)}
+.tcard.add-card:hover .add-icon{color:var(--accent)}
+.add-icon{width:40px;height:40px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;color:var(--text3);transition:all 200ms}
+.add-icon svg{width:20px;height:20px}
+.tcard-preview{height:140px;background:var(--surface2);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.tcard-preview::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,transparent 60%,var(--surface))}
+.doc-preview{width:80px;background:#fff;border-radius:4px;padding:8px 6px;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.4);position:relative}
+.doc-line{height:3px;background:#e0ddd8;border-radius:2px}
+.doc-line.dark{background:#c8c4be}
+.doc-line.short{width:60%}
+.doc-line.accent{background:var(--accent);opacity:.6;width:80%}
+.doc-field{height:3px;background:#b8e4c8;border-radius:2px;width:90%}
+.tcard-body{padding:14px 16px}
+.tcard-category{font-size:10px;font-weight:600;color:var(--accent);letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px}
+.tcard-name{font-size:14px;font-weight:500;margin-bottom:4px;color:var(--text)}
+.tcard-meta{font-size:12px;color:var(--text3)}
+.tcard-footer{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--border)}
+.tcard-tags{display:flex;gap:4px}
+.tag{font-size:10px;padding:2px 8px;border-radius:10px;background:var(--surface2);color:var(--text3)}
+.tcard-actions{display:flex;gap:4px}
+.icon-btn{width:28px;height:28px;border-radius:var(--radius-sm);display:grid;place-items:center;cursor:pointer;transition:all 150ms;color:var(--text3)}
+.icon-btn:hover{background:var(--surface3);color:var(--text)}
+.icon-btn svg{width:14px;height:14px}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;margin-right:4px}
+.status-dot.inactive{background:var(--text3)}
+
+/* MODAL OVERLAY */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:680px;max-width:94vw;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;animation:modalIn 200ms ease}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-family:'Instrument Serif',serif;font-size:20px}
+.modal-close{width:32px;height:32px;border-radius:var(--radius-sm);display:grid;place-items:center;cursor:pointer;color:var(--text3);transition:all 150ms}
+.modal-close:hover{background:var(--surface2);color:var(--text)}
+.modal-close svg{width:16px;height:16px}
+.modal-body{padding:24px;overflow-y:auto;flex:1}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+
+/* FORM ELEMENTS */
+.form-group{margin-bottom:20px}
+.form-label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border 150ms}
+.form-input:focus{border-color:var(--accent-border)}
+.form-input::placeholder{color:var(--text3)}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--radius);padding:32px;text-align:center;cursor:pointer;transition:all 200ms}
+.upload-zone:hover{border-color:var(--accent-border);background:var(--accent-bg)}
+.upload-icon{width:44px;height:44px;background:var(--surface2);border-radius:50%;display:grid;place-items:center;margin:0 auto 12px}
+.upload-icon svg{width:22px;height:22px;color:var(--text3)}
+.upload-title{font-size:14px;font-weight:500;margin-bottom:4px}
+.upload-sub{font-size:12px;color:var(--text3)}
+
+/* FIELD BUILDER */
+.field-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.field-item{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px}
+.field-drag{color:var(--text3);cursor:grab;flex-shrink:0}
+.field-drag svg{width:14px;height:14px}
+.field-name{flex:1;font-size:13px}
+.field-type-badge{font-size:10px;padding:2px 8px;border-radius:10px;background:var(--surface3);color:var(--text3)}
+.field-req{width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0}
+.field-req.optional{background:var(--text3)}
+.add-field-row{display:flex;gap:8px}
+.add-field-row .form-input{flex:1}
+
+/* EDITOR VIEW */
+.editor-layout{display:grid;grid-template-columns:1fr 300px;gap:0;height:calc(100vh - var(--header));overflow:hidden}
+.editor-canvas{padding:32px;overflow-y:auto;background:var(--bg)}
+.editor-panel{background:var(--surface);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+.editor-panel-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.epanel-tab{flex:1;padding:12px;text-align:center;font-size:12px;color:var(--text2);cursor:pointer;transition:all 150ms;border-bottom:2px solid transparent}
+.epanel-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.epanel-body{padding:16px;flex:1;overflow-y:auto}
+
+/* DOCUMENT CANVAS */
+.doc-canvas{background:#fff;color:#1a1a1a;width:100%;max-width:680px;margin:0 auto;border-radius:8px;padding:60px 64px;box-shadow:0 20px 60px rgba(0,0,0,.5);min-height:800px;font-family:'DM Sans',sans-serif;position:relative}
+.doc-nation{text-align:center;font-weight:700;font-size:13px;margin-bottom:2px;text-transform:uppercase;letter-spacing:.5px}
+.doc-motto{text-align:center;font-size:13px;font-weight:500;margin-bottom:4px}
+.doc-underline{border-bottom:1.5px solid #1a1a1a;width:200px;margin:0 auto 28px}
+.doc-main-title{text-align:center;font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.doc-sub-title{text-align:center;font-size:14px;font-weight:600;margin-bottom:4px}
+.doc-year{text-align:center;font-size:14px;margin-bottom:28px}
+.doc-body{font-size:13.5px;line-height:1.8;color:#1a1a1a}
+.doc-body p{margin-bottom:12px}
+.dynamic-field{display:inline-block;background:#e8f4e8;border:1px dashed #4a9e6a;border-radius:3px;padding:0 6px;color:#2d7a4f;cursor:pointer;transition:all 150ms;position:relative}
+.dynamic-field:hover{background:#d4edda;border-style:solid}
+.dynamic-field.selected{border-color:#2d7a4f;border-style:solid;box-shadow:0 0 0 2px rgba(45,122,79,.2)}
+.static-text{cursor:text;border-radius:2px;padding:0 2px;transition:all 150ms}
+.static-text:hover{background:rgba(0,0,0,.04)}
+.static-text[contenteditable="true"]{background:rgba(59,130,246,.06);outline:2px solid rgba(59,130,246,.3);border-radius:2px}
+.signature-zone{border:1.5px dashed #ccc;border-radius:4px;padding:12px;text-align:center;color:#999;font-size:12px;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all 200ms}
+.signature-zone:hover{border-color:#4a9e6a;background:#f0faf4}
+.signature-zone img{max-height:64px;max-width:180px}
+.doc-sign-area{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:40px}
+.sign-block{text-align:center}
+.sign-label{font-size:12px;font-style:italic;margin-bottom:4px;color:#666}
+.sign-hint{font-size:11px;color:#999;margin-bottom:12px}
+
+/* SIGN MODAL */
+.sign-tabs{display:flex;gap:0;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:20px}
+.sign-tab{flex:1;padding:9px;text-align:center;font-size:13px;color:var(--text2);cursor:pointer;transition:all 150ms}
+.sign-tab.active{background:var(--accent);color:var(--bg);font-weight:500}
+#sig-canvas{background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);width:100%;cursor:crosshair;display:block}
+.sig-controls{display:flex;gap:8px;margin-top:8px;align-items:center}
+.color-pick{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid var(--border);transition:all 150ms;flex-shrink:0}
+.color-pick.active{border-color:var(--accent);transform:scale(1.1)}
+.stroke-pick{height:28px;display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 12px;cursor:pointer;font-size:12px;color:var(--text2)}
+
+/* PRINT PREVIEW */
+.print-actions{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;animation:toastIn 300ms ease;display:flex;align-items:center;gap:10px;max-width:300px}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+.toast.success{border-color:rgba(108,184,138,.3);background:rgba(108,184,138,.08)}
+.toast.success .toast-icon{color:var(--green)}
+.toast-icon svg{width:16px;height:16px}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px}
+.stat-label{font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px}
+.stat-val{font-size:24px;font-weight:600;font-family:'Instrument Serif',serif;letter-spacing:-1px}
+.stat-change{font-size:11px;color:var(--green);margin-top:2px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8" fill="none" stroke="currentColor" stroke-width="2" style="fill:none"/><line x1="16" y1="13" x2="8" y2="13" fill="none" stroke="#0f0f0f" stroke-width="1.5"/><line x1="16" y1="17" x2="8" y2="17" fill="none" stroke="#0f0f0f" stroke-width="1.5"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">DocFlow</div>
+        <div class="logo-sub">Hệ thống mẫu tài liệu</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">Tổng quan</div>
+  <nav>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('templates')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Thư viện mẫu
+      <span class="nav-badge">8</span>
+    </div>
+    <div class="nav-item" onclick="showPage('documents')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      Tài liệu đã tạo
+      <span class="nav-badge">24</span>
+    </div>
+  </nav>
+
+  <div class="sidebar-section">Công cụ</div>
+  <nav>
+    <div class="nav-item" onclick="openSignModal()">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
+      Quản lý chữ ký
+    </div>
+    <div class="nav-item" onclick="showToast('Tính năng đang phát triển','info')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Người dùng
+    </div>
+    <div class="nav-item" onclick="showToast('Tính năng đang phát triển','info')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M5.34 18.66l-1.41 1.41M2 12H4m16 0h2M5.34 5.34L6.75 6.75M17.66 17.66l1.41 1.41M12 2v2m0 16v2"/></svg>
+      Cài đặt
+    </div>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="user-card">
+      <div class="user-avatar">HR</div>
+      <div>
+        <div class="user-name">HR Admin</div>
+        <div class="user-role">Quản trị viên</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN AREA -->
+<div class="main">
+  <!-- HEADER -->
+  <header class="header">
+    <span class="page-title" id="page-title">Dashboard</span>
+    <div class="header-tabs" id="header-tabs"></div>
+    <div class="header-actions">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Tìm kiếm..."/>
+      </div>
+      <button class="btn btn-primary" onclick="openAddModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Tạo mẫu mới
+      </button>
+    </div>
+  </header>
+
+  <!-- DASHBOARD -->
+  <div class="content active" id="page-dashboard">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Tổng mẫu</div>
+        <div class="stat-val">8</div>
+        <div class="stat-change">↑ 2 mẫu tháng này</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tài liệu đã tạo</div>
+        <div class="stat-val">247</div>
+        <div class="stat-change">↑ 34 tuần này</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Đã ký số</div>
+        <div class="stat-val">189</div>
+        <div class="stat-change">↑ 76% tỷ lệ ký</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Người dùng</div>
+        <div class="stat-val">12</div>
+        <div class="stat-change">↑ 3 người mới</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div>
+        <div class="section-title">Mẫu dùng nhiều nhất</div>
+        <div class="section-meta">Click để mở trình soạn thảo</div>
+      </div>
+      <button class="btn btn-ghost" onclick="showPage('templates')">Xem tất cả →</button>
+    </div>
+    <div class="template-grid" id="dashboard-grid"></div>
+  </div>
+
+  <!-- TEMPLATE LIBRARY -->
+  <div class="content" id="page-templates">
+    <div class="filter-row">
+      <div class="filter-chip active" onclick="filterTemplates(this,'all')">Tất cả (8)</div>
+      <div class="filter-chip" onclick="filterTemplates(this,'Thuế')">Thuế</div>
+      <div class="filter-chip" onclick="filterTemplates(this,'Nhân sự')">Nhân sự</div>
+      <div class="filter-chip" onclick="filterTemplates(this,'Hành chính')">Hành chính</div>
+      <div class="filter-chip" onclick="filterTemplates(this,'Tài chính')">Tài chính</div>
+    </div>
+    <div class="template-grid" id="templates-grid"></div>
+  </div>
+
+  <!-- DOCUMENTS -->
+  <div class="content" id="page-documents">
+    <div style="padding:60px;text-align:center;color:var(--text3)">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 16px;display:block;opacity:.3"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <div style="font-size:16px;font-weight:500;margin-bottom:8px;color:var(--text2)">Tài liệu đã tạo</div>
+      <div style="font-size:13px">Chọn mẫu và tạo tài liệu đầu tiên của bạn</div>
+    </div>
+  </div>
+
+  <!-- EDITOR -->
+  <div class="content" id="page-editor">
+    <div class="editor-layout">
+      <div class="editor-canvas">
+        <div class="print-actions">
+          <button class="btn btn-ghost" onclick="showPage('templates')">← Quay lại</button>
+          <button class="btn btn-ghost" onclick="showToast('Đã lưu nháp','success')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Lưu nháp
+          </button>
+          <button class="btn btn-primary" onclick="handlePrint()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            In / Xuất PDF
+          </button>
+        </div>
+
+        <div class="doc-canvas" id="doc-canvas">
+          <div class="doc-nation">Cộng hoà xã hội chủ nghĩa Việt Nam</div>
+          <div class="doc-motto">Độc lập - Tự do - Hạnh phúc</div>
+          <div class="doc-underline"></div>
+          <div class="doc-main-title">Giấy uỷ quyền</div>
+          <div class="doc-sub-title">Quyết toán thuế thu nhập cá nhân</div>
+          <div class="doc-year" id="field-year">Năm <span class="dynamic-field" onclick="selectField(this,'nam')" title="Nhấp để chỉnh sửa">2025</span></div>
+
+          <div class="doc-body">
+            <p>Tên tôi là: <span class="dynamic-field" onclick="selectField(this,'ten_nv')" title="Nhấp để chỉnh sửa">Nguyễn Văn A</span></p>
+            <p>Mã số thuế: <span class="dynamic-field" onclick="selectField(this,'mst')" title="Nhấp để chỉnh sửa">0123456789</span></p>
+
+            <p>Năm <span class="dynamic-field" onclick="selectField(this,'nam')" title="Nhấp để chỉnh sửa">2025</span> tôi thuộc diện uỷ quyền quyết toán thuế thu nhập cá nhân thuộc một trong các trường hợp sau:</p>
+
+            <p><span class="static-text" id="st-case1" ondblclick="editText(this)">(1) Tôi chỉ có thu nhập chịu thuế tại Công ty/đơn vị <span class="dynamic-field" onclick="selectField(this,'ten_cty')" title="Nhấp để chỉnh sửa">Công ty TNHH Kiến Thành Tín</span> và thực tế tại thời điểm quyết toán thuế thu nhập cá nhân tôi đang làm việc tại Công ty/đơn vị đó;</span></p>
+
+            <p><span class="static-text" id="st-case2" ondblclick="editText(this)">(2) Tôi thuộc diện được điều chuyển từ Công ty/đơn vị cũ đến Công ty/đơn vị mới do sáp nhập/hợp nhất/chia/tách/chuyển đổi loại hình doanh nghiệp và 2 Công ty/đơn vị này trong cùng một hệ thống;</span></p>
+
+            <p>Đề nghị Công ty/đơn vị <span class="dynamic-field" onclick="selectField(this,'ten_cty')" title="Nhấp để chỉnh sửa">Công ty TNHH Kiến Thành Tín</span> (Mã số thuế: <span class="dynamic-field" onclick="selectField(this,'mst_cty')" title="Nhấp để chỉnh sửa">0312345678</span>) thay mặt tôi thực hiện quyết toán thuế thu nhập cá nhân năm <span class="dynamic-field" onclick="selectField(this,'nam')" title="Nhấp để chỉnh sửa">2025</span> với cơ quan thuế.</p>
+          </div>
+
+          <div class="doc-sign-area">
+            <div class="sign-block">
+              <div class="sign-label">Người uỷ quyền</div>
+              <div class="sign-hint">(Ký, ghi rõ họ tên)</div>
+              <div class="signature-zone" onclick="openSignModal()" id="sig-zone-left">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+                <div style="margin-top:6px;font-size:11px">Nhấp để ký</div>
+              </div>
+              <div style="margin-top:8px;font-size:12px;color:#555;font-weight:500">
+                <span class="dynamic-field" onclick="selectField(this,'ten_nv')" title="Nhấp để chỉnh sửa" style="background:#e8f4e8;border-color:#4a9e6a;color:#2d7a4f">Nguyễn Văn A</span>
+              </div>
+            </div>
+            <div class="sign-block" style="text-align:right">
+              <div class="sign-label" style="font-style:italic;color:#555">
+                <span class="dynamic-field" onclick="selectField(this,'dia_diem')" title="Nhấp để chỉnh sửa" style="background:#e8f4e8;border-color:#4a9e6a;color:#2d7a4f">TP. Hồ Chí Minh</span>, ngày <span class="dynamic-field" onclick="selectField(this,'ngay_ky')" title="Nhấp để chỉnh sửa" style="background:#e8f4e8;border-color:#4a9e6a;color:#2d7a4f">30/03/2026</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div class="editor-panel">
+        <div class="editor-panel-tabs">
+          <div class="epanel-tab active" onclick="switchEPanel(this,0)">Trường dữ liệu</div>
+          <div class="epanel-tab" onclick="switchEPanel(this,1)">Cài đặt</div>
+        </div>
+
+        <div class="epanel-body" id="epanel-0">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:12px;text-transform:uppercase;letter-spacing:.6px">Nhấp vào ô xanh để chỉnh sửa</div>
+          <div class="field-list" id="field-list">
+            <!-- rendered by JS -->
+          </div>
+          <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px">Chữ ký</div>
+            <button class="btn btn-ghost" style="width:100%;justify-content:center" onclick="openSignModal()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+              Vẽ / Upload chữ ký
+            </button>
+          </div>
+        </div>
+
+        <div class="epanel-body" id="epanel-1" style="display:none">
+          <div class="form-group">
+            <label class="form-label">Tên mẫu</label>
+            <input class="form-input" type="text" value="Giấy Uỷ Quyền TNCN"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Danh mục</label>
+            <select class="form-input form-select">
+              <option>Thuế</option><option>Nhân sự</option><option>Hành chính</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Trạng thái</label>
+            <select class="form-input form-select">
+              <option>Đang hoạt động</option><option>Nháp</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="showToast('Đã lưu cài đặt','success')">Lưu cài đặt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TEMPLATE MODAL -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Tạo mẫu tài liệu mới</div>
+      <div class="modal-close" onclick="closeModal('modal-add')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <div class="modal-body">
+      <!-- Step 1 -->
+      <div id="add-step-1">
+        <div style="font-size:13px;color:var(--text2);margin-bottom:20px">Chọn cách tạo mẫu tài liệu</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+          <div class="tcard" onclick="selectCreateMethod('upload')" id="method-upload" style="padding:20px;text-align:center;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+            <div class="upload-icon" style="margin:0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:22px;height:22px;color:var(--text3)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div style="font-size:13px;font-weight:500">Upload file</div>
+            <div style="font-size:11px;color:var(--text3)">.doc .docx .pdf</div>
+          </div>
+          <div class="tcard" onclick="selectCreateMethod('excel')" id="method-excel" style="padding:20px;text-align:center;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+            <div class="upload-icon" style="margin:0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:22px;height:22px;color:var(--text3)"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
+            </div>
+            <div style="font-size:13px;font-weight:500">Từ Excel</div>
+            <div style="font-size:11px;color:var(--text3)">.xlsx .csv</div>
+          </div>
+          <div class="tcard" onclick="selectCreateMethod('blank')" id="method-blank" style="padding:20px;text-align:center;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+            <div class="upload-icon" style="margin:0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:22px;height:22px;color:var(--text3)"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+            <div style="font-size:13px;font-weight:500">Tạo trống</div>
+            <div style="font-size:11px;color:var(--text3)">Từ đầu</div>
+          </div>
+        </div>
+
+        <div style="margin-top:24px">
+          <div class="upload-zone" id="drop-zone" style="display:none" onclick="document.getElementById('file-input').click()">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div class="upload-title">Kéo thả file vào đây</div>
+            <div class="upload-sub">hoặc nhấp để chọn file — .doc .docx .pdf hỗ trợ</div>
+            <input type="file" id="file-input" style="display:none" accept=".doc,.docx,.pdf,.xlsx" onchange="handleFileSelect(this)"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Meta info -->
+      <div id="add-step-2" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Tên mẫu *</label>
+            <input class="form-input" type="text" id="new-name" placeholder="VD: Giấy nghỉ phép"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Danh mục *</label>
+            <select class="form-input form-select" id="new-category">
+              <option value="">-- Chọn danh mục --</option>
+              <option>Thuế</option><option>Nhân sự</option><option>Hành chính</option><option>Tài chính</option><option>Hợp đồng</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mô tả</label>
+          <input class="form-input" type="text" id="new-desc" placeholder="Mô tả ngắn về mẫu tài liệu này..."/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Trường dữ liệu động</label>
+          <div class="field-list" id="new-fields">
+            <div class="field-item">
+              <div class="field-drag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg></div>
+              <span class="field-name">ten_nv — Họ và tên nhân viên</span>
+              <span class="field-type-badge">text</span>
+              <div class="field-req" title="Bắt buộc"></div>
+            </div>
+            <div class="field-item">
+              <div class="field-drag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg></div>
+              <span class="field-name">mst — Mã số thuế</span>
+              <span class="field-type-badge">text</span>
+              <div class="field-req" title="Bắt buộc"></div>
+            </div>
+            <div class="field-item">
+              <div class="field-drag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg></div>
+              <span class="field-name">ngay_ky — Ngày ký</span>
+              <span class="field-type-badge">date</span>
+              <div class="field-req optional" title="Tuỳ chọn"></div>
+            </div>
+            <div class="field-item">
+              <div class="field-drag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg></div>
+              <span class="field-name">chu_ky — Chữ ký</span>
+              <span class="field-type-badge">signature</span>
+              <div class="field-req optional" title="Tuỳ chọn"></div>
+            </div>
+          </div>
+          <div class="add-field-row">
+            <input class="form-input" type="text" id="new-field-name" placeholder="tên_trường"/>
+            <select class="form-input form-select" id="new-field-type" style="width:120px;flex-shrink:0">
+              <option>text</option><option>number</option><option>date</option><option>checkbox</option><option>signature</option>
+            </select>
+            <button class="btn btn-ghost" onclick="addNewField()">+ Thêm</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="btn-back" style="display:none" onclick="goStep(1)">← Quay lại</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-add')">Huỷ</button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextStep()">Tiếp theo →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIGNATURE MODAL -->
+<div class="modal-overlay" id="modal-sign">
+  <div class="modal" style="width:560px">
+    <div class="modal-header">
+      <div class="modal-title">Chữ ký của bạn</div>
+      <div class="modal-close" onclick="closeModal('modal-sign')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="sign-tabs">
+        <div class="sign-tab active" onclick="switchSignTab(this,0)">Vẽ chữ ký</div>
+        <div class="sign-tab" onclick="switchSignTab(this,1)">Upload ảnh</div>
+        <div class="sign-tab" onclick="switchSignTab(this,2)">Chữ ký lưu</div>
+      </div>
+
+      <div id="sig-panel-0">
+        <canvas id="sig-canvas" width="480" height="160"></canvas>
+        <div class="sig-controls">
+          <div class="color-pick active" style="background:#1e3a8a" onclick="setSigColor('#1e3a8a',this)" title="Xanh đậm"></div>
+          <div class="color-pick" style="background:#111" onclick="setSigColor('#111',this)" title="Đen"></div>
+          <div class="color-pick" style="background:#7f1d1d" onclick="setSigColor('#7f1d1d',this)" title="Đỏ đậm"></div>
+          <div style="flex:1"></div>
+          <button class="btn btn-ghost" style="padding:5px 10px;font-size:12px" onclick="clearCanvas()">Xoá</button>
+          <div style="font-size:12px;color:var(--text3)">Nét:</div>
+          <input type="range" min="1" max="5" value="2" id="stroke-size" style="width:80px"/>
+        </div>
+      </div>
+
+      <div id="sig-panel-1" style="display:none">
+        <div class="upload-zone" onclick="document.getElementById('sig-upload').click()">
+          <div class="upload-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="upload-title">Upload ảnh chữ ký</div>
+          <div class="upload-sub">PNG nền trong suốt khuyến nghị</div>
+          <input type="file" id="sig-upload" style="display:none" accept="image/*" onchange="loadSigImage(this)"/>
+        </div>
+        <div id="sig-preview" style="margin-top:12px;text-align:center;display:none">
+          <img id="sig-preview-img" style="max-height:100px;max-width:100%;border-radius:6px;border:1px solid var(--border)"/>
+        </div>
+      </div>
+
+      <div id="sig-panel-2" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;text-align:center;cursor:pointer" onclick="useSavedSig(this)">
+            <div style="font-size:24px;font-style:italic;color:#1e3a8a;font-family:'Instrument Serif',serif">Chữ ký 1</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:8px">Lưu ngày 25/03/2026</div>
+          </div>
+          <div style="background:var(--surface2);border:2px dashed var(--border2);border-radius:var(--radius-sm);padding:16px;text-align:center;cursor:pointer;color:var(--text3);font-size:12px;display:flex;align-items:center;justify-content:center" onclick="switchSignTab(document.querySelector('.sign-tab'),0)">
+            + Tạo chữ ký mới
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-sign')">Huỷ</button>
+      <button class="btn btn-primary" onclick="applySignature()">Áp dụng chữ ký</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+const TEMPLATES=[
+  {id:1,name:'Giấy Uỷ Quyền TNCN',category:'Thuế',desc:'Ủy quyền quyết toán thuế thu nhập cá nhân',fields:6,uses:124,status:'active',tags:['Thuế','Cá nhân']},
+  {id:2,name:'Hợp đồng lao động',category:'Nhân sự',desc:'Hợp đồng lao động thời hạn xác định/không xác định',fields:12,uses:87,status:'active',tags:['Hợp đồng','NLĐ']},
+  {id:3,name:'Đơn xin nghỉ phép',category:'Nhân sự',desc:'Đơn xin nghỉ phép có lương/không lương',fields:8,uses:203,status:'active',tags:['Nghỉ phép']},
+  {id:4,name:'Phiếu lương',category:'Tài chính',desc:'Bảng lương tháng kèm các khoản khấu trừ',fields:15,uses:156,status:'active',tags:['Lương','Tháng']},
+  {id:5,name:'Giấy giới thiệu',category:'Hành chính',desc:'Giấy giới thiệu cán bộ nhân viên',fields:7,uses:45,status:'active',tags:['Hành chính']},
+  {id:6,name:'Đơn xin việc',category:'Nhân sự',desc:'Đơn xin tuyển dụng vào vị trí',fields:10,uses:31,status:'active',tags:['Tuyển dụng']},
+  {id:7,name:'Biên bản bàn giao',category:'Hành chính',desc:'Biên bản bàn giao tài sản/công việc',fields:9,uses:28,status:'active',tags:['Bàn giao']},
+  {id:8,name:'Quyết định khen thưởng',category:'Nhân sự',desc:'Quyết định khen thưởng nhân viên xuất sắc',fields:8,uses:19,status:'active',tags:['Khen thưởng']},
+];
+
+const FIELDS=[
+  {key:'ten_nv',label:'Họ và tên NV',value:'Nguyễn Văn A',type:'text'},
+  {key:'mst',label:'Mã số thuế',value:'0123456789',type:'text'},
+  {key:'nam',label:'Năm',value:'2025',type:'number'},
+  {key:'ten_cty',label:'Tên công ty',value:'Công ty TNHH Kiến Thành Tín',type:'text'},
+  {key:'mst_cty',label:'MST công ty',value:'0312345678',type:'text'},
+  {key:'dia_diem',label:'Địa điểm ký',value:'TP. Hồ Chí Minh',type:'text'},
+  {key:'ngay_ky',label:'Ngày ký',value:'30/03/2026',type:'date'},
+];
+
+let currentPage='dashboard';
+let addStep=1;
+let selectedMethod=null;
+let sigColor='#1e3a8a';
+let isDrawing=false;
+let lastX=0,lastY=0;
+let sigCtx=null;
+
+function renderGrid(containerId, items, limit){
+  const c=document.getElementById(containerId);
+  c.innerHTML='';
+  const list=limit?items.slice(0,limit):items;
+  list.forEach(t=>{
+    const el=document.createElement('div');
+    el.className='tcard';
+    el.onclick=()=>openEditor(t);
+    el.innerHTML=`
+      <div class="tcard-preview">
+        <div class="doc-preview">
+          <div class="doc-line dark short" style="margin-bottom:3px"></div>
+          <div class="doc-line dark" style="width:70%;margin-bottom:5px"></div>
+          <div class="doc-line accent"></div>
+          <div class="doc-field" style="margin-top:3px"></div>
+          <div class="doc-line" style="margin-top:4px"></div>
+          <div class="doc-field" style="width:70%;margin-top:3px"></div>
+          <div class="doc-line short" style="margin-top:4px"></div>
+        </div>
+      </div>
+      <div class="tcard-body">
+        <div class="tcard-category">${t.category}</div>
+        <div class="tcard-name">${t.name}</div>
+        <div class="tcard-meta"><span class="status-dot"></span>${t.fields} trường · ${t.uses} lần dùng</div>
+      </div>
+      <div class="tcard-footer">
+        <div class="tcard-tags">${t.tags.map(g=>`<span class="tag">${g}</span>`).join('')}</div>
+        <div class="tcard-actions">
+          <div class="icon-btn" onclick="event.stopPropagation();showToast('Đã sao chép mẫu','success')" title="Sao chép">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </div>
+          <div class="icon-btn" onclick="event.stopPropagation();showToast('Đang xóa...','info')" title="Xóa">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </div>
+        </div>
+      </div>`;
+    c.appendChild(el);
+  });
+
+  if(containerId==='templates-grid'){
+    const add=document.createElement('div');
+    add.className='tcard add-card';
+    add.onclick=openAddModal;
+    add.innerHTML=`
+      <div class="add-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+      <div style="font-size:13px;font-weight:500;color:var(--text2)">Thêm mẫu mới</div>
+      <div style="font-size:11px;color:var(--text3)">Upload hoặc tạo từ đầu</div>`;
+    c.appendChild(add);
+  }
+}
+
+function renderFieldList(){
+  const c=document.getElementById('field-list');
+  c.innerHTML=FIELDS.map(f=>`
+    <div class="field-item" style="flex-direction:column;align-items:stretch;gap:6px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:10px;font-weight:600;color:var(--accent);min-width:80px;letter-spacing:.4px">${f.key}</span>
+        <span class="field-type-badge">${f.type}</span>
+      </div>
+      <input class="form-input" style="padding:6px 10px;font-size:13px" value="${f.value}" 
+        onchange="updateFieldValue('${f.key}',this.value)"
+        placeholder="${f.label}"/>
+    </div>`).join('');
+}
+
+function updateFieldValue(key,val){
+  const f=FIELDS.find(x=>x.key===key);
+  if(f)f.value=val;
+  document.querySelectorAll(`.dynamic-field[onclick*="'${key}'"]`).forEach(el=>el.textContent=val);
+  showToast(`Đã cập nhật ${key}`,'success');
+}
+
+function selectField(el,key){
+  document.querySelectorAll('.dynamic-field').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  const f=FIELDS.find(x=>x.key===key);
+  if(!f)return;
+  const input=document.querySelector(`#field-list input[onchange*="'${key}'"]`);
+  if(input){input.focus();input.select();}
+}
+
+function editText(el){
+  el.contentEditable='true';
+  el.focus();
+  el.onblur=()=>{el.contentEditable='false';showToast('Đã cập nhật nội dung','success')};
+}
+
+function showPage(p){
+  document.querySelectorAll('.content').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const map={dashboard:'Dashboard',templates:'Thư viện mẫu',documents:'Tài liệu đã tạo',editor:'Trình soạn thảo'};
+  document.getElementById('page-title').textContent=map[p]||p;
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+p+"'"))n.classList.add('active')});
+  currentPage=p;
+}
+
+function openEditor(t){
+  showPage('editor');
+  showToast(`Đang mở: ${t.name}`,'success');
+}
+
+function openAddModal(){
+  addStep=1;selectedMethod=null;
+  document.getElementById('add-step-1').style.display='block';
+  document.getElementById('add-step-2').style.display='none';
+  document.getElementById('btn-next').textContent='Tiếp theo →';
+  document.getElementById('btn-back').style.display='none';
+  document.getElementById('drop-zone').style.display='none';
+  document.querySelectorAll('[id^="method-"]').forEach(m=>m.style.borderColor='');
+  document.getElementById('modal-add').classList.add('open');
+}
+
+function selectCreateMethod(m){
+  selectedMethod=m;
+  document.querySelectorAll('[id^="method-"]').forEach(el=>el.style.borderColor='');
+  document.getElementById('method-'+m).style.borderColor='var(--accent)';
+  document.getElementById('drop-zone').style.display=m==='upload'||m==='excel'?'block':'none';
+}
+
+function nextStep(){
+  if(addStep===1){
+    if(!selectedMethod){showToast('Vui lòng chọn cách tạo mẫu','info');return;}
+    addStep=2;
+    document.getElementById('add-step-1').style.display='none';
+    document.getElementById('add-step-2').style.display='block';
+    document.getElementById('btn-next').textContent='Tạo mẫu';
+    document.getElementById('btn-back').style.display='inline-flex';
+  } else {
+    const name=document.getElementById('new-name').value;
+    if(!name){showToast('Vui lòng nhập tên mẫu','info');return;}
+    const cat=document.getElementById('new-category').value;
+    if(!cat){showToast('Vui lòng chọn danh mục','info');return;}
+    TEMPLATES.push({id:Date.now(),name,category:cat,desc:document.getElementById('new-desc').value,fields:4,uses:0,status:'active',tags:[cat]});
+    closeModal('modal-add');
+    renderGrid('templates-grid',TEMPLATES);
+    renderGrid('dashboard-grid',TEMPLATES,4);
+    showToast(`Đã tạo mẫu: ${name}`,'success');
+  }
+}
+
+function goStep(s){
+  addStep=s;
+  document.getElementById('add-step-1').style.display='block';
+  document.getElementById('add-step-2').style.display='none';
+  document.getElementById('btn-next').textContent='Tiếp theo →';
+  document.getElementById('btn-back').style.display='none';
+}
+
+function addNewField(){
+  const k=document.getElementById('new-field-name').value.trim();
+  const t=document.getElementById('new-field-type').value;
+  if(!k)return;
+  const list=document.getElementById('new-fields');
+  const el=document.createElement('div');
+  el.className='field-item';
+  el.innerHTML=`<div class="field-drag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg></div><span class="field-name">${k} — Trường mới</span><span class="field-type-badge">${t}</span><div class="field-req optional"></div>`;
+  list.appendChild(el);
+  document.getElementById('new-field-name').value='';
+}
+
+function handleFileSelect(input){
+  if(input.files[0])showToast(`Đã chọn: ${input.files[0].name}`,'success');
+}
+
+function filterTemplates(el,cat){
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  const filtered=cat==='all'?TEMPLATES:TEMPLATES.filter(t=>t.category===cat);
+  renderGrid('templates-grid',filtered);
+}
+
+// SIGNATURE CANVAS
+function initCanvas(){
+  const canvas=document.getElementById('sig-canvas');
+  if(!canvas)return;
+  sigCtx=canvas.getContext('2d');
+  canvas.style.width='100%';
+  canvas.width=canvas.offsetWidth||480;
+  canvas.height=160;
+  sigCtx.strokeStyle=sigColor;
+  sigCtx.lineWidth=2;
+  sigCtx.lineCap='round';
+  sigCtx.lineJoin='round';
+
+  const getPos=(e)=>{
+    const r=canvas.getBoundingClientRect();
+    const src=e.touches?e.touches[0]:e;
+    return{x:(src.clientX-r.left)*(canvas.width/r.width),y:(src.clientY-r.top)*(canvas.height/r.height)};
+  };
+  canvas.onmousedown=canvas.ontouchstart=(e)=>{
+    e.preventDefault();isDrawing=true;
+    const p=getPos(e);lastX=p.x;lastY=p.y;
+    sigCtx.beginPath();sigCtx.moveTo(p.x,p.y);
+  };
+  canvas.onmousemove=canvas.ontouchmove=(e)=>{
+    if(!isDrawing)return;e.preventDefault();
+    const p=getPos(e);
+    sigCtx.strokeStyle=sigColor;
+    sigCtx.lineWidth=parseInt(document.getElementById('stroke-size').value)||2;
+    sigCtx.lineTo(p.x,p.y);sigCtx.stroke();
+    sigCtx.beginPath();sigCtx.moveTo(p.x,p.y);
+    lastX=p.x;lastY=p.y;
+  };
+  canvas.onmouseup=canvas.ontouchend=()=>isDrawing=false;
+  canvas.onmouseleave=()=>isDrawing=false;
+}
+
+function clearCanvas(){if(sigCtx)sigCtx.clearRect(0,0,sigCtx.canvas.width,sigCtx.canvas.height);}
+function setSigColor(c,el){sigColor=c;document.querySelectorAll('.color-pick').forEach(x=>x.classList.remove('active'));el.classList.add('active');}
+
+function applySignature(){
+  const canvas=document.getElementById('sig-canvas');
+  const zone=document.getElementById('sig-zone-left');
+  if(!canvas||!zone)return;
+  const url=canvas.toDataURL('image/png');
+  zone.innerHTML=`<img src="${url}" style="max-height:64px;max-width:180px"/>`;
+  closeModal('modal-sign');
+  showToast('Đã áp dụng chữ ký','success');
+}
+
+function loadSigImage(input){
+  if(!input.files[0])return;
+  const r=new FileReader();
+  r.onload=(e)=>{
+    document.getElementById('sig-preview-img').src=e.target.result;
+    document.getElementById('sig-preview').style.display='block';
+  };
+  r.readAsDataURL(input.files[0]);
+}
+
+function useSavedSig(){showToast('Đã chọn chữ ký lưu','success');closeModal('modal-sign');}
+
+function openSignModal(){
+  document.getElementById('modal-sign').classList.add('open');
+  setTimeout(initCanvas,100);
+}
+
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+function switchSignTab(el,idx){
+  document.querySelectorAll('.sign-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  [0,1,2].forEach(i=>{const p=document.getElementById('sig-panel-'+i);if(p)p.style.display=i===idx?'block':'none';});
+  if(idx===0)setTimeout(initCanvas,50);
+}
+
+function switchEPanel(el,idx){
+  document.querySelectorAll('.epanel-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  [0,1].forEach(i=>{const p=document.getElementById('epanel-'+i);if(p)p.style.display=i===idx?'block':'none';});
+}
+
+function handlePrint(){
+  showToast('Đang xuất PDF...','success');
+  setTimeout(()=>{
+    const w=window.open('','_blank');
+    const c=document.getElementById('doc-canvas').outerHTML;
+    w.document.write(`<html><head><style>body{font-family:sans-serif;padding:40px}.dynamic-field{border:none!important;background:none!important;color:inherit!important;padding:0}.signature-zone{border:none!important}</style></head><body>${c}</body></html>`);
+    w.document.close();w.print();
+  },500);
+}
+
+function showToast(msg,type='success'){
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  const icons={success:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>',info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'};
+  t.innerHTML=`<span class="toast-icon">${icons[type]||icons.info}</span>${msg}`;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),3000);
+}
+
+// INIT
+renderGrid('dashboard-grid',TEMPLATES,4);
+renderGrid('templates-grid',TEMPLATES);
+renderFieldList();
+
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});
+});
+</script>
+</body>
+</html>
