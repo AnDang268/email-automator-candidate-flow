@@ -1969,7 +1969,38 @@ export const UserResourcesManager = () => {
   // Export to Excel
   const handleExportExcel = () => {
     try {
-      const exportData = filteredResourcesByExpiry.map(resource => {
+      // Sort resources by employee name for grouping, matching handlePrintList logic
+      const sortedResources = [...filteredResourcesByExpiry].sort((a, b) => {
+        const nameA = a.profiles?.full_name || '';
+        const nameB = b.profiles?.full_name || '';
+        return nameA.localeCompare(nameB);
+      });
+
+      const exportData: any[] = [];
+      let currentEmployeeId = '';
+
+      sortedResources.forEach(resource => {
+        const empId = resource.profiles?.employee_code || resource.user_id || 'unknown';
+        const empName = resource.profiles?.full_name || 'N/A';
+        const dept = resource.profiles?.department || 'N/A';
+
+        // Add a group header row if the employee changes
+        if (empId !== currentEmployeeId) {
+          currentEmployeeId = empId;
+          exportData.push({
+            'Mã NV': `👤 NHÂN VIÊN: ${empName} (${empId})`,
+            'Nhân viên': '',
+            'Phòng ban': `Bộ phận: ${dept}`,
+            'Chức vụ': '',
+            'Loại tài nguyên': '',
+            'Tên tài nguyên': '',
+            'Trạng thái': '',
+            'Ngày cấp phát': '',
+            'Ngày hết hạn': '',
+            'Ghi chú': ''
+          });
+        }
+
         const typeInfo = getTypeInfo(resource.resource_type);
         const statusInfo = getStatusInfo(resource.status);
         
@@ -1992,7 +2023,7 @@ export const UserResourcesManager = () => {
           resourceDetails += "\n" + subDetails.join("\n");
         }
         
-        return {
+        exportData.push({
           'Mã NV': resource.profiles?.employee_code || '---',
           'Nhân viên': resource.profiles?.full_name || 'N/A',
           'Phòng ban': resource.profiles?.department || 'N/A',
@@ -2003,7 +2034,7 @@ export const UserResourcesManager = () => {
           'Ngày cấp phát': resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---',
           'Ngày hết hạn': resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
           'Ghi chú': resource.notes || ''
-        };
+        });
       });
 
       const worksheet = XLSX.utils.json_to_sheet(exportData);
@@ -2012,12 +2043,12 @@ export const UserResourcesManager = () => {
 
       // Auto-size columns
       const colWidths = [
-        { wch: 15 }, // Mã NV
+        { wch: 30 }, // Mã NV (Increased for header row)
         { wch: 25 }, // Nhân viên
         { wch: 20 }, // Phòng ban
         { wch: 20 }, // Chức vụ
         { wch: 20 }, // Loại tài nguyên
-        { wch: 30 }, // Tên tài nguyên
+        { wch: 40 }, // Tên tài nguyên (Increased for notes/details)
         { wch: 15 }, // Trạng thái
         { wch: 15 }, // Ngày cấp phát
         { wch: 15 }, // Ngày hết hạn
@@ -2025,7 +2056,7 @@ export const UserResourcesManager = () => {
       ];
       worksheet['!cols'] = colWidths;
 
-      XLSX.writeFile(workbook, `Danh_sach_tai_nguyen_${new Date().toISOString().split('T')[0]}.xlsx`);
+      XLSX.writeFile(workbook, `Danh_sach_tai_nguyen_group_${new Date().toISOString().split('T')[0]}.xlsx`);
       
       toast({
         title: "Export thành công",
