@@ -218,6 +218,14 @@ interface UserResource {
   installed_on_asset?: string;
   os_environment?: string;
   physical_location?: string;
+
+  // Access & Technical fields
+  it_support_contact?: string;
+  backup_contact?: string;
+  documentation_url?: string;
+  software_version?: string;
+  installation_date?: string;
+  permissions?: string[] | string;
 }
 
 // Form data interface (Updated for new schema)
@@ -673,6 +681,15 @@ const defaultFormData: FormData = {
   installed_on_asset: '',
   os_environment: 'Web-based',
   physical_location: '',
+
+  // Missing fields for init
+  permissions: '',
+  it_support_contact: '',
+  documentation_url: '',
+  backup_contact: '',
+  device_serial: '',
+  software_version: '',
+  installation_date: '',
 
   // Batch assignment fields
   batch_id: '',
@@ -1386,7 +1403,13 @@ export const UserResourcesManager = () => {
   const NEW_COLS = ['user_id', 'related_asset_id', 'related_network_device_id',
     'related_contract_id', 'access_url', 'details', 'handover_to_user_id', 'employee_id',
     'updated_by', 'batch_id', 'assigned_at', 'it_name', 'sender_name', 'sender_dept',
-    'it_user_id', 'sender_user_id', 'it_dept'];
+    'it_user_id', 'sender_user_id', 'it_dept',
+    'billing_cycle', 'next_billing_date', 'purchase_price', 'software_license_id', 
+    'credential_vault_id', 'registered_email', 'mfa_enabled', 'mfa_method', 
+    'recovery_contact', 'invoice_ref', 'vendor_name', 'receiver_confirmed', 
+    'installed_on_asset', 'os_environment', 'physical_location',
+    'it_support_contact', 'backup_contact', 'documentation_url', 
+    'device_serial', 'software_version', 'installation_date', 'permissions'];
 
   const stripToCoreCols = (row: Record<string, unknown>) => {
     const stripped = { ...row };
@@ -1562,7 +1585,19 @@ export const UserResourcesManager = () => {
           receiver_confirmed: formData.receiver_confirmed || false,
           installed_on_asset: formData.installed_on_asset || null,
           os_environment: formData.os_environment || null,
-          physical_location: formData.physical_location || null
+          physical_location: formData.physical_location || null,
+
+          // Access & Technical fields
+          it_support_contact: formData.it_support_contact || null,
+          backup_contact: formData.backup_contact || null,
+          documentation_url: formData.documentation_url || null,
+          device_serial: formData.device_serial || null,
+          software_version: formData.software_version || null,
+          installation_date: formData.installation_date || null,
+          permissions: formData.permissions ? 
+            (typeof formData.permissions === 'string' ? 
+              formData.permissions.split(',').map(p => p.trim()).filter(Boolean) : 
+              formData.permissions) : null
         };
         return data;
       };
@@ -1823,6 +1858,16 @@ export const UserResourcesManager = () => {
         receiver_confirmed: resource.receiver_confirmed || false,
         installed_on_asset: resource.installed_on_asset || '',
         os_environment: resource.os_environment || '',
+
+        // Access & Technical from resource or details
+        it_support_contact: resource.it_support_contact || (resource.details as any)?.it_support_contact || '',
+        backup_contact: resource.backup_contact || (resource.details as any)?.backup_contact || '',
+        documentation_url: resource.documentation_url || (resource.details as any)?.documentation_url || '',
+        device_serial: resource.device_serial || (resource.details as any)?.device_serial || '',
+        software_version: resource.software_version || (resource.details as any)?.software_version || '',
+        installation_date: resource.installation_date || (resource.details as any)?.installation_date || '',
+        permissions: Array.isArray(resource.permissions) ? resource.permissions.join(', ') : 
+                     (Array.isArray((resource.details as any)?.permissions) ? (resource.details as any).permissions.join(', ') : ''),
 
         // Populate reps if missing
         it_user_id: resource.it_user_id || itRep?.id || '',
