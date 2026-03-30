@@ -27,6 +27,19 @@ export interface DocSignSigner {
   token?: string;
 }
 
+export interface DocSignTemplate {
+  id: string;
+  name: string;
+  category: string;
+  description?: string;
+  content_html: string;
+  field_definitions: any[];
+  is_active: boolean;
+  is_system: boolean;
+  context_tags: string[];
+  created_at: string;
+}
+
 export interface DocSignDocument {
   id: string;
   title: string;
@@ -44,6 +57,8 @@ export interface DocSignDocument {
   is_raw_html?: boolean; // Content is a raw HTML import (e.g. Google Sheets), skip KTT template wrapper
   attachment_urls?: string[];
   attachment_paths?: string[];
+  template_id?: string;
+  filled_data?: any;
   created_at: string;
   signing_config?: {
     require_scroll?: boolean;
@@ -390,6 +405,181 @@ export class DocSignService extends BaseService {
   async getDocument(id: string): Promise<DocSignDocument | null> {
     const result = await this.getDocumentById(id);
     return result.success ? result.data! : null;
+  }
+
+  // --- Template Methods ---
+
+  /**
+   * Get all active templates
+   */
+  async getTemplates(category?: string, contextTag?: string): Promise<ServiceResult<DocSignTemplate[]>> {
+    return this.execute(
+      async () => {
+        let query = supabase
+          .from('docsign_templates')
+          .select('*')
+          .eq('is_active', true)
+          .order('name');
+        
+        if (category) query = query.eq('category', category);
+        if (contextTag) query = query.contains('context_tags', [contextTag]);
+
+        const { data, error } = await query;
+        if (error) throw error;
+        return data as DocSignTemplate[];
+      },
+      'getTemplates',
+      { category, contextTag }
+    );
+  }
+
+  /**
+   * Get template by ID
+   */
+  async getTemplateById(id: string): Promise<ServiceResult<DocSignTemplate>> {
+    return this.execute(
+      async () => {
+        const { data, error } = await supabase
+          .from('docsign_templates')
+          .select('*')
+          .eq('id', id)
+          .single();
+        
+        if (error) throw error;
+        return data as DocSignTemplate;
+      },
+      'getTemplateById',
+      { id }
+    );
+  }
+
+  /**
+   * Create a new template (Admin)
+   */
+  async createTemplate(data: Partial<DocSignTemplate>): Promise<ServiceResult<DocSignTemplate>> {
+    return this.execute(
+      async () => {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Unauthorized');
+
+        const { data: template, error } = await supabase
+          .from('docsign_templates')
+          .insert({
+            ...data,
+            created_by: user.id
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+        return template as DocSignTemplate;
+      },
+      'createTemplate',
+      { name: data.name }
+    );
+  }
+
+  /**
+   * Update template (Admin)
+   */
+  async updateTemplate(id: string, updates: Partial<DocSignTemplate>): Promise<ServiceResult<DocSignTemplate>> {
+    return this.execute(
+      async () => {
+        const { data: template, error } = await supabase
+          .from('docsign_templates')
+          .update({
+            ...updates,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', id)
+          .select()
+          .single();
+        
+        if (error) throw error;
+        return template as DocSignTemplate;
+      },
+      'updateTemplate',
+      { id }
+    );
+  }
+
+  /**
+   * Delete template (Admin)
+   */
+  async deleteTemplate(id: string): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        const { error } = await supabase
+          .from('docsign_templates')
+          .delete()
+          .eq('id', id);
+        
+        if (error) throw error;
+      },
+      'deleteTemplate',
+      { id }
+    );
+  }
+
+  /**
+   * Create a document instance from a template
+   */
+  async createFromTemplate(
+    templateId: string, 
+    filledData: any, 
+    meta: { title: string; category?: string; signers?: any[] }
+  ): Promise<ServiceResult<DocSignDocument>> {
+    return this.execute(
+      async () => {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Unauthorized');
+
+        // 1. Get template content
+        const { data: template, error: tError } = await supabase
+          .from('docsign_templates')
+          .select('content_html')
+          .eq('id', templateId)
+          .single();
+        
+        if (tError) throw tError;
+
+        // 2. Simple Merge: Replace {{key}} with value
+        let mergedHtml = template.content_html;
+        Object.entries(filledData).forEach(([key, value]) => {
+          const regex = new RegExp(`{{${key}}}`, 'g');
+          mergedHtml = mergedHtml.replace(regex, String(value || ''));
+        });
+
+        // 3. Create document
+        const { data: doc, error: dError } = await supabase
+          .from('docsign_documents')
+          .insert({
+            title: meta.title,
+            category: meta.category || 'announcement',
+            content_html: mergedHtml,
+            template_id: templateId,
+            filled_data: filledData,
+            status: 'draft',
+            created_by: user.id,
+            updated_by: user.id
+          })
+          .select()
+          .single();
+
+        if (dError) throw dError;
+
+        // 4. Add signers if provided
+        if (meta.signers && meta.signers.length > 0) {
+          await this.addSigners(doc.id, meta.signers);
+        }
+
+        await this.logEvent(doc.id, 'CREATED', `Tài liệu được tạo từ mẫu ID: ${templateId}`);
+
+        return doc as DocSignDocument;
+      },
+      'createFromTemplate',
+      { templateId, title: meta.title }
+    );
   }
 }
 

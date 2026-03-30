@@ -117,8 +117,10 @@ import {
   ExternalLink,
   ArrowUp,
   ArrowDown,
-  ArrowUpDown
+  ArrowUpDown,
+  Wrench
 } from "lucide-react";
+import TemplateSelectorDialog from "./TemplateSelectorDialog";
 import { cn } from "../lib/utils";
 import {
   Popover,
@@ -399,6 +401,7 @@ const ResourceRow = ({
   onDelete,
   onPrint,
   onSign,
+  onPrintFromTemplate,
   canEdit,
   canDelete
 }: { 
@@ -410,6 +413,7 @@ const ResourceRow = ({
   onDelete: (id: string) => void,
   onPrint: (item: UserResource) => void,
   onSign: (item: UserResource) => void,
+  onPrintFromTemplate: (item: UserResource) => void,
   canEdit: boolean,
   canDelete: boolean
 }) => {
@@ -454,8 +458,9 @@ const ResourceRow = ({
       <div><InternalExpiryCell date={item.expiry_date} /></div>
 
       <div className="flex items-center gap-1 justify-end">
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onPrint(item)} title="In biểu mẫu"><FileText className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onSign(item)} title="Ký online"><LinkIcon className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-500 transition-colors" onClick={() => onPrintFromTemplate(item)} title="In từ mẫu"><Wrench className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onPrint(item)} title="In biểu mẫu nhanh"><FileText className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onSign(item)} title="Ký online nhanh"><LinkIcon className="h-4 w-4" /></Button>
         {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-amber-600 transition-colors" onClick={() => onRecall(item)} title="Thu hồi"><RefreshCw className="h-4 w-4" /></Button>}
         {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-600 transition-colors" onClick={() => onEdit(item)} title="Sửa"><Edit className="h-4 w-4" /></Button>}
         {canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 transition-colors" onClick={() => onDelete(item.id)} title="Xóa"><Trash2 className="h-4 w-4" /></Button>}
@@ -480,6 +485,8 @@ const BatchGroupComponent = ({
   onDelete,
   onPrintSingle,
   onSignSingle,
+  onPrintFromTemplate,
+  onPrintBatchFromTemplate,
   canEdit,
   canDelete
 }: { 
@@ -497,6 +504,8 @@ const BatchGroupComponent = ({
   onDelete: (id: string) => void,
   onPrintSingle: (item: UserResource) => void,
   onSignSingle: (item: UserResource) => void,
+  onPrintFromTemplate: (item: UserResource) => void,
+  onPrintBatchFromTemplate: (batchId: string, resources: UserResource[]) => void,
   canEdit: boolean,
   canDelete: boolean
 }) => {
@@ -580,7 +589,10 @@ const BatchGroupComponent = ({
               </Button>
             )}
             <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
-              <Printer className="h-4 w-4" /> In biên bản
+              <Printer className="h-4 w-4" /> In nhanh
+            </Button>
+            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatchFromTemplate(batchId, resources); }}>
+              <Wrench className="h-4 w-4" /> In từ mẫu
             </Button>
             <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onSignBatch(batchId); }}>
               <LinkIcon className="h-4 w-4" /> Ký online
@@ -603,6 +615,7 @@ const BatchGroupComponent = ({
               onDelete={onDelete}
               onPrint={onPrintSingle}
               onSign={onSignSingle}
+              onPrintFromTemplate={onPrintFromTemplate}
               canEdit={canEdit}
               canDelete={canDelete}
             />
@@ -775,6 +788,104 @@ export const UserResourcesManager = () => {
   const [openFormEmployeeCombobox, setOpenFormEmployeeCombobox] = useState(false); // For modal form
   const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
   const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
+  
+  // Template System State
+  const [showTemplateSelector, setShowTemplateSelector] = useState(false);
+  const [templateSelectorContext, setTemplateSelectorContext] = useState<{
+    employeeId: string;
+    resourceIds: string[];
+    initialData: Record<string, any>;
+  } | null>(null);
+
+  // Helper to format comprehensive notes from across tabs (excluding Cost)
+  const formatResourceNotes = (item: UserResource): string => {
+    const parts: string[] = [];
+    
+    // 1. Existing notes & description
+    if (item.notes) parts.push(item.notes);
+    if (item.resource_description && item.resource_description !== item.resource_name) {
+      parts.push(`Mô tả: ${item.resource_description}`);
+    }
+    
+    // 2. Access details
+    if (item.access_url) parts.push(`Link: ${item.access_url}`);
+    if (item.access_level) parts.push(`Quyền: ${item.access_level}`);
+    
+    const pwd = item.details?.password || (item as any).password;
+    if (pwd) parts.push(`Mật khẩu: ${pwd}`);
+    
+    if (item.registered_email && item.registered_email !== item.username) {
+      parts.push(`Email đăng ký: ${item.registered_email}`);
+    }
+    
+    if (item.mfa_enabled) {
+      let mfaLabel = `2FA: Bật`;
+      if (item.mfa_method) mfaLabel += ` (${item.mfa_method})`;
+      if (item.recovery_contact) mfaLabel += ` - Phục hồi: ${item.recovery_contact}`;
+      parts.push(mfaLabel);
+    }
+
+    // 3. Technical & Location
+    if (item.physical_location) parts.push(`Vị trí: ${item.physical_location}`);
+    if (item.os_environment && item.os_environment !== item.details?.version) {
+      parts.push(`Cấu hình/Hệ điều hành: ${item.os_environment}`);
+    }
+
+    // 4. Type specific details
+    if (item.resource_type === 'VPN_ACCESS' && item.details?.protocol) {
+      parts.push(`Protocol: ${item.details.protocol}`);
+      if (item.details.ip_whitelist) parts.push(`Whitelist: ${item.details.ip_whitelist}`);
+    }
+
+    // 5. Handover info
+    if (item.handover_notes) parts.push(`Ghi chú bàn giao: ${item.handover_notes}`);
+
+    return parts.join('\n');
+  };
+
+  const handlePrintFromTemplate = (item: UserResource) => {
+    setTemplateSelectorContext({
+      employeeId: item.employee_id || item.user_id || '',
+      resourceIds: [item.id],
+      initialData: {
+        ho_ten: item.profiles?.full_name || '',
+        ma_nv: item.profiles?.employee_code || '',
+        bo_phan: item.profiles?.department || '',
+        vi_tri: item.profiles?.position || '',
+        ten_tai_san: item.resource_name,
+        loai_tai_san: RESOURCE_TYPE_LABELS[item.resource_type] || item.resource_type,
+        ngay_ban_giao: fmtDate(item.allocated_date),
+        so_luong: item.quantity || 1,
+        tinh_trang: item.details?.condition || 'Tốt',
+        ghi_chu: formatResourceNotes(item),
+      }
+    });
+    setShowTemplateSelector(true);
+  };
+
+  const handlePrintBatchFromTemplate = (batchId: string, resources: UserResource[]) => {
+    const firstItem = resources[0];
+    const itemsText = resources.map(r => {
+      const notes = formatResourceNotes(r);
+      return `- ${r.resource_name} (${r.quantity || 1})${notes ? `\n  [Ghi chú: ${notes.replace(/\n/g, '; ')}]` : ''}`;
+    }).join('\n');
+    
+    setTemplateSelectorContext({
+      employeeId: firstItem.employee_id || firstItem.user_id || '',
+      resourceIds: resources.map(r => r.id),
+      initialData: {
+        ho_ten: firstItem.profiles?.full_name || '',
+        ma_nv: firstItem.profiles?.employee_code || '',
+        bo_phan: firstItem.profiles?.department || '',
+        vi_tri: firstItem.profiles?.position || '',
+        danh_sach_tai_san: itemsText,
+        ngay_ban_giao: fmtDate(firstItem.allocated_date),
+        ma_bien_ban: batchId,
+        ghi_chu: `Tổng hợp ${resources.length} tài nguyên.`,
+      }
+    });
+    setShowTemplateSelector(true);
+  };
 
   const toggleBatch = (id: string) => {
     setExpandedBatches(prev => {
@@ -2660,6 +2771,47 @@ export const UserResourcesManager = () => {
         ? `${resource.resource_name} / Email: ${resource.username || resource.details?.email_address || ''}`
         : resource.resource_name;
 
+      // Consolidate all relevant details for the "Notes" column (excluding Cost tab)
+      const notesParts: string[] = [];
+      
+      // 1. Existing notes & description
+      if (resource.notes) notesParts.push(resource.notes);
+      if (resource.resource_description && resource.resource_description !== resource.resource_name) {
+        notesParts.push(`Mô tả: ${resource.resource_description}`);
+      }
+      
+      // 2. Access details
+      if (resource.access_url) notesParts.push(`Link: ${resource.access_url}`);
+      if (resource.access_level) notesParts.push(`Quyền: ${resource.access_level}`);
+      if (resource.details?.password) notesParts.push(`Mật khẩu: ${resource.details.password}`);
+      else if ((resource as any).password) notesParts.push(`Mật khẩu: ${(resource as any).password}`);
+      
+      if (resource.registered_email && resource.registered_email !== resource.username) {
+        notesParts.push(`Email đăng ký: ${resource.registered_email}`);
+      }
+      
+      if (resource.mfa_enabled) {
+        let mfaLabel = `2FA: Bật`;
+        if (resource.mfa_method) mfaLabel += ` (${resource.mfa_method})`;
+        if (resource.recovery_contact) mfaLabel += ` - Phục hồi: ${resource.recovery_contact}`;
+        notesParts.push(mfaLabel);
+      }
+
+      // 3. Technical & Location
+      if (resource.physical_location) notesParts.push(`Vị trí: ${resource.physical_location}`);
+      if (resource.os_environment && resource.os_environment !== resource.details?.version) {
+        notesParts.push(`Cấu hình/Hệ điều hành: ${resource.os_environment}`);
+      }
+
+      // 4. Type specific details (if any meaningful)
+      if (resource.resource_type === 'VPN_ACCESS' && resource.details?.protocol) {
+        notesParts.push(`Protocol: ${resource.details.protocol}`);
+        if (resource.details.ip_whitelist) notesParts.push(`Whitelist: ${resource.details.ip_whitelist}`);
+      }
+
+      // 5. Handover info
+      if (resource.handover_notes) notesParts.push(`Ghi chú bàn giao: ${resource.handover_notes}`);
+
       return {
         resource_name: resourceNameDisplay,
         resource_type: resource.resource_type,
@@ -2672,7 +2824,7 @@ export const UserResourcesManager = () => {
         allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
         expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
         condition: resource.details?.condition || 'Tốt',
-        notes: resource.notes || '',
+        notes: formatResourceNotes(resource),
         quantity: resource.quantity ?? 1,
         id: resource.id // Add ID for synchronization
       };
@@ -3304,6 +3456,8 @@ export const UserResourcesManager = () => {
                     onDelete={handleDelete}
                     onPrintSingle={handlePrintHandoverForm}
                     onSignSingle={handleCreateSigningLink}
+                    onPrintFromTemplate={handlePrintFromTemplate}
+                    onPrintBatchFromTemplate={handlePrintBatchFromTemplate}
                     canEdit={can.editUserResource()}
                     canDelete={can.deleteUserResource()}
                   />
@@ -3326,6 +3480,7 @@ export const UserResourcesManager = () => {
                         onDelete={handleDelete}
                         onPrint={handlePrintHandoverForm}
                         onSign={handleCreateSigningLink}
+                        onPrintFromTemplate={handlePrintFromTemplate}
                         canEdit={can.editUserResource()}
                         canDelete={can.deleteUserResource()}
                       />
@@ -4710,6 +4865,18 @@ export const UserResourcesManager = () => {
                     </div>
                 </div>
             </div>
+          )}
+
+          {/* New Template Selector Dialog */}
+          {showTemplateSelector && templateSelectorContext && (
+            <TemplateSelectorDialog
+              open={showTemplateSelector}
+              onOpenChange={(open) => {
+                setShowTemplateSelector(open);
+                if (!open) setTemplateSelectorContext(null);
+              }}
+              initialData={templateSelectorContext.initialData}
+            />
           )}
         </div>
       </div>

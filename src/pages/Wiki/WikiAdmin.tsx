@@ -56,7 +56,8 @@ import {
   ChevronRight,
   BarChart3,
   Send,
-  Link
+  Link,
+  Wrench
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { PageHeader } from '@/components/ui/responsive-layout';
@@ -840,6 +841,10 @@ export default function WikiAdmin() {
               <Button variant="outline" size="sm" onClick={() => navigate('/wiki/docsign/new')}>
                 <Send className="h-4 w-4 mr-2" />
                 Trình ký văn bản
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate('/wiki/templates/admin')}>
+                <Wrench className="h-4 w-4 mr-2" />
+                Quản lý Mẫu
               </Button>
               <Button size="sm" onClick={() => handleOpenDialog()}>
                 <Plus className="h-4 w-4 mr-2" />

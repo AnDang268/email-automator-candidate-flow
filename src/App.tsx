@@ -133,6 +133,10 @@ const WikiDocComposerPage = lazy(() => import("./pages/Wiki/WikiDocComposerPage"
   window.location.reload();
   return { default: () => <></> };
 }));
+const TemplateAdmin = lazy(() => import("./pages/Wiki/TemplateAdmin").catch(() => {
+  window.location.reload();
+  return { default: () => <></> };
+}));
 
 const queryClient = new QueryClient();
 
@@ -455,6 +459,30 @@ const App = () => {
                     }
                   />
                   <Route
+                    path="/wiki/analytics"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'view' }}>
+                        <WikiLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Analytics..." />}>
+                            <WikiAnalytics />
+                          </Suspense>
+                        </WikiLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/wiki/templates/admin"
+                    element={
+                      <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'view' }}>
+                        <WikiLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Mẫu..." />}>
+                            <TemplateAdmin />
+                          </Suspense>
+                        </WikiLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
                     path="/wiki/:slug"
                     element={
                       <Suspense fallback={<PageLoading message="Đang tải tài liệu..." />}>
@@ -476,9 +504,11 @@ const App = () => {
                     path="/wiki/docsign/new"
                     element={
                       <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'add' }}>
-                        <Suspense fallback={<PageLoading message="Đang tải trình soạn thảo..." />}>
-                          <WikiDocComposerPage />
-                        </Suspense>
+                        <WikiLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải trình soạn thảo..." />}>
+                            <WikiDocComposerPage />
+                          </Suspense>
+                        </WikiLayout>
                       </ProtectedRoute>
                     }
                   />
@@ -486,9 +516,11 @@ const App = () => {
                     path="/wiki/docsign/:id"
                     element={
                       <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'edit' }}>
-                        <Suspense fallback={<PageLoading message="Đang tải trình soạn thảo..." />}>
-                          <WikiDocComposerPage />
-                        </Suspense>
+                        <WikiLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải trình soạn thảo..." />}>
+                            <WikiDocComposerPage />
+                          </Suspense>
+                        </WikiLayout>
                       </ProtectedRoute>
                     }
                   />

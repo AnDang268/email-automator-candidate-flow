@@ -14,12 +14,13 @@
  * - Added Auto-mark as read on click (fix)
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { wikiNotificationReadService } from '@/services/wikiNotificationReadService';
 import { generateDeviceFingerprint } from '@/utils/deviceDetection';
+import TemplateGallery from './components/TemplateGallery';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -46,16 +47,9 @@ import {
 } from '@/components/ui/responsive-layout';
 import {
   ArrowLeft,
-  Search,
-  Bell,
-  Home,
-  FileText,
-  Flame,
-  Calendar,
-  ChevronLeft,
   ChevronRight,
-  CheckCircle,
-  Trash2,
+  BarChart3,
+  Send
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
@@ -102,6 +96,7 @@ export default function WikiList() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAllNotifications, setShowAllNotifications] = useState(false);
+  const [viewMode, setViewMode] = useState<'posts' | 'templates'>('posts');
   const postsPerPage = 10;
 
   useEffect(() => {
@@ -529,7 +524,37 @@ export default function WikiList() {
             </div>
           </div>
 
-          {/* Category Filter */}
+          {/* View Mode Switcher */}
+          <div className="flex p-1 bg-slate-200/50 rounded-2xl mb-8 w-fit self-center">
+            <button
+              onClick={() => setViewMode('posts')}
+              className={`
+                px-6 py-2 rounded-xl text-xs font-bold transition-all duration-200 uppercase tracking-wider
+                ${viewMode === 'posts' 
+                  ? 'bg-white text-blue-600 shadow-sm ring-1 ring-slate-100' 
+                  : 'text-slate-500 hover:text-slate-700'
+                }
+              `}
+            >
+              📚 Tài liệu Wiki
+            </button>
+            <button
+              onClick={() => setViewMode('templates')}
+              className={`
+                px-6 py-2 rounded-xl text-xs font-bold transition-all duration-200 uppercase tracking-wider
+                ${viewMode === 'templates' 
+                  ? 'bg-white text-blue-600 shadow-sm ring-1 ring-slate-100' 
+                  : 'text-slate-500 hover:text-slate-700'
+                }
+              `}
+            >
+              📄 Thư viện Mẫu
+            </button>
+          </div>
+
+          {viewMode === 'posts' ? (
+            <>
+              {/* Category Filter */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm tracking-tight uppercase">
@@ -718,8 +743,12 @@ export default function WikiList() {
               </Button>
             </div>
           )}
-        </div>
-      </div>
+        </>
+      ) : (
+        <TemplateGallery />
+      )}
+    </div>
+  </div>
 
       {/* Bottom Navigation (Mobile) */}
       <nav className="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-xl border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] md:hidden z-50 pb-safe">
