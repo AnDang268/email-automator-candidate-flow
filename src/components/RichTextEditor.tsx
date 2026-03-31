@@ -46,8 +46,6 @@ import {
   Bold,
   Italic,
   Underline as UnderlineIcon,
-  Strikethrough,
-  Code,
   Heading1,
   Heading2,
   Heading3,
@@ -61,9 +59,7 @@ import {
   Undo,
   Redo,
   FileCode,
-  Baseline,
-  Highlighter,
-  Type
+  Highlighter
 } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -78,30 +74,35 @@ const FontSize = Extension.create({
       types: ['textStyle'],
     };
   },
-  addAttributes() {
-    return {
-      fontSize: {
-        default: null,
-        parseHTML: element => element.style.fontSize.replace('px', ''),
-        renderHTML: attributes => {
-          if (!attributes.fontSize) {
-            return {};
-          }
-          return {
-            style: `font-size: ${attributes.fontSize}pt`,
-          };
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          fontSize: {
+            default: null,
+            parseHTML: (element: HTMLElement) => element.style.fontSize.replace('pt', ''),
+            renderHTML: (attributes: Record<string, any>) => {
+              if (!attributes.fontSize) {
+                return {};
+              }
+              return {
+                style: `font-size: ${attributes.fontSize}pt`,
+              };
+            },
+          },
         },
       },
-    };
+    ];
   },
   addCommands() {
     return {
-      setFontSize: fontSize => ({ chain }) => {
+      setFontSize: (fontSize: string) => ({ chain }: { chain: () => any }) => {
         return chain()
           .setMark('textStyle', { fontSize })
           .run();
       },
-      unsetFontSize: () => ({ chain }) => {
+      unsetFontSize: () => ({ chain }: { chain: () => any }) => {
         return chain()
           .setMark('textStyle', { fontSize: null })
           .removeEmptyTextStyle()
@@ -179,8 +180,8 @@ export function RichTextEditor({
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm sm:prose max-w-none focus:outline-none min-h-[400px] h-full p-6',
-        style: 'font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.6; color: #111; height: 100%;'
+        class: 'prose prose-sm sm:prose max-w-none focus:outline-none h-full p-6',
+        style: `font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.6; color: #111; height: 100%; min-height: ${minHeight};`
       },
     },
   });
