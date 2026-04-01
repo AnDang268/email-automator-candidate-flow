@@ -61,7 +61,7 @@ import {
   FileCode,
   Highlighter
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -185,6 +185,13 @@ export function RichTextEditor({
       },
     },
   });
+
+  // Update editor content when the prop changes
+  useEffect(() => {
+    if (editor && typeof content === 'string' && content !== editor.getHTML()) {
+      editor.commands.setContent(content);
+    }
+  }, [content, editor]);
 
   if (!editor) {
     return null;

@@ -151,6 +151,7 @@ export default function TemplateAdmin() {
       }
 
       console.log('Imported content length:', content?.length || 0);
+      console.log('Imported content preview:', content?.substring(0, 500));
 
       if (!content) return;
 
