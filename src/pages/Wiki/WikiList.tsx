@@ -14,17 +14,15 @@
  * - Added Auto-mark as read on click (fix)
  */
 
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
-import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { wikiNotificationReadService } from '@/services/wikiNotificationReadService';
 import { generateDeviceFingerprint } from '@/utils/deviceDetection';
 import TemplateGallery from './components/TemplateGallery';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -35,21 +33,22 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
   PageHeader,
-  ResponsiveContainer,
-  ResponsiveGrid,
-  StatsCard
 } from '@/components/ui/responsive-layout';
 import {
   ArrowLeft,
   ChevronRight,
-  BarChart3,
-  Send
+  ChevronLeft,
+  Search,
+  Bell,
+  Flame,
+  FileText,
+  Calendar,
+  CheckCircle,
+  Home
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
@@ -90,7 +89,6 @@ export default function WikiList() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<WikiCategory | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortOption>('latest');
-  const [viewedPostIds, setViewedPostIds] = useState<string[]>([]);
   const [unreadNotificationIds, setUnreadNotificationIds] = useState<string[]>([]);
   const [deviceFingerprint] = useState(generateDeviceFingerprint());
   const [currentPage, setCurrentPage] = useState(1);
@@ -110,7 +108,6 @@ export default function WikiList() {
       try {
         const parsed = JSON.parse(cachedData);
         setPosts(parsed.posts || []);
-        setViewedPostIds(parsed.viewedPostIds || []);
         setUnreadNotificationIds(parsed.unreadNotificationIds || []);
         setLoading(false);
         console.log('✅ Loaded from cache');
@@ -292,12 +289,6 @@ export default function WikiList() {
         });
       }
 
-      // Load viewed post IDs (for "Mới" badges)
-      const viewsResult = await wikiPostViewsService.getViewedPostIds();
-      if (viewsResult.success && viewsResult.data) {
-        setViewedPostIds(viewsResult.data);
-      }
-
       // Load unread notification IDs (for notification bell)
       const unreadResult = await wikiNotificationReadService.getUnreadPostIds(deviceFingerprint);
       if (unreadResult.success && unreadResult.data) {
@@ -309,7 +300,6 @@ export default function WikiList() {
         try {
           const cacheData = {
             posts: result.data,
-            viewedPostIds: viewsResult.data || [],
             unreadNotificationIds: unreadResult.data || []
           };
           sessionStorage.setItem('wiki-cache', JSON.stringify(cacheData));
@@ -630,7 +620,6 @@ export default function WikiList() {
               const handlePostClick = async () => {
                 sessionStorage.removeItem('wiki-cache');
                 if (isUnread) {
-                  setViewedPostIds(prev => [...prev, post.id]);
                   setUnreadNotificationIds(prev => prev.filter(id => id !== post.id));
                   wikiNotificationReadService.markAsRead(post.id, deviceFingerprint).catch(console.error);
                   try {
