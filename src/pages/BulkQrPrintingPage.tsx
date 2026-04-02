@@ -172,17 +172,19 @@ export default function BulkQrPrintingPage() {
     const PRODUCT_FIELDS = [
         { label: 'SKU', value: 'sku' },
         { label: 'Name', value: 'product_name' },
+        { label: 'Group', value: 'product_group' },
         { label: 'Lot No', value: 'lot_no' },
         { label: 'Warehouse', value: 'warehouse' },
-        { label: 'Note', value: 'note' },
+        { label: 'Stock Qty', value: 'stock_qty' },
+        { label: 'Weight', value: 'weight' },
         { label: 'Unit', value: 'unit' },
+        { label: 'Note/Sheet', value: 'note' },
         { label: 'Expiry', value: 'expiry_date' },
         { label: 'Production', value: 'production_date' },
         { label: 'Vendor', value: 'vendor' },
         { label: 'Origin', value: 'origin' },
         { label: 'PO Number', value: 'po_number' },
         { label: 'Pkg Spec', value: 'packaging_spec' },
-        { label: 'Weight', value: 'weight' },
         { label: 'Serial No', value: 'serial_no' }
     ];
 
@@ -320,10 +322,14 @@ export default function BulkQrPrintingPage() {
         for (let i = 0; i < items.length; i++) {
             if (i > 0) doc.addPage([labelWidth, labelHeight], 'p');
             
-            // Build QR Value
-            const qrData = (qrConfig.contentFields || ['sku', 'lot_no'])
-                .map(f => items[i][f] ? String(items[i][f]) : '')
-                .join(qrConfig.separator);
+            // Build QR Value as JSON object containing only selected fields
+            const qrDataObject: Record<string, any> = {};
+            (qrConfig.contentFields || ['sku', 'lot_no']).forEach(f => {
+                if (items[i][f as keyof Product]) {
+                    qrDataObject[f] = items[i][f as keyof Product];
+                }
+            });
+            const qrData = JSON.stringify(qrDataObject);
             
             const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 200 });
             
