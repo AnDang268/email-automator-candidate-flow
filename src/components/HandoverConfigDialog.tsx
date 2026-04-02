@@ -15,10 +15,13 @@ interface HandoverConfigDialogProps {
 export function HandoverConfigDialog({ open, onOpenChange }: HandoverConfigDialogProps) {
     const [driveUrl, setDriveUrl] = useState('');
     const [tflexLogoUrl, setTflexLogoUrl] = useState('');
+    const [kttLogoUrl, setKttLogoUrl] = useState('');
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [uploadingKtt, setUploadingKtt] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const kttFileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (open) {
@@ -28,13 +31,21 @@ export function HandoverConfigDialog({ open, onOpenChange }: HandoverConfigDialo
 
     const fetchSettings = async () => {
         setLoading(true);
-        const [driveRes, logoRes] = await Promise.all([
-            supabase.from('system_settings').select('value').eq('key', 'handover_drive_url').single(),
-            supabase.from('system_settings').select('value').eq('key', 'tflex_logo_url').single(),
-        ]);
-        if (driveRes.data?.value) setDriveUrl(driveRes.data.value);
-        if (logoRes.data?.value) setTflexLogoUrl(logoRes.data.value);
-        setLoading(false);
+        try {
+            const [driveRes, tflexLogoRes, kttLogoRes] = await Promise.all([
+                supabase.from('system_settings').select('value').eq('key', 'handover_drive_url').maybeSingle(),
+                supabase.from('system_settings').select('value').eq('key', 'tflex_logo_url').maybeSingle(),
+                supabase.from('system_settings').select('value').eq('key', 'ktt_logo_url').maybeSingle(),
+            ]);
+            
+            if (driveRes.data?.value) setDriveUrl(driveRes.data.value);
+            if (tflexLogoRes.data?.value) setTflexLogoUrl(tflexLogoRes.data.value);
+            if (kttLogoRes.data?.value) setKttLogoUrl(kttLogoRes.data.value);
+        } catch (error) {
+            console.error('Error fetching settings:', error);
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleSave = async () => {
@@ -43,6 +54,7 @@ export function HandoverConfigDialog({ open, onOpenChange }: HandoverConfigDialo
             const upserts = [
                 { key: 'handover_drive_url', value: driveUrl, description: 'Public Google Drive folder for storing handover PDFs' },
                 { key: 'tflex_logo_url', value: tflexLogoUrl, description: 'Logo URL for TFlex print template' },
+                { key: 'ktt_logo_url', value: kttLogoUrl, description: 'Logo URL for KTT print template' },
             ];
             const { error } = await supabase.from('system_settings').upsert(upserts);
             if (error) throw error;
@@ -68,24 +80,45 @@ export function HandoverConfigDialog({ open, onOpenChange }: HandoverConfigDialo
             if (upErr) throw upErr;
             const { data: urlData } = supabase.storage.from('handover-docs').getPublicUrl(path);
             setTflexLogoUrl(urlData.publicUrl);
-            toast.success('Đã upload logo thành công!');
+            toast.success('Đã upload logo TFlex thành công!');
         } catch (err) {
             console.error(err);
-            toast.error('Lỗi khi upload logo');
+            toast.error('Lỗi khi upload logo TFlex');
         } finally {
             setUploading(false);
         }
     };
 
+    const handleKttLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) { toast.error('Chỉ chấp nhận file ảnh'); return; }
+        try {
+            setUploadingKtt(true);
+            const ext = file.name.split('.').pop();
+            const path = `company-logos/ktt-logo-${Date.now()}.${ext}`;
+            const { error: upErr } = await supabase.storage.from('handover-docs').upload(path, file, { upsert: true });
+            if (upErr) throw upErr;
+            const { data: urlData } = supabase.storage.from('handover-docs').getPublicUrl(path);
+            setKttLogoUrl(urlData.publicUrl);
+            toast.success('Đã upload logo KTT thành công!');
+        } catch (err) {
+            console.error(err);
+            toast.error('Lỗi khi upload logo KTT');
+        } finally {
+            setUploadingKtt(false);
+        }
+    };
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Settings className="h-5 w-5" /> Cấu hình Bàn giao
                     </DialogTitle>
                     <DialogDescription>
-                        Cài đặt đường dẫn lưu trữ mặc định cho quy trình bàn giao.
+                        Cài đặt đường dẫn lưu trữ và thương hiệu cho quy trình bàn giao.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -116,9 +149,44 @@ export function HandoverConfigDialog({ open, onOpenChange }: HandoverConfigDialo
                         </div>
                     )}
 
+                    {/* KTT Logo */}
+                    <div className="grid gap-2 border-t pt-4">
+                        <Label className="flex items-center gap-1 font-semibold text-blue-700">
+                            <ImageIcon className="h-4 w-4" /> Logo mẫu in KTT (Standard)
+                        </Label>
+                        <div className="flex items-center gap-2">
+                            <Input
+                                value={kttLogoUrl}
+                                onChange={(e) => setKttLogoUrl(e.target.value)}
+                                placeholder="https://... (URL ảnh logo)"
+                                className="flex-1"
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => kttFileInputRef.current?.click()}
+                                disabled={uploadingKtt}
+                            >
+                                <Upload className="h-3.5 w-3.5 mr-1" />
+                                {uploadingKtt ? 'Đang upload...' : 'Upload'}
+                            </Button>
+                            <input ref={kttFileInputRef} type="file" accept="image/*" className="hidden" onChange={handleKttLogoUpload} />
+                        </div>
+                        {kttLogoUrl && (
+                            <div className="flex items-center gap-3 p-2 border rounded bg-gray-50">
+                                <img src={kttLogoUrl} alt="KTT Logo" className="h-10 object-contain border" onError={(e) => { (e.target as HTMLImageElement).style.display='none'; }} />
+                                <span className="text-xs text-gray-500">Preview logo KTT</span>
+                            </div>
+                        )}
+                        <p className="text-xs text-gray-500">Logo hiển thị trong mẫu in biên bản tiêu chuẩn (KTT).</p>
+                    </div>
+
                     {/* TFlex Logo */}
                     <div className="grid gap-2 border-t pt-4">
-                        <Label className="flex items-center gap-1"><ImageIcon className="h-4 w-4" /> Logo mẫu in TFlex</Label>
+                        <Label className="flex items-center gap-1 font-semibold text-orange-700">
+                            <ImageIcon className="h-4 w-4" /> Logo mẫu in TFlex
+                        </Label>
                         <div className="flex items-center gap-2">
                             <Input
                                 value={tflexLogoUrl}

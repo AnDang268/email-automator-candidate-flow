@@ -1420,19 +1420,22 @@ export const UserResourcesManager = () => {
   // ─── Resilient DB helpers ────────────────────────────────────────────────
   // Tries the full payload; if 400 (new columns missing pre-migration), strips
   // them and retries with only the original-schema columns that are guaranteed.
-  const NEW_COLS = ['user_id', 'related_asset_id', 'related_network_device_id',
-    'related_contract_id', 'access_url', 'details', 'handover_to_user_id', 'employee_id',
-    'updated_by', 'batch_id', 'assigned_at', 'it_name', 'sender_name', 'sender_dept',
-    'it_user_id', 'sender_user_id', 'it_dept',
+  // Updated to include ONLY columns that might genuinely be missing from legacy DBs
+  // but are still sent by some parts of the frontend.
+  const NEW_COLS = [
     'billing_cycle', 'next_billing_date', 'purchase_price', 'software_license_id', 
     'credential_vault_id', 'registered_email', 'mfa_enabled', 'mfa_method', 
     'recovery_contact', 'invoice_ref', 'vendor_name', 'receiver_confirmed', 
     'installed_on_asset', 'os_environment', 'physical_location',
     'it_support_contact', 'backup_contact', 'documentation_url', 
-    'device_serial', 'software_version', 'installation_date', 'permissions'];
+    'device_serial', 'software_version', 'installation_date', 'permissions',
+    'budget_item_id', 'it_name', 'sender_name', 'sender_dept', 'it_dept',
+    'it_user_id', 'sender_user_id', 'updated_by', 'batch_id', 'assigned_at'
+  ];
 
   const stripToCoreCols = (row: Record<string, unknown>) => {
     const stripped = { ...row };
+    // DO NOT strip critical columns like user_id, employee_id, or details
     for (const col of NEW_COLS) delete stripped[col];
     return stripped;
   };
@@ -1502,8 +1505,36 @@ export const UserResourcesManager = () => {
           condition: condition || 'Tốt',
           monthly_cost: (formData.unit_monthly_cost || 0) * qty,
           cost_center: formData.cost_center?.trim() || null,
-          permissions: formData.permissions || null,
+          permissions: formData.permissions ? 
+            (typeof formData.permissions === 'string' ? 
+              formData.permissions.split(',').map((p: any) => p.trim()).filter(Boolean) : 
+              formData.permissions) : null,
           employee_id_legacy: formData.employee_id?.trim() || null,
+          
+          // Technical & Access fields (Moved to details to avoid 400 errors)
+          billing_cycle: formData.billing_cycle || 'na',
+          next_billing_date: formData.next_billing_date || null,
+          purchase_price: formData.purchase_price || 0,
+          software_license_id: formData.software_license_id || null,
+          credential_vault_id: formData.credential_vault_id || null,
+          registered_email: registeredEmailOverride || formData.registered_email || null,
+          mfa_enabled: formData.mfa_enabled || false,
+          mfa_method: formData.mfa_method || null,
+          recovery_contact: formData.recovery_contact || null,
+          invoice_ref: formData.invoice_ref || null,
+          vendor_name: formData.vendor_name || null,
+          receiver_confirmed: formData.receiver_confirmed || false,
+          installed_on_asset: formData.installed_on_asset || null,
+          os_environment: formData.os_environment || null,
+          physical_location: formData.physical_location || null,
+          it_support_contact: formData.it_support_contact || null,
+          backup_contact: formData.backup_contact || null,
+          documentation_url: formData.documentation_url || null,
+          device_serial: formData.device_serial || null,
+          software_version: formData.software_version || null,
+          installation_date: formData.installation_date || null,
+          budget_item_id: formData.budget_item_id || null,
+
           // Store denormalized info in details since columns were dropped
           _employee_name: undefined as string | undefined,
           _employee_dept: undefined as string | undefined,
@@ -1536,10 +1567,7 @@ export const UserResourcesManager = () => {
 
         const data: any = {
           // ── FK columns — must match their respective FK targets ───────────
-          // user_id -> profiles(id): ONLY set from profiles picker
           user_id: formData.user_id?.trim() || null,
-          // employee_id -> employees(id): ONLY set from employees picker
-          // stored in details too so we can still look up the employee
           asset_id: assetId || formData.related_asset_id || null,
           related_asset_id: assetId || formData.related_asset_id || null,
           related_network_device_id: formData.related_network_device_id || null,
@@ -1547,7 +1575,6 @@ export const UserResourcesManager = () => {
           access_url: formData.access_url?.trim() || null,
           details: {
             ...mergedDetails,
-            // Store whichever ID was used to select the person
             _source_id: selectedId,
             _selected_from: formData.employee_id ? 'employees' : 'profiles',
           },
@@ -1568,11 +1595,9 @@ export const UserResourcesManager = () => {
           allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
           expiry_date: formData.expiry_date || null,
           status: formData.status,
-          // ✅ AUTOMATION: If printing, auto-set status to IN_PROGRESS if not already started
           handover_status: shouldPrint && formData.handover_status === 'NOT_STARTED' 
             ? 'IN_PROGRESS' 
             : formData.handover_status,
-          // ✅ AUTOMATION: If printing, auto-set date to today if blank
           handover_date: (shouldPrint && !formData.handover_date) 
             ? new Date().toISOString().split('T')[0] 
             : (formData.handover_date || null),
@@ -1589,38 +1614,7 @@ export const UserResourcesManager = () => {
           it_dept: formData.it_dept || null,
           it_user_id: formData.it_user_id || null,
           sender_user_id: formData.sender_user_id || null,
-
-          // ── New schema fields (P1 & P2) ──────────────────────────────────
-          billing_cycle: formData.billing_cycle || 'na',
-          next_billing_date: formData.next_billing_date || null,
-          purchase_price: formData.purchase_price || 0,
-          software_license_id: formData.software_license_id || null,
-          credential_vault_id: formData.credential_vault_id || null,
-          registered_email: registeredEmailOverride || formData.registered_email || null, // ✅ Use override if provided
-          mfa_enabled: formData.mfa_enabled || false,
-          mfa_method: formData.mfa_method || null,
-          recovery_contact: formData.recovery_contact || null,
-          invoice_ref: formData.invoice_ref || null,
-          vendor_name: formData.vendor_name || null,
-          receiver_confirmed: formData.receiver_confirmed || false,
-          installed_on_asset: formData.installed_on_asset || null,
-          os_environment: formData.os_environment || null,
-          physical_location: formData.physical_location || null,
-
-          // Access & Technical fields
-          it_support_contact: formData.it_support_contact || null,
-          backup_contact: formData.backup_contact || null,
-          documentation_url: formData.documentation_url || null,
-          device_serial: formData.device_serial || null,
-          software_version: formData.software_version || null,
-          installation_date: formData.installation_date || null,
-          permissions: formData.permissions ? 
-            (typeof formData.permissions === 'string' ? 
-              formData.permissions.split(',').map(p => p.trim()).filter(Boolean) : 
-              formData.permissions) : null,
-          
-          // Budget integration
-          budget_item_id: formData.budget_item_id || null
+          updated_by: user!.id
         };
         return data;
       };

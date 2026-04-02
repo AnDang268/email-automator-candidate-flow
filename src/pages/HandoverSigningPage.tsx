@@ -32,22 +32,20 @@ export default function HandoverSigningPage() {
 
     // Function to fetch system settings (e.g., drive URL)
     const fetchSystemSettings = async () => {
-        const { data, error } = await supabase
-            .from('system_settings')
-            .select('value')
-            .eq('key', 'handover_drive_url')
-            .single();
+        try {
+            const { data, error } = await supabase
+                .from('system_settings')
+                .select('value')
+                .eq('key', 'handover_drive_url')
+                .maybeSingle();
 
-        if (data) {
-            setDriveUrl(data.value);
-        } else if (error) {
-            console.error("Error fetching system settings:", error);
-        }
-
-        if (data) {
-            setDriveUrl(data.value);
-        } else if (error) {
-            console.error("Error fetching system settings:", error);
+            if (data) {
+                setDriveUrl(data.value);
+            } else if (error) {
+                console.error("Error fetching system settings:", error);
+            }
+        } catch (error) {
+            console.error("Critical error in fetchSystemSettings:", error);
         }
     };
 

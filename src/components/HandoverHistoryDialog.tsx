@@ -40,12 +40,16 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
     }, [open]);
 
     const fetchSettings = async () => {
-        const { data } = await supabase
-            .from('system_settings')
-            .select('value')
-            .eq('key', 'handover_drive_url')
-            .single();
-        if (data?.value) setGlobalDriveUrl(data.value);
+        try {
+            const { data } = await supabase
+                .from('system_settings')
+                .select('value')
+                .eq('key', 'handover_drive_url')
+                .maybeSingle();
+            if (data?.value) setGlobalDriveUrl(data.value);
+        } catch (error) {
+            console.error('Error fetching settings:', error);
+        }
     };
 
     const fetchCompanies = async () => {
