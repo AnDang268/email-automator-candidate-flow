@@ -322,14 +322,10 @@ export default function BulkQrPrintingPage() {
         for (let i = 0; i < items.length; i++) {
             if (i > 0) doc.addPage([labelWidth, labelHeight], 'p');
             
-            // Build QR Value as JSON object containing only selected fields
-            const qrDataObject: Record<string, any> = {};
-            (qrConfig.contentFields || ['sku', 'lot_no']).forEach(f => {
-                if (items[i][f as keyof Product]) {
-                    qrDataObject[f] = items[i][f as keyof Product];
-                }
-            });
-            const qrData = JSON.stringify(qrDataObject);
+            // Build QR Value as separated string based on selected fields
+            const qrData = (qrConfig.contentFields || ['sku', 'lot_no'])
+                .map(f => items[i][f as keyof Product] ? String(items[i][f as keyof Product]) : '')
+                .join(qrConfig.separator || '|');
             
             const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 200 });
             

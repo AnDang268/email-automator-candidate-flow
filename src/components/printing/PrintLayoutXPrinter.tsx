@@ -88,14 +88,10 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
             {/* Container */}
             <div className="flex flex-wrap content-start" style={{ width: containerWidth === 'A4' ? '100%' : containerWidth }}>
                 {itemsToPrint.map((item, idx) => {
-                    // Build QR Value as JSON object containing only selected fields
-                    const qrDataObject: Record<string, any> = {};
-                    (config.contentFields || ['sku', 'lot_no']).forEach(f => {
-                        if (item[f as keyof typeof item]) {
-                            qrDataObject[f] = item[f as keyof typeof item];
-                        }
-                    });
-                    const qrValue = JSON.stringify(qrDataObject);
+                    // Build QR Value as separated string based on selected fields
+                    const qrValue = (config.contentFields || ['sku', 'lot_no'])
+                        .map(f => item[f as keyof typeof item] ? String(item[f as keyof typeof item]) : '')
+                        .join(config.separator || '|');
 
                     // Logic to separate fields like in BulkQrPrintingPage
                     const displayFields = config.displayFields;
