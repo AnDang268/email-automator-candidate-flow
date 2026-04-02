@@ -226,6 +226,9 @@ interface UserResource {
   software_version?: string;
   installation_date?: string;
   permissions?: string[] | string;
+
+  // Budget integration
+  budget_item_id?: string | null;
 }
 
 // Form data interface (Updated for new schema)
@@ -303,6 +306,9 @@ interface FormData {
   sender_name?: string;
   sender_dept?: string;
   sender_user_id?: string;
+
+  // Budget integration
+  budget_item_id?: string;
 }
 
 // Helper interface for allocation list
@@ -696,7 +702,10 @@ const defaultFormData: FormData = {
   assigned_at: new Date().toISOString(),
   it_name: 'Đặng Hoàng Ân',
   sender_name: 'Trần Thúy Ngọc',
-  sender_dept: 'Nhân sự'
+  sender_dept: 'Nhân sự',
+
+  // Budget integration
+  budget_item_id: ''
 };
 
 // Resource type options
@@ -931,6 +940,7 @@ export const UserResourcesManager = () => {
   const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
   const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
   const [companies, setCompanies] = useState<any[]>([]);
+  const [budgetItems, setBudgetItems] = useState<any[]>([]);
 
   // Load resources from database with server-side pagination
   const loadResources = useCallback(async () => {
@@ -1181,10 +1191,20 @@ export const UserResourcesManager = () => {
         .select('id, contract_title, contract_number')
         .order('contract_title');
 
+      // Load budget items for current year
+      const currentYear = new Date().getFullYear();
+      const { data: budgetData } = await supabase
+        .from('budget_items')
+        .select('id, name, category, year')
+        .eq('year', currentYear)
+        .eq('status', 'APPROVED')
+        .order('category');
+
       setProfiles(profilesData || []);
       setAssets(assetsData || []);
       setNetworkDevices(networkDevicesData || []);
       setContracts(contractsData || []);
+      setBudgetItems(budgetData || []);
     } catch (error: any) {
       console.error('Error loading dropdown options:', error);
       if (error.message?.includes('relation "employees" does not exist') || error.code === '42P01') {
@@ -1597,7 +1617,10 @@ export const UserResourcesManager = () => {
           permissions: formData.permissions ? 
             (typeof formData.permissions === 'string' ? 
               formData.permissions.split(',').map(p => p.trim()).filter(Boolean) : 
-              formData.permissions) : null
+              formData.permissions) : null,
+          
+          // Budget integration
+          budget_item_id: formData.budget_item_id || null
         };
         return data;
       };
@@ -4558,6 +4581,26 @@ export const UserResourcesManager = () => {
                   </TabsContent>
 
                   <TabsContent value="cost" className="space-y-4">
+                    <div className="p-3 bg-yellow-50 border border-yellow-100 rounded-md mb-4">
+                      <Label htmlFor="budget_item_id" className="text-yellow-800 font-bold">🎯 Liên kết Ngân sách (IT Budget 2026)</Label>
+                      <select
+                        id="budget_item_id"
+                        className="w-full mt-1.5 p-2 border border-yellow-300 rounded-md bg-white text-sm font-medium focus:ring-yellow-500"
+                        value={formData.budget_item_id || ''}
+                        onChange={(e) => setFormData(prev => ({ ...prev, budget_item_id: e.target.value }))}
+                      >
+                        <option value="">-- Chưa liên kết khoản mục ngân sách --</option>
+                        {budgetItems.map(item => (
+                          <option key={item.id} value={item.id}>
+                            {item.category}: {item.name} ({item.year})
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[10px] text-yellow-700 mt-1 italic">
+                        * Việc liên kết sẽ giúp hệ thống tự động tính toán "Chi phí thực tế" (Actual Spent) cho ngân sách IT.
+                      </p>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="billing_cycle">Chu kỳ thanh toán</Label>

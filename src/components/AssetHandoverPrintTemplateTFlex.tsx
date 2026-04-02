@@ -81,8 +81,8 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                 <div className="flex justify-center bg-gray-100 p-8 overflow-auto">
                     <div
                         ref={componentRef}
-                        className="bg-white p-6 box-border"
-                        style={{ width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif', fontSize: '12pt', padding: '10mm' }}
+                        className="bg-white p-6 box-border relative"
+                        style={{ width: '210mm', minHeight: '297mm', fontFamily: 'Times New Roman, serif', fontSize: '12pt', padding: '8mm' }}
                     >
                         {/* Status Banner */}
                         {data.status === 'SIGNED' && (
@@ -93,7 +93,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                         )}
 
                         {/* Header Box */}
-                        <table className="w-full border-collapse border border-black mb-6">
+                        <table className="w-full border-collapse border border-black mb-4">
                             <tbody>
                                 <tr>
                                     {/* Logo Col */}
@@ -145,10 +145,10 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                         </table>
 
                         {/* I/ PARTICIPANTS */}
-                        <div className="mb-4">
-                            <h2 className="font-bold uppercase text-sm mb-4">I/ THÀNH PHẦN THAM DỰ:</h2>
+                        <div className="mb-3">
+                            <h2 className="font-bold uppercase text-sm mb-2">I/ THÀNH PHẦN THAM DỰ:</h2>
 
-                            <div style={{ display: 'grid', gridTemplateColumns: 'min-content 1fr 250px', gap: '4px 12px', fontSize: '12pt' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'min-content 1fr 250px', gap: '2px 12px', fontSize: '11pt' }}>
                                 {/* Party A */}
                                 <div className="font-bold">1/</div>
                                 <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -178,28 +178,28 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                         </div>
 
                         {/* II/ CONTENT */}
-                        <div className="mb-6">
+                        <div className="mb-4">
                             <h2 className="font-bold uppercase text-sm mb-2">II/ NỘI DUNG BÀN GIAO:</h2>
-                            <p className="text-sm mb-2 italic">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
+                            <p className="text-xs mb-1 italic">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</p>
 
-                            <table className="w-full border-collapse border border-black text-sm">
+                            <table className="w-full border-collapse border border-black text-xs">
                                 <thead>
                                     <tr>
-                                        <th className="border border-black p-2 w-[50px] text-center font-bold bg-gray-100">STT</th>
-                                        <th className="border border-black p-2 text-left font-bold bg-gray-100">Tên tài sản / Thông tin chi tiết</th>
-                                        <th className="border border-black p-2 w-[80px] text-center font-bold bg-gray-100">Hiện trạng</th>
-                                        <th className="border border-black p-2 w-[80px] text-center font-bold bg-gray-100">Số lượng</th>
-                                        <th className="border border-black p-2 w-[150px] text-center font-bold bg-gray-100">Ghi chú</th>
+                                        <th className="border border-black p-1 w-[40px] text-center font-bold bg-gray-100">STT</th>
+                                        <th className="border border-black p-1 text-left font-bold bg-gray-100">Tên tài sản / Thông tin chi tiết</th>
+                                        <th className="border border-black p-1 w-[70px] text-center font-bold bg-gray-100">Hiện trạng</th>
+                                        <th className="border border-black p-1 w-[70px] text-center font-bold bg-gray-100">Số lượng</th>
+                                        <th className="border border-black p-1 w-[130px] text-center font-bold bg-gray-100">Ghi chú</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {data.resources && data.resources.length > 0 ? (
                                         data.resources.map((res: any, index: number) => (
                                             <tr key={index}>
-                                                <td className="border border-black p-2 text-center align-middle h-[40px]">{index + 1}</td>
-                                                <td className="border border-black p-2 align-middle">
-                                                    <div className="font-bold text-base mb-1">{res.resource_name}</div>
-                                                    <div className="space-y-1 text-xs">
+                                                <td className="border border-black p-1 text-center align-middle h-[35px]">{index + 1}</td>
+                                                <td className="border border-black p-1 align-middle">
+                                                    <div className="font-bold text-sm mb-0.5">{res.resource_name}</div>
+                                                    <div className="space-y-0.5 text-[10px]">
                                                         {res.email && <div>- Email: {res.email}</div>}
                                                         {res.username && <div>- User: {res.username}</div>}
                                                         {res.password && <div>- Pass: {res.password}</div>}
@@ -208,20 +208,20 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                                                         {res.version && <div>- Ver: {res.version}</div>}
                                                     </div>
                                                 </td>
-                                                <td className="border border-black p-2 text-center align-middle">
+                                                <td className="border border-black p-1 text-center align-middle">
                                                     {res.status === 'ACTIVE' || res.status === 'USED' ? 'Used' : 'New'}
                                                 </td>
-                                                <td className="border border-black p-2 text-center align-middle">
+                                                <td className="border border-black p-1 text-center align-middle">
                                                     {String(res.quantity || 1).padStart(2, '0')}
                                                 </td>
-                                                <td className="border border-black p-2 text-center align-middle">
+                                                <td className="border border-black p-1 text-center align-middle whitespace-pre-wrap">
                                                     {res.notes}
                                                 </td>
                                             </tr>
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan={5} className="border border-black p-4 text-center">Không có dữ liệu</td>
+                                            <td colSpan={5} className="border border-black p-2 text-center">Không có dữ liệu</td>
                                         </tr>
                                     )}
                                 </tbody>
@@ -229,8 +229,8 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                         </div>
 
                         {/* Footer Notes */}
-                        <div className="mb-12 text-sm text-justify leading-relaxed">
-                            <p className="mb-2">
+                        <div className="mb-6 text-xs text-justify leading-relaxed">
+                            <p className="mb-1">
                                 {isReturn
                                     ? "Bên B xác nhận đã nhận lại đầy đủ các tài sản. Bên A cam kết đã xóa dữ liệu cá nhân."
                                     : "Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc."
@@ -242,22 +242,22 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                         </div>
 
                         {/* Signatures */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 20px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 20px', fontSize: '11pt' }}>
                             <div className="text-center flex flex-col items-center">
-                                <div className="mb-4">BÊN GIAO (Bên A)</div>
-                                <div className="h-24 flex items-end justify-center italic text-xs text-gray-400 mb-2">
+                                <div className="mb-2 font-bold uppercase underline">BÊN GIAO (Bên A)</div>
+                                <div className="h-20 flex items-end justify-center italic text-[10px] text-gray-400 mb-1">
                                     (Xác nhận bởi hệ thống)
                                 </div>
                                 <div className="font-bold">{partyAName}</div>
                             </div>
                             <div className="text-center flex flex-col items-center">
-                                <div className="mb-4">BÊN NHẬN (Bên B)</div>
-                                <div className="h-24 flex items-center justify-center mb-2">
+                                <div className="mb-2 font-bold uppercase underline">BÊN NHẬN (Bên B)</div>
+                                <div className="h-20 flex items-center justify-center mb-1">
                                     {data.status === 'SIGNED' && data.signature_url ? (
                                         <img
                                             src={data.signature_url}
                                             alt="Signature"
-                                            className="h-20 object-contain"
+                                            className="h-16 object-contain"
                                             crossOrigin="anonymous"
                                         />
                                     ) : (
@@ -266,12 +266,50 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                                 </div>
                                 <div className="font-bold">{partyBName}</div>
                                 {data.status === 'SIGNED' && (
-                                    <div className="text-[10px] text-green-600 font-bold uppercase mt-1">
+                                    <div className="text-[9px] text-green-600 font-bold uppercase mt-1">
                                         Đã ký Digital {day}/{month}/{year}
                                     </div>
                                 )}
                             </div>
                         </div>
+
+                        {/* Page Numbering Footer for Print */}
+                        <style>
+                            {`
+                                @media print {
+                                    @page { 
+                                        size: A4; 
+                                        margin: 10mm 15mm 15mm 15mm; 
+                                    }
+                                    .print-footer {
+                                        position: fixed;
+                                        bottom: 0;
+                                        left: 0;
+                                        right: 0;
+                                        text-align: center;
+                                        font-size: 10pt;
+                                        font-family: "Times New Roman", serif;
+                                        padding-top: 5mm;
+                                        border-top: 0.5px solid #eee;
+                                    }
+                                }
+                            `}
+                        </style>
+                        <div className="hidden print:block print-footer">
+                            <div className="flex justify-between items-center px-4">
+                                <span className="text-[8pt] text-gray-400 italic">Biên bản bàn giao số: {data.company_info?.company_code || 'TFX'}-{data.id?.substring(0, 8).toUpperCase() || 'BBBG'}</span>
+                                <div>Trang <span className="page-number"></span></div>
+                            </div>
+                        </div>
+                        <style>
+                            {`
+                                @media print {
+                                    .page-number:after {
+                                        content: counter(page);
+                                    }
+                                }
+                            `}
+                        </style>
 
                     </div>
                 </div>

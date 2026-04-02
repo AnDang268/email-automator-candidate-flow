@@ -90,6 +90,18 @@ interface PurchaseRequestData {
     total_estimated_cost: number;
 }
 
+interface BudgetItemData {
+    id: string;
+    year: number;
+    category: string;
+    name: string;
+    planned_amount: number;
+    actual_spent: number;
+    status: string;
+    department_id: number | null;
+    departments?: { name: string; code: string };
+}
+
 interface MaintenanceLogWithAsset {
     id: string;
     asset_id: string;
@@ -119,6 +131,7 @@ export default function ITSummaryReport() {
     const [resources, setResources] = useState<DigitalResourceData[]>([]);
     const [purchases, setPurchases] = useState<PurchaseRequestData[]>([]);
     const [maintenanceLogs, setMaintenanceLogs] = useState<MaintenanceLogWithAsset[]>([]);
+    const [budgetItems, setBudgetItems] = useState<BudgetItemData[]>([]);
     
     // UI Filters
     const [selectedYear, setSelectedYear] = useState<string>("ALL");
@@ -128,6 +141,7 @@ export default function ITSummaryReport() {
         category: 'ALL',
         department: 'ALL',
         search: '',
+        budgetDepartment: 'ALL',
     });
 
     const fetchData = async () => {
@@ -135,7 +149,7 @@ export default function ITSummaryReport() {
             setLoading(true);
 
             // Fetch everything in parallel
-            const [assetsRes, resourcesRes, purchasesRes, logsRes] = await Promise.all([
+            const [assetsRes, resourcesRes, purchasesRes, logsRes, budgetItemsRes] = await Promise.all([
                 supabase.from('assets').select('*'),
                 supabase.from('user_resources').select('id, resource_type, status').neq('resource_type', 'HARDWARE_DEVICE'),
                 supabase.from('purchase_requests').select('id, status, total_estimated_cost'),
@@ -147,17 +161,20 @@ export default function ITSummaryReport() {
                         category,
                         department
                     )
-                `).order('maintenance_date', { ascending: false })
+                `).order('maintenance_date', { ascending: false }),
+                supabase.from('budget_items').select('*, departments(name, code)').order('category', { ascending: true })
             ]);
 
             if (assetsRes.error) throw assetsRes.error;
             if (resourcesRes.error) throw resourcesRes.error;
             if (logsRes.error) throw logsRes.error;
+            if (budgetItemsRes.error) throw budgetItemsRes.error;
 
             setAssets(assetsRes.data || []);
             setResources(resourcesRes.data || []);
             setPurchases(purchasesRes.data || []);
             setMaintenanceLogs(logsRes.data as any || []);
+            setBudgetItems(budgetItemsRes.data || []);
 
         } catch (error: any) {
             console.error('Error fetching data:', error);
@@ -258,7 +275,7 @@ export default function ITSummaryReport() {
 
     const totalMaintCost = filteredLogs.reduce((sum, log) => sum + (log.cost || 0), 0);
 
-    const exportToExcel = (type: 'inventory' | 'maintenance') => {
+    const exportToExcel = (type: 'inventory' | 'maintenance' | 'budget') => {
         let exportData: any[] = [];
         let fileName = "";
 
@@ -271,7 +288,7 @@ export default function ITSummaryReport() {
                 'Giá trị (VND)': item.value
             }));
             fileName = `Bao_cao_ton_kho_${inventoryGroupBy}_${new Date().toISOString().slice(0, 10)}.xlsx`;
-        } else {
+        } else if (type === 'maintenance') {
             exportData = filteredLogs.map(log => ({
                 'Ngày': log.maintenance_date ? format(new Date(log.maintenance_date), 'dd/MM/yyyy') : '',
                 'Tên tài sản': log.assets?.asset_name,
@@ -282,6 +299,16 @@ export default function ITSummaryReport() {
                 'Trạng thái': log.status
             }));
             fileName = `Bao_cao_bao_tri_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        } else {
+            exportData = budgetItems.map(item => ({
+                'Khoản mục': item.name,
+                'Danh mục': item.category,
+                'Dự toán (Planned)': item.planned_amount,
+                'Thực tế (Actual)': item.actual_spent,
+                'Chênh lệch (Delta)': item.planned_amount - item.actual_spent,
+                '% Đã dùng': item.planned_amount > 0 ? ((item.actual_spent / item.planned_amount) * 100).toFixed(1) + '%' : '0%'
+            }));
+            fileName = `Bao_cao_ngan_sach_${new Date().getFullYear()}_${new Date().toISOString().slice(0, 10)}.xlsx`;
         }
 
         const worksheet = XLSX.utils.json_to_sheet(exportData);
@@ -338,6 +365,9 @@ export default function ITSummaryReport() {
                             </TabsTrigger>
                             <TabsTrigger value="maintenance" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
                                 <History className="w-4 h-4" /> Lịch sử Bảo trì
+                            </TabsTrigger>
+                            <TabsTrigger value="budget" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
+                                <ShoppingCart className="w-4 h-4" /> Phân tích Ngân sách
                             </TabsTrigger>
                         </TabsList>
                     </div>
@@ -611,6 +641,154 @@ export default function ITSummaryReport() {
                                                 <TableCell className="text-sm font-medium">{log.performed_by || '-'}</TableCell>
                                             </TableRow>
                                         ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </TabsContent>
+
+                        <TabsContent value="budget" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
+                                <div className="flex items-center gap-2">
+                                    <Select 
+                                        value={maintFilters.budgetDepartment} 
+                                        onValueChange={(val) => setMaintFilters({...maintFilters, budgetDepartment: val})}
+                                    >
+                                        <SelectTrigger className="w-[200px] h-9 rounded-lg border-slate-200 bg-white shadow-sm">
+                                            <div className="flex items-center gap-2">
+                                                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                                                <SelectValue placeholder="Phòng ban" />
+                                            </div>
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="ALL">Tất cả phòng ban</SelectItem>
+                                            {Array.from(new Set(budgetItems.map(i => i.departments?.name).filter(Boolean))).sort().map(dept => (
+                                                <SelectItem key={dept as string} value={dept as string}>{dept as string}</SelectItem>
+                                            ))}
+                                            <SelectItem value="Global">Global / Không xác định</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <Button 
+                                    variant="outline" 
+                                    size="sm" 
+                                    onClick={() => exportToExcel('budget')}
+                                    className="h-9 rounded-lg border-slate-200 shadow-sm"
+                                >
+                                    <Download className="w-4 h-4 mr-2" /> Xuất Excel
+                                </Button>
+                            </div>
+
+                            <div className="grid gap-6 md:grid-cols-4">
+                                <Card className="bg-white border-l-4 border-l-slate-800 shadow-sm">
+                                    <CardContent className="p-4">
+                                        <p className="text-xs font-bold text-slate-500 uppercase tracking-tighter">Tổng Ngân sách 2026</p>
+                                        <p className="text-xl font-bold text-slate-900 mt-1">
+                                            {(budgetItems
+                                                .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
+                                                .reduce((s, i) => s + (i.planned_amount || 0), 0)).toLocaleString('vi-VN')} đ
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                                <Card className="bg-white border-l-4 border-l-orange-600 shadow-sm">
+                                    <CardContent className="p-4">
+                                        <p className="text-xs font-bold text-orange-600 uppercase tracking-tighter">Đã thực chi (Actual)</p>
+                                        <p className="text-xl font-bold text-orange-600 mt-1">
+                                            {(budgetItems
+                                                .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
+                                                .reduce((s, i) => s + (i.actual_spent || 0), 0)).toLocaleString('vi-VN')} đ
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                                <Card className="bg-white border-l-4 border-l-emerald-600 shadow-sm">
+                                    <CardContent className="p-4">
+                                        <p className="text-xs font-bold text-emerald-600 uppercase tracking-tighter">Tiết kiệm / Còn lại</p>
+                                        <p className="text-xl font-bold text-emerald-600 mt-1">
+                                            {(budgetItems
+                                                .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
+                                                .reduce((s, i) => s + (i.planned_amount || 0), 0) - 
+                                              budgetItems
+                                                .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
+                                                .reduce((s, i) => s + (i.actual_spent || 0), 0)).toLocaleString('vi-VN')} đ
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                                <Card className="bg-white border-l-4 border-l-blue-600 shadow-sm">
+                                    <CardContent className="p-4">
+                                        <p className="text-xs font-bold text-blue-600 uppercase tracking-tighter">Tỉ lệ giải ngân</p>
+                                        <p className="text-xl font-bold text-blue-600 mt-1">
+                                            {(() => {
+                                                const filtered = budgetItems.filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments));
+                                                const totalPlanned = filtered.reduce((s, i) => s + (i.planned_amount || 0), 0);
+                                                const totalActual = filtered.reduce((s, i) => s + (i.actual_spent || 0), 0);
+                                                return totalPlanned > 0 ? ((totalActual / totalPlanned) * 100).toFixed(1) + '%' : '0%';
+                                            })()}
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                            </div>
+
+                            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <Table>
+                                    <TableHeader className="bg-slate-50/50">
+                                        <TableRow>
+                                            <TableHead className="font-bold text-slate-700">Phòng ban</TableHead>
+                                            <TableHead className="font-bold text-slate-700">Khoản mục</TableHead>
+                                            <TableHead className="font-bold text-slate-700">Danh mục</TableHead>
+                                            <TableHead className="text-right font-bold text-slate-700">Dự toán</TableHead>
+                                            <TableHead className="text-right font-bold text-slate-700">Thực chi</TableHead>
+                                            <TableHead className="text-right font-bold text-slate-700">Chênh lệch</TableHead>
+                                            <TableHead className="text-right font-bold text-slate-700">% Dùng</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {budgetItems
+                                            .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
+                                            .map((item) => {
+                                                const delta = (item.planned_amount || 0) - (item.actual_spent || 0);
+                                                const percent = (item.planned_amount || 0) > 0 ? ((item.actual_spent || 0) / (item.planned_amount || 1)) * 100 : 0;
+                                                return (
+                                                    <TableRow key={item.id} className="hover:bg-slate-50/50 transition-colors">
+                                                        <TableCell>
+                                                            <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-none font-medium">
+                                                                {item.departments?.name || 'Global'}
+                                                            </Badge>
+                                                        </TableCell>
+                                                        <TableCell className="font-medium text-slate-900">{item.name}</TableCell>
+                                                        <TableCell>
+                                                            <Badge variant="outline" className="text-[11px] border-slate-200 text-slate-500 uppercase">
+                                                                {item.category}
+                                                            </Badge>
+                                                        </TableCell>
+                                                        <TableCell className="text-right font-mono text-slate-600">{item.planned_amount?.toLocaleString('vi-VN')} đ</TableCell>
+                                                        <TableCell className="text-right font-mono text-blue-600 font-bold">{item.actual_spent?.toLocaleString('vi-VN')} đ</TableCell>
+                                                        <TableCell className={cn(
+                                                            "text-right font-mono font-bold",
+                                                            delta < 0 ? "text-red-500" : "text-emerald-600"
+                                                        )}>
+                                                            {delta.toLocaleString('vi-VN')} đ
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            <div className="flex items-center justify-end gap-2">
+                                                                <div className="w-12 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                                                    <div 
+                                                                        className={cn(
+                                                                            "h-full rounded-full",
+                                                                            percent > 90 ? "bg-red-500" : "bg-blue-500"
+                                                                        )} 
+                                                                        style={{ width: `${Math.min(100, percent)}%` }} 
+                                                                    />
+                                                                </div>
+                                                                <span className={cn(
+                                                                    "text-xs font-bold",
+                                                                    percent > 100 ? "text-red-600" : "text-slate-600"
+                                                                )}>
+                                                                    {percent.toFixed(0)}%
+                                                                </span>
+                                                            </div>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                );
+                                            })}
                                     </TableBody>
                                 </Table>
                             </div>

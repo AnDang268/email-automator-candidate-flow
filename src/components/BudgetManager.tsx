@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardDescription } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -12,9 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
 import {
   Search, Plus, Trash2, Edit, FileText, Download,
-  ChevronRight, ChevronDown, Printer, PieChart, BarChart3,
-  AlertCircle, CheckCircle2, MoreHorizontal, LayoutDashboard,
-  ArrowUpRight, RefreshCw, Upload, Save, X, Trash,
+  Printer, PieChart, BarChart3,
+  CheckCircle2, RefreshCw, Upload,
   Check, Layers, Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -28,21 +27,31 @@ export interface BudgetItem {
   actual_spent: number;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   note: string;
+  department_id?: number;
+  departments?: { name: string; code: string }; // For joined data
 }
 
 export interface BudgetTransaction {
   id: string;
   title: string;
-  total_estimated_cost: number;
+  amount: number;
   status: string;
   created_at: string;
   budget_item_id: string;
-  requester?: { full_name: string };
+  type: 'PR' | 'ASSET' | 'RESOURCE';
+  requester_name?: string;
+  quantity?: number;
 }
 
 type TabType = 'overview' | 'edit' | 'reports' | 'print';
 
 const CATEGORIES = ['Đầu tư', 'Định phí', 'Biến phí', 'Đào tạo', 'Vendor'];
+
+interface Department {
+  id: number;
+  name: string;
+  code: string;
+}
 
 export function BudgetManager() {
   const { toast } = useToast();
@@ -64,40 +73,83 @@ export function BudgetManager() {
   const [plannedAmount, setPlannedAmount] = useState('0');
   const [note, setNote] = useState('');
   const [status, setStatus] = useState<'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
+  const [departmentId, setDepartmentId] = useState<number | null>(null);
+  const [availableDepartments, setAvailableDepartments] = useState<Department[]>([]);
 
   // Inline editing state
   const [editingCell, setEditingCell] = useState<{ id: string, field: keyof BudgetItem } | null>(null);
 
   useEffect(() => {
     loadBudgetData();
+    loadDepartments();
   }, [selectedYear]);
+
+  const loadDepartments = async () => {
+    const { data } = await supabase.from('departments').select('id, name, code').order('sort_order');
+    if (data) {
+      setAvailableDepartments(data);
+      // Default to IT if available
+      const itDept = data.find(d => d.code === 'IT');
+      if (itDept) setDepartmentId(itDept.id);
+    }
+  };
 
   const loadBudgetData = async () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
         .from('budget_items')
-        .select('*')
+        .select('*, departments(name, code)')
         .eq('year', parseInt(selectedYear))
         .order('category', { ascending: true });
 
       if (error) throw error;
       setItems(data || []);
 
-      // Fetch transactions (purchase requests) linked to these items
+      // Fetch all types of "transactions" linked to these items
       if (data && data.length > 0) {
         const itemIds = data.map(i => i.id);
-        const { data: transData, error: transError } = await supabase
-          .from('purchase_requests')
-          .select(`
-            id, title, total_estimated_cost, status, created_at, budget_item_id,
-            requester:profiles(full_name)
-          `)
-          .in('budget_item_id', itemIds)
-          .order('created_at', { ascending: false })
-          .limit(10);
         
-        if (!transError) setTransactions(transData as any || []);
+        const [prRes, assetRes, resRes] = await Promise.all([
+          supabase.from('purchase_requests').select('id, title, total_estimated_cost, status, created_at, budget_item_id, profiles(full_name)').in('budget_item_id', itemIds),
+          supabase.from('assets').select('id, asset_name, purchase_price, quantity, created_at, budget_item_id').in('budget_item_id', itemIds),
+          supabase.from('user_resources').select('id, resource_name, purchase_price, quantity, created_at, budget_item_id').in('budget_item_id', itemIds)
+        ]);
+
+        const allTrans: BudgetTransaction[] = [
+          ...(prRes.data || []).map(pr => ({
+            id: pr.id,
+            title: pr.title,
+            amount: pr.total_estimated_cost,
+            status: pr.status,
+            created_at: pr.created_at,
+            budget_item_id: pr.budget_item_id,
+            type: 'PR' as const,
+            requester_name: (pr as any).profiles?.full_name
+          })),
+          ...(assetRes.data || []).map(a => ({
+            id: a.id,
+            title: `[Hardware] ${a.asset_name}`,
+            amount: (a.purchase_price || 0) * (a.quantity || 1),
+            status: 'COMPLETED',
+            created_at: a.created_at,
+            budget_item_id: a.budget_item_id,
+            type: 'ASSET' as const,
+            quantity: a.quantity
+          })),
+          ...(resRes.data || []).map(r => ({
+            id: r.id,
+            title: `[Resource] ${r.resource_name}`,
+            amount: (r.purchase_price || 0) * (r.quantity || 1),
+            status: 'COMPLETED',
+            created_at: r.created_at,
+            budget_item_id: r.budget_item_id,
+            type: 'RESOURCE' as const,
+            quantity: r.quantity
+          }))
+        ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        
+        setTransactions(allTrans);
       }
     } catch (err: any) {
       toast({ title: 'Lỗi tải dữ liệu', description: err.message, variant: 'destructive' });
@@ -116,6 +168,7 @@ export function BudgetManager() {
         planned_amount: parseInt(plannedAmount),
         note,
         status,
+        department_id: departmentId,
         updated_at: new Date().toISOString()
       };
 
@@ -409,6 +462,9 @@ export function BudgetManager() {
               setPlannedAmount('0');
               setNote('');
               setStatus('PENDING');
+              // Default to IT if available
+              const itDept = availableDepartments.find(d => d.code === 'IT');
+              setDepartmentId(itDept ? itDept.id : (availableDepartments[0]?.id || null));
               setShowDialog(true);
             }}
           >
@@ -522,7 +578,12 @@ export function BudgetManager() {
                       )}
                       {groupedItems[cat].map(item => (
                         <TableRow key={item.id} className="hover:bg-[#FAFBF9]">
-                          <TableCell className="font-medium">{item.name}</TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="bg-slate-100 text-[#666] border-none font-medium">
+                              {item.departments?.name || 'Global'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-semibold text-[#333]">{item.name}</TableCell>
                           <TableCell>
                             <Badge variant="outline" className={cn(
                               "font-semibold text-[10px] border-none px-2 py-0.5",
@@ -584,23 +645,40 @@ export function BudgetManager() {
                     </TableRow>
                   ) : transactions.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-[#BBB] italic">Chưa có giao dịch nào được ghi nhận</TableCell>
+                      <TableCell colSpan={5} className="text-center py-8 text-[#BBB] italic">Chưa có giao dịch hoặc tài sản liên quan</TableCell>
                     </TableRow>
                   ) : (
                     transactions.map(trans => (
                       <TableRow key={trans.id} className="hover:bg-white transition-colors">
-                        <TableCell className="text-[#888] font-mono">{new Date(trans.created_at).toLocaleDateString('vi-VN')}</TableCell>
-                        <TableCell className="font-medium text-[#333]">{trans.title}</TableCell>
-                        <TableCell className="text-[#666]">{trans.requester?.full_name || '—'}</TableCell>
-                        <TableCell className="text-right font-mono font-bold text-[#1A6B3C]">{formatCurrency(trans.total_estimated_cost)}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-[#888] font-mono whitespace-nowrap">{new Date(trans.created_at).toLocaleDateString('vi-VN')}</TableCell>
+                        <TableCell>
+                          <div className="font-medium text-[#333] flex items-center gap-2">
+                            {trans.type === 'ASSET' ? <Layers className="w-3 h-3 text-blue-500" /> : 
+                             trans.type === 'RESOURCE' ? <CheckCircle2 className="w-3 h-3 text-teal-500" /> : 
+                             <RefreshCw className="w-3 h-3 text-orange-500" />}
+                            {trans.title}
+                            {trans.quantity && trans.quantity > 1 && (
+                              <Badge variant="outline" className="text-[9px] h-4">SL: {trans.quantity}</Badge>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-[#666]">
+                          {trans.type === 'PR' ? (trans.requester_name || '—') : (
+                            <Badge variant="outline" className="text-[9px] border-none bg-slate-100 text-slate-500 uppercase tracking-tighter">
+                              {trans.type}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right font-mono font-bold text-[#1A6B3C] whitespace-nowrap">{formatCurrency(trans.amount)}</TableCell>
+                        <TableCell className="text-right whitespace-nowrap">
                           <Badge variant="outline" className={cn(
                             "text-[10px] px-1.5 h-4.5 border-none shadow-none",
-                            trans.status === 'PURCHASED' ? "bg-[#E8F5E9] text-[#1A6B3C]" :
+                            trans.status === 'PURCHASED' || trans.status === 'COMPLETED' ? "bg-[#E8F5E9] text-[#1A6B3C]" :
                             trans.status === 'APPROVED' ? "bg-[#E3F2FD] text-[#1565C0]" :
                             "bg-[#F5F5F2] text-[#777]"
                           )}>
-                            {trans.status === 'PURCHASED' ? 'Đã mua' : trans.status === 'APPROVED' ? 'Đã duyệt' : 'Chờ xử lý'}
+                            {trans.status === 'PURCHASED' || trans.status === 'COMPLETED' ? 'Đã hoàn tất' : 
+                             trans.status === 'APPROVED' ? 'Đã duyệt' : 'Chờ xử lý'}
                           </Badge>
                         </TableCell>
                       </TableRow>
@@ -891,6 +969,23 @@ export function BudgetManager() {
             <div className="grid gap-1.5">
               <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Tên hạng mục *</Label>
               <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder="Vd: Bản quyền phần mềm MS365..." className="rounded-lg h-9 border-[#E8E8E3]" />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="department" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Phòng ban</Label>
+              <Select 
+                value={departmentId?.toString() || "none"} 
+                onValueChange={(val) => setDepartmentId(val === "none" ? null : parseInt(val))}
+              >
+                <SelectTrigger id="department" className="rounded-lg h-9 border-[#E8E8E3]">
+                  <SelectValue placeholder="Chọn phòng ban" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Tất cả phòng ban (Global)</SelectItem>
+                  {availableDepartments.map((dept: Department) => (
+                    <SelectItem key={dept.id} value={dept.id.toString()}>{dept.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-1.5">
