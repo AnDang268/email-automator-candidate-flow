@@ -65,6 +65,8 @@ export function BudgetManager() {
   
   const [showDialog, setShowDialog] = useState(false);
   const [editingItem, setEditingItem] = useState<BudgetItem | null>(null);
+  const [showDetailDialog, setShowDetailDialog] = useState(false);
+  const [selectedItemForDetail, setSelectedItemForDetail] = useState<BudgetItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Form state for add/edit modal (fallback for inline)
@@ -583,7 +585,12 @@ export function BudgetManager() {
                               {item.departments?.name || 'Global'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="font-semibold text-[#333]">{item.name}</TableCell>
+                          <TableCell className="font-semibold text-[#333]">
+                            <div className="flex items-center gap-2 group cursor-pointer hover:text-[#1A6B3C]" onClick={() => { setSelectedItemForDetail(item); setShowDetailDialog(true); }}>
+                              {item.name}
+                              <BarChart3 className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
+                          </TableCell>
                           <TableCell>
                             <Badge variant="outline" className={cn(
                               "font-semibold text-[10px] border-none px-2 py-0.5",
@@ -1028,6 +1035,102 @@ export function BudgetManager() {
               {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}
               Lưu dữ liệu
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail Dialog */}
+      <Dialog open={showDetailDialog} onOpenChange={setShowDetailDialog}>
+        <DialogContent className="sm:max-w-[700px] font-['Be_Vietnam_Pro'] max-h-[85vh] flex flex-col overflow-hidden border-none shadow-2xl rounded-2xl p-0">
+          <DialogHeader className="px-6 py-4 bg-[#1A6B3C]/5 border-b">
+            <DialogTitle className="text-xl font-bold flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-[#1A6B3C]" />
+                Chi tiết: {selectedItemForDetail?.name}
+              </div>
+              <Badge variant="outline" className="bg-white border-[#1A6B3C]/20 text-[#1A6B3C] font-bold">
+                Năm {selectedYear}
+              </Badge>
+            </DialogTitle>
+            {selectedItemForDetail && (
+              <div className="flex gap-4 mt-2">
+                <div className="text-xs text-[#666]">
+                  <span className="font-bold">Danh mục:</span> {selectedItemForDetail.category}
+                </div>
+                <div className="text-xs text-[#666]">
+                  <span className="font-bold">Bộ phận:</span> {selectedItemForDetail.departments?.name || 'Global'}
+                </div>
+              </div>
+            )}
+          </DialogHeader>
+
+          <div className="flex-1 overflow-auto p-6">
+            <div className="grid grid-cols-3 gap-4 mb-6">
+              <div className="bg-[#F8F9F8] p-3 rounded-xl border border-dashed border-[#DDD]">
+                <div className="text-[10px] text-[#BBB] font-bold uppercase mb-1">Ngân sách</div>
+                <div className="text-lg font-bold">{formatCurrency(selectedItemForDetail?.planned_amount || 0)}</div>
+              </div>
+              <div className="bg-[#E8F5E9] p-3 rounded-xl border border-[#1A6B3C]/10">
+                <div className="text-[10px] text-[#1A6B3C] font-bold uppercase mb-1">Thực chi</div>
+                <div className="text-lg font-bold text-[#1A6B3C]">{formatCurrency(selectedItemForDetail?.actual_spent || 0)}</div>
+              </div>
+              <div className="bg-[#F5F5F2] p-3 rounded-xl border border-dashed border-[#DDD]">
+                <div className="text-[10px] text-[#BBB] font-bold uppercase mb-1">Còn lại</div>
+                <div className="text-lg font-bold text-[#666]">{formatCurrency((selectedItemForDetail?.planned_amount || 0) - (selectedItemForDetail?.actual_spent || 0))}</div>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="text-sm font-bold text-[#333] flex items-center gap-2">
+                Danh sách giao dịch đóng góp
+              </h4>
+              <div className="border rounded-xl overflow-hidden shadow-sm">
+                <Table className="text-[12px]">
+                  <TableHeader className="bg-[#FAFBF9]">
+                    <TableRow>
+                      <TableHead className="text-[10px] uppercase font-bold text-[#BBB]">Ngày</TableHead>
+                      <TableHead className="text-[10px] uppercase font-bold text-[#BBB]">Nội dung</TableHead>
+                      <TableHead className="text-[10px] uppercase font-bold text-[#BBB] text-right">Giá trị</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {transactions.filter(t => t.budget_item_id === selectedItemForDetail?.id).length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="text-center py-8 text-[#BBB] italic">Chưa có giao dịch ghi nhận cho mục này</TableCell>
+                      </TableRow>
+                    ) : (
+                      transactions
+                        .filter(t => t.budget_item_id === selectedItemForDetail?.id)
+                        .map(t => (
+                          <TableRow key={t.id} className="hover:bg-[#FAFBF9]">
+                            <TableCell className="text-[#888] font-mono whitespace-nowrap">{new Date(t.created_at).toLocaleDateString('vi-VN')}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="text-[8px] h-3.5 border-none bg-slate-100 text-slate-500 uppercase px-1">
+                                  {t.type}
+                                </Badge>
+                                <span className="font-medium">{t.title}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right font-mono font-bold text-[#1A6B3C]">{formatCurrency(t.amount)}</TableCell>
+                          </TableRow>
+                        ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+            
+            {selectedItemForDetail?.note && (
+              <div className="mt-6 p-4 bg-amber-50/50 border border-amber-100 rounded-xl">
+                <h5 className="text-[10px] font-bold uppercase text-amber-700 mb-1">Ghi chú kế hoạch</h5>
+                <p className="text-xs text-amber-900 leading-relaxed italic line-clamp-3">{selectedItemForDetail.note}</p>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="px-6 py-4 bg-slate-50 border-t">
+            <Button variant="outline" onClick={() => setShowDetailDialog(false)}>Đóng</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

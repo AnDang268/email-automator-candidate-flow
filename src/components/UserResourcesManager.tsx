@@ -653,7 +653,7 @@ const defaultFormData: FormData = {
   username: '',
   password: '', // ✅ Init
   access_url: '',
-  access_level: 'READ',
+  access_level: '',
   license_key: '',
   allocated_date: new Date().toISOString().split('T')[0],
   expiry_date: '',
@@ -663,7 +663,7 @@ const defaultFormData: FormData = {
   handover_date: '',
   handover_notes: '',
   notes: '',
-  condition: 'Tốt', // ✅ Init
+  condition: '', // ✅ Init
 
   details: {},
 
@@ -700,9 +700,9 @@ const defaultFormData: FormData = {
   // Batch assignment fields
   batch_id: '',
   assigned_at: new Date().toISOString(),
-  it_name: 'Đặng Hoàng Ân',
-  sender_name: 'Trần Thúy Ngọc',
-  sender_dept: 'Nhân sự',
+  it_name: '',
+  sender_name: '',
+  sender_dept: '',
 
   // Budget integration
   budget_item_id: ''
@@ -2885,7 +2885,7 @@ export const UserResourcesManager = () => {
         edition: resource.details?.edition || '',
         allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
         expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
-        condition: resource.details?.condition || 'Tốt',
+        condition: resource.details?.condition || '',
         notes: formatResourceNotes(resource),
         quantity: resource.quantity ?? 1,
         id: resource.id // Add ID for synchronization
@@ -2963,13 +2963,13 @@ export const UserResourcesManager = () => {
       status: existingStatus,
       signature_url: existingSigUrl,
       employee_code: emp?.employee_code || firstResource.user_id || firstResource.employee_id || '',
-      employee_name: receiverName || '....................',
-      department: receiverDept || '....................',
-      position: emp?.position || firstResource.profiles?.position || '',
-      senderName: dbSenderRep?.full_name || firstResource.sender_name || legacyHrRep?.full_name || 'Trần Thúy Ngọc',
-      senderDept: dbSenderRep?.department || firstResource.sender_dept || legacyHrRep?.department || 'Nhân sự',
-      itName: dbItRep?.full_name || firstResource.it_name || legacyItRep?.full_name || 'Đặng Hoàng Ân',
-      itDept: dbItRep?.department || firstResource.it_dept || legacyItRep?.department || 'IT',
+      employee_name: receiverName || '',
+      department: receiverDept || '',
+      position: emp?.position || resource.profiles?.position || '',
+      senderName: dbSenderRep?.full_name || resource.sender_name || '',
+      senderDept: dbSenderRep?.department || resource.sender_dept || '',
+      itName: dbItRep?.full_name || resource.it_name || '',
+      itDept: dbItRep?.department || resource.it_dept || '',
       resources: handoverResources
     };
   };

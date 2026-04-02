@@ -20,6 +20,7 @@ export default function HandoverSigningPage() {
     const [isConfirming, setIsConfirming] = useState(false);
     const [driveUrl, setDriveUrl] = useState('');
     const [companyInfo, setCompanyInfo] = useState<any>(null);
+    const [metadata, setMetadata] = useState<any>(null);
     const sigCanvas = useRef<SignatureCanvas>(null);
     const printRef = useRef<HTMLDivElement>(null);
 
@@ -27,8 +28,34 @@ export default function HandoverSigningPage() {
         fetchSystemSettings();
         if (token) {
             fetchHandoverData();
+            captureClientMetadata();
         }
     }, [token]);
+
+    const captureClientMetadata = async () => {
+        try {
+            const deviceInfo = {
+                userAgent: navigator.userAgent,
+                deviceType: /Mobile|Android|iPhone/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop',
+                platform: navigator.platform,
+                language: navigator.language,
+                screenResolution: `${window.screen.width}x${window.screen.height}`,
+                timestamp: new Date().toISOString()
+            };
+
+            // Attempt to get IP
+            try {
+                const response = await fetch('https://api.ipify.org?format=json');
+                const data = await response.json();
+                setMetadata({ ...deviceInfo, ip: data.ip });
+            } catch (ipError) {
+                console.warn("Could not fetch IP address:", ipError);
+                setMetadata(deviceInfo);
+            }
+        } catch (err) {
+            console.error("Error capturing metadata:", err);
+        }
+    };
 
     // Function to fetch system settings (e.g., drive URL)
     const fetchSystemSettings = async () => {
@@ -220,6 +247,7 @@ export default function HandoverSigningPage() {
                     status: 'SIGNED',
                     signed_at: new Date().toISOString(),
                     signature_url: publicUrl,
+                    metadata: metadata
                 })
                 .eq('id', handoverData.id);
 
@@ -419,15 +447,15 @@ export default function HandoverSigningPage() {
                                     {/* Bên A - Grouped */}
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 4 }}>
                                         <div>
-                                            1/ Bên A - Người {handoverData.is_recall ? 'nhận' : 'bàn giao'}: <strong>{handoverData.resources?.senderName || 'Trần Thúy Ngọc'}</strong>
+                                            1/ Bên A - Người {handoverData.is_recall ? 'nhận' : 'bàn giao'}: <strong>{handoverData.resources?.senderName || ''}</strong>
                                         </div>
-                                        <div style={{ paddingLeft: 10 }}>Bộ phận: {handoverData.resources?.senderDept || 'Nhân sự'}</div>
+                                        <div style={{ paddingLeft: 10 }}>Bộ phận: {handoverData.resources?.senderDept || ''}</div>
                                     </div>
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 8 }}>
                                         <div style={{ paddingLeft: 18 }}>
-                                            - Người {handoverData.is_recall ? 'nhận' : 'bàn giao'}: <strong>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</strong>
+                                            - Người {handoverData.is_recall ? 'nhận' : 'bàn giao'}: <strong>{handoverData.resources?.itName || ''}</strong>
                                         </div>
-                                        <div style={{ paddingLeft: 10 }}>Bộ phận: {handoverData.resources?.itDept || 'IT'}</div>
+                                        <div style={{ paddingLeft: 10 }}>Bộ phận: {handoverData.resources?.itDept || ''}</div>
                                     </div>
                                     
                                     {/* Bên B */}
@@ -541,7 +569,7 @@ export default function HandoverSigningPage() {
                                                     <div style={{ fontSize: '9pt', color: '#666', fontStyle: 'italic', marginBottom: 'auto', paddingTop: 10 }}>
                                                         (Xác nhận bởi hệ thống)
                                                     </div>
-                                                    <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 10 }}>{handoverData.resources?.itName || 'Đặng Hoàng Ân'}</div>
+                                                    <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 10 }}>{handoverData.resources?.itName || ''}</div>
                                                 </div>
                                             </td>
                                             <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
@@ -554,9 +582,14 @@ export default function HandoverSigningPage() {
                                                                     alt="Signature" 
                                                                     style={{ height: 70, maxWidth: '90%', objectFit: 'contain', marginBottom: 5 }} 
                                                                 />
-                                                                <div style={{ fontSize: '8pt', color: '#16a34a', fontWeight: 'bold', marginBottom: 'auto' }}>
+                                                                <div style={{ fontSize: '8pt', color: '#16a34a', fontWeight: 'bold' }}>
                                                                     ✓ ĐÃ KÝ DIGITAL {dateStr}
                                                                 </div>
+                                                                {handoverData.metadata?.ip && (
+                                                                    <div style={{ fontSize: '6.5pt', color: '#666', marginTop: 2, fontStyle: 'italic', opacity: 0.8 }}>
+                                                                        IP: {handoverData.metadata.ip} | {handoverData.metadata.deviceType} | {handoverData.metadata.platform?.replace('Win32', 'Windows')}
+                                                                    </div>
+                                                                )}
                                                             </>
                                                         ) : (
                                                             <div style={{ height: 70 }} className="flex items-center justify-center text-gray-400 italic text-xs">Không tìm thấy chữ ký</div>
@@ -570,10 +603,13 @@ export default function HandoverSigningPage() {
                                                             <div className="border border-dashed border-gray-300 rounded mb-2 bg-gray-50 flex flex-col items-center p-1">
                                                                 <div className={isConfirming ? 'hidden' : 'block'}>
                                                                     <SignatureCanvas
-                                                                        ref={sigCanvas}
-                                                                        penColor="blue"
-                                                                        canvasProps={{ width: 300, height: 120, className: 'sigCanvas border bg-white rounded' }}
-                                                                    />
+                                          ref={sigCanvas}
+                                          penColor="blue"
+                                          velocityFilterWeight={0.7}
+                                          minWidth={0.5}
+                                          maxWidth={1.4}
+                                          canvasProps={{ width: 300, height: 120, className: 'sigCanvas border bg-white rounded' }}
+                                      />
                                                                 </div>
                                                                 
                                                                 {isConfirming && (

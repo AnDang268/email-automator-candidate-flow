@@ -20,6 +20,7 @@ interface HandoverData {
     created_at: string;
     status?: string;
     signature_url?: string;
+    metadata?: any;
     department?: string;
     company_info?: any;
 
@@ -154,7 +155,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                                 <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     <span className="underline font-bold">Bên A</span> - Người bàn giao: {partyAName}
                                 </div>
-                                <div>Bộ phận: {partyADept || 'HCNS/IT'}</div>
+                                <div>Bộ phận: {partyADept || ''}</div>
 
                                 <div className="font-bold"></div>
                                 <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -266,9 +267,16 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                                 </div>
                                 <div className="font-bold">{partyBName}</div>
                                 {data.status === 'SIGNED' && (
-                                    <div className="text-[9px] text-green-600 font-bold uppercase mt-1">
-                                        Đã ký Digital {day}/{month}/{year}
-                                    </div>
+                                    <>
+                                        <div className="text-[9px] text-green-600 font-bold uppercase mt-1">
+                                            Đã ký Digital {day}/{month}/{year}
+                                        </div>
+                                        {data.metadata?.ip && (
+                                            <div className="text-[7px] text-gray-400 font-mono mt-0.5">
+                                                IP: {data.metadata.ip} | {data.metadata.deviceType} | {data.metadata.platform?.replace('Win32', 'Windows')}
+                                            </div>
+                                        )}
+                                    </>
                                 )}
                             </div>
                         </div>
