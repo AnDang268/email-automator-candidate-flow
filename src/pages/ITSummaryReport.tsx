@@ -824,6 +824,21 @@ export default function ITSummaryReport() {
                                                 </SelectContent>
                                             </Select>
                                         </div>
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-bold uppercase text-slate-500">Loại hình</Label>
+                                            <Select value={maintFilters.type} onValueChange={(val) => setMaintFilters({ ...maintFilters, type: val })}>
+                                                <SelectTrigger className="h-10 border-slate-200 bg-slate-50/50"><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="ALL">Tất cả loại hình</SelectItem>
+                                                    <SelectItem value="PURCHASE">Mua mới</SelectItem>
+                                                    <SelectItem value="WARRANTY">Bảo hành</SelectItem>
+                                                    <SelectItem value="REPAIR">Sửa chữa</SelectItem>
+                                                    <SelectItem value="MAINTENANCE">Bảo trì</SelectItem>
+                                                    <SelectItem value="UPGRADE">Nâng cấp</SelectItem>
+                                                    <SelectItem value="INSPECTION">Kiểm kê / Kiểm tra</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
                                         <div className="space-y-1.5 lg:col-span-2">
                                             <Label className="text-xs font-bold uppercase text-slate-500">Tìm kiếm nhanh</Label>
                                             <div className="relative">

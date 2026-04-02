@@ -45,6 +45,7 @@ interface MaintenanceType {
 }
 
 const defaultMaintenanceTypes: MaintenanceType[] = [
+    { value: 'PURCHASE', label: 'Mua mới', color: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
     { value: 'WARRANTY', label: 'Bảo hành', color: 'bg-purple-50 text-purple-700 border-purple-100' },
     { value: 'REPAIR', label: 'Sửa chữa', color: 'bg-red-50 text-red-700 border-red-100' },
     { value: 'MAINTENANCE', label: 'Bảo trì định kỳ', color: 'bg-blue-50 text-blue-700 border-blue-100' },
