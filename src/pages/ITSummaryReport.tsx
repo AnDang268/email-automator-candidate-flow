@@ -74,21 +74,40 @@ interface AssetData {
     condition: string;
     purchase_price: number;
     purchase_date?: string;
+    assigned_date?: string;
     quantity: number;
     quantity_allocated: number;
-    employee_id?: string | null;
+}
+
+interface TransactionData {
+    id: string;
+    date: string;
+    category: string;
+    name: string;
+    code: string;
+    quantity: number;
+    value: number;
+    status: string;
+    type: 'ASSET' | 'RESOURCE' | 'PR';
+    condition?: string;
 }
 
 interface DigitalResourceData {
     id: string;
     resource_type: string;
     status: string;
+    purchase_price?: number;
+    handover_date?: string;
 }
 
 interface PurchaseRequestData {
     id: string;
     status: string;
     total_estimated_cost: number;
+    item_name?: string;
+    category?: string;
+    quantity?: number;
+    created_at: string;
 }
 
 interface BudgetItemData {
@@ -120,6 +139,16 @@ interface MaintenanceLogWithAsset {
     };
 }
 
+interface HandoverRecord {
+    id: string;
+    employee_id: string;
+    token: string;
+    status: string;
+    signed_at: string;
+    resources: any;
+    metadata: any;
+}
+
 const COLORS = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#4f46e5'];
 
 export default function ITSummaryReport() {
@@ -133,9 +162,10 @@ export default function ITSummaryReport() {
     const [purchases, setPurchases] = useState<PurchaseRequestData[]>([]);
     const [maintenanceLogs, setMaintenanceLogs] = useState<MaintenanceLogWithAsset[]>([]);
     const [budgetItems, setBudgetItems] = useState<BudgetItemData[]>([]);
+    const [handovers, setHandovers] = useState<HandoverRecord[]>([]);
     
     // UI Filters
-    const [selectedYear, setSelectedYear] = useState<string>("ALL");
+    const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
     const [inventoryGroupBy, setInventoryGroupBy] = useState<'category' | 'department' | 'status'>('category');
     const [maintFilters, setMaintFilters] = useState({
         type: 'ALL',
@@ -150,10 +180,10 @@ export default function ITSummaryReport() {
             setLoading(true);
 
             // Fetch everything in parallel
-            const [assetsRes, resourcesRes, purchasesRes, logsRes, budgetItemsRes] = await Promise.all([
+            const [assetsRes, resourcesRes, purchasesRes, logsRes, budgetItemsRes, handoversRes] = await Promise.all([
                 supabase.from('assets').select('*'),
-                supabase.from('user_resources').select('id, resource_type, status').neq('resource_type', 'HARDWARE_DEVICE'),
-                supabase.from('purchase_requests').select('id, status, total_estimated_cost'),
+                supabase.from('user_resources').select('*').neq('resource_type', 'HARDWARE_DEVICE'),
+                supabase.from('purchase_requests').select('*'),
                 supabase.from('asset_maintenance_logs').select(`
                     *,
                     assets (
@@ -163,7 +193,8 @@ export default function ITSummaryReport() {
                         department
                     )
                 `).order('maintenance_date', { ascending: false }),
-                supabase.from('budget_items').select('*, departments(name, code)').order('category', { ascending: true })
+                supabase.from('budget_items').select('*, departments(name, code)').order('category', { ascending: true }),
+                supabase.from('asset_handovers').select('*').eq('status', 'SIGNED')
             ]);
 
             if (assetsRes.error) throw assetsRes.error;
@@ -176,6 +207,7 @@ export default function ITSummaryReport() {
             setPurchases(purchasesRes.data || []);
             setMaintenanceLogs(logsRes.data as any || []);
             setBudgetItems(budgetItemsRes.data || []);
+            setHandovers(handoversRes.data || []);
 
         } catch (error: any) {
             console.error('Error fetching data:', error);
@@ -192,6 +224,61 @@ export default function ITSummaryReport() {
     useEffect(() => {
         fetchData();
     }, []);
+
+    // --- Transactions Logic (Filtered by Year & Condition) ---
+    const recentTransactions = useMemo(() => {
+        const transactions: TransactionData[] = [];
+
+        // 1. Assets from Handovers (Filtered by year)
+        handovers.forEach(h => {
+            const handoverYear = new Date(h.signed_at).getFullYear().toString();
+            if (selectedYear !== "ALL" && handoverYear !== selectedYear) return;
+
+            const res = h.resources?.resources || (Array.isArray(h.resources) ? h.resources : []);
+            res.forEach((r: any) => {
+                // Find matching asset to get price and condition
+                const asset = assets.find(a => a.asset_code === r.resource_code || a.asset_name === r.resource_name);
+                
+                // Rules: Cost is only attributed if condition is New/Like New
+                const isNew = ['New', 'Like New', 'Mới'].includes(asset?.condition || r.condition || '');
+                const value = isNew ? (asset?.purchase_price || 0) : 0;
+
+                transactions.push({
+                    id: `${h.id}-${r.resource_code}`,
+                    date: h.signed_at,
+                    category: asset?.category || 'Phần cứng',
+                    name: asset?.asset_name || r.resource_name || 'Tài sản',
+                    code: asset?.asset_code || r.resource_code || '',
+                    quantity: r.quantity || 1,
+                    value: value,
+                    status: 'Đã bàn giao',
+                    type: 'ASSET',
+                    condition: asset?.condition || r.condition
+                });
+            });
+        });
+
+        // 2. Resources (from user_resources)
+        resources.forEach(r => {
+            if (!r.handover_date) return;
+            const resYear = new Date(r.handover_date).getFullYear().toString();
+            if (selectedYear !== "ALL" && resYear !== selectedYear) return;
+
+            transactions.push({
+                id: r.id,
+                date: r.handover_date,
+                category: 'Phần mềm / Account',
+                name: r.resource_type,
+                code: 'USR-' + r.id.slice(0, 4),
+                quantity: 1,
+                value: r.purchase_price || 0,
+                status: r.status,
+                type: 'RESOURCE'
+            });
+        });
+
+        return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }, [handovers, assets, resources, selectedYear]);
 
     // --- Overview Logic ---
     const overviewStats = useMemo(() => {
@@ -376,7 +463,33 @@ export default function ITSummaryReport() {
                     <div className="flex-1 overflow-y-auto p-6">
                         {/* --- Tab Overview --- */}
                         <TabsContent value="overview" className="mt-0 space-y-8 animate-in fade-in slide-in-from-bottom-2">
+                            <div className="flex justify-between items-center bg-white p-4 rounded-xl border shadow-sm">
+                                <div className="flex items-center gap-4">
+                                    <div className="space-y-1">
+                                        <Label className="text-xs font-bold uppercase text-slate-500">Lọc dữ liệu theo năm</Label>
+                                        <Select value={selectedYear} onValueChange={setSelectedYear}>
+                                            <SelectTrigger className="w-[180px] h-10 border-slate-200 bg-slate-50/50">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="ALL">Tất cả thời gian</SelectItem>
+                                                {[2026, 2025, 2024, 2023, 2022].map(y => <SelectItem key={y} value={y.toString()}>Năm {y}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="pt-5">
+                                        <p className="text-xs text-slate-400 italic">* Thống kê và danh sách giao dịch sẽ thay đổi theo năm đã chọn</p>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <Button variant="outline" size="sm" onClick={() => exportToExcel('inventory')} className="text-xs">
+                                        <Download className="w-3.5 h-3.5 mr-2" /> Xuất báo cáo năm {selectedYear}
+                                    </Button>
+                                </div>
+                            </div>
+
                             <div className="grid gap-6 md:grid-cols-3">
+                                {/* ... stats cards remain same but will be filtered ... */}
                                 <Card className="border-l-4 border-l-blue-600 shadow-sm overflow-hidden">
                                     <CardContent className="p-6">
                                         <div className="flex justify-between items-start">
@@ -480,6 +593,81 @@ export default function ITSummaryReport() {
                                     </CardContent>
                                 </Card>
                             </div>
+
+                            {/* --- Recent Transactions Table --- */}
+                            <Card className="shadow-sm border-slate-200 overflow-hidden">
+                                <CardHeader className="bg-slate-50/50 border-b py-4">
+                                    <div className="flex justify-between items-center">
+                                        <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                            <ClipboardList className="w-5 h-5 text-red-600" />
+                                            Giao dịch gần đây (Bàn giao & Cấp phát) - Năm {selectedYear}
+                                        </CardTitle>
+                                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-none">
+                                            {recentTransactions.length} Giao dịch
+                                        </Badge>
+                                    </div>
+                                </CardHeader>
+                                <CardContent className="p-0">
+                                    <Table>
+                                        <TableHeader className="bg-slate-50/30">
+                                            <TableRow>
+                                                <TableHead className="w-12 text-center">STT</TableHead>
+                                                <TableHead>Ngày</TableHead>
+                                                <TableHead>Danh mục</TableHead>
+                                                <TableHead>Tên tài sản / Nội dung</TableHead>
+                                                <TableHead>Mã TS/Mã YC</TableHead>
+                                                <TableHead className="text-center">Số lượng</TableHead>
+                                                <TableHead className="text-right">Giá trị (VND)</TableHead>
+                                                <TableHead className="text-center">Trạng thái</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {recentTransactions.length === 0 ? (
+                                                <TableRow>
+                                                    <TableCell colSpan={8} className="h-32 text-center text-slate-400 italic">
+                                                        Không có giao dịch nào được ghi nhận trong năm {selectedYear}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ) : (
+                                                recentTransactions.map((tr, idx) => (
+                                                    <TableRow key={tr.id} className="hover:bg-slate-50/50 transition-colors">
+                                                        <TableCell className="text-center text-slate-500 font-mono text-xs">{idx + 1}</TableCell>
+                                                        <TableCell className="font-medium text-slate-600">
+                                                            {format(new Date(tr.date), 'dd/MM/yyyy')}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <Badge variant="outline" className="text-[10px] uppercase font-bold text-slate-400 border-slate-200">
+                                                                {tr.category}
+                                                            </Badge>
+                                                        </TableCell>
+                                                        <TableCell className="font-bold text-slate-800">
+                                                            {tr.name}
+                                                            {tr.condition && (
+                                                                <span className="ml-2 text-[10px] font-normal text-slate-400">
+                                                                    ({tr.condition})
+                                                                </span>
+                                                            )}
+                                                        </TableCell>
+                                                        <TableCell className="font-mono text-xs text-blue-600">{tr.code}</TableCell>
+                                                        <TableCell className="text-center font-bold text-slate-700">{tr.quantity}</TableCell>
+                                                        <TableCell className="text-right font-black text-slate-900">
+                                                            {tr.value > 0 ? tr.value.toLocaleString('vi-VN') : "-"}
+                                                        </TableCell>
+                                                        <TableCell className="text-center">
+                                                            <Badge className={cn(
+                                                                "text-[10px] font-bold px-2 py-0.5",
+                                                                tr.value > 0 ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : "bg-slate-100 text-slate-600 hover:bg-slate-100"
+                                                            )}>
+                                                                {tr.value > 0 ? "Mua mới" : "Thu hồi/Tái cấp"}
+                                                            </Badge>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                </CardContent>
+                            </Card>
                         </TabsContent>
 
                         {/* --- Tab Inventory --- */}

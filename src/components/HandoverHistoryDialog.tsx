@@ -111,30 +111,26 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
             // Fetch deliverer (creator) info
             let delivererName = 'IT Department';
             let delivererDept = 'IT';
+            let delivererSignatureUrl = null;
 
             if (item.created_by) {
                 const { data: creator } = await supabase
                     .from('profiles')
-                    .select('full_name, department')
+                    .select('full_name, department, signature_url')
                     .eq('id', item.created_by)
                     .single();
 
                 if (creator) {
                     delivererName = creator.full_name || 'IT Staff';
                     delivererDept = creator.department || 'IT';
+                    delivererSignatureUrl = creator.signature_url;
                 }
             }
 
             // Map resources
-            // Assuming item.resources is an array of strings or objects. 
-            // If it's pure strings, map to object. If objects, use as is.
-            // Based on user feedback: "Lây các thông tin chi tiết trong userresource điền vào"
-
             let mappedResources: any[] = [];
             if (item.resources) {
-                // Handle cases where resources is a snapshot object or just an array
                 const resourcesArray = item.resources.resources || (Array.isArray(item.resources) ? item.resources : []);
-                
                 mappedResources = resourcesArray.map((res: any) => {
                     if (typeof res === 'string') {
                         return { resource_name: res, quantity: 1, status: 'New' };
@@ -162,9 +158,13 @@ export function HandoverHistoryDialog({ open, onOpenChange, employees }: Handove
                 receiver_department: employee?.department || '',
                 deliverer_name: delivererName,
                 deliverer_department: delivererDept,
+                deliverer_signature_url: delivererSignatureUrl,
                 resources: mappedResources,
                 status: item.status,
                 signature_url: item.signature_url,
+                signature_data: item.signature_data,
+                metadata: item.metadata,
+                signed_at: item.signed_at,
                 company_info: companyInfo
             });
             setShowTemplateSelector(true);

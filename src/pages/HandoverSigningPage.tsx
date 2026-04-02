@@ -583,19 +583,19 @@ export default function HandoverSigningPage() {
                                                                     style={{ height: 70, maxWidth: '90%', objectFit: 'contain', marginBottom: 5 }} 
                                                                 />
                                                                 <div style={{ fontSize: '8pt', color: '#16a34a', fontWeight: 'bold' }}>
-                                                                    ✓ ĐÃ KÝ DIGITAL {dateStr}
+                                                                    ✓ ĐÃ KÝ DIGITAL {handoverData.signed_at ? new Date(handoverData.signed_at).toLocaleDateString('vi-VN') : ''}
                                                                 </div>
-                                                                {handoverData.metadata?.ip && (
-                                                                    <div style={{ fontSize: '6.5pt', color: '#666', marginTop: 2, fontStyle: 'italic', opacity: 0.8 }}>
-                                                                        IP: {handoverData.metadata.ip} | {handoverData.metadata.deviceType} | {handoverData.metadata.platform?.replace('Win32', 'Windows')}
-                                                                    </div>
-                                                                )}
+                                                                <div className="text-[10px] text-emerald-600/70 mt-1 font-medium">
+                                                                    {handoverData.metadata?.ip && `IP: ${handoverData.metadata.ip}`}
+                                                                    {handoverData.metadata?.deviceType && ` | ${handoverData.metadata.deviceType}`}
+                                                                    {handoverData.metadata?.model && ` (${handoverData.metadata.model})`}
+                                                                    {handoverData.metadata?.platform && ` | ${handoverData.metadata.platform}`}
+                                                                </div>
                                                             </>
                                                         ) : (
                                                             <div style={{ height: 70 }} className="flex items-center justify-center text-gray-400 italic text-xs">Không tìm thấy chữ ký</div>
                                                         )}
                                                         <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 'auto' }}>{displayReceiverName}</div>
-                                                        <Button variant="outline" size="sm" onClick={handleResign} className="print:hidden h-6 text-[10px] border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 mt-2">Yêu cầu ký lại</Button>
                                                     </div>
                                                 ) : (
                                                     <div className="flex flex-col items-center justify-center">

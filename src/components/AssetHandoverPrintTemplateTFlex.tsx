@@ -20,14 +20,17 @@ interface HandoverData {
     created_at: string;
     status?: string;
     signature_url?: string;
+    signature_data?: string;
     metadata?: any;
     department?: string;
     company_info?: any;
+    signed_at?: string;
 
     receiver_name: string;
     receiver_department?: string;
     deliverer_name: string;
     deliverer_department?: string;
+    deliverer_signature_url?: string;
     resources: HandoverResource[];
 }
 
@@ -246,8 +249,17 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 20px', fontSize: '11pt' }}>
                             <div className="text-center flex flex-col items-center">
                                 <div className="mb-2 font-bold uppercase underline">BÊN GIAO (Bên A)</div>
-                                <div className="h-20 flex items-end justify-center italic text-[10px] text-gray-400 mb-1">
-                                    (Xác nhận bởi hệ thống)
+                                <div className="h-20 flex items-center justify-center mb-1">
+                                    {data.deliverer_signature_url ? (
+                                        <img 
+                                            src={data.deliverer_signature_url} 
+                                            alt="Deliverer Signature" 
+                                            className="h-16 object-contain" 
+                                            crossOrigin="anonymous"
+                                        />
+                                    ) : (
+                                        <div className="italic text-[10px] text-gray-400">(Xác nhận bởi hệ thống)</div>
+                                    )}
                                 </div>
                                 <div className="font-bold">{partyAName}</div>
                             </div>
@@ -272,8 +284,12 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                                             Đã ký Digital {day}/{month}/{year}
                                         </div>
                                         {data.metadata?.ip && (
-                                            <div className="text-[7px] text-gray-400 font-mono mt-0.5">
-                                                IP: {data.metadata.ip} | {data.metadata.deviceType} | {data.metadata.platform?.replace('Win32', 'Windows')}
+                                            <div className="text-[7px] text-gray-400 font-mono mt-0.5 max-w-[200px] leading-tight text-center">
+                                                IP: {data.metadata.ip} | {data.metadata.deviceType}
+                                                {data.metadata.model && ` (${data.metadata.model})`}
+                                                <br />
+                                                {data.metadata.platform?.replace('Win32', 'Windows')}
+                                                {data.metadata.browser && ` | ${data.metadata.browser}`}
                                             </div>
                                         )}
                                     </>
