@@ -422,7 +422,7 @@ export default function BulkQrPrintingPage() {
                             products={products} loading={loading} totalCount={totalCount} page={page} setPage={setPage}
                             pageSize={pageSize} selectedItems={selectedItems} setSelectedItems={setSelectedItems}
                             updateQty={updateQty} handlePrint={handlePrint} handleDownloadPdf={handleDownloadPdf}
-                            handleExportExcel={handleExportExcel} handlePreviewExcel={() => {}} handleDeleteAll={handleDeleteAll}
+                            handleExportExcel={handleExportExcel} handleDeleteAll={handleDeleteAll}
                             handleDeleteSelected={handleDeleteSelected} handleDeleteOne={handleDeleteOne} activeTab={activeTab}
                             handleEditProduct={handleEditProduct} canDelete={true} columnFilters={columnFilters} setColumnFilters={setColumnFilters}
                             sortColumn={sortColumn as any} sortDirection={sortDirection} onSort={(c) => { if (sortColumn === c) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc'); else { setSortColumn(c); setSortDirection('asc'); } }}
@@ -441,7 +441,7 @@ export default function BulkQrPrintingPage() {
                             products={products} loading={loading} totalCount={totalCount} page={page} setPage={setPage}
                             pageSize={pageSize} selectedItems={selectedItems} setSelectedItems={setSelectedItems}
                             updateQty={updateQty} handlePrint={handlePrint} handleDownloadPdf={handleDownloadPdf}
-                            handleExportExcel={handleExportExcel} handlePreviewExcel={() => {}} handleDeleteAll={handleDeleteAll}
+                            handleExportExcel={handleExportExcel} handleDeleteAll={handleDeleteAll}
                             handleDeleteSelected={handleDeleteSelected} handleDeleteOne={handleDeleteOne} activeTab={activeTab}
                             handleEditProduct={handleEditProduct} canDelete={true} columnFilters={columnFilters} setColumnFilters={setColumnFilters}
                             sortColumn={sortColumn as any} sortDirection={sortDirection} onSort={(c) => { if (sortColumn === c) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc'); else { setSortColumn(c); setSortDirection('asc'); } }}
