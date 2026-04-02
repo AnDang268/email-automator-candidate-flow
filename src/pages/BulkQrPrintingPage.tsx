@@ -17,6 +17,9 @@ import {
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 // Icons
 import {
@@ -166,6 +169,31 @@ export default function BulkQrPrintingPage() {
         setShowProductForm(true);
     };
 
+    const PRODUCT_FIELDS = [
+        { label: 'SKU', value: 'sku' },
+        { label: 'Name', value: 'product_name' },
+        { label: 'Lot No', value: 'lot_no' },
+        { label: 'Warehouse', value: 'warehouse' },
+        { label: 'Note', value: 'note' },
+        { label: 'Unit', value: 'unit' },
+        { label: 'Expiry', value: 'expiry_date' },
+        { label: 'Production', value: 'production_date' },
+        { label: 'Vendor', value: 'vendor' },
+        { label: 'Origin', value: 'origin' },
+        { label: 'PO Number', value: 'po_number' },
+        { label: 'Pkg Spec', value: 'packaging_spec' },
+        { label: 'Weight', value: 'weight' },
+        { label: 'Serial No', value: 'serial_no' }
+    ];
+
+    const toggleField = (type: 'content' | 'display', field: string) => {
+        setQrConfig(prev => {
+            const list = type === 'content' ? prev.contentFields : prev.displayFields;
+            const newList = list.includes(field) ? list.filter(f => f !== field) : [...list, field];
+            return type === 'content' ? { ...prev, contentFields: newList } : { ...prev, displayFields: newList };
+        });
+    };
+
     const loadFilters = async () => {
         const { data: whRes } = await supabase.from('inventory_warehouses').select('name').eq('is_active', true).order('name');
         const dbWarehouses = whRes?.map(w => w.name) || [];
@@ -279,14 +307,51 @@ export default function BulkQrPrintingPage() {
     const handleDownloadPdf = async () => {
         const items = getItemsToProcess().flatMap(p => Array(p.print_qty).fill(p));
         if (items.length === 0) return;
-        const doc = new jsPDF({ format: [105, qrConfig.labelHeight], unit: 'mm' });
+        
+        // PDF format: [width, height] in mm
+        const labelWidth = 50;
+        const labelHeight = qrConfig.labelHeight || 50;
+        const doc = new jsPDF({ 
+            orientation: 'p',
+            unit: 'mm',
+            format: [labelWidth, labelHeight]
+        });
+
         for (let i = 0; i < items.length; i++) {
-            if (i > 0) doc.addPage();
-            const qrData = (qrConfig.contentFields || ['sku']).map(f => items[i][f] ? String(items[i][f]) : '').join(qrConfig.separator);
+            if (i > 0) doc.addPage([labelWidth, labelHeight], 'p');
+            
+            // Build QR Value
+            const qrData = (qrConfig.contentFields || ['sku', 'lot_no'])
+                .map(f => items[i][f] ? String(items[i][f]) : '')
+                .join(qrConfig.separator);
+            
             const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 200 });
-            doc.addImage(qrUrl, 'PNG', 32, 2, 40, 40);
+            
+            // Margins
+            const mt = qrConfig.marginTop || 0;
+            const mb = qrConfig.marginBottom || 0;
+            
+            // Position QR: Center it
+            // QR Size approx 28mm
+            const qrSize = 28;
+            const qrX = (labelWidth - qrSize) / 2;
+            const qrY = 2 + mt;
+            
+            doc.addImage(qrUrl, 'PNG', qrX, qrY, qrSize, qrSize);
+            
+            // Text Area below QR
             doc.setFontSize(8);
-            doc.text(String(items[i].product_name), 52.5, 45, { align: 'center' });
+            let currentY = qrY + qrSize + 2;
+            
+            (qrConfig.displayFields || ['product_name']).forEach(field => {
+                const val = items[i][field];
+                if (val && currentY < labelHeight - mb) {
+                    const text = String(val);
+                    const splitText = doc.splitTextToSize(text, labelWidth - 4);
+                    doc.text(splitText, labelWidth / 2, currentY, { align: 'center' });
+                    currentY += (splitText.length * 3); // Approx 3mm per line
+                }
+            });
         }
         doc.save("qr_codes.pdf");
     };
@@ -384,13 +449,87 @@ export default function BulkQrPrintingPage() {
             </Tabs>
 
             <Dialog open={showQrSettings} onOpenChange={setShowQrSettings}>
-                <DialogContent>
-                    <DialogHeader><DialogTitle>Settings</DialogTitle></DialogHeader>
-                    <div className="grid grid-cols-2 gap-4 py-4">
-                        <div className="space-y-1"><Label>Separator</Label><Input value={qrConfig.separator} onChange={e => setQrConfig({...qrConfig, separator: e.target.value})}/></div>
-                        <div className="space-y-1"><Label>Height (mm)</Label><Input type="number" value={qrConfig.labelHeight} onChange={e => setQrConfig({...qrConfig, labelHeight: Number(e.target.value)})}/></div>
-                    </div>
-                    <DialogFooter><Button onClick={() => setShowQrSettings(false)}>Close</Button></DialogFooter>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader><DialogTitle>QR Generation Settings</DialogTitle></DialogHeader>
+                    <ScrollArea className="max-h-[70vh] pr-4">
+                        <div className="space-y-6 py-4">
+                            {/* Layout Settings */}
+                            <div className="grid grid-cols-2 gap-6 pb-6 border-b">
+                                <div className="space-y-4">
+                                    <h4 className="font-semibold text-sm">Layout & Dimensions</h4>
+                                    <div className="space-y-2">
+                                        <Label>Label Height (mm)</Label>
+                                        <Input type="number" value={qrConfig.labelHeight} onChange={e => setQrConfig({...qrConfig, labelHeight: Number(e.target.value)})}/>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Paper Width</Label>
+                                        <Select value={qrConfig.paperWidth} onValueChange={v => setQrConfig({...qrConfig, paperWidth: v})}>
+                                            <SelectTrigger><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="105mm">105mm (Thermal)</SelectItem>
+                                                <SelectItem value="A4">A4 (Laser)</SelectItem>
+                                                <SelectItem value="auto">Auto</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>QR Separator</Label>
+                                        <Input value={qrConfig.separator} onChange={e => setQrConfig({...qrConfig, separator: e.target.value})}/>
+                                    </div>
+                                </div>
+                                <div className="space-y-4">
+                                    <h4 className="font-semibold text-sm">Margins (mm)</h4>
+                                    <div className="space-y-2">
+                                        <Label>Top Margin</Label>
+                                        <Input type="number" value={qrConfig.marginTop} onChange={e => setQrConfig({...qrConfig, marginTop: Number(e.target.value)})}/>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Bottom Margin</Label>
+                                        <Input type="number" value={qrConfig.marginBottom} onChange={e => setQrConfig({...qrConfig, marginBottom: Number(e.target.value)})}/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Field Selection */}
+                            <div className="grid grid-cols-2 gap-6">
+                                <div className="space-y-3">
+                                    <h4 className="font-semibold text-sm">QR Code Content</h4>
+                                    <p className="text-xs text-muted-foreground">Select fields to include inside the QR code data.</p>
+                                    <div className="grid grid-cols-1 gap-2 border rounded-md p-3 bg-slate-50/50">
+                                        {PRODUCT_FIELDS.map(f => (
+                                            <div key={`content-${f.value}`} className="flex items-center space-x-2">
+                                                <Checkbox 
+                                                    id={`content-${f.value}`} 
+                                                    checked={qrConfig.contentFields.includes(f.value)} 
+                                                    onCheckedChange={() => toggleField('content', f.value)}
+                                                />
+                                                <Label htmlFor={`content-${f.value}`} className="text-sm font-normal cursor-pointer">{f.label}</Label>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="space-y-3">
+                                    <h4 className="font-semibold text-sm">Display Text</h4>
+                                    <p className="text-xs text-muted-foreground">Select fields to display as text labels below the QR code.</p>
+                                    <div className="grid grid-cols-1 gap-2 border rounded-md p-3 bg-slate-50/50">
+                                        {PRODUCT_FIELDS.map(f => (
+                                            <div key={`display-${f.value}`} className="flex items-center space-x-2">
+                                                <Checkbox 
+                                                    id={`display-${f.value}`} 
+                                                    checked={qrConfig.displayFields.includes(f.value)} 
+                                                    onCheckedChange={() => toggleField('display', f.value)}
+                                                />
+                                                <Label htmlFor={`display-${f.value}`} className="text-sm font-normal cursor-pointer">{f.label}</Label>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </ScrollArea>
+                    <DialogFooter border-t pt-4>
+                        <Button onClick={() => setShowQrSettings(false)} className="w-full sm:w-auto">Save & Close</Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
 
