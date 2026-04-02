@@ -88,7 +88,7 @@ interface TransactionData {
     quantity: number;
     value: number;
     status: string;
-    type: 'ASSET' | 'RESOURCE' | 'PR';
+    type: 'ASSET' | 'RESOURCE' | 'PR' | 'MAINTENANCE';
     condition?: string;
 }
 
@@ -277,35 +277,63 @@ export default function ITSummaryReport() {
             });
         });
 
+        // 3. Maintenance Logs (Added for detailing)
+        maintenanceLogs.forEach(log => {
+            if (!log.maintenance_date) return;
+            const logYear = new Date(log.maintenance_date).getFullYear().toString();
+            if (selectedYear !== "ALL" && logYear !== selectedYear) return;
+
+            transactions.push({
+                id: log.id,
+                date: log.maintenance_date,
+                category: 'Bảo trì / Sửa chữa',
+                name: `${log.maintenance_type}: ${log.assets?.asset_name || 'Thiết bị'}`,
+                code: log.assets?.asset_code || 'MTN-' + log.id.slice(0, 4),
+                quantity: 1,
+                value: log.cost || 0,
+                status: log.status || 'COMPLETED',
+                type: 'MAINTENANCE'
+            });
+        });
+
         return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [handovers, assets, resources, selectedYear]);
+    }, [handovers, assets, resources, maintenanceLogs, selectedYear]);
 
     // --- Overview Logic ---
     const overviewStats = useMemo(() => {
-        const totalValue = assets.reduce((sum, a) => sum + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
-        const totalAllocated = assets.reduce((sum, a) => sum + (a.quantity_allocated || 0), 0);
-        const totalQuantity = assets.reduce((sum, a) => sum + (a.quantity || 1), 0);
+        const filteredAssetsForStats = selectedYear === 'ALL' ? assets : assets.filter(a => a.purchase_date && new Date(a.purchase_date).getFullYear().toString() === selectedYear);
+        const filteredResourcesForStats = selectedYear === 'ALL' ? resources : resources.filter(r => r.handover_date && new Date(r.handover_date).getFullYear().toString() === selectedYear);
+        const filteredPurchasesForStats = selectedYear === 'ALL' ? purchases : purchases.filter(p => p.created_at && new Date(p.created_at).getFullYear().toString() === selectedYear);
+        const filteredMaintForStats = selectedYear === 'ALL' ? maintenanceLogs : maintenanceLogs.filter(m => m.maintenance_date && new Date(m.maintenance_date).getFullYear().toString() === selectedYear);
+
+        const totalValue = filteredAssetsForStats.reduce((sum, a) => sum + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
+        const totalAllocated = filteredAssetsForStats.reduce((sum, a) => sum + (a.quantity_allocated || 0), 0);
+        const totalQuantity = filteredAssetsForStats.reduce((sum, a) => sum + (a.quantity || 1), 0);
+        const totalMaintCostYear = filteredMaintForStats.reduce((sum, m) => sum + (m.cost || 0), 0);
         
         return {
             totalValue,
             totalAllocated,
             totalQuantity,
-            softwareActive: resources.filter(r => r.status === 'ACTIVE').length,
-            softwareTotal: resources.length,
-            prPending: purchases.filter(p => p.status === 'PENDING').length,
-            prPendingValue: purchases.filter(p => p.status === 'PENDING').reduce((sum, p) => sum + (p.total_estimated_cost || 0), 0)
+            totalMaintCostYear,
+            softwareActive: filteredResourcesForStats.filter(r => r.status === 'ACTIVE').length,
+            softwareTotal: filteredResourcesForStats.length,
+            prPending: filteredPurchasesForStats.filter(p => p.status === 'PENDING').length,
+            prPendingValue: filteredPurchasesForStats.filter(p => p.status === 'PENDING').reduce((sum, p) => sum + (p.total_estimated_cost || 0), 0)
         };
-    }, [assets, resources, purchases]);
+    }, [assets, resources, purchases, maintenanceLogs, selectedYear]);
 
     const hardwareChartData = useMemo(() => {
         const map = new Map<string, number>();
-        assets.forEach(a => {
+        const targetAssets = selectedYear === 'ALL' ? assets : assets.filter(a => a.purchase_date && new Date(a.purchase_date).getFullYear().toString() === selectedYear);
+        
+        targetAssets.forEach(a => {
             const cat = a.category || 'Khác';
             map.set(cat, (map.get(cat) || 0) + (a.quantity || 1));
         });
         return Array.from(map.entries()).map(([name, value]) => ({ name, value }))
             .sort((a, b) => b.value - a.value).slice(0, 6);
-    }, [assets]);
+    }, [assets, selectedYear]);
 
     // --- Inventory Tab Logic ---
     const filteredAssets = useMemo(() => {
@@ -343,6 +371,7 @@ export default function ITSummaryReport() {
     // --- Maintenance Tab Logic ---
     const filteredLogs = useMemo(() => {
         return maintenanceLogs.filter(log => {
+            const matchYear = selectedYear === 'ALL' || (log.maintenance_date && new Date(log.maintenance_date).getFullYear().toString() === selectedYear);
             const matchType = maintFilters.type === 'ALL' || log.maintenance_type === maintFilters.type;
             const matchCategory = maintFilters.category === 'ALL' || log.assets?.category === maintFilters.category;
             const matchDepartment = maintFilters.department === 'ALL' || log.assets?.department === maintFilters.department;
@@ -354,12 +383,12 @@ export default function ITSummaryReport() {
                     log.assets?.asset_code?.toLowerCase().includes(searchLower) ||
                     log.performed_by?.toLowerCase().includes(searchLower) ||
                     log.notes?.toLowerCase().includes(searchLower);
-                return matchType && matchCategory && matchDepartment && matchSearch;
+                return matchYear && matchType && matchCategory && matchDepartment && matchSearch;
             }
             
-            return matchType && matchCategory && matchDepartment;
+            return matchYear && matchType && matchCategory && matchDepartment;
         });
-    }, [maintenanceLogs, maintFilters]);
+    }, [maintenanceLogs, maintFilters, selectedYear]);
 
     const totalMaintCost = filteredLogs.reduce((sum, log) => sum + (log.cost || 0), 0);
 
@@ -488,7 +517,7 @@ export default function ITSummaryReport() {
                                 </div>
                             </div>
 
-                            <div className="grid gap-6 md:grid-cols-3">
+                            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                                 {/* ... stats cards remain same but will be filtered ... */}
                                 <Card className="border-l-4 border-l-blue-600 shadow-sm overflow-hidden">
                                     <CardContent className="p-6">
@@ -537,6 +566,23 @@ export default function ITSummaryReport() {
                                         <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-baseline">
                                             <span className="text-xs font-semibold text-slate-400">Ngân sách dự kiến:</span>
                                             <span className="text-lg font-bold text-slate-900">{overviewStats.prPendingValue.toLocaleString('vi-VN')} đ</span>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+
+                                <Card className="border-l-4 border-l-red-600 shadow-sm overflow-hidden bg-red-50/5">
+                                    <CardContent className="p-6">
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <p className="text-sm font-medium text-red-600 uppercase tracking-wider mb-1">Chi phí Bảo trì</p>
+                                                <h3 className="text-3xl font-bold text-slate-900">{overviewStats.totalMaintCostYear.toLocaleString('vi-VN')} đ</h3>
+                                                <p className="text-xs text-slate-500 mt-1 italic">Năm {selectedYear}</p>
+                                            </div>
+                                            <div className="p-3 bg-red-50 rounded-lg"><History className="w-6 h-6 text-red-600" /></div>
+                                        </div>
+                                        <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-baseline">
+                                            <span className="text-xs font-semibold text-slate-400">Xem chi tiết bên dưới</span>
+                                            <span className="text-xs font-bold text-red-600 tracking-tighter uppercase">Phát sinh</span>
                                         </div>
                                     </CardContent>
                                 </Card>
