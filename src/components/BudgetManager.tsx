@@ -83,6 +83,11 @@ export function BudgetManager() {
   // Inline editing state
   const [editingCell, setEditingCell] = useState<{ id: string, field: keyof BudgetItem } | null>(null);
 
+  // Group Management state
+  const [showGroupDialog, setShowGroupDialog] = useState(false);
+  const [groupSearch, setGroupSearch] = useState('');
+  const [editingGroupName, setEditingGroupName] = useState<{ old: string, new: string } | null>(null);
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
@@ -207,6 +212,32 @@ export function BudgetManager() {
       toast({ title: 'Thành công', description: 'Dữ liệu đã được cập nhật' });
     } catch (err: any) {
       toast({ title: 'Lỗi', description: err.message, variant: 'destructive' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRenameGroup = async (oldName: string, newName: string) => {
+    if (!newName.trim() || oldName === newName) {
+      setEditingGroupName(null);
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      const { error } = await supabase
+        .from('budget_items')
+        .update({ parent_category: newName })
+        .eq('parent_category', oldName)
+        .eq('year', parseInt(selectedYear));
+
+      if (error) throw error;
+
+      toast({ title: 'Thành công', description: `Đã đổi tên nhóm từ "${oldName}" sang "${newName}"` });
+      setEditingGroupName(null);
+      loadBudgetData();
+    } catch (err: any) {
+      toast({ title: 'Lỗi đổi tên nhóm', description: err.message, variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -599,6 +630,14 @@ export function BudgetManager() {
             <Upload className="w-3.5 h-3.5 mr-1" /> Nhập từ Excel
           </Button>
           <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-8 text-xs font-semibold text-[#1A6B3C] border-[#1A6B3C]/20 bg-[#1A6B3C]/5"
+            onClick={() => setShowGroupDialog(true)}
+          >
+            <Layers className="w-3.5 h-3.5 mr-1" /> Quản lý Nhóm
+          </Button>
+          <Button 
             size="sm" 
             className="h-8 bg-[#1A6B3C] hover:bg-[#155730] text-xs font-semibold"
             onClick={() => {
@@ -875,6 +914,7 @@ export function BudgetManager() {
                 <TableHeader className="bg-[#FAFBF9]">
                   <TableRow>
                     <TableHead className="w-8 text-center text-[#BBB]">#</TableHead>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase w-[120px]">Nhóm cha</TableHead>
                     <TableHead className="text-[10px] font-bold text-[#BBB] uppercase w-[120px]">Hạng mục (Bộ phận)</TableHead>
                     <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Tên hạng mục</TableHead>
                     <TableHead className="text-[10px] font-bold text-[#BBB] uppercase w-[100px]">Loại chi phí</TableHead>
@@ -889,6 +929,31 @@ export function BudgetManager() {
                   {paginatedItems.map((item, idx) => (
                     <TableRow key={item.id} className="group hover:bg-[#F0F7F3]">
                       <TableCell className="text-center text-[#BBB]">{(currentPage - 1) * ITEMS_PER_PAGE + idx + 1}</TableCell>
+                      <TableCell 
+                        className="cursor-pointer hover:bg-[#1A6B3C]/5 rounded transition-colors font-bold text-[#1A6B3C] uppercase text-[10px]"
+                        onDoubleClick={() => setEditingCell({ id: item.id, field: 'parent_category' })}
+                      >
+                        {editingCell?.id === item.id && editingCell.field === 'parent_category' ? (
+                          <div className="relative">
+                            <Input 
+                              autoFocus 
+                              list="inline-parent-cats"
+                              className="h-7 text-[10px] border-[#1A6B3C] font-bold" 
+                              defaultValue={item.parent_category || ''}
+                              onBlur={(e) => handleSave({ parent_category: e.target.value || null }, item.id)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSave({ parent_category: (e.target as HTMLInputElement).value || null }, item.id);
+                                if (e.key === 'Escape') setEditingCell(null);
+                              }}
+                            />
+                            <datalist id="inline-parent-cats">
+                              {uniqueParentCategories.map(cat => <option key={cat} value={cat} />)}
+                            </datalist>
+                          </div>
+                        ) : (
+                          item.parent_category || <span className="text-[#CCC] font-normal italic">Chưa phân loại</span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <Badge variant="secondary" className="bg-slate-100 text-[#666] border-none font-medium text-[10px]">
                           {item.departments?.name || 'Global'}
@@ -1359,6 +1424,95 @@ export function BudgetManager() {
 
           <DialogFooter className="px-6 py-4 bg-slate-50 border-t">
             <Button variant="outline" onClick={() => setShowDetailDialog(false)}>Đóng</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Group Management Dialog */}
+      <Dialog open={showGroupDialog} onOpenChange={setShowGroupDialog}>
+        <DialogContent className="sm:max-w-[450px] font-['Be_Vietnam_Pro'] border-none shadow-2xl rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Layers className="w-5 h-5 text-[#1A6B3C]" />
+              Quản lý Nhóm chi phí cha
+            </DialogTitle>
+            <p className="text-xs text-[#999]">Danh sách các nhóm lớn (CAPEX, OPEX...) trong năm {selectedYear}</p>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+              <Input 
+                placeholder="Tìm tên nhóm..." 
+                className="pl-8 h-9 text-xs rounded-lg" 
+                value={groupSearch}
+                onChange={e => setGroupSearch(e.target.value)}
+              />
+            </div>
+
+            <div className="border rounded-xl overflow-hidden bg-zinc-50/50">
+              <Table>
+                <TableHeader className="bg-white">
+                  <TableRow>
+                    <TableHead className="text-[10px] uppercase font-bold text-zinc-400">Tên nhóm hiện tại</TableHead>
+                    <TableHead className="w-20 text-center text-[10px] uppercase font-bold text-zinc-400">Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="bg-white/30 text-xs">
+                  {uniqueParentCategories
+                    .filter(cat => cat.toLowerCase().includes(groupSearch.toLowerCase()))
+                    .map(cat => (
+                    <TableRow key={cat}>
+                      <TableCell>
+                        {editingGroupName?.old === cat ? (
+                          <Input 
+                            autoFocus
+                            className="h-8 text-xs border-[#1A6B3C]"
+                            value={editingGroupName.new}
+                            onChange={e => setEditingGroupName({ ...editingGroupName, new: e.target.value })}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') handleRenameGroup(cat, editingGroupName.new);
+                              if (e.key === 'Escape') setEditingGroupName(null);
+                            }}
+                          />
+                        ) : (
+                          <span className="font-bold text-[#1A6B3C] uppercase">{cat}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {editingGroupName?.old === cat ? (
+                          <div className="flex items-center justify-center gap-1">
+                            <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => handleRenameGroup(cat, editingGroupName.new)}>
+                              <Check className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-7 w-7 text-zinc-400" onClick={() => setEditingGroupName(null)}>
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 text-zinc-400 hover:text-[#1A6B3C]"
+                            onClick={() => setEditingGroupName({ old: cat, new: cat })}
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {uniqueParentCategories.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={2} className="text-center py-6 text-zinc-400 italic">Chưa có nhóm nào được định nghĩa</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" className="rounded-lg text-xs" onClick={() => setShowGroupDialog(false)}>Đóng</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
