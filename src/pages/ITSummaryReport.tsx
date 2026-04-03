@@ -114,6 +114,7 @@ interface BudgetItemData {
     id: string;
     year: number;
     category: string;
+    parent_category?: string;
     name: string;
     planned_amount: number;
     actual_spent: number;
@@ -983,6 +984,7 @@ export default function ITSummaryReport() {
                                         <TableRow>
                                             <TableHead className="font-bold text-slate-700">Phòng ban</TableHead>
                                             <TableHead className="font-bold text-slate-700">Khoản mục</TableHead>
+                                            <TableHead className="font-bold text-slate-700">Nhóm cha</TableHead>
                                             <TableHead className="font-bold text-slate-700">Danh mục</TableHead>
                                             <TableHead className="text-right font-bold text-slate-700">Dự toán</TableHead>
                                             <TableHead className="text-right font-bold text-slate-700">Thực chi</TableHead>
@@ -1004,6 +1006,11 @@ export default function ITSummaryReport() {
                                                             </Badge>
                                                         </TableCell>
                                                         <TableCell className="font-medium text-slate-900">{item.name}</TableCell>
+                                                        <TableCell>
+                                                            <Badge variant="secondary" className="text-[10px] bg-indigo-50 text-indigo-700 uppercase font-bold border-indigo-100">
+                                                                {item.parent_category || 'Chưa phân nhóm'}
+                                                            </Badge>
+                                                        </TableCell>
                                                         <TableCell>
                                                             <Badge variant="outline" className="text-[11px] border-slate-200 text-slate-500 uppercase">
                                                                 {item.category}

@@ -199,15 +199,6 @@ export function PurchaseRequestManager() {
                 payload.purchased_at = new Date().toISOString();
             }
 
-            // Get original request to check for budget link
-            const { data: originalRequest, error: fetchError } = await supabase
-                .from('purchase_requests')
-                .select('budget_item_id, total_estimated_cost, status')
-                .eq('id', id)
-                .single();
-            
-            if (fetchError) throw fetchError;
-
             // Update the purchase request status
             const { error } = await supabase
                 .from('purchase_requests')
@@ -215,24 +206,6 @@ export function PurchaseRequestManager() {
                 .eq('id', id);
 
             if (error) throw error;
-
-            // If moving to PURCHASED and has a linked budget item, update actual_spent
-            if (newStatus === 'PURCHASED' && originalRequest.budget_item_id && originalRequest.status !== 'PURCHASED') {
-                // Fetch current budget item
-                const { data: budgetItem, error: budgetFetchError } = await supabase
-                    .from('budget_items')
-                    .select('actual_spent')
-                    .eq('id', originalRequest.budget_item_id)
-                    .single();
-                
-                if (!budgetFetchError && budgetItem) {
-                    const newSpent = (budgetItem.actual_spent || 0) + (originalRequest.total_estimated_cost || 0);
-                    await supabase
-                        .from('budget_items')
-                        .update({ actual_spent: newSpent })
-                        .eq('id', originalRequest.budget_item_id);
-                }
-            }
 
             toast({ title: 'Thành công', description: `Đã chuyển trạng thái sang ${getStatusName(newStatus)}` });
             loadUserAndRequests();

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Fragment } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Plus, Wrench, Trash2, Calendar, Edit } from "lucide-react";
+import { Loader2, Plus, Wrench, Trash2, Calendar, Edit, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -36,6 +36,7 @@ interface MaintenanceLog {
     notes: string;
     status: string;
     created_at: string;
+    budget_item_id?: string | null;
 }
 
 interface MaintenanceType {
@@ -75,18 +76,36 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
         cost: '',
         performed_by: '',
         notes: '',
-        status: 'COMPLETED'
+        status: 'COMPLETED',
+        budget_item_id: ''
     });
+    const [budgetItems, setBudgetItems] = useState<any[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [editingLogId, setEditingLogId] = useState<string | null>(null);
 
     useEffect(() => {
         if (open && assetId) {
             fetchLogs();
+            loadBudgetItems();
             setView('list');
             setEditingLogId(null);
         }
     }, [open, assetId]);
+
+    const loadBudgetItems = async () => {
+        try {
+            const { data, error } = await supabase
+                .from('budget_items')
+                .select('*')
+                .eq('status', 'APPROVED')
+                .order('year', { ascending: false })
+                .order('name', { ascending: true });
+            if (error) throw error;
+            setBudgetItems(data || []);
+        } catch (err) {
+            console.error('Error loading budget items:', err);
+        }
+    };
 
     const fetchLogs = async () => {
         try {
@@ -126,7 +145,8 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
             cost: log.cost ? String(log.cost) : '',
             performed_by: log.performed_by || '',
             notes: log.notes || '',
-            status: log.status
+            status: log.status,
+            budget_item_id: log.budget_item_id || ''
         });
         setView('add');
     };
@@ -139,7 +159,8 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
             cost: '',
             performed_by: '',
             notes: '',
-            status: 'COMPLETED'
+            status: 'COMPLETED',
+            budget_item_id: ''
         });
         setView('add');
     }
@@ -159,7 +180,8 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                 performed_by: formData.performed_by,
                 notes: formData.notes,
                 status: formData.status,
-                created_by: user.id
+                created_by: user.id,
+                budget_item_id: formData.budget_item_id || null
             };
 
             let error;
@@ -478,6 +500,77 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
                                                         <SelectItem value="CANCELLED" className="rounded-lg py-2 font-medium">Hủy bỏ</SelectItem>
                                                     </SelectContent>
                                                 </Select>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-4">
+                                            <div className="flex flex-col gap-2 bg-zinc-50 p-4 rounded-2xl border border-dashed border-zinc-200">
+                                                <div className="flex justify-between items-center">
+                                                    <div>
+                                                        <Label className="maintenance-label mb-1 block">Hạng mục ngân sách quyết toán</Label>
+                                                        <p className="text-[10px] text-zinc-400 font-medium italic">Liên kết chi phí bảo trì với ngân sách đã duyệt</p>
+                                                    </div>
+                                                    {formData.budget_item_id && formData.maintenance_date && (() => {
+                                                        const selectedBudget = budgetItems.find(bi => bi.id === formData.budget_item_id);
+                                                        const logYear = new Date(formData.maintenance_date).getFullYear();
+                                                        if (selectedBudget && selectedBudget.year !== logYear) {
+                                                            return (
+                                                                <Badge variant="destructive" className="bg-red-500 hover:bg-red-600 text-[10px] animate-pulse py-0 h-5">
+                                                                    Sai năm ({selectedBudget.year} vs {logYear})
+                                                                </Badge>
+                                                            );
+                                                        }
+                                                        return null;
+                                                    })()}
+                                                </div>
+                                                
+                                                <Select
+                                                    value={formData.budget_item_id || "none"}
+                                                    onValueChange={(val) => setFormData({ ...formData, budget_item_id: val === "none" ? "" : val })}
+                                                >
+                                                    <SelectTrigger className="rounded-xl border-[#e4e4e7] h-11 px-4 bg-white focus:ring-4 focus:ring-zinc-900/5 focus:border-zinc-900 font-medium transition-all">
+                                                        <SelectValue placeholder="Chọn hạng mục ngân sách chi trả..." />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="rounded-xl border-[#e4e4e7] shadow-2xl p-2 max-h-[300px]">
+                                                        <SelectItem value="none" className="rounded-lg py-2 font-medium text-zinc-400 italic">Không liên kết ngân sách</SelectItem>
+                                                        {Array.from(new Set(budgetItems.map(bi => bi.year))).sort((a, b) => b - a).map(year => (
+                                                            <Fragment key={year}>
+                                                                <div className="px-2 py-1.5 text-[10px] font-black text-zinc-400 bg-zinc-50/50 uppercase tracking-widest mt-2 first:mt-0">Năm {year}</div>
+                                                                {budgetItems.filter(bi => bi.year === year).map(bi => (
+                                                                    <SelectItem key={bi.id} value={bi.id} className="pl-6 font-medium">
+                                                                        <div className="flex flex-col">
+                                                                            <span>{bi.name}</span>
+                                                                            <span className="text-[10px] opacity-50">
+                                                                                Còn lại: {new Intl.NumberFormat('vi-VN').format(bi.planned_amount - (bi.actual_spent || 0))}đ
+                                                                            </span>
+                                                                        </div>
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </Fragment>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+
+                                                {formData.budget_item_id && formData.maintenance_date && (() => {
+                                                    const selectedBudget = budgetItems.find(bi => bi.id === formData.budget_item_id);
+                                                    const logYear = new Date(formData.maintenance_date).getFullYear();
+                                                    if (selectedBudget && selectedBudget.year !== logYear) {
+                                                        const matchingYearBudget = budgetItems.find(bi => bi.name === selectedBudget.name && bi.year === logYear);
+                                                        if (matchingYearBudget) {
+                                                            return (
+                                                                <Button 
+                                                                    type="button"
+                                                                    variant="outline" 
+                                                                    className="mt-2 h-7 text-[10px] font-bold border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-full w-fit"
+                                                                    onClick={() => setFormData({ ...formData, budget_item_id: matchingYearBudget.id })}
+                                                                >
+                                                                    <RotateCcw className="w-3 h-3 mr-1" /> Chuyển sang "{matchingYearBudget.name}" năm {logYear}
+                                                                </Button>
+                                                            );
+                                                        }
+                                                    }
+                                                    return null;
+                                                })()}
                                             </div>
                                         </div>
 

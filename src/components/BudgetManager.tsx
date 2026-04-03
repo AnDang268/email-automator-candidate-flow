@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Fragment } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ export interface BudgetItem {
   id: string;
   year: number;
   category: string;
+  parent_category: string | null;
   name: string;
   planned_amount: number;
   actual_spent: number;
@@ -72,6 +73,7 @@ export function BudgetManager() {
   // Form state for add/edit modal (fallback for inline)
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Đầu tư');
+  const [parentCategory, setParentCategory] = useState('');
   const [plannedAmount, setPlannedAmount] = useState('0');
   const [note, setNote] = useState('');
   const [status, setStatus] = useState<'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
@@ -112,10 +114,11 @@ export function BudgetManager() {
       if (data && data.length > 0) {
         const itemIds = data.map(i => i.id);
         
-        const [prRes, assetRes, resRes] = await Promise.all([
+        const [prRes, assetRes, resRes, maintRes] = await Promise.all([
           supabase.from('purchase_requests').select('id, title, total_estimated_cost, status, created_at, budget_item_id, profiles(full_name)').in('budget_item_id', itemIds),
           supabase.from('assets').select('id, asset_name, purchase_price, quantity, created_at, purchase_date, budget_item_id').in('budget_item_id', itemIds),
-          supabase.from('user_resources').select('id, resource_name, purchase_price, quantity, created_at, allocated_date, budget_item_id').in('budget_item_id', itemIds)
+          supabase.from('user_resources').select('id, resource_name, purchase_price, quantity, created_at, allocated_date, budget_item_id').in('budget_item_id', itemIds),
+          supabase.from('asset_maintenance_logs').select('id, maintenance_type, cost, maintenance_date, budget_item_id, assets(asset_name)').in('budget_item_id', itemIds)
         ]);
 
         const allTrans: BudgetTransaction[] = [
@@ -148,6 +151,15 @@ export function BudgetManager() {
             budget_item_id: r.budget_item_id,
             type: 'RESOURCE' as const,
             quantity: r.quantity
+          })),
+          ...(maintRes.data || []).map(m => ({
+            id: m.id,
+            title: `[Maintenance] ${m.maintenance_type}: ${(m as any).assets?.asset_name || 'Thiết bị'}`,
+            amount: m.cost || 0,
+            status: 'COMPLETED',
+            created_at: m.maintenance_date,
+            budget_item_id: m.budget_item_id,
+            type: 'MAINTENANCE' as any
           }))
         ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
         
@@ -166,6 +178,7 @@ export function BudgetManager() {
       const finalPayload = payloadOverride || {
         name,
         category,
+        parent_category: parentCategory || null,
         year: parseInt(selectedYear),
         planned_amount: parseInt(plannedAmount),
         note,
@@ -289,16 +302,21 @@ export function BudgetManager() {
       return;
     }
 
-    const headers = ['Danh mục', 'Hạng mục', 'NS Dự kiến', 'Đã thực chi', 'Còn lại', 'Tỷ lệ chi', 'Trạng thái', 'Ghi chú'];
+    const headers = ['Nhóm cha', 'Danh mục', 'Hạng mục', 'NS Dự kiến', 'Đã thực chi', 'Còn lại', 'Tỷ lệ chi', 'Trạng thái', 'Ghi chú'];
     let csvContent = headers.join(',') + '\n';
 
-    // Sort by category
-    const sortedItems = [...items].sort((a, b) => (a.category || '').localeCompare(b.category || ''));
+    // Sort by parent category then category
+    const sortedItems = [...items].sort((a, b) => {
+      const pComp = (a.parent_category || '').localeCompare(b.parent_category || '');
+      if (pComp !== 0) return pComp;
+      return (a.category || '').localeCompare(b.category || '');
+    });
 
     sortedItems.forEach(item => {
       const remaining = item.planned_amount - item.actual_spent;
       const pct = item.planned_amount > 0 ? (item.actual_spent / item.planned_amount * 100).toFixed(1) + '%' : '0%';
       const row = [
+        `"${item.parent_category || 'CHƯA PHÂN LOẠI'}"`,
         `"${item.category || ''}"`,
         `"${item.name || ''}"`,
         item.planned_amount,
@@ -347,17 +365,27 @@ export function BudgetManager() {
   }, [items]);
 
   const groupedItems = useMemo(() => {
-    const groups: Record<string, BudgetItem[]> = {};
+    const groups: Record<string, Record<string, BudgetItem[]>> = {};
     const filtered = items.filter(item => 
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchTerm.toLowerCase())
+      item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item.parent_category || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    CATEGORIES.forEach(cat => {
-      groups[cat] = filtered.filter(i => i.category === cat);
+    filtered.forEach(item => {
+      const parent = (item.parent_category || 'CHƯA PHÂN LOẠI').toUpperCase();
+      const cat = item.category;
+      if (!groups[parent]) groups[parent] = {};
+      if (!groups[parent][cat]) groups[parent][cat] = [];
+      groups[parent][cat].push(item);
     });
+    
     return groups;
   }, [items, searchTerm]);
+
+  const uniqueParentCategories = useMemo(() => {
+    return Array.from(new Set(items.map(i => i.parent_category).filter(Boolean))) as string[];
+  }, [items]);
 
   return (
     <div className="space-y-6 font-['Be_Vietnam_Pro'] text-[#1A1A1A]">
@@ -461,6 +489,7 @@ export function BudgetManager() {
               setEditingItem(null);
               setName('');
               setCategory('Đầu tư');
+              setParentCategory('');
               setPlannedAmount('0');
               setNote('');
               setStatus('PENDING');
@@ -564,61 +593,72 @@ export function BudgetManager() {
                       <TableCell colSpan={7} className="text-center py-12 text-[#BBB] italic">Chưa có dữ liệu ngân sách cho năm {selectedYear}</TableCell>
                     </TableRow>
                   ) : (
-                    CATEGORIES.map(cat => (
-                    <>
-                      {groupedItems[cat].length > 0 && (
-                        <TableRow key={cat} className={cn(
-                          "hover:bg-transparent",
-                          cat === 'Đầu tư' ? "bg-[#FFF8E1]/40" : 
-                          cat === 'Định phí' ? "bg-[#E8F5E9]/40" : 
-                          cat === 'Đào tạo' ? "bg-[#F3E5F5]/40" : "bg-[#E0F2F1]/40"
-                        )}>
-                          <TableCell colSpan={7} className="py-2.5">
-                            <span className="font-bold text-[11px] uppercase tracking-wide text-[#555]">{cat}</span>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                      {groupedItems[cat].map(item => (
-                        <TableRow key={item.id} className="hover:bg-[#FAFBF9]">
-                          <TableCell>
-                            <Badge variant="secondary" className="bg-slate-100 text-[#666] border-none font-medium">
-                              {item.departments?.name || 'Global'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="font-semibold text-[#333]">
-                            <div className="flex items-center gap-2 group cursor-pointer hover:text-[#1A6B3C]" onClick={() => { setSelectedItemForDetail(item); setShowDetailDialog(true); }}>
-                              {item.name}
-                              <BarChart3 className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    Object.entries(groupedItems).sort(([a], [b]) => a.localeCompare(b)).map(([parent, parentGroups]) => (
+                      <Fragment key={parent}>
+                        <TableRow className="bg-zinc-100/50 hover:bg-zinc-100 border-y border-zinc-200">
+                          <TableCell colSpan={7} className="py-2.5 px-4">
+                            <div className="flex items-center gap-2">
+                              <Layers className="w-3.5 h-3.5 text-[#1A6B3C]" />
+                              <span className="font-extrabold text-[11px] uppercase tracking-[0.1em] text-[#1A6B3C]">{parent}</span>
                             </div>
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className={cn(
-                              "font-semibold text-[10px] border-none px-2 py-0.5",
-                              item.category === 'Đầu tư' ? "bg-[#FFF3E0] text-[#E67E22]" :
-                              item.category === 'Định phí' ? "bg-[#E8F5E9] text-[#1A6B3C]" :
-                              "bg-[#F5F5F2] text-[#777]"
-                            )}>
-                              {item.category}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={cn(
-                              "font-semibold text-[10px] border-none px-2 py-0.5 shadow-none",
-                              item.status === 'APPROVED' ? "bg-[#E8F5E9] text-[#1A6B3C]" :
-                              item.status === 'REJECTED' ? "bg-[#FCE4EC] text-[#C0392B]" :
-                              "bg-[#FFF8E1] text-[#D68910]"
-                            )}>
-                              {item.status === 'APPROVED' ? '✓ Đã duyệt' : item.status === 'REJECTED' ? 'Từ chối' : '⏳ Chờ duyệt'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right font-mono">{formatCurrency(item.planned_amount)}</TableCell>
-                          <TableCell className="text-right font-mono text-[#1A6B3C] font-semibold">{formatCurrency(item.actual_spent)}</TableCell>
-                          <TableCell className="text-right font-mono">{formatCurrency(item.planned_amount - item.actual_spent)}</TableCell>
-                          <TableCell className="text-[#888] text-[11px] italic">{item.note}</TableCell>
                         </TableRow>
-                      ))}
-                    </>
-                  )))}
+                        {Object.entries(parentGroups).map(([cat, itemsInCat]) => (
+                          <Fragment key={`${parent}-${cat}`}>
+                            <TableRow className={cn(
+                              "hover:bg-transparent border-none",
+                              cat === 'Đầu tư' ? "bg-[#FFF8E1]/20" : 
+                              cat === 'Định phí' ? "bg-[#E8F5E9]/20" : 
+                              cat === 'Đào tạo' ? "bg-[#F3E5F5]/20" : "bg-[#E0F2F1]/20"
+                            )}>
+                              <TableCell colSpan={7} className="py-2 pl-8 border-none">
+                                <span className="font-bold text-[10px] uppercase tracking-wide text-[#666] opacity-70">{cat}</span>
+                              </TableCell>
+                            </TableRow>
+                            {itemsInCat.map(item => (
+                              <TableRow key={item.id} className="hover:bg-[#FAFBF9] border-b border-zinc-100/50">
+                                <TableCell>
+                                  <Badge variant="secondary" className="bg-slate-100 text-[#666] border-none font-medium text-[10px]">
+                                    {item.departments?.name || 'Global'}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="font-semibold text-[#333]">
+                                  <div className="flex items-center gap-2 group cursor-pointer hover:text-[#1A6B3C]" onClick={() => { setSelectedItemForDetail(item); setShowDetailDialog(true); }}>
+                                    {item.name}
+                                    <BarChart3 className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                  </div>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge variant="outline" className={cn(
+                                    "font-semibold text-[10px] border-none px-2 py-0.5",
+                                    item.category === 'Đầu tư' ? "bg-[#FFF3E0] text-[#E67E22]" :
+                                    item.category === 'Định phí' ? "bg-[#E8F5E9] text-[#1A6B3C]" :
+                                    "bg-[#F5F5F2] text-[#777]"
+                                  )}>
+                                    {item.category}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge className={cn(
+                                    "font-semibold text-[10px] border-none px-2 py-0.5 shadow-none",
+                                    item.status === 'APPROVED' ? "bg-[#E8F5E9] text-[#1A6B3C]" :
+                                    item.status === 'REJECTED' ? "bg-[#FCE4EC] text-[#C0392B]" :
+                                    "bg-[#FFF8E1] text-[#D68910]"
+                                  )}>
+                                    {item.status === 'APPROVED' ? '✓ Đã duyệt' : item.status === 'REJECTED' ? 'Từ chối' : '⏳ Chờ duyệt'}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="text-right font-mono">{formatCurrency(item.planned_amount)}</TableCell>
+                                <TableCell className="text-right font-mono text-[#1A6B3C] font-semibold">{formatCurrency(item.actual_spent)}</TableCell>
+                                <TableCell className="text-right font-mono">{formatCurrency(item.planned_amount - item.actual_spent)}</TableCell>
+                                <TableCell className="text-[#888] text-[11px] italic">{item.note}</TableCell>
+                              </TableRow>
+                            ))}
+                          </Fragment>
+                        ))}
+                      </Fragment>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
@@ -1005,6 +1045,25 @@ export function BudgetManager() {
                     {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="grid gap-1.5 col-span-2">
+                <Label htmlFor="parent_category" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Nhóm chi phí cha (Tự khai báo)</Label>
+                <div className="relative group">
+                  <Input 
+                    id="parent_category" 
+                    list="parent-cats-list"
+                    value={parentCategory} 
+                    onChange={e => setParentCategory(e.target.value)} 
+                    placeholder="VD: CAPEX, OPEX, DỰ ÁN..." 
+                    className="rounded-lg h-9 border-[#E8E8E3] pr-8" 
+                  />
+                  <datalist id="parent-cats-list">
+                    {uniqueParentCategories.map(cat => (
+                      <option key={cat} value={cat} />
+                    ))}
+                  </datalist>
+                  <Layers className="absolute right-2.5 top-2.5 h-4 w-4 text-zinc-300 pointer-events-none" />
+                </div>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="status" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Trạng thái</Label>
