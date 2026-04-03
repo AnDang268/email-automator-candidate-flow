@@ -450,6 +450,61 @@ export function BudgetManager() {
 
   return (
     <div className="space-y-6 font-['Be_Vietnam_Pro'] text-[#1A1A1A]">
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media print {
+          /* Hide sidebar, dashboard header, tabs, and buttons */
+          aside, 
+          header, 
+          nav, 
+          .no-print,
+          [data-sidebar="sidebar"],
+          .flex.border-b, /* Tab navigation */
+          .flex.items-center.justify-between, /* Action buttons row */
+          input[type="file"],
+          .fixed {
+            display: none !important;
+          }
+
+          /* Ensure the print content takes full width */
+          body {
+            background: white !important;
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+
+          .space-y-6 {
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+
+          /* Reset margins/paddings for the container */
+          .bg-[#f0f0f0] {
+            background: transparent !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            display: block !important;
+          }
+
+          .max-w-[800px] {
+            max-width: 100% !important;
+            width: 100% !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+
+          /* Keep colors in print */
+          * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          /* Hide pagination controls in print */
+          .isolate.inline-flex {
+            display: none !important;
+          }
+        }
+      ` }} />
       <input 
         type="file" 
         ref={fileInputRef} 
@@ -826,7 +881,8 @@ export function BudgetManager() {
                     <TableHead className="text-[10px] font-bold text-[#BBB] uppercase w-[100px]">Trạng thái</TableHead>
                     <TableHead className="text-right text-[10px] font-bold text-[#BBB] uppercase w-[100px]">Ngân sách</TableHead>
                     <TableHead className="text-right text-[10px] font-bold text-[#BBB] uppercase w-[100px]">Thực chi</TableHead>
-                    <TableHead className="text-center w-20 text-[#BBB]">⚙</TableHead>
+                    <TableHead className="text-[10px] font-bold text-[#BBB] uppercase">Ghi chú</TableHead>
+                    <TableHead className="text-center w-24 text-[#BBB]">⚙</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -894,10 +950,51 @@ export function BudgetManager() {
                         ) : formatCurrency(item.planned_amount)}
                       </TableCell>
                       <TableCell className="text-right font-mono text-[#1A6B3C] font-semibold">{formatCurrency(item.actual_spent || 0)}</TableCell>
+                      <TableCell 
+                        className="cursor-pointer hover:bg-[#1A6B3C]/5 rounded transition-colors text-[11px] text-zinc-500 italic"
+                        onDoubleClick={() => setEditingCell({ id: item.id, field: 'note' })}
+                      >
+                        {editingCell?.id === item.id && editingCell.field === 'note' ? (
+                          <Input 
+                            autoFocus 
+                            className="h-7 text-xs border-[#1A6B3C]" 
+                            defaultValue={item.note}
+                            onBlur={(e) => handleSave({ note: e.target.value }, item.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleSave({ note: (e.target as HTMLInputElement).value }, item.id);
+                              if (e.key === 'Escape') setEditingCell(null);
+                            }}
+                          />
+                        ) : (
+                          <div className="flex items-center justify-between gap-1 overflow-hidden">
+                            <span className="truncate">{item.note || '—'}</span>
+                          </div>
+                        )}
+                      </TableCell>
                       <TableCell className="text-center">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(item.id)}>
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
+                        <div className="flex items-center justify-center gap-1">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 text-[#1A6B3C]" 
+                            onClick={() => {
+                              setEditingItem(item);
+                              setName(item.name);
+                              setCategory(item.category);
+                              setParentCategory(item.parent_category || '');
+                              setPlannedAmount(item.planned_amount.toString());
+                              setNote(item.note || '');
+                              setStatus(item.status);
+                              setDepartmentId(item.department_id || null);
+                              setShowDialog(true);
+                            }}
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(item.id)}>
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
