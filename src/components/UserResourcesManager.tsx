@@ -178,6 +178,8 @@ interface UserResource {
   created_at: string;
   updated_at: string;
   device_serial?: string;
+  recall_date?: string;
+  recall_reason?: string;
 
   // Joined data
   profiles?: {
@@ -469,7 +471,16 @@ const ResourceRow = ({
       <div><InternalHandoverBadge status={item.handover_status} /></div>
 
       <div className="text-xs font-mono text-slate-500">{fmtDate(item.allocated_date)}</div>
-      <div><InternalExpiryCell date={item.expiry_date} /></div>
+      <div>
+        {item.status === 'REVOKED' && item.recall_date ? (
+          <div className="flex flex-col">
+            <span className="text-[10px] text-red-500 font-bold uppercase">Đã thu hồi</span>
+            <span className="text-xs font-mono text-red-600 font-bold">{fmtDate(item.recall_date)}</span>
+          </div>
+        ) : (
+          <InternalExpiryCell date={item.expiry_date} />
+        )}
+      </div>
 
       <div className="flex items-center gap-1 justify-end">
         <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-500 transition-colors" onClick={() => onPrintFromTemplate(item)} title="In từ mẫu"><Wrench className="h-4 w-4" /></Button>
@@ -501,6 +512,7 @@ const BatchGroupComponent = ({
   onSignSingle,
   onPrintFromTemplate,
   onPrintBatchFromTemplate,
+  onRecallBatch,
   canEdit,
   canDelete
 }: { 
@@ -520,6 +532,7 @@ const BatchGroupComponent = ({
   onSignSingle: (item: UserResource) => void,
   onPrintFromTemplate: (item: UserResource) => void,
   onPrintBatchFromTemplate: (batchId: string, resources: UserResource[]) => void,
+  onRecallBatch: (resources: UserResource[]) => void,
   canEdit: boolean,
   canDelete: boolean
 }) => {
@@ -604,6 +617,9 @@ const BatchGroupComponent = ({
             )}
             <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
               <Printer className="h-4 w-4" /> In nhanh
+            </Button>
+            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onRecallBatch(resources); }}>
+              <RefreshCw className="h-4 w-4" /> Thu hồi đợt này
             </Button>
             <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatchFromTemplate(batchId, resources); }}>
               <Wrench className="h-4 w-4" /> In từ mẫu
@@ -807,7 +823,7 @@ export const UserResourcesManager = () => {
   
   // Recall State
   const [showRecallDialog, setShowRecallDialog] = useState(false);
-  const [recallingResource, setRecallingResource] = useState<UserResource | null>(null);
+  const [recallingResources, setRecallingResources] = useState<UserResource[]>([]);
   const [recallReason, setRecallReason] = useState('Nhân viên nghỉ việc');
   const [recallDate, setRecallDate] = useState(new Date().toISOString().split('T')[0]);
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
@@ -1430,7 +1446,8 @@ export const UserResourcesManager = () => {
     'it_support_contact', 'backup_contact', 'documentation_url', 
     'device_serial', 'software_version', 'installation_date', 'permissions',
     'budget_item_id', 'it_name', 'sender_name', 'sender_dept', 'it_dept',
-    'it_user_id', 'sender_user_id', 'updated_by', 'batch_id', 'assigned_at'
+    'it_user_id', 'sender_user_id', 'updated_by', 'batch_id', 'assigned_at',
+    'recall_date', 'recall_reason'
   ];
 
   const stripToCoreCols = (row: Record<string, unknown>) => {
@@ -1969,41 +1986,59 @@ export const UserResourcesManager = () => {
   };
 
   const handleRecoverResource = (resource: UserResource) => {
-    setRecallingResource(resource);
+    setRecallingResources([resource]);
+    setRecallReason('Nhân viên nghỉ việc');
+    setRecallDate(new Date().toISOString().split('T')[0]);
+    setShowRecallDialog(true);
+  };
+
+  const handleBatchRecall = (resources: UserResource[]) => {
+    setRecallingResources(resources);
     setRecallReason('Nhân viên nghỉ việc');
     setRecallDate(new Date().toISOString().split('T')[0]);
     setShowRecallDialog(true);
   };
 
   const handleConfirmRecall = async () => {
-    if (!recallingResource) return;
+    if (recallingResources.length === 0) return;
     setSaving(true);
     try {
       const dateStr = fmtDate(recallDate);
-      const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` + 
-        (recallingResource.notes ? `\n--- Ghi chú cũ ---\n${recallingResource.notes}` : '');
+      
+      const results = [];
+      for (const resource of recallingResources) {
+        const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` + 
+          (resource.notes ? `\n--- Ghi chú cũ ---\n${resource.notes}` : '');
 
-      const { error } = await supabase
-        .from('user_resources')
-        .update({
-          status: 'REVOKED',
-          handover_status: 'NA',
-          notes: newNote,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', recallingResource.id);
+        const { error } = await supabase
+          .from('user_resources')
+          .update({
+            status: 'REVOKED',
+            handover_status: 'NA',
+            notes: newNote,
+            recall_date: recallDate,
+            recall_reason: recallReason,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', resource.id);
 
-      if (error) throw error;
+        if (error) throw error;
+        results.push(resource.resource_name);
+      }
 
       toast({
         title: "Thu hồi thành công",
-        description: `Đã thu hồi tài nguyên: ${recallingResource.resource_name}`
+        description: recallingResources.length === 1 
+          ? `Đã thu hồi tài nguyên: ${results[0]}`
+          : `Đã thu hồi ${recallingResources.length} tài nguyên trong đợt này.`
       });
 
       await loadResources();
       
-      const recalledData = { ...recallingResource, status: 'REVOKED' } as UserResource;
-      const printData = await prepareHandoverData([recalledData]);
+      // Print handling for the first one or consolidated?
+      // For now, let's keep existing print logic for single/multiple
+      const recalledDataList = recallingResources.map(r => ({ ...r, status: 'REVOKED' } as UserResource));
+      const printData = await prepareHandoverData(recalledDataList);
       
       if (printData) {
         setPrintData({ ...printData, isRecall: true, recallReason, recallDate });
@@ -2011,77 +2046,85 @@ export const UserResourcesManager = () => {
       }
 
     } catch (error) {
-       console.error('Error recalling resource:', error);
+       console.error('Error recalling resources:', error);
        toast({
          title: "Lỗi thu hồi",
-         description: "Không thể thu hồi tài nguyên này.",
+         description: "Không thể thu hồi một hoặc nhiều tài nguyên.",
          variant: "destructive"
        });
     } finally {
       setSaving(false);
       setShowRecallDialog(false);
-      setRecallingResource(null);
+      setRecallingResources([]);
     }
   };
 
   const handleCreateRecallSigningLink = async () => {
-    if (!recallingResource || !recallReason.trim()) {
+    if (recallingResources.length === 0 || !recallReason.trim()) {
       toast({ title: "Thiếu thông tin", description: "Vui lòng nhập lý do thu hồi.", variant: "destructive" });
       return;
     }
 
     setSaving(true);
     try {
-      // 1. Mark resource as REVOKED first
       const dateStr = fmtDate(recallDate);
-      const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` + 
-        (recallingResource.notes ? `\n--- Ghi chú cũ ---\n${recallingResource.notes}` : '');
+      const firstResource = recallingResources[0];
+      const employeeId = firstResource.employee_id || firstResource.user_id || '';
 
-      const { error: updateError } = await supabase
-        .from('user_resources')
-        .update({
-          status: 'REVOKED',
-          handover_status: 'NA',
-          notes: newNote,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', recallingResource.id);
+      // 1. Mark resources as REVOKED first
+      for (const resource of recallingResources) {
+        const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` + 
+          (resource.notes ? `\n--- Ghi chú cũ ---\n${resource.notes}` : '');
 
-      if (updateError) throw updateError;
+        const { error: updateError } = await supabase
+          .from('user_resources')
+          .update({
+            status: 'REVOKED',
+            handover_status: 'NA',
+            notes: newNote,
+            recall_date: recallDate,
+            recall_reason: recallReason,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', resource.id);
+
+        if (updateError) throw updateError;
+      }
       
       // 2. Prepare data for Signing
-      const recalledData = { ...recallingResource, status: 'REVOKED' } as any;
-      const handoverData = await prepareHandoverData([recalledData]);
+      const recalledDataList = recallingResources.map(r => ({ ...r, status: 'REVOKED' } as UserResource));
+      const handoverData = await prepareHandoverData(recalledDataList);
 
       if (!handoverData) {
         toast({ title: "Lỗi dữ liệu", description: "Không thể chuẩn bị dữ liệu biên bản.", variant: "destructive" });
         return;
       }
 
-      // Check if there is an existing PENDING recall handover for this resource
+      // Check if there is an existing PENDING recall handover for this batch/resource
       const { data: existingHandover } = await supabase
         .from('asset_handovers')
         .select('id, token')
         .eq('status', 'PENDING')
         .eq('is_recall', true)
-        .contains('resources', { resources: [{ id: recallingResource.id }] })
+        .eq('batch_id', firstResource.batch_id || '')
         .maybeSingle();
 
       setPendingSignData({
-        employeeId: recallingResource.employee_id || recallingResource.user_id || '',
+        employeeId,
         resources: handoverData,
-        resourceId: recallingResource.id,
+        resourceId: recallingResources.length === 1 ? firstResource.id : undefined,
+        batchId: firstResource.batch_id || undefined,
         isRecall: true,
         recallReason,
         recallDate,
-        existingHandoverId: existingHandover?.token // Store token for update
+        existingHandoverId: existingHandover?.token 
       });
 
       setSelectedSignTemplate('KTT');
-      setShowRecallDialog(false); // Close recall dialog
-      setShowSignTemplateSelect(true); // Open template selection
+      setShowRecallDialog(false); 
+      setShowSignTemplateSelect(true); 
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating recall signing link:', error);
       toast({ title: "Lỗi", description: "Không thể tạo link ký online.", variant: "destructive" });
     } finally {
@@ -2899,9 +2942,6 @@ export const UserResourcesManager = () => {
     const dbSenderRep = storedSenderId ? employeesList.find(e => e.id === storedSenderId) : null;
     const dbItRep = storedItId ? employeesList.find(e => e.id === storedItId) : null;
 
-    const legacyHrRep = employeesList.find(e => e.full_name?.includes('Trần Thúy Ngọc'));
-    const legacyItRep = employeesList.find(e => e.full_name?.includes('Đặng Hoàng Ân'));
-
     // 4. Check for existing Digital Signature / Status
     let existingStatus = 'PENDING';
     let existingSigUrl = undefined;
@@ -2965,11 +3005,11 @@ export const UserResourcesManager = () => {
       employee_code: emp?.employee_code || firstResource.user_id || firstResource.employee_id || '',
       employee_name: receiverName || '',
       department: receiverDept || '',
-      position: emp?.position || resource.profiles?.position || '',
-      senderName: dbSenderRep?.full_name || resource.sender_name || '',
-      senderDept: dbSenderRep?.department || resource.sender_dept || '',
-      itName: dbItRep?.full_name || resource.it_name || '',
-      itDept: dbItRep?.department || resource.it_dept || '',
+      position: emp?.position || firstResource.profiles?.position || '',
+      senderName: dbSenderRep?.full_name || firstResource.sender_name || '',
+      senderDept: dbSenderRep?.department || firstResource.sender_dept || '',
+      itName: dbItRep?.full_name || firstResource.it_name || '',
+      itDept: dbItRep?.department || firstResource.it_dept || '',
       resources: handoverResources
     };
   };
@@ -3487,7 +3527,7 @@ export const UserResourcesManager = () => {
               Ngày cấp {sortField === 'allocated_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
             </div>
             <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('expiry_date')}>
-              Hạn dùng {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+              Hạn dùng / Thu hồi {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
             </div>
             <div className="text-right">Thao tác</div>
           </div>
@@ -3520,6 +3560,7 @@ export const UserResourcesManager = () => {
                     onSignSingle={handleCreateSigningLink}
                     onPrintFromTemplate={handlePrintFromTemplate}
                     onPrintBatchFromTemplate={handlePrintBatchFromTemplate}
+                    onRecallBatch={handleBatchRecall}
                     canEdit={can.editUserResource()}
                     canDelete={can.deleteUserResource()}
                   />
@@ -3537,7 +3578,8 @@ export const UserResourcesManager = () => {
                         item={item}
                         selected={selectedIds.has(item.id)}
                         onToggle={handleSelectToggle}
-                        onRecall={handleRecoverResource}
+                        onRecallBatch={handleBatchRecall}
+                     onRecall={handleRecoverResource}
                         onEdit={(r) => handleOpenDialog(r)}
                         onDelete={handleDelete}
                         onPrint={handlePrintHandoverForm}
@@ -3654,7 +3696,11 @@ export const UserResourcesManager = () => {
           <DialogHeader>
             <DialogTitle className="text-red-600">Xác nhận Thu hồi Tài nguyên</DialogTitle>
             <DialogDescription>
-              Bạn chuẩn bị thu hồi tài nguyên <span className="font-bold text-slate-800">{recallingResource?.resource_name}</span> từ nhân viên <span className="font-bold text-slate-800">{recallingResource?.profiles?.full_name}</span>.
+              {recallingResources.length === 1 ? (
+                <>Bạn chuẩn bị thu hồi tài nguyên <span className="font-bold text-slate-800">{recallingResources[0]?.resource_name}</span> từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.employee_name}</span>.</>
+              ) : (
+                <>Bạn chuẩn bị thu hồi <span className="font-bold text-slate-800 text-red-600">{recallingResources.length} tài nguyên</span> trong đợt này từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.employee_name}</span>.</>
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
