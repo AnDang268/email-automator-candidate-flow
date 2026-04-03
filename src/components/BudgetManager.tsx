@@ -114,8 +114,8 @@ export function BudgetManager() {
         
         const [prRes, assetRes, resRes] = await Promise.all([
           supabase.from('purchase_requests').select('id, title, total_estimated_cost, status, created_at, budget_item_id, profiles(full_name)').in('budget_item_id', itemIds),
-          supabase.from('assets').select('id, asset_name, purchase_price, quantity, created_at, budget_item_id').in('budget_item_id', itemIds),
-          supabase.from('user_resources').select('id, resource_name, purchase_price, quantity, created_at, budget_item_id').in('budget_item_id', itemIds)
+          supabase.from('assets').select('id, asset_name, purchase_price, quantity, created_at, purchase_date, budget_item_id').in('budget_item_id', itemIds),
+          supabase.from('user_resources').select('id, resource_name, purchase_price, quantity, created_at, allocated_date, budget_item_id').in('budget_item_id', itemIds)
         ]);
 
         const allTrans: BudgetTransaction[] = [
@@ -134,7 +134,7 @@ export function BudgetManager() {
             title: `[Hardware] ${a.asset_name}`,
             amount: (a.purchase_price || 0) * (a.quantity || 1),
             status: 'COMPLETED',
-            created_at: a.created_at,
+            created_at: a.purchase_date || a.created_at,
             budget_item_id: a.budget_item_id,
             type: 'ASSET' as const,
             quantity: a.quantity
@@ -144,7 +144,7 @@ export function BudgetManager() {
             title: `[Resource] ${r.resource_name}`,
             amount: (r.purchase_price || 0) * (r.quantity || 1),
             status: 'COMPLETED',
-            created_at: r.created_at,
+            created_at: (r as any).allocated_date || r.created_at,
             budget_item_id: r.budget_item_id,
             type: 'RESOURCE' as const,
             quantity: r.quantity

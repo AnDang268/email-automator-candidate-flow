@@ -148,6 +148,7 @@ interface BasicAsset {
   vendor_name?: string;
   subscription_renew_date?: string;
   is_subscription?: boolean;
+  budget_item_id?: string | null;
 }
 
 type FormData = Omit<BasicAsset, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
@@ -175,6 +176,7 @@ const defaultFormData: FormData = {
   vendor_name: '',
   subscription_renew_date: '',
   is_subscription: true,
+  budget_item_id: '',
 };
 
 const defaultCategoryOptions = [
@@ -280,6 +282,7 @@ export const BasicAssetsManager = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<BasicAsset | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
+  const [budgetItems, setBudgetItems] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
 
   // Pagination state
@@ -439,11 +442,28 @@ export const BasicAssetsManager = () => {
       });
     }
   }, [toast]);
+  
+  const loadBudgetItems = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('budget_items')
+        .select('*')
+        .eq('status', 'APPROVED')
+        .order('year', { ascending: false })
+        .order('name', { ascending: true });
+        
+      if (error) throw error;
+      setBudgetItems(data || []);
+    } catch (error) {
+      console.error('Error loading budget items:', error);
+    }
+  }, []);
 
   useEffect(() => {
     loadAssets();
     loadEmployeesAndDepartments();
-  }, [loadAssets, loadEmployeesAndDepartments]);
+    loadBudgetItems();
+  }, [loadAssets, loadEmployeesAndDepartments, loadBudgetItems]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
@@ -472,6 +492,7 @@ export const BasicAssetsManager = () => {
         subscription_renew_date: formData.subscription_renew_date || null, // Handle empty date string
         seat_count: formData.seat_count ? Number(formData.seat_count) : null, // Ensure number or null
         current_value: formData.current_value ? Number(formData.current_value) : null,
+        budget_item_id: formData.budget_item_id || null,
         updated_at: new Date().toISOString(),
       };
 
@@ -645,6 +666,7 @@ export const BasicAssetsManager = () => {
         vendor_name: asset.vendor_name || '',
         subscription_renew_date: asset.subscription_renew_date || '',
         is_subscription: asset.is_subscription !== undefined ? asset.is_subscription : true,
+        budget_item_id: asset.budget_item_id || '',
       });
     } else {
       setEditingAsset(null);
@@ -1714,6 +1736,70 @@ export const BasicAssetsManager = () => {
                       placeholder="Ví dụ: Tầng 3, Kho IT..."
                       className="min-h-[44px] md:min-h-[40px]"
                     />
+                  </div>
+
+                  <div className="md:col-span-2 space-y-2 border-t pt-4 mt-2">
+                    <Label htmlFor="budget_item_id" className="flex items-center gap-2 font-bold text-zinc-700">
+                      Hạng mục ngân sách quyết toán
+                      {formData.budget_item_id && formData.purchase_date && (() => {
+                        const selectedItem = budgetItems.find(bi => bi.id === formData.budget_item_id);
+                        const purchaseYear = new Date(formData.purchase_date).getFullYear();
+                        if (selectedItem && selectedItem.year !== purchaseYear) {
+                          return (
+                            <Badge variant="destructive" className="animate-pulse py-0 h-5 text-[10px] bg-red-500">
+                              Sai năm ({selectedItem.year} vs {purchaseYear})
+                            </Badge>
+                          );
+                        }
+                        return null;
+                      })()}
+                    </Label>
+                    <Select 
+                      value={formData.budget_item_id || 'none'} 
+                      onValueChange={(val) => setFormData(prev => ({ ...prev, budget_item_id: val === 'none' ? null : val }))}
+                    >
+                      <SelectTrigger className="w-full h-10 bg-white border-zinc-200 focus:ring-zinc-900">
+                        <SelectValue placeholder="Chọn hạng mục ngân sách..." />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
+                        <SelectItem value="none" className="font-medium text-zinc-500">Không liên kết ngân sách (Bỏ qua đối soát)</SelectItem>
+                        {Array.from(new Set(budgetItems.map(bi => bi.year))).sort((a, b) => b - a).map(year => (
+                          <div key={year}>
+                            <div className="px-2 py-1.5 text-[10px] font-black text-zinc-400 bg-zinc-50/50 uppercase tracking-widest">Năm {year}</div>
+                            {budgetItems.filter(bi => bi.year === year).map(bi => (
+                              <SelectItem key={bi.id} value={bi.id} className="pl-6 font-medium">
+                                {bi.name} <span className="ml-2 text-[10px] text-zinc-400">({(bi.planned_amount - (bi.actual_spent || 0)).toLocaleString()}đ còn lại)</span>
+                              </SelectItem>
+                            ))}
+                          </div>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    
+                    {formData.budget_item_id && formData.purchase_date && (() => {
+                      const selectedItem = budgetItems.find(bi => bi.id === formData.budget_item_id);
+                      const purchaseYear = new Date(formData.purchase_date).getFullYear();
+                      if (selectedItem && selectedItem.year !== purchaseYear) {
+                        const suggestion = budgetItems.find(bi => bi.year === purchaseYear && bi.name === selectedItem.name);
+                        if (suggestion) {
+                          return (
+                            <div className="flex items-center gap-2 mt-1">
+                              <Button 
+                                type="button" 
+                                variant="outline" 
+                                size="sm" 
+                                className="h-7 text-[10px] font-bold border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 rounded-full"
+                                onClick={() => setFormData(prev => ({ ...prev, budget_item_id: suggestion.id }))}
+                              >
+                                <RotateCcw className="w-3 h-3 mr-1" /> Chuyển sang ngân sách "{suggestion.name}" năm {purchaseYear}
+                              </Button>
+                            </div>
+                          );
+                        }
+                      }
+                      return null;
+                    })()}
+                    <p className="text-[10px] text-zinc-400 italic">Lưu ý: Việc liên kết ngân sách giúp hệ thống đối soát chi phí đầu tư chính xác theo từng năm tài chính.</p>
                   </div>
 
                   <div className="md:col-span-2 flex flex-col gap-2">
