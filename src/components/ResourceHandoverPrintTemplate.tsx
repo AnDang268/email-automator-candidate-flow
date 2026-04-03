@@ -39,6 +39,7 @@ export interface ResourceHandoverData {
         condition?: string;
         quantity?: number;
         notes?: string;
+        access_level?: string;
     }[];
 }
 
@@ -319,6 +320,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                     <DetailLine label="Key" value={res.license_key} />
                                                     <DetailLine label="Phiên bản" value={res.version} />
                                                     <DetailLine label="S/N" value={res.device_serial} />
+                                                    <DetailLine label="Mức độ truy cập" value={res.access_level} />
                                                 </div>
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top', fontSize: '10pt' }}>

@@ -753,6 +753,7 @@ const handoverStatusOptions = [
 ];
 
 const accessLevelOptions = [
+  { value: '', label: '--- Chọn mức độ ---' },
   { value: 'read', label: 'Chỉ đọc' },
   { value: 'write', label: 'Đọc và ghi' },
   { value: 'admin', label: 'Quản trị' },
@@ -2931,7 +2932,8 @@ export const UserResourcesManager = () => {
         condition: resource.details?.condition || '',
         notes: formatResourceNotes(resource),
         quantity: resource.quantity ?? 1,
-        id: resource.id // Add ID for synchronization
+        id: resource.id, // Add ID for synchronization
+        access_level: resource.access_level || ''
       };
     }));
 
