@@ -46,12 +46,18 @@ export interface BudgetTransaction {
 
 type TabType = 'overview' | 'edit' | 'reports' | 'print';
 
-const CATEGORIES = ['Đầu tư', 'Định phí', 'Biến phí', 'Đào tạo', 'Vendor'];
-
 interface Department {
   id: number;
   name: string;
   code: string;
+}
+
+interface AppCategory {
+  id: string;
+  code: string;
+  name: string;
+  type: string;
+  parent_id?: string | null;
 }
 
 export function BudgetManager() {
@@ -92,10 +98,29 @@ export function BudgetManager() {
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
 
+  // Categories from DB
+  const [dbCategories, setDbCategories] = useState<AppCategory[]>([]);
+  const [dbGroups, setDbGroups] = useState<AppCategory[]>([]);
+  const [newGroupName, setNewGroupName] = useState('');
+
   useEffect(() => {
     loadBudgetData();
     loadDepartments();
+    loadCategories();
   }, [selectedYear]);
+
+  const loadCategories = async () => {
+    const { data } = await supabase
+      .from('app_categories')
+      .select('*')
+      .in('type', ['BUDGET_GROUP', 'BUDGET_CATEGORY'])
+      .order('sort_order');
+    
+    if (data) {
+      setDbGroups(data.filter(c => c.type === 'BUDGET_GROUP'));
+      setDbCategories(data.filter(c => c.type === 'BUDGET_CATEGORY'));
+    }
+  };
 
   const loadDepartments = async () => {
     const { data } = await supabase.from('departments').select('id, name, code').order('sort_order');
@@ -225,6 +250,17 @@ export function BudgetManager() {
 
     try {
       setSubmitting(true);
+      
+      // Update the category name in app_categories if it exists there
+      const existingGroup = dbGroups.find(g => g.name === oldName);
+      if (existingGroup) {
+        await supabase
+          .from('app_categories')
+          .update({ name: newName, code: newName.toUpperCase().replace(/\s+/g, '_') })
+          .eq('id', existingGroup.id);
+      }
+
+      // Update all budget items using this group
       const { error } = await supabase
         .from('budget_items')
         .update({ parent_category: newName })
@@ -236,8 +272,36 @@ export function BudgetManager() {
       toast({ title: 'Thành công', description: `Đã đổi tên nhóm từ "${oldName}" sang "${newName}"` });
       setEditingGroupName(null);
       loadBudgetData();
+      loadCategories();
     } catch (err: any) {
       toast({ title: 'Lỗi đổi tên nhóm', description: err.message, variant: 'destructive' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAddGroup = async () => {
+    if (!newGroupName.trim()) return;
+    
+    try {
+      setSubmitting(true);
+      const code = newGroupName.toUpperCase().replace(/\s+/g, '_');
+      const { error } = await supabase
+        .from('app_categories')
+        .insert([{
+          name: newGroupName,
+          code,
+          type: 'BUDGET_GROUP',
+          sort_order: dbGroups.length * 10 + 10
+        }]);
+
+      if (error) throw error;
+      
+      toast({ title: 'Thành công', description: `Đã thêm nhóm "${newGroupName}"` });
+      setNewGroupName('');
+      loadCategories();
+    } catch (err: any) {
+      toast({ title: 'Lỗi thêm nhóm', description: err.message, variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -400,32 +464,63 @@ export function BudgetManager() {
   }, [items]);
 
 
-  // Derived data for pagination
+  // Sort all filtered items globally by parent then category
   const filteredItems = useMemo(() => {
-    return items.filter(item => 
+    const filtered = items.filter(item => 
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (item.parent_category || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
+    return filtered.sort((a, b) => {
+      const pA = a.parent_category || 'ZZZZ';
+      const pB = b.parent_category || 'ZZZZ';
+      const pComp = pA.localeCompare(pB);
+      if (pComp !== 0) return pComp;
+      return a.category.localeCompare(b.category);
+    });
   }, [items, searchTerm]);
 
-  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
-  const paginatedItems = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredItems.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredItems, currentPage]);
-
-  const groupedPaginatedItems = useMemo(() => {
-    const groups: Record<string, Record<string, BudgetItem[]>> = {};
-    paginatedItems.forEach(item => {
+  // Build grouped structure from ALL filtered items (not paged items)
+  // so groups are NEVER fragmented across pages.
+  const allGrouped = useMemo(() => {
+    // ordered list of [parentKey, { cat: items[] }]
+    const map = new Map<string, Map<string, BudgetItem[]>>();
+    filteredItems.forEach(item => {
       const parent = (item.parent_category || 'CHƯA PHÂN LOẠI').toUpperCase();
-      const cat = item.category;
-      if (!groups[parent]) groups[parent] = {};
-      if (!groups[parent][cat]) groups[parent][cat] = [];
-      groups[parent][cat].push(item);
+      const cat = item.category || 'Khác';
+      if (!map.has(parent)) map.set(parent, new Map());
+      const catMap = map.get(parent)!;
+      if (!catMap.has(cat)) catMap.set(cat, []);
+      catMap.get(cat)!.push(item);
     });
-    return groups;
-  }, [paginatedItems]);
+    // Convert to array preserving insertion order (already sorted)
+    return Array.from(map.entries()).map(([parent, catMap]) => ({
+      parent,
+      categories: Array.from(catMap.entries()).map(([cat, catItems]) => ({ cat, items: catItems }))
+    }));
+  }, [filteredItems]);
+
+  // Paginate on GROUPS level: keep each group intact on one page
+  const { groupPages, totalPages } = useMemo(() => {
+    const pages: typeof allGrouped[] = [];
+    let currentPageGroups: typeof allGrouped = [];
+    let currentCount = 0;
+    allGrouped.forEach(group => {
+      const groupSize = group.categories.reduce((s, c) => s + c.items.length, 0);
+      if (currentCount > 0 && currentCount + groupSize > ITEMS_PER_PAGE) {
+        pages.push(currentPageGroups);
+        currentPageGroups = [];
+        currentCount = 0;
+      }
+      currentPageGroups.push(group);
+      currentCount += groupSize;
+    });
+    if (currentPageGroups.length > 0) pages.push(currentPageGroups);
+    return { groupPages: pages, totalPages: pages.length };
+  }, [allGrouped, ITEMS_PER_PAGE]);
+
+  const currentGroupPage = groupPages[currentPage - 1] || [];
+  const paginatedItems = currentGroupPage.flatMap(g => g.categories.flatMap(c => c.items));
 
   useEffect(() => {
     setCurrentPage(1);
@@ -749,7 +844,7 @@ export function BudgetManager() {
                       <TableCell colSpan={8} className="text-center py-12 text-[#BBB] italic">Chưa có dữ liệu ngân sách cho năm {selectedYear}</TableCell>
                     </TableRow>
                   ) : (
-                    Object.entries(groupedPaginatedItems).sort(([a], [b]) => a.localeCompare(b)).map(([parent, parentGroups]) => (
+                    currentGroupPage.map(({ parent, categories }) => (
                       <Fragment key={parent}>
                         <TableRow className="bg-zinc-100/50 hover:bg-zinc-100 border-y border-zinc-200">
                           <TableCell colSpan={8} className="py-2.5 px-4">
@@ -759,7 +854,7 @@ export function BudgetManager() {
                             </div>
                           </TableCell>
                         </TableRow>
-                        {Object.entries(parentGroups).map(([cat, itemsInCat]) => (
+                        {categories.map(({ cat, items: catItems }) => (
                           <Fragment key={`${parent}-${cat}`}>
                             <TableRow className={cn(
                               "hover:bg-transparent border-none",
@@ -771,7 +866,7 @@ export function BudgetManager() {
                                 <span className="font-bold text-[10px] uppercase tracking-wide text-[#666] opacity-70">{cat}</span>
                               </TableCell>
                             </TableRow>
-                            {itemsInCat.map(item => (
+                            {catItems.map(item => (
                               <TableRow key={item.id} className="hover:bg-[#FAFBF9] border-b border-zinc-100/50">
                                 <TableCell>
                                   <Badge variant="secondary" className="bg-slate-100 text-[#666] border-none font-medium text-[10px]">
@@ -935,20 +1030,18 @@ export function BudgetManager() {
                       >
                         {editingCell?.id === item.id && editingCell.field === 'parent_category' ? (
                           <div className="relative">
-                            <Input 
+                            <select
                               autoFocus 
-                              list="inline-parent-cats"
-                              className="h-7 text-[10px] border-[#1A6B3C] font-bold" 
+                              className="h-7 w-full text-[10px] border-[#1A6B3C] font-bold rounded" 
                               defaultValue={item.parent_category || ''}
                               onBlur={(e) => handleSave({ parent_category: e.target.value || null }, item.id)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleSave({ parent_category: (e.target as HTMLInputElement).value || null }, item.id);
-                                if (e.key === 'Escape') setEditingCell(null);
-                              }}
-                            />
-                            <datalist id="inline-parent-cats">
-                              {uniqueParentCategories.map(cat => <option key={cat} value={cat} />)}
-                            </datalist>
+                              onChange={(e) => handleSave({ parent_category: e.target.value || null }, item.id)}
+                            >
+                              <option value="">Chọn nhóm...</option>
+                              {(dbGroups.length > 0 ? dbGroups : uniqueParentCategories.map(c => ({ name: c }))).map((g: any) => (
+                                <option key={g.id || g.name} value={g.name}>{g.name}</option>
+                              ))}
+                            </select>
                           </div>
                         ) : (
                           item.parent_category || <span className="text-[#CCC] font-normal italic">Chưa phân loại</span>
@@ -987,7 +1080,9 @@ export function BudgetManager() {
                           value={item.category}
                           onChange={(e) => handleSave({ category: e.target.value }, item.id)}
                         >
-                          {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                          {(dbCategories.length > 0 ? dbCategories.map(c => c.name) : ['Đầu tư', 'Định phí', 'Biến phí', 'Đào tạo', 'Vendor']).map(c => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
                         </select>
                       </TableCell>
                       <TableCell>
@@ -1073,26 +1168,38 @@ export function BudgetManager() {
       {activeTab === 'reports' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card className="p-4 border shadow-sm">
-            <h3 className="font-bold mb-4 text-sm uppercase tracking-wider text-[#999]">Theo danh mục (NS đã duyệt)</h3>
+            <h3 className="font-bold mb-4 text-sm uppercase tracking-wider text-[#999]">Theo Nhóm cha (Chi phí tổng)</h3>
             <div className="space-y-6">
-              {CATEGORIES.map(cat => {
-                const catItems = items.filter(i => i.category === cat && i.status === 'APPROVED');
-                const catPlanned = catItems.reduce((sum, i) => sum + i.planned_amount, 0);
-                const catSpent = catItems.reduce((sum, i) => sum + i.actual_spent, 0);
-                const percent = catPlanned > 0 ? (catSpent / catPlanned) * 100 : 0;
+              {Array.from(new Set(items.map(i => i.parent_category || 'CHƯA PHÂN LOẠI'))).sort().map(parent => {
+                const groupItems = items.filter(i => (i.parent_category || 'CHƯA PHÂN LOẠI') === parent && i.status === 'APPROVED');
+                const groupPlanned = groupItems.reduce((sum, i) => sum + i.planned_amount, 0);
+                const groupSpent = groupItems.reduce((sum, i) => sum + i.actual_spent, 0);
+                const variance = groupPlanned - groupSpent;
+                const percent = groupPlanned > 0 ? (groupSpent / groupPlanned) * 100 : 0;
                 
                 return (
-                  <div key={cat} className="space-y-1.5">
+                  <div key={parent} className="space-y-1.5 p-3 rounded-lg hover:bg-zinc-50 transition-colors">
                     <div className="flex justify-between text-xs">
-                      <span className="font-bold">{cat}</span>
-                      <span className="text-[#1A6B3C] font-bold">{percent.toFixed(1)}%</span>
+                      <span className="font-bold uppercase tracking-tight text-[#333]">{parent}</span>
+                      <span className={cn(
+                        "font-bold",
+                        percent > 100 ? "text-red-600" : percent > 90 ? "text-orange-600" : "text-[#1A6B3C]"
+                      )}>
+                        {percent.toFixed(1)}%
+                      </span>
                     </div>
-                    <div className="h-1.5 bg-[#F0F0EB] rounded-full overflow-hidden">
-                      <div className="h-full bg-[#1A6B3C]" style={{ width: `${Math.min(percent, 100)}%` }} />
+                    <div className="h-2 bg-[#F0F0EB] rounded-full overflow-hidden shadow-inner">
+                      <div className={cn(
+                        "h-full transition-all duration-500",
+                        percent > 100 ? "bg-red-500" : percent > 90 ? "bg-orange-500" : "bg-[#1A6B3C]"
+                      )} style={{ width: `${Math.min(percent, 100)}%` }} />
                     </div>
-                    <div className="flex justify-between text-[10px] text-[#BBB]">
-                      <span>Chi: {formatCurrency(catSpent)}</span>
-                      <span>Còn: {formatCurrency(catPlanned - catSpent)}</span>
+                    <div className="grid grid-cols-3 text-[10px] text-[#888] font-medium pt-1">
+                      <div>NS: <span className="text-[#333]">{formatCurrency(groupPlanned)}</span></div>
+                      <div className="text-center">Chi: <span className="text-[#1A6B3C]">{formatCurrency(groupSpent)}</span></div>
+                      <div className="text-right">Lệch: <span className={cn(variance < 0 ? "text-red-500" : "text-blue-500")}>
+                        {formatCurrency(variance)}
+                      </span></div>
                     </div>
                   </div>
                 );
@@ -1276,28 +1383,24 @@ export function BudgetManager() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    {(dbCategories.length > 0 ? dbCategories.map(c => c.name) : ['Đầu tư', 'Định phí', 'Biến phí', 'Đào tạo', 'Vendor']).map(c => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid gap-1.5 col-span-2">
-                <Label htmlFor="parent_category" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Nhóm chi phí cha (Tự khai báo)</Label>
-                <div className="relative group">
-                  <Input 
-                    id="parent_category" 
-                    list="parent-cats-list"
-                    value={parentCategory} 
-                    onChange={e => setParentCategory(e.target.value)} 
-                    placeholder="VD: CAPEX, OPEX, DỰ ÁN..." 
-                    className="rounded-lg h-9 border-[#E8E8E3] pr-8" 
-                  />
-                  <datalist id="parent-cats-list">
-                    {uniqueParentCategories.map(cat => (
-                      <option key={cat} value={cat} />
+                <Label htmlFor="parent_category" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Nhóm chi phí cha</Label>
+                <Select value={parentCategory} onValueChange={setParentCategory}>
+                  <SelectTrigger className="rounded-lg h-9 border-[#E8E8E3]">
+                    <SelectValue placeholder="Chọn nhóm cha" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(dbGroups.length > 0 ? dbGroups : uniqueParentCategories.map(c => ({ name: c, id: c }))).map((group: any) => (
+                      <SelectItem key={group.id || group.name} value={group.name}>{group.name}</SelectItem>
                     ))}
-                  </datalist>
-                  <Layers className="absolute right-2.5 top-2.5 h-4 w-4 text-zinc-300 pointer-events-none" />
-                </div>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="status" className="text-[10px] font-bold uppercase tracking-wide text-[#666]">Trạng thái</Label>
@@ -1435,15 +1538,37 @@ export function BudgetManager() {
               <Layers className="w-5 h-5 text-[#1A6B3C]" />
               Quản lý Nhóm chi phí cha
             </DialogTitle>
-            <p className="text-xs text-[#999]">Danh sách các nhóm lớn (CAPEX, OPEX...) trong năm {selectedYear}</p>
+            <p className="text-xs text-[#999]">Thêm hoặc sửa các nhóm ngân sách lớn (CAPEX, OPEX...)</p>
           </DialogHeader>
           
           <div className="space-y-4 py-4">
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Plus className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+                <Input 
+                  placeholder="Thêm nhóm mới..." 
+                  className="pl-8 h-9 text-xs rounded-lg border-[#E8E8E3] focus:border-[#1A6B3C]" 
+                  value={newGroupName}
+                  onChange={e => setNewGroupName(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleAddGroup()}
+                />
+              </div>
+              <Button 
+                size="sm" 
+                className="h-9 bg-[#1A6B3C] hover:bg-[#155730] text-[11px] font-bold px-4"
+                onClick={() => handleAddGroup()}
+                disabled={!newGroupName.trim() || submitting}
+              >
+                {submitting ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Plus className="w-3 h-3 mr-1" />}
+                Thêm
+              </Button>
+            </div>
+
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
               <Input 
                 placeholder="Tìm tên nhóm..." 
-                className="pl-8 h-9 text-xs rounded-lg" 
+                className="pl-8 h-9 text-xs rounded-lg bg-[#FAFBF9]" 
                 value={groupSearch}
                 onChange={e => setGroupSearch(e.target.value)}
               />
@@ -1458,7 +1583,7 @@ export function BudgetManager() {
                   </TableRow>
                 </TableHeader>
                 <TableBody className="bg-white/30 text-xs">
-                  {uniqueParentCategories
+                  {(dbGroups.length > 0 ? dbGroups.map(g => g.name) : uniqueParentCategories)
                     .filter(cat => cat.toLowerCase().includes(groupSearch.toLowerCase()))
                     .map(cat => (
                     <TableRow key={cat}>

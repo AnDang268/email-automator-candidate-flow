@@ -553,7 +553,8 @@ export class DocSignService extends BaseService {
         // 2. Simple Merge: Replace {{key}} with value
         let mergedHtml = template.content_html;
         Object.entries(filledData).forEach(([key, value]) => {
-          const regex = new RegExp(`{{${key}}}`, 'g');
+          // Robust regex to match {{key}} with optional spaces: {{ key }}
+          const regex = new RegExp(`\\{\\{\\s*${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}\\}`, 'g');
           mergedHtml = mergedHtml.replace(regex, String(value || ''));
         });
 

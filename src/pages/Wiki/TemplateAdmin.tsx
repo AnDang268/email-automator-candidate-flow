@@ -155,10 +155,10 @@ export default function TemplateAdmin() {
 
       if (!content) return;
 
-      // Extract merge fields using regex {{field_name}}
-      const fieldMatches = content.match(/\{\{([\w.]+)\}\}/g);
+      // Extract merge fields using regex {{field_name}} - Supporting Vietnamese and spaces
+      const fieldMatches = content.match(/\{\{(.+?)\}\}/g);
       const uniqueFields = Array.from(new Set(fieldMatches || [])).map(match => {
-        const key = match.replace(/\{\{|\}\}/g, '');
+        const key = match.replace(/\{\{|\}\}/g, '').trim();
         return {
           key,
           label: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
@@ -194,8 +194,19 @@ export default function TemplateAdmin() {
 
       toast({
         title: isWord ? "Đã import từ Word" : "Đã import HTML",
-        description: `Tìm thấy ${uniqueFields.length} trường dữ liệu tự động.`,
+        description: uniqueFields.length > 0 
+          ? `Tìm thấy ${uniqueFields.length} trường dữ liệu tự động.`
+          : "Không tìm thấy trường dữ liệu nào. Bạn có thể thêm thủ công bằng nút (+).",
+        variant: uniqueFields.length === 0 ? "default" : "default"
       });
+
+      if (content.length < 50) {
+        toast({
+          title: "Cảnh báo",
+          description: "Nội dung import có vẻ quá ngắn. Vui lòng kiểm tra lại file.",
+          variant: "destructive"
+        });
+      }
     } catch (error: any) {
       toast({
         title: "Lỗi import",
@@ -300,9 +311,9 @@ export default function TemplateAdmin() {
             <DialogDescription>Định nghĩa cấu trúc và nội dung HTML cho mẫu tài liệu.</DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 overflow-hidden flex flex-col md:flex-row p-6 gap-6">
+          <div className="flex-1 overflow-hidden flex flex-col md:flex-row p-6 gap-6 min-h-0">
             {/* Form Info */}
-            <div className="w-full md:w-1/3 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar">
+            <div className="w-full md:w-1/3 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar shrink-0 md:shrink border-r md:border-r-0 pb-4 md:pb-0 h-[300px] md:h-auto">
               <div className="space-y-2">
                 <Label>Tên mẫu *</Label>
                 <Input 
