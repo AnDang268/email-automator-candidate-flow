@@ -118,7 +118,7 @@ interface BudgetItemData {
     name: string;
     planned_amount: number;
     actual_spent: number;
-    status: string;
+    priority: number;
     department_id: number | null;
     departments?: { name: string; code: string };
 }
@@ -168,12 +168,16 @@ export default function ITSummaryReport() {
     // UI Filters
     const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
     const [inventoryGroupBy, setInventoryGroupBy] = useState<'category' | 'department' | 'status'>('category');
-    const [maintFilters, setMaintFilters] = useState({
+    const [maintFilters, setMaintFilters] = useState<any>({
+        year: 'ALL',
         type: 'ALL',
         category: 'ALL',
         department: 'ALL',
         search: '',
         budgetDepartment: 'ALL',
+        budgetYear: new Date().getFullYear().toString(),
+        budgetCategory: 'ALL',
+        budgetSearch: ''
     });
 
     const fetchData = async () => {
@@ -434,6 +438,48 @@ export default function ITSummaryReport() {
         XLSX.utils.book_append_sheet(workbook, worksheet, "Data");
         XLSX.writeFile(workbook, fileName);
     };
+
+    const filteredBudgetItems = useMemo(() => {
+        let list = [...budgetItems];
+        
+        // Filter by Year
+        if (maintFilters.budgetYear !== 'ALL') {
+            list = list.filter(i => i.year === parseInt(maintFilters.budgetYear));
+        }
+
+        // Filter by Department
+        if (maintFilters.budgetDepartment !== 'ALL') {
+            list = list.filter(i => 
+                (i.departments?.name === maintFilters.budgetDepartment) || 
+                (maintFilters.budgetDepartment === 'Global' && !i.departments)
+            );
+        }
+
+        // Filter by Category (Cost Type)
+        if (maintFilters.budgetCategory !== 'ALL') {
+            list = list.filter(i => i.category === maintFilters.budgetCategory);
+        }
+
+        // Filter by Search
+        if (maintFilters.budgetSearch) {
+            const s = maintFilters.budgetSearch.toLowerCase();
+            list = list.filter(i => 
+                i.name.toLowerCase().includes(s) || 
+                (i.parent_category || '').toLowerCase().includes(s)
+            );
+        }
+
+        // Sort by Priority, then Category, then Name
+        return list.sort((a, b) => {
+            if (a.priority !== b.priority) return a.priority - b.priority;
+            const pComp = (a.parent_category || '').localeCompare(b.parent_category || '');
+            if (pComp !== 0) return pComp;
+            return a.category.localeCompare(b.category);
+        });
+    }, [budgetItems, maintFilters]);
+
+    const totalBudgetPlanned = filteredBudgetItems.reduce((s, i) => s + (i.planned_amount || 0), 0);
+    const totalBudgetActual = filteredBudgetItems.reduce((s, i) => s + (i.actual_spent || 0), 0);
 
     if (loading) {
         return (
@@ -898,45 +944,95 @@ export default function ITSummaryReport() {
                         </TabsContent>
 
                         <TabsContent value="budget" className="mt-0 space-y-6 animate-in fade-in slide-in-from-bottom-2">
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
-                                <div className="flex items-center gap-2">
-                                    <Select 
-                                        value={maintFilters.budgetDepartment} 
-                                        onValueChange={(val) => setMaintFilters({...maintFilters, budgetDepartment: val})}
-                                    >
-                                        <SelectTrigger className="w-[200px] h-9 rounded-lg border-slate-200 bg-white shadow-sm">
-                                            <div className="flex items-center gap-2">
-                                                <Filter className="w-3.5 h-3.5 text-slate-400" />
-                                                <SelectValue placeholder="Phòng ban" />
-                                            </div>
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="ALL">Tất cả phòng ban</SelectItem>
-                                            {Array.from(new Set(budgetItems.map(i => i.departments?.name).filter(Boolean))).sort().map(dept => (
-                                                <SelectItem key={dept as string} value={dept as string}>{dept as string}</SelectItem>
-                                            ))}
-                                            <SelectItem value="Global">Global / Không xác định</SelectItem>
-                                        </SelectContent>
-                                    </Select>
+                            <div className="bg-white p-4 rounded-xl border shadow-sm space-y-4 mb-6">
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                    <div className="space-y-1.5">
+                                        <Label className="text-[10px] uppercase font-bold text-slate-400">Tìm kiếm hạng mục</Label>
+                                        <div className="relative">
+                                            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                                            <Input 
+                                                placeholder="Tên hạng mục, nhóm cha..." 
+                                                className="pl-9 h-10 border-slate-200 rounded-lg text-sm"
+                                                value={maintFilters.budgetSearch}
+                                                onChange={e => setMaintFilters({...maintFilters, budgetSearch: e.target.value})}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label className="text-[10px] uppercase font-bold text-slate-400">Năm tài chính</Label>
+                                        <Select 
+                                            value={maintFilters.budgetYear} 
+                                            onValueChange={(val) => setMaintFilters({...maintFilters, budgetYear: val})}
+                                        >
+                                            <SelectTrigger className="h-10 border-slate-200 rounded-lg">
+                                                <SelectValue placeholder="Chọn năm" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="ALL">Tất cả các năm</SelectItem>
+                                                <SelectItem value="2024">2024</SelectItem>
+                                                <SelectItem value="2025">2025</SelectItem>
+                                                <SelectItem value="2026">2026</SelectItem>
+                                                <SelectItem value="2027">2027</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label className="text-[10px] uppercase font-bold text-slate-400">Loại chi phí</Label>
+                                        <Select 
+                                            value={maintFilters.budgetCategory} 
+                                            onValueChange={(val) => setMaintFilters({...maintFilters, budgetCategory: val})}
+                                        >
+                                            <SelectTrigger className="h-10 border-slate-200 rounded-lg">
+                                                <SelectValue placeholder="Loại chi phí" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="ALL">Tất cả loại chi phí</SelectItem>
+                                                <SelectItem value="Đầu tư">Đầu tư (CAPEX)</SelectItem>
+                                                <SelectItem value="Định phí">Định phí (OPEX)</SelectItem>
+                                                <SelectItem value="Biến phí">Biến phí</SelectItem>
+                                                <SelectItem value="Đào tạo">Đào tạo</SelectItem>
+                                                <SelectItem value="Vendor">Vendor</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label className="text-[10px] uppercase font-bold text-slate-400">Bộ phận</Label>
+                                        <div className="flex gap-2">
+                                            <Select 
+                                                value={maintFilters.budgetDepartment} 
+                                                onValueChange={(val) => setMaintFilters({...maintFilters, budgetDepartment: val})}
+                                            >
+                                                <SelectTrigger className="h-10 border-slate-200 rounded-lg flex-1">
+                                                    <SelectValue placeholder="Phòng ban" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="ALL">Tất cả phòng ban</SelectItem>
+                                                    {Array.from(new Set(budgetItems.map(i => i.departments?.name).filter(Boolean))).sort().map(dept => (
+                                                        <SelectItem key={dept as string} value={dept as string}>{dept as string}</SelectItem>
+                                                    ))}
+                                                    <SelectItem value="Global">Global / Không xác định</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <Button 
+                                                variant="outline" 
+                                                size="icon" 
+                                                onClick={() => exportToExcel('budget')}
+                                                className="h-10 w-10 border-slate-200 shadow-sm shrink-0"
+                                                title="Xuất Excel"
+                                            >
+                                                <Download className="w-4 h-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
                                 </div>
-                                <Button 
-                                    variant="outline" 
-                                    size="sm" 
-                                    onClick={() => exportToExcel('budget')}
-                                    className="h-9 rounded-lg border-slate-200 shadow-sm"
-                                >
-                                    <Download className="w-4 h-4 mr-2" /> Xuất Excel
-                                </Button>
                             </div>
 
                             <div className="grid gap-6 md:grid-cols-4">
                                 <Card className="bg-white border-l-4 border-l-slate-800 shadow-sm">
                                     <CardContent className="p-4">
-                                        <p className="text-xs font-bold text-slate-500 uppercase tracking-tighter">Tổng Ngân sách 2026</p>
+                                        <p className="text-xs font-bold text-slate-500 uppercase tracking-tighter">Tổng Ngân sách {maintFilters.budgetYear === 'ALL' ? '' : maintFilters.budgetYear}</p>
                                         <p className="text-xl font-bold text-slate-900 mt-1">
-                                            {(budgetItems
-                                                .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
-                                                .reduce((s, i) => s + (i.planned_amount || 0), 0)).toLocaleString('vi-VN')} đ
+                                            {totalBudgetPlanned.toLocaleString('vi-VN')} đ
                                         </p>
                                     </CardContent>
                                 </Card>
@@ -944,9 +1040,7 @@ export default function ITSummaryReport() {
                                     <CardContent className="p-4">
                                         <p className="text-xs font-bold text-orange-600 uppercase tracking-tighter">Đã thực chi (Actual)</p>
                                         <p className="text-xl font-bold text-orange-600 mt-1">
-                                            {(budgetItems
-                                                .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
-                                                .reduce((s, i) => s + (i.actual_spent || 0), 0)).toLocaleString('vi-VN')} đ
+                                            {totalBudgetActual.toLocaleString('vi-VN')} đ
                                         </p>
                                     </CardContent>
                                 </Card>
@@ -954,12 +1048,7 @@ export default function ITSummaryReport() {
                                     <CardContent className="p-4">
                                         <p className="text-xs font-bold text-emerald-600 uppercase tracking-tighter">Tiết kiệm / Còn lại</p>
                                         <p className="text-xl font-bold text-emerald-600 mt-1">
-                                            {(budgetItems
-                                                .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
-                                                .reduce((s, i) => s + (i.planned_amount || 0), 0) - 
-                                              budgetItems
-                                                .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
-                                                .reduce((s, i) => s + (i.actual_spent || 0), 0)).toLocaleString('vi-VN')} đ
+                                            {(totalBudgetPlanned - totalBudgetActual).toLocaleString('vi-VN')} đ
                                         </p>
                                     </CardContent>
                                 </Card>
@@ -967,12 +1056,7 @@ export default function ITSummaryReport() {
                                     <CardContent className="p-4">
                                         <p className="text-xs font-bold text-blue-600 uppercase tracking-tighter">Tỉ lệ giải ngân</p>
                                         <p className="text-xl font-bold text-blue-600 mt-1">
-                                            {(() => {
-                                                const filtered = budgetItems.filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments));
-                                                const totalPlanned = filtered.reduce((s, i) => s + (i.planned_amount || 0), 0);
-                                                const totalActual = filtered.reduce((s, i) => s + (i.actual_spent || 0), 0);
-                                                return totalPlanned > 0 ? ((totalActual / totalPlanned) * 100).toFixed(1) + '%' : '0%';
-                                            })()}
+                                            {totalBudgetPlanned > 0 ? ((totalBudgetActual / totalBudgetPlanned) * 100).toFixed(1) + '%' : '0%'}
                                         </p>
                                     </CardContent>
                                 </Card>
@@ -982,6 +1066,7 @@ export default function ITSummaryReport() {
                                 <Table>
                                     <TableHeader className="bg-slate-50/50">
                                         <TableRow>
+                                            <TableHead className="font-bold text-slate-700 w-16"># Ưu tiên</TableHead>
                                             <TableHead className="font-bold text-slate-700">Phòng ban</TableHead>
                                             <TableHead className="font-bold text-slate-700">Khoản mục</TableHead>
                                             <TableHead className="font-bold text-slate-700">Nhóm cha</TableHead>
@@ -993,13 +1078,14 @@ export default function ITSummaryReport() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {budgetItems
-                                            .filter(i => maintFilters.budgetDepartment === 'ALL' || (i.departments?.name === maintFilters.budgetDepartment) || (maintFilters.budgetDepartment === 'Global' && !i.departments))
-                                            .map((item) => {
+                                        {filteredBudgetItems.map((item) => {
                                                 const delta = (item.planned_amount || 0) - (item.actual_spent || 0);
                                                 const percent = (item.planned_amount || 0) > 0 ? ((item.actual_spent || 0) / (item.planned_amount || 1)) * 100 : 0;
                                                 return (
                                                     <TableRow key={item.id} className="hover:bg-slate-50/50 transition-colors">
+                                                        <TableCell className="text-center">
+                                                            <Badge variant="outline" className="text-slate-400 font-bold border-slate-100 bg-slate-50/50">{item.priority}</Badge>
+                                                        </TableCell>
                                                         <TableCell>
                                                             <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-none font-medium">
                                                                 {item.departments?.name || 'Global'}
