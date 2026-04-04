@@ -395,8 +395,8 @@ export default function BulkQrPrintingPage() {
                             <div className="flex gap-2">
                                 <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Settings className="w-4 h-4 mr-1" /> Settings</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Key className="w-4 h-4 mr-1" /> Auth</Button>
-                                <Button size="sm" onClick={() => setShowImport(true)} className="bg-white text-red-600 hover:bg-white/95 border-transparent shadow-sm font-semibold transition-colors"><Upload className="w-4 h-4 mr-1" /> Import</Button>
-                                <Button size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-red-800 text-white hover:bg-red-900 shadow-sm border-transparent"><Plus className="w-4 h-4 mr-1" /> Add</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="bg-white text-red-600 hover:bg-red-50 border-white/60 shadow-sm font-semibold transition-colors"><Upload className="w-4 h-4 mr-1" /> Import</Button>
+                                <Button variant="outline" size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Plus className="w-4 h-4 mr-1" /> Add</Button>
                             </div>
                         }
                     />
