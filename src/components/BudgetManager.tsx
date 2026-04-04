@@ -373,8 +373,15 @@ export function BudgetManager() {
       if (delErr) throw delErr;
 
       toast({ title: 'Đã xóa', description: `Đã xóa nhóm ${groupName}` });
-      loadBudgetData();
-      loadCategories();
+      
+      // Explicitly await refreshes to ensure UI consistency
+      await Promise.all([
+        loadBudgetData(),
+        loadCategories()
+      ]);
+      
+      // Force refresh group tree search if applicable
+      setGroupSearch('');
     } catch (err: any) {
       console.error('Error deleting group:', err);
       toast({ title: 'Lỗi xóa nhóm', description: err.message, variant: 'destructive' });
@@ -703,6 +710,25 @@ export function BudgetManager() {
                       </div>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* Render individual transactions for leaf nodes or groups in comparison mode */}
+              {mode === 'comparison' && node.details && node.details.length > 0 && (
+                <div className="mt-2 ml-8 space-y-2 border-l border-dashed border-zinc-200 pl-4 py-2">
+                  {node.details.map((d: any) => (
+                    <div key={d.id} className="flex items-center justify-between p-2 bg-white rounded-lg border border-zinc-100 shadow-sm transition-all hover:scale-[1.01] hover:shadow-md group/item">
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                         <div className="text-[11px] font-bold text-zinc-700 truncate group-hover/item:text-[#1A6B3C]">{d.title}</div>
+                         <div className="flex items-center gap-2">
+                           <Badge variant="outline" className="text-[8px] h-3.5 px-1 py-0 border-none bg-slate-50 text-slate-400 font-black uppercase">{d.type}</Badge>
+                           <span className="text-[9px] text-zinc-400">{new Date(d.created_at).toLocaleDateString('vi-VN')}</span>
+                           {d.requester_name && <span className="text-[8px] text-zinc-300 italic">| {d.requester_name}</span>}
+                         </div>
+                      </div>
+                      <span className="font-mono font-bold text-[10px] text-[#1A6B3C] whitespace-nowrap ml-2">-{formatCurrency(d.amount)}</span>
+                    </div>
+                  ))}
                 </div>
               )}
 
