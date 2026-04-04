@@ -33,12 +33,13 @@ export default function TemplateSelectorDialog({
   onSuccess
 }: TemplateSelectorDialogProps) {
   const { toast } = useToast();
-  const [step, setStep] = useState<'select' | 'fill'>('select');
+  const [step, setStep] = useState<'select' | 'fill' | 'preview'>('select');
   const [templates, setTemplates] = useState<DocSignTemplate[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<DocSignTemplate | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [formData, setFormData] = useState<any>({});
+  const [previewHtml, setPreviewHtml] = useState('');
 
   useEffect(() => {
     if (open) {
@@ -46,6 +47,7 @@ export default function TemplateSelectorDialog({
       setStep('select');
       setSelectedTemplate(null);
       setFormData(initialData);
+      setPreviewHtml('');
     }
   }, [open, contextTag, initialData]);
 
@@ -71,6 +73,21 @@ export default function TemplateSelectorDialog({
     });
     setFormData(initialForm);
     setStep('fill');
+  };
+
+  const handleGoToPreview = () => {
+    if (!selectedTemplate) return;
+    
+    let merged = selectedTemplate.content_html;
+    Object.entries(formData).forEach(([key, value]) => {
+      // Escape special characters in key for regex
+      const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`\\{\\{\\s*${escapedKey}\\s*\\}\\}`, 'g');
+      merged = merged.replace(regex, String(value || ''));
+    });
+    
+    setPreviewHtml(merged);
+    setStep('preview');
   };
 
   const handleGenerate = async () => {
@@ -115,15 +132,17 @@ export default function TemplateSelectorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="max-w-4xl max-h-[95vh] flex flex-col p-0 overflow-hidden bg-white">
         <DialogHeader className="p-6 pb-0">
           <DialogTitle>
-            {step === 'select' ? 'Chọn biểu mẫu' : `Điền thông tin: ${selectedTemplate?.name}`}
+            {step === 'select' && 'Chọn biểu mẫu'}
+            {step === 'fill' && `Điền thông tin: ${selectedTemplate?.name}`}
+            {step === 'preview' && `Xem trước: ${selectedTemplate?.name}`}
           </DialogTitle>
           <DialogDescription>
-            {step === 'select' 
-              ? 'Chọn mẫu tài liệu bạn muốn sử dụng để ký hoặc in.' 
-              : 'Kiểm tra và hoàn thiện các trường dữ liệu dưới đây.'}
+            {step === 'select' && 'Chọn mẫu tài liệu bạn muốn sử dụng để ký hoặc in.'}
+            {step === 'fill' && 'Kiểm tra và hoàn thiện các trường dữ liệu dưới đây.'}
+            {step === 'preview' && 'Kiểm tra kỹ nội dung đã trộn trước khi tạo tài liệu chính thức.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -185,7 +204,7 @@ export default function TemplateSelectorDialog({
                 </div>
               </ScrollArea>
             </div>
-          ) : (
+          ) : step === 'fill' ? (
             <ScrollArea className="flex-1 p-6 pt-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-6">
                 {selectedTemplate?.field_definitions?.map((field: any) => (
@@ -203,11 +222,40 @@ export default function TemplateSelectorDialog({
                 
                 {(!selectedTemplate?.field_definitions || selectedTemplate.field_definitions.length === 0) && (
                   <div className="col-span-2 py-10 text-center text-slate-400 italic">
-                    Mẫu này không có trường dữ liệu cần điền. Bạn có thể chốt để tạo tài liệu ngay.
+                    Mẫu này không có trường dữ liệu cần điền. Bạn có thể nhấn Tiếp tục để xem trước.
                   </div>
                 )}
               </div>
             </ScrollArea>
+          ) : (
+            <div className="flex-1 flex flex-col overflow-hidden bg-slate-50 border-t">
+              <ScrollArea className="flex-1 p-8">
+                <div className="max-w-[210mm] mx-auto bg-white shadow-lg border border-slate-200 min-h-[297mm] p-12 text-justify">
+                  <style>{`
+                    .template-preview-content {
+                      font-family: "Times New Roman", Times, serif;
+                      font-size: 12pt;
+                      line-height: 1.6;
+                    }
+                    .template-preview-content p { margin-bottom: 12pt; }
+                  `}</style>
+                  {previewHtml ? (
+                    <div 
+                      className="template-preview-content"
+                      dangerouslySetInnerHTML={{ __html: previewHtml }} 
+                    />
+                  ) : (
+                    <div className="py-20 text-center text-slate-400 italic">
+                      Nội dung mẫu trống hoặc không thể hiển thị.
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+              <div className="p-4 bg-amber-50 border-t border-amber-100 text-amber-800 text-[11px] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-amber-600" />
+                <span>Đây là bản xem trước. Dữ liệu sẽ được chốt sau khi bạn nhấn "Xác nhận tạo".</span>
+              </div>
+            </div>
           )}
         </div>
 
@@ -221,11 +269,25 @@ export default function TemplateSelectorDialog({
               Quay lại
             </Button>
           )}
+          {step === 'preview' && (
+            <Button 
+              variant="outline" 
+              onClick={() => setStep('fill')}
+              disabled={loading}
+            >
+              Quay lại sửa dữ liệu
+            </Button>
+          )}
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
             Đóng
           </Button>
           {step === 'fill' && (
-            <Button onClick={handleGenerate} disabled={loading} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button onClick={handleGoToPreview} disabled={loading} className="bg-blue-600 hover:bg-blue-700 text-white">
+              Tiếp tục (Xem trước) <ChevronRight className="w-4 h-4 ml-2" />
+            </Button>
+          )}
+          {step === 'preview' && (
+            <Button onClick={handleGenerate} disabled={loading} className="bg-green-600 hover:bg-green-700 text-white min-w-[150px]">
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />

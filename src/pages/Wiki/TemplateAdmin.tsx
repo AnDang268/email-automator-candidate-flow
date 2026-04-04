@@ -158,14 +158,16 @@ export default function TemplateAdmin() {
       // Extract merge fields using regex {{field_name}} - Supporting Vietnamese and spaces
       const fieldMatches = content.match(/\{\{(.+?)\}\}/g);
       const uniqueFields = Array.from(new Set(fieldMatches || [])).map(match => {
-        const key = match.replace(/\{\{|\}\}/g, '').trim();
+        // Strip out any HTML tags Mammoth might have injected inside the curly braces
+        // Example: {{<strong>Name</strong>}} -> Name
+        const key = match.replace(/\{\{|\}\}/g, '').replace(/<[^>]*>?/gm, '').trim();
         return {
           key,
           label: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
           type: 'text',
           required: false
         };
-      });
+      }).filter(f => f.key.length > 0);
 
       // Filter out fields already present
       const existingKeys = (editingTemplate?.field_definitions || []).map((f: any) => f.key);
@@ -311,9 +313,9 @@ export default function TemplateAdmin() {
             <DialogDescription>Định nghĩa cấu trúc và nội dung HTML cho mẫu tài liệu.</DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 overflow-hidden flex flex-col md:flex-row p-6 gap-6 min-h-0">
+          <div className="flex-1 overflow-y-auto md:overflow-hidden flex flex-col md:flex-row p-6 gap-6 min-h-0">
             {/* Form Info */}
-            <div className="w-full md:w-1/3 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar shrink-0 md:shrink border-r md:border-r-0 pb-4 md:pb-0 h-[300px] md:h-auto">
+            <div className="w-full md:w-1/3 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar shrink-0 md:shrink border-r md:border-r-0 pb-4 md:pb-0 h-auto md:h-full">
               <div className="space-y-2">
                 <Label>Tên mẫu *</Label>
                 <Input 
@@ -385,9 +387,12 @@ export default function TemplateAdmin() {
             </div>
 
             {/* Content Editor */}
-            <div className="flex-1 flex flex-col gap-2 overflow-hidden">
-              <Label>Nội dung mẫu (HTML)</Label>
-              <div className="flex-1 border rounded-lg overflow-hidden border-slate-200 shadow-inner">
+            <div className="flex-1 flex flex-col gap-2 min-h-[500px] md:min-h-0 overflow-hidden">
+              <Label className="flex justify-between items-center">
+                <span>Nội dung mẫu (HTML)</span>
+                <span className="text-[10px] text-slate-400 font-normal italic">Kéo dãn góc dưới để mở rộng</span>
+              </Label>
+              <div className="flex-1 border rounded-lg overflow-hidden border-slate-200 shadow-inner bg-slate-50">
                 <RichTextEditor 
                   content={editingTemplate?.content_html || ''}
                   onChange={html => setEditingTemplate({...editingTemplate, content_html: html})}
