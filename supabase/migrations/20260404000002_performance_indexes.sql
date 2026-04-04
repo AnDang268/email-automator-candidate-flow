@@ -7,10 +7,9 @@
 CREATE INDEX IF NOT EXISTS idx_company_wiki_posts_created_at_desc
   ON public.company_wiki_posts (created_at DESC);
 
--- Also index by status + created_at for filtered list views 
-CREATE INDEX IF NOT EXISTS idx_company_wiki_posts_status_created
-  ON public.company_wiki_posts (status, created_at DESC)
-  WHERE status IS NOT NULL;
+-- Also index by is_public + created_at for filtered list views 
+CREATE INDEX IF NOT EXISTS idx_company_wiki_posts_public_created
+  ON public.company_wiki_posts (is_public, created_at DESC);
 
 -- 2. budget_items: common query patterns
 CREATE INDEX IF NOT EXISTS idx_budget_items_year_status
@@ -39,7 +38,3 @@ CREATE INDEX IF NOT EXISTS idx_user_resources_budget_item
   ON public.user_resources (budget_item_id)
   WHERE budget_item_id IS NOT NULL;
 
--- 7. company_wiki_posts: title search and department filter
-CREATE INDEX IF NOT EXISTS idx_company_wiki_posts_dept_created
-  ON public.company_wiki_posts (department_id, created_at DESC)
-  WHERE department_id IS NOT NULL;
