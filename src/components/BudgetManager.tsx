@@ -574,7 +574,7 @@ export function BudgetManager() {
   }, [dbGroups]);
 
   // Aggregated data for Comparison Report (Recursive Tree Rollup)
-  const hierarchicalData = useMemo(() => {
+  const comparisonData = useMemo(() => {
     // 1. Initial Map for all category data nodes
     const nodeMap = new Map<string, any>();
     
