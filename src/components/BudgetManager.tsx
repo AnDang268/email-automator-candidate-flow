@@ -654,10 +654,35 @@ export function BudgetManager() {
       <style dangerouslySetInnerHTML={{ __html: `
         @media print {
           @page { size: A4; margin: 0; }
-          aside, header, nav, .no-print, [role="tablist"], button:not(.print-only), input, .shadow-xl { display: none !important; }
+          .no-print, [role="tablist"], button, input, select, .shadow-xl, .bg-zinc-50, .border-b { display: none !important; }
           body { background: white !important; color: #1A1A1A !important; padding: 0 !important; margin: 0 !important; }
-          .print-content-wrapper { padding: 0 !important; margin: 0 !important; width: 100% !important; background: white !important; }
-          .mockup-header { background: #1A1A1A !important; color: white !important; padding: 40px 60px !important; -webkit-print-color-adjust: exact !important; }
+          #root { padding: 0 !important; margin: 0 !important; }
+          .print-content-wrapper { 
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 210mm !important;
+            height: 297mm !important;
+            padding: 20mm !important;
+            margin: 0 !important;
+            background: white !important;
+            display: block !important;
+            z-index: 9999 !important;
+            -webkit-print-color-adjust: exact !important;
+            color-adjust: exact !important;
+          }
+          .mockup-header { 
+            background: #1A1A1A !important; 
+            color: white !important; 
+            -webkit-print-color-adjust: exact !important; 
+          }
+          .print-paper {
+            width: 100% !important;
+            height: 100% !important;
+            box-shadow: none !important;
+            border: none !important;
+            padding: 0 !important;
+          }
         }
       ` }} />
 
@@ -665,7 +690,7 @@ export function BudgetManager() {
 
       <Tabs value={activeTab} onValueChange={(v: string) => setActiveTab(v as TabType)} className="space-y-6">
         {/* Full Header Navigation */}
-        <div className="bg-white border-b -mx-6 -mt-6 px-6 pt-4 space-y-4">
+        <div className="bg-white border-b -mx-6 -mt-6 px-6 pt-4 space-y-4 no-print">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-[#1A6B3C]/10 rounded-lg">
@@ -708,7 +733,7 @@ export function BudgetManager() {
         </div>
 
         {/* Global Filter Bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between no-print">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 bg-zinc-50 p-1 rounded-lg border">
               <button type="button" onClick={() => setIsRangeMode(false)} className={cn("px-3 py-1 rounded-md text-[11px] font-bold transition-all", !isRangeMode ? "bg-white shadow-sm text-[#1A6B3C]" : "text-zinc-500 hover:text-zinc-700")}>Năm đơn</button>
@@ -1025,7 +1050,7 @@ export function BudgetManager() {
 
           <TabsContent value="print" className="mt-0 border-none p-0 focus-visible:ring-0">
             <div className="bg-[#f0f0f0] -mx-6 -mb-6 p-12 flex justify-center min-h-screen print-content-wrapper rounded-b-3xl">
-               <div className="bg-white w-[850px] shadow-2xl p-16 space-y-12">
+               <div className="bg-white w-[850px] shadow-2xl p-16 space-y-12 print-paper">
                   <div className="mockup-header flex justify-between items-start border-b-4 border-zinc-900 pb-10">
                      <div>
                         <h1 className="text-5xl font-black tracking-tighter mb-2">QUẢN LÝ NGÂN SÁCH IT</h1>
