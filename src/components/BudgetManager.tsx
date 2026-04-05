@@ -8,13 +8,30 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
 import { 
-  Search, Plus, Trash2, Edit, FileText, Download, 
-  Printer, PieChart, BarChart3, 
-  CheckCircle2, RefreshCw, Upload,
-  Check, Layers, Loader2, X, ChevronRight
+  FileText, 
+  Plus, 
+  Download, 
+  Search, 
+  Trash2, 
+  Edit, 
+  X, 
+  ChevronRight, 
+  ChevronDown,
+  PieChart,
+  BarChart3,
+  Printer,
+  Layers,
+  RefreshCw,
+  AlertTriangle,
+  CheckCircle2,
+  Maximize2,
+  ChevronsDown,
+  ChevronsUp,
+  Upload,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -75,8 +92,6 @@ export function BudgetManager() {
   
   const [showDialog, setShowDialog] = useState(false);
   const [editingItem, setEditingItem] = useState<BudgetItem | null>(null);
-  const [showDetailDialog, setShowDetailDialog] = useState(false);
-  const [selectedItemForDetail, setSelectedItemForDetail] = useState<BudgetItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [name, setName] = useState('');
@@ -89,18 +104,21 @@ export function BudgetManager() {
   const [departmentId, setDepartmentId] = useState<number | null>(null);
   const [availableDepartments, setAvailableDepartments] = useState<Department[]>([]);
 
-  const [editingCell, setEditingCell] = useState<{ id: string, field: keyof BudgetItem } | null>(null);
   const [showGroupDialog, setShowGroupDialog] = useState(false);
   const [groupSearch, setGroupSearch] = useState('');
-  const [editingGroupName, setEditingGroupName] = useState<{ old: string, new: string } | null>(null);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [newGroupParentId, setNewGroupParentId] = useState<string | null>(null);
+  const [editingGroupName, setEditingGroupName] = useState<string | null>(null);
+  const [editingCell, setEditingCell] = useState<{ id: string, field: keyof BudgetItem } | null>(null);
+  const [dbGroups, setDbGroups] = useState<AppCategory[]>([]);
   
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
 
-  const [dbCategories, setDbCategories] = useState<AppCategory[]>([]);
-  const [dbGroups, setDbGroups] = useState<AppCategory[]>([]);
-  const [newGroupName, setNewGroupName] = useState('');
-  const [newGroupParentId, setNewGroupParentId] = useState<string | null>(null);
+  // Expand/Collapse and Full-screen state
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+  const [fullScreenPlan, setFullScreenPlan] = useState(false);
+  const [fullScreenActual, setFullScreenActual] = useState(false);
 
   useEffect(() => {
     loadBudgetData();
@@ -117,7 +135,6 @@ export function BudgetManager() {
     
     if (data) {
       setDbGroups(data.filter(c => c.type === 'BUDGET_GROUP'));
-      setDbCategories(data.filter(c => c.type === 'BUDGET_CATEGORY'));
     }
   };
 
@@ -242,6 +259,102 @@ export function BudgetManager() {
       setSubmitting(false);
     }
   };
+
+  const stats = useMemo(() => {
+    const totalApproved = items.filter(i => i.status === 'APPROVED').reduce((sum, i) => sum + i.planned_amount, 0);
+    const totalProject = items.filter(i => i.category === 'Đầu tư' && i.status !== 'APPROVED').reduce((sum, i) => sum + i.planned_amount, 0);
+    const totalSpent = items.reduce((sum, i) => sum + i.actual_spent, 0);
+    return { 
+      totalApproved, 
+      totalProject, 
+      totalSpent, 
+      remaining: totalApproved - totalSpent,
+      spentPercent: totalApproved > 0 ? (totalSpent / totalApproved) * 100 : 0,
+      nearLimitItems: items.filter(i => i.planned_amount > 0 && (i.actual_spent / i.planned_amount) >= 0.9),
+      pendingCount: items.filter(i => i.status === 'PENDING').length
+    };
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    return items.filter(i => i.name.toLowerCase().includes(searchTerm.toLowerCase()))
+                .sort((a,b) => (a.priority || 0) - (b.priority || 0));
+  }, [items, searchTerm]);
+
+  const groupTree = useMemo(() => {
+    const roots = dbGroups.filter(g => !g.parent_id);
+    const buildNode = (node: AppCategory, depth: number): any[] => {
+      const children = dbGroups.filter(g => g.parent_id === node.id);
+      return [{ ...node, depth }, ...children.flatMap(c => buildNode(c, depth + 1))];
+    };
+    return roots.flatMap(r => buildNode(r, 0));
+  }, [dbGroups]);
+
+  const comparisonData = useMemo(() => {
+    const nodeMap = new Map<string, any>();
+    dbGroups.forEach(g => {
+      nodeMap.set(g.id, { id: g.id, name: g.name, parent_id: g.parent_id, planned: 0, actual: 0, children: [], items: [], details: [] });
+    });
+    
+    items.forEach(item => {
+      const group = dbGroups.find(g => g.name === item.parent_category);
+      if (group) {
+        const node = nodeMap.get(group.id);
+        if (node) {
+          node.planned += item.planned_amount;
+          node.actual += item.actual_spent;
+          node.items.push(item);
+          node.details.push(...transactions.filter(t => t.budget_item_id === item.id));
+        }
+      }
+    });
+
+    [...groupTree].sort((a,b) => b.depth - a.depth).forEach(info => {
+      const current = nodeMap.get(info.id);
+      if (current && current.parent_id) {
+        const parent = nodeMap.get(current.parent_id);
+        if (parent) {
+          parent.planned += current.planned;
+          parent.actual += current.actual;
+        }
+      }
+    });
+
+    const roots: any[] = [];
+    dbGroups.forEach(g => {
+      const node = nodeMap.get(g.id);
+      if (node) {
+        if (!g.parent_id) roots.push(node);
+        else {
+          const parent = nodeMap.get(g.parent_id);
+          if (parent && !parent.children.includes(node)) parent.children.push(node);
+        }
+      }
+    });
+    return roots.sort((a,b) => a.name.localeCompare(b.name));
+  }, [items, transactions, dbGroups, groupTree]);
+
+  const toggleNodeExpansion = (nodeId: string) => {
+    setExpandedNodes(prev => {
+      const next = new Set(prev);
+      if (next.has(nodeId)) next.delete(nodeId);
+      else next.add(nodeId);
+      return next;
+    });
+  };
+
+  const expandAll = () => {
+    const allIds = new Set<string>();
+    const gatherIds = (nodes: any[]) => {
+      nodes.forEach(n => {
+        allIds.add(n.id);
+        if (n.children) gatherIds(n.children);
+      });
+    };
+    gatherIds(comparisonData);
+    setExpandedNodes(allIds);
+  };
+
+  const collapseAll = () => setExpandedNodes(new Set());
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Xác nhận xóa hạng mục này?')) return;
@@ -434,80 +547,6 @@ export function BudgetManager() {
     link.click();
   };
 
-  const stats = useMemo(() => {
-    const totalApproved = items.filter(i => i.status === 'APPROVED').reduce((sum, i) => sum + i.planned_amount, 0);
-    const totalProject = items.filter(i => i.category === 'Đầu tư' && i.status !== 'APPROVED').reduce((sum, i) => sum + i.planned_amount, 0);
-    const totalSpent = items.reduce((sum, i) => sum + i.actual_spent, 0);
-    return { 
-      totalApproved, 
-      totalProject, 
-      totalSpent, 
-      remaining: totalApproved - totalSpent,
-      spentPercent: totalApproved > 0 ? (totalSpent / totalApproved) * 100 : 0,
-      nearLimitItems: items.filter(i => i.planned_amount > 0 && (i.actual_spent / i.planned_amount) >= 0.9),
-      pendingCount: items.filter(i => i.status === 'PENDING').length
-    };
-  }, [items]);
-
-  const filteredItems = useMemo(() => {
-    return items.filter(i => i.name.toLowerCase().includes(searchTerm.toLowerCase()))
-                .sort((a,b) => (a.priority || 0) - (b.priority || 0));
-  }, [items, searchTerm]);
-
-  const groupTree = useMemo(() => {
-    const roots = dbGroups.filter(g => !g.parent_id);
-    const buildNode = (node: AppCategory, depth: number): any[] => {
-      const children = dbGroups.filter(g => g.parent_id === node.id);
-      return [{ ...node, depth }, ...children.flatMap(c => buildNode(c, depth + 1))];
-    };
-    return roots.flatMap(r => buildNode(r, 0));
-  }, [dbGroups]);
-
-  const comparisonData = useMemo(() => {
-    const nodeMap = new Map<string, any>();
-    dbGroups.forEach(g => {
-      nodeMap.set(g.id, { id: g.id, name: g.name, parent_id: g.parent_id, planned: 0, actual: 0, children: [], items: [], details: [] });
-    });
-    
-    items.forEach(item => {
-      const group = dbGroups.find(g => g.name === item.parent_category);
-      if (group) {
-        const node = nodeMap.get(group.id);
-        if (node) {
-          node.planned += item.planned_amount;
-          node.actual += item.actual_spent;
-          node.items.push(item);
-          node.details.push(...transactions.filter(t => t.budget_item_id === item.id));
-        }
-      }
-    });
-
-    [...groupTree].sort((a,b) => b.depth - a.depth).forEach(info => {
-      const current = nodeMap.get(info.id);
-      if (current && current.parent_id) {
-        const parent = nodeMap.get(current.parent_id);
-        if (parent) {
-          parent.planned += current.planned;
-          parent.actual += current.actual;
-          // Parent ONLY shows its direct children's nodes in the tree, 
-          // let the recursion handle the values.
-        }
-      }
-    });
-
-    const roots: any[] = [];
-    dbGroups.forEach(g => {
-      const node = nodeMap.get(g.id);
-      if (node) {
-        if (!g.parent_id) roots.push(node);
-        else {
-          const parent = nodeMap.get(g.parent_id);
-          if (parent && !parent.children.includes(node)) parent.children.push(node);
-        }
-      }
-    });
-    return roots.sort((a,b) => a.name.localeCompare(b.name));
-  }, [items, transactions, dbGroups, groupTree]);
 
   const RenderGroupTree = ({ nodes, depth = 0, isPrint = false, mode = 'analysis' }: { nodes: any[], depth?: number, isPrint?: boolean, mode?: 'analysis' | 'budget' | 'actual' | 'print' }) => {
     if (!nodes || nodes.length === 0) return null;
@@ -515,15 +554,21 @@ export function BudgetManager() {
       <div className={cn("space-y-1", !isPrint && depth === 0 && "space-y-6")}>
         {nodes.map((node) => {
           const isGroup = depth === 0;
+          const isExpanded = expandedNodes.has(node.id);
+
           return (
             <div key={node.id} className={cn("rounded-2xl transition-all", isGroup && !isPrint && "border border-zinc-100 bg-white shadow-sm p-4", !isGroup && "ml-4")}>
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-3">
-                  <div className={cn("flex items-center justify-center rounded-xl shadow-sm", isGroup ? "w-10 h-10 bg-[#1A6B3C] text-white" : "w-7 h-7 bg-zinc-50 text-zinc-400")}>
-                    {isGroup ? <Layers className="w-5 h-5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                  <div className={cn("flex items-center justify-center rounded-xl shadow-sm cursor-pointer transition-transform active:scale-95", 
+                    isGroup ? "w-10 h-10 bg-[#1A6B3C] text-white" : "w-7 h-7 bg-zinc-50 text-zinc-400")}
+                    onClick={() => toggleNodeExpansion(node.id)}
+                  >
+                    {isGroup ? (isExpanded ? <ChevronDown className="w-5 h-5" /> : <Layers className="w-5 h-5" />) : 
+                               (isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />)}
                   </div>
-                  <div>
-                    <h4 className={cn("font-black uppercase tracking-tighter", isGroup ? "text-sm text-zinc-800" : "text-[11px] text-zinc-500")}>{node.name}</h4>
+                  <div className="cursor-pointer" onClick={() => toggleNodeExpansion(node.id)}>
+                    <h4 className={cn("font-black uppercase tracking-tighter", isGroup ? "text-sm text-zinc-800" : "text-[11px] text-zinc-500 hover:text-[#1A6B3C]")}>{node.name}</h4>
                   </div>
                 </div>
                 <div className="flex items-center gap-6">
@@ -542,35 +587,39 @@ export function BudgetManager() {
                 </div>
               </div>
 
-              {/* Only show direct details for this node, not children recursively */}
-              {mode === 'budget' && node.items && node.items.length > 0 && (
-                <div className="mt-2 ml-12 space-y-1.5 border-l-2 border-[#1A6B3C]/10 pl-4 py-1">
-                  {node.items.map((item: any) => (
-                    <div key={item.id} className="flex items-center justify-between p-2.5 bg-[#FAFBF9]/50 rounded-xl hover:bg-[#1A6B3C]/5">
-                       <span className="text-[11px] font-bold text-zinc-600">{item.name}</span>
-                       <span className="font-mono text-[10px] font-black text-[#1A6B3C]">{formatCurrency(item.planned_amount)}</span>
+              {/* Only show direct details for this node if expanded */}
+              {isExpanded && (
+                <>
+                  {mode === 'budget' && node.items && node.items.length > 0 && (
+                    <div className="mt-2 ml-12 space-y-1.5 border-l-2 border-[#1A6B3C]/10 pl-4 py-1 animate-in slide-in-from-left-2 duration-200">
+                      {node.items.map((item: any) => (
+                        <div key={item.id} className="flex items-center justify-between p-2.5 bg-[#FAFBF9]/50 rounded-xl hover:bg-[#1A6B3C]/5">
+                           <span className="text-[11px] font-bold text-zinc-600">{item.name}</span>
+                           <span className="font-mono text-[10px] font-black text-[#1A6B3C]">{formatCurrency(item.planned_amount)}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              )}
-              {mode === 'actual' && node.details && node.details.length > 0 && (
-                <div className="mt-2 ml-12 space-y-1.5 border-l-2 border-dashed border-zinc-200 pl-4 py-1">
-                  {node.details.map((d: any) => (
-                    <div key={d.id} className="flex items-center justify-between p-2.5 bg-white border border-zinc-100 rounded-xl">
-                       <div className="flex flex-col">
-                          <span className="text-[10px] font-bold text-zinc-700">{d.title}</span>
-                          <span className="text-[8px] text-zinc-300">{new Date(d.created_at).toLocaleDateString('vi-VN')}</span>
-                       </div>
-                       <span className="font-mono text-[10px] font-black text-zinc-900">-{formatCurrency(d.amount)}</span>
+                  )}
+                  {mode === 'actual' && node.details && node.details.length > 0 && (
+                    <div className="mt-2 ml-12 space-y-1.5 border-l-2 border-dashed border-zinc-200 pl-4 py-1 animate-in slide-in-from-left-2 duration-200">
+                      {node.details.map((d: any) => (
+                        <div key={d.id} className="flex items-center justify-between p-2.5 bg-white border border-zinc-100 rounded-xl">
+                           <div className="flex flex-col">
+                              <span className="text-[10px] font-bold text-zinc-700">{d.title}</span>
+                              <span className="text-[8px] text-zinc-300">{new Date(d.created_at).toLocaleDateString('vi-VN')}</span>
+                           </div>
+                           <span className="font-mono text-[10px] font-black text-zinc-900">-{formatCurrency(d.amount)}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              )}
+                  )}
 
-              {node.children && node.children.length > 0 && (
-                <div className="mt-2">
-                  <RenderGroupTree nodes={node.children} depth={depth + 1} isPrint={isPrint} mode={mode} />
-                </div>
+                  {node.children && node.children.length > 0 && (
+                    <div className="mt-2 animate-in fade-in duration-300">
+                      <RenderGroupTree nodes={node.children} depth={depth + 1} isPrint={isPrint} mode={mode} />
+                    </div>
+                  )}
+                </>
               )}
             </div>
           );
@@ -614,262 +663,408 @@ export function BudgetManager() {
 
       <input type="file" ref={fileInputRef} onChange={handleImportExcel} accept=".xlsx,.xls" className="hidden" />
 
-      {/* Full Header Restoration */}
-      <div className="bg-white border-b -mx-6 -mt-6 px-6 pt-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-[#1A6B3C]/10 rounded-lg">
-              <BarChart3 className="w-6 h-6 text-[#1A6B3C]" />
-            </div>
-            <h1 className="text-xl font-bold">Ngân Sách IT <small className="text-[#BBB] font-normal text-xs ml-1">KTT · Tflexvn</small></h1>
-          </div>
-          <div className="flex items-center gap-4 text-xs text-[#999]">
-             <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50] animate-pulse" />Realtime</div>
-             <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50]" />Đã kết nối</div>
-          </div>
-        </div>
-
-        <div className="flex border-b">
-          {[
-            { id: 'overview', label: 'Tổng quan', icon: FileText },
-            { id: 'edit', label: '✏ Chỉnh sửa', icon: Edit },
-            { id: 'reports', label: 'Báo cáo', icon: PieChart },
-            { id: 'compare', label: 'So sánh & In', icon: BarChart3 },
-            { id: 'print', label: 'Trình ký', icon: Printer },
-          ].map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id as TabType)} className={cn("px-6 py-3 text-sm font-medium transition-all border-b-2 -mb-[2px]", activeTab === tab.id ? "border-[#1A6B3C] text-[#1A6B3C]" : "border-transparent text-[#888]")}>
-              <div className="flex items-center gap-2"><tab.icon className="w-4 h-4" />{tab.label}</div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Global Filter Bar Restoration */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 bg-zinc-50 p-1 rounded-lg border">
-            <button onClick={() => setIsRangeMode(false)} className={cn("px-3 py-1 rounded-md text-[11px] font-bold", !isRangeMode ? "bg-white shadow-sm text-[#1A6B3C]" : "text-zinc-500")}>Năm đơn</button>
-            <button onClick={() => setIsRangeMode(true)} className={cn("px-3 py-1 rounded-md text-[11px] font-bold", isRangeMode ? "bg-white shadow-sm text-[#1A6B3C]" : "text-zinc-500")}>Dải năm</button>
-          </div>
-          <div className="flex items-center gap-2">
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="h-8 w-[80px] text-xs font-bold"><SelectValue /></SelectTrigger>
-              <SelectContent>{['2024', '2025', '2026', '2027', '2028'].map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent>
-            </Select>
-            {isRangeMode && (
-              <>
-                <span className="text-zinc-400 text-xs">đến</span>
-                <Select value={selectedYearEnd} onValueChange={setSelectedYearEnd}>
-                  <SelectTrigger className="h-8 w-[80px] text-xs font-bold"><SelectValue /></SelectTrigger>
-                  <SelectContent>{['2024', '2025', '2026', '2027', '2028'].filter(y => parseInt(y) >= parseInt(selectedYear)).map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent>
-                </Select>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="h-8 text-xs font-semibold" onClick={handleExportCSV}><Download className="w-3.5 h-3.5 mr-1" /> Xuất CSV</Button>
-          <Button variant="outline" size="sm" className="h-8 text-xs font-semibold" onClick={() => fileInputRef.current?.click()}><Upload className="w-3.5 h-3.5 mr-1" /> Nhập Excel</Button>
-          <Button variant="outline" size="sm" className="h-8 text-xs font-semibold text-[#1A6B3C] border-[#1A6B3C]/20 bg-[#1A6B3C]/5" onClick={() => setShowGroupDialog(true)}><Layers className="w-3.5 h-3.5 mr-1" /> Quản lý Nhóm</Button>
-          <Button size="sm" className="h-8 bg-[#1A6B3C] hover:bg-[#155730] text-xs font-semibold" onClick={() => { setEditingItem(null); setName(''); setShowDialog(true); }}><Plus className="w-3.5 h-3.5 mr-1" /> Thêm hạng mục</Button>
-        </div>
-      </div>
-
-      {activeTab === 'overview' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            {[
-              { label: 'NS cố định đã duyệt', value: stats.totalApproved, sub: `${items.filter(i => i.status === 'APPROVED').length} hạng mục`, color: 'blue' },
-              { label: 'Hạng mục Dự án', value: stats.totalProject, sub: 'Chưa tính vào NS cố định', color: 'amber' },
-              { label: 'Đã thực chi', value: stats.totalSpent, sub: `${stats.spentPercent.toFixed(0)}% NS đã duyệt`, color: 'green' },
-              { label: 'Còn lại', value: stats.remaining, sub: `${(100 - stats.spentPercent).toFixed(0)}% chưa dùng`, color: 'gray' },
-              { label: 'Chờ duyệt', value: 0, sub: `${stats.pendingCount} hạng mục chờ`, color: 'orange' },
-            ].map((kpi, idx) => (
-              <div key={idx} className={cn("bg-white border p-3.5 rounded-xl border-l-4 shadow-sm", kpi.color === 'blue' ? "border-l-[#1565C0]" : kpi.color === 'amber' ? "border-l-[#D68910]" : kpi.color === 'green' ? "border-l-[#1A6B3C]" : kpi.color === 'orange' ? "border-l-[#E67E22]" : "border-l-[#BBB]")}>
-                <div className="text-[10px] text-[#BBB] font-bold uppercase mb-1">{kpi.label}</div>
-                <div className="text-lg font-bold">{new Intl.NumberFormat('vi-VN').format(kpi.value)}</div>
-                <div className="text-[10px] text-[#BBB] mt-1">{kpi.sub}</div>
+      <Tabs value={activeTab} onValueChange={(v: string) => setActiveTab(v as TabType)} className="space-y-6">
+        {/* Full Header Navigation */}
+        <div className="bg-white border-b -mx-6 -mt-6 px-6 pt-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-[#1A6B3C]/10 rounded-lg">
+                <BarChart3 className="w-6 h-6 text-[#1A6B3C]" />
               </div>
-            ))}
+              <h1 className="text-xl font-bold">Ngân Sách IT <small className="text-[#BBB] font-normal text-xs ml-1">KTT · Tflexvn</small></h1>
+            </div>
+            <div className="flex items-center gap-4 text-xs text-[#999]">
+               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50] animate-pulse" />Realtime</div>
+               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50]" />Đã kết nối</div>
+            </div>
           </div>
 
-          <Card className="border shadow-sm rounded-xl overflow-hidden">
-             <div className="bg-[#FAFBF9] border-b px-4 py-3 flex items-center justify-between">
-                <h3 className="text-sm font-bold">Chi tiết ngân sách {selectedYear}</h3>
-                <div className="flex gap-2">
-                   <div className="relative w-64">
-                      <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-[#BBB]" />
-                      <Input placeholder="Tìm kiếm nhanh..." className="h-7 pl-8 text-xs bg-white" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
-                   </div>
-                </div>
-             </div>
-             <div className="overflow-x-auto">
-                <Table className="text-[12.5px]">
-                   <TableHeader className="bg-[#FAFBF9]">
-                      <TableRow>
-                        <TableHead>Tên hạng mục</TableHead>
-                        <TableHead>Bộ phận</TableHead>
-                        <TableHead>Phân loại</TableHead>
-                        <TableHead>Trạng thái</TableHead>
-                        <TableHead className="text-right">Dự toán</TableHead>
-                        <TableHead className="text-right">Thực chi</TableHead>
-                        <TableHead>Ghi chú</TableHead>
-                      </TableRow>
-                   </TableHeader>
-                   <TableBody>
-                      {paginatedItems.map(item => (
-                        <Fragment key={item.id}>
-                          <TableRow key={item.id} className="hover:bg-[#FAFBF9]">
-                            <TableCell className="font-semibold">{item.name}</TableCell>
-                            <TableCell><Badge variant="secondary" className="text-[10px]">{item.departments?.name || 'Global'}</Badge></TableCell>
-                            <TableCell><Badge variant="outline" className="text-[10px]">{item.category}</Badge></TableCell>
-                            <TableCell>
-                               <Badge className={cn("text-[10px] shadow-none", item.status === 'APPROVED' ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700")}>
-                                  {item.status === 'APPROVED' ? 'Đã duyệt' : 'Chờ duyệt'}
-                               </Badge>
-                            </TableCell>
-                            <TableCell className="text-right font-mono">{formatCurrency(item.planned_amount)}</TableCell>
-                            <TableCell className="text-right font-mono text-[#1A6B3C]">{formatCurrency(item.actual_spent)}</TableCell>
-                            <TableCell className="text-zinc-400 italic text-[11px]">{item.note}</TableCell>
-                          </TableRow>
-                        </Fragment>
-                      ))}
-                   </TableBody>
-                </Table>
-             </div>
-             <PaginationControls />
-          </Card>
+          <div className="flex items-center justify-between">
+            <TabsList className="bg-transparent border-b h-auto p-0 rounded-none gap-8">
+              {[
+                { id: 'overview', label: 'Tổng quan', icon: FileText },
+                { id: 'edit', label: '✏ Chỉnh sửa', icon: Edit },
+                { id: 'reports', label: 'Báo cáo', icon: PieChart },
+                { id: 'compare', label: 'So sánh & Phân tích', icon: BarChart3 },
+                { id: 'print', label: 'Trình ký', icon: Printer },
+              ].map(tab => (
+                <TabsTrigger 
+                  key={tab.id} 
+                  value={tab.id}
+                  className="px-0 py-3 text-sm font-medium transition-all border-b-2 border-transparent data-[state=active]:border-[#1A6B3C] data-[state=active]:text-[#1A6B3C] rounded-none bg-transparent shadow-none"
+                >
+                  <div className="flex items-center gap-2"><tab.icon className="w-4 h-4" />{tab.label}</div>
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-          {/* Activity Feed Restoration */}
-          <div className="space-y-3">
-             <h3 className="text-sm font-bold flex items-center gap-2"><RefreshCw className="w-4 h-4 text-[#1A6B3C]" /> Giao dịch phát sinh gần đây</h3>
-             <div className="bg-[#FAFBF9] border rounded-xl overflow-hidden shadow-sm">
-                <Table className="text-[12.5px]">
-                   <TableBody>
-                      {transactions.slice(0, 10).map(t => (
-                        <TableRow key={t.id}>
-                          <TableCell className="text-[#BBB] font-mono w-24">{new Date(t.created_at).toLocaleDateString('vi-VN')}</TableCell>
-                          <TableCell className="font-medium">{t.title}</TableCell>
-                          <TableCell className="text-right font-mono font-bold text-[#1A6B3C]">{formatCurrency(t.amount)}</TableCell>
+            <div className="flex items-center gap-2 pb-2">
+              <Button variant="outline" size="sm" className="h-9 text-xs font-semibold" onClick={handleExportCSV}><Download className="w-3.5 h-3.5 mr-1" /> Xuất CSV</Button>
+              <Button variant="outline" size="sm" className="h-9 text-xs font-semibold" onClick={() => fileInputRef.current?.click()}><Upload className="w-3.5 h-3.5 mr-1" /> Nhập Excel</Button>
+              <Button variant="outline" size="sm" className="h-9 text-xs font-semibold text-[#1A6B3C] border-[#1A6B3C]/20 bg-[#1A6B3C]/5" onClick={() => setShowGroupDialog(true)}><Layers className="w-3.5 h-3.5 mr-1" /> Quản lý Nhóm</Button>
+              <Button size="sm" className="h-9 bg-[#1A6B3C] hover:bg-[#155730] text-xs font-semibold" onClick={() => { setEditingItem(null); setName(''); setShowDialog(true); }}><Plus className="w-3.5 h-3.5 mr-1" /> Thêm hạng mục</Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Global Filter Bar */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 bg-zinc-50 p-1 rounded-lg border">
+              <button type="button" onClick={() => setIsRangeMode(false)} className={cn("px-3 py-1 rounded-md text-[11px] font-bold transition-all", !isRangeMode ? "bg-white shadow-sm text-[#1A6B3C]" : "text-zinc-500 hover:text-zinc-700")}>Năm đơn</button>
+              <button type="button" onClick={() => setIsRangeMode(true)} className={cn("px-3 py-1 rounded-md text-[11px] font-bold transition-all", isRangeMode ? "bg-white shadow-sm text-[#1A6B3C]" : "text-zinc-500 hover:text-zinc-700")}>Dải năm</button>
+            </div>
+            <div className="flex items-center gap-2">
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger className="h-8 w-[80px] text-xs font-bold"><SelectValue /></SelectTrigger>
+                <SelectContent>{['2024', '2025', '2026', '2027', '2028'].map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent>
+              </Select>
+              {isRangeMode && (
+                <>
+                  <span className="text-zinc-400 text-xs">đến</span>
+                  <Select value={selectedYearEnd} onValueChange={setSelectedYearEnd}>
+                    <SelectTrigger className="h-8 w-[80px] text-xs font-bold"><SelectValue /></SelectTrigger>
+                    <SelectContent>{['2024', '2025', '2026', '2027', '2028'].filter(y => parseInt(y) >= parseInt(selectedYear)).map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent>
+                  </Select>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 bg-white/50 backdrop-blur-sm rounded-3xl border-2 border-dashed border-zinc-100 animate-in fade-in duration-500">
+            <div className="relative">
+              <div className="w-16 h-16 rounded-full border-4 border-zinc-100 border-t-[#1A6B3C] animate-spin" />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <RefreshCw className="h-6 w-6 text-zinc-400" />
+              </div>
+            </div>
+            <p className="mt-4 text-sm font-medium text-zinc-500 animate-pulse">Đang tải dữ liệu ngân sách...</p>
+          </div>
+        ) : (
+          <>
+            <TabsContent value="overview" className="space-y-6 mt-0 border-none p-0 focus-visible:ring-0">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+              {[
+                { label: 'NS cố định đã duyệt', value: stats.totalApproved, sub: `${items.filter(i => i.status === 'APPROVED').length} hạng mục`, color: 'blue' },
+                { label: 'Hạng mục Dự án', value: stats.totalProject, sub: 'Chưa tính vào NS cố định', color: 'amber' },
+                { label: 'Đã thực chi', value: stats.totalSpent, sub: `${stats.spentPercent.toFixed(0)}% NS đã duyệt`, color: 'green' },
+                { label: 'Còn lại', value: stats.remaining, sub: `${(100 - stats.spentPercent).toFixed(0)}% chưa dùng`, color: 'gray' },
+                { label: 'Chờ duyệt', value: 0, sub: `${stats.pendingCount} hạng mục chờ`, color: 'orange' },
+              ].map((kpi, idx) => (
+                <div key={idx} className={cn("bg-white border p-3.5 rounded-xl border-l-4 shadow-sm", kpi.color === 'blue' ? "border-l-[#1565C0]" : kpi.color === 'amber' ? "border-l-[#D68910]" : kpi.color === 'green' ? "border-l-[#1A6B3C]" : kpi.color === 'orange' ? "border-l-[#E67E22]" : "border-l-[#BBB]")}>
+                  <div className="text-[10px] text-[#BBB] font-bold uppercase mb-1">{kpi.label}</div>
+                  <div className="text-lg font-bold">{new Intl.NumberFormat('vi-VN').format(kpi.value)}</div>
+                  <div className="text-[10px] text-[#BBB] mt-1">{kpi.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            <Card className="border shadow-sm rounded-xl overflow-hidden">
+               <div className="bg-[#FAFBF9] border-b px-4 py-3 flex items-center justify-between">
+                  <h3 className="text-sm font-bold">Chi tiết ngân sách {selectedYear}</h3>
+                  <div className="flex gap-2">
+                     <div className="relative w-64">
+                        <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-[#BBB]" />
+                        <Input placeholder="Tìm kiếm nhanh..." className="h-7 pl-8 text-xs bg-white" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+                     </div>
+                  </div>
+               </div>
+               <div className="overflow-x-auto">
+                  <Table className="text-[12.5px]">
+                     <TableHeader className="bg-[#FAFBF9]">
+                        <TableRow>
+                          <TableHead>Tên hạng mục</TableHead>
+                          <TableHead>Bộ phận</TableHead>
+                          <TableHead>Phân loại</TableHead>
+                          <TableHead>Trạng thái</TableHead>
+                          <TableHead className="text-right">Dự toán</TableHead>
+                          <TableHead className="text-right">Thực chi</TableHead>
+                          <TableHead>Ghi chú</TableHead>
+                        </TableRow>
+                     </TableHeader>
+                     <TableBody>
+                        {paginatedItems.map(item => (
+                          <Fragment key={item.id}>
+                            <TableRow key={item.id} className="hover:bg-[#FAFBF9]">
+                              <TableCell className="font-semibold">{item.name}</TableCell>
+                              <TableCell><Badge variant="secondary" className="text-[10px]">{item.departments?.name || 'Global'}</Badge></TableCell>
+                              <TableCell><Badge variant="outline" className="text-[10px]">{item.category}</Badge></TableCell>
+                              <TableCell>
+                                 <Badge className={cn("text-[10px] shadow-none", item.status === 'APPROVED' ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700")}>
+                                    {item.status === 'APPROVED' ? 'Đã duyệt' : 'Chờ duyệt'}
+                                 </Badge>
+                              </TableCell>
+                              <TableCell key={item.id}>
+                                {editingCell?.id === item.id && editingCell?.field === 'planned_amount' ? (
+                                  <Input
+                                    className="h-8 w-24 text-right"
+                                    autoFocus
+                                    value={item.planned_amount}
+                                    onChange={(e) => handleSave({ ...item, planned_amount: parseInt(e.target.value) || 0 }, item.id)}
+                                    onBlur={() => setEditingCell(null)}
+                                  />
+                                ) : (
+                                  <div className="cursor-pointer hover:bg-slate-50 transition-colors text-right" onClick={() => setEditingCell({ id: item.id, field: 'planned_amount' })}>
+                                    {formatCurrency(item.planned_amount || 0)}
+                                  </div>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right font-mono text-[#1A6B3C]">{formatCurrency(item.actual_spent)}</TableCell>
+                              <TableCell className="text-zinc-400 italic text-[11px]">{item.note}</TableCell>
+                            </TableRow>
+                          </Fragment>
+                        ))}
+                     </TableBody>
+                  </Table>
+               </div>
+               <PaginationControls />
+            </Card>
+
+            <div className="space-y-3">
+               <h3 className="text-sm font-bold flex items-center gap-2"><RefreshCw className="w-4 h-4 text-[#1A6B3C]" /> Giao dịch phát sinh gần đây</h3>
+               <div className="bg-[#FAFBF9] border rounded-xl overflow-hidden shadow-sm">
+                  <Table className="text-[12.5px]">
+                     <TableBody>
+                        {transactions.slice(0, 10).map(t => (
+                          <TableRow key={t.id}>
+                            <TableCell className="text-[#BBB] font-mono w-24">{new Date(t.created_at).toLocaleDateString('vi-VN')}</TableCell>
+                            <TableCell className="font-medium">{t.title}</TableCell>
+                            <TableCell className="text-right font-mono font-bold text-[#1A6B3C]">{formatCurrency(t.amount)}</TableCell>
+                          </TableRow>
+                        ))}
+                     </TableBody>
+                  </Table>
+               </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="edit" className="mt-0 border-none p-0 focus-visible:ring-0">
+            <Card className="border shadow-sm rounded-xl">
+               <div className="bg-[#FAFBF9] border-b px-4 py-3 flex items-center justify-between">
+                  <h3 className="text-sm font-bold">Biên tập ngân sách {selectedYear}</h3>
+                  <div className="relative w-64">
+                     <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#BBB]" />
+                     <Input placeholder="Tìm để sửa..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-8 h-8 text-xs bg-white" />
+                  </div>
+               </div>
+               <div className="overflow-x-auto">
+                  <Table className="text-[12.5px]">
+                    <TableHeader className="bg-[#FAFBF9]">
+                      <TableRow>
+                        <TableHead>Nhóm cha</TableHead>
+                        <TableHead>Tên hạng mục</TableHead>
+                        <TableHead className="text-right">Dự toán</TableHead>
+                        <TableHead className="text-center w-24">Thao tác</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedItems.map(item => (
+                        <TableRow key={item.id} className="hover:bg-[#F0F7F3]">
+                          <TableCell className="font-bold text-[#1A6B3C] text-[10px] uppercase">{item.parent_category || '—'}</TableCell>
+                          <TableCell className="font-semibold">{item.name}</TableCell>
+                          <TableCell className="text-right font-mono underline decoration-dotted">{formatCurrency(item.planned_amount)}</TableCell>
+                          <TableCell>
+                            <div className="flex gap-1 justify-center">
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-[#1A6B3C]" onClick={() => { setEditingItem(item); setName(item.name); setCategory(item.category); setParentCategory(item.parent_category || ''); setPlannedAmount(item.planned_amount.toString()); setNote(item.note || ''); setPriority(item.priority?.toString() || '0'); setStatus(item.status); setDepartmentId(item.department_id || null); setShowDialog(true); }}><Edit className="w-3.5 h-3.5" /></Button>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500" onClick={() => handleDelete(item.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                            </div>
+                          </TableCell>
                         </TableRow>
                       ))}
-                   </TableBody>
-                </Table>
-             </div>
-          </div>
-        </div>
-      )}
+                    </TableBody>
+                  </Table>
+               </div>
+               <PaginationControls />
+            </Card>
+          </TabsContent>
+          <TabsContent value="reports" className="mt-0 border-none p-0 focus-visible:ring-0">
+            <div className="space-y-6">
+               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+                     <div className="text-[10px] font-black text-zinc-400 uppercase mb-2 tracking-widest">TỔNG DỰ TOÁN</div>
+                     <div className="text-2xl font-black text-zinc-800">{formatCurrency(stats.totalApproved)}</div>
+                     <div className="mt-4 h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-zinc-800" style={{ width: '100%' }} />
+                     </div>
+                  </Card>
+                  <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+                     <div className="text-[10px] font-black text-zinc-400 uppercase mb-2 tracking-widest">THỰC CHI ĐẾN NAY</div>
+                     <div className="text-2xl font-black text-[#1A6B3C]">{formatCurrency(stats.totalSpent)}</div>
+                     <div className="mt-4 h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-[#1A6B3C]" style={{ width: `${Math.min(100, stats.spentPercent)}%` }} />
+                     </div>
+                  </Card>
+                  <Card className="p-5 border-none shadow-sm bg-white rounded-2xl">
+                     <div className="text-[10px] font-black text-zinc-400 uppercase mb-2 tracking-widest">NGÂN SÁCH CÒN LẠI</div>
+                     <div className="text-2xl font-black text-zinc-600">{formatCurrency(stats.remaining)}</div>
+                     <div className="mt-4 text-[10px] font-bold text-zinc-400">
+                        {stats.remaining >= 0 ? "Khả dụng trong năm" : "Đã vượt định mức"}
+                     </div>
+                  </Card>
+                  <Card className="p-5 border-none shadow-sm bg-[#1A6B3C] rounded-2xl text-white">
+                     <div className="text-[10px] font-black text-white/50 uppercase mb-2 tracking-widest">TỶ LỆ GIẢI NGÂN</div>
+                     <div className="text-2xl font-black">{stats.spentPercent.toFixed(1)}%</div>
+                     <div className="mt-4 flex gap-1">
+                        {[1,2,3,4,5,6,7,8,9,10].map(i => (
+                           <div key={i} className={cn("h-1.5 flex-1 rounded-full", i <= stats.spentPercent / 10 ? "bg-white" : "bg-white/20")} />
+                        ))}
+                     </div>
+                  </Card>
+               </div>
 
-      {activeTab === 'edit' && (
-        <Card className="border shadow-sm rounded-xl">
-           <div className="bg-[#FAFBF9] border-b px-4 py-3 flex items-center justify-between">
-              <h3 className="text-sm font-bold">Biên tập ngân sách {selectedYear}</h3>
-              <div className="relative w-64">
-                 <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#BBB]" />
-                 <Input placeholder="Tìm để sửa..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-8 h-8 text-xs bg-white" />
-              </div>
-           </div>
-           <div className="overflow-x-auto">
-              <Table className="text-[12.5px]">
-                <TableHeader className="bg-[#FAFBF9]">
-                  <TableRow>
-                    <TableHead>Nhóm cha</TableHead>
-                    <TableHead>Tên hạng mục</TableHead>
-                    <TableHead className="text-right">Dự toán</TableHead>
-                    <TableHead className="text-center w-24">Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedItems.map(item => (
-                    <TableRow key={item.id} className="hover:bg-[#F0F7F3]">
-                      <TableCell className="font-bold text-[#1A6B3C] text-[10px] uppercase">{item.parent_category || '—'}</TableCell>
-                      <TableCell className="font-semibold">{item.name}</TableCell>
-                      <TableCell className="text-right font-mono underline decoration-dotted">{formatCurrency(item.planned_amount)}</TableCell>
-                      <TableCell>
-                        <div className="flex gap-1 justify-center">
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-[#1A6B3C]" onClick={() => { setEditingItem(item); setName(item.name); setCategory(item.category); setParentCategory(item.parent_category || ''); setPlannedAmount(item.planned_amount.toString()); setNote(item.note || ''); setPriority(item.priority?.toString() || '0'); setStatus(item.status); setDepartmentId(item.department_id || null); setShowDialog(true); }}><Edit className="w-3.5 h-3.5" /></Button>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500" onClick={() => handleDelete(item.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <Card className="p-6 border-none shadow-sm bg-white rounded-2xl">
+                     <h3 className="text-sm font-black uppercase mb-6 flex items-center gap-2 decoration-zinc-200 underline-offset-8 underline"><PieChart className="w-4 h-4 text-[#1A6B3C]" /> Phân bổ theo nhóm chi phí</h3>
+                     <div className="space-y-4 max-h-[500px] overflow-auto pr-2 custom-scrollbar">
+                        {comparisonData.map(node => (
+                           <div key={node.id} className="group">
+                              <div className="flex justify-between items-end mb-1.5">
+                                 <span className="text-[11px] font-bold text-zinc-700 uppercase">{node.name}</span>
+                                 <span className="text-[10px] font-mono font-black text-zinc-400">{formatCurrency(node.actual)} / {formatCurrency(node.planned)}</span>
+                              </div>
+                              <div className="h-2 w-full bg-zinc-50 rounded-full overflow-hidden">
+                                 <div 
+                                    className={cn("h-full transition-all duration-1000", node.actual > node.planned ? "bg-red-500" : "bg-[#1A6B3C]")} 
+                                    style={{ width: `${Math.min(100, node.planned > 0 ? (node.actual / node.planned) * 100 : 0)}%` }} 
+                                 />
+                              </div>
+                           </div>
+                        ))}
+                     </div>
+                  </Card>
+
+                  <Card className="p-6 border-none shadow-sm bg-white rounded-2xl overflow-hidden relative">
+                     <div className="absolute top-0 right-0 w-32 h-32 bg-[#1A6B3C]/5 rounded-bl-full -mr-16 -mt-16" />
+                     <h3 className="text-sm font-black uppercase mb-6 flex items-center gap-2"><div className="w-1.5 h-4 bg-[#1A6B3C]" /> Hạng mục gần chạm giới hạn</h3>
+                     <div className="space-y-3">
+                        {stats.nearLimitItems.length > 0 ? stats.nearLimitItems.map(item => (
+                           <div key={item.id} className="flex items-center gap-4 p-3 rounded-xl bg-red-50/30 border border-red-100/50">
+                              <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center text-red-500 shrink-0"><AlertTriangle className="w-5 h-5" /></div>
+                              <div className="flex-1 min-w-0">
+                                 <div className="text-[11px] font-bold text-zinc-800 truncate">{item.name}</div>
+                                 <div className="text-[9px] text-zinc-400 uppercase font-black">{item.parent_category}</div>
+                              </div>
+                              <div className="text-right">
+                                 <div className="text-xs font-black text-red-600">{((item.actual_spent / item.planned_amount) * 100).toFixed(0)}%</div>
+                                 <div className="text-[8px] text-zinc-400 font-bold uppercase">Đã dùng</div>
+                              </div>
+                           </div>
+                        )) : (
+                           <div className="py-20 text-center text-zinc-300">
+                              <CheckCircle2 className="w-10 h-10 mx-auto mb-3 opacity-20" />
+                              <p className="text-[11px] font-bold uppercase tracking-widest">Mọi hạng mục vẫn an toàn</p>
+                           </div>
+                        )}
+                     </div>
+                  </Card>
+               </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="compare" className="mt-0 border-none p-0 focus-visible:ring-0">
+            <div className="space-y-6">
+               <div className="flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-[#1A6B3C]/10">
+                  <div className="flex items-center gap-4">
+                     <h3 className="text-sm font-black flex items-center gap-2 uppercase tracking-tighter"><BarChart3 className="w-4 h-4 text-[#1A6B3C]" /> Phân tích Dự toán vs Thực chi</h3>
+                     <div className="h-4 w-px bg-zinc-200" />
+                     <div className="flex gap-2">
+                        <Button size="sm" variant="ghost" onClick={expandAll} className="h-7 text-[10px] px-3 font-bold text-[#1A6B3C] hover:bg-[#1A6B3C]/5"><ChevronsDown className="w-3 h-3 mr-1" /> Mở rộng hết</Button>
+                        <Button size="sm" variant="ghost" onClick={collapseAll} className="h-7 text-[10px] px-3 font-bold text-zinc-500 hover:bg-zinc-100"><ChevronsUp className="w-3 h-3 mr-1" /> Thu gọn hết</Button>
+                     </div>
+                  </div>
+                  <Button size="sm" onClick={() => window.print()} variant="outline" className="border-[#1A6B3C] text-[#1A6B3C] h-9 font-bold px-5 rounded-xl"><Printer className="w-4 h-4 mr-2" /> Xuất bản in</Button>
+               </div>
+
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 relative">
+                  <Card className={cn(
+                     "p-0 border-none shadow-xl rounded-3xl overflow-hidden bg-white transition-all duration-300",
+                     fullScreenPlan ? "fixed inset-4 z-[101] shadow-2xl overflow-auto" : "relative h-[700px]"
+                  )}>
+                     <div className="p-5 bg-zinc-900 text-white flex items-center justify-between sticky top-0 z-10">
+                        <div className="flex items-center gap-3">
+                           <FileText className="w-5 h-5 text-[#1A6B3C]" />
+                           <h4 className="font-black text-sm uppercase tracking-widest">Cấu trúc Dự toán</h4>
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-           </div>
-           <PaginationControls />
-        </Card>
-      )}
+                        <div className="flex items-center gap-3">
+                           <Badge className="bg-white/10 text-white font-mono h-8 px-4 border-none text-xs">{formatCurrency(stats.totalApproved)}</Badge>
+                           <Button size="icon" variant="ghost" onClick={() => setFullScreenPlan(!fullScreenPlan)} className="text-white hover:bg-white/10">
+                              {fullScreenPlan ? <X className="w-5 h-5" /> : <Maximize2 className="w-4 h-4" />}
+                           </Button>
+                        </div>
+                     </div>
+                     <div className="p-8 h-full overflow-auto custom-scrollbar bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:20px_20px]">
+                        <RenderGroupTree nodes={comparisonData} mode="budget" />
+                     </div>
+                  </Card>
 
-      {activeTab === 'compare' && (
-        <div className="space-y-6">
-           <div className="flex justify-between items-center">
-              <h3 className="text-sm font-bold flex items-center gap-2"><BarChart3 className="w-4 h-4 text-[#1A6B3C]" /> Phân tích Dự toán vs Thực chi</h3>
-              <Button size="sm" onClick={() => window.print()} variant="outline" className="border-[#1A6B3C] text-[#1A6B3C]"><Printer className="w-4 h-4 mr-2" /> In báo cáo</Button>
-           </div>
-           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="p-0 border-none shadow-xl rounded-2xl overflow-hidden bg-white">
-                 <div className="p-5 bg-[#1A1A1A] text-white flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                       <FileText className="w-5 h-5 opacity-50" />
-                       <h4 className="font-black text-sm uppercase">Cấu trúc Dự toán</h4>
-                    </div>
-                    <Badge className="bg-white/10 text-white font-mono">{formatCurrency(stats.totalApproved)}</Badge>
-                 </div>
-                 <div className="p-6 h-[600px] overflow-auto custom-scrollbar"><RenderGroupTree nodes={comparisonData} mode="budget" /></div>
-              </Card>
-              <Card className="p-0 border-none shadow-xl rounded-2xl overflow-hidden bg-[#FAFBF9]">
-                 <div className="p-5 bg-zinc-100 border-b flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                       <RefreshCw className="w-5 h-5 text-[#1A6B3C]" />
-                       <h4 className="font-black text-sm uppercase">Giao dịch thực tế</h4>
-                    </div>
-                    <Badge className="bg-white text-[#1A6B3C] border font-mono">{formatCurrency(stats.totalSpent)}</Badge>
-                 </div>
-                 <div className="p-6 h-[600px] overflow-auto custom-scrollbar"><RenderGroupTree nodes={comparisonData} mode="actual" /></div>
-              </Card>
-           </div>
-        </div>
-      )}
+                  <Card className={cn(
+                     "p-0 border-none shadow-xl rounded-3xl overflow-hidden bg-[#FAFBF9] transition-all duration-300",
+                     fullScreenActual ? "fixed inset-4 z-[101] shadow-2xl overflow-auto" : "relative h-[700px]"
+                  )}>
+                     <div className="p-5 bg-white border-b flex items-center justify-between sticky top-0 z-10">
+                        <div className="flex items-center gap-3">
+                           <RefreshCw className="w-5 h-5 text-[#1A6B3C]" />
+                           <h4 className="font-black text-sm uppercase tracking-widest text-zinc-800">Giao dịch thực tế</h4>
+                        </div>
+                        <div className="flex items-center gap-3">
+                           <Badge className="bg-[#1A6B3C]/5 text-[#1A6B3C] border-none font-mono h-8 px-4 text-xs font-black">{formatCurrency(stats.totalSpent)}</Badge>
+                           <Button size="icon" variant="ghost" onClick={() => setFullScreenActual(!fullScreenActual)} className="text-zinc-400 hover:bg-zinc-100">
+                              {fullScreenActual ? <X className="w-5 h-5" /> : <Maximize2 className="w-4 h-4" />}
+                           </Button>
+                        </div>
+                     </div>
+                     <div className="p-8 h-full overflow-auto custom-scrollbar">
+                        <RenderGroupTree nodes={comparisonData} mode="actual" />
+                     </div>
+                  </Card>
+               </div>
+            </div>
+          </TabsContent>
 
-      {activeTab === 'print' && (
-        <div className="bg-[#f0f0f0] -mx-6 -mb-6 p-12 flex justify-center min-h-screen print-content-wrapper">
-           <div className="bg-white w-[850px] shadow-2xl p-16 space-y-12">
-              <div className="mockup-header flex justify-between items-start border-b-4 border-zinc-900 pb-10">
-                 <div>
-                    <h1 className="text-5xl font-black tracking-tighter mb-2">QUẢN LÝ NGÂN SÁCH IT</h1>
-                    <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs">Phòng bộ phận công nghệ · Năm {selectedYear}</p>
-                 </div>
-                 <div className="text-right">
-                    <div className="w-20 h-20 bg-zinc-900 rounded-3xl flex items-center justify-center text-white ml-auto"><BarChart3 size={40} /></div>
-                    <div className="text-[10px] font-black pt-2 opacity-50 uppercase tracking-widest">KienThanhTin Group</div>
-                 </div>
-              </div>
-              <div className="grid grid-cols-3 gap-6">
-                 <div className="bg-zinc-50 p-6 rounded-2xl">
-                    <span className="text-[10px] font-bold text-zinc-400 block mb-1">DỰ TOÁN DUYỆT</span>
-                    <span className="text-2xl font-black">{formatCurrency(stats.totalApproved)}</span>
-                 </div>
-                 <div className="bg-zinc-50 p-6 rounded-2xl">
-                    <span className="text-[10px] font-bold text-zinc-400 block mb-1">THỰC CHI ĐẾN NAY</span>
-                    <span className="text-2xl font-black">{formatCurrency(stats.totalSpent)}</span>
-                 </div>
-                 <div className="bg-[#1A6B3C]/5 p-6 rounded-2xl">
-                    <span className="text-[10px] font-bold text-[#1A6B3C] block mb-1">NGÂN SÁCH CÒN LẠI</span>
-                    <span className="text-2xl font-black text-[#1A6B3C]">{formatCurrency(stats.remaining)}</span>
-                 </div>
-              </div>
-              <div className="space-y-6">
-                 <h3 className="text-lg font-black uppercase flex items-center gap-3"><div className="w-1.5 h-7 bg-zinc-900" />Chi tiết phân cấp ngân sách</h3>
-                 <div className="border-y-2 py-8"><RenderGroupTree nodes={comparisonData} mode="print" isPrint={true} /></div>
-              </div>
-              <div className="grid grid-cols-3 pt-24 text-center">
-                 <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Người lập biểu</div><div className="border-b mx-8" /></div>
-                 <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Kế toán trưởng</div><div className="border-b mx-8" /></div>
-                 <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-900">Ban giám đốc</div><div className="border-b-4 border-zinc-900 mx-8" /></div>
-              </div>
-           </div>
-        </div>
-      )}
+          <TabsContent value="print" className="mt-0 border-none p-0 focus-visible:ring-0">
+            <div className="bg-[#f0f0f0] -mx-6 -mb-6 p-12 flex justify-center min-h-screen print-content-wrapper rounded-b-3xl">
+               <div className="bg-white w-[850px] shadow-2xl p-16 space-y-12">
+                  <div className="mockup-header flex justify-between items-start border-b-4 border-zinc-900 pb-10">
+                     <div>
+                        <h1 className="text-5xl font-black tracking-tighter mb-2">QUẢN LÝ NGÂN SÁCH IT</h1>
+                        <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs">Phòng bộ phận công nghệ · Năm {selectedYear}</p>
+                     </div>
+                     <div className="text-right">
+                        <div className="w-20 h-20 bg-zinc-900 rounded-3xl flex items-center justify-center text-white ml-auto"><BarChart3 size={40} /></div>
+                        <div className="text-[10px] font-black pt-2 opacity-50 uppercase tracking-widest">KienThanhTin Group</div>
+                     </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-6">
+                     <div className="bg-zinc-50 p-6 rounded-2xl">
+                        <span className="text-[10px] font-bold text-zinc-400 block mb-1">DỰ TOÁN DUYỆT</span>
+                        <span className="text-2xl font-black">{formatCurrency(stats.totalApproved)}</span>
+                     </div>
+                     <div className="bg-zinc-50 p-6 rounded-2xl">
+                        <span className="text-[10px] font-bold text-zinc-400 block mb-1">THỰC CHI ĐẾN NAY</span>
+                        <span className="text-2xl font-black">{formatCurrency(stats.totalSpent)}</span>
+                     </div>
+                     <div className="bg-[#1A6B3C]/5 p-6 rounded-2xl">
+                        <span className="text-[10px] font-bold text-[#1A6B3C] block mb-1">NGÂN SÁCH CÒN LẠI</span>
+                        <span className="text-2xl font-black text-[#1A6B3C]">{formatCurrency(stats.remaining)}</span>
+                     </div>
+                  </div>
+                  <div className="space-y-6">
+                     <h3 className="text-lg font-black uppercase flex items-center gap-3"><div className="w-1.5 h-7 bg-zinc-900" />Chi tiết phân cấp ngân sách</h3>
+                     <div className="border-y-2 py-8"><RenderGroupTree nodes={comparisonData} mode="print" isPrint={true} /></div>
+                  </div>
+                  <div className="grid grid-cols-3 pt-24 text-center">
+                     <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Người lập biểu</div><div className="border-b mx-8" /></div>
+                     <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Kế toán trưởng</div><div className="border-b mx-8" /></div>
+                     <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-900">Ban giám đốc</div><div className="border-b-4 border-zinc-900 mx-8" /></div>
+                  </div>
+               </div>
+            </div>
+          </TabsContent>
+          </>
+        )}
+      </Tabs>
 
       {/* Group Management Restoration */}
       <Dialog open={showGroupDialog} onOpenChange={setShowGroupDialog}>
@@ -884,31 +1079,66 @@ export function BudgetManager() {
                    <Select value={newGroupParentId || "none"} onValueChange={(val) => setNewGroupParentId(val === "none" ? null : val)}>
                       <SelectTrigger><SelectValue placeholder="Nhóm cha (tùy chọn)" /></SelectTrigger>
                       <SelectContent>
-                         <SelectItem value="none">Cap cao nhat</SelectItem>
-                         {groupTree.map((g:any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                         <SelectItem value="none">Cấp cao nhất</SelectItem>
+                         {groupTree.filter(g => g.depth < 2).map((g:any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
                 <Button className="w-full bg-[#1A6B3C]" onClick={handleAddGroup}>Thêm nhóm chi phí</Button>
              </div>
-             <div className="border rounded-xl max-h-[300px] overflow-auto">
+
+             <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                <Input 
+                   placeholder="Tìm kiếm nhóm..." 
+                   className="pl-10 h-10 bg-zinc-50 border-none rounded-xl"
+                   value={groupSearch}
+                   onChange={e => setGroupSearch(e.target.value)}
+                />
+             </div>
+
+             <div className="border rounded-2xl overflow-hidden shadow-inner bg-white max-h-[400px] overflow-y-auto custom-scrollbar">
                 <Table>
                    <TableBody>
                       {groupTree.filter(g => g.name.toLowerCase().includes(groupSearch.toLowerCase())).map(cat => (
-                        <TableRow key={cat.id}>
-                          <TableCell className="py-2.5" style={{ paddingLeft: `${cat.depth * 24 + 16}px` }}>
-                             <span className={cn(cat.depth === 0 ? "font-bold text-[#1A6B3C]" : "text-zinc-600")}>{cat.name}</span>
-                          </TableCell>
-                          <TableCell className="w-20 text-right">
-                             <Button variant="ghost" size="icon" onClick={() => handleDeleteGroup(cat.name)} className="text-red-500"><Trash2 className="w-3.5 h-3.5" /></Button>
-                          </TableCell>
+                        <TableRow key={cat.id} className="group hover:bg-[#1A6B3C]/5 border-zinc-100 transition-colors">
+                           <TableCell className="py-3" style={{ paddingLeft: `${cat.depth * 28 + 24}px` }}>
+                              {editingGroupName === cat.id ? (
+                                <div className="flex items-center gap-2">
+                                  <Input 
+                                    className="h-8 text-xs font-bold w-[200px] border-[#1A6B3C]" 
+                                    defaultValue={cat.name} 
+                                    autoFocus
+                                    onBlur={(e) => handleRenameGroup(cat.name, e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') handleRenameGroup(cat.name, e.currentTarget.value);
+                                      if (e.key === 'Escape') setEditingGroupName(null);
+                                    }}
+                                  />
+                                   <Button size="sm" onClick={() => setEditingGroupName(null)} variant="ghost" className="h-8 w-8 p-0 text-zinc-400">×</Button>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-2">
+                                  <div className={cn("w-2 h-2 rounded-full", cat.depth === 0 ? "bg-[#1A6B3C]" : "bg-zinc-200")} />
+                                  <span className={cn(cat.depth === 0 ? "font-black text-zinc-800 uppercase tracking-tighter" : "font-bold text-zinc-500", "text-xs")}>{cat.name}</span>
+                                </div>
+                              )}
+                           </TableCell>
+                           <TableCell className="w-32 text-right pr-6">
+                              <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                 <Button variant="ghost" size="sm" onClick={() => setEditingGroupName(cat.id)} className="h-8 w-8 text-zinc-400 hover:text-[#1A6B3C] hover:bg-white shadow-sm"><Edit className="w-3.5 h-3.5" /></Button>
+                                 <Button variant="ghost" size="sm" onClick={() => handleDeleteGroup(cat.name)} className="h-8 w-8 text-red-300 hover:text-red-500 hover:bg-white shadow-sm"><Trash2 className="w-3.5 h-3.5" /></Button>
+                              </div>
+                           </TableCell>
                         </TableRow>
                       ))}
                    </TableBody>
                 </Table>
              </div>
           </div>
-          <DialogFooter className="px-6 py-3 bg-zinc-50 border-t"><Button variant="outline" onClick={() => setShowGroupDialog(false)}>Đóng</Button></DialogFooter>
+          <DialogFooter className="px-6 py-3 bg-zinc-50 border-t">
+            <Button type="button" variant="outline" onClick={() => setShowGroupDialog(false)} disabled={submitting}>Đóng</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

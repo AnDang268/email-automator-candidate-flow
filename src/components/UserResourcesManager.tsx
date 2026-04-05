@@ -761,6 +761,14 @@ const accessLevelOptions = [
   { value: 'limited', label: 'Hạn chế' }
 ];
 
+const ACCESS_LEVEL_LABELS: Record<string, string> = {
+  'read': 'Chỉ đọc',
+  'write': 'Đọc và ghi',
+  'admin': 'Quản trị',
+  'full': 'Toàn quyền',
+  'limited': 'Hạn chế'
+};
+
 export const UserResourcesManager = () => {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -852,7 +860,13 @@ export const UserResourcesManager = () => {
     
     // 2. Access details
     if (item.access_url) parts.push(`Link: ${item.access_url}`);
-    if (item.access_level) parts.push(`Quyền: ${item.access_level}`);
+    
+    // Only show permission if it's explicitly set and not a default "read" or "write" unless requested
+    // Logic: If user says they didn't select it, we should check if it's actually meaningful
+    if (item.access_level && item.access_level !== 'read' && item.access_level !== 'write') {
+      const label = ACCESS_LEVEL_LABELS[item.access_level] || item.access_level;
+      parts.push(`Quyền: ${label}`);
+    }
     
     const pwd = item.details?.password || (item as any).password;
     if (pwd) parts.push(`Mật khẩu: ${pwd}`);
@@ -2888,7 +2902,12 @@ export const UserResourcesManager = () => {
       
       // 2. Access details
       if (resource.access_url) notesParts.push(`Link: ${resource.access_url}`);
-      if (resource.access_level) notesParts.push(`Quyền: ${resource.access_level}`);
+      
+      // Filter out default/unselected permissions as requested by user
+      if (resource.access_level && resource.access_level !== 'read' && resource.access_level !== 'write') {
+        const label = ACCESS_LEVEL_LABELS[resource.access_level] || resource.access_level;
+        notesParts.push(`Quyền: ${label}`);
+      }
       if (resource.details?.password) notesParts.push(`Mật khẩu: ${resource.details.password}`);
       else if ((resource as any).password) notesParts.push(`Mật khẩu: ${(resource as any).password}`);
       
@@ -3569,8 +3588,7 @@ export const UserResourcesManager = () => {
                 ))}
                 
                 {/* No Batch Items */}
-                {groupedBatches.noBatch.length > 0 && (
-                  <div className="bg-slate-50/30">
+                <div className="bg-slate-50/30">
                     <div className="px-5 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 flex items-center gap-2">
                        <div className="w-1.5 h-1.5 rounded-full bg-slate-300" /> Tài nguyên lẻ (Không thuộc đợt)
                     </div>
@@ -3580,8 +3598,7 @@ export const UserResourcesManager = () => {
                         item={item}
                         selected={selectedIds.has(item.id)}
                         onToggle={handleSelectToggle}
-                        onRecallBatch={handleBatchRecall}
-                     onRecall={handleRecoverResource}
+                        onRecall={handleRecoverResource}
                         onEdit={(r) => handleOpenDialog(r)}
                         onDelete={handleDelete}
                         onPrint={handlePrintHandoverForm}
@@ -3592,7 +3609,6 @@ export const UserResourcesManager = () => {
                       />
                     ))}
                   </div>
-                )}
               </>
             )}
           </div>
@@ -3699,9 +3715,9 @@ export const UserResourcesManager = () => {
             <DialogTitle className="text-red-600">Xác nhận Thu hồi Tài nguyên</DialogTitle>
             <DialogDescription>
               {recallingResources.length === 1 ? (
-                <>Bạn chuẩn bị thu hồi tài nguyên <span className="font-bold text-slate-800">{recallingResources[0]?.resource_name}</span> từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.employee_name}</span>.</>
+                <>Bạn chuẩn bị thu hồi tài nguyên <span className="font-bold text-slate-800">{recallingResources[0]?.resource_name}</span> từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.profiles?.full_name}</span>.</>
               ) : (
-                <>Bạn chuẩn bị thu hồi <span className="font-bold text-slate-800 text-red-600">{recallingResources.length} tài nguyên</span> trong đợt này từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.employee_name}</span>.</>
+                <>Bạn chuẩn bị thu hồi <span className="font-bold text-slate-800 text-red-600">{recallingResources.length} tài nguyên</span> trong đợt này từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.profiles?.full_name}</span>.</>
               )}
             </DialogDescription>
           </DialogHeader>
