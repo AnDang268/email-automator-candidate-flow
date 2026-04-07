@@ -137,6 +137,11 @@ export default function TemplateAdmin() {
     try {
       let content = '';
       const isWord = file.name.toLowerCase().endsWith('.docx');
+      const isLegacyDoc = file.name.toLowerCase().endsWith('.doc');
+
+      if (isLegacyDoc) {
+        throw new Error('Định dạng .doc cũ không được hỗ trợ. Vui lòng mở file bằng Microsoft Word và "Save As" sang định dạng .docx mới nhất.');
+      }
 
       if (isWord) {
         const arrayBuffer = await file.arrayBuffer();
@@ -152,9 +157,9 @@ export default function TemplateAdmin() {
 
       console.log('Imported content length:', content?.length || 0);
       
-      // Safety check: if content starts with PK (ZIP header) after conversion or text read
-      if (content && content.startsWith('PK\u0003\u0004')) {
-        throw new Error('Dữ liệu file không hợp lệ hoặc lỗi chuyển đổi Word sang HTML. Vui lòng thử lại.');
+      // Safety check: if content starts with PK (ZIP/DOCX) or OLE2 (Legacy DOC) after conversion/read
+      if (content && (content.startsWith('PK\u0003\u0004') || content.startsWith('\u00D0\u00CF\u0011\u00E0'))) {
+        throw new Error('Dữ liệu file không hợp lệ hoặc bạn đang dùng định dạng .doc cũ. Vui lòng sử dụng file .docx (Word hiện đại).');
       }
 
       if (!content) return;

@@ -248,8 +248,9 @@ export default function TemplateSelectorDialog({
                       );
                     }
 
-                    // Detect if content is raw binary (ZIP/DOCX header "PK\x03\x04")
+                    // Detect if content is raw binary (ZIP/DOCX header "PK\x03\x04" or OLE2 "D0 CF 11 E0")
                     const isBinary = previewHtml.startsWith('PK\u0003\u0004') || 
+                                    previewHtml.startsWith('\u00D0\u00CF\u0011\u00E0') ||
                                     previewHtml.includes('\u0000') || 
                                     (previewHtml.length > 100 && !previewHtml.includes('<') && !previewHtml.includes('>'));
 
