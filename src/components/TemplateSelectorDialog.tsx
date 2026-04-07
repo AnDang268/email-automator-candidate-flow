@@ -14,7 +14,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { docSignService, DocSignTemplate } from '@/services/docSignService';
-import { FileText, Search, Check, ChevronRight, Loader2 } from 'lucide-react';
+import { FileText, Search, Check, ChevronRight, Loader2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface TemplateSelectorDialogProps {
@@ -239,16 +239,46 @@ export default function TemplateSelectorDialog({
                     }
                     .template-preview-content p { margin-bottom: 12pt; }
                   `}</style>
-                  {previewHtml ? (
-                    <div 
-                      className="template-preview-content"
-                      dangerouslySetInnerHTML={{ __html: previewHtml }} 
-                    />
-                  ) : (
-                    <div className="py-20 text-center text-slate-400 italic">
-                      Nội dung mẫu trống hoặc không thể hiển thị.
-                    </div>
-                  )}
+                  {(() => {
+                    if (!previewHtml) {
+                      return (
+                        <div className="py-20 text-center text-slate-400 italic">
+                          Nội dung mẫu trống hoặc không thể hiển thị.
+                        </div>
+                      );
+                    }
+
+                    // Detect if content is raw binary (ZIP/DOCX header "PK\x03\x04")
+                    const isBinary = previewHtml.startsWith('PK\u0003\u0004') || 
+                                    previewHtml.includes('\u0000') || 
+                                    (previewHtml.length > 100 && !previewHtml.includes('<') && !previewHtml.includes('>'));
+
+                    if (isBinary) {
+                      return (
+                        <div className="py-20 flex flex-col items-center justify-center text-center gap-4">
+                          <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center text-red-500">
+                            <X className="w-8 h-8" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-900">Mẫu tài liệu bị lỗi</h3>
+                            <p className="text-sm text-slate-500 max-w-md mx-auto mt-1">
+                              Nội dung mẫu này chứa dữ liệu nhị phân không hợp lệ. Có thể file nén (.docx) đã được lưu trực tiếp thay vì chuyển đổi sang HTML.
+                            </p>
+                            <p className="text-xs text-red-500 mt-4 font-medium uppercase tracking-widest">
+                              Vui lòng xóa và upload lại mẫu này trong Quản trị Wiki.
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div 
+                        className="template-preview-content"
+                        dangerouslySetInnerHTML={{ __html: previewHtml }} 
+                      />
+                    );
+                  })()}
                 </div>
               </ScrollArea>
               <div className="p-4 bg-amber-50 border-t border-amber-100 text-amber-800 text-[11px] flex items-center gap-2">

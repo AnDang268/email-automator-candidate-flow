@@ -136,7 +136,7 @@ export default function TemplateAdmin() {
 
     try {
       let content = '';
-      const isWord = file.name.endsWith('.docx');
+      const isWord = file.name.toLowerCase().endsWith('.docx');
 
       if (isWord) {
         const arrayBuffer = await file.arrayBuffer();
@@ -151,7 +151,11 @@ export default function TemplateAdmin() {
       }
 
       console.log('Imported content length:', content?.length || 0);
-      console.log('Imported content preview:', content?.substring(0, 500));
+      
+      // Safety check: if content starts with PK (ZIP header) after conversion or text read
+      if (content && content.startsWith('PK\u0003\u0004')) {
+        throw new Error('Dữ liệu file không hợp lệ hoặc lỗi chuyển đổi Word sang HTML. Vui lòng thử lại.');
+      }
 
       if (!content) return;
 
