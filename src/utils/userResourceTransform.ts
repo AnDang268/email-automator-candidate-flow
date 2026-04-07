@@ -11,7 +11,6 @@ export interface TransformedUserResource {
     resource_name: string;
     username?: string;
     access_url?: string;
-    access_level?: string;
     license_key?: string;
     allocated_date?: string;
     expiry_date?: string;
@@ -79,7 +78,6 @@ export const parseCSVToUserResources = (csvContent: string): TransformedUserReso
             resource_name: resource['resource_name'] || 'Unnamed Resource',
             username: resource['username'],
             access_url: resource['access_url'],
-            access_level: resource['access_level'],
             license_key: resource['license_key'],
             allocated_date: formatDate(resource['allocated_date']),
             expiry_date: formatDate(resource['expiry_date']),

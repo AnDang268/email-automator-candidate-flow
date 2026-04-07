@@ -208,7 +208,7 @@ export class UserResourceImportService {
       // Create CSV header
       const headers = [
         'employee_id', 'employee_name', 'department', 'position', 'manager_name',
-        'resource_type', 'resource_name', 'username', 'email_assigned', 'access_level',
+        'resource_type', 'resource_name', 'username', 'email_assigned',
         'device_serial', 'license_key', 'allocated_date', 'expiry_date', 'status',
         'monthly_cost', 'annual_cost', 'handover_status', 'handover_to_employee_name',
         'handover_date', 'it_support_contact', 'notes'
@@ -277,7 +277,7 @@ export class UserResourceImportService {
   static createSampleCSV(): string {
     const headers = [
       'employee_id', 'employee_name', 'department', 'position', 'manager_name',
-      'resource_type', 'resource_name', 'username', 'email_assigned', 'access_level',
+        'resource_type', 'resource_name', 'username', 'email_assigned',
       'device_serial', 'license_key', 'allocated_date', 'expiry_date', 'status',
       'monthly_cost', 'annual_cost', 'handover_status', 'handover_to_employee_name',
       'handover_date', 'it_support_contact', 'notes'
@@ -286,14 +286,14 @@ export class UserResourceImportService {
     const sampleData = [
       [
         'A001', 'Nguyễn Văn A', 'IT', 'Developer', 'Trần Văn B',
-        'SOFTWARE_LICENSE', 'Adobe Creative Suite', 'nguyenvana', 'nguyenvana@company.com', 'full',
+        'SOFTWARE_LICENSE', 'Adobe Creative Suite', 'nguyenvana', 'nguyenvana@company.com',
         '', 'ADBE-1234-5678', '01/01/2024', '31/12/2024', 'ACTIVE',
         '500000', '6000000', 'NOT_STARTED', '',
         '', 'it.support@company.com', 'License for design work'
       ],
       [
         'A002', 'Lê Thị B', 'Marketing', 'Marketing Manager', 'Phạm Văn C',
-        'EMAIL_ACCOUNT', 'Office 365 Business', 'lethib', 'lethib@company.com', 'admin',
+        'EMAIL_ACCOUNT', 'Office 365 Business', 'lethib', 'lethib@company.com',
         '', '', '15/02/2024', '15/02/2025', 'ACTIVE',
         '200000', '2400000', 'NOT_STARTED', '',
         '', 'it.support@company.com', 'Email and Office suite'
