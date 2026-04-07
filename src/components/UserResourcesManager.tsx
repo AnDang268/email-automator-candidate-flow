@@ -163,7 +163,6 @@ interface UserResource {
   username?: string;
   password?: string;
   access_url?: string;
-  access_level?: string;
   license_key?: string;
   allocated_date?: string;
   expiry_date?: string;
@@ -227,8 +226,6 @@ interface UserResource {
   documentation_url?: string;
   software_version?: string;
   installation_date?: string;
-  permissions?: string[] | string;
-
   // Budget integration
   budget_item_id?: string | null;
 }
@@ -251,7 +248,6 @@ interface FormData {
   username: string;
   password?: string; // ✅ Added password field
   access_url: string;
-  access_level: string;
   license_key: string;
   allocated_date: string;
   expiry_date: string;
@@ -264,7 +260,6 @@ interface FormData {
   condition: string; // ✅ Added support for condition
 
   // Optional fields to fix TS errors if used in UI
-  permissions?: string;
   it_support_contact?: string;
   documentation_url?: string;
   backup_contact?: string;
@@ -669,7 +664,6 @@ const defaultFormData: FormData = {
   username: '',
   password: '', // ✅ Init
   access_url: '',
-  access_level: '',
   license_key: '',
   allocated_date: new Date().toISOString().split('T')[0],
   expiry_date: '',
@@ -705,7 +699,6 @@ const defaultFormData: FormData = {
   physical_location: '',
 
   // Missing fields for init
-  permissions: '',
   it_support_contact: '',
   documentation_url: '',
   backup_contact: '',
@@ -752,22 +745,6 @@ const handoverStatusOptions = [
   { value: 'NA', label: 'Không áp dụng', color: 'bg-gray-100 text-gray-800', icon: '➖' }
 ];
 
-const accessLevelOptions = [
-  { value: '', label: '--- Chọn mức độ ---' },
-  { value: 'read', label: 'Chỉ đọc' },
-  { value: 'write', label: 'Đọc và ghi' },
-  { value: 'admin', label: 'Quản trị' },
-  { value: 'full', label: 'Toàn quyền' },
-  { value: 'limited', label: 'Hạn chế' }
-];
-
-const ACCESS_LEVEL_LABELS: Record<string, string> = {
-  'read': 'Chỉ đọc',
-  'write': 'Đọc và ghi',
-  'admin': 'Quản trị',
-  'full': 'Toàn quyền',
-  'limited': 'Hạn chế'
-};
 
 export const UserResourcesManager = () => {
   const { toast } = useToast();
@@ -829,6 +806,7 @@ export const UserResourcesManager = () => {
     recallReason?: string;
     recallDate?: string;
   } | null>(null);
+
   
   // Recall State
   const [showRecallDialog, setShowRecallDialog] = useState(false);
@@ -861,13 +839,6 @@ export const UserResourcesManager = () => {
     // 2. Access details
     if (item.access_url) parts.push(`Link: ${item.access_url}`);
     
-    // Only show permission if it's explicitly set and not a default "read" or "write" unless requested
-    // Logic: If user says they didn't select it, we should check if it's actually meaningful
-    if (item.access_level && item.access_level !== 'read' && item.access_level !== 'write') {
-      const label = ACCESS_LEVEL_LABELS[item.access_level] || item.access_level;
-      parts.push(`Quyền: ${label}`);
-    }
-    
     const pwd = item.details?.password || (item as any).password;
     if (pwd) parts.push(`Mật khẩu: ${pwd}`);
     
@@ -884,17 +855,31 @@ export const UserResourcesManager = () => {
 
     // 3. Technical & Location
     if (item.physical_location) parts.push(`Vị trí: ${item.physical_location}`);
-    if (item.os_environment && item.os_environment !== item.details?.version) {
-      parts.push(`Cấu hình/Hệ điều hành: ${item.os_environment}`);
+    if (item.os_environment) parts.push(`HĐH/Cấu hình: ${item.os_environment}`);
+    if (item.software_version) parts.push(`Phiên bản: ${item.software_version}`);
+    if (item.device_serial && !item.related_asset_id) parts.push(`S/N: ${item.device_serial}`);
+    if (item.installation_date) parts.push(`Ngày cài: ${fmtDate(item.installation_date)}`);
+    
+    // 4. Contact & Support
+    if (item.it_support_contact) parts.push(`HT kỹ thuật: ${item.it_support_contact}`);
+    if (item.documentation_url) parts.push(`Tài liệu: ${item.documentation_url}`);
+    if (item.backup_contact) parts.push(`Liên hệ DP: ${item.backup_contact}`);
+
+    // 5. Billing & Cost (if applicable)
+    if (item.billing_cycle && item.billing_cycle !== 'na') {
+      const cycle = item.billing_cycle === 'monthly' ? 'Tháng' : (item.billing_cycle === 'yearly' ? 'Năm' : 'Một lần');
+      parts.push(`Chu kỳ: ${cycle}`);
+      if (item.next_billing_date) parts.push(`Hạn thanh toán: ${fmtDate(item.next_billing_date)}`);
+      if (item.purchase_price) parts.push(`Chi phí: ${item.purchase_price.toLocaleString()} VND`);
     }
 
-    // 4. Type specific details
+    // 6. Type specific details
     if (item.resource_type === 'VPN_ACCESS' && item.details?.protocol) {
       parts.push(`Protocol: ${item.details.protocol}`);
       if (item.details.ip_whitelist) parts.push(`Whitelist: ${item.details.ip_whitelist}`);
     }
 
-    // 5. Handover info
+    // 7. Handover info
     if (item.handover_notes) parts.push(`Ghi chú bàn giao: ${item.handover_notes}`);
 
     return parts.join('\n');
@@ -972,6 +957,10 @@ export const UserResourcesManager = () => {
   const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
   const [companies, setCompanies] = useState<any[]>([]);
   const [budgetItems, setBudgetItems] = useState<any[]>([]);
+
+  // Optimizing performance for representatives lookup
+  const itRep = useMemo(() => employeesList.find(e => e.full_name === 'Đặng Hoàng Ân'), [employeesList]);
+  const hrRep = useMemo(() => employeesList.find(e => e.full_name === 'Trần Thúy Ngọc'), [employeesList]);
 
   // Load resources from database with server-side pagination
   const loadResources = useCallback(async () => {
@@ -1537,10 +1526,6 @@ export const UserResourcesManager = () => {
           condition: condition || 'Tốt',
           monthly_cost: (formData.unit_monthly_cost || 0) * qty,
           cost_center: formData.cost_center?.trim() || null,
-          permissions: formData.permissions ? 
-            (typeof formData.permissions === 'string' ? 
-              formData.permissions.split(',').map((p: any) => p.trim()).filter(Boolean) : 
-              formData.permissions) : null,
           employee_id_legacy: formData.employee_id?.trim() || null,
           
           // Technical & Access fields (Moved to details to avoid 400 errors)
@@ -1622,7 +1607,6 @@ export const UserResourcesManager = () => {
           username: formData.username?.trim() || null,
           password: formData.password?.trim() || null,
 
-          access_level: formData.access_level ? formData.access_level.toUpperCase() : null,
           license_key: formData.license_key?.trim() || null,
           allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
           expiry_date: formData.expiry_date || null,
@@ -1851,10 +1835,6 @@ export const UserResourcesManager = () => {
 
   // Handle dialog open
   const handleOpenDialog = (resource?: UserResource) => {
-    // Find default representatives
-    const itRep = employeesList.find(e => e.full_name === 'Đặng Hoàng Ân');
-    const hrRep = employeesList.find(e => e.full_name === 'Trần Thúy Ngọc');
-
     if (resource) {
       setEditingResource(resource);
       setFormData({
@@ -1872,7 +1852,6 @@ export const UserResourcesManager = () => {
         username: resource.username || '',
         password: resource.password || '',
         access_url: resource.access_url || '',
-        access_level: resource.access_level || 'read',
         license_key: resource.license_key || '',
         allocated_date: resource.allocated_date || '',
         expiry_date: resource.expiry_date || '',
@@ -1915,8 +1894,6 @@ export const UserResourcesManager = () => {
         device_serial: resource.device_serial || (resource.details as any)?.device_serial || '',
         software_version: resource.software_version || (resource.details as any)?.software_version || '',
         installation_date: resource.installation_date || (resource.details as any)?.installation_date || '',
-        permissions: Array.isArray(resource.permissions) ? resource.permissions.join(', ') : 
-                     (Array.isArray((resource.details as any)?.permissions) ? (resource.details as any).permissions.join(', ') : ''),
 
         // Populate reps if missing
         it_user_id: resource.it_user_id || itRep?.id || '',
@@ -2903,11 +2880,6 @@ export const UserResourcesManager = () => {
       // 2. Access details
       if (resource.access_url) notesParts.push(`Link: ${resource.access_url}`);
       
-      // Filter out default/unselected permissions as requested by user
-      if (resource.access_level && resource.access_level !== 'read' && resource.access_level !== 'write') {
-        const label = ACCESS_LEVEL_LABELS[resource.access_level] || resource.access_level;
-        notesParts.push(`Quyền: ${label}`);
-      }
       if (resource.details?.password) notesParts.push(`Mật khẩu: ${resource.details.password}`);
       else if ((resource as any).password) notesParts.push(`Mật khẩu: ${(resource as any).password}`);
       
@@ -2951,8 +2923,7 @@ export const UserResourcesManager = () => {
         condition: resource.details?.condition || '',
         notes: formatResourceNotes(resource),
         quantity: resource.quantity ?? 1,
-        id: resource.id, // Add ID for synchronization
-        access_level: resource.access_level || ''
+        id: resource.id // Add ID for synchronization
       };
     }));
 
@@ -4388,36 +4359,6 @@ export const UserResourcesManager = () => {
                         />
                       </div>
 
-                      <div>
-                        <Label htmlFor="access_level">Mức độ truy cập</Label>
-                        <select
-                          id="access_level"
-                          title="Resource permission"
-                          value={formData.access_level}
-                          onChange={(e) => setFormData(prev => ({ ...prev, access_level: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded-md"
-                        >
-                          {accessLevelOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="permissions">Quyền cụ thể</Label>
-                        <Input
-                          id="permissions"
-                          value={Array.isArray(formData.permissions) ? formData.permissions.join(', ') : formData.permissions}
-                          onChange={(e) => setFormData(prev => ({
-                            ...prev,
-                            permissions: e.target.value // Store as string, it's typed as string optional in FormData
-                          }))}
-                          placeholder="read_reports, write_documents, admin_users (phân cách bằng dấu phẩy)"
-                        />
-                      </div>
-
                       <div className="md:col-span-2">
                         <Label htmlFor="it_support_contact">Liên hệ IT hỗ trợ</Label>
                         <Input
@@ -4857,7 +4798,7 @@ export const UserResourcesManager = () => {
                         }}
                       />
                       <div className="text-xs text-muted-foreground mt-1">
-                        File CSV với cấu trúc: user_id, resource_type, resource_name, username, access_url, access_level, license_key, allocated_date, expiry_date, status, handover_status, handover_to_user_id, handover_date, handover_notes, notes
+                        File CSV với cấu trúc: user_id, resource_type, resource_name, username, access_url, license_key, allocated_date, expiry_date, status, handover_status, handover_to_user_id, handover_date, handover_notes, notes
                       </div>
                     </div>
 
@@ -4878,7 +4819,6 @@ export const UserResourcesManager = () => {
                         <li>• Điền thông tin theo đúng format cột</li>
                         <li>• resource_type: EMAIL_ACCOUNT, SYSTEM_ACCESS, SOFTWARE_LICENSE, VPN_ACCESS, CLOUD_SERVICE, DATABASE_ACCESS, APPLICATION_ACCESS, OTHER</li>
                         <li>• status: ACTIVE, INACTIVE, EXPIRED, REVOKED, PENDING</li>
-                        <li>• access_level: read, write, admin, full, limited</li>
                         <li>• handover_status: NOT_STARTED, IN_PROGRESS, COMPLETED, NA</li>
                       </ul>
                     </div>
