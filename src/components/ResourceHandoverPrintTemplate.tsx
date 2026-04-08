@@ -29,6 +29,7 @@ export interface ResourceHandoverData {
         resource_name: string;
         resource_type: string;
         username?: string;
+        password?: string;
         email?: string;
         device_serial?: string;
         license_key?: string;
@@ -57,7 +58,7 @@ interface Props {
 const DetailLine = ({ label, value }: { label: string; value?: string }) => {
     if (!value || value === 'null' || value === 'undefined') return null;
     return (
-        <div style={{ fontSize: '11pt' }}>
+        <div style={{ fontSize: '11px', color: '#666', marginTop: 2 }}>
             <span style={{ fontWeight: 600 }}>{label}: </span>
             <span>{value}</span>
         </div>
@@ -106,7 +107,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 
     const templateConfig = selectedTemplate === 'TFLEX'
         ? { 
-            logoSrc: data?.company_info?.company_logo_url || tflexLogoUrl || '/logo-tflex.png', 
+            logoSrc: data?.company_info?.company_logo_url || (tflexLogoUrl && tflexLogoUrl !== 'null' ? tflexLogoUrl : '/logo-tflex.png'), 
             companyName: data?.company_info?.company_full_name || 'T-FLEX ENGINEERING CO. LTD', 
             docCode: data?.company_info?.doc_prefix || 'TFX-P.NSHC-QT01-F06' 
           }
@@ -307,18 +308,44 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                 </tr>
                             </thead>
                             <tbody>
-                                {data.resources && data.resources.length > 0 ? (
-                                    data.resources.map((res, idx) => (
+                                {(() => {
+                                    // Smart Grouping Logic: Detect resources that share credentials and group them
+                                    const resources = data.resources || [];
+                                    const groupedResources: Array<{ 
+                                        res: any, 
+                                        idx: number, 
+                                        sharedCreds?: boolean,
+                                        isFirstInGroup?: boolean,
+                                        groupSize?: number
+                                    }> = [];
+
+                                    // Simple grouping by credentials if they exist
+                                    resources.forEach((res, idx) => {
+                                        const credKey = (res.username || '') + (res.password || '') + (res.access_url || '');
+                                        const isMultiModule = credKey !== '' && resources.filter(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey).length > 1;
+
+                                        if (isMultiModule) {
+                                            const firstIdx = resources.findIndex(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey);
+                                            groupedResources.push({
+                                                res,
+                                                idx,
+                                                sharedCreds: true,
+                                                isFirstInGroup: firstIdx === idx,
+                                                groupSize: resources.filter(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey).length
+                                            });
+                                        } else {
+                                            groupedResources.push({ res, idx });
+                                        }
+                                    });
+
+                                    return groupedResources.map(({ res, idx, sharedCreds, isFirstInGroup, groupSize }, printIdx) => (
                                         <tr key={idx} style={{ minHeight: '30px' }}>
                                             <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>{idx + 1}</td>
                                             <td style={{ border: '1px solid #000', padding: '6px 8px', textAlign: 'left', verticalAlign: 'top' }}>
                                                 <div style={{ fontWeight: 'bold', color: '#000', marginBottom: 2 }}>{res.resource_name}</div>
                                                 <div style={{ fontSize: '9pt', color: '#444' }}>
-                                                    <DetailLine label="Email" value={res.email} />
-                                                    <DetailLine label="User" value={res.username} />
-                                                    <DetailLine label="Key" value={res.license_key} />
-                                                    <DetailLine label="Phiên bản" value={res.version} />
                                                     <DetailLine label="S/N" value={res.device_serial} />
+                                                    <DetailLine label="Key" value={res.license_key} />
                                                 </div>
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top', fontSize: '10pt' }}>
@@ -327,16 +354,47 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                             <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>
                                                 {res.quantity ? String(res.quantity).padStart(2, '0') : '01'}
                                             </td>
-                                            <td style={{ border: '1px solid #000', padding: '6px 8px', textAlign: 'left', verticalAlign: 'top', fontSize: '10pt', color: '#555' }}>
+                                            <td style={{ 
+                                                border: '1px solid #000', 
+                                                padding: '6px 8px', 
+                                                textAlign: 'left', 
+                                                verticalAlign: 'top', 
+                                                fontSize: '10pt', 
+                                                color: '#555',
+                                                ...(sharedCreds && !isFirstInGroup ? { backgroundColor: '#fafafa', borderTop: 'none' } : {})
+                                            }}>
+                                                {/* Account/Login Block */}
+                                                {(res.username || res.password) && (
+                                                    <div style={{ 
+                                                        marginBottom: 4, 
+                                                        paddingBottom: 4, 
+                                                        borderBottom: '1px dashed #eee',
+                                                        ...(sharedCreds && !isFirstInGroup ? { opacity: 0.4 } : {})
+                                                    }}>
+                                                        <strong>Acc:</strong> {res.username || '---'} / <strong>Pass:</strong> {res.password || '---'}
+                                                        {sharedCreds && isFirstInGroup && <span style={{ marginLeft: 8, fontSize: '8pt', color: '#2563eb', fontStyle: 'italic' }}>(Dùng chung cho nhóm {groupSize})</span>}
+                                                    </div>
+                                                )}
+                                                
+                                                {/* Version/Email Block */}
+                                                {(res.version || res.email) && (
+                                                    <div style={{ marginBottom: 4, fontSize: '9pt', color: '#666' }}>
+                                                        {res.email && <div>✉ {res.email}</div>}
+                                                        {res.version && <div>📦 Ver: {res.version}</div>}
+                                                    </div>
+                                                )}
+
+                                                {/* Standard Notes */}
                                                 {res.notes ? res.notes.split(/\\n|\n/).map((line: string, i: number, arr: string[]) => (
                                                     <React.Fragment key={i}>
                                                         {line}
                                                         {i < arr.length - 1 && <br />}
                                                     </React.Fragment>
-                                                )) : (res.expiry_date && res.expiry_date !== 'Không có' ? `Hạn: ${res.expiry_date}` : '')}
+                                                )) : (res.expiry_date && res.expiry_date !== 'Không có' ? <div style={{ fontSize: '9pt' }}>📅 Hạn: {res.expiry_date}</div> : '')}
                                             </td>
                                         </tr>
-                                    ))
+                                    ));
+                                })()}
                                 ) : (
                                     <tr>
                                         <td colSpan={5} style={{ border: '1px solid #000', padding: 16, textAlign: 'center', fontStyle: 'italic' }}>Không có dữ liệu tài sản</td>

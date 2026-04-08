@@ -245,9 +245,9 @@ interface FormData {
   resource_type: 'HARDWARE_DEVICE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
   resource_name: string;
   resource_description: string;
-  username: string;
-  password?: string; // ✅ Added password field
+  password: string; // ✅ Added password field
   access_url: string;
+  sub_modules?: string; // ✅ Support for multi-module names (comma separated)
   license_key: string;
   allocated_date: string;
   expiry_date: string;
@@ -714,7 +714,8 @@ const defaultFormData: FormData = {
   sender_dept: '',
 
   // Budget integration
-  budget_item_id: ''
+  budget_item_id: '',
+  sub_modules: '',
 };
 
 // Resource type options
@@ -1661,9 +1662,27 @@ export const UserResourcesManager = () => {
         // CREATE MULTIPLE (Bulk Allocation)
         const batchId = formData.batch_id || await generateNextBatchId();
 
-        // ─── PART A: Auto-create Assets for CUSTOM items ───
+        // ─── PART A: Prepare Module List ───
+        const itemsToProcess = [...(formData.allocation_items || [])];
+        
+        // If sub_modules string is provided, split it and add as items
+        if (formData.sub_modules && formData.sub_modules.trim()) {
+           const moduleNames = formData.sub_modules.split(',').map(m => m.trim()).filter(Boolean);
+           moduleNames.forEach(mv => {
+              itemsToProcess.push({
+                 id: Math.random().toString(36).substr(2, 9),
+                 type: 'CUSTOM', // Treat as custom so it doesn't try to link to a fixed asset ID
+                 resource_name: mv,
+                 quantity: 1,
+                 resource_type: formData.resource_type,
+                 details: {}
+              });
+           });
+        }
+
+        // ─── PART B: Auto-create Assets for CUSTOM items ───
         const finalPayload = [];
-        for (const item of formData.allocation_items) {
+        for (const item of itemsToProcess) {
           let assetId = item.asset_id;
           
           if (item.type === 'CUSTOM') {
@@ -3945,9 +3964,18 @@ export const UserResourcesManager = () => {
                                       </CommandGroup>
                                       <CommandSeparator />
                                       <CommandGroup heading="Phần mềm / License (từ kho)">
-                                        {assets.filter((a: any) => a.category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license').map((asset) => {
-                                          const availSeats = (asset as any).available_seats ?? (((asset as any).seat_count || (asset as any).total_seats || 0) - (asset.quantity_allocated || (asset as any).used_seats || 0));
-                                          const totalSeats = (asset as any).seat_count || (asset as any).total_seats || '∞';
+                                        {assets.filter((a: any) => {
+                                          const isSoftware = a.category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license';
+                                          if (!isSoftware) return false;
+                                          
+                                          // Enhanced stock check for software
+                                          const totalSeats = (a as any).seat_count || (a as any).total_seats || a.quantity || 0;
+                                          const usedSeats = a.quantity_allocated || (a as any).used_seats || 0;
+                                          return (totalSeats === 0 || totalSeats - usedSeats > 0); 
+                                        }).map((asset) => {
+                                          const totalSeats = (asset as any).seat_count || (asset as any).total_seats || asset.quantity || '∞';
+                                          const usedSeats = asset.quantity_allocated || (asset as any).used_seats || 0;
+                                          const availSeats = totalSeats === '∞' ? '∞' : (Number(totalSeats) - usedSeats);
                                           
                                           return (
                                             <CommandItem
@@ -4179,7 +4207,16 @@ export const UserResourcesManager = () => {
                                     <CommandList>
                                       <CommandEmpty>Không tìm thấy.</CommandEmpty>
                                       <CommandGroup>
-                                        {assets.map((asset) => (
+                                        {assets.filter(a => {
+                                           // Hide if fully allocated, but KEEP if it is currently selected
+                                           if (a.id === formData.related_asset_id) return true;
+                                           
+                                           const isSoftware = (a as any).category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license';
+                                           const total = (a as any).seat_count || (a as any).total_seats || a.quantity || 0;
+                                           const allocated = a.quantity_allocated || (a as any).used_seats || 0;
+                                           
+                                           return (total === 0 || total - allocated > 0);
+                                        }).map((asset) => (
                                           <CommandItem
                                             key={asset.id}
                                             value={`${asset.asset_name}`}
@@ -4323,71 +4360,101 @@ export const UserResourcesManager = () => {
                     </TabsContent >
 
                   <TabsContent value="access" className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="username">
-                          {formData.resource_type === 'EMAIL_ACCOUNT' ? 'Địa chỉ Email' :
-                            formData.resource_type === 'SYSTEM_ACCESS' ? 'Tên đăng nhập' :
-                              'Tài khoản'}
-                        </Label>
-                        <Input
-                          id="username"
-                          value={formData.username}
-                          onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                          placeholder={formData.resource_type === 'EMAIL_ACCOUNT' ? 'user@company.com' : 'username'}
-                        />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50/50 border rounded-md border-blue-100 shadow-sm">
+                      <div className="md:col-span-2 flex items-center gap-2 mb-2">
+                        <div className="w-1 h-4 bg-blue-500 rounded-full" />
+                        <h4 className="text-xs font-bold text-blue-800 uppercase tracking-wider">Thông tin Tài khoản & Mật khẩu</h4>
+                      </div>
+                      
+                      <div className="bg-white p-4 rounded-md border border-slate-200 shadow-sm flex flex-col gap-6">
+                        <div className="space-y-2">
+                          <Label htmlFor="username" className="text-slate-600 font-bold flex items-center gap-1.5 underline decoration-blue-200 underline-offset-4">
+                             Tài khoản / Username
+                          </Label>
+                          <Input
+                            id="username"
+                            value={formData.username}
+                            onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
+                            placeholder={formData.resource_type === 'EMAIL_ACCOUNT' ? 'user@company.com' : 'username'}
+                            className="bg-slate-50 border-slate-200 focus-visible:ring-blue-400 font-semibold h-10"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="password" className="text-slate-600 font-bold flex items-center gap-1.5 underline decoration-orange-200 underline-offset-4">
+                             Mật khẩu khởi tạo
+                          </Label>
+                          <Input
+                            id="password"
+                            type="text"
+                            value={formData.password || ''}
+                            onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                            placeholder="Mật khẩu ban đầu..."
+                            className="bg-slate-50 border-slate-200 focus-visible:ring-blue-400 font-mono tracking-wider h-10"
+                          />
+                        </div>
                       </div>
 
-                      <div>
-                        <Label htmlFor="password">Mật khẩu khởi tạo</Label>
-                        <Input
-                          id="password"
-                          type="text"
-                          value={formData.password || ''}
-                          onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                          placeholder="Nhập mật khẩu (nếu có)"
-                        />
+                      <div className="flex flex-col gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="sub_modules" className="text-blue-700 font-bold flex items-center gap-1.5">
+                             <Box className="w-4 h-4" /> Danh sách Module / Tính năng (nếu gộp)
+                          </Label>
+                          <Textarea 
+                            id="sub_modules"
+                            value={formData.sub_modules}
+                            onChange={(e) => setFormData(prev => ({ ...prev, sub_modules: e.target.value }))}
+                            placeholder="Kế toán, Công việc, Kho... (Phân cách bằng dấu phẩy)"
+                            className="bg-blue-50/20 border-blue-100 text-xs"
+                            rows={2}
+                          />
+                          <p className="text-[10px] text-muted-foreground italic">Nhập nhiều tên để tự động tạo nhiều tài nguyên dùng chung tài khoản bên trên.</p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="access_url" className="text-xs font-medium text-slate-500">Link truy cập / URL</Label>
+                          <Input
+                            id="access_url"
+                            value={formData.access_url}
+                            onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
+                            placeholder="https://mail.google.com, \\192.168.1.10..."
+                            className="text-xs"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="it_support_contact" className="text-xs font-medium text-slate-500">Liên hệ IT hỗ trợ</Label>
+                          <Input
+                            id="it_support_contact"
+                            value={formData.it_support_contact}
+                            onChange={(e) => setFormData(prev => ({ ...prev, it_support_contact: e.target.value }))}
+                            placeholder="it.support@company.com hoặc ext. 1234"
+                            className="text-xs"
+                          />
+                        </div>
                       </div>
 
-                      <div className="md:col-span-2">
-                        <Label htmlFor="access_url">Link truy cập / URL</Label>
-                        <Input
-                          id="access_url"
-                          value={formData.access_url}
-                          onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
-                          placeholder="https://mail.google.com, \\192.168.1.10..."
-                        />
-                      </div>
+                      <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="documentation_url">Link tài liệu hướng dẫn</Label>
+                          <Input
+                            id="documentation_url"
+                            type="url"
+                            value={formData.documentation_url}
+                            onChange={(e) => setFormData(prev => ({ ...prev, documentation_url: e.target.value }))}
+                            placeholder="https://docs.company.com/user-guide"
+                          />
+                        </div>
 
-                      <div className="md:col-span-2">
-                        <Label htmlFor="it_support_contact">Liên hệ IT hỗ trợ</Label>
-                        <Input
-                          id="it_support_contact"
-                          value={formData.it_support_contact}
-                          onChange={(e) => setFormData(prev => ({ ...prev, it_support_contact: e.target.value }))}
-                          placeholder="it.support@company.com hoặc ext. 1234"
-                        />
-                      </div>
-
-                      <div className="md:col-span-2">
-                        <Label htmlFor="documentation_url">Link tài liệu hướng dẫn</Label>
-                        <Input
-                          id="documentation_url"
-                          type="url"
-                          value={formData.documentation_url}
-                          onChange={(e) => setFormData(prev => ({ ...prev, documentation_url: e.target.value }))}
-                          placeholder="https://docs.company.com/user-guide"
-                        />
-                      </div>
-
-                      <div className="md:col-span-2">
-                        <Label htmlFor="backup_contact">Liên hệ dự phòng</Label>
-                        <Input
-                          id="backup_contact"
-                          value={formData.backup_contact}
-                          onChange={(e) => setFormData(prev => ({ ...prev, backup_contact: e.target.value }))}
-                          placeholder="backup.admin@company.com"
-                        />
+                        <div>
+                          <Label htmlFor="backup_contact">Liên hệ dự phòng</Label>
+                          <Input
+                            id="backup_contact"
+                            value={formData.backup_contact}
+                            onChange={(e) => setFormData(prev => ({ ...prev, backup_contact: e.target.value }))}
+                            placeholder="backup.admin@company.com"
+                          />
+                        </div>
                       </div>
                     </div>
                   </TabsContent>
