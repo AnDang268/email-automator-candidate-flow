@@ -40,6 +40,7 @@ export interface ResourceHandoverData {
         condition?: string;
         quantity?: number;
         notes?: string;
+        access_url?: string;
     }[];
 }
 
@@ -309,7 +310,6 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             </thead>
                             <tbody>
                                 {(() => {
-                                    // Smart Grouping Logic: Detect resources that share credentials and group them
                                     const resources = data.resources || [];
                                     const groupedResources: Array<{ 
                                         res: any, 
@@ -319,7 +319,6 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                         groupSize?: number
                                     }> = [];
 
-                                    // Simple grouping by credentials if they exist
                                     resources.forEach((res, idx) => {
                                         const credKey = (res.username || '') + (res.password || '') + (res.access_url || '');
                                         const isMultiModule = credKey !== '' && resources.filter(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey).length > 1;
@@ -338,7 +337,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                         }
                                     });
 
-                                    return groupedResources.map(({ res, idx, sharedCreds, isFirstInGroup, groupSize }, printIdx) => (
+                                    return groupedResources.map(({ res, idx, sharedCreds, isFirstInGroup, groupSize }) => (
                                         <tr key={idx} style={{ minHeight: '30px' }}>
                                             <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>{idx + 1}</td>
                                             <td style={{ border: '1px solid #000', padding: '6px 8px', textAlign: 'left', verticalAlign: 'top' }}>
@@ -371,8 +370,13 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                         borderBottom: '1px dashed #eee',
                                                         ...(sharedCreds && !isFirstInGroup ? { opacity: 0.4 } : {})
                                                     }}>
-                                                        <strong>Acc:</strong> {res.username || '---'} / <strong>Pass:</strong> {res.password || '---'}
-                                                        {sharedCreds && isFirstInGroup && <span style={{ marginLeft: 8, fontSize: '8pt', color: '#2563eb', fontStyle: 'italic' }}>(Dùng chung cho nhóm {groupSize})</span>}
+                                                        <div style={{ marginBottom: 2 }}>
+                                                            <strong>User:</strong> {res.username || '---'}
+                                                        </div>
+                                                        <div>
+                                                            <strong>Pass:</strong> {res.password || '---'}
+                                                            {sharedCreds && isFirstInGroup && <span style={{ marginLeft: 8, fontSize: '8pt', color: '#2563eb', fontStyle: 'italic' }}>(Chung cho nhóm {groupSize})</span>}
+                                                        </div>
                                                     </div>
                                                 )}
                                                 
@@ -395,19 +399,14 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                         </tr>
                                     ));
                                 })()}
-                                ) : (
-                                    <tr>
-                                        <td colSpan={5} style={{ border: '1px solid #000', padding: 16, textAlign: 'center', fontStyle: 'italic' }}>Không có dữ liệu tài sản</td>
-                                    </tr>
-                                )}
                             </tbody>
                         </table>
 
                         {/* ═══ TERMS ═══ */}
                         <div style={{ margin: '8px 0', fontSize: '12pt' }}>
                             {isRecall
-                              ? 'Bên A xác nhận đã nhận lại tài sản với hiện trạng như trên. Mọi trách nhiệm quản lý tài sản của Bên B đối với các mục trên chính thức chấm dứt.'
-                              : 'Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc.'}
+                               ? 'Bên A xác nhận đã nhận lại tài sản với hiện trạng như trên. Mọi trách nhiệm quản lý tài sản của Bên B đối với các mục trên chính thức chấm dứt.'
+                               : 'Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc.'}
                         </div>
                         <div style={{ fontStyle: 'italic', fontWeight: 'bold', fontSize: '12pt', margin: '5px 0 14px' }}>
                             Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.

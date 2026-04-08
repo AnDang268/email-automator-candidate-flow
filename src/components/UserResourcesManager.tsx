@@ -118,7 +118,8 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
-  Wrench
+  Wrench,
+  Box
 } from "lucide-react";
 import TemplateSelectorDialog from "./TemplateSelectorDialog";
 import { cn } from "../lib/utils";
@@ -245,6 +246,7 @@ interface FormData {
   resource_type: 'HARDWARE_DEVICE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
   resource_name: string;
   resource_description: string;
+  username: string; // ✅ Added username field
   password: string; // ✅ Added password field
   access_url: string;
   sub_modules?: string; // ✅ Support for multi-module names (comma separated)
@@ -2883,9 +2885,7 @@ export const UserResourcesManager = () => {
         }
       }
 
-      const resourceNameDisplay = resource.resource_type === 'EMAIL_ACCOUNT'
-        ? `${resource.resource_name} / Email: ${resource.username || resource.details?.email_address || ''}`
-        : resource.resource_name;
+      const resourceNameDisplay = resource.resource_name;
 
       // Consolidate all relevant details for the "Notes" column (excluding Cost tab)
       const notesParts: string[] = [];
@@ -2942,6 +2942,7 @@ export const UserResourcesManager = () => {
         condition: resource.details?.condition || '',
         notes: formatResourceNotes(resource),
         quantity: resource.quantity ?? 1,
+        access_url: resource.access_url || '',
         id: resource.id // Add ID for synchronization
       };
     }));
