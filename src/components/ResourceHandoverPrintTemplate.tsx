@@ -41,6 +41,7 @@ export interface ResourceHandoverData {
         quantity?: number;
         notes?: string;
         access_url?: string;
+        sub_modules?: string;
     }[];
 }
 
@@ -221,7 +222,15 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                             src={templateConfig.logoSrc}
                                             alt="Logo"
                                             style={{ maxWidth: '100%', maxHeight: '50px', objectFit: 'contain', display: 'block', margin: '0 auto' }}
-                                            onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                                            onError={e => { 
+                                                const target = e.target as HTMLImageElement;
+                                                if (selectedTemplate === 'TFLEX' && !target.src.startsWith('data:')) {
+                                                    // Fallback to base64 if normal path fails
+                                                    target.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABACAYAAAB0vO3vAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyJpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXBNTS8xLjAvIiB4bWxuczpzdFJlZj0iaHR0cDovL25zLmFkb2JlLmNvbS94YXBNTS8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bXA6Q3JlYXRvclRvb2w9IkFkb2JlIFBob3Rvc2hvcCBDUzYgKFdpbmRvd3MpIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOkVCMTVERTIzRDQ5RjExRTRCQzlBODdBQjg2QzYzOTYyIiB4bXBNTTpEb2N1bWVudElEPSJ4bXAuZGlkOkVCMTVERTI0RDQ5RjExRTRCQzlBODdBQjg2QzYzOTYyIj4gPHhtcE1NOkRlcml2ZWRGcm9tIHN0UmVmOmluc3RhbmNlSUQ9InhtcC5paWQ6RUIxNURFMjFENDlGMTFFNEJDOUE4N0FCODZDNjM5NjIiIHN0UmVmOmRvY3VtZW50SUQ9InhtcC5kaWQ6RUIxNURFMjJENDlGMTFFNEJDOUE4N0FCODZDNjM5NjIiLz4gPC9yZGY6RGVzY3JpcHRpb24+IDwvcmRmOlJERj4gPC94OnhtcG1ldGE+IDw/eHBhY2tldCBlbmQ9InciPz50S77oAAALPUlEQVR42u2caWxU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"
+                                                } else {
+                                                    target.style.display = 'none';
+                                                }
+                                            }}
                                         />
                                     </td>
                                     <td rowSpan={2} style={cell({ width: '37%', textAlign: 'center', fontWeight: 'bold', verticalAlign: 'middle', fontSize: '12pt' })}>
@@ -371,12 +380,19 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                         ...(sharedCreds && !isFirstInGroup ? { opacity: 0.4 } : {})
                                                     }}>
                                                         <div style={{ marginBottom: 2 }}>
-                                                            <strong>User:</strong> {res.username || '---'}
+                                                            <strong>Tài khoản:</strong> {res.username || '---'}
                                                         </div>
-                                                        <div>
-                                                            <strong>Pass:</strong> {res.password || '---'}
-                                                            {sharedCreds && isFirstInGroup && <span style={{ marginLeft: 8, fontSize: '8pt', color: '#2563eb', fontStyle: 'italic' }}>(Chung cho nhóm {groupSize})</span>}
-                                                        </div>
+                                                        {res.password && (
+                                                            <div>
+                                                                <strong>Mật khẩu:</strong> {res.password}
+                                                                {sharedCreds && isFirstInGroup && <span style={{ marginLeft: 8, fontSize: '8pt', color: '#2563eb', fontStyle: 'italic' }}>(Chung cho nhóm {groupSize})</span>}
+                                                            </div>
+                                                        )}
+                                                        {res.sub_modules && (
+                                                            <div style={{ fontSize: '10px', color: '#4b5563', fontStyle: 'italic' }}>
+                                                                <strong>Modules:</strong> {res.sub_modules}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 )}
                                                 

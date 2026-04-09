@@ -163,6 +163,7 @@ interface UserResource {
   resource_description?: string;
   username?: string;
   password?: string;
+  sub_modules?: string;
   access_url?: string;
   license_key?: string;
   allocated_date?: string;
@@ -1554,6 +1555,7 @@ export const UserResourcesManager = () => {
           software_version: formData.software_version || null,
           installation_date: formData.installation_date || null,
           budget_item_id: formData.budget_item_id || null,
+          sub_modules: formData.sub_modules || null,
 
           // Store denormalized info in details since columns were dropped
           _employee_name: undefined as string | undefined,
@@ -1907,6 +1909,7 @@ export const UserResourcesManager = () => {
         receiver_confirmed: resource.receiver_confirmed || false,
         installed_on_asset: resource.installed_on_asset || '',
         os_environment: resource.os_environment || '',
+        sub_modules: resource.details?.sub_modules || (resource as any).sub_modules || '',
 
         // Access & Technical from resource or details
         it_support_contact: resource.it_support_contact || (resource.details as any)?.it_support_contact || '',
@@ -2943,6 +2946,8 @@ export const UserResourcesManager = () => {
         notes: formatResourceNotes(resource),
         quantity: resource.quantity ?? 1,
         access_url: resource.access_url || '',
+        password: resource.password || '',
+        sub_modules: resource.details?.sub_modules || (resource as any).sub_modules || '',
         id: resource.id // Add ID for synchronization
       };
     }));
@@ -3791,8 +3796,10 @@ export const UserResourcesManager = () => {
                   }
                 </DialogDescription>
               </DialogHeader>
-
-              <form onSubmit={handleSubmit}>
+              {(() => {
+                const isSoftware = ['EMAIL_ACCOUNT', 'SYSTEM_ACCESS', 'SOFTWARE_LICENSE', 'VPN_ACCESS', 'CLOUD_SERVICE', 'DATABASE_ACCESS', 'APPLICATION_ACCESS'].includes(formData.resource_type);
+                return (
+                  <form onSubmit={handleSubmit}>
                 <Tabs defaultValue="basic" className="w-full">
                   <TabsList className="grid w-full grid-cols-5">
                     <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
@@ -3934,7 +3941,7 @@ export const UserResourcesManager = () => {
                                       <CommandEmpty>Không tìm thấy.</CommandEmpty>
                                       <CommandGroup heading="Thiết bị Vật lý (từ kho)">
                                         {assets.filter(a => {
-                                          const isSoftware = (a as any).category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license';
+                                          
                                           return !isSoftware && ((a.quantity || 1) - (a.quantity_allocated || 0) > 0);
                                         }).map((asset) => (
                                           <CommandItem
@@ -4212,7 +4219,7 @@ export const UserResourcesManager = () => {
                                            // Hide if fully allocated, but KEEP if it is currently selected
                                            if (a.id === formData.related_asset_id) return true;
                                            
-                                           const isSoftware = (a as any).category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license';
+                                           
                                            const total = (a as any).seat_count || (a as any).total_seats || a.quantity || 0;
                                            const allocated = a.quantity_allocated || (a as any).used_seats || 0;
                                            
@@ -4835,7 +4842,9 @@ export const UserResourcesManager = () => {
                     </Button>
                   </div>
                 </DialogFooter>
-              </form >
+                  </form >
+                );
+              })()}
             </DialogContent >
           </Dialog >
 
