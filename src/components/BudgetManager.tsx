@@ -155,7 +155,9 @@ export function BudgetManager() {
         .order('category', { ascending: true });
 
       if (isRangeMode) {
-        query = query.gte('year', parseInt(selectedYear)).lte('year', parseInt(selectedYearEnd));
+        const yearStart = Math.min(parseInt(selectedYear), parseInt(selectedYearEnd));
+        const yearEnd = Math.max(parseInt(selectedYear), parseInt(selectedYearEnd));
+        query = query.gte('year', yearStart).lte('year', yearEnd);
       } else {
         query = query.eq('year', parseInt(selectedYear));
       }
@@ -628,6 +630,52 @@ export function BudgetManager() {
     );
   };
 
+  const RenderPrintReport = ({ isPreview = false }) => {
+    if (!comparisonData || comparisonData.length === 0) return null;
+    return (
+      <div className={cn(
+        "bg-white space-y-12",
+        !isPreview && "print-paper p-16 w-[850px] shadow-2xl space-y-12"
+      )}>
+        <div className="mockup-header flex justify-between items-start border-b-4 border-zinc-900 pb-10">
+           <div>
+              <h1 className="text-5xl font-black tracking-tighter mb-2">QUẢN LÝ NGÂN SÁCH IT</h1>
+              <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs">Phòng bộ phận công nghệ · {isRangeMode ? `Giai đoạn ${selectedYear} - ${selectedYearEnd}` : `Năm ${selectedYear}`}</p>
+           </div>
+           <div className="text-right">
+              <div className="w-20 h-20 bg-zinc-900 rounded-3xl flex items-center justify-center text-white ml-auto"><BarChart3 size={40} /></div>
+              <div className="text-[10px] font-black pt-2 opacity-50 uppercase tracking-widest">KienThanhTin Group</div>
+           </div>
+        </div>
+        <div className="grid grid-cols-3 gap-6">
+           <div className="bg-zinc-50 p-6 rounded-2xl">
+              <span className="text-[10px] font-bold text-zinc-400 block mb-1">DỰ TOÁN DUYỆT</span>
+              <span className="text-2xl font-black">{formatCurrency(stats.totalApproved)}</span>
+           </div>
+           <div className="bg-zinc-50 p-6 rounded-2xl">
+              <span className="text-[10px] font-bold text-zinc-400 block mb-1">THỰC CHI ĐẾN NAY</span>
+              <span className="text-2xl font-black">{formatCurrency(stats.totalSpent)}</span>
+           </div>
+           <div className="bg-[#1A6B3C]/5 p-6 rounded-2xl">
+              <span className="text-[10px] font-bold text-[#1A6B3C] block mb-1">NGÂN SÁCH CÒN LẠI</span>
+              <span className="text-2xl font-black text-[#1A6B3C]">{formatCurrency(stats.remaining)}</span>
+           </div>
+        </div>
+        <div className="space-y-6">
+           <h3 className="text-lg font-black uppercase flex items-center gap-3"><div className="w-1.5 h-7 bg-zinc-900" />Chi tiết phân cấp ngân sách</h3>
+           <div className="border-y-2 py-8">
+             <RenderGroupTree nodes={comparisonData} mode="print" isPrint={true} />
+           </div>
+        </div>
+        <div className="grid grid-cols-3 pt-24 text-center">
+           <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Người lập biểu</div><div className="border-b mx-8" /></div>
+           <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Kế toán trưởng</div><div className="border-b mx-8" /></div>
+           <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-900">Ban giám đốc</div><div className="border-b-4 border-zinc-900 mx-8" /></div>
+        </div>
+      </div>
+    );
+  };
+
   const paginatedItems = filteredItems.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const PaginationControls = () => {
@@ -1049,47 +1097,24 @@ export function BudgetManager() {
           </TabsContent>
 
           <TabsContent value="print" className="mt-0 border-none p-0 focus-visible:ring-0">
-            <div className="bg-[#f0f0f0] -mx-6 -mb-6 p-12 flex justify-center min-h-screen print-content-wrapper rounded-b-3xl">
-               <div className="bg-white w-[850px] shadow-2xl p-16 space-y-12 print-paper">
-                  <div className="mockup-header flex justify-between items-start border-b-4 border-zinc-900 pb-10">
-                     <div>
-                        <h1 className="text-5xl font-black tracking-tighter mb-2">QUẢN LÝ NGÂN SÁCH IT</h1>
-                        <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs">Phòng bộ phận công nghệ · Năm {selectedYear}</p>
-                     </div>
-                     <div className="text-right">
-                        <div className="w-20 h-20 bg-zinc-900 rounded-3xl flex items-center justify-center text-white ml-auto"><BarChart3 size={40} /></div>
-                        <div className="text-[10px] font-black pt-2 opacity-50 uppercase tracking-widest">KienThanhTin Group</div>
-                     </div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-6">
-                     <div className="bg-zinc-50 p-6 rounded-2xl">
-                        <span className="text-[10px] font-bold text-zinc-400 block mb-1">DỰ TOÁN DUYỆT</span>
-                        <span className="text-2xl font-black">{formatCurrency(stats.totalApproved)}</span>
-                     </div>
-                     <div className="bg-zinc-50 p-6 rounded-2xl">
-                        <span className="text-[10px] font-bold text-zinc-400 block mb-1">THỰC CHI ĐẾN NAY</span>
-                        <span className="text-2xl font-black">{formatCurrency(stats.totalSpent)}</span>
-                     </div>
-                     <div className="bg-[#1A6B3C]/5 p-6 rounded-2xl">
-                        <span className="text-[10px] font-bold text-[#1A6B3C] block mb-1">NGÂN SÁCH CÒN LẠI</span>
-                        <span className="text-2xl font-black text-[#1A6B3C]">{formatCurrency(stats.remaining)}</span>
-                     </div>
-                  </div>
-                  <div className="space-y-6">
-                     <h3 className="text-lg font-black uppercase flex items-center gap-3"><div className="w-1.5 h-7 bg-zinc-900" />Chi tiết phân cấp ngân sách</h3>
-                     <div className="border-y-2 py-8"><RenderGroupTree nodes={comparisonData} mode="print" isPrint={true} /></div>
-                  </div>
-                  <div className="grid grid-cols-3 pt-24 text-center">
-                     <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Người lập biểu</div><div className="border-b mx-8" /></div>
-                     <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Kế toán trưởng</div><div className="border-b mx-8" /></div>
-                     <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-900">Ban giám đốc</div><div className="border-b-4 border-zinc-900 mx-8" /></div>
-                  </div>
-               </div>
+            <div className="bg-[#f0f0f0] -mx-6 -mb-6 p-12 flex justify-center min-h-screen rounded-b-3xl">
+               <Card className="bg-white w-[850px] shadow-2xl p-16 space-y-12 decoration-none">
+                  <RenderPrintReport isPreview={true} />
+               </Card>
             </div>
           </TabsContent>
           </>
         )}
       </Tabs>
+
+      {/* Hidden Print Content - Always Mounted but hidden from screen */}
+      <div className="fixed top-0 left-0 w-0 h-0 overflow-hidden pointer-events-none opacity-0">
+        <div className="print:block print:relative print:w-full print:h-auto print:opacity-100 print:pointer-events-auto">
+          <div className="print-content-wrapper flex justify-center bg-white">
+            <RenderPrintReport isPreview={false} />
+          </div>
+        </div>
+      </div>
 
       {/* Group Management Restoration */}
       <Dialog open={showGroupDialog} onOpenChange={setShowGroupDialog}>
