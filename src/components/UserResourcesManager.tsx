@@ -840,12 +840,6 @@ export const UserResourcesManager = () => {
       parts.push(`Mô tả: ${item.resource_description}`);
     }
     
-    // 2. Access details
-    if (item.access_url) parts.push(`Link: ${item.access_url}`);
-    
-    const pwd = item.details?.password || (item as any).password;
-    if (pwd) parts.push(`Mật khẩu: ${pwd}`);
-    
     if (item.registered_email && item.registered_email !== item.username) {
       parts.push(`Email đăng ký: ${item.registered_email}`);
     }
