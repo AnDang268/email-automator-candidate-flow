@@ -393,6 +393,11 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                                 <strong>Modules:</strong> {res.sub_modules}
                                                             </div>
                                                         )}
+                                                        {res.access_url && (
+                                                            <div style={{ fontSize: '10px', color: '#2563eb', marginTop: 2, wordBreak: 'break-all' }}>
+                                                                <strong>Link:</strong> {res.access_url}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 )}
                                                 

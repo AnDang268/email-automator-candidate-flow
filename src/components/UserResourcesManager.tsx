@@ -2899,11 +2899,8 @@ export const UserResourcesManager = () => {
         notesParts.push(`Mô tả: ${resource.resource_description}`);
       }
       
-      // 2. Access details
-      if (resource.access_url) notesParts.push(`Link: ${resource.access_url}`);
-      
-      if (resource.details?.password) notesParts.push(`Mật khẩu: ${resource.details.password}`);
-      else if ((resource as any).password) notesParts.push(`Mật khẩu: ${(resource as any).password}`);
+      // 2. Access details - handled in dedicated block
+      // password and access_url removed here to avoid redundancy
       
       if (resource.registered_email && resource.registered_email !== resource.username) {
         notesParts.push(`Email đăng ký: ${resource.registered_email}`);
