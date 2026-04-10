@@ -109,12 +109,16 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 
     const templateConfig = selectedTemplate === 'TFLEX'
         ? { 
-            logoSrc: data?.company_info?.company_logo_url || (tflexLogoUrl && tflexLogoUrl !== 'null' ? tflexLogoUrl : '/logo-tflex.png'), 
+            logoSrc: (data?.company_info?.company_logo_url && data.company_info.company_logo_url !== 'null') 
+                ? data.company_info.company_logo_url 
+                : (tflexLogoUrl && tflexLogoUrl !== 'null' ? tflexLogoUrl : '/logo-tflex.png'), 
             companyName: data?.company_info?.company_full_name || 'T-FLEX ENGINEERING CO. LTD', 
             docCode: data?.company_info?.doc_prefix || 'TFX-P.NSHC-QT01-F06' 
           }
         : { 
-            logoSrc: data?.company_info?.company_logo_url || '/logo-ktt-do.png', 
+            logoSrc: (data?.company_info?.company_logo_url && data.company_info.company_logo_url !== 'null')
+                ? data.company_info.company_logo_url
+                : '/logo-ktt-do.png', 
             companyName: data?.company_info?.company_full_name || 'CTY TNHH KIÊN THÀNH TÍN', 
             docCode: data?.company_info?.doc_prefix || 'KTT-P.NSHC-QT01-F06' 
           };

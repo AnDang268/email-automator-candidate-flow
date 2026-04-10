@@ -848,6 +848,7 @@ export function BudgetManager() {
                   <Table className="text-[12.5px]">
                      <TableHeader className="bg-[#FAFBF9]">
                         <TableRow>
+                          <TableHead>Nhóm cha</TableHead>
                           <TableHead>Tên hạng mục</TableHead>
                           <TableHead>Bộ phận</TableHead>
                           <TableHead>Phân loại</TableHead>
@@ -861,6 +862,7 @@ export function BudgetManager() {
                         {paginatedItems.map(item => (
                           <Fragment key={item.id}>
                             <TableRow key={item.id} className="hover:bg-[#FAFBF9]">
+                              <TableCell className="font-bold text-[#1A6B3C] text-[10px] uppercase">{item.parent_category || '—'}</TableCell>
                               <TableCell className="font-semibold">{item.name}</TableCell>
                               <TableCell><Badge variant="secondary" className="text-[10px]">{item.departments?.name || 'Global'}</Badge></TableCell>
                               <TableCell><Badge variant="outline" className="text-[10px]">{item.category}</Badge></TableCell>
