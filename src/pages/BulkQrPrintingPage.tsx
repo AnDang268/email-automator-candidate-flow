@@ -15,7 +15,6 @@ import {
     DialogFooter
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -93,19 +92,13 @@ export default function BulkQrPrintingPage() {
         if (!portalCodeInput) return;
         setVerifyingCode(true);
         try {
-            const { data, error } = await supabase
-                .from('system_settings')
-                .select('value')
-                .eq('key', 'print_portal_password')
-                .maybeSingle();
+            const { data, error } = await supabase.rpc('verify_print_portal_code', {
+                input_code: portalCodeInput
+            });
 
             if (error) throw error;
             
-            // If no password set in DB, allow any if they know the page? 
-            // Better to have a default or required one.
-            const storedCode = data?.value || "123456"; 
-
-            if (portalCodeInput === storedCode) {
+            if (data === true) {
                 setIsAuthorized(true);
                 sessionStorage.setItem('print_portal_authorized', 'true');
                 toast({ title: "Xác thực thành công" });
