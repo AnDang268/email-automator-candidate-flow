@@ -41,6 +41,7 @@ import { PrintingFilters, PrintingTable } from "./PrintingHelpers";
 import { Product, QRConfig } from "@/types/printing";
 import { FilterValue } from "@/components/ui/column-filter";
 import { PageHeader } from "@/components/ui/responsive-layout";
+import { PrintHistoryDialog } from "@/components/printing/PrintHistoryDialog";
 
 export default function BulkQrPrintingPage() {
     const navigate = useNavigate();
@@ -55,6 +56,8 @@ export default function BulkQrPrintingPage() {
     // Portal Auth State
     const [isAuthorized, setIsAuthorized] = useState(false);
     const [checkingAuth, setCheckingAuth] = useState(true);
+    const [portalCodeInput, setPortalCodeInput] = useState("");
+    const [verifyingCode, setVerifyingCode] = useState(false);
 
     // Portal Settings
     const [showPasswordChange, setShowPasswordChange] = useState(false);
@@ -83,7 +86,37 @@ export default function BulkQrPrintingPage() {
     const handlePortalLogout = () => {
         setIsAuthorized(false);
         sessionStorage.removeItem('print_portal_authorized');
-        toast({ title: "Logged Out" });
+        toast({ title: "Đã đăng xuất kho" });
+    };
+
+    const handleVerifyPortal = async () => {
+        if (!portalCodeInput) return;
+        setVerifyingCode(true);
+        try {
+            const { data, error } = await supabase
+                .from('system_settings')
+                .select('value')
+                .eq('key', 'print_portal_password')
+                .maybeSingle();
+
+            if (error) throw error;
+            
+            // If no password set in DB, allow any if they know the page? 
+            // Better to have a default or required one.
+            const storedCode = data?.value || "123456"; 
+
+            if (portalCodeInput === storedCode) {
+                setIsAuthorized(true);
+                sessionStorage.setItem('print_portal_authorized', 'true');
+                toast({ title: "Xác thực thành công" });
+            } else {
+                toast({ title: "Mã xác thực không đúng", variant: "destructive" });
+            }
+        } catch (err: any) {
+            toast({ title: "Lỗi xác thực", description: err.message, variant: "destructive" });
+        } finally {
+            setVerifyingCode(false);
+        }
     };
 
     // Auto-Logout 30 mins
@@ -140,6 +173,7 @@ export default function BulkQrPrintingPage() {
     const [page, setPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
     const [pageSize] = useState(100);
+    const [showHistory, setShowHistory] = useState(false);
 
     const [showQrSettings, setShowQrSettings] = useState(false);
     const [qrConfig, setQrConfig] = useState<QRConfig>(() => {
@@ -369,7 +403,8 @@ export default function BulkQrPrintingPage() {
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf])); a.download = "export.xlsx"; a.click();
     };
 
-    const updateQty = useCallback((id: string, qty: number) => {
+    const updateQty = useCallback(async (id: string, qty: number) => {
+        // Update local state immediately for responsiveness
         setProducts(prev => prev.map(p => p.id === id ? { ...p, print_qty: qty } : p));
         setSelectedItems(prev => {
             if (!prev.has(id)) return prev;
@@ -378,9 +413,67 @@ export default function BulkQrPrintingPage() {
             if (item) next.set(id, { ...item, print_qty: qty });
             return next;
         });
-    }, []);
+
+        // Persist to database
+        try {
+            const { error } = await supabase
+                .from('printing_products')
+                .update({ print_qty: qty, updated_at: new Date().toISOString() })
+                .eq('id', id);
+            
+            if (error) {
+                console.error("Failed to update quantity in DB:", error);
+                toast({ title: "Lỗi lưu số lượng", description: "Vui lòng thử lại", variant: "destructive" });
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }, [toast]);
 
     if (checkingAuth) return <div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div>;
+
+    if (!isAuthorized && !user) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+                <div className="max-w-md w-full bg-white rounded-xl shadow-2xl p-8 border border-slate-200">
+                    <div className="text-center mb-8">
+                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-4">
+                            <Key className="w-8 h-8 text-red-600" />
+                        </div>
+                        <h2 className="text-2xl font-bold text-slate-900">Xác thực quyền truy cập</h2>
+                        <p className="text-slate-500 mt-2">Vui lòng nhập mã Portal để tiếp tục</p>
+                    </div>
+                    
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="portal-code">Mã bảo mật</Label>
+                            <Input 
+                                id="portal-code"
+                                type="password" 
+                                value={portalCodeInput} 
+                                onChange={e => setPortalCodeInput(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleVerifyPortal()}
+                                placeholder="••••••"
+                                className="text-center text-2xl tracking-widest h-14"
+                                autoFocus
+                            />
+                        </div>
+                        <Button 
+                            className="w-full h-12 text-lg font-semibold bg-red-600 hover:bg-red-700 transition-all"
+                            onClick={handleVerifyPortal}
+                            disabled={verifyingCode || !portalCodeInput}
+                        >
+                            {verifyingCode ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "Truy cập hệ thống"}
+                        </Button>
+                    </div>
+                    
+                    <div className="mt-8 pt-6 border-t border-slate-100 text-center">
+                        <p className="text-xs text-slate-400">Hệ thống quản lý in tem mã vạch nội bộ</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="page-container h-screen overflow-hidden flex flex-col bg-slate-50/50">
@@ -429,7 +522,16 @@ export default function BulkQrPrintingPage() {
                         />
                     </TabsContent>
                     <TabsContent value="printed" className="mt-0">
-                        <div className="flex justify-end mb-2"><Badge variant="outline"><History className="w-3 h-3 mr-1" /> Lịch sử</Badge></div>
+                        <div className="flex justify-end mb-2">
+                            <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={() => setShowHistory(true)}
+                                className="h-8 border-dashed hover:border-red-400 hover:text-red-600 transition-all"
+                            >
+                                <History className="w-3.5 h-3.5 mr-1" /> Xem lịch sử chi tiết
+                            </Button>
+                        </div>
                         <PrintingFilters
                             productGroups={productGroups} selectedGroup={selectedGroup} setSelectedGroup={setSelectedGroup}
                             lotNos={lotNos} selectedLot={selectedLot} setSelectedLot={setSelectedLot}
@@ -545,6 +647,7 @@ export default function BulkQrPrintingPage() {
 
             <ProductImportDialog open={showImport} onOpenChange={setShowImport} onSuccess={loadProducts} />
             <ProductFormDialog open={showProductForm} onOpenChange={setShowProductForm} productToEdit={editingProduct} onSuccess={loadProducts} />
+            <PrintHistoryDialog open={showHistory} onOpenChange={setShowHistory} />
             {selectedProducts.length > 0 && <PrintLayoutXPrinter products={selectedProducts} qrConfig={qrConfig} />}
         </div>
     );
