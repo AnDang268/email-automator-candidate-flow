@@ -217,9 +217,9 @@ export default function MisaMasterData() {
     switch(activeTab) {
       case 'customers': defaultForm = { customer_name: '', misa_code: '', address: '', tax_code: '', group_id: null, inactive: false }; break;
       case 'products': defaultForm = { product_name: '', sku_code: '', unit_price: 0, tax_rate: 0, group_id: null, inactive: false }; break;
-      case 'groups': defaultForm = { group_name: '', inactive: false }; break;
+      case 'groups': defaultForm = { group_name: '', misa_code: '', inactive: false }; break;
       case 'units': defaultForm = { unit_name: '', description: '', inactive: false }; break;
-      case 'cus-groups': defaultForm = { group_name: '', description: '', inactive: false }; break;
+      case 'cus-groups': defaultForm = { group_name: '', misa_code: '', description: '', inactive: false }; break;
       case 'warehouses': defaultForm = { code: '', name: '', address: '', is_active: true }; break;
     }
     setForm(item ? { ...item } : defaultForm);
@@ -580,14 +580,15 @@ export default function MisaMasterData() {
                 />
               </div>
 
-              {(activeTab === 'customers' || activeTab === 'products' || activeTab === 'warehouses') && (
+              {(activeTab === 'customers' || activeTab === 'products' || activeTab === 'warehouses' || activeTab === 'groups' || activeTab === 'cus-groups') && (
                 <div className="space-y-1">
                   <Label className="text-xs text-[#888] font-bold">Mã CODE (Misa)</Label>
                   <Input 
                     value={form.misa_code || form.sku_code || form.code || ''} 
                     disabled={!!dialog.item}
                     onChange={e => {
-                      const key = activeTab === 'customers' ? 'misa_code' : activeTab === 'products' ? 'sku_code' : 'code';
+                      const key = (activeTab === 'groups' || activeTab === 'cus-groups' || activeTab === 'customers') ? 'misa_code' : 
+                                  activeTab === 'products' ? 'sku_code' : 'code';
                       setForm({ ...form, [key]: e.target.value });
                     }}
                   />

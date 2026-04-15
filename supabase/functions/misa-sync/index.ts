@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
         conflictColumn = "group_id";
         mapFn = (g: any) => ({
           group_id: g.inventory_category_id,
-          group_code: g.inventory_category_code || '',
+          misa_code: g.inventory_category_code || '',
           group_name: g.inventory_category_name,
           inactive: g.inactive || false,
         });
@@ -141,7 +141,7 @@ Deno.serve(async (req: Request) => {
         conflictColumn = "group_id";
         mapFn = (g: any) => ({
           group_id: g.account_object_group_id,
-          group_code: g.account_object_group_code || '',
+          misa_code: g.account_object_group_code || '',
           group_name: g.account_object_group_name,
           inactive: g.inactive || false,
         });
