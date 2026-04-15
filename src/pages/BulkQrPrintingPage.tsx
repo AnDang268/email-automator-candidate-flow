@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
     Plus, History,
     Key,
-    Upload, Settings, Loader2
+    Upload, Settings, Loader2, Box
 } from "lucide-react";
 
 // Libs
@@ -41,6 +41,8 @@ import { Product, QRConfig } from "@/types/printing";
 import { FilterValue } from "@/components/ui/column-filter";
 import { PageHeader } from "@/components/ui/responsive-layout";
 import { PrintHistoryDialog } from "@/components/printing/PrintHistoryDialog";
+import { MisaProductPickerDialog } from "@/components/printing/MisaProductPickerDialog";
+
 
 export default function BulkQrPrintingPage() {
     const navigate = useNavigate();
@@ -167,6 +169,7 @@ export default function BulkQrPrintingPage() {
     const [totalCount, setTotalCount] = useState(0);
     const [pageSize] = useState(100);
     const [showHistory, setShowHistory] = useState(false);
+    const [showMisaPicker, setShowMisaPicker] = useState(false);
 
     const [showQrSettings, setShowQrSettings] = useState(false);
     const [qrConfig, setQrConfig] = useState<QRConfig>(() => {
@@ -481,6 +484,7 @@ export default function BulkQrPrintingPage() {
                             <div className="flex gap-2">
                                 <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Settings className="w-4 h-4 mr-1" /> Settings</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Key className="w-4 h-4 mr-1" /> Auth</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowMisaPicker(true)} className="bg-[#1A6B3C] text-white hover:bg-[#155730] border-none shadow-md font-bold transition-all active:scale-95"><Box className="w-4 h-4 mr-1" /> Chọn từ MISA</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="bg-white/90 text-red-600 hover:bg-white hover:text-red-700 border-none shadow-md font-bold transition-all active:scale-95"><Upload className="w-4 h-4 mr-1" /> Import</Button>
                                 <Button variant="outline" size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Plus className="w-4 h-4 mr-1" /> Add</Button>
                             </div>
@@ -639,7 +643,9 @@ export default function BulkQrPrintingPage() {
             </Dialog>
 
             <ProductImportDialog open={showImport} onOpenChange={setShowImport} onSuccess={loadProducts} />
+            <MisaProductPickerDialog open={showMisaPicker} onOpenChange={setShowMisaPicker} onSuccess={loadProducts} />
             <ProductFormDialog open={showProductForm} onOpenChange={setShowProductForm} productToEdit={editingProduct} onSuccess={loadProducts} />
+
             <PrintHistoryDialog open={showHistory} onOpenChange={setShowHistory} />
             {selectedProducts.length > 0 && <PrintLayoutXPrinter products={selectedProducts} qrConfig={qrConfig} />}
         </div>
