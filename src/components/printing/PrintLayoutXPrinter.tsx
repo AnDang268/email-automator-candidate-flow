@@ -41,7 +41,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
     };
 
     const itemsToPrint = products.flatMap(p =>
-        Array(p.print_qty || 1).fill(p)
+        Array(p.print_qty || 1).fill({ ...p })
     );
 
     const labelWidth = config.labelWidth;
@@ -72,35 +72,36 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
     const containerWidth = isA4 ? '210mm' : (paperWidthStr === 'auto' ? '100mm' : paperWidthStr);
 
     const content = (
-        <div id="print-area" className="hidden print:block bg-white" style={{ width: containerWidth }}>
+        <div id="print-area" className="hidden print:block bg-white" data-print-root="true" style={{ width: containerWidth }}>
             <style>{`
                 @media print {
                     @page {
                         size: ${isA4 ? 'A4' : `${paperWidthStr} ${labelHeight + vGap}mm`};
                         margin: 0;
                     }
-                    /* Standard print reset */
+                    /* Base clean up */
                     html, body {
                         margin: 0 !important;
                         padding: 0 !important;
                         height: auto !important;
                         overflow: visible !important;
                         background: white !important;
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
                     }
-                    /* Hide EVERYTHING including root containers */
+                    /* Hide ALL other direct children of body */
                     body > *:not(#print-area) {
                         display: none !important;
-                        height: 0 !important;
-                        overflow: hidden !important;
+                        visibility: hidden !important;
                     }
-                    /* Ensure print area is visible and at the root */
+                    /* Reset print area for natural paging */
                     #print-area {
                         display: block !important;
                         visibility: visible !important;
-                        position: absolute !important;
-                        top: 0 !important;
-                        left: 0 !important;
+                        position: relative !important;
                         width: ${containerWidth} !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
                     }
                     #print-area * {
                         visibility: visible !important;
@@ -114,13 +115,9 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                         margin-bottom: ${vGap}mm !important;
                         padding: 0 !important;
                         box-sizing: border-box !important;
-                        page-break-after: ${isThermal ? 'always' : 'auto'} !important;
+                        page-break-after: always !important;
                         page-break-inside: avoid !important;
-                    }
-                    /* Force images and colors */
-                    * {
-                        -webkit-print-color-adjust: exact !important;
-                        print-color-adjust: exact !important;
+                        break-after: page !important;
                     }
                 }
             `}</style>
@@ -149,9 +146,8 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                             const hasProductName = displayFields.includes('product_name');
                             const hasLotNo = displayFields.includes('lot_no');
 
-                            let productName = '';
+                            let productName = item.product_name ? String(item.product_name) : '';
                             if (hasProductName) {
-                                productName = item.product_name ? String(item.product_name) : '';
                                 productName = productName.replace(/\s*[-–—]\s*$/, '');
                             }
 
@@ -173,28 +169,29 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                         justifyContent: 'start',
                                         overflow: 'hidden',
                                         position: 'relative',
-                                        backgroundColor: 'white'
+                                        backgroundColor: 'white',
+                                        color: 'black'
                                     }}
                                     className="print-item"
                                 >
                                     <div className="flex-none flex items-center justify-center w-full" style={{ marginBottom: '3mm' }}>
                                         <QRCodeSVG
-                                            value={qrValue || 'NA'}
+                                            value={qrValue || 'QR'}
                                             size={120}
                                             style={{ width: '28mm', height: '28mm' }}
                                             level="M"
-                                            includeMargin={false}
+                                            marginSize={0}
                                         />
                                     </div>
 
                                     <div className="flex flex-col w-full items-center text-center">
                                         {hasProductName && (
-                                            <div className="font-bold text-[11px] leading-tight line-clamp-2 break-words w-full" style={{ color: 'black' }}>
+                                            <div className="font-bold text-[11px] leading-tight line-clamp-2 break-words w-full" style={{ marginBottom: '1px' }}>
                                                 {productName}
                                             </div>
                                         )}
                                         {hasLotNo && (
-                                            <div className="font-bold text-[10px] leading-tight mt-[1px] w-full" style={{ color: 'black' }}>
+                                            <div className="font-bold text-[10px] leading-tight w-full">
                                                 {item.lot_no}
                                             </div>
                                         )}
@@ -203,7 +200,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                             const val = item[field];
                                             if (!val) return null;
                                             return (
-                                                <div key={field} className="text-[9px] leading-tight w-full truncate" style={{ color: 'black' }}>
+                                                <div key={field} className="text-[9px] leading-tight w-full truncate">
                                                     {val}
                                                 </div>
                                             );
