@@ -107,7 +107,7 @@ Deno.serve(async (req: Request) => {
           misa_code: c.account_object_code,
           tax_code: c.company_tax_code,
           address: c.address,
-          group_id: c.account_object_group_id, // Added
+          group_id: c.account_object_group_id || c.account_object_category_id || null, // Added fallback
           inactive: c.inactive || false,
         });
         break;
@@ -121,7 +121,7 @@ Deno.serve(async (req: Request) => {
           product_name: p.inventory_item_name,
           unit_price: p.unit_price || 0,
           tax_rate: p.tax_rate || 0,
-          group_id: p.inventory_category_id, // Added
+          group_id: p.inventory_category_id || p.inventory_item_category_id || p.category_id || null, // Added fallback
           inactive: p.inactive || false,
         });
         break;
@@ -262,6 +262,10 @@ Deno.serve(async (req: Request) => {
         } else {
             skip += take;
         }
+    }
+
+    if (allItems.length > 0) {
+        console.log(`First item of ${entity} keys:`, Object.keys(allItems[0]).join(', '));
     }
 
     if (allItems.length === 0) {
