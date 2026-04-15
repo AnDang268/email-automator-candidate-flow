@@ -1,5 +1,5 @@
-
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 
 interface PrintLayoutXPrinterProps {
@@ -19,6 +19,13 @@ interface PrintLayoutXPrinterProps {
 }
 
 export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ products, qrConfig }) => {
+    const [mounted, setMounted] = useState(false);
+    
+    useEffect(() => {
+        setMounted(true);
+        return () => setMounted(false);
+    }, []);
+
     // Default config fallback
     const config = {
         contentFields: qrConfig?.contentFields || ['sku', 'lot_no'],
@@ -30,7 +37,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
         labelWidth: qrConfig?.labelWidth || 50,
         paperWidth: qrConfig?.paperWidth || '105mm',
         horizontalGap: qrConfig?.horizontalGap ?? 0,
-        verticalGap: qrConfig?.verticalGap ?? 0
+        verticalGap: qrConfig?.verticalGap ?? 2
     };
 
     const itemsToPrint = products.flatMap(p =>
@@ -64,40 +71,40 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
     const isThermal = !isA4 && paperWidthStr !== 'auto';
     const containerWidth = isA4 ? '210mm' : (paperWidthStr === 'auto' ? '100mm' : paperWidthStr);
 
-    return (
-        <div id="print-area" className="hidden print:block bg-white" style={{ width: '100%' }}>
+    const content = (
+        <div id="print-area" className="hidden print:block bg-white" style={{ width: containerWidth }}>
             <style>{`
                 @media print {
                     @page {
                         size: ${isA4 ? 'A4' : `${paperWidthStr} ${labelHeight + vGap}mm`};
                         margin: 0;
                     }
-                    body {
+                    /* Standard print reset */
+                    html, body {
                         margin: 0 !important;
                         padding: 0 !important;
+                        height: auto !important;
+                        overflow: visible !important;
+                        background: white !important;
                     }
-                    /* Hide everything else */
-                    body > * {
-                        visibility: hidden !important;
+                    /* Hide EVERYTHING including root containers */
+                    body > *:not(#print-area) {
+                        display: none !important;
+                        height: 0 !important;
+                        overflow: hidden !important;
                     }
-                    /* Show print area and ALL its parents and children */
-                    #print-area, #print-area *, 
-                    #print-area-parent, 
-                    [data-print-root], 
-                    .print-container {
+                    /* Ensure print area is visible and at the root */
+                    #print-area {
+                        display: block !important;
+                        visibility: visible !important;
+                        position: absolute !important;
+                        top: 0 !important;
+                        left: 0 !important;
+                        width: ${containerWidth} !important;
+                    }
+                    #print-area * {
                         visibility: visible !important;
                     }
-
-                    /* Specifically target the print area to be at the top */
-                    #print-area {
-                        position: fixed !important;
-                        left: 0 !important;
-                        top: 0 !important;
-                        width: ${containerWidth} !important;
-                        display: block !important;
-                        z-index: 99999 !important;
-                    }
-
                     .print-row {
                         display: flex !important;
                         flex-direction: row !important;
@@ -105,14 +112,20 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                         height: ${labelHeight}mm !important;
                         column-gap: ${hGap}mm !important;
                         margin-bottom: ${vGap}mm !important;
+                        padding: 0 !important;
+                        box-sizing: border-box !important;
                         page-break-after: ${isThermal ? 'always' : 'auto'} !important;
                         page-break-inside: avoid !important;
+                    }
+                    /* Force images and colors */
+                    * {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
                     }
                 }
             `}</style>
 
-            {/* Container */}
-            <div className="flex flex-col" style={{ width: containerWidth }}>
+            <div className="flex flex-col w-full">
                 {rows.map((row, rowIdx) => (
                     <div 
                         key={`row-${rowIdx}`} 
@@ -148,7 +161,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                     style={{
                                         width: `${labelWidth}mm`,
                                         height: `${labelHeight}mm`,
-                                        border: '1px dotted #eee',
+                                        border: '1px solid #ccc',
                                         paddingLeft: '2mm',
                                         paddingRight: '2mm',
                                         paddingTop: `${2 + config.marginTop}mm`,
@@ -170,17 +183,18 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                             size={120}
                                             style={{ width: '28mm', height: '28mm' }}
                                             level="M"
+                                            includeMargin={false}
                                         />
                                     </div>
 
                                     <div className="flex flex-col w-full items-center text-center">
                                         {hasProductName && (
-                                            <div className="font-bold text-[11px] leading-tight line-clamp-2 break-words w-full">
+                                            <div className="font-bold text-[11px] leading-tight line-clamp-2 break-words w-full" style={{ color: 'black' }}>
                                                 {productName}
                                             </div>
                                         )}
                                         {hasLotNo && (
-                                            <div className="font-bold text-[10px] leading-tight mt-[1px] w-full">
+                                            <div className="font-bold text-[10px] leading-tight mt-[1px] w-full" style={{ color: 'black' }}>
                                                 {item.lot_no}
                                             </div>
                                         )}
@@ -189,7 +203,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                             const val = item[field];
                                             if (!val) return null;
                                             return (
-                                                <div key={field} className="text-[9px] leading-tight w-full truncate">
+                                                <div key={field} className="text-[9px] leading-tight w-full truncate" style={{ color: 'black' }}>
                                                     {val}
                                                 </div>
                                             );
@@ -203,4 +217,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
             </div>
         </div>
     );
+
+    if (!mounted) return null;
+    return createPortal(content, document.body);
 };
