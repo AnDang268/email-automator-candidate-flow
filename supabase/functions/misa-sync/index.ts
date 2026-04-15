@@ -309,7 +309,11 @@ Deno.serve(async (req: Request) => {
       count: parsedData.length,
       entity: entity,
       syncMode: force ? 'full' : 'incremental',
-      lastSyncTime: lastSyncTime
+      lastSyncTime: lastSyncTime,
+      debug: {
+        keys: allItems.length > 0 ? Object.keys(allItems[0]) : [],
+        sample: allItems.length > 0 ? allItems[0] : null
+      }
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
