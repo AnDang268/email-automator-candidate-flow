@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
     Plus, History,
     Key,
-    Upload, Settings, Loader2, Box
+    Upload, Settings, Loader2, Box, Trash2
 } from "lucide-react";
 
 // Libs
@@ -170,6 +170,11 @@ export default function BulkQrPrintingPage() {
     const [pageSize] = useState(100);
     const [showHistory, setShowHistory] = useState(false);
     const [showMisaPicker, setShowMisaPicker] = useState(false);
+    const [templates, setTemplates] = useState<any[]>([]);
+    const [selectedTemplateId, setSelectedTemplateId] = useState<string>("custom");
+    const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+    const [templateNameInput, setTemplateNameInput] = useState("");
+    const [showSaveAsDialog, setShowSaveAsDialog] = useState(false);
 
     const [showQrSettings, setShowQrSettings] = useState(false);
     const [qrConfig, setQrConfig] = useState<QRConfig>(() => {
@@ -185,7 +190,9 @@ export default function BulkQrPrintingPage() {
             marginBottom: 0,
             labelHeight: 50,
             labelWidth: 50,
-            paperWidth: '105mm'
+            paperWidth: '105mm',
+            horizontalGap: 2,
+            verticalGap: 3
         };
     });
 
@@ -238,6 +245,93 @@ export default function BulkQrPrintingPage() {
         }
     };
 
+    const fetchTemplates = useCallback(async () => {
+        const { data, error } = await supabase.from('printing_templates').select('*').order('is_system', { ascending: false }).order('name');
+        if (error) console.error("Error fetching templates:", error);
+        else setTemplates(data || []);
+    }, []);
+
+    const handleApplyTemplate = (templateId: string) => {
+        setSelectedTemplateId(templateId);
+        if (templateId === "custom") return;
+        
+        const template = templates.find(t => t.id === templateId);
+        if (template) {
+            setQrConfig({
+                contentFields: template.content_fields || ['sku', 'lot_no'],
+                displayFields: template.display_fields || ['product_name'],
+                separator: template.separator || '|',
+                marginTop: template.margin_top || 0,
+                marginBottom: template.margin_bottom || 0,
+                labelHeight: template.label_height || 50,
+                labelWidth: template.label_width || 50,
+                paperWidth: template.paper_width || '105mm',
+                horizontalGap: template.horizontal_gap || 0,
+                verticalGap: template.vertical_gap || 0
+            });
+        }
+    };
+
+    const handleSaveTemplate = async (isUpdate = false) => {
+        const name = isUpdate ? templates.find(t => t.id === selectedTemplateId)?.name : templateNameInput;
+        if (!name) return;
+
+        setIsSavingTemplate(true);
+        try {
+            const templateData = {
+                name,
+                label_width: qrConfig.labelWidth,
+                label_height: qrConfig.labelHeight,
+                paper_width: qrConfig.paperWidth,
+                content_fields: qrConfig.contentFields,
+                display_fields: qrConfig.displayFields,
+                margin_top: qrConfig.marginTop,
+                margin_bottom: qrConfig.marginBottom,
+                separator: qrConfig.separator,
+                horizontal_gap: qrConfig.horizontalGap,
+                vertical_gap: qrConfig.verticalGap,
+                is_system: false
+            };
+
+            let res;
+            if (isUpdate && selectedTemplateId !== "custom") {
+                res = await supabase.from('printing_templates').update(templateData).eq('id', selectedTemplateId);
+            } else {
+                res = await supabase.from('printing_templates').insert([templateData]).select();
+            }
+
+            if (res.error) throw res.error;
+
+            toast({ title: isUpdate ? "Đã cập nhật mẫu" : "Đã lưu mẫu mới" });
+            fetchTemplates();
+            setShowSaveAsDialog(false);
+            setTemplateNameInput("");
+            if (res.data && res.data[0]) setSelectedTemplateId(res.data[0].id);
+        } catch (err: any) {
+            toast({ title: "Lỗi lưu mẫu", description: err.message, variant: "destructive" });
+        } finally {
+            setIsSavingTemplate(false);
+        }
+    };
+
+    const handleDeleteTemplate = async () => {
+        if (selectedTemplateId === "custom") return;
+        const template = templates.find(t => t.id === selectedTemplateId);
+        if (template?.is_system) return toast({ title: "Không thể xóa mẫu hệ thống", variant: "destructive" });
+
+        if (!confirm(`Xóa mẫu "${template?.name}"?`)) return;
+
+        try {
+            const { error } = await supabase.from('printing_templates').delete().eq('id', selectedTemplateId);
+            if (error) throw error;
+            toast({ title: "Đã xóa mẫu" });
+            setSelectedTemplateId("custom");
+            fetchTemplates();
+        } catch (err: any) {
+            toast({ title: "Lỗi xóa mẫu", description: err.message, variant: "destructive" });
+        }
+    };
+
     const abortControllerRef = useRef<AbortController | null>(null);
 
     const loadProducts = async () => {
@@ -277,7 +371,10 @@ export default function BulkQrPrintingPage() {
         finally { if (abortControllerRef.current === controller) setLoading(false); }
     };
 
-    useEffect(() => { loadFilters(); }, []);
+    useEffect(() => { 
+        loadFilters(); 
+        fetchTemplates();
+    }, [fetchTemplates]);
 
     useEffect(() => {
         if (isAuthorized) loadProducts();
@@ -552,15 +649,56 @@ export default function BulkQrPrintingPage() {
             <Dialog open={showQrSettings} onOpenChange={setShowQrSettings}>
                 <DialogContent className="max-w-2xl">
                     <DialogHeader><DialogTitle>QR Generation Settings</DialogTitle></DialogHeader>
-                    <ScrollArea className="max-h-[70vh] pr-4">
+                    <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-4">
+                        <div className="flex items-end gap-3">
+                            <div className="flex-1 space-y-2">
+                                <Label className="text-xs font-bold uppercase text-slate-500">Mẫu in (Presets)</Label>
+                                <Select value={selectedTemplateId} onValueChange={handleApplyTemplate}>
+                                    <SelectTrigger className="bg-white">
+                                        <SelectValue placeholder="Chọn mẫu..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="custom">Tùy chỉnh (Chưa lưu)</SelectItem>
+                                        {templates.map(t => (
+                                            <SelectItem key={t.id} value={t.id}>
+                                                {t.is_system ? `[Hệ thống] ${t.name}` : t.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="flex gap-2">
+                                {selectedTemplateId !== "custom" && !templates.find(t => t.id === selectedTemplateId)?.is_system && (
+                                    <>
+                                        <Button variant="outline" size="icon" onClick={() => handleSaveTemplate(true)} disabled={isSavingTemplate} title="Cập nhật mẫu này">
+                                            <Upload className="w-4 h-4" />
+                                        </Button>
+                                        <Button variant="outline" size="icon" onClick={handleDeleteTemplate} className="text-red-500 hover:text-red-600" title="Xóa mẫu này">
+                                            <Trash2 className="w-4 h-4" />
+                                        </Button>
+                                    </>
+                                )}
+                                <Button variant="secondary" onClick={() => setShowSaveAsDialog(true)} className="whitespace-nowrap">
+                                    <Plus className="w-4 h-4 mr-1" /> Lưu mẫu mới
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                    <ScrollArea className="max-h-[60vh] pr-4">
                         <div className="space-y-6 py-4">
                             {/* Layout Settings */}
                             <div className="grid grid-cols-2 gap-6 pb-6 border-b">
                                 <div className="space-y-4">
                                     <h4 className="font-semibold text-sm">Layout & Dimensions</h4>
-                                    <div className="space-y-2">
-                                        <Label>Label Height (mm)</Label>
-                                        <Input type="number" value={qrConfig.labelHeight} onChange={e => setQrConfig({...qrConfig, labelHeight: Number(e.target.value)})}/>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label>Label Width (mm)</Label>
+                                            <Input type="number" value={qrConfig.labelWidth} onChange={e => setQrConfig({...qrConfig, labelWidth: Number(e.target.value)})}/>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>Label Height (mm)</Label>
+                                            <Input type="number" value={qrConfig.labelHeight} onChange={e => setQrConfig({...qrConfig, labelHeight: Number(e.target.value)})}/>
+                                        </div>
                                     </div>
                                     <div className="space-y-2">
                                         <Label>Paper Width</Label>
@@ -572,6 +710,16 @@ export default function BulkQrPrintingPage() {
                                                 <SelectItem value="auto">Auto</SelectItem>
                                             </SelectContent>
                                         </Select>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label>Horizontal Gap (mm)</Label>
+                                            <Input type="number" value={qrConfig.horizontalGap} onChange={e => setQrConfig({...qrConfig, horizontalGap: Number(e.target.value)})}/>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>Vertical Gap (mm)</Label>
+                                            <Input type="number" value={qrConfig.verticalGap} onChange={e => setQrConfig({...qrConfig, verticalGap: Number(e.target.value)})}/>
+                                        </div>
                                     </div>
                                     <div className="space-y-2">
                                         <Label>QR Separator</Label>
@@ -630,6 +778,31 @@ export default function BulkQrPrintingPage() {
                     </ScrollArea>
                     <DialogFooter border-t pt-4>
                         <Button onClick={() => setShowQrSettings(false)} className="w-full sm:w-auto">Save & Close</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={showSaveAsDialog} onOpenChange={setShowSaveAsDialog}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Lưu mẫu in mới</DialogTitle></DialogHeader>
+                    <div className="py-4 space-y-4">
+                        <div className="space-y-2">
+                            <Label>Tên mẫu tem</Label>
+                            <Input 
+                                value={templateNameInput} 
+                                onChange={e => setTemplateNameInput(e.target.value)} 
+                                placeholder="Ví dụ: Tem 50x50 Loại 2 tem..."
+                                autoFocus
+                            />
+                        </div>
+                        <p className="text-xs text-slate-500">Mẫu này sẽ lưu lại toàn bộ kích thước, khoảng hở và các trường hiển thị hiện tại.</p>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowSaveAsDialog(false)}>Hủy</Button>
+                        <Button onClick={() => handleSaveTemplate(false)} disabled={!templateNameInput || isSavingTemplate}>
+                            {isSavingTemplate ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                            Xác nhận lưu
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

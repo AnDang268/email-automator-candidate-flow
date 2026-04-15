@@ -42,4 +42,6 @@ export interface QRConfig {
     labelHeight: number;
     labelWidth: number;
     paperWidth: string;
+    horizontalGap: number;
+    verticalGap: number;
 }
