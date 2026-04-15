@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
     Dialog,
-    DialogContent,
+    FullScreenDialogContent,
     DialogHeader,
     DialogTitle,
     DialogFooter
@@ -20,9 +20,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Search, FilterX, Info } from "lucide-react";
+import { Loader2, Search, FilterX, Info, PackageOpen } from "lucide-react";
 import { PaginationControls } from "@/components/ui/pagination-controls";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface MisaProductPickerDialogProps {
     open: boolean;
@@ -68,12 +67,23 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
     // Fetch initial data (groups, warehouses)
     useEffect(() => {
         const fetchMetadata = async () => {
-            const [grpRes, whRes] = await Promise.all([
-                supabase.from('dim_product_groups').select('group_id, group_name').order('group_name'),
-                supabase.from('inventory_warehouses').select('name').eq('is_active', true).order('name')
-            ]);
-            if (grpRes.data) setProductGroups(grpRes.data);
-            if (whRes.data) setWarehouses(whRes.data);
+            try {
+                const [grpRes, whRes] = await Promise.all([
+                    supabase.from('dim_product_groups').select('group_id, group_name').order('group_name'),
+                    supabase.from('inventory_warehouses').select('name').eq('is_active', true).order('name')
+                ]);
+                
+                if (grpRes.error) console.error("Error fetching groups:", grpRes.error);
+                if (whRes.error) console.error("Error fetching warehouses:", whRes.error);
+                
+                if (grpRes.data) setProductGroups(grpRes.data);
+                if (whRes.data) setWarehouses(whRes.data);
+                
+                // Debug log
+                console.log("Fetched groups:", grpRes.data?.length);
+            } catch (err) {
+                console.error("Critical error fetching metadata:", err);
+            }
         };
         if (open) fetchMetadata();
     }, [open]);
@@ -198,258 +208,274 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-none w-[98vw] h-[95vh] flex flex-col p-4 overflow-hidden">
-                <DialogHeader className="px-2">
-                    <DialogTitle className="text-2xl font-bold text-[#1A6B3C] flex items-center gap-2">
-                        Chọn sản phẩm từ danh mục MISA
-                    </DialogTitle>
-                </DialogHeader>
+            <FullScreenDialogContent className="flex flex-col h-full bg-slate-50/30">
+                {/* Header Section */}
+                <div className="bg-white border-b px-6 py-3 flex items-center justify-between shadow-sm">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-[#1A6B3C] p-2 rounded-lg shadow-sm">
+                            <PackageOpen className="h-6 w-6 text-white" />
+                        </div>
+                        <div>
+                            <DialogTitle className="text-xl font-bold text-slate-800">Chọn sản phẩm từ danh mục MISA</DialogTitle>
+                            <p className="text-xs text-slate-500 font-medium">Danh mục vật tư hàng hóa đã được đồng bộ hệ thống</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <div className="bg-emerald-50 px-4 py-1.5 rounded-full border border-emerald-100 flex items-center gap-2">
+                            <span className="text-[11px] font-bold text-slate-500 uppercase">Đang chọn:</span>
+                            <span className="text-sm font-bold text-[#1A6B3C]">{selectedItems.size}</span>
+                        </div>
+                        <Button 
+                            className="bg-[#1A6B3C] hover:bg-[#155730] min-w-[200px] font-bold shadow-md h-10 transition-all active:scale-95" 
+                            disabled={selectedItems.size === 0 || submitting}
+                            onClick={handleAddSelected}
+                        >
+                            {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                            Xác nhận thêm ({selectedItems.size})
+                        </Button>
+                    </div>
+                </div>
 
-                <TooltipProvider>
-                    <div className="flex-1 overflow-hidden flex flex-col gap-4 mt-2">
-                        {/* Section 1: Batch Setting Form - Expanded */}
-                        <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-sm">
-                            <div className="flex items-center gap-2 mb-3 text-[#1A6B3C]">
-                                <Info className="h-4 w-4" />
-                                <span className="text-xs font-bold uppercase tracking-wider">Thiết lập thông tin in ấn hàng loạt</span>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-3">
-                                <div className="space-y-1.5">
-                                    <Label className="text-[11px] font-bold text-slate-600">Số lượng in</Label>
+                <div className="flex-1 overflow-hidden flex flex-row gap-0">
+                    {/* Left Side: Batch Settings Panel */}
+                    <div className="w-[350px] bg-white border-r flex flex-col shadow-sm">
+                        <div className="p-4 border-b bg-slate-50/50 flex items-center gap-2">
+                            <Info className="h-4 w-4 text-[#1A6B3C]" />
+                            <span className="text-sm font-bold text-slate-700 uppercase tracking-tight">Thiết lập chung cho tem</span>
+                        </div>
+                        <ScrollArea className="flex-1 p-5">
+                            <div className="space-y-5 pb-10">
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold text-slate-500">Số lượng in mỗi loại</Label>
                                     <Input 
-                                        type="number" 
-                                        min={1} 
-                                        value={batchSettings.print_qty} 
-                                        onChange={e => setBatchSettings({...batchSettings, print_qty: parseInt(e.target.value) || 0})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
+                                        type="number" min={1} value={batchSettings.print_qty} 
+                                        onChange={e => setBatchSettings({...batchSettings, print_qty: parseInt(e.target.value) || 1})}
+                                        className="h-10 border-slate-200 focus:ring-[#1A6B3C]"
                                     />
                                 </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-[11px] font-bold text-slate-600">Kho (Ghi tem)</Label>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold text-slate-500">Kho hàng (Ghi tem)</Label>
                                     <Input 
-                                        list="wh-suggestions"
-                                        placeholder="Nhập hoặc chọn..." 
-                                        value={batchSettings.warehouse} 
+                                        list="wh-suggs" placeholder="Nhập hoặc chọn..." value={batchSettings.warehouse} 
                                         onChange={e => setBatchSettings({...batchSettings, warehouse: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
+                                        className="h-10 border-slate-200 focus:ring-[#1A6B3C]"
                                     />
-                                    <datalist id="wh-suggestions">
+                                    <datalist id="wh-suggs">
                                         {warehouses.map(w => <option key={w.name} value={w.name} />)}
                                     </datalist>
                                 </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-[11px] font-bold text-slate-600">Số Lô (Lot No)</Label>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold text-slate-500">Số Lô (Lot No)</Label>
                                     <Input 
-                                        placeholder="Nhập lô..." 
-                                        value={batchSettings.lot_no} 
+                                        placeholder="Số lô hàng..." value={batchSettings.lot_no} 
                                         onChange={e => setBatchSettings({...batchSettings, lot_no: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
+                                        className="h-10 border-slate-200 focus:ring-[#1A6B3C]"
                                     />
                                 </div>
-                                <div className="space-y-1.5 lg:col-span-1">
-                                    <Label className="text-[11px] font-bold text-slate-600">Ngày SX (NSX)</Label>
-                                    <Input 
-                                        placeholder="dd/mm/yyyy" 
-                                        value={batchSettings.production_date} 
-                                        onChange={e => setBatchSettings({...batchSettings, production_date: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
-                                    />
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold text-slate-500">Ngày SX (NSX)</Label>
+                                        <Input 
+                                            placeholder="dd/mm/yyyy" value={batchSettings.production_date} 
+                                            onChange={e => setBatchSettings({...batchSettings, production_date: e.target.value})}
+                                            className="h-10 border-slate-200"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold text-slate-500">Hạn dùng (HSD)</Label>
+                                        <Input 
+                                            placeholder="dd/mm/yyyy" value={batchSettings.expiry_date} 
+                                            onChange={e => setBatchSettings({...batchSettings, expiry_date: e.target.value})}
+                                            className="h-10 border-slate-200"
+                                        />
+                                    </div>
                                 </div>
-                                <div className="space-y-1.5 lg:col-span-1">
-                                    <Label className="text-[11px] font-bold text-slate-600">Hạn dùng (HSD)</Label>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold text-slate-500">Nhà cung cấp</Label>
                                     <Input 
-                                        placeholder="dd/mm/yyyy" 
-                                        value={batchSettings.expiry_date} 
-                                        onChange={e => setBatchSettings({...batchSettings, expiry_date: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-[11px] font-bold text-slate-600">Nhà CC (Vendor)</Label>
-                                    <Input 
-                                        placeholder="Nhà cung cấp..." 
-                                        value={batchSettings.vendor} 
+                                        placeholder="Tên nhà cung cấp..." value={batchSettings.vendor} 
                                         onChange={e => setBatchSettings({...batchSettings, vendor: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
+                                        className="h-10 border-slate-200"
                                     />
                                 </div>
-                                
-                                <div className="space-y-1.5">
-                                    <Label className="text-[11px] font-bold text-slate-600">Xuất xứ (Origin)</Label>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold text-slate-500">Xuất xứ</Label>
                                     <Input 
-                                        placeholder="VD: Việt Nam, Trung Quốc..." 
-                                        value={batchSettings.origin} 
+                                        placeholder="Quốc gia sản xuất..." value={batchSettings.origin} 
                                         onChange={e => setBatchSettings({...batchSettings, origin: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
+                                        className="h-10 border-slate-200"
                                     />
                                 </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-[11px] font-bold text-slate-600">Số PO (PO Number)</Label>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold text-slate-500">Số PO / Đơn hàng</Label>
                                     <Input 
-                                        placeholder="Mã PO..." 
-                                        value={batchSettings.po_number} 
+                                        placeholder="Mã số PO..." value={batchSettings.po_number} 
                                         onChange={e => setBatchSettings({...batchSettings, po_number: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
+                                        className="h-10 border-slate-200"
                                     />
                                 </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-[11px] font-bold text-slate-600">Quy cách (Packaging)</Label>
-                                    <Input 
-                                        placeholder="VD: 50kg/bao, 12 hộp/thùng..." 
-                                        value={batchSettings.packaging_spec} 
-                                        onChange={e => setBatchSettings({...batchSettings, packaging_spec: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
-                                    />
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold text-slate-500">Quy cách</Label>
+                                        <Input 
+                                            placeholder="Phân loại..." value={batchSettings.packaging_spec} 
+                                            onChange={e => setBatchSettings({...batchSettings, packaging_spec: e.target.value})}
+                                            className="h-10 border-slate-200"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-xs font-bold text-slate-500">Trọng lượng</Label>
+                                        <Input 
+                                            placeholder="Khối lượng..." value={batchSettings.weight} 
+                                            onChange={e => setBatchSettings({...batchSettings, weight: e.target.value})}
+                                            className="h-10 border-slate-200"
+                                        />
+                                    </div>
                                 </div>
-                                <div className="space-y-1.5">
-                                    <Label className="text-[11px] font-bold text-slate-600">Trọng lượng (Weight)</Label>
+                                <div className="space-y-2">
+                                    <Label className="text-xs font-bold text-slate-500">Ghi chú thêm</Label>
                                     <Input 
-                                        placeholder="VD: 500g, 1kg..." 
-                                        value={batchSettings.weight} 
-                                        onChange={e => setBatchSettings({...batchSettings, weight: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
-                                    />
-                                </div>
-                                <div className="space-y-1.5 md:col-span-2 lg:col-span-2">
-                                    <Label className="text-[11px] font-bold text-slate-600">Ghi chú (Note)</Label>
-                                    <Input 
-                                        placeholder="Thông tin thêm..." 
-                                        value={batchSettings.note} 
+                                        placeholder="Thông tin in thêm trên tem..." value={batchSettings.note} 
                                         onChange={e => setBatchSettings({...batchSettings, note: e.target.value})}
-                                        className="h-9 focus:ring-[#1A6B3C]"
+                                        className="h-10 border-slate-200"
                                     />
                                 </div>
                             </div>
-                        </div>
+                        </ScrollArea>
+                    </div>
 
-                        {/* Section 2: Filters */}
-                        <div className="flex gap-2 items-center bg-white p-2 rounded-lg border shadow-sm">
-                            <div className="relative flex-1">
-                                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                    {/* Right Side: Product List with Filters */}
+                    <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/20">
+                        {/* Filters Bar */}
+                        <div className="p-4 flex gap-3 items-center bg-white border-b shadow-sm z-10">
+                            <div className="relative flex-1 max-w-xl">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                                 <Input 
-                                    placeholder="Tìm theo tên sản phẩm hoặc mã SKU..." 
-                                    className="pl-9 h-10 border-none shadow-none focus-visible:ring-0" 
+                                    placeholder="Tìm theo Mã SKU hoặc Tên sản phẩm..." 
+                                    className="pl-10 h-10 border-slate-200 focus:ring-[#1A6B3C] bg-slate-50/50" 
                                     value={searchTerm}
                                     onChange={e => {setSearchTerm(e.target.value); setPage(1);}}
                                 />
                             </div>
-                            <div className="h-6 w-[1px] bg-slate-200 mx-2" />
-                            <Select value={selectedGroupId} onValueChange={v => {setSelectedGroupId(v); setPage(1);}}>
-                                <SelectTrigger className="w-[250px] h-10 border-none shadow-none focus:ring-0">
-                                    <SelectValue placeholder="Tất cả nhóm" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">Tất cả nhóm vật tư</SelectItem>
-                                    {productGroups.map(g => (
-                                        <SelectItem key={g.group_id} value={g.group_id}>{g.group_name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <Button variant="ghost" size="icon" onClick={handleClearFilters} className="h-10 w-10 text-slate-400 hover:text-red-500">
+                            <div className="w-[300px]">
+                                <Select value={selectedGroupId} onValueChange={v => {setSelectedGroupId(v); setPage(1);}}>
+                                    <SelectTrigger className="h-10 border-slate-200 bg-slate-50/50">
+                                        <SelectValue placeholder="Tất cả nhóm vật tư" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Tất cả nhóm vật tư hàng hóa</SelectItem>
+                                        {productGroups.map(g => (
+                                            <SelectItem key={g.group_id} value={g.group_id}>{g.group_name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Button variant="ghost" size="icon" onClick={handleClearFilters} className="h-10 w-10 text-slate-400 hover:text-red-500 hover:bg-red-50">
                                 <FilterX className="h-4 w-4" />
                             </Button>
                         </div>
 
-                        {/* Section 3: Table with Selection */}
-                        <div className="flex-1 border rounded-xl overflow-hidden flex flex-col bg-white shadow-sm">
-                            <div className="bg-slate-50 flex items-center px-6 h-12 border-b text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                <div className="w-10">
-                                    <Checkbox 
-                                        checked={products.length > 0 && products.every(p => selectedItems.has(p.sku_id))} 
-                                        onCheckedChange={handleToggleSelectAllPage}
-                                    />
+                        {/* Table Section */}
+                        <div className="flex-1 flex flex-col p-4 overflow-hidden">
+                            <div className="flex-1 border rounded-xl overflow-hidden flex flex-col bg-white shadow-md border-slate-200">
+                                <div className="bg-slate-50/80 flex items-center px-6 h-12 border-b text-[11px] font-bold text-slate-500 uppercase tracking-widest">
+                                    <div className="w-10 flex justify-center">
+                                        <Checkbox 
+                                            checked={products.length > 0 && products.every(p => selectedItems.has(p.sku_id))} 
+                                            onCheckedChange={handleToggleSelectAllPage}
+                                        />
+                                    </div>
+                                    <div className="w-48 px-3">Mã SKU</div>
+                                    <div className="flex-1 px-3">Tên vật tư / hàng hóa</div>
+                                    <div className="w-64 px-3">Nhóm vật tư</div>
+                                    <div className="w-24 px-3 text-center">ĐVT</div>
                                 </div>
-                                <div className="w-[150px]">Mã SKU</div>
-                                <div className="flex-1">Tên sản phẩm</div>
-                                <div className="w-[250px]">Nhóm hàng</div>
-                                <div className="w-[100px] text-center">ĐVT</div>
-                            </div>
-                            <ScrollArea className="flex-1">
-                                {loading ? (
-                                    <div className="flex flex-col items-center justify-center p-32 gap-3">
-                                        <Loader2 className="h-10 w-10 animate-spin text-[#1A6B3C]" />
-                                        <span className="text-sm text-slate-400 animate-pulse">Đang tải dữ liệu MISA...</span>
-                                    </div>
-                                ) : products.length === 0 ? (
-                                    <div className="p-20 text-center flex flex-col items-center gap-3">
-                                        <div className="bg-slate-100 p-4 rounded-full">
-                                            <Search className="h-8 w-8 text-slate-300" />
+                                <ScrollArea className="flex-1">
+                                    {loading ? (
+                                        <div className="flex flex-col items-center justify-center p-40 gap-4">
+                                            <Loader2 className="h-12 w-12 animate-spin text-[#1A6B3C]" />
+                                            <p className="text-sm font-medium text-slate-400 animate-pulse uppercase tracking-widest">Đang tải danh mục từ MISA...</p>
                                         </div>
-                                        <span className="text-slate-400 italic">Không tìm thấy sản phẩm nào khớp với bộ lọc.</span>
-                                    </div>
-                                ) : (
-                                    <div className="divide-y divide-slate-100">
-                                        {products.map(p => (
-                                            <div 
-                                                key={p.sku_id} 
-                                                className={`flex items-center px-6 h-12 text-sm transition-all hover:bg-[#F2FBF6] cursor-pointer group ${selectedItems.has(p.sku_id) ? 'bg-[#EBF7F0]' : ''}`}
-                                                onClick={() => handleToggleSelect(p)}
-                                            >
-                                                <div className="w-10" onClick={e => e.stopPropagation()}>
-                                                    <Checkbox 
-                                                        checked={selectedItems.has(p.sku_id)} 
-                                                        onCheckedChange={() => handleToggleSelect(p)}
-                                                        className="data-[state=checked]:bg-[#1A6B3C] data-[state=checked]:border-[#1A6B3C]"
-                                                    />
-                                                </div>
-                                                <div className="w-[150px] font-mono text-xs font-semibold text-[#1A6B3C]">{p.sku_code}</div>
-                                                <div className="flex-1 font-medium text-slate-700 truncate pr-4 group-hover:text-[#1A6B3C] transition-colors">{p.product_name}</div>
-                                                <div className="w-[250px] text-xs text-slate-500">{(p.dim_product_groups as any)?.group_name || "-"}</div>
-                                                <div className="w-[100px] text-xs text-slate-500 text-center">{p.unit || "-"}</div>
+                                    ) : products.length === 0 ? (
+                                        <div className="p-32 text-center flex flex-col items-center gap-4">
+                                            <div className="bg-slate-100 p-6 rounded-full border border-slate-200 shadow-inner">
+                                                <Search className="h-12 w-12 text-slate-300" />
                                             </div>
-                                        ))}
+                                            <div className="space-y-1">
+                                                <p className="text-lg font-bold text-slate-400 uppercase tracking-wider">Không tìm thấy sản phẩm</p>
+                                                <p className="text-sm text-slate-400 italic">Vui lòng kiểm tra lại từ khóa hoặc đồng bộ MISA</p>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="divide-y divide-slate-100">
+                                            {products.map(p => (
+                                                <div 
+                                                    key={p.sku_id} 
+                                                    className={`flex items-center px-6 h-14 text-sm transition-all hover:bg-emerald-50/30 cursor-pointer group ${selectedItems.has(p.sku_id) ? 'bg-emerald-50/50' : ''}`}
+                                                    onClick={() => handleToggleSelect(p)}
+                                                >
+                                                    <div className="w-10 flex justify-center" onClick={e => e.stopPropagation()}>
+                                                        <Checkbox 
+                                                            checked={selectedItems.has(p.sku_id)} 
+                                                            onCheckedChange={() => handleToggleSelect(p)}
+                                                            className="data-[state=checked]:bg-[#1A6B3C] data-[state=checked]:border-[#1A6B3C]"
+                                                        />
+                                                    </div>
+                                                    <div className="w-48 px-3 font-mono text-xs font-bold text-[#1A6B3C] drop-shadow-sm">{p.sku_code}</div>
+                                                    <div className="flex-1 px-3 font-semibold text-slate-700 leading-tight group-hover:text-[#1A6B3C] transition-colors">{p.product_name}</div>
+                                                    <div className="w-64 px-3 text-xs font-medium text-slate-500">{(p.dim_product_groups as any)?.group_name || "-"}</div>
+                                                    <div className="w-24 px-3 text-xs font-bold text-slate-400 text-center bg-slate-50 border rounded-md p-1 truncate">{p.unit || "-"}</div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </ScrollArea>
+                                {/* Footer / Pagination area */}
+                                <div className="border-t bg-slate-50/50 p-4 flex items-center justify-between">
+                                    <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">
+                                        Tổng số bản ghi: <span className="text-[#1A6B3C] ml-1">{totalCount.toLocaleString()}</span>
                                     </div>
-                                )}
-                            </ScrollArea>
+                                    {totalCount > pageSize && (
+                                        <PaginationControls 
+                                            currentPage={page}
+                                            totalPages={Math.ceil(totalCount / pageSize)}
+                                            totalItems={totalCount}
+                                            itemsPerPage={pageSize}
+                                            onPageChange={setPage}
+                                            label="sản phẩm MISA"
+                                        />
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </TooltipProvider>
+                </div>
 
-                <DialogFooter className="flex items-center justify-between sm:justify-between border-t pt-4 px-2 mt-2 gap-4">
-                    <div className="flex items-center gap-4">
-                        <div className="bg-[#EBF7F0] px-4 py-2 rounded-lg border border-[#1A6B3C]/20">
-                            <span className="text-xs font-medium text-slate-600">Đang chọn: </span>
-                            <span className="text-sm font-bold text-[#1A6B3C]">{selectedItems.size}</span>
-                            <span className="text-xs font-medium text-slate-600"> sản phẩm</span>
-                        </div>
-                        {totalCount > pageSize && (
-                            <PaginationControls 
-                                currentPage={page}
-                                totalPages={Math.ceil(totalCount / pageSize)}
-                                totalItems={totalCount}
-                                itemsPerPage={pageSize}
-                                onPageChange={setPage}
-                                label="sản phẩm MISA"
-                            />
+                <div className="bg-white border-t px-6 py-3 flex items-center justify-end gap-3 shadow-lg z-20">
+                    <Button 
+                        variant="outline" 
+                        onClick={() => onOpenChange(false)} 
+                        disabled={submitting}
+                        className="h-10 border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold uppercase text-[11px] tracking-widest"
+                    >
+                        Đóng lại
+                    </Button>
+                    <Button 
+                        className="bg-[#1A6B3C] hover:bg-[#155730] min-w-[250px] h-10 font-bold uppercase text-[11px] tracking-[0.2em] shadow-xl shadow-emerald-900/10 transition-all active:scale-[0.98]" 
+                        disabled={selectedItems.size === 0 || submitting}
+                        onClick={handleAddSelected}
+                    >
+                        {submitting ? (
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                Đang xử lý...
+                            </>
+                        ) : (
+                            `Xác nhận thêm ${selectedItems.size} sản phẩm`
                         )}
-                    </div>
-                    
-                    <div className="flex gap-3 items-center">
-                        <Button 
-                            variant="ghost" 
-                            onClick={() => onOpenChange(false)} 
-                            disabled={submitting}
-                            className="text-slate-500 hover:bg-slate-100"
-                        >
-                            Hủy bỏ
-                        </Button>
-                        <Button 
-                            className="bg-[#1A6B3C] hover:bg-[#155730] min-w-[160px] h-11 text-base font-bold shadow-lg shadow-[#1A6B3C]/20 transition-all active:scale-95" 
-                            disabled={selectedItems.size === 0 || submitting}
-                            onClick={handleAddSelected}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                                    Đang xử lý...
-                                </>
-                            ) : (
-                                `Xác nhận thêm (${selectedItems.size})`
-                            )}
-                        </Button>
-                    </div>
-                </DialogFooter>
-            </DialogContent>
+                    </Button>
+                </div>
+            </FullScreenDialogContent>
         </Dialog>
     );
 }
