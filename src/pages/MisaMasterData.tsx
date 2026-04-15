@@ -11,8 +11,9 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Loader2, RefreshCw, Search, Users, Box, DatabaseZap,
-  FolderTree, Ruler, LayoutGrid, Warehouse, Plus, Edit, Trash2, FilterX, ShieldOff
+  FolderTree, Ruler, LayoutGrid, Warehouse, Plus, Edit, Trash2, FilterX, ShieldOff, AlertCircle, CheckCircle2, ChevronDown
 } from 'lucide-react';
+
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
@@ -27,25 +28,14 @@ import { MisaIntegrationService } from '@/services/misaIntegrationService';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 import { usePermissions } from '@/hooks/usePermissions';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/ui/responsive-layout';
 
 // ─── Helper Components ───────────────────────────────────────────────────────
 
-function SyncButton({ onClick, syncing, label, disabled }: { onClick: () => void; syncing: boolean; label: string; disabled?: boolean }) {
-  return (
-    <Button 
-      variant="outline" 
-      size="sm" 
-      onClick={onClick} 
-      disabled={syncing || disabled} 
-      className="gap-1 border-[#1A6B3C] text-[#1A6B3C] hover:bg-[#F0F7F3]"
-    >
-      {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-      {label}
-    </Button>
-  );
-}
 
 const BoolBadge = ({ val, trueLabel = 'Đang dùng', falseLabel = 'Ngừng dùng' }: { val: boolean; trueLabel?: string; falseLabel?: string }) => (
   <Badge 
@@ -69,6 +59,8 @@ export default function MisaMasterData() {
   
   const [activeTab, setActiveTab] = useState(tabParam || 'customers');
   const [syncing, setSyncing] = useState(false);
+  const [syncingFull, setSyncingFull] = useState(false);
+  const [lastSyncResult, setLastSyncResult] = useState<Record<string, { count: number; time: Date; mode: string } | null>>({});
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // ALL, ACTIVE, INACTIVE
   const [groupFilter, setGroupFilter] = useState('ALL'); // For Products/Customers
@@ -126,16 +118,17 @@ export default function MisaMasterData() {
     setGroupFilter('ALL');
   };
 
-  const sync = async (fn: () => Promise<any>, refresh: () => void) => {
+  const sync = async (fn: () => Promise<any>, refresh: () => void, isFull = false) => {
     if (!canSync) return;
-    setSyncing(true);
+    if (isFull) setSyncingFull(true); else setSyncing(true);
     try {
       const result = await fn();
       const count = result.count || 0;
+      setLastSyncResult(prev => ({ ...prev, [activeTab]: { count, time: new Date(), mode: isFull ? 'full' : 'incremental' } }));
       if (count > 0) {
-        toast({ title: 'Đồng bộ thành công', description: `Đã cập nhật ${count} bản ghi từ MISA.` });
+        toast({ title: isFull ? '✅ Sync Full thành công' : 'Đồng bộ thành công', description: `Đã cập nhật ${count} bản ghi từ MISA.` });
       } else {
-        toast({ title: 'Đã cập nhật', description: 'Dữ liệu hiện tại đã khớp với MISA.' });
+        toast({ title: 'Đã cập nhật', description: isFull ? 'Đã kiểm tra toàn bộ — không có bản ghi mới.' : 'Dữ liệu hiện tại đã khớp với MISA.' });
       }
       refresh();
       fetchCounts();
@@ -143,6 +136,7 @@ export default function MisaMasterData() {
       toast({ title: 'Lỗi đồng bộ', description: err.message, variant: 'destructive' });
     } finally {
       setSyncing(false);
+      setSyncingFull(false);
     }
   };
 
@@ -190,7 +184,7 @@ export default function MisaMasterData() {
   // Filtering Logic
   const filteredItems = useMemo(() => {
     const items = data[activeTab] || [];
-    let result = items.filter(item => {
+    const result = items.filter(item => {
       // Search
       const search = searchTerm.toLowerCase();
       const matchSearch = !searchTerm || 
@@ -201,8 +195,8 @@ export default function MisaMasterData() {
       const isInactive = activeTab === 'warehouses' ? !item.is_active : item.inactive;
       const matchStatus = statusFilter === 'ALL' || (statusFilter === 'ACTIVE' ? !isInactive : isInactive);
       
-      // Group
-      const matchGroup = groupFilter === 'ALL' || item.group_id === groupFilter;
+      // Group — compare as string to handle UUID vs string type mismatch
+      const matchGroup = groupFilter === 'ALL' || String(item.group_id) === String(groupFilter);
 
       return matchSearch && matchStatus && matchGroup;
     });
@@ -371,7 +365,7 @@ export default function MisaMasterData() {
                     >
                       <option value="ALL">Tất cả</option>
                       {(activeTab === 'customers' ? customerGroups : productGroups).map(g => (
-                        <option key={g.group_id} value={g.group_id}>{g.group_name}</option>
+                        <option key={g.group_id} value={String(g.group_id)}>{g.group_name}</option>
                       ))}
                     </select>
                   </div>
@@ -381,22 +375,94 @@ export default function MisaMasterData() {
                   <Button variant="ghost" size="sm" className="h-9 text-[#888]" onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setGroupFilter('ALL'); }}>
                     <FilterX className="w-4 h-4 mr-2" /> Xóa lọc
                   </Button>
-                  <SyncButton 
-                    onClick={() => {
-                      const apiMap: Record<string, keyof typeof MisaIntegrationService> = {
-                        customers: 'syncCustomers', products: 'syncProducts', groups: 'syncGroups',
-                        units: 'syncUnits', 'cus-groups': 'syncCustomerGroups', warehouses: 'syncWarehouses'
-                      };
-                      const methodName = apiMap[activeTab];
-                      const method = (MisaIntegrationService[methodName] as () => Promise<any>).bind(MisaIntegrationService);
-                      sync(method, () => fetchTabItems(activeTab));
-                    }} 
-                    syncing={syncing} 
-                    label="Đồng bộ MISA"
-                    disabled={!canSync}
-                   />
+
+                  {/* Sync dropdown: Incremental vs Full */}
+                  {canSync ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          disabled={syncing || syncingFull} 
+                          className="gap-1 border-[#1A6B3C] text-[#1A6B3C] hover:bg-[#F0F7F3] h-9"
+                        >
+                          {(syncing || syncingFull) ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                          {syncingFull ? 'Đang sync full...' : syncing ? 'Đang sync...' : 'Đồng bộ MISA'}
+                          <ChevronDown className="h-3 w-3 ml-1 opacity-50" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-64 font-['Be_Vietnam_Pro']">
+                        <DropdownMenuItem 
+                          onClick={() => {
+                            const apiMap: Record<string, keyof typeof MisaIntegrationService> = {
+                              customers: 'syncCustomers', products: 'syncProducts', groups: 'syncGroups',
+                              units: 'syncUnits', 'cus-groups': 'syncCustomerGroups', warehouses: 'syncWarehouses'
+                            };
+                            const method = (MisaIntegrationService[apiMap[activeTab]] as () => Promise<any>).bind(MisaIntegrationService);
+                            sync(method, () => fetchTabItems(activeTab), false);
+                          }}
+                          className="gap-2"
+                        >
+                          <RefreshCw className="h-4 w-4 text-[#1A6B3C]" />
+                          <div>
+                            <div className="font-medium">Đồng bộ nhanh</div>
+                            <div className="text-[10px] text-[#888]">Chỉ lấy dữ liệu thay đổi gần đây</div>
+                          </div>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => {
+                            const fullApiMap: Record<string, keyof typeof MisaIntegrationService> = {
+                              customers: 'syncCustomersFull', products: 'syncProductsFull', groups: 'syncGroupsFull',
+                              units: 'syncUnitsFull', 'cus-groups': 'syncCustomerGroupsFull', warehouses: 'syncWarehousesFull'
+                            };
+                            const method = (MisaIntegrationService[fullApiMap[activeTab]] as () => Promise<any>).bind(MisaIntegrationService);
+                            sync(method, () => fetchTabItems(activeTab), true);
+                          }}
+                          className="gap-2 text-amber-700 focus:text-amber-800 focus:bg-amber-50"
+                        >
+                          <DatabaseZap className="h-4 w-4" />
+                          <div>
+                            <div className="font-medium">Sync Full (từ 2020)</div>
+                            <div className="text-[10px] opacity-70">Tải toàn bộ — dùng khi nghi ngờ thiếu dữ liệu</div>
+                          </div>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : null}
+
                   {canAdd && <Button size="sm" onClick={() => openEdit(null)} className="h-9 bg-[#1A6B3C] hover:bg-[#155730]"><Plus className="h-4 w-4 mr-2" />Thêm mới</Button>}
                 </div>
+              </div>
+
+              {/* Summary Bar: count info + last sync */}
+              <div className="flex items-center justify-between px-1 text-xs text-[#888]">
+                <div className="flex items-center gap-2">
+                  <span>
+                    Đang hiển thị{' '}
+                    <strong className="text-[#333] font-bold">{filteredItems.length}</strong>
+                    {filteredItems.length !== (data[activeTab]?.length || 0) && (
+                      <> / <strong className="text-[#333]">{data[activeTab]?.length || 0}</strong> bản ghi</>)}
+                    {filteredItems.length === (data[activeTab]?.length || 0) && <span className="text-[#333] font-semibold"> bản ghi</span>}
+                  </span>
+                  {(searchTerm || statusFilter !== 'ALL' || groupFilter !== 'ALL') && (
+                    <Badge variant="outline" className="text-[10px] px-2 py-0 border-amber-400 text-amber-700 bg-amber-50">
+                      Đang lọc
+                    </Badge>
+                  )}
+                </div>
+                {lastSyncResult[activeTab] && (
+                  <div className="flex items-center gap-1">
+                    {lastSyncResult[activeTab]!.count > 0 
+                      ? <CheckCircle2 className="h-3 w-3 text-green-600" /> 
+                      : <AlertCircle className="h-3 w-3 text-blue-500" />}
+                    <span>
+                      {lastSyncResult[activeTab]!.mode === 'full' ? 'Sync Full' : 'Incremental'}{': '}
+                      <strong>{lastSyncResult[activeTab]!.count}</strong> bản ghi —{' '}
+                      {lastSyncResult[activeTab]!.time.toLocaleTimeString('vi-VN')}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Table Section */}

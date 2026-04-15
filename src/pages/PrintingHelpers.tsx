@@ -330,6 +330,8 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                             {renderHeader("Group", "product_group")}
                             {renderHeader("Lot No", "lot_no")}
                             {renderHeader("Warehouse", "warehouse")}
+                            {renderHeader("Weight", "weight")}
+                            {renderHeader("Unit", "unit")}
                             {renderHeader("Note", "note")}
                             {renderHeader("Stock", "stock_qty")}
                             {renderHeader("Print Qty", "print_qty", true, true)}
@@ -339,13 +341,13 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={11} className="h-24 text-center">
+                                <TableCell colSpan={13} className="h-24 text-center">
                                     Loading...
                                 </TableCell>
                             </TableRow>
                         ) : products.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={11} className="h-24 text-center">
+                                <TableCell colSpan={13} className="h-24 text-center">
                                     No products found.
                                 </TableCell>
                             </TableRow>
@@ -364,6 +366,8 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                                     <TableCell>{product.product_group}</TableCell>
                                     <TableCell>{product.lot_no}</TableCell>
                                     <TableCell>{product.warehouse}</TableCell>
+                                    <TableCell>{product.weight || "-"}</TableCell>
+                                    <TableCell>{product.unit || "-"}</TableCell>
                                     <TableCell>{product.note}</TableCell>
                                     <TableCell>{product.stock_qty ?? 0}</TableCell>
                                     <TableCell>

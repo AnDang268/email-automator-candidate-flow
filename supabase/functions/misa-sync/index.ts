@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const supabaseAdmin = createClient(sbUrl, sbServiceKey);
-    const { entity } = await req.json();
+    const { entity, force } = await req.json();
 
     if (!entity) {
       throw new Error("Missing entity parameter");
@@ -173,76 +173,94 @@ Deno.serve(async (req: Request) => {
         throw new Error(`Unsupported entity: ${entity}`);
     }
 
-    // TỐI ƯU HÓA: Chỉ lấy dữ liệu từ MISA nếu có thay đổi gần đây (Incremental Sync)
-    // Thay vì gửi 2020-01-01, chúng ta tìm ngày cập nhật mới nhất trong database
-    const { data: latestRecord } = await supabaseAdmin
-      .from(tableName)
-      .select('updated_at')
-      .order('updated_at', { ascending: false })
-      .limit(1);
-
-    // MISA yêu cầu format YYYY-MM-DDTHH:mm:ss, nếu không có record thì lấy từ 2020
+    // TỐI ƯU HÓA: Incremental Sync - chỉ lấy dữ liệu thay đổi gần đây
+    // Nếu force=true thì luôn sync full từ 2020 (để đảm bảo đồng bộ đầy đủ)
     let lastSyncTime = "2020-01-01T00:00:00";
-    if (latestRecord && latestRecord.length > 0 && latestRecord[0].updated_at) {
-      // Chuyển từ định dạng DB sang định dạng MISA
-      try {
-        const dateObj = new Date(latestRecord[0].updated_at);
-        // Trừ đi 1 ngày dự phòng để không miss dữ liệu sát nút
-        dateObj.setDate(dateObj.getDate() - 1); 
-        lastSyncTime = dateObj.toISOString().split('.')[0];
-      } catch (e) {
-        // Fallback
-      }
-    }
 
-    // 4. Call MISA Dictionary API
-    const dictionaryUrl = `${config.base_url}/apir/sync/actopen/get_dictionary`;
-    const payload = {
-      data_type: dataType,
-      skip: 0,
-      take: 1000,
-      app_id: config.app_id,
-      last_sync_time: lastSyncTime // Optimize data fetching
-    };
-    console.log(`Calling MISA Dictionary API: ${dictionaryUrl} with payload:`, JSON.stringify(payload));
-    
-    // Note: MISA needs the token as X-MISA-AccessToken
-    const dictionaryResponse = await fetch(dictionaryUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-MISA-AccessToken': accessToken
-      },
-      body: JSON.stringify(payload)
-    });
+    if (!force) {
+      const { data: latestRecord } = await supabaseAdmin
+        .from(tableName)
+        .select('updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(1);
 
-    const responseText = await dictionaryResponse.text();
-    console.log(`MISA Dictionary API raw response (Status: ${dictionaryResponse.status}):`, responseText);
-
-    if (!dictionaryResponse.ok) {
-      throw new Error(`MISA API error (${dictionaryResponse.status}): ${responseText}`);
-    }
-
-    const misaData = JSON.parse(responseText);
-    console.log(`MISA API parsed response Success=${misaData.Success}, Count=${misaData.Data?.length}`);
-    
-    if (!misaData.Success) {
-      throw new Error(`MISA API returned unsuccessful: ${misaData.ErrorMessage || JSON.stringify(misaData)}`);
-    }
-
-    let items: any[] = [];
-    if (typeof misaData.Data === 'string') {
+      // MISA yêu cầu format YYYY-MM-DDTHH:mm:ss, nếu không có record thì lấy từ 2020
+      if (latestRecord && latestRecord.length > 0 && latestRecord[0].updated_at) {
         try {
-            items = JSON.parse(misaData.Data);
+          const dateObj = new Date(latestRecord[0].updated_at);
+          // Trừ đi 1 ngày dự phòng để không miss dữ liệu sát nút
+          dateObj.setDate(dateObj.getDate() - 1);
+          lastSyncTime = dateObj.toISOString().split('.')[0];
         } catch (e) {
-            throw new Error(`Failed to parse MISA Data string: ${e}`);
+          // Fallback
         }
-    } else if (Array.isArray(misaData.Data)) {
-        items = misaData.Data;
+      }
+      console.log(`Incremental sync from: ${lastSyncTime}`);
     } else {
-        throw new Error(`MISA API Data is neither string nor array: ${typeof misaData.Data}`);
+      console.log(`Force full sync from: ${lastSyncTime}`);
     }
-    if (items.length === 0) {
+
+    // 4. Call MISA Dictionary API with Pagination
+    const dictionaryUrl = `${config.base_url}/apir/sync/actopen/get_dictionary`;
+    let skip = 0;
+    const take = 1000;
+    let allItems: any[] = [];
+    let hasMore = true;
+
+    console.log(`Starting sync for ${entity} with pagination...`);
+
+    while (hasMore) {
+        const payload = {
+            data_type: dataType,
+            skip: skip,
+            take: take,
+            app_id: config.app_id,
+            last_sync_time: lastSyncTime
+        };
+        
+        console.log(`Fetching page (skip: ${skip}, take: ${take})...`);
+        
+        const dictionaryResponse = await fetch(dictionaryUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-MISA-AccessToken': accessToken
+            },
+            body: JSON.stringify(payload)
+        });
+
+        if (!dictionaryResponse.ok) {
+            const errTxt = await dictionaryResponse.text();
+            throw new Error(`MISA API error at skip ${skip} (${dictionaryResponse.status}): ${errTxt}`);
+        }
+
+        const misaData = await dictionaryResponse.json();
+        if (!misaData.Success) {
+            throw new Error(`MISA API returned unsuccessful at skip ${skip}: ${misaData.ErrorMessage || JSON.stringify(misaData)}`);
+        }
+
+        let pageItems: any[] = [];
+        if (typeof misaData.Data === 'string') {
+            try {
+                pageItems = JSON.parse(misaData.Data);
+            } catch (e) {
+                throw new Error(`Failed to parse MISA Data string at skip ${skip}: ${e}`);
+            }
+        } else if (Array.isArray(misaData.Data)) {
+            pageItems = misaData.Data;
+        }
+
+        console.log(`Fetched ${pageItems.length} items.`);
+        allItems = [...allItems, ...pageItems];
+
+        if (pageItems.length < take) {
+            hasMore = false;
+        } else {
+            skip += take;
+        }
+    }
+
+    if (allItems.length === 0) {
       console.log("No new data to sync from MISA.");
       return new Response(JSON.stringify({
         success: true,
@@ -255,22 +273,35 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // 4. Upsert into Database with explicit conflict column
-    // Upsert sẽ tự động CẬP NHẬT nếu record đã có (dựa vào conflictColumn), tránh TRÙNG LẶP.
-    const parsedData = items.map(mapFn);
+    // 5. Upsert into Database
+    const parsedData = allItems.map(item => {
+        const mapped = mapFn(item);
+        // Special case: Ensure unit is included in products if available
+        if (entity === 'products') {
+            mapped.unit = item.unit_name || mapped.unit;
+        }
+        return mapped;
+    });
     
-    const { error: upsertError } = await supabaseAdmin
-      .from(tableName)
-      .upsert(parsedData, { onConflict: conflictColumn });
+    // Batch upsert to avoid payload limits if too large (> 5000)
+    const BATCH_SIZE = 1000;
+    for (let i = 0; i < parsedData.length; i += BATCH_SIZE) {
+        const batch = parsedData.slice(i, i + BATCH_SIZE);
+        const { error: upsertError } = await supabaseAdmin
+          .from(tableName)
+          .upsert(batch, { onConflict: conflictColumn });
 
-    if (upsertError) {
-      throw new Error(`Database Upsert Failed: ${upsertError.message}`);
+        if (upsertError) {
+          throw new Error(`Database Upsert Failed at batch ${i/BATCH_SIZE}: ${upsertError.message}`);
+        }
     }
 
     return new Response(JSON.stringify({
       success: true,
       count: parsedData.length,
-      entity: entity
+      entity: entity,
+      syncMode: force ? 'full' : 'incremental',
+      lastSyncTime: lastSyncTime
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,

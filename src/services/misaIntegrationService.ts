@@ -57,10 +57,11 @@ export const MisaIntegrationService = {
 
   /**
    * Đồng bộ Danh mục thông qua Supabase Edge Function (Bypass CSP/CORS)
+   * @param force - Nếu true, bỏ qua incremental sync và lấy toàn bộ từ MISA
    */
-  async invokeSync(entity: string) {
+  async invokeSync(entity: string, force = false) {
     const { data, error } = await supabase.functions.invoke('misa-sync', {
-      body: { entity }
+      body: { entity, force }
     });
     
     if (error) {
@@ -75,10 +76,19 @@ export const MisaIntegrationService = {
     return data;
   },
 
+  // Incremental sync (chỉ lấy dữ liệu thay đổi gần đây)
   async syncCustomers() { return this.invokeSync('customers'); },
   async syncProducts() { return this.invokeSync('products'); },
   async syncGroups() { return this.invokeSync('product-groups'); },
   async syncUnits() { return this.invokeSync('units'); },
   async syncCustomerGroups() { return this.invokeSync('customer-groups'); },
-  async syncWarehouses() { return this.invokeSync('warehouses'); }
+  async syncWarehouses() { return this.invokeSync('warehouses'); },
+
+  // Full sync (force = true: luôn lấy toàn bộ từ 2020)
+  async syncCustomersFull() { return this.invokeSync('customers', true); },
+  async syncProductsFull() { return this.invokeSync('products', true); },
+  async syncGroupsFull() { return this.invokeSync('product-groups', true); },
+  async syncUnitsFull() { return this.invokeSync('units', true); },
+  async syncCustomerGroupsFull() { return this.invokeSync('customer-groups', true); },
+  async syncWarehousesFull() { return this.invokeSync('warehouses', true); },
 };

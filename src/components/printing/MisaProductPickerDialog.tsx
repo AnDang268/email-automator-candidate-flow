@@ -220,18 +220,19 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                             <p className="text-xs text-slate-500 font-medium">Danh mục vật tư hàng hóa đã được đồng bộ hệ thống</p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <div className="bg-emerald-50 px-4 py-1.5 rounded-full border border-emerald-100 flex items-center gap-2">
+                    <div className="flex items-center gap-2">
+                        <div className="bg-emerald-50 px-4 py-1.5 rounded-full border border-emerald-100 flex items-center gap-2 mr-2">
                             <span className="text-[11px] font-bold text-slate-500 uppercase">Đang chọn:</span>
                             <span className="text-sm font-bold text-[#1A6B3C]">{selectedItems.size}</span>
                         </div>
                         <Button 
-                            className="bg-[#1A6B3C] hover:bg-[#155730] min-w-[200px] font-bold shadow-md h-10 transition-all active:scale-95" 
-                            disabled={selectedItems.size === 0 || submitting}
-                            onClick={handleAddSelected}
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => onOpenChange(false)}
+                            className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full"
                         >
-                            {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                            Xác nhận thêm ({selectedItems.size})
+                            <span className="sr-only">Đóng</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                         </Button>
                     </div>
                 </div>
@@ -423,8 +424,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                                     </div>
                                                     <div className="w-48 px-3 font-mono text-xs font-bold text-[#1A6B3C] drop-shadow-sm">{p.sku_code}</div>
                                                     <div className="flex-1 px-3 font-semibold text-slate-700 leading-tight group-hover:text-[#1A6B3C] transition-colors">{p.product_name}</div>
-                                                    <div className="w-64 px-3 text-xs font-medium text-slate-500">{(p.dim_product_groups as any)?.group_name || "-"}</div>
-                                                    <div className="w-24 px-3 text-xs font-bold text-slate-400 text-center bg-slate-50 border rounded-md p-1 truncate">{p.unit || "-"}</div>
+                                                    <div className="w-64 px-3 text-xs font-medium text-slate-500">{(p.dim_product_groups as any)?.group_name || p.category || "-"}</div>
+                                                    <div className="w-24 px-3 text-xs font-bold text-slate-400 text-center bg-slate-50 border rounded-md p-1 truncate">{p.unit || p.unit_id || "-"}</div>
                                                 </div>
                                             ))}
                                         </div>
