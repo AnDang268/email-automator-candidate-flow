@@ -69,7 +69,8 @@ export const MisaIntegrationService = {
       throw error;
     }
     
-    if (!data.success) {
+    if (data && data.success === false) {
+      console.error(`Edge Function báo lỗi logic sync ${entity}:`, data.error);
       throw new Error(data.error || `Lỗi đồng bộ ${entity}`);
     }
     

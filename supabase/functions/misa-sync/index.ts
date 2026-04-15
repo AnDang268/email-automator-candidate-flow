@@ -21,6 +21,7 @@ Deno.serve(async (req: Request) => {
 
     const supabaseAdmin = createClient(sbUrl, sbServiceKey);
     const { entity, force } = await req.json();
+    console.log(`MISA Sync Request: entity=${entity}, force=${force}`);
 
     if (!entity) {
       throw new Error("Missing entity parameter");
@@ -312,12 +313,14 @@ Deno.serve(async (req: Request) => {
 
   } catch (error: any) {
     console.error("MISA Sync Error:", error);
+    // Return 200 with success: false so the client can read the JSON error body
+    // across different network/proxy environments that might swallow 400 bodies
     return new Response(JSON.stringify({ 
       success: false, 
       error: error.message 
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 400,
+      status: 200, 
     });
   }
 });
