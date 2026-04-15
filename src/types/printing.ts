@@ -44,4 +44,7 @@ export interface QRConfig {
     paperWidth: string;
     horizontalGap: number;
     verticalGap: number;
+    qrSize?: number;
+    verticalAlign?: 'start' | 'center' | 'end';
+    textAlign?: 'left' | 'center' | 'right';
 }

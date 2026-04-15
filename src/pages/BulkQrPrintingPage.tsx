@@ -191,8 +191,11 @@ export default function BulkQrPrintingPage() {
             labelHeight: 50,
             labelWidth: 50,
             paperWidth: '105mm',
-            horizontalGap: 2,
-            verticalGap: 3
+            horizontalGap: 0,
+            verticalGap: 2,
+            qrSize: 28,
+            verticalAlign: 'center',
+            textAlign: 'center'
         };
     });
 
@@ -267,7 +270,10 @@ export default function BulkQrPrintingPage() {
                 labelWidth: template.label_width || 50,
                 paperWidth: template.paper_width || '105mm',
                 horizontalGap: template.horizontal_gap || 0,
-                verticalGap: template.vertical_gap || 0
+                verticalGap: template.vertical_gap || 2,
+                qrSize: template.qr_size || 28,
+                verticalAlign: template.vertical_align || 'center',
+                textAlign: template.text_align || 'center'
             });
         }
     };
@@ -290,6 +296,9 @@ export default function BulkQrPrintingPage() {
                 separator: qrConfig.separator,
                 horizontal_gap: qrConfig.horizontalGap,
                 vertical_gap: qrConfig.verticalGap,
+                qr_size: qrConfig.qrSize,
+                vertical_align: qrConfig.verticalAlign,
+                text_align: qrConfig.textAlign,
                 is_system: false
             };
 
@@ -727,14 +736,55 @@ export default function BulkQrPrintingPage() {
                                     </div>
                                 </div>
                                 <div className="space-y-4">
-                                    <h4 className="font-semibold text-sm">Margins (mm)</h4>
-                                    <div className="space-y-2">
-                                        <Label>Top Margin</Label>
-                                        <Input type="number" value={qrConfig.marginTop} onChange={e => setQrConfig({...qrConfig, marginTop: Number(e.target.value)})}/>
+                                    <h4 className="font-semibold text-sm">Margins & Spacing (mm)</h4>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label>Top Margin</Label>
+                                            <Input type="number" value={qrConfig.marginTop} onChange={e => setQrConfig({...qrConfig, marginTop: Number(e.target.value)})}/>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>Bottom Margin</Label>
+                                            <Input type="number" value={qrConfig.marginBottom} onChange={e => setQrConfig({...qrConfig, marginBottom: Number(e.target.value)})}/>
+                                        </div>
                                     </div>
-                                    <div className="space-y-2">
-                                        <Label>Bottom Margin</Label>
-                                        <Input type="number" value={qrConfig.marginBottom} onChange={e => setQrConfig({...qrConfig, marginBottom: Number(e.target.value)})}/>
+                                    <div className="space-y-2 pt-2 border-t">
+                                        <h4 className="font-semibold text-sm">Styling & Balance</h4>
+                                        <div className="space-y-2">
+                                            <div className="flex justify-between items-center">
+                                                <Label>QR Code Size (mm)</Label>
+                                                <span className="text-xs font-mono text-slate-500">{qrConfig.qrSize}mm</span>
+                                            </div>
+                                            <Input 
+                                                type="range" min="15" max="45" step="1" 
+                                                value={qrConfig.qrSize} 
+                                                onChange={e => setQrConfig({...qrConfig, qrSize: Number(e.target.value)})}
+                                                className="h-8"
+                                            />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4 pt-2">
+                                            <div className="space-y-2">
+                                                <Label className="text-xs">Dàn hàng dọc</Label>
+                                                <Select value={qrConfig.verticalAlign} onValueChange={v => setQrConfig({...qrConfig, verticalAlign: v as any})}>
+                                                    <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="start">Trên cùng</SelectItem>
+                                                        <SelectItem value="center">Chính giữa</SelectItem>
+                                                        <SelectItem value="end">Dưới cùng</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label className="text-xs">Căn lề chữ</Label>
+                                                <Select value={qrConfig.textAlign} onValueChange={v => setQrConfig({...qrConfig, textAlign: v as any})}>
+                                                    <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="left">Trái</SelectItem>
+                                                        <SelectItem value="center">Giữa</SelectItem>
+                                                        <SelectItem value="right">Phải</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

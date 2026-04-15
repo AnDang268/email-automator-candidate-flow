@@ -15,6 +15,9 @@ interface PrintLayoutXPrinterProps {
         paperWidth: string;
         horizontalGap?: number;
         verticalGap?: number;
+        qrSize?: number;
+        verticalAlign?: 'start' | 'center' | 'end';
+        textAlign?: 'left' | 'center' | 'right';
     };
 }
 
@@ -37,7 +40,10 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
         labelWidth: qrConfig?.labelWidth || 50,
         paperWidth: qrConfig?.paperWidth || '105mm',
         horizontalGap: qrConfig?.horizontalGap ?? 0,
-        verticalGap: qrConfig?.verticalGap ?? 2
+        verticalGap: qrConfig?.verticalGap ?? 2,
+        qrSize: qrConfig?.qrSize || 28,
+        verticalAlign: qrConfig?.verticalAlign || 'center',
+        textAlign: qrConfig?.textAlign || 'center'
     };
 
     const itemsToPrint = products.flatMap(p =>
@@ -165,8 +171,8 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                         boxSizing: 'border-box',
                                         display: 'flex',
                                         flexDirection: 'column',
-                                        alignItems: 'center',
-                                        justifyContent: 'start',
+                                        alignItems: (config.textAlign === 'left' ? 'start' : (config.textAlign === 'right' ? 'end' : 'center')),
+                                        justifyContent: config.verticalAlign,
                                         overflow: 'hidden',
                                         position: 'relative',
                                         backgroundColor: 'white',
@@ -174,17 +180,17 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                     }}
                                     className="print-item"
                                 >
-                                    <div className="flex-none flex items-center justify-center w-full" style={{ marginBottom: '3mm' }}>
+                                    <div className="flex-none flex items-center justify-center w-full" style={{ marginBottom: '2mm' }}>
                                         <QRCodeSVG
                                             value={qrValue || 'QR'}
-                                            size={120}
-                                            style={{ width: '28mm', height: '28mm' }}
+                                            size={config.qrSize * 3.78} // mm to px approx
+                                            style={{ width: `${config.qrSize}mm`, height: `${config.qrSize}mm` }}
                                             level="M"
                                             marginSize={0}
                                         />
                                     </div>
 
-                                    <div className="flex flex-col w-full items-center text-center">
+                                    <div className="flex flex-col w-full" style={{ textAlign: config.textAlign as any }}>
                                         {hasProductName && (
                                             <div className="font-bold text-[11px] leading-tight line-clamp-2 break-words w-full" style={{ marginBottom: '1px' }}>
                                                 {productName}
