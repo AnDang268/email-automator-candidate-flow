@@ -138,7 +138,7 @@ Deno.serve(async (req: Request) => {
         });
         break;
       case 'customer-groups':
-        dataType = 17; // MISA AMIS Data Type 17 is AccountObjectGroup
+        dataType = 5; // MISA AMIS ACT Data Type 5 is AccountObjectGroup
         tableName = "dim_customer_groups";
         conflictColumn = "group_id";
         mapFn = (g: any) => ({
