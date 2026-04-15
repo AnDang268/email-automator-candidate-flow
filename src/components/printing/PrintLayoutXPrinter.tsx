@@ -18,6 +18,8 @@ interface PrintLayoutXPrinterProps {
         qrSize?: number;
         verticalAlign?: 'start' | 'center' | 'end';
         textAlign?: 'left' | 'center' | 'right';
+        fontSizeScale?: number;
+        maxLines?: number;
     };
 }
 
@@ -43,7 +45,9 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
         verticalGap: qrConfig?.verticalGap ?? 2,
         qrSize: qrConfig?.qrSize || 28,
         verticalAlign: qrConfig?.verticalAlign || 'center',
-        textAlign: qrConfig?.textAlign || 'center'
+        textAlign: qrConfig?.textAlign || 'center',
+        fontSizeScale: qrConfig?.fontSizeScale || 1.0,
+        maxLines: qrConfig?.maxLines || 2
     };
 
     const itemsToPrint = products.flatMap(p =>
@@ -157,6 +161,11 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                 productName = productName.replace(/\s*[-–—]\s*$/, '');
                             }
 
+                            // Dynamic Font Scaling Logic
+                            const contentScale = config.fontSizeScale;
+                            const autoShrink = productName.length > 45 ? 0.9 : 1.0;
+                            const finalScale = contentScale * autoShrink;
+
                             return (
                                 <div
                                     key={`${item.id}-${rowIdx}-${idx}`}
@@ -183,7 +192,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                     <div className="flex-none flex items-center justify-center w-full" style={{ marginBottom: '2mm' }}>
                                         <QRCodeSVG
                                             value={qrValue || 'QR'}
-                                            size={config.qrSize * 3.78} // mm to px approx
+                                            size={config.qrSize * 3.78} 
                                             style={{ width: `${config.qrSize}mm`, height: `${config.qrSize}mm` }}
                                             level="M"
                                             marginSize={0}
@@ -192,12 +201,23 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
 
                                     <div className="flex flex-col w-full" style={{ textAlign: config.textAlign as any }}>
                                         {hasProductName && (
-                                            <div className="font-bold text-[11px] leading-tight line-clamp-2 break-words w-full" style={{ marginBottom: '1px' }}>
+                                            <div 
+                                                className="font-bold break-words w-full" 
+                                                style={{ 
+                                                    marginBottom: '1px',
+                                                    fontSize: `${11 * finalScale}px`,
+                                                    lineHeight: '1.1',
+                                                    display: '-webkit-box',
+                                                    WebkitBoxOrient: 'vertical',
+                                                    WebkitLineClamp: config.maxLines,
+                                                    overflow: 'hidden'
+                                                }}
+                                            >
                                                 {productName}
                                             </div>
                                         )}
                                         {hasLotNo && (
-                                            <div className="font-bold text-[10px] leading-tight w-full">
+                                            <div className="font-bold w-full" style={{ fontSize: `${10 * finalScale}px`, lineHeight: '1.1' }}>
                                                 {item.lot_no}
                                             </div>
                                         )}
@@ -206,7 +226,11 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                             const val = item[field];
                                             if (!val) return null;
                                             return (
-                                                <div key={field} className="text-[9px] leading-tight w-full truncate">
+                                                <div 
+                                                    key={field} 
+                                                    className="font-bold w-full truncate"
+                                                    style={{ fontSize: `${9 * finalScale}px`, lineHeight: '1.1' }}
+                                                >
                                                     {val}
                                                 </div>
                                             );

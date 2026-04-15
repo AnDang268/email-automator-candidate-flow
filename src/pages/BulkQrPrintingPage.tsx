@@ -195,7 +195,9 @@ export default function BulkQrPrintingPage() {
             verticalGap: 2,
             qrSize: 28,
             verticalAlign: 'center',
-            textAlign: 'center'
+            textAlign: 'center',
+            fontSizeScale: 1.0,
+            maxLines: 2
         };
     });
 
@@ -273,7 +275,9 @@ export default function BulkQrPrintingPage() {
                 verticalGap: template.vertical_gap || 2,
                 qrSize: template.qr_size || 28,
                 verticalAlign: template.vertical_align || 'center',
-                textAlign: template.text_align || 'center'
+                textAlign: template.text_align || 'center',
+                fontSizeScale: Number(template.font_size_scale) || 1.0,
+                maxLines: template.max_lines || 2
             });
         }
     };
@@ -299,6 +303,8 @@ export default function BulkQrPrintingPage() {
                 qr_size: qrConfig.qrSize,
                 vertical_align: qrConfig.verticalAlign,
                 text_align: qrConfig.textAlign,
+                font_size_scale: qrConfig.fontSizeScale,
+                max_lines: qrConfig.maxLines,
                 is_system: false
             };
 
@@ -761,6 +767,19 @@ export default function BulkQrPrintingPage() {
                                                 className="h-8"
                                             />
                                         </div>
+                                        <div className="space-y-2 pt-2 border-t">
+                                            <div className="flex justify-between items-center">
+                                                <Label className="text-xs">Cỡ chữ tổng thể</Label>
+                                                <span className="text-xs font-mono text-slate-500">{qrConfig.fontSizeScale}x</span>
+                                            </div>
+                                            <Input 
+                                                type="range" min="0.7" max="1.5" step="0.1" 
+                                                value={qrConfig.fontSizeScale} 
+                                                onChange={e => setQrConfig({...qrConfig, fontSizeScale: Number(e.target.value)})}
+                                                className="h-6"
+                                            />
+                                        </div>
+
                                         <div className="grid grid-cols-2 gap-4 pt-2">
                                             <div className="space-y-2">
                                                 <Label className="text-xs">Dàn hàng dọc</Label>
@@ -774,16 +793,28 @@ export default function BulkQrPrintingPage() {
                                                 </Select>
                                             </div>
                                             <div className="space-y-2">
-                                                <Label className="text-xs">Căn lề chữ</Label>
-                                                <Select value={qrConfig.textAlign} onValueChange={v => setQrConfig({...qrConfig, textAlign: v as any})}>
+                                                <Label className="text-xs">Dòng Tên SP</Label>
+                                                <Select value={String(qrConfig.maxLines)} onValueChange={v => setQrConfig({...qrConfig, maxLines: Number(v)})}>
                                                     <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                                                     <SelectContent>
-                                                        <SelectItem value="left">Trái</SelectItem>
-                                                        <SelectItem value="center">Giữa</SelectItem>
-                                                        <SelectItem value="right">Phải</SelectItem>
+                                                        <SelectItem value="1">1 dòng</SelectItem>
+                                                        <SelectItem value="2">2 dòng</SelectItem>
+                                                        <SelectItem value="3">3 dòng</SelectItem>
                                                     </SelectContent>
                                                 </Select>
                                             </div>
+                                        </div>
+
+                                        <div className="space-y-2 pt-2">
+                                            <Label className="text-xs">Căn lề chữ</Label>
+                                            <Select value={qrConfig.textAlign} onValueChange={v => setQrConfig({...qrConfig, textAlign: v as any})}>
+                                                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="left">Trái</SelectItem>
+                                                    <SelectItem value="center">Giữa</SelectItem>
+                                                    <SelectItem value="right">Phải</SelectItem>
+                                                </SelectContent>
+                                            </Select>
                                         </div>
                                     </div>
                                 </div>
