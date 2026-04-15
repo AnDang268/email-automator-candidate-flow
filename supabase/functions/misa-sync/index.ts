@@ -101,29 +101,41 @@ Deno.serve(async (req: Request) => {
         dataType = 1;
         tableName = "dim_customers";
         conflictColumn = "customer_id";
-        mapFn = (c: any) => ({
-          customer_id: c.account_object_id,
-          customer_name: c.account_object_name,
-          misa_code: c.account_object_code,
-          tax_code: c.company_tax_code,
-          address: c.address,
-          group_id: c.account_object_group_id || c.account_object_category_id || null, // Added fallback
-          inactive: c.inactive || false,
-        });
+        mapFn = (c: any) => {
+          // MISA often returns IDs in a semicolon or comma separated list
+          const groupIdRaw = c.account_object_group_id || c.account_object_group_id_list || c.account_object_category_id || '';
+          const groupId = groupIdRaw.split(/[;,]/)[0]?.trim() || null;
+          
+          return {
+            customer_id: c.account_object_id,
+            customer_name: c.account_object_name,
+            misa_code: c.account_object_code,
+            tax_code: c.company_tax_code,
+            address: c.address,
+            group_id: groupId,
+            inactive: c.inactive || false,
+          };
+        };
         break;
       case 'products':
         dataType = 2;
         tableName = "dim_products";
         conflictColumn = "sku_id";
-        mapFn = (p: any) => ({
-          sku_id: p.inventory_item_id,
-          sku_code: p.inventory_item_code,
-          product_name: p.inventory_item_name,
-          unit_price: p.unit_price || 0,
-          tax_rate: p.tax_rate || 0,
-          group_id: p.inventory_category_id || p.inventory_item_category_id || p.category_id || null, // Added fallback
-          inactive: p.inactive || false,
-        });
+        mapFn = (p: any) => {
+          // CRITICAL: MISA ACT uses inventory_item_category_id_list for product categories
+          const groupIdRaw = p.inventory_item_category_id_list || p.inventory_category_id || p.inventory_item_category_id || p.category_id || '';
+          const groupId = groupIdRaw.split(/[;,]/)[0]?.trim() || null;
+
+          return {
+            sku_id: p.inventory_item_id,
+            sku_code: p.inventory_item_code,
+            product_name: p.inventory_item_name,
+            unit_price: p.unit_price || 0,
+            tax_rate: p.tax_rate || 0,
+            group_id: groupId,
+            inactive: p.inactive || false,
+          };
+        };
         break;
       case 'product-groups':
         dataType = 14;
@@ -138,7 +150,7 @@ Deno.serve(async (req: Request) => {
         });
         break;
       case 'customer-groups':
-        dataType = 5; // MISA AMIS ACT Data Type 5 is AccountObjectGroup
+        dataType = 7; // MISA AMIS ACT Data Type 7 is often Customer Groups
         tableName = "dim_customer_groups";
         conflictColumn = "group_id";
         mapFn = (g: any) => ({
