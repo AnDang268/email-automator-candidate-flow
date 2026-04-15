@@ -3,39 +3,44 @@ import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
 interface PrintLayoutXPrinterProps {
-    products: any[]; // List of products to print
+    products: any[];
     qrConfig?: {
         contentFields: string[];
-        displayFields: string[]; // Fields to show below QR
+        displayFields: string[];
         separator: string;
         marginTop: number;
         marginBottom: number;
-        labelHeight: number; // default 50
-        paperWidth?: string; // '105mm', 'A4', etc.
+        labelHeight: number;
+        labelWidth: number;
+        paperWidth: string;
+        horizontalGap?: number;
+        verticalGap?: number;
     };
 }
 
 export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ products, qrConfig }) => {
-    // Default config
+    // Default config fallback
     const config = {
         contentFields: qrConfig?.contentFields || ['sku', 'lot_no'],
         displayFields: qrConfig?.displayFields || ['product_name'],
         separator: qrConfig?.separator || '|',
-        marginTop: qrConfig?.marginTop !== undefined ? qrConfig.marginTop : 0,
-        marginBottom: qrConfig?.marginBottom !== undefined ? qrConfig.marginBottom : 0,
+        marginTop: qrConfig?.marginTop ?? 0,
+        marginBottom: qrConfig?.marginBottom ?? 0,
         labelHeight: qrConfig?.labelHeight || 50,
-        paperWidth: qrConfig?.paperWidth || '105mm'
+        labelWidth: qrConfig?.labelWidth || 50,
+        paperWidth: qrConfig?.paperWidth || '105mm',
+        horizontalGap: qrConfig?.horizontalGap ?? 0,
+        verticalGap: qrConfig?.verticalGap ?? 0
     };
 
     const itemsToPrint = products.flatMap(p =>
         Array(p.print_qty || 1).fill(p)
     );
 
-    // Dynamic layout calculation
-    const labelWidth = qrConfig?.labelWidth || 50;
-    const labelHeight = qrConfig?.labelHeight || 50;
-    const hGap = qrConfig?.horizontalGap ?? 0;
-    const vGap = qrConfig?.verticalGap ?? 0;
+    const labelWidth = config.labelWidth;
+    const labelHeight = config.labelHeight;
+    const hGap = config.horizontalGap;
+    const vGap = config.verticalGap;
     const paperWidthStr = config.paperWidth;
     
     let pWidthNum = 105;
@@ -47,10 +52,9 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
         pWidthNum = 100;
     }
 
-    // Formula: (PaperWidth + Gap) / (LabelWidth + Gap)
     const itemsPerRow = Math.floor((pWidthNum + hGap) / (labelWidth + hGap)) || 1;
 
-    // Group items into rows based on calculated itemsPerRow
+    // Group items into rows
     const rows: any[][] = [];
     for (let i = 0; i < itemsToPrint.length; i += itemsPerRow) {
         rows.push(itemsToPrint.slice(i, i + itemsPerRow));
@@ -61,65 +65,51 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
     const containerWidth = isA4 ? '210mm' : (paperWidthStr === 'auto' ? '100mm' : paperWidthStr);
 
     return (
-        <div id="print-area" className="hidden print:block bg-white" style={{ width: '100%', minHeight: '100vh' }}>
-            {isThermal && (
-                <style>{`
-                    @media print {
-                        @page {
-                            size: ${paperWidthStr} ${labelHeight + vGap}mm;
-                            margin: 0;
-                        }
-                        body {
-                            margin: 0;
-                        }
-                        body * {
-                            visibility: hidden;
-                        }
-                        #print-area, #print-area * {
-                            visibility: visible;
-                        }
-                        #print-area {
-                            position: static;
-                            width: ${containerWidth};
-                        }
-                        .print-row {
-                            page-break-after: always;
-                            page-break-inside: avoid;
-                            display: flex !important;
-                            flex-direction: row !important;
-                            column-gap: ${hGap}mm;
-                            margin-bottom: ${vGap}mm;
-                        }
+        <div id="print-area" className="hidden print:block bg-white" style={{ width: '100%' }}>
+            <style>{`
+                @media print {
+                    @page {
+                        size: ${isA4 ? 'A4' : `${paperWidthStr} ${labelHeight + vGap}mm`};
+                        margin: 0;
                     }
-                `}</style>
-            )}
-            {isA4 && (
-                <style>{`
-                    @media print {
-                        @page {
-                            size: A4;
-                            margin: 5mm;
-                        }
-                        body * {
-                            visibility: hidden;
-                        }
-                        #print-area, #print-area * {
-                            visibility: visible;
-                        }
-                        #print-area {
-                            position: static;
-                            width: 100%;
-                        }
-                        .print-row {
-                            display: flex;
-                            flex-direction: row;
-                            page-break-inside: avoid;
-                            column-gap: ${hGap}mm;
-                            margin-bottom: ${vGap}mm;
-                        }
+                    body {
+                        margin: 0 !important;
+                        padding: 0 !important;
                     }
-                `}</style>
-            )}
+                    /* Hide everything else */
+                    body > * {
+                        visibility: hidden !important;
+                    }
+                    /* Show print area and ALL its parents and children */
+                    #print-area, #print-area *, 
+                    #print-area-parent, 
+                    [data-print-root], 
+                    .print-container {
+                        visibility: visible !important;
+                    }
+
+                    /* Specifically target the print area to be at the top */
+                    #print-area {
+                        position: fixed !important;
+                        left: 0 !important;
+                        top: 0 !important;
+                        width: ${containerWidth} !important;
+                        display: block !important;
+                        z-index: 99999 !important;
+                    }
+
+                    .print-row {
+                        display: flex !important;
+                        flex-direction: row !important;
+                        width: 100% !important;
+                        height: ${labelHeight}mm !important;
+                        column-gap: ${hGap}mm !important;
+                        margin-bottom: ${vGap}mm !important;
+                        page-break-after: ${isThermal ? 'always' : 'auto'} !important;
+                        page-break-inside: avoid !important;
+                    }
+                }
+            `}</style>
 
             {/* Container */}
             <div className="flex flex-col" style={{ width: containerWidth }}>
@@ -129,16 +119,15 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                         className="print-row"
                         style={{ 
                             width: '100%', 
-                            height: isThermal ? `${labelHeight}mm` : 'auto',
+                            height: `${labelHeight}mm`,
                             boxSizing: 'border-box',
                             display: 'flex',
                             flexDirection: 'row',
                             columnGap: `${hGap}mm`,
-                            marginBottom: isA4 ? `${vGap}mm` : '0' // for thermal, @page handles row height
+                            marginBottom: `${vGap}mm`
                         }}
                     >
                         {row.map((item, idx) => {
-                            // Build QR Value
                             const qrValue = (config.contentFields || ['sku', 'lot_no'])
                                 .map(f => item[f as keyof typeof item] ? String(item[f as keyof typeof item]) : '')
                                 .join(config.separator || '|');
@@ -153,9 +142,6 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                 productName = productName.replace(/\s*[-–—]\s*$/, '');
                             }
 
-                            const paddingTop = `${2 + config.marginTop}mm`;
-                            const paddingBottom = `${2 + config.marginBottom}mm`;
-
                             return (
                                 <div
                                     key={`${item.id}-${rowIdx}-${idx}`}
@@ -165,29 +151,28 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                         border: '1px dotted #eee',
                                         paddingLeft: '2mm',
                                         paddingRight: '2mm',
-                                        paddingTop,
-                                        paddingBottom,
+                                        paddingTop: `${2 + config.marginTop}mm`,
+                                        paddingBottom: `${2 + config.marginBottom}mm`,
                                         boxSizing: 'border-box',
                                         display: 'flex',
                                         flexDirection: 'column',
                                         alignItems: 'center',
                                         justifyContent: 'start',
                                         overflow: 'hidden',
-                                        position: 'relative'
+                                        position: 'relative',
+                                        backgroundColor: 'white'
                                     }}
                                     className="print-item"
                                 >
-                                    {/* QR Area */}
                                     <div className="flex-none flex items-center justify-center w-full" style={{ marginBottom: '3mm' }}>
                                         <QRCodeSVG
-                                            value={qrValue}
+                                            value={qrValue || 'NA'}
                                             size={120}
                                             style={{ width: '28mm', height: '28mm' }}
                                             level="M"
                                         />
                                     </div>
 
-                                    {/* Text Area */}
                                     <div className="flex flex-col w-full items-center text-center">
                                         {hasProductName && (
                                             <div className="font-bold text-[11px] leading-tight line-clamp-2 break-words w-full">
