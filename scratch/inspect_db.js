@@ -15,29 +15,17 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function inspect() {
-    console.log('--- Inspecting dim_products (first 10) ---');
-    const { data: products, error: pErr } = await supabase
-        .from('dim_products')
-        .select('sku_code, product_name, group_id')
-        .limit(10);
-    
-    if (pErr) {
-        console.error('Error fetching products:', pErr);
-    } else {
-        console.log(JSON.stringify(products, null, 2));
-    }
+    console.log('--- Inspecting dim_products (first 5) ---');
+    const { data: products } = await supabase.from('dim_products').select('sku_code, product_name, group_id').limit(5);
+    console.log(JSON.stringify(products, null, 2));
 
-    console.log('\n--- Inspecting dim_product_groups (first 10) ---');
-    const { data: groups, error: gErr } = await supabase
-        .from('dim_product_groups')
-        .select('group_id, group_name, misa_code')
-        .limit(10);
-    
-    if (gErr) {
-        console.error('Error fetching groups:', gErr);
-    } else {
-        console.log(JSON.stringify(groups, null, 2));
-    }
+    console.log('\n--- Inspecting dim_product_groups (first 5) ---');
+    const { data: groups } = await supabase.from('dim_product_groups').select('group_id, group_name').limit(5);
+    console.log(JSON.stringify(groups, null, 2));
+
+    console.log('\n--- Inspecting inventory_warehouses (ALL) ---');
+    const { data: warehouses } = await supabase.from('inventory_warehouses').select('id, code, name');
+    console.log(JSON.stringify(warehouses, null, 2));
 }
 
 inspect();
