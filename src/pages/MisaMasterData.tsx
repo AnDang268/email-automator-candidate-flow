@@ -70,6 +70,11 @@ export default function MisaMasterData() {
     customers: 0, products: 0, groups: 0, units: 0, 'cus-groups': 0, warehouses: 0
   });
 
+  const ITEMS_PER_PAGE = 15;
+  const [pages, setPages] = useState<Record<string, number>>({
+    customers: 1, products: 1, groups: 1, units: 1, 'cus-groups': 1, warehouses: 1
+  });
+
   // Permission shortcuts
   const canView = can.viewMisaMasterData();
   const canSync = can.syncMisaMasterData();
@@ -77,14 +82,9 @@ export default function MisaMasterData() {
   const canEdit = can.editMisaMasterData();
   const canDelete = can.deleteMisaMasterData();
 
-  const ITEMS_PER_PAGE = 10;
-  const [pages, setPages] = useState<Record<string, number>>({
-    customers: 1, products: 1, groups: 1, units: 1, 'cus-groups': 1, warehouses: 1
-  });
-
   // ─── Shared Fetch Logic ─────────────────────────────────────────────────────
 
-  const fetchCounts = async () => {
+  const fetchCounts = useCallback(async () => {
     const fetchCount = async (table: string) => {
       const { count } = await supabase.from(table).select('*', { count: 'exact', head: true });
       return count || 0;
@@ -95,20 +95,11 @@ export default function MisaMasterData() {
       fetchCount('dim_customer_groups'), fetchCount('inventory_warehouses')
     ]);
     setCounts({ customers: c, products: p, groups: g, units: u, 'cus-groups': cg, warehouses: w });
-  };
+  }, []);
 
   useEffect(() => {
     if (canView) fetchCounts();
-  }, [canView]);
-
-  useEffect(() => {
-    if (tabParam && tabParam !== activeTab) setActiveTab(tabParam);
-  }, [tabParam, activeTab]);
-
-  // Reset page when filters change
-  useEffect(() => {
-    setPages(prev => ({ ...prev, [activeTab]: 1 }));
-  }, [searchTerm, statusFilter, groupFilter, activeTab]);
+  }, [canView, fetchCounts]);
 
   const handleTabChange = (value: string) => {
     setActiveTab(value);
@@ -142,17 +133,20 @@ export default function MisaMasterData() {
 
   // ─── Data State & Fetchers ──────────────────────────────────────────────────
   
-  const [data, setData] = useState<Record<string, any[]>>({});
-  const [loading, setLoading] = useState<Record<string, boolean>>({});
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
   const [customerGroups, setCustomerGroups] = useState<any[]>([]);
   const [productGroups, setProductGroups] = useState<any[]>([]);
 
-  const fetchTabItems = useCallback(async (tab: string) => {
-    setLoading(prev => ({ ...prev, [tab]: true }));
+  const fetchTabItems = useCallback(async () => {
+    if (!canView) return;
+    setLoading(true);
     let table = '';
     let sortCol = '';
+    const page = pages[activeTab] || 1;
     
-    switch(tab) {
+    switch(activeTab) {
       case 'customers': table = 'dim_customers'; sortCol = 'customer_name'; break;
       case 'products': table = 'dim_products'; sortCol = 'product_name'; break;
       case 'groups': table = 'dim_product_groups'; sortCol = 'group_name'; break;
@@ -161,50 +155,66 @@ export default function MisaMasterData() {
       case 'warehouses': table = 'inventory_warehouses'; sortCol = 'name'; break;
     }
 
-    if (table) {
-      const { data: items } = await supabase.from(table).select('*').order(sortCol);
-      setData(prev => ({ ...prev, [tab]: items || [] }));
+    if (!table) return;
+
+    let query = supabase.from(table).select('*', { count: 'exact' });
+
+    // Server-side Filtering
+    if (searchTerm) {
+      const search = `%${searchTerm}%`;
+      const nameCol = activeTab === 'warehouses' ? 'name' : (activeTab === 'units' || activeTab === 'groups' || activeTab === 'cus-groups' ? 'group_name' : (activeTab === 'customers' ? 'customer_name' : 'product_name'));
+      const codeCol = activeTab === 'products' ? 'sku_code' : (activeTab === 'warehouses' ? 'code' : (activeTab === 'units' ? 'unit_id' : 'misa_code'));
+      // If it's units, it's unit_name
+      const actualNameCol = activeTab === 'units' ? 'unit_name' : nameCol;
+      
+      query = query.or(`${actualNameCol}.ilike.${search},${codeCol}.ilike.${search}`);
     }
-    setLoading(prev => ({ ...prev, [tab]: false }));
-  }, []);
+
+    if (statusFilter !== 'ALL') {
+      const isInactive = statusFilter === 'INACTIVE';
+      const col = activeTab === 'warehouses' ? 'is_active' : 'inactive';
+      query = query.eq(col, activeTab === 'warehouses' ? !isInactive : isInactive);
+    }
+
+    if (groupFilter !== 'ALL' && (activeTab === 'customers' || activeTab === 'products')) {
+      query = query.eq('group_id', groupFilter);
+    }
+
+    // Pagination
+    const from = (page - 1) * ITEMS_PER_PAGE;
+    const to = from + ITEMS_PER_PAGE - 1;
+    
+    const { data, count, error } = await query
+      .order(sortCol, { ascending: true })
+      .range(from, to);
+
+    if (error) {
+      toast({ title: 'Lỗi tải dữ liệu', description: error.message, variant: 'destructive' });
+    } else {
+      setItems(data || []);
+      setTotalCount(count || 0);
+    }
+    setLoading(false);
+  }, [activeTab, pages, searchTerm, statusFilter, groupFilter, canView, toast]);
+
+  useEffect(() => {
+    fetchTabItems();
+  }, [fetchTabItems]);
 
   useEffect(() => {
     if (canView) {
-      fetchTabItems(activeTab);
       // Extra fetches for dropdowns
-      if (activeTab === 'customers') {
-        supabase.from('dim_customer_groups').select('*').order('group_name').then(r => setCustomerGroups(r.data || []));
-      }
-      if (activeTab === 'products') {
-        supabase.from('dim_product_groups').select('*').order('group_name').then(r => setProductGroups(r.data || []));
-      }
+      supabase.from('dim_customer_groups').select('*').order('group_name').then(r => setCustomerGroups(r.data || []));
+      supabase.from('dim_product_groups').select('*').order('group_name').then(r => setProductGroups(r.data || []));
     }
-  }, [activeTab, fetchTabItems, canView]);
+  }, [canView]);
 
-  // Filtering Logic
-  const filteredItems = useMemo(() => {
-    const items = data[activeTab] || [];
-    const result = items.filter(item => {
-      // Search
-      const search = searchTerm.toLowerCase();
-      const matchSearch = !searchTerm || 
-        (item.customer_name || item.product_name || item.group_name || item.unit_name || item.name || '').toLowerCase().includes(search) ||
-        (item.misa_code || item.sku_code || item.group_code || item.code || '').toLowerCase().includes(search);
-      
-      // Status
-      const isInactive = activeTab === 'warehouses' ? !item.is_active : item.inactive;
-      const matchStatus = statusFilter === 'ALL' || (statusFilter === 'ACTIVE' ? !isInactive : isInactive);
-      
-      // Group — compare as string to handle UUID vs string type mismatch
-      const matchGroup = groupFilter === 'ALL' || String(item.group_id) === String(groupFilter);
+  // Reset page when filters change
+  useEffect(() => {
+    setPages(prev => ({ ...prev, [activeTab]: 1 }));
+  }, [searchTerm, statusFilter, groupFilter, activeTab]);
 
-      return matchSearch && matchStatus && matchGroup;
-    });
-    return result;
-  }, [data, activeTab, searchTerm, statusFilter, groupFilter]);
-
-  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE) || 1;
-  const paginatedItems = filteredItems.slice(((pages[activeTab] || 1) - 1) * ITEMS_PER_PAGE, (pages[activeTab] || 1) * ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE) || 1;
 
   // ─── CRUD Actions ───────────────────────────────────────────────────────────
 
@@ -216,7 +226,7 @@ export default function MisaMasterData() {
     let defaultForm = {};
     switch(activeTab) {
       case 'customers': defaultForm = { customer_name: '', misa_code: '', address: '', tax_code: '', group_id: null, inactive: false }; break;
-      case 'products': defaultForm = { product_name: '', sku_code: '', unit_price: 0, tax_rate: 0, group_id: null, inactive: false }; break;
+      case 'products': defaultForm = { product_name: '', sku_code: '', unit_price: 0, tax_rate: '0%', group_id: null, inactive: false }; break;
       case 'groups': defaultForm = { group_name: '', misa_code: '', inactive: false }; break;
       case 'units': defaultForm = { unit_name: '', description: '', inactive: false }; break;
       case 'cus-groups': defaultForm = { group_name: '', misa_code: '', description: '', inactive: false }; break;
@@ -239,16 +249,18 @@ export default function MisaMasterData() {
         case 'warehouses': table = 'inventory_warehouses'; idCol = 'id'; break;
       }
 
+      const saveForm = { ...form, updated_at: new Date().toISOString() };
+
       if (dialog.item) {
-        const { error } = await supabase.from(table).update(form).eq(idCol, dialog.item[idCol]);
+        const { error } = await supabase.from(table).update(saveForm).eq(idCol, dialog.item[idCol]);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from(table).insert(form);
+        const { error } = await supabase.from(table).insert(saveForm);
         if (error) throw error;
       }
       toast({ title: 'Thành công' });
       setDialog({ open: false, item: null });
-      fetchTabItems(activeTab);
+      fetchTabItems();
       fetchCounts();
     } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
   };
@@ -270,7 +282,7 @@ export default function MisaMasterData() {
       if (error) throw error;
       toast({ title: 'Đã xóa' });
       setDeletingId(null);
-      fetchTabItems(activeTab);
+      fetchTabItems();
       fetchCounts();
     } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
   };
@@ -399,7 +411,7 @@ export default function MisaMasterData() {
                               units: 'syncUnits', 'cus-groups': 'syncCustomerGroups', warehouses: 'syncWarehouses'
                             };
                             const method = (MisaIntegrationService[apiMap[activeTab]] as () => Promise<any>).bind(MisaIntegrationService);
-                            sync(method, () => fetchTabItems(activeTab), false);
+                            sync(method, fetchTabItems, false);
                           }}
                           className="gap-2"
                         >
@@ -417,7 +429,7 @@ export default function MisaMasterData() {
                               units: 'syncUnitsFull', 'cus-groups': 'syncCustomerGroupsFull', warehouses: 'syncWarehousesFull'
                             };
                             const method = (MisaIntegrationService[fullApiMap[activeTab]] as () => Promise<any>).bind(MisaIntegrationService);
-                            sync(method, () => fetchTabItems(activeTab), true);
+                            sync(method, fetchTabItems, true);
                           }}
                           className="gap-2 text-amber-700 focus:text-amber-800 focus:bg-amber-50"
                         >
@@ -440,10 +452,10 @@ export default function MisaMasterData() {
                 <div className="flex items-center gap-2">
                   <span>
                     Đang hiển thị{' '}
-                    <strong className="text-[#333] font-bold">{filteredItems.length}</strong>
-                    {filteredItems.length !== (data[activeTab]?.length || 0) && (
-                      <> / <strong className="text-[#333]">{data[activeTab]?.length || 0}</strong> bản ghi</>)}
-                    {filteredItems.length === (data[activeTab]?.length || 0) && <span className="text-[#333] font-semibold"> bản ghi</span>}
+                    <strong className="text-[#333] font-bold">{items.length}</strong>
+                    {totalCount !== items.length && (
+                      <> / <strong className="text-[#333]">{totalCount}</strong> bản ghi</>)}
+                    {totalCount === items.length && totalCount > 0 && <span className="text-[#333] font-semibold"> bản ghi</span>}
                   </span>
                   {(searchTerm || statusFilter !== 'ALL' || groupFilter !== 'ALL') && (
                     <Badge variant="outline" className="text-[10px] px-2 py-0 border-amber-400 text-amber-700 bg-amber-50">
@@ -482,12 +494,12 @@ export default function MisaMasterData() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {loading[activeTab] ? (
+                    {loading ? (
                       <TableRow><TableCell colSpan={6} className="text-center py-12"><Loader2 className="h-6 w-6 animate-spin mx-auto text-[#1A6B3C] opacity-50" /></TableCell></TableRow>
-                    ) : paginatedItems.length === 0 ? (
+                    ) : items.length === 0 ? (
                       <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#888] italic">Chưa có dữ liệu. Hãy đồng bộ từ MISA.</TableCell></TableRow>
                     ) : (
-                      paginatedItems.map((item: any) => {
+                      items.map((item: any) => {
                         const id = item.customer_id || item.sku_id || item.group_id || item.unit_id || item.id;
                         const code = item.misa_code || item.sku_code || item.group_code || item.code || '-';
                         const name = item.customer_name || item.product_name || item.group_name || item.unit_name || item.name;
@@ -509,7 +521,7 @@ export default function MisaMasterData() {
                             {activeTab === 'products' && (
                               <>
                                 <TableCell className="text-right font-mono">{Number(item.unit_price || 0).toLocaleString('vi-VN')} đ</TableCell>
-                                <TableCell className="text-right">{item.tax_rate || 0}%</TableCell>
+                                <TableCell className="text-right">{item.tax_rate || '0%'}</TableCell>
                               </>
                             )}
                             <TableCell><BoolBadge val={isActive} /></TableCell>
@@ -540,12 +552,12 @@ export default function MisaMasterData() {
               {totalPages > 1 && (
                 <div className="flex items-center justify-between px-2 pt-2">
                   <div className="text-xs text-[#888]">
-                    Hiển thị <b>{((pages[activeTab] - 1) * ITEMS_PER_PAGE) + 1}</b> - <b>{Math.min(pages[activeTab] * ITEMS_PER_PAGE, filteredItems.length)}</b> / <b>{filteredItems.length}</b>
+                    Hiển thị <b>{((pages[activeTab] - 1) * ITEMS_PER_PAGE) + 1}</b> - <b>{Math.min(pages[activeTab] * ITEMS_PER_PAGE, totalCount)}</b> / <b>{totalCount}</b>
                   </div>
                   <PaginationControls
                     currentPage={pages[activeTab]}
                     totalPages={totalPages}
-                    totalItems={filteredItems.length}
+                    totalItems={totalCount}
                     itemsPerPage={ITEMS_PER_PAGE}
                     label="bản ghi"
                     onPageChange={p => setPages(prev => ({ ...prev, [activeTab]: p }))}
@@ -574,8 +586,8 @@ export default function MisaMasterData() {
                                activeTab === 'warehouses' ? 'name' : 
                                activeTab === 'units' || activeTab === 'cus-groups' || activeTab === 'groups' ? 'group_name' : 'name';
                     // Special case for units
-                    const actualKey = activeTab === 'units' ? 'unit_name' : key;
-                    setForm({ ...form, [actualKey]: e.target.value });
+                    const actualNameKey = activeTab === 'units' ? 'unit_name' : key;
+                    setForm({ ...form, [actualNameKey]: e.target.value });
                   }} 
                 />
               </div>
@@ -603,7 +615,7 @@ export default function MisaMasterData() {
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs text-[#888] font-bold">Thuế (%)</Label>
-                    <Input type="number" value={form.tax_rate} onChange={e => setForm({ ...form, tax_rate: parseFloat(e.target.value) || 0 })} />
+                    <Input value={form.tax_rate} onChange={e => setForm({ ...form, tax_rate: e.target.value })} />
                   </div>
                 </div>
               )}
