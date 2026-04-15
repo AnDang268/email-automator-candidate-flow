@@ -271,7 +271,12 @@ const WikiLayout = ({ children }: { children: React.ReactNode }) => {
 };
 
 const BulkQrRoute = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return <PageLoading message="Đang xác thực quyền truy cập..." />;
+  }
+
   return (
     <Suspense fallback={<PageLoading message="Đang tải trang in hàng loạt..." />}>
       {user ? (
@@ -279,9 +284,11 @@ const BulkQrRoute = () => {
           <BulkQrPrintingPage />
         </AppLayout>
       ) : (
-        <div className="min-h-screen bg-white">
-          <BulkQrPrintingPage />
-        </div>
+        <SidebarProvider defaultOpen={false}>
+          <div className="min-h-screen bg-white">
+            <BulkQrPrintingPage />
+          </div>
+        </SidebarProvider>
       )}
     </Suspense>
   );
