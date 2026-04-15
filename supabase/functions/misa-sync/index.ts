@@ -132,6 +132,7 @@ Deno.serve(async (req: Request) => {
           group_id: g.inventory_category_id,
           misa_code: g.inventory_category_code || '',
           group_name: g.inventory_category_name,
+          parent_id: g.parent_id || null,
           inactive: g.inactive || false,
         });
         break;
@@ -143,6 +144,7 @@ Deno.serve(async (req: Request) => {
           group_id: g.account_object_group_id,
           misa_code: g.account_object_group_code || '',
           group_name: g.account_object_group_name,
+          parent_id: g.parent_id || null,
           inactive: g.inactive || false,
         });
         break;
@@ -178,24 +180,25 @@ Deno.serve(async (req: Request) => {
     let lastSyncTime = "2020-01-01T00:00:00";
 
     if (!force) {
-      const { data: latestRecord } = await supabaseAdmin
-        .from(tableName)
-        .select('updated_at')
-        .order('updated_at', { ascending: false })
-        .limit(1);
+      try {
+        const { data: latestRecord, error: fetchErr } = await supabaseAdmin
+          .from(tableName)
+          .select('updated_at')
+          .order('updated_at', { ascending: false })
+          .limit(1);
 
-      // MISA yêu cầu format YYYY-MM-DDTHH:mm:ss, nếu không có record thì lấy từ 2020
-      if (latestRecord && latestRecord.length > 0 && latestRecord[0].updated_at) {
-        try {
+        if (!fetchErr && latestRecord && latestRecord.length > 0 && latestRecord[0].updated_at) {
           const dateObj = new Date(latestRecord[0].updated_at);
           // Trừ đi 1 ngày dự phòng để không miss dữ liệu sát nút
           dateObj.setDate(dateObj.getDate() - 1);
           lastSyncTime = dateObj.toISOString().split('.')[0];
-        } catch (e) {
-          // Fallback
+          console.log(`Incremental sync from: ${lastSyncTime}`);
+        } else {
+          console.log(`Column updated_at not found or table empty. Defaulting to full sync.`);
         }
+      } catch (e) {
+        console.warn(`Could not determine last sync time for ${tableName}:`, e.message);
       }
-      console.log(`Incremental sync from: ${lastSyncTime}`);
     } else {
       console.log(`Force full sync from: ${lastSyncTime}`);
     }
