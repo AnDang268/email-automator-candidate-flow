@@ -141,6 +141,13 @@ import { supabase } from "../integrations/supabase/client";
 import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../hooks/useAuth";
 import { UserResourceImportService } from "../services/userResourceImportService";
+import { ResourceRow, type UserResource } from "./ResourceRow";
+import { BatchGroupComponent } from "./BatchGroupComponent";
+import { 
+  fmtDate, daysUntilExp, isExpiredDate, isExpiringSoon, 
+  RESOURCE_TYPE_LABELS, InternalStatusBadge, 
+  InternalHandoverBadge, InternalExpiryCell 
+} from "./ResourceHelpers";
 // Redundant import removed
 // TEMPORARILY DISABLED: Causing bundling errors
 // import { ImportButton, ExportButton } from "./ImportExport";
@@ -325,334 +332,8 @@ export interface AllocationItem {
   registered_email?: string; // ✅ Individual email for this specific seat/item
 }
 
-// ─── HELPERS ──────────────────────────────────────────────────────────────
-const fmtDate = (d: string | undefined) => {
-  if (!d) return "—";
-  const dt = new Date(d);
-  return `${String(dt.getDate()).padStart(2,"0")}/${String(dt.getMonth()+1).padStart(2,"0")}/${dt.getFullYear()}`;
-};
 
-const daysUntilExp = (d: string | undefined) => {
-  if (!d) return null;
-  return Math.ceil((new Date(d).getTime() - new Date().getTime()) / 86400000);
-};
 
-const isExpiredDate  = (d: string | undefined) => {
-  const days = daysUntilExp(d);
-  return days !== null && days < 0;
-};
-
-const isExpiringSoon = (d: string | undefined) => {
-  const days = daysUntilExp(d);
-  return days !== null && days >= 0 && days <= 60;
-};
-
-const RESOURCE_TYPE_LABELS: Record<string, string> = {
-  HARDWARE: "Phần cứng",
-  HARDWARE_DEVICE: "Thiết bị",
-  EMAIL_ACCOUNT: "Tài khoản Email",
-  SYSTEM_ACCESS: "Truy cập Hệ thống",
-  SOFTWARE_LICENSE: "License Phần mềm",
-  VPN_ACCESS: "Truy cập VPN",
-  CLOUD_SERVICE: "Dịch vụ Cloud",
-  DATABASE_ACCESS: "Truy cập Database",
-  APPLICATION_ACCESS: "Truy cập Ứng dụng",
-  OTHER: "Khác",
-};
-
-// ─── BADGE COMPONENTS ─────────────────────────────────────────────────────
-const InternalStatusBadge = ({ status }: { status: string }) => {
-  const map: Record<string, [string, string]> = {
-    ACTIVE:   ["bg-green-100 text-green-700 border-green-200", "Đang hoạt động"],
-    INACTIVE: ["bg-gray-100 text-gray-700 border-gray-200",  "Không hoạt động"],
-    EXPIRED:  ["bg-red-100 text-red-700 border-red-200",   "Đã hết hạn"],
-    REVOKED:  ["bg-red-50 text-red-600 border-red-100",  "Đã thu hồi"],
-    PENDING:  ["bg-yellow-100 text-yellow-700 border-yellow-200", "Chờ xử lý"],
-  };
-  const [cls, label] = map[status] ?? ["bg-gray-100 text-gray-600", status];
-  return (
-    <Badge className={cn("font-semibold border", cls)}>
-      <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5" />
-      {label}
-    </Badge>
-  );
-};
-
-const InternalHandoverBadge = ({ status }: { status: string }) => {
-  const map: Record<string, [string, string]> = {
-    COMPLETED:   ["bg-green-100 text-green-700 border-green-200", "Đã hoàn thành"],
-    IN_PROGRESS: ["bg-yellow-100 text-yellow-700 border-yellow-200", "Đang thực hiện"],
-    NOT_STARTED: ["bg-blue-50 text-blue-700 border-blue-200",  "Chờ bàn giao"],
-    NA:          ["bg-gray-100 text-gray-500 border-gray-200", "N/A"],
-  };
-  const [cls, label] = map[status] ?? ["bg-gray-100 text-gray-600", status];
-  return (
-    <Badge className={cn("font-semibold border", cls)}>
-      <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5" />
-      {label}
-    </Badge>
-  );
-};
-
-const InternalExpiryCell = ({ date }: { date: string | undefined }) => {
-  if (!date) return <span className="text-xs text-muted-foreground">—</span>;
-  const days = daysUntilExp(date);
-  if (days === null) return <span className="text-xs text-muted-foreground">—</span>;
-  
-  if (days < 0) return <Badge variant="destructive" className="font-bold">{fmtDate(date)}</Badge>;
-  if (days <= 30) return <Badge variant="destructive" className="font-bold">Còn {days}n</Badge>;
-  if (days <= 60) return <Badge variant="outline" className="text-orange-600 border-orange-200 bg-orange-50">{fmtDate(date)}</Badge>;
-  return <span className="text-xs text-muted-foreground">{fmtDate(date)}</span>;
-};
-
-// ─── SINGLE RESOURCE ROW ──────────────────────────────────────────────────
-const ResourceRow = ({ 
-  item, 
-  selected, 
-  onToggle, 
-  onRecall, 
-  onEdit, 
-  onDelete,
-  onPrint,
-  onSign,
-  onPrintFromTemplate,
-  canEdit,
-  canDelete
-}: { 
-  item: UserResource, 
-  selected: boolean, 
-  onToggle: (id: string) => void, 
-  onRecall: (item: UserResource) => void, 
-  onEdit: (item: UserResource) => void,
-  onDelete: (id: string) => void,
-  onPrint: (item: UserResource) => void,
-  onSign: (item: UserResource) => void,
-  onPrintFromTemplate: (item: UserResource) => void,
-  canEdit: boolean,
-  canDelete: boolean
-}) => {
-  const typeLabel = RESOURCE_TYPE_LABELS[item.resource_type] ?? item.resource_type;
-  
-  return (
-    <div className={cn("data-row-styled", selected && "bg-red-50/50")}>
-      <div className="flex justify-center">
-        <input 
-          type="checkbox" 
-          checked={selected} 
-          onChange={() => onToggle(item.id)} 
-          className="h-4 w-4 rounded border-gray-300 text-primary"
-        />
-      </div>
-
-      <div className="flex flex-col min-w-0">
-        <span className="text-sm font-semibold truncate" title={item.profiles?.full_name}>{item.profiles?.full_name || "—"}</span>
-        <span className="text-xs font-mono font-medium text-slate-500">{item.profiles?.employee_code || "—"}</span>
-      </div>
-
-      <div className="flex flex-col min-w-0 pr-2">
-        <span className="text-xs text-muted-foreground truncate">{item.profiles?.department}</span>
-        <span className="text-xs text-muted-foreground truncate opacity-70">{item.profiles?.position}</span>
-      </div>
-
-      <div className="flex flex-col min-w-0">
-        <span className="text-sm font-semibold truncate text-slate-800">{item.resource_name}</span>
-        <div className="flex flex-wrap gap-1.5 mt-1">
-          <Badge variant="outline" className="text-[10px] px-1.5 h-4.5 font-normal border-slate-200">{typeLabel}</Badge>
-          {item.registered_email && <Badge variant="outline" className="text-[10px] px-1.5 h-4.5 font-normal border-blue-100 bg-blue-50/30 text-blue-600 truncate max-w-[120px]" title={`Reg: ${item.registered_email}`}>Reg: {item.registered_email}</Badge>}
-          {item.details?.condition && <Badge variant="secondary" className="text-[10px] px-1.5 h-4.5 bg-teal-50 text-teal-700 border-teal-100 font-medium">{item.details.condition}</Badge>}
-          {(item.quantity ?? 1) > 1 && <span className="text-[10px] text-slate-400 font-medium ml-1">SL: {item.quantity}</span>}
-          {item.next_billing_date && <span className="text-[9px] bg-orange-100 text-orange-700 px-1 rounded flex items-center gap-1 font-bold"><RefreshCw className="w-2.5 h-2.5" /> {fmtDate(item.next_billing_date)}</span>}
-        </div>
-      </div>
-
-      <div><InternalStatusBadge status={item.status} /></div>
-      <div><InternalHandoverBadge status={item.handover_status} /></div>
-
-      <div className="text-xs font-mono text-slate-500">{fmtDate(item.allocated_date)}</div>
-      <div>
-        {item.status === 'REVOKED' && item.recall_date ? (
-          <div className="flex flex-col">
-            <span className="text-[10px] text-red-500 font-bold uppercase">Đã thu hồi</span>
-            <span className="text-xs font-mono text-red-600 font-bold">{fmtDate(item.recall_date)}</span>
-          </div>
-        ) : (
-          <InternalExpiryCell date={item.expiry_date} />
-        )}
-      </div>
-
-      <div className="flex items-center gap-1 justify-end">
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-500 transition-colors" onClick={() => onPrintFromTemplate(item)} title="In từ mẫu"><Wrench className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onPrint(item)} title="In biểu mẫu nhanh"><FileText className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary transition-colors" onClick={() => onSign(item)} title="Ký online nhanh"><LinkIcon className="h-4 w-4" /></Button>
-        {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-amber-600 transition-colors" onClick={() => onRecall(item)} title="Thu hồi"><RefreshCw className="h-4 w-4" /></Button>}
-        {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-blue-600 transition-colors" onClick={() => onEdit(item)} title="Sửa"><Edit className="h-4 w-4" /></Button>}
-        {canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 transition-colors" onClick={() => onDelete(item.id)} title="Xóa"><Trash2 className="h-4 w-4" /></Button>}
-      </div>
-    </div>
-  );
-};
-
-// ─── BATCH GROUP ──────────────────────────────────────────────────────────
-const BatchGroupComponent = ({ 
-  batchId,
-  resources,
-  selectedIds, 
-  onToggleItem, 
-  isOpen, 
-  onToggleExpand,
-  onPrintBatch,
-  onSignBatch,
-  onAddToBatch,
-  onRecall, 
-  onEdit,
-  onDelete,
-  onPrintSingle,
-  onSignSingle,
-  onPrintFromTemplate,
-  onPrintBatchFromTemplate,
-  onRecallBatch,
-  canEdit,
-  canDelete
-}: { 
-  batchId: string,
-  resources: UserResource[],
-  selectedIds: Set<string>, 
-  onToggleItem: (id: string) => void, 
-  isOpen: boolean,
-  onToggleExpand: (id: string) => void,
-  onPrintBatch: (batchId: string) => void,
-  onSignBatch: (batchId: string) => void,
-  onAddToBatch: (batchId: string, resources: UserResource[]) => void,
-  onRecall: (item: UserResource) => void, 
-  onEdit: (item: UserResource) => void,
-  onDelete: (id: string) => void,
-  onPrintSingle: (item: UserResource) => void,
-  onSignSingle: (item: UserResource) => void,
-  onPrintFromTemplate: (item: UserResource) => void,
-  onPrintBatchFromTemplate: (batchId: string, resources: UserResource[]) => void,
-  onRecallBatch: (resources: UserResource[]) => void,
-  canEdit: boolean,
-  canDelete: boolean
-}) => {
-  const allSelected = resources.every((r) => selectedIds.has(r.id));
-  const anySelected = resources.some((r) => selectedIds.has(r.id));
-  const firstItem = resources[0];
-
-  // Logic: determine batch-level handover status
-  const statuses = resources.map(r => r.handover_status);
-  const isAllCompleted = statuses.every(s => s === 'COMPLETED');
-  const isAnyInProgress = statuses.some(s => s === 'IN_PROGRESS');
-  const batchStatus = isAllCompleted ? 'COMPLETED' : (isAnyInProgress ? 'IN_PROGRESS' : 'NOT_STARTED');
-  
-  // Format batch display code
-  const displayCode = (batchId?.startsWith('BBBG-') || batchId?.startsWith('BB-') || batchId?.startsWith('BG-')) 
-    ? batchId 
-    : (batchId ? `BBBG-${batchId.padStart(5, '0')}` : "KHÔNG CÓ ĐỢT");
-
-  return (
-    <div className="border-b border-slate-200">
-      <div className="batch-hdr-styled group" onClick={() => onToggleExpand(batchId)}>
-        <div className="flex items-center gap-3">
-          <input 
-            type="checkbox" 
-            checked={allSelected}
-            ref={el => el && (el.indeterminate = anySelected && !allSelected)}
-            onChange={(e) => {
-              e.stopPropagation();
-              resources.forEach(r => {
-                if (allSelected) {
-                  if (selectedIds.has(r.id)) onToggleItem(r.id);
-                } else {
-                  if (!selectedIds.has(r.id)) onToggleItem(r.id);
-                }
-              });
-            }}
-            className="h-4 w-4 rounded border-gray-300 text-primary"
-          />
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="batch-code-styled text-slate-800 font-bold">{displayCode}</span>
-              <span className="text-sm font-semibold truncate text-slate-600">{firstItem.profiles?.full_name || "—"}</span>
-            </div>
-            <div className="flex items-center gap-2 opacity-70">
-              <span className="batch-date-styled">{fmtDate(firstItem.allocated_date)}</span>
-              {firstItem.profiles?.department && (
-                <>
-                  <span className="text-[10px]">•</span>
-                  <span className="text-[11px] truncate">{firstItem.profiles.department}</span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-[10px] h-5 bg-slate-50 border-slate-200 text-slate-500 font-medium">
-            {resources.length} tài nguyên
-          </Badge>
-          <InternalHandoverBadge status={batchStatus} />
-        </div>
-        
-        <div className="ml-auto flex items-center gap-4">
-          <div className="hidden md:flex flex-col items-end gap-0.5 text-[11px] text-slate-400">
-            <div className="flex items-center gap-1.5">
-               <span className="opacity-60">IT:</span>
-               <span className="font-medium text-slate-500">{firstItem.it_name || "—"}</span>
-            </div>
-            {firstItem.sender_name && (
-              <div className="flex items-center gap-1.5">
-                <span className="opacity-60">HR:</span>
-                <span className="font-medium text-slate-500">{firstItem.sender_name}</span>
-              </div>
-            )}
-          </div>
-          
-          <div className="flex items-center gap-1.5 h-full border-l border-slate-100 pl-4">
-            {canEdit && (
-              <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onAddToBatch(batchId, resources); }}>
-                <Plus className="h-4 w-4" /> Thêm vào đợt này
-              </Button>
-            )}
-            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
-              <Printer className="h-4 w-4" /> In nhanh
-            </Button>
-            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onRecallBatch(resources); }}>
-              <RefreshCw className="h-4 w-4" /> Thu hồi đợt này
-            </Button>
-            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatchFromTemplate(batchId, resources); }}>
-              <Wrench className="h-4 w-4" /> In từ mẫu
-            </Button>
-            <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onSignBatch(batchId); }}>
-              <LinkIcon className="h-4 w-4" /> Ký online
-            </Button>
-            <ChevronsUpDown className={cn("h-4 w-4 text-slate-300 transition-all duration-200 group-hover:text-slate-500", isOpen ? "rotate-180" : "")} />
-          </div>
-        </div>
-      </div>
-
-      {isOpen && (
-        <div className="bg-slate-50/20">
-          {resources.map((item) => (
-            <ResourceRow
-              key={item.id}
-              item={item}
-              selected={selectedIds.has(item.id)}
-              onToggle={onToggleItem}
-              onRecall={onRecall}
-              onEdit={onEdit}
-              onDelete={onDelete}
-              onPrint={onPrintSingle}
-              onSign={onSignSingle}
-              onPrintFromTemplate={onPrintFromTemplate}
-              canEdit={canEdit}
-              canDelete={canDelete}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
 
 const defaultFormData: FormData = {
   user_id: '',
@@ -822,6 +503,10 @@ export const UserResourcesManager = () => {
   const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
   const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
   
+  // Memoized representatives for defaults
+  const itRep = useMemo(() => employeesList.find(e => e.full_name === 'Đặng Hoàng Ân'), [employeesList]);
+  const hrRep = useMemo(() => employeesList.find(e => e.full_name === 'Trần Thúy Ngọc'), [employeesList]);
+
   // Template System State
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
   const [templateSelectorContext, setTemplateSelectorContext] = useState<{
@@ -883,7 +568,7 @@ export const UserResourcesManager = () => {
     return parts.join('\n');
   };
 
-  const handlePrintFromTemplate = (item: UserResource) => {
+  const handlePrintFromTemplate = useCallback((item: UserResource) => {
     setTemplateSelectorContext({
       employeeId: item.employee_id || item.user_id || '',
       resourceIds: [item.id],
@@ -901,9 +586,9 @@ export const UserResourcesManager = () => {
       }
     });
     setShowTemplateSelector(true);
-  };
+  }, [employeesList, profiles]);
 
-  const handlePrintBatchFromTemplate = (batchId: string, resources: UserResource[]) => {
+  const handlePrintBatchFromTemplate = useCallback((batchId: string, resources: UserResource[]) => {
     const firstItem = resources[0];
     const itemsText = resources.map(r => {
       const notes = formatResourceNotes(r);
@@ -925,15 +610,15 @@ export const UserResourcesManager = () => {
       }
     });
     setShowTemplateSelector(true);
-  };
+  }, []);
 
-  const toggleBatch = (id: string) => {
+  const toggleBatch = useCallback((id: string) => {
     setExpandedBatches(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
-  };
+  }, []);
 
   // Import state
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -1361,23 +1046,23 @@ export const UserResourcesManager = () => {
   }, [filteredResourcesByExpiry]);
 
   // Bulk selection handlers
-  const handleSelectToggle = (id: string) => {
-    const newSelected = new Set(selectedIds);
-    if (newSelected.has(id)) {
-      newSelected.delete(id);
-    } else {
-      newSelected.add(id);
-    }
-    setSelectedIds(newSelected);
-  };
+  const handleSelectToggle = useCallback((id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
 
-  const handleSelectAll = () => {
-    if (selectedIds.size === filteredResourcesByExpiry.length) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredResourcesByExpiry.map(r => r.id)));
-    }
-  };
+  const handleSelectAll = useCallback(() => {
+    setSelectedIds(prev => {
+      if (prev.size === filteredResourcesByExpiry.length) {
+        return new Set();
+      } else {
+        return new Set(filteredResourcesByExpiry.map(r => r.id));
+      }
+    });
+  }, [filteredResourcesByExpiry]);
 
   // Bulk delete handler
 
@@ -1799,7 +1484,7 @@ export const UserResourcesManager = () => {
   };
 
   // Handle delete
-  const handleDelete = async (resourceId: string) => {
+  const handleDelete = useCallback(async (resourceId: string) => {
     try {
       const { error } = await supabase
         .from('user_resources')
@@ -1822,7 +1507,7 @@ export const UserResourcesManager = () => {
         variant: "destructive"
       });
     }
-  };
+  }, [loadResources, toast]);
 
   const handleAssetSelect = (assetId: string) => {
     const asset = assets.find(a => a.id === assetId);
@@ -1851,7 +1536,7 @@ export const UserResourcesManager = () => {
   };
 
   // Handle dialog open
-  const handleOpenDialog = (resource?: UserResource) => {
+  const handleOpenDialog = useCallback((resource?: UserResource) => {
     if (resource) {
       setEditingResource(resource);
       setFormData({
@@ -1934,7 +1619,7 @@ export const UserResourcesManager = () => {
       });
     }
     setIsDialogOpen(true);
-  };
+  }, [itRep, hrRep]);
 
   // Handlers for Select changes to work with both ID types
   const handleEmployeeSelect = (value: string) => {
@@ -1966,13 +1651,9 @@ export const UserResourcesManager = () => {
     }
   };
 
-  const handleAppendToBatch = (batchId: string, resources: UserResource[]) => {
+  const handleAppendToBatch = useCallback((batchId: string, resources: UserResource[]) => {
     if (!resources || resources.length === 0) return;
     const firstResource = resources[0];
-
-    // Find default representatives
-    const itRep = employeesList.find(e => e.full_name === 'Đặng Hoàng Ân');
-    const hrRep = employeesList.find(e => e.full_name === 'Trần Thúy Ngọc');
 
     setEditingResource(null); // Open as CREATE mode
 
@@ -1993,21 +1674,21 @@ export const UserResourcesManager = () => {
     });
 
     setIsDialogOpen(true);
-  };
+  }, [itRep, hrRep]);
 
-  const handleRecoverResource = (resource: UserResource) => {
+  const handleRecoverResource = useCallback((resource: UserResource) => {
     setRecallingResources([resource]);
     setRecallReason('Nhân viên nghỉ việc');
     setRecallDate(new Date().toISOString().split('T')[0]);
     setShowRecallDialog(true);
-  };
+  }, []);
 
-  const handleBatchRecall = (resources: UserResource[]) => {
+  const handleBatchRecall = useCallback((resources: UserResource[]) => {
     setRecallingResources(resources);
     setRecallReason('Nhân viên nghỉ việc');
     setRecallDate(new Date().toISOString().split('T')[0]);
     setShowRecallDialog(true);
-  };
+  }, []);
 
   const handleConfirmRecall = async () => {
     if (recallingResources.length === 0) return;
@@ -3023,7 +2704,7 @@ export const UserResourcesManager = () => {
   };
 
 
-  const handlePrintHandoverForm = async (resource: UserResource) => {
+  const handlePrintHandoverForm = useCallback(async (resource: UserResource) => {
     if (resource.batch_id) {
       return handlePrintBatchHandover(resource.batch_id);
     }
@@ -3037,9 +2718,9 @@ export const UserResourcesManager = () => {
       console.error("Print Setup Error", error);
       toast({ title: "Lỗi chuẩn bị in", variant: "destructive" });
     }
-  };
+  }, [handlePrintBatchHandover, prepareHandoverData, toast]);
 
-  const handleCreateSigningLink = async (resource: UserResource) => {
+  const handleCreateSigningLink = useCallback(async (resource: UserResource) => {
     if (resource.batch_id) {
       return handleCreateBatchSigningLink(resource.batch_id);
     }
@@ -3098,10 +2779,10 @@ export const UserResourcesManager = () => {
         variant: "destructive" 
       });
     }
-  };
+  }, [prepareHandoverData, toast, handleCreateBatchSigningLink]);
 
   // Create signing link for a specific batch (Added for Grouping Feature)
-  const handleCreateBatchSigningLink = async (batchId: string) => {
+  const handleCreateBatchSigningLink = useCallback(async (batchId: string) => {
     try {
       const batchResourcesList = resources.filter(r => r.batch_id === batchId);
       if (batchResourcesList.length === 0) {
@@ -3154,7 +2835,7 @@ export const UserResourcesManager = () => {
       console.error("Create Batch Link Error", error);
       toast({ title: "Lỗi tạo link ký", description: error.message, variant: "destructive" });
     }
-  };
+  }, [resources, prepareHandoverData, toast, companies]);
 
   const confirmCreateSigningLink = async () => {
     if (!pendingSignData || !user) return;
@@ -3277,7 +2958,7 @@ export const UserResourcesManager = () => {
     }
   };
 
-  const handlePrintBatchHandover = async (batchId: string) => {
+  const handlePrintBatchHandover = useCallback(async (batchId: string) => {
     try {
       const { data: batchRes, error } = await supabase
         .from('user_resources')
@@ -3300,7 +2981,7 @@ export const UserResourcesManager = () => {
       console.error("Print Batch Error", error);
       toast({ title: "Lỗi in ấn", description: error.message, variant: "destructive" });
     }
-  };
+  }, [prepareHandoverData, toast]);
 
   // Group Print for selected resources (Added for Batch Printing Feature)
   const handleBulkPrintHandover = async () => {
@@ -3562,7 +3243,7 @@ export const UserResourcesManager = () => {
                     onSignBatch={handleCreateBatchSigningLink}
                     onAddToBatch={handleAppendToBatch}
                     onRecall={handleRecoverResource}
-                    onEdit={(r) => handleOpenDialog(r)}
+                    onEdit={handleOpenDialog}
                     onDelete={handleDelete}
                     onPrintSingle={handlePrintHandoverForm}
                     onSignSingle={handleCreateSigningLink}
@@ -3586,7 +3267,7 @@ export const UserResourcesManager = () => {
                         selected={selectedIds.has(item.id)}
                         onToggle={handleSelectToggle}
                         onRecall={handleRecoverResource}
-                        onEdit={(r) => handleOpenDialog(r)}
+                        onEdit={handleOpenDialog}
                         onDelete={handleDelete}
                         onPrint={handlePrintHandoverForm}
                         onSign={handleCreateSigningLink}

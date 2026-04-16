@@ -206,10 +206,10 @@ export default function BulkQrPrintingPage() {
     const [showProductForm, setShowProductForm] = useState(false);
     const [editingProduct, setEditingProduct] = useState<any>(null);
 
-    const handleEditProduct = (product: any) => {
+    const handleEditProduct = useCallback((product: any) => {
         setEditingProduct(product);
         setShowProductForm(true);
-    };
+    }, []);
 
     const PRODUCT_FIELDS = [
         { label: 'SKU', value: 'sku' },
@@ -414,17 +414,18 @@ export default function BulkQrPrintingPage() {
         if (!error) { loadProducts(); setSelectedItems(new Map()); }
     };
 
-    const handleDeleteOne = async (id: string) => {
+    const handleDeleteOne = useCallback(async (id: string) => {
         const { error } = await supabase.from('printing_products').delete().eq('id', id);
         if (!error) {
             loadProducts();
-            if (selectedItems.has(id)) {
-                const next = new Map(selectedItems);
+            setSelectedItems(prev => {
+                if (!prev.has(id)) return prev;
+                const next = new Map(prev);
                 next.delete(id);
-                setSelectedItems(next);
-            }
+                return next;
+            });
         }
-    };
+    }, [loadProducts]);
 
     const getItemsToProcess = () => {
         const items = selectedItems.size > 0 ? Array.from(selectedItems.values()) : products.filter(p => (p.print_qty || 0) > 0);
