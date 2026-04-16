@@ -134,14 +134,20 @@ Deno.serve(async (req: Request) => {
             inactive: g.inactive || false,
             updated_at: new Date().toISOString()
         }),
-        customerGroups: (g: any) => ({
-            group_id: g.account_object_group_id || g.id,
-            misa_code: g.account_object_group_code || '',
-            group_name: g.account_object_group_name,
-            parent_id: g.parent_id || null,
-            inactive: g.inactive || false,
-            updated_at: new Date().toISOString()
-        }),
+        customerGroups: (g: any) => {
+            const id = g.account_object_group_id || g.id || g.AccountObjectGroupId;
+            const name = g.account_object_group_name || g.name || g.AccountObjectGroupName;
+            const code = g.account_object_group_code || g.code || g.AccountObjectGroupCode || '';
+            if (!id && !code) return null;
+            return {
+                group_id: id || code,
+                misa_code: code,
+                group_name: name || code,
+                parent_id: g.parent_id || null,
+                inactive: g.inactive || false,
+                updated_at: new Date().toISOString()
+            };
+        },
         units: (u: any) => ({ 
             unit_id: u.unit_id, 
             unit_name: u.unit_name, 
@@ -174,7 +180,7 @@ Deno.serve(async (req: Request) => {
         case 'product-groups': dataType = 14; tableName = "dim_product_groups"; conflictCol = "group_id"; mapFn = mappers.productGroups; break;
         case 'customer-groups': dataType = 7; tableName = "dim_customer_groups"; conflictCol = "group_id"; mapFn = mappers.customerGroups; break;
         case 'units': dataType = 4; tableName = "dim_units"; conflictCol = "unit_id"; mapFn = mappers.units; break;
-        case 'warehouses': dataType = 3; tableName = "inventory_warehouses"; conflictCol = "id"; mapFn = mappers.warehouses; break;
+        case 'warehouses': dataType = 3; tableName = "inventory_warehouses"; conflictCol = "code"; mapFn = mappers.warehouses; break;
         default: throw new Error(`Unsupported entity: ${entity}`);
     }
 

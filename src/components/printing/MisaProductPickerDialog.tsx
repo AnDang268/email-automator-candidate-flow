@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
     Dialog,
     FullScreenDialogContent,
@@ -64,12 +64,49 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
     // Selection State
     const [selectedItems, setSelectedItems] = useState<Map<string, any>>(new Map());
 
+    // Tree Helpers
+    const groupTree = useMemo(() => {
+        const buildTree = (list: any[], parentId: string | null = null, level = 0): any[] => {
+            return list
+                .filter(item => item.parent_id === parentId)
+                .map(item => ({
+                    ...item,
+                    level,
+                    children: buildTree(list, item.group_id, level + 1)
+                }));
+        };
+        return buildTree(productGroups);
+    }, [productGroups]);
+
+    const flatGroups = useMemo(() => {
+        const flatten = (tree: any[]): any[] => {
+            return tree.reduce((acc, node) => {
+                return [...acc, node, ...flatten(node.children)];
+            }, []);
+        };
+        return flatten(groupTree);
+    }, [groupTree]);
+
+    const getDescendantIds = useCallback((groupId: string) => {
+        const ids: string[] = [groupId];
+        const find = (id: string) => {
+            productGroups
+                .filter(g => g.parent_id === id)
+                .forEach(g => {
+                    ids.push(g.group_id);
+                    find(g.group_id);
+                });
+        };
+        find(groupId);
+        return ids;
+    }, [productGroups]);
+
     // Fetch initial data (groups, warehouses)
     useEffect(() => {
         const fetchMetadata = async () => {
             try {
                 const [grpRes, whRes] = await Promise.all([
-                    supabase.from('dim_product_groups').select('group_id, group_name').order('group_name'),
+                    supabase.from('dim_product_groups').select('group_id, group_name, parent_id').order('group_name'),
                     supabase.from('inventory_warehouses').select('name').eq('is_active', true).order('name')
                 ]);
                 
@@ -78,9 +115,6 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                 
                 if (grpRes.data) setProductGroups(grpRes.data);
                 if (whRes.data) setWarehouses(whRes.data);
-                
-                // Debug log
-                console.log("Fetched groups:", grpRes.data?.length);
             } catch (err) {
                 console.error("Critical error fetching metadata:", err);
             }
@@ -103,7 +137,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
             }
 
             if (selectedGroupId !== 'all') {
-                query = query.eq('group_id', selectedGroupId);
+                const descendantIds = getDescendantIds(selectedGroupId);
+                query = query.in('group_id', descendantIds);
             }
 
             const { data, count, error } = await query
@@ -119,7 +154,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
         } finally {
             setLoading(false);
         }
-    }, [searchTerm, selectedGroupId, page, toast, pageSize]);
+    }, [searchTerm, selectedGroupId, page, getDescendantIds, toast, pageSize]);
 
     useEffect(() => {
         if (open) {
@@ -365,8 +400,10 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Tất cả nhóm vật tư hàng hóa</SelectItem>
-                                        {productGroups.map(g => (
-                                            <SelectItem key={g.group_id} value={g.group_id}>{g.group_name}</SelectItem>
+                                        {flatGroups.map(g => (
+                                            <SelectItem key={g.group_id} value={g.group_id}>
+                                                {Array(g.level).fill('—').join(' ')} {g.group_name}
+                                            </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>

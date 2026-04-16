@@ -177,7 +177,9 @@ export default function MisaMasterData() {
     }
 
     if (groupFilter !== 'ALL' && (activeTab === 'customers' || activeTab === 'products')) {
-      query = query.eq('group_id', groupFilter);
+      const activeGroups = activeTab === 'customers' ? customerGroups : productGroups;
+      const ids = getDescendantIds(activeGroups, groupFilter);
+      query = query.in('group_id', ids);
     }
 
     // Pagination
@@ -200,6 +202,41 @@ export default function MisaMasterData() {
   useEffect(() => {
     fetchTabItems();
   }, [fetchTabItems]);
+
+  // Tree Helpers for Hierarchical Selection
+  const buildTree = useCallback((list: any[], parentId: string | null = null, level = 0): any[] => {
+    return list
+      .filter(item => (item.parent_id === parentId))
+      .map(item => ({
+        ...item,
+        level,
+        children: buildTree(list, item.group_id, level + 1)
+      }));
+  }, []);
+
+  const flattenTree = useCallback((tree: any[]): any[] => {
+    return tree.reduce((acc, node) => {
+      return [...acc, node, ...flattenTree(node.children)];
+    }, []);
+  }, []);
+
+  const getDescendantIds = useCallback((list: any[], groupId: string) => {
+    const ids: string[] = [groupId];
+    const find = (id: string) => {
+      list.filter(g => g.parent_id === id).forEach(g => {
+        ids.push(g.group_id);
+        find(g.group_id);
+      });
+    };
+    find(groupId);
+    return ids;
+  }, []);
+
+  const productGroupTree = useMemo(() => buildTree(productGroups), [productGroups, buildTree]);
+  const flatProductGroups = useMemo(() => flattenTree(productGroupTree), [productGroupTree, flattenTree]);
+  
+  const customerGroupTree = useMemo(() => buildTree(customerGroups), [customerGroups, buildTree]);
+  const flatCustomerGroups = useMemo(() => flattenTree(customerGroupTree), [customerGroupTree, flattenTree]);
 
   useEffect(() => {
     if (canView) {
@@ -376,8 +413,10 @@ export default function MisaMasterData() {
                       onChange={e => setGroupFilter(e.target.value)}
                     >
                       <option value="ALL">Tất cả</option>
-                      {(activeTab === 'customers' ? customerGroups : productGroups).map(g => (
-                        <option key={g.group_id} value={String(g.group_id)}>{g.group_name}</option>
+                      {(activeTab === 'customers' ? flatCustomerGroups : flatProductGroups).map(g => (
+                        <option key={g.group_id} value={String(g.group_id)}>
+                          {Array(g.level).fill('\u00A0\u00A0').join('')}{g.level > 0 ? '↳ ' : ''}{g.group_name}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -636,8 +675,10 @@ export default function MisaMasterData() {
                     onChange={e => setForm({ ...form, group_id: e.target.value || null })}
                   >
                     <option value="">-- Không chọn --</option>
-                    {(activeTab === 'customers' ? customerGroups : productGroups).map(g => (
-                      <option key={g.group_id} value={g.group_id}>{g.group_name}</option>
+                    {(activeTab === 'customers' ? flatCustomerGroups : flatProductGroups).map(g => (
+                      <option key={g.group_id} value={g.group_id}>
+                        {Array(g.level).fill('\u00A0\u00A0').join('')}{g.level > 0 ? '↳ ' : ''}{g.group_name}
+                      </option>
                     ))}
                   </select>
                 </div>
