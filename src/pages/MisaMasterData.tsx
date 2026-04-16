@@ -315,13 +315,25 @@ export default function MisaMasterData() {
         case 'cus-groups': table = 'dim_customer_groups'; idCol = 'group_id'; break;
         case 'warehouses': table = 'inventory_warehouses'; idCol = 'id'; break;
       }
-      const { error } = await supabase.from(table).delete().eq(idCol, deletingId);
+      const { error, count } = await supabase.from(table).delete({ count: 'exact' }).eq(idCol, deletingId);
       if (error) throw error;
-      toast({ title: 'Đã xóa' });
+      
+      if (count === 0) {
+        toast({ 
+          title: 'Không thể xóa', 
+          description: 'Bản ghi không tồn tại hoặc bạn không có quyền thực hiện thao tác này.', 
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ title: 'Đã xóa thành công' });
+      }
+
       setDeletingId(null);
       fetchTabItems();
       fetchCounts();
-    } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
+    } catch (e: any) { 
+      toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); 
+    }
   };
 
   if (!canView) {
@@ -612,6 +624,9 @@ export default function MisaMasterData() {
           <DialogContent className="max-w-md font-['Be_Vietnam_Pro'] animate-in zoom-in-95 duration-200">
             <DialogHeader>
               <DialogTitle className="text-[#1A6B3C]">{dialog.item ? 'Cập nhật thông tin' : 'Thêm danh mục mới'}</DialogTitle>
+              <DialogDescription className="text-xs">
+                {dialog.item ? 'Chỉnh sửa các trường dữ liệu bên dưới.' : 'Điền thông tin để tạo bản ghi mới.'}
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
               {/* Common Fields */}
