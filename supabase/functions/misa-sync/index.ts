@@ -176,7 +176,6 @@ Deno.serve(async (req: Request) => {
             };
         },
         warehouses: (w: any) => ({
-            id: w.stock_id, 
             code: w.stock_code, 
             name: w.stock_name,
             address: w.description || '', 
