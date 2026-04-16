@@ -146,7 +146,8 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                     .insert({
                         ...formData,
                         status: 'pending', // Default status
-                        print_qty: typeof formData.print_qty === 'number' ? formData.print_qty : 1 // Ensure number
+                        print_qty: typeof formData.print_qty === 'number' ? formData.print_qty : 1, // Ensure number
+                        import_idx: Date.now()
                     });
                 if (error) throw error;
                 toast({ title: "Product created successfully" });

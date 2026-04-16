@@ -206,7 +206,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
 
         setSubmitting(true);
         try {
-            const recordsToInsert = Array.from(selectedItems.values()).map(p => ({
+            const baseIdx = Date.now() * 1000;
+            const recordsToInsert = Array.from(selectedItems.values()).map((p, index) => ({
                 sku: p.sku_code,
                 product_name: p.product_name,
                 product_group: (p.dim_product_groups as any)?.group_name || '',
@@ -223,7 +224,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                 packaging_spec: batchSettings.packaging_spec,
                 weight: batchSettings.weight,
                 note: batchSettings.note || 'MISA Source',
-                status: 'pending'
+                status: 'pending',
+                import_idx: baseIdx + index
             }));
 
             const { error } = await supabase.from('printing_products').insert(recordsToInsert);
