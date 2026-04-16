@@ -135,25 +135,37 @@ Deno.serve(async (req: Request) => {
             updated_at: new Date().toISOString()
         }),
         customerGroups: (g: any) => {
-            const id = g.account_object_group_id || g.id || g.AccountObjectGroupId;
+            const id = g.account_object_group_id || g.id || g.AccountObjectGroupId || g.AccountObjectGroupID;
             const name = g.account_object_group_name || g.name || g.AccountObjectGroupName;
             const code = g.account_object_group_code || g.code || g.AccountObjectGroupCode || '';
+            const parentId = g.parent_id || g.ParentId || g.ParentID || null;
+            const inactive = g.inactive ?? g.Inactive ?? false;
+            
             if (!id && !code) return null;
+            
             return {
                 group_id: id || code,
                 misa_code: code,
                 group_name: name || code,
-                parent_id: g.parent_id || null,
-                inactive: g.inactive || false,
+                parent_id: parentId,
+                inactive: inactive,
                 updated_at: new Date().toISOString()
             };
         },
-        units: (u: any) => ({ 
-            unit_id: u.unit_id, 
-            unit_name: u.unit_name, 
-            inactive: u.inactive || false,
-            updated_at: new Date().toISOString()
-        }),
+        units: (u: any) => {
+            const id = u.unit_id || u.UnitId || u.UnitID;
+            const name = u.unit_name || u.UnitName;
+            const inactive = u.inactive ?? u.Inactive ?? false;
+            
+            if (!id && !name) return null;
+            
+            return { 
+                unit_id: id, 
+                unit_name: name || id, 
+                inactive: inactive,
+                updated_at: new Date().toISOString()
+            };
+        },
         warehouses: (w: any) => ({
             id: w.stock_id, 
             code: w.stock_code, 

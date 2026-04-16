@@ -552,7 +552,7 @@ export default function MisaMasterData() {
                     ) : (
                       items.map((item: any) => {
                         const id = item.customer_id || item.sku_id || item.group_id || item.unit_id || item.id;
-                        const code = item.misa_code || item.sku_code || item.group_code || item.code || '-';
+                        const code = item.sku_code || item.misa_code || item.group_code || item.unit_id || item.code || '-';
                         const name = item.customer_name || item.product_name || item.group_name || item.unit_name || item.name;
                         const isActive = activeTab === 'warehouses' ? !!item.is_active : !item.inactive;
                         
@@ -650,11 +650,12 @@ export default function MisaMasterData() {
                 <div className="space-y-1">
                   <Label className="text-xs text-[#888] font-bold">Mã CODE (Misa)</Label>
                   <Input 
-                    value={form.misa_code || form.sku_code || form.code || ''} 
+                    value={form.misa_code || form.sku_code || form.code || form.unit_id || ''} 
                     disabled={!!dialog.item}
                     onChange={e => {
                       const key = (activeTab === 'groups' || activeTab === 'cus-groups' || activeTab === 'customers') ? 'misa_code' : 
-                                  activeTab === 'products' ? 'sku_code' : 'code';
+                                  activeTab === 'products' ? 'sku_code' : 
+                                  activeTab === 'units' ? 'unit_id' : 'code';
                       setForm({ ...form, [key]: e.target.value });
                     }}
                   />
