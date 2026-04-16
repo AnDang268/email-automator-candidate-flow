@@ -31,7 +31,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
+import { MasterDataTreeView } from '@/components/MasterDataTreeView';
 import { PageHeader } from '@/components/ui/responsive-layout';
 
 // ─── Helper Components ───────────────────────────────────────────────────────
@@ -367,12 +367,12 @@ export default function MisaMasterData() {
           <div className="bg-white/95 backdrop-blur px-4 sm:px-6 border-t border-gray-100">
             <TabsList className="flex flex-wrap h-auto bg-transparent border-none p-0 gap-2 overflow-x-auto no-scrollbar justify-start">
               {[
-                { id: 'customers', label: 'Khách hàng', icon: <Users className="h-4 w-4" /> },
+                { id: 'customers', label: 'Khách hàng & NCC', icon: <Users className="h-4 w-4" /> },
                 { id: 'products', label: 'Vật tư', icon: <Box className="h-4 w-4" /> },
-                { id: 'groups', label: 'Nhóm V/T', icon: <FolderTree className="h-4 w-4" /> },
+                { id: 'groups', label: 'Nhóm Vật tư', icon: <FolderTree className="h-4 w-4" /> },
                 { id: 'units', label: 'Đơn vị tính', icon: <Ruler className="h-4 w-4" /> },
-                { id: 'cus-groups', label: 'Nhóm KH', icon: <LayoutGrid className="h-4 w-4" /> },
-                { id: 'warehouses', label: 'Kho', icon: <Warehouse className="h-4 w-4" /> },
+                { id: 'cus-groups', label: 'Nhóm KH & NCC', icon: <LayoutGrid className="h-4 w-4" /> },
+                { id: 'warehouses', label: 'Kho hàng', icon: <Warehouse className="h-4 w-4" /> },
               ].map(tab => (
                 <TabsTrigger 
                   key={tab.id} 
@@ -393,7 +393,8 @@ export default function MisaMasterData() {
           </div>
         </div>
 
-        <div className="page-body flex-1 overflow-y-auto p-4 sm:p-6 pb-20">
+        <div className="page-body flex-1 overflow-y-auto p-4 sm:p-8 pb-20 bg-slate-50/30">
+          <div className="max-w-7xl mx-auto w-full space-y-6 animate-in slide-in-from-bottom-4 duration-500">
           <TabsContent value={activeTab} className="mt-0">
             <Card className="p-4 border shadow-sm rounded-xl overflow-hidden space-y-4">
               {/* Intelligent Filter Bar */}
@@ -580,113 +581,81 @@ export default function MisaMasterData() {
                       <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#888] italic">Chưa có dữ liệu. Hãy đồng bộ từ MISA.</TableCell></TableRow>
                     ) : (
                       (() => {
-                        // For Groups tab, we render a tree
+                        // For Groups tab, we render a professional tree
                         if (activeTab === 'groups' || activeTab === 'cus-groups') {
                           const tree = activeTab === 'groups' ? productGroupTree : customerGroupTree;
-                          const flattened = flattenTree(tree);
                           
-                          return flattened.map((node: any) => {
-                            const id = node.group_id;
-                            const hasChildren = node.children && node.children.length > 0;
-                            const isExpanded = expandedIds.has(id);
-                            
-                            // Check if parent is collapsed
-                            let parent = flattened.find((p: any) => p.group_id === node.parent_id);
-                            while(parent) {
-                              if (!expandedIds.has(parent.group_id)) return null;
-                              parent = flattened.find((p: any) => p.group_id === parent.parent_id);
-                            }
-
-                            return (
-                              <TableRow key={id} className="hover:bg-[#FAFBF9]">
-                                <TableCell className="font-medium text-[#1A6B3C] font-mono text-xs pl-4">{node.misa_code || '-'}</TableCell>
-                                <TableCell>
-                                  <div className="flex items-center" style={{ paddingLeft: `${node.level * 24}px` }}>
-                                    {hasChildren ? (
-                                      <button 
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setExpandedIds(prev => {
-                                            const next = new Set(prev);
-                                            if (next.has(id)) next.delete(id);
-                                            else next.add(id);
-                                            return next;
-                                          });
-                                        }}
-                                        className="p-1 hover:bg-slate-100 rounded mr-1 transition-colors"
-                                      >
-                                        <ChevronDown className={cn("h-4 w-4 text-slate-400 transition-transform duration-200", !isExpanded && "-rotate-90")} />
-                                      </button>
-                                    ) : (
-                                      <span className="w-6" />
-                                    )}
-                                    <div>
-                                      <div className="font-semibold text-[#333]">{node.group_name}</div>
-                                      {node.description && <div className="text-[10px] text-[#999]">{node.description}</div>}
-                                    </div>
-                                  </div>
-                                </TableCell>
-                                <TableCell><BoolBadge val={!node.inactive} /></TableCell>
-                                <TableCell className="text-right">
-                                  <div className="flex justify-end gap-1">
-                                    {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-[#1A6B3C]" onClick={() => openEdit(node)}><Edit className="h-4 w-4" /></Button>}
-                                    {canDelete && (
-                                      <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => setDeletingId(id)}>
-                                        <Trash2 className="h-4 w-4" />
-                                      </Button>
-                                    )}
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          });
+                          return (
+                            <TableRow>
+                              <TableCell colSpan={6} className="p-0 border-none">
+                                <MasterDataTreeView 
+                                  data={tree}
+                                  canEdit={canEdit}
+                                  canDelete={canDelete}
+                                  onEdit={openEdit}
+                                  onDelete={setDeletingId}
+                                />
+                              </TableCell>
+                            </TableRow>
+                          );
                         }
 
-                        // For other tabs (standard list)
-                        return items.map((item: any) => {
+                        // For standard list (with grouping support)
+                        const renderRow = (item: any) => {
                           const id = item.customer_id || item.sku_id || item.group_id || item.unit_id || item.id;
                           const code = item.sku_code || item.misa_code || item.group_code || item.unit_id || item.code || '-';
                           const name = item.customer_name || item.product_name || item.group_name || item.unit_name || item.name;
                           const isActive = activeTab === 'warehouses' ? !!item.is_active : !item.inactive;
-                          
+
                           return (
-                            <TableRow key={id} className="hover:bg-[#FAFBF9]">
-                              <TableCell className="font-medium text-[#1A6B3C] font-mono text-xs">{code}</TableCell>
-                              <TableCell>
-                                <div className="font-semibold text-[#333]">{name}</div>
-                                {item.description && <div className="text-[10px] text-[#999]">{item.description}</div>}
+                            <TableRow key={id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-100 group">
+                              <TableCell className="font-medium text-[#1A6B3C] font-mono text-xs py-4 pl-6">{code}</TableCell>
+                              <TableCell className="py-4">
+                                <div className="font-semibold text-slate-800 text-sm">{name}</div>
+                                {item.description && <div className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">{item.description}</div>}
                               </TableCell>
                               {activeTab === 'customers' && (
                                 <>
-                                  <TableCell>
+                                  <TableCell className="py-4">
                                     <Badge 
                                       variant="outline" 
                                       className={cn(
-                                        "text-[9px] uppercase font-bold",
-                                        item.type === 'vendor' ? "bg-blue-50 text-blue-700 border-blue-200" : 
-                                        item.type === 'both' ? "bg-purple-50 text-purple-700 border-purple-200" :
-                                        "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        "text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 border-none",
+                                        item.type === 'vendor' ? "bg-blue-50 text-blue-600" : 
+                                        item.type === 'both' ? "bg-purple-50 text-purple-600" :
+                                        "bg-emerald-50 text-emerald-600"
                                       )}
                                     >
-                                      {item.type === 'vendor' ? 'NCC' : item.type === 'both' ? 'KH & NCC' : 'Khách'}
+                                      {item.type === 'vendor' ? 'NCC' : item.type === 'both' ? 'KH & NCC' : 'Khách hàng'}
                                     </Badge>
                                   </TableCell>
-                                  <TableCell>
-                                    <div className="text-xs font-medium text-[#555]">{item.tax_code || '-'}</div>
-                                    <div className="text-[10px] text-[#888] max-w-[200px] truncate">{item.address || '-'}</div>
+                                  <TableCell className="py-4">
+                                    <div className="text-xs font-semibold text-slate-600">{item.tax_code || '-'}</div>
+                                    <div className="text-[10px] text-slate-400 mt-0.5 max-w-[250px] truncate">{item.address || '-'}</div>
                                   </TableCell>
                                 </>
                               )}
                               {activeTab === 'products' && (
                                 <>
-                                  <TableCell className="text-right font-mono">{Number(item.unit_price || 0).toLocaleString('vi-VN')} đ</TableCell>
-                                  <TableCell className="text-right">{item.tax_rate || '0%'}</TableCell>
+                                  <TableCell className="text-right font-mono font-bold text-slate-700 py-4 tabular-nums">
+                                    {Number(item.unit_price || 0).toLocaleString('vi-VN')}
+                                    <span className="text-[10px] ml-1 text-slate-400">đ</span>
+                                  </TableCell>
+                                  <TableCell className="text-right py-4">
+                                    <Badge variant="secondary" className="bg-slate-100 text-slate-600 border-none text-[10px]">
+                                      {item.tax_rate || '0%'}
+                                    </Badge>
+                                  </TableCell>
                                 </>
                               )}
-                              <TableCell><BoolBadge val={isActive} /></TableCell>
-                              <TableCell className="text-right">
-                                <div className="flex justify-end gap-1">
-                                  {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-[#1A6B3C]" onClick={() => openEdit(item)}><Edit className="h-4 w-4" /></Button>}
+                              <TableCell className="py-4"><BoolBadge val={isActive} /></TableCell>
+                              <TableCell className="text-right py-4 pr-6">
+                                <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  {canEdit && (
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600 hover:bg-emerald-50" onClick={() => openEdit(item)}>
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                  )}
                                   {canDelete && (
                                     <Button 
                                       variant="ghost" 
@@ -701,7 +670,10 @@ export default function MisaMasterData() {
                               </TableCell>
                             </TableRow>
                           );
-                        });
+                        };
+
+                        // Grouping Logic for Products if requested (or just refine standard list)
+                        return items.map(item => renderRow(item));
                       })()
                     )}
                   </TableBody>
@@ -725,7 +697,7 @@ export default function MisaMasterData() {
                 </div>
               )}
             </Card>
-          </TabsContent>
+          </div>
         </div>
 
         {/* Generic Edit Dialog */}

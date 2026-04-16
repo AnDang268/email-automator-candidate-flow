@@ -72,12 +72,25 @@ Deno.serve(async (req: Request) => {
             });
             const misaRes = await dictResponse.json();
             if (!misaRes.Success) throw new Error(misaRes.ErrorMessage);
-            
-            const items = typeof misaRes.Data === 'string' ? JSON.parse(misaRes.Data) : (misaRes.Data || []);
-            if (items.length === 0) break;
-            
-            // Map data
-            const mapped = items.map(i => syncMapFn(i)).filter(i => i !== null);
+
+            // Handle both direct array and object with List/Data property
+            let rawData = misaRes.Data;
+            if (typeof rawData === 'string') {
+                try { rawData = JSON.parse(rawData); } catch (e) { console.error("JSON Parse Error:", e); }
+            }
+
+            const items: any[] = Array.isArray(rawData) 
+                ? rawData 
+                : (rawData?.List || rawData?.Data || []);
+
+            const mapped = items.map(i => {
+                try {
+                    return syncMapFn(i);
+                } catch (e) {
+                    console.error(`Mapping error for ${syncEntity}:`, e);
+                    return null;
+                }
+            }).filter(i => i !== null);
             
             if (mapped.length > 0) {
                 const { error: upsertError } = await supabaseAdmin.from(syncTableName).upsert(mapped, { onConflict: syncConflictCol });
@@ -101,8 +114,9 @@ Deno.serve(async (req: Request) => {
             // 0: Khách hàng, 1: Nhà cung cấp, 2: Nhân viên, 3: Cả hai
             let type = 'customer';
             if (c.account_object_type === 1) type = 'vendor';
-            if (c.account_object_type === 3) type = 'both';
+            else if (c.account_object_type === 3) type = 'both';
 
+            // MISA fields for multiple groups
             const groupIdRaw = c.account_object_group_id || c.account_object_group_id_list || '';
             const groupId = groupIdRaw.split(/[;,]/)[0]?.trim() || null;
             
@@ -115,7 +129,7 @@ Deno.serve(async (req: Request) => {
                 group_id: groupId,
                 phone: c.tel,
                 email: c.email,
-                type: type, // New column
+                type: type,
                 inactive: c.inactive || false,
                 updated_at: new Date().toISOString()
             };
@@ -135,29 +149,35 @@ Deno.serve(async (req: Request) => {
                 updated_at: new Date().toISOString()
             };
         },
-        productGroups: (g: any) => ({
-            group_id: g.inventory_category_id,
-            misa_code: g.inventory_category_code || '',
-            group_name: g.inventory_category_name,
-            parent_id: g.parent_id || null,
-            inactive: g.inactive || false,
-            updated_at: new Date().toISOString()
-        }),
+        productGroups: (g: any) => {
+            const parentId = g.parent_id || null;
+            const isRoot = !parentId || parentId === '00000000-0000-0000-0000-000000000000';
+            
+            return {
+                group_id: g.inventory_category_id,
+                misa_code: g.inventory_category_code || '',
+                group_name: g.inventory_category_name,
+                parent_id: isRoot ? null : parentId,
+                inactive: g.inactive || false,
+                updated_at: new Date().toISOString()
+            };
+        },
         customerGroups: (g: any) => {
-            const id = g.account_object_group_id || g.id || g.AccountObjectGroupId || g.AccountObjectGroupID;
-            const name = g.account_object_group_name || g.name || g.AccountObjectGroupName;
-            const code = g.account_object_group_code || g.code || g.AccountObjectGroupCode || '';
+            // MISA fields can be snake_case or PascalCase depending on the endpoint/version
+            const id = g.account_object_group_id || g.AccountObjectGroupId || g.AccountObjectGroupID || g.AccountId || g.id;
+            const name = g.account_object_group_name || g.AccountObjectGroupName || g.AccountObjectName || g.name;
+            const code = g.account_object_group_code || g.AccountObjectGroupCode || g.AccountObjectCode || g.code || '';
             const parentId = g.parent_id || g.ParentId || g.ParentID || null;
-            const inactive = g.inactive ?? g.Inactive ?? false;
-            
+            const isRoot = !parentId || parentId === '00000000-0000-0000-0000-000000000000';
+
             if (!id && !code) return null;
-            
+
             return {
                 group_id: id || code,
                 misa_code: code,
                 group_name: name || code,
-                parent_id: parentId,
-                inactive: inactive,
+                parent_id: parentId && parentId !== '00000000-0000-0000-0000-000000000000' ? parentId : null,
+                inactive: g.inactive === true || g.Inactive === true || g.is_inactive === true || g.IsInactive === true || false,
                 updated_at: new Date().toISOString()
             };
         },
