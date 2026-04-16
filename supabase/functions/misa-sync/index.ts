@@ -96,8 +96,16 @@ Deno.serve(async (req: Request) => {
     const mappers = {
         customers: (c: any) => {
             if (c.account_object_type === 2) return null; // Skip employees
+            
+            // Map MISA type to our internal type
+            // 0: Khách hàng, 1: Nhà cung cấp, 2: Nhân viên, 3: Cả hai
+            let type = 'customer';
+            if (c.account_object_type === 1) type = 'vendor';
+            if (c.account_object_type === 3) type = 'both';
+
             const groupIdRaw = c.account_object_group_id || c.account_object_group_id_list || '';
             const groupId = groupIdRaw.split(/[;,]/)[0]?.trim() || null;
+            
             return {
                 customer_id: c.account_object_id,
                 customer_name: c.account_object_name,
@@ -107,6 +115,7 @@ Deno.serve(async (req: Request) => {
                 group_id: groupId,
                 phone: c.tel,
                 email: c.email,
+                type: type, // New column
                 inactive: c.inactive || false,
                 updated_at: new Date().toISOString()
             };

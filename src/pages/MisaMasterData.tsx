@@ -64,6 +64,8 @@ export default function MisaMasterData() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // ALL, ACTIVE, INACTIVE
   const [groupFilter, setGroupFilter] = useState('ALL'); // For Products/Customers
+  const [typeFilter, setTypeFilter] = useState('ALL'); // ALL, CUSTOMER, VENDOR
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   
   // Counts state for tab triggers
   const [counts, setCounts] = useState<Record<string, number>>({
@@ -107,6 +109,8 @@ export default function MisaMasterData() {
     setSearchTerm('');
     setStatusFilter('ALL');
     setGroupFilter('ALL');
+    setTypeFilter('ALL');
+    setExpandedIds(new Set());
   };
 
   const sync = async (fn: () => Promise<any>, refresh: () => void, isFull = false) => {
@@ -180,6 +184,10 @@ export default function MisaMasterData() {
       const activeGroups = activeTab === 'customers' ? customerGroups : productGroups;
       const ids = getDescendantIds(activeGroups, groupFilter);
       query = query.in('group_id', ids);
+    }
+
+    if (typeFilter !== 'ALL' && activeTab === 'customers') {
+      query = query.eq('type', typeFilter.toLowerCase());
     }
 
     // Pagination
@@ -434,8 +442,24 @@ export default function MisaMasterData() {
                   </div>
                 )}
 
+                {/* Type Filter for Customers */}
+                {activeTab === 'customers' && (
+                  <div className="flex items-center gap-2 border-l pl-3 border-[#E8E8E3]">
+                    <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Phân loại:</span>
+                    <select 
+                      className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C]"
+                      value={typeFilter}
+                      onChange={e => setTypeFilter(e.target.value)}
+                    >
+                      <option value="ALL">Tất cả</option>
+                      <option value="CUSTOMER">Khách hàng</option>
+                      <option value="VENDOR">Nhà cung cấp</option>
+                    </select>
+                  </div>
+                )}
+
                 <div className="flex-1 flex justify-end gap-2">
-                  <Button variant="ghost" size="sm" className="h-9 text-[#888]" onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setGroupFilter('ALL'); }}>
+                  <Button variant="ghost" size="sm" className="h-9 text-[#888]" onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setGroupFilter('ALL'); setTypeFilter('ALL'); }}>
                     <FilterX className="w-4 h-4 mr-2" /> Xóa lọc
                   </Button>
 
@@ -534,8 +558,13 @@ export default function MisaMasterData() {
                   <TableHeader className="bg-[#FAFBF9]">
                     <TableRow>
                       <TableHead className="font-bold text-[#888] text-xs uppercase">Mã</TableHead>
-                      <TableHead className="font-bold text-[#888] text-xs uppercase">Tên / Mô tả</TableHead>
-                      {activeTab === 'customers' && <TableHead className="font-bold text-[#888] text-xs uppercase">MST / Địa chỉ</TableHead>}
+                      <TableHead className="font-bold text-[#888] text-xs uppercase">Tên / Mô tả {activeTab === 'groups' && '(Cây nhóm)'}</TableHead>
+                      {activeTab === 'customers' && (
+                        <>
+                          <TableHead className="font-bold text-[#888] text-xs uppercase">Loại</TableHead>
+                          <TableHead className="font-bold text-[#888] text-xs uppercase">MST / Địa chỉ</TableHead>
+                        </>
+                      )}
                       {activeTab === 'products' && <>
                         <TableHead className="font-bold text-[#888] text-xs uppercase text-right">Đơn giá</TableHead>
                         <TableHead className="font-bold text-[#888] text-xs uppercase text-right">Thuế (%)</TableHead>
@@ -550,50 +579,130 @@ export default function MisaMasterData() {
                     ) : items.length === 0 ? (
                       <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#888] italic">Chưa có dữ liệu. Hãy đồng bộ từ MISA.</TableCell></TableRow>
                     ) : (
-                      items.map((item: any) => {
-                        const id = item.customer_id || item.sku_id || item.group_id || item.unit_id || item.id;
-                        const code = item.sku_code || item.misa_code || item.group_code || item.unit_id || item.code || '-';
-                        const name = item.customer_name || item.product_name || item.group_name || item.unit_name || item.name;
-                        const isActive = activeTab === 'warehouses' ? !!item.is_active : !item.inactive;
-                        
-                        return (
-                          <TableRow key={id} className="hover:bg-[#FAFBF9]">
-                            <TableCell className="font-medium text-[#1A6B3C] font-mono text-xs">{code}</TableCell>
-                            <TableCell>
-                              <div className="font-semibold text-[#333]">{name}</div>
-                              {item.description && <div className="text-[10px] text-[#999]">{item.description}</div>}
-                            </TableCell>
-                            {activeTab === 'customers' && (
+                      (() => {
+                        // For Groups tab, we render a tree
+                        if (activeTab === 'groups' || activeTab === 'cus-groups') {
+                          const tree = activeTab === 'groups' ? productGroupTree : customerGroupTree;
+                          const flattened = flattenTree(tree);
+                          
+                          return flattened.map((node: any) => {
+                            const id = node.group_id;
+                            const hasChildren = node.children && node.children.length > 0;
+                            const isExpanded = expandedIds.has(id);
+                            
+                            // Check if parent is collapsed
+                            let parent = flattened.find((p: any) => p.group_id === node.parent_id);
+                            while(parent) {
+                              if (!expandedIds.has(parent.group_id)) return null;
+                              parent = flattened.find((p: any) => p.group_id === parent.parent_id);
+                            }
+
+                            return (
+                              <TableRow key={id} className="hover:bg-[#FAFBF9]">
+                                <TableCell className="font-medium text-[#1A6B3C] font-mono text-xs pl-4">{node.misa_code || '-'}</TableCell>
+                                <TableCell>
+                                  <div className="flex items-center" style={{ paddingLeft: `${node.level * 24}px` }}>
+                                    {hasChildren ? (
+                                      <button 
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setExpandedIds(prev => {
+                                            const next = new Set(prev);
+                                            if (next.has(id)) next.delete(id);
+                                            else next.add(id);
+                                            return next;
+                                          });
+                                        }}
+                                        className="p-1 hover:bg-slate-100 rounded mr-1 transition-colors"
+                                      >
+                                        <ChevronDown className={cn("h-4 w-4 text-slate-400 transition-transform duration-200", !isExpanded && "-rotate-90")} />
+                                      </button>
+                                    ) : (
+                                      <span className="w-6" />
+                                    )}
+                                    <div>
+                                      <div className="font-semibold text-[#333]">{node.group_name}</div>
+                                      {node.description && <div className="text-[10px] text-[#999]">{node.description}</div>}
+                                    </div>
+                                  </div>
+                                </TableCell>
+                                <TableCell><BoolBadge val={!node.inactive} /></TableCell>
+                                <TableCell className="text-right">
+                                  <div className="flex justify-end gap-1">
+                                    {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-[#1A6B3C]" onClick={() => openEdit(node)}><Edit className="h-4 w-4" /></Button>}
+                                    {canDelete && (
+                                      <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => setDeletingId(id)}>
+                                        <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                    )}
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          });
+                        }
+
+                        // For other tabs (standard list)
+                        return items.map((item: any) => {
+                          const id = item.customer_id || item.sku_id || item.group_id || item.unit_id || item.id;
+                          const code = item.sku_code || item.misa_code || item.group_code || item.unit_id || item.code || '-';
+                          const name = item.customer_name || item.product_name || item.group_name || item.unit_name || item.name;
+                          const isActive = activeTab === 'warehouses' ? !!item.is_active : !item.inactive;
+                          
+                          return (
+                            <TableRow key={id} className="hover:bg-[#FAFBF9]">
+                              <TableCell className="font-medium text-[#1A6B3C] font-mono text-xs">{code}</TableCell>
                               <TableCell>
-                                <div className="text-xs font-medium text-[#555]">{item.tax_code || '-'}</div>
-                                <div className="text-[10px] text-[#888] max-w-[200px] truncate">{item.address || '-'}</div>
+                                <div className="font-semibold text-[#333]">{name}</div>
+                                {item.description && <div className="text-[10px] text-[#999]">{item.description}</div>}
                               </TableCell>
-                            )}
-                            {activeTab === 'products' && (
-                              <>
-                                <TableCell className="text-right font-mono">{Number(item.unit_price || 0).toLocaleString('vi-VN')} đ</TableCell>
-                                <TableCell className="text-right">{item.tax_rate || '0%'}</TableCell>
-                              </>
-                            )}
-                            <TableCell><BoolBadge val={isActive} /></TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex justify-end gap-1">
-                                {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-[#1A6B3C]" onClick={() => openEdit(item)}><Edit className="h-4 w-4" /></Button>}
-                                {canDelete && (
-                                  <Button 
-                                    variant="ghost" 
-                                    size="icon" 
-                                    className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50" 
-                                    onClick={() => setDeletingId(id)}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })
+                              {activeTab === 'customers' && (
+                                <>
+                                  <TableCell>
+                                    <Badge 
+                                      variant="outline" 
+                                      className={cn(
+                                        "text-[9px] uppercase font-bold",
+                                        item.type === 'vendor' ? "bg-blue-50 text-blue-700 border-blue-200" : 
+                                        item.type === 'both' ? "bg-purple-50 text-purple-700 border-purple-200" :
+                                        "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      )}
+                                    >
+                                      {item.type === 'vendor' ? 'NCC' : item.type === 'both' ? 'KH & NCC' : 'Khách'}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="text-xs font-medium text-[#555]">{item.tax_code || '-'}</div>
+                                    <div className="text-[10px] text-[#888] max-w-[200px] truncate">{item.address || '-'}</div>
+                                  </TableCell>
+                                </>
+                              )}
+                              {activeTab === 'products' && (
+                                <>
+                                  <TableCell className="text-right font-mono">{Number(item.unit_price || 0).toLocaleString('vi-VN')} đ</TableCell>
+                                  <TableCell className="text-right">{item.tax_rate || '0%'}</TableCell>
+                                </>
+                              )}
+                              <TableCell><BoolBadge val={isActive} /></TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex justify-end gap-1">
+                                  {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8 text-[#1A6B3C]" onClick={() => openEdit(item)}><Edit className="h-4 w-4" /></Button>}
+                                  {canDelete && (
+                                    <Button 
+                                      variant="ghost" 
+                                      size="icon" 
+                                      className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50" 
+                                      onClick={() => setDeletingId(id)}
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        });
+                      })()
                     )}
                   </TableBody>
                 </Table>

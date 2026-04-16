@@ -16,6 +16,14 @@ import {
     SelectTrigger,
     SelectValue
 } from "@/components/ui/select";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
+import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import { Check, ChevronRight, ChevronDown, FolderTree } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,6 +67,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedGroupId, setSelectedGroupId] = useState("all");
     const [page, setPage] = useState(1);
+    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+    const [isGroupPopoverOpen, setIsGroupPopoverOpen] = useState(false);
     const pageSize = 50;
 
     // Selection State
@@ -396,19 +406,101 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                 />
                             </div>
                             <div className="w-[300px]">
-                                <Select value={selectedGroupId} onValueChange={v => {setSelectedGroupId(v); setPage(1);}}>
-                                    <SelectTrigger className="h-10 border-slate-200 bg-slate-50/50">
-                                        <SelectValue placeholder="Tất cả nhóm vật tư" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Tất cả nhóm vật tư hàng hóa</SelectItem>
-                                        {flatGroups.map(g => (
-                                            <SelectItem key={g.group_id} value={g.group_id}>
-                                                {Array(g.level).fill('—').join(' ')} {g.group_name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <Popover open={isGroupPopoverOpen} onOpenChange={setIsGroupPopoverOpen}>
+                                    <PopoverTrigger asChild>
+                                        <Button 
+                                            variant="outline" 
+                                            role="combobox"
+                                            className="w-full h-10 justify-between border-slate-200 bg-slate-50/50 hover:bg-slate-100 font-medium text-slate-700"
+                                        >
+                                            <div className="flex items-center gap-2 truncate">
+                                                <FolderTree className="h-4 w-4 text-slate-400" />
+                                                {selectedGroupId === 'all' 
+                                                    ? "Tất cả nhóm vật tư" 
+                                                    : productGroups.find(g => g.group_id === selectedGroupId)?.group_name || "Chọn nhóm..."
+                                                }
+                                            </div>
+                                            <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[350px] p-0 font-['Be_Vietnam_Pro']" align="start">
+                                        <Command className="bg-white">
+                                            <CommandInput placeholder="Tìm nhanh tên nhóm..." className="h-9" />
+                                            <CommandList className="max-h-[400px]">
+                                                <CommandEmpty>Không tìm thấy nhóm.</CommandEmpty>
+                                                <CommandGroup>
+                                                    <CommandItem
+                                                        onSelect={() => { setSelectedGroupId('all'); setPage(1); setIsGroupPopoverOpen(false); }}
+                                                        className="flex items-center justify-between py-2"
+                                                    >
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="w-4" />
+                                                            <span className="font-bold text-slate-700">Tất cả nhóm vật tư</span>
+                                                        </div>
+                                                        {selectedGroupId === 'all' && <Check className="h-4 w-4 text-[#1A6B3C]" />}
+                                                    </CommandItem>
+                                                    
+                                                    {(() => {
+                                                        const tree = groupTree;
+                                                        const flattened = flatGroups;
+                                                        
+                                                        return flattened.map((node: any) => {
+                                                            const id = node.group_id;
+                                                            const hasChildren = node.children && node.children.length > 0;
+                                                            const isExpanded = expandedGroups.has(id);
+                                                            const isSelected = selectedGroupId === id;
+                                                            
+                                                            // Check if parent is collapsed
+                                                            let parent = flattened.find((p: any) => p.group_id === node.parent_id);
+                                                            while(parent) {
+                                                              if (!expandedGroups.has(parent.group_id)) return null;
+                                                              parent = flattened.find((p: any) => p.group_id === parent.parent_id);
+                                                            }
+
+                                                            return (
+                                                                <CommandItem
+                                                                    key={id}
+                                                                    onSelect={() => { setSelectedGroupId(id); setPage(1); setIsGroupPopoverOpen(false); }}
+                                                                    className={cn(
+                                                                        "flex items-center justify-between py-2 transition-colors",
+                                                                        isSelected ? "bg-emerald-50 text-[#1A6B3C]" : "hover:bg-slate-50"
+                                                                    )}
+                                                                >
+                                                                    <div className="flex items-center w-full" style={{ paddingLeft: `${node.level * 16}px` }}>
+                                                                        {hasChildren ? (
+                                                                            <Button
+                                                                                variant="ghost" 
+                                                                                size="icon"
+                                                                                className="h-6 w-6 p-0 hover:bg-slate-200 mr-1"
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    setExpandedGroups(prev => {
+                                                                                        const next = new Set(prev);
+                                                                                        if (next.has(id)) next.delete(id);
+                                                                                        else next.add(id);
+                                                                                        return next;
+                                                                                    });
+                                                                                }}
+                                                                            >
+                                                                                <ChevronRight className={cn("h-4 w-4 text-slate-400 transition-transform", isExpanded && "rotate-90")} />
+                                                                            </Button>
+                                                                        ) : (
+                                                                            <div className="w-7" />
+                                                                        )}
+                                                                        <span className={cn("text-xs", isSelected ? "font-bold" : "font-medium")}>
+                                                                            {node.group_name}
+                                                                        </span>
+                                                                    </div>
+                                                                    {isSelected && <Check className="h-3 w-3 text-[#1A6B3C] shrink-0" />}
+                                                                </CommandItem>
+                                                            );
+                                                        });
+                                                    })()}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
                             </div>
                             <Button variant="ghost" size="icon" onClick={handleClearFilters} className="h-10 w-10 text-slate-400 hover:text-red-500 hover:bg-red-50">
                                 <FilterX className="h-4 w-4" />
