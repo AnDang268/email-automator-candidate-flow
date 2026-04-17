@@ -13,6 +13,16 @@ export const daysUntilExp = (d: string | undefined) => {
   return Math.ceil((new Date(d).getTime() - new Date().getTime()) / 86400000);
 };
 
+export const isExpiredDate = (d: string | undefined): boolean => {
+  const days = daysUntilExp(d);
+  return days !== null && days < 0;
+};
+
+export const isExpiringSoon = (d: string | undefined): boolean => {
+  const days = daysUntilExp(d);
+  return days !== null && days >= 0 && days <= 30;
+};
+
 export const RESOURCE_TYPE_LABELS: Record<string, string> = {
   HARDWARE: "Phần cứng",
   HARDWARE_DEVICE: "Thiết bị",

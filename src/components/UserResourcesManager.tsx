@@ -641,9 +641,6 @@ export const UserResourcesManager = () => {
   const [companies, setCompanies] = useState<any[]>([]);
   const [budgetItems, setBudgetItems] = useState<any[]>([]);
 
-  // Optimizing performance for representatives lookup
-  const itRep = useMemo(() => employeesList.find(e => e.full_name === 'Đặng Hoàng Ân'), [employeesList]);
-  const hrRep = useMemo(() => employeesList.find(e => e.full_name === 'Trần Thúy Ngọc'), [employeesList]);
 
   // Load resources from database with server-side pagination
   const loadResources = useCallback(async () => {
