@@ -421,7 +421,7 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
                     itemsPerPage={pageSize}
                     totalPages={Math.ceil(totalCount / pageSize)}
                     onPageChange={setPage}
-                    label={activeTab === 'pending' ? 'sản phẩm đang chờ' : 'sản phẩm đã in'}
+                    label={activeTab === 'pending' ? 'pending items' : 'printed items'}
                 />
             </div>
         </div>

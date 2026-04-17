@@ -55,27 +55,27 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
 
     const downloadSample = () => {
         const headers = [
-            'SKU', 'Tên sản phẩm', 'Nhóm', 'Lot', 'Số lượng (In tem)', 'Tồn kho', 'Kho', 'NSX', 'HSD',
-            'Nhà cung cấp', 'Xuất xứ', 'Đơn vị', 'Ghi chú', 'PO', 'Quy cách', 'Cân nặng', 'Serial'
+            'SKU', 'Product Name', 'Category', 'Lot', 'Print Qty', 'Stock Qty', 'Warehouse', 'MFG Date', 'Expiry Date',
+            'Vendor', 'Origin', 'Unit', 'Notes', 'PO', 'Packaging', 'Weight', 'Serial'
         ];
         const sampleData = [
             {
                 'SKU': 'SAMPLE-SKU-01',
-                'Tên sản phẩm': 'Sản phẩm mẫu',
-                'Nhóm': 'Nhóm A',
+                'Product Name': 'Sample Product',
+                'Category': 'Group A',
                 'Lot': 'LOT202301',
-                'Số lượng (In tem)': 10,
-                'Tồn kho': 100,
-                'Kho': 'KHO 1',
-                'NSX': '2023-01-01',
-                'HSD': '2024-01-01',
-                'Nhà cung cấp': 'NCC A',
-                'Xuất xứ': 'Việt Nam',
-                'Đơn vị': 'Hộp',
-                'Ghi chú': 'Ghi chú mẫu',
+                'Print Qty': 10,
+                'Stock Qty': 100,
+                'Warehouse': 'WH 1',
+                'MFG Date': '2023-01-01',
+                'Expiry Date': '2024-01-01',
+                'Vendor': 'Vendor A',
+                'Origin': 'Vietnam',
+                'Unit': 'Box',
+                'Notes': 'Sample notes',
                 'PO': 'PO-123',
-                'Quy cách': '10kg/hộp',
-                'Cân nặng': '10kg',
+                'Packaging': '10kg/box',
+                'Weight': '10kg',
                 'Serial': 'SN-001'
             }
         ];
@@ -87,7 +87,7 @@ export const ProductImportDialog: React.FC<ProductImportDialogProps> = ({ open, 
 
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Template");
-        XLSX.writeFile(wb, "Mau_Import_In_Tem.xlsx");
+        XLSX.writeFile(wb, "QR_Import_Template.xlsx");
     };
 
     const analyzeFile = async () => {

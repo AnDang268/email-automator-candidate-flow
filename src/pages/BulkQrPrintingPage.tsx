@@ -550,13 +550,13 @@ export default function BulkQrPrintingPage() {
                         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-4">
                             <Key className="w-8 h-8 text-red-600" />
                         </div>
-                        <h2 className="text-2xl font-bold text-slate-900">Xác thực quyền truy cập</h2>
-                        <p className="text-slate-500 mt-2">Vui lòng nhập mã Portal để tiếp tục</p>
+                        <h2 className="text-2xl font-bold text-slate-900">Portal Authentication</h2>
+                        <p className="text-slate-500 mt-2">Please enter Portal code to continue</p>
                     </div>
                     
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="portal-code">Mã bảo mật</Label>
+                            <Label htmlFor="portal-code">Security code</Label>
                             <Input 
                                 id="portal-code"
                                 type="password" 
@@ -573,12 +573,12 @@ export default function BulkQrPrintingPage() {
                             onClick={handleVerifyPortal}
                             disabled={verifyingCode || !portalCodeInput}
                         >
-                            {verifyingCode ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "Truy cập hệ thống"}
+                            {verifyingCode ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "Access Portal"}
                         </Button>
                     </div>
                     
                     <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-                        <p className="text-xs text-slate-400">Hệ thống quản lý in tem mã vạch nội bộ</p>
+                        <p className="text-xs text-slate-400">Internal QR Printing Management System</p>
                     </div>
                 </div>
             </div>
@@ -590,15 +590,15 @@ export default function BulkQrPrintingPage() {
             <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); }} className="flex-1 flex flex-col h-full">
                 <div className="flex-shrink-0 z-[50] shadow-sm bg-white">
                     <PageHeader
-                        title="In Mã QR Hàng Loạt"
-                        description="Quản lý tem nhãn hiệu quả"
+                        title="Bulk QR Code Printing"
+                        description="Efficient Label Management"
                         showBack={true}
                         onBackClick={() => navigate('/')}
                         actions={
                             <div className="flex gap-2">
                                 <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><SettingsIcon className="w-4 h-4 mr-1" /> Settings</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Key className="w-4 h-4 mr-1" /> Auth</Button>
-                                <Button variant="outline" size="sm" onClick={() => setShowMisaPicker(true)} className="bg-[#1A6B3C] text-white hover:bg-[#155730] border-none shadow-md font-bold transition-all active:scale-95"><Box className="w-4 h-4 mr-1" /> Chọn từ MISA</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowMisaPicker(true)} className="bg-[#1A6B3C] text-white hover:bg-[#155730] border-none shadow-md font-bold transition-all active:scale-95"><Box className="w-4 h-4 mr-1" /> Select from MISA</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="bg-white/90 text-red-600 hover:bg-white hover:text-red-700 border-none shadow-md font-bold transition-all active:scale-95"><Upload className="w-4 h-4 mr-1" /> Import</Button>
                                 <Button variant="outline" size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Plus className="w-4 h-4 mr-1" /> Add</Button>
                             </div>
@@ -606,8 +606,8 @@ export default function BulkQrPrintingPage() {
                     />
                     <div className="px-6 border-b bg-white">
                         <TabsList className="h-14 bg-transparent border-none gap-8 p-0">
-                            <TabsTrigger value="pending" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Đang chờ</TabsTrigger>
-                            <TabsTrigger value="printed" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Đã in</TabsTrigger>
+                            <TabsTrigger value="pending" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Pending</TabsTrigger>
+                            <TabsTrigger value="printed" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Printed</TabsTrigger>
                         </TabsList>
                     </div>
                 </div>
@@ -640,7 +640,7 @@ export default function BulkQrPrintingPage() {
                                 onClick={() => setShowHistory(true)}
                                 className="h-8 border-dashed hover:border-red-400 hover:text-red-600 transition-all"
                             >
-                                <History className="w-3.5 h-3.5 mr-1" /> Xem lịch sử chi tiết
+                                <History className="w-3.5 h-3.5 mr-1" /> View Detailed History
                             </Button>
                         </div>
                         <PrintingFilters

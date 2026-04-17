@@ -175,7 +175,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                             <Input value={formData.sku} onChange={(e) => handleChange('sku', e.target.value)} placeholder="Product Code" />
                         </div>
                         <div className="space-y-2">
-                            <Label>Group (Nhóm)</Label>
+                            <Label>Group/Category</Label>
                             <Input value={formData.product_group} onChange={(e) => handleChange('product_group', e.target.value)} placeholder="Category/Group" />
                         </div>
                     </div>
@@ -196,7 +196,7 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                     </div>
 
                     <div className="space-y-2">
-                        <Label>Warehouse (Kho)</Label>
+                        <Label>Warehouse</Label>
                         <Select
                             value={formData.warehouse}
                             onValueChange={(val) => handleChange('warehouse', val)}
