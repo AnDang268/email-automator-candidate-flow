@@ -477,15 +477,24 @@ export default function BulkQrPrintingPage() {
     };
 
     const getItemsToProcess = async () => {
+        let idsToFetch: string[] = [];
         if (selectedItems.size > 0) {
-            const { data, error } = await supabase
-                .from('printing_products')
-                .select('*')
-                .in('id', Array.from(selectedItems));
-            if (error) throw error;
-            return (data || []).map(p => ({ ...p, print_qty: p.print_qty || 1 }));
+            idsToFetch = Array.from(selectedItems);
+        } else {
+            // Even if nothing is selected via checkbox, we use the items on current page with qty > 0
+            // but we fetch their LATEST data from DB to avoid staleness.
+            idsToFetch = products.filter(p => (p.print_qty || 0) > 0).map(p => p.id);
         }
-        return products.filter(p => (p.print_qty || 0) > 0).map(p => ({ ...p, print_qty: p.print_qty || 1 }));
+
+        if (idsToFetch.length === 0) return [];
+
+        const { data, error } = await supabase
+            .from('printing_products')
+            .select('*')
+            .in('id', idsToFetch);
+        
+        if (error) throw error;
+        return (data || []).map(p => ({ ...p, print_qty: p.print_qty || 1 }));
     };
 
     const handleDownloadPdf = async () => {

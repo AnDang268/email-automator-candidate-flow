@@ -28,7 +28,13 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
     
     const formatDate = (val: any) => {
         if (!val) return "";
-        const s = String(val);
+        
+        // Handle Date objects
+        if (val instanceof Date) {
+            return `${String(val.getDate()).padStart(2, '0')}/${String(val.getMonth() + 1).padStart(2, '0')}/${val.getFullYear()}`;
+        }
+
+        const s = String(val).trim();
         // If already dd/mm/yyyy, return as is
         if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
         // If yyyy-mm-dd (ISO)

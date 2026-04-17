@@ -27,8 +27,16 @@ interface LabelPreviewProps {
 export const LabelPreview: React.FC<LabelPreviewProps> = ({ width, height, data, config }) => {
     const formatDate = (val: any) => {
         if (!val) return "";
-        const s = String(val);
+        
+        // Handle Date objects
+        if (val instanceof Date) {
+            return `${String(val.getDate()).padStart(2, '0')}/${String(val.getMonth() + 1).padStart(2, '0')}/${val.getFullYear()}`;
+        }
+
+        const s = String(val).trim();
+        // If already dd/mm/yyyy, return as is
         if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
+        // If yyyy-mm-dd (ISO)
         const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
         if (isoMatch) {
             return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
