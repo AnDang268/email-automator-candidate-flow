@@ -179,7 +179,7 @@ interface PrintingTableRowProps {
     page: number;
     pageSize: number;
     isSelected: boolean;
-    onToggle: (p: Product) => void;
+    onToggle: (id: string) => void;
     onUpdateQty: (id: string, qty: number) => void;
     onEdit: (p: Product) => void;
     onDelete: (id: string) => void;
@@ -192,10 +192,7 @@ const PrintingTableRow = memo(({
     return (
         <TableRow className={isSelected ? "bg-blue-50/50" : "hover:bg-slate-50 transition-colors"}>
             <TableCell>
-                <Checkbox
-                    checked={isSelected}
-                    onCheckedChange={() => onToggle(product)}
-                />
+                <Checkbox checked={isSelected} onCheckedChange={() => onToggle(product.id)} />
             </TableCell>
             <TableCell className="text-slate-400 font-medium text-xs">{(page - 1) * pageSize + index + 1}</TableCell>
             <TableCell className="font-bold text-blue-700">{product.sku}</TableCell>
@@ -261,25 +258,29 @@ export const PrintingTable: React.FC<PrintingTableProps> = ({
 
     const toggleSelectAll = (checked: boolean) => {
         if (checked) {
-            const newMap = new Map(selectedItems);
-            products.forEach(p => newMap.set(p.id, p));
-            setSelectedItems(newMap);
+            setSelectedItems(prev => {
+                const next = new Set(prev);
+                products.forEach(p => next.add(p.id));
+                return next;
+            });
         } else {
-            const newMap = new Map(selectedItems);
-            products.forEach(p => newMap.delete(p.id));
-            setSelectedItems(newMap);
+            setSelectedItems(prev => {
+                const next = new Set(prev);
+                products.forEach(p => next.delete(p.id));
+                return next;
+            });
         }
     };
 
-    const toggleSelectOne = useCallback((product: Product) => {
+    const toggleSelectOne = useCallback((productId: string) => {
         setSelectedItems(prev => {
-            const newMap = new Map(prev);
-            if (newMap.has(product.id)) {
-                newMap.delete(product.id);
+            const next = new Set(prev);
+            if (next.has(productId)) {
+                next.delete(productId);
             } else {
-                newMap.set(product.id, product);
+                next.add(productId);
             }
-            return newMap;
+            return next;
         });
     }, [setSelectedItems]);
 

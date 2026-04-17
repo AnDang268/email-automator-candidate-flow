@@ -72,8 +72,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
     const [isGroupPopoverOpen, setIsGroupPopoverOpen] = useState(false);
     const pageSize = 50;
 
-    // Selection State
-    const [selectedItems, setSelectedItems] = useState<Map<string, any>>(new Map());
+    // Selection State (IDs only)
+    const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
 
     // Tree Helpers
     const groupTree = useMemo(() => {
@@ -176,29 +176,30 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
         }
     }, [loadProducts, open]);
 
-    const handleToggleSelect = (item: any) => {
-        setSelectedItems(prev => {
-            const next = new Map(prev);
-            if (next.has(item.sku_id)) {
-                next.delete(item.sku_id);
-            } else {
-                next.set(item.sku_id, item);
-            }
-            return next;
-        });
+    const toggleSelectAll = (checked: boolean) => {
+        if (checked) {
+            setSelectedItems(prev => {
+                const next = new Set(prev);
+                products.forEach(p => next.add(p.sku_code));
+                return next;
+            });
+        } else {
+            setSelectedItems(prev => {
+                const next = new Set(prev);
+                products.forEach(p => next.delete(p.sku_code));
+                return next;
+            });
+        }
     };
 
-    const handleToggleSelectAllPage = () => {
-        const allInPageSelected = products.length > 0 && products.every(p => selectedItems.has(p.sku_id));
+    const toggleSelectOne = (sku: string) => {
         setSelectedItems(prev => {
-            const next = new Map(prev);
-            products.forEach(p => {
-                if (allInPageSelected) {
-                    next.delete(p.sku_id);
-                } else {
-                    next.set(p.sku_id, p);
-                }
-            });
+            const next = new Set(prev);
+            if (next.has(sku)) {
+                next.delete(sku);
+            } else {
+                next.add(sku);
+            }
             return next;
         });
     };
@@ -217,12 +218,12 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
 
         setSubmitting(true);
         
-        // Use setTimeout to allow the UI thread to update the 'submitting' state (show loader)
-        // before starting the heavy mapping and database insertion.
         setTimeout(async () => {
             try {
                 const baseIdx = Date.now() * 1000;
-                const recordsToInsert = Array.from(selectedItems.values()).map((p, index) => ({
+                const selectedProductObjects = products.filter(p => selectedItems.has(p.sku_code));
+                
+                const recordsToInsert = selectedProductObjects.map((p, index) => ({
                     sku: p.sku_code,
                     product_name: p.product_name,
                     product_group: (p.dim_product_groups as any)?.group_name || '',
@@ -527,8 +528,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                 <div className="bg-slate-50/50 flex items-center px-10 h-16 border-b text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] z-20">
                                     <div className="w-12 flex justify-start">
                                         <Checkbox 
-                                            checked={products.length > 0 && products.every(p => selectedItems.has(p.sku_id))} 
-                                            onCheckedChange={handleToggleSelectAllPage}
+                                            checked={products.length > 0 && products.every(p => selectedItems.has(p.sku_code))} 
+                                            onCheckedChange={toggleSelectAll}
                                             className="h-5 w-5 rounded-md border-slate-300 data-[state=checked]:bg-[#1A6B3C] data-[state=checked]:border-[#1A6B3C]"
                                         />
                                     </div>
@@ -564,15 +565,15 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                                     key={p.sku_id} 
                                                     className={cn(
                                                         "flex items-center px-10 h-16 text-sm transition-all hover:bg-emerald-50/20 cursor-pointer group relative", 
-                                                        selectedItems.has(p.sku_id) ? 'bg-emerald-50/40' : ''
+                                                        selectedItems.has(p.sku_code) ? 'bg-emerald-50/40' : ''
                                                     )}
-                                                    onClick={() => handleToggleSelect(p)}
+                                                    onClick={() => toggleSelectOne(p.sku_code)}
                                                 >
-                                                    {selectedItems.has(p.sku_id) && <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-600 rounded-r-lg" />}
+                                                    {selectedItems.has(p.sku_code) && <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-600 rounded-r-lg" />}
                                                     <div className="w-12 flex justify-start" onClick={e => e.stopPropagation()}>
                                                         <Checkbox 
-                                                            checked={selectedItems.has(p.sku_id)} 
-                                                            onCheckedChange={() => handleToggleSelect(p)}
+                                                            checked={selectedItems.has(p.sku_code)} 
+                                                            onCheckedChange={() => toggleSelectOne(p.sku_code)}
                                                             className="h-5 w-5 rounded-md border-slate-300 data-[state=checked]:bg-[#1A6B3C] data-[state=checked]:border-[#1A6B3C] shadow-sm"
                                                         />
                                                     </div>

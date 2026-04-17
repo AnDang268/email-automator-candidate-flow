@@ -26,6 +26,19 @@ interface PrintLayoutXPrinterProps {
 export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ products, qrConfig }) => {
     const [mounted, setMounted] = useState(false);
     
+    const formatDate = (val: any) => {
+        if (!val) return "";
+        const s = String(val);
+        // If already dd/mm/yyyy, return as is
+        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
+        // If yyyy-mm-dd (ISO)
+        const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (isoMatch) {
+            return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
+        }
+        return s;
+    };
+    
     useEffect(() => {
         setMounted(true);
         return () => setMounted(false);
@@ -149,7 +162,12 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                     >
                         {row.map((item, idx) => {
                             const qrValue = (config.contentFields || ['sku', 'lot_no'])
-                                .map(f => item[f as keyof typeof item] ? String(item[f as keyof typeof item]) : '')
+                                .map(f => {
+                                    const rawVal = item[f as keyof typeof item];
+                                    if (!rawVal) return '';
+                                    if (f === 'expiry_date' || f === 'production_date') return formatDate(rawVal);
+                                    return String(rawVal);
+                                })
                                 .join(config.separator || '|');
 
                             const displayFields = config.displayFields;
@@ -225,13 +243,14 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                             if (field === 'product_name' || field === 'lot_no') return null;
                                             const val = item[field];
                                             if (!val) return null;
+                                            const displayVal = (field === 'expiry_date' || field === 'production_date') ? formatDate(val) : val;
                                             return (
                                                 <div 
                                                     key={field} 
                                                     className="font-bold w-full truncate"
                                                     style={{ fontSize: `${9 * finalScale}px`, lineHeight: '1.1' }}
                                                 >
-                                                    {val}
+                                                    {displayVal}
                                                 </div>
                                             );
                                         })}

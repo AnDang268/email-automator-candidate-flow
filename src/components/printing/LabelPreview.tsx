@@ -25,8 +25,24 @@ interface LabelPreviewProps {
 }
 
 export const LabelPreview: React.FC<LabelPreviewProps> = ({ width, height, data, config }) => {
+    const formatDate = (val: any) => {
+        if (!val) return "";
+        const s = String(val);
+        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
+        const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (isoMatch) {
+            return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
+        }
+        return s;
+    };
+
     // Construct QR content based on config
-    const qrContent = config.qrFields.map(field => data[field] || '').join('|');
+    const qrContent = config.qrFields.map(field => {
+        const rawVal = data[field];
+        if (!rawVal) return '';
+        if (field === 'expiry_date' || field === 'production_date') return formatDate(rawVal);
+        return String(rawVal);
+    }).join('|');
 
     // Convert mm to pixels (approx 3.78 px per mm)
     const mmToPx = 3.78;
@@ -59,8 +75,8 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({ width, height, data,
                     )}
                     {config.showDates && (
                         <>
-                            <div><span className="font-semibold">NSX:</span> {data.production_date}</div>
-                            <div><span className="font-semibold">HSD:</span> {data.expiry_date}</div>
+                            <div><span className="font-semibold">MFG:</span> {formatDate(data.production_date)}</div>
+                            <div><span className="font-semibold">EXP:</span> {formatDate(data.expiry_date)}</div>
                         </>
                     )}
                     {config.showVendor && (

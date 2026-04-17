@@ -69,8 +69,8 @@ export default function BulkQrPrintingPage() {
     const [sortColumn, setSortColumn] = useState<string>('import_idx');
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
-    // Selection State (Persistent - Map<ID, Product>)
-    const [selectedItems, setSelectedItems] = useState<Map<string, Product>>(new Map());
+    // Selection State (Persistent Set of IDs)
+    const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         if (user) {
@@ -402,7 +402,7 @@ export default function BulkQrPrintingPage() {
         if (activeTab === 'pending') query = query.or('status.eq.pending,status.is.null');
         else query = query.eq('status', 'printed');
         const { error } = await query;
-        if (!error) { toast({ title: "Deleted All" }); loadProducts(); setSelectedItems(new Map()); }
+        if (!error) { toast({ title: "Deleted All" }); loadProducts(); setSelectedItems(new Set()); }
     };
 
     const handleClearFilters = () => {
@@ -411,8 +411,8 @@ export default function BulkQrPrintingPage() {
 
     const handleDeleteSelected = async () => {
         if (selectedItems.size === 0) return;
-        const { error } = await supabase.from('printing_products').delete().in('id', Array.from(selectedItems.keys()));
-        if (!error) { loadProducts(); setSelectedItems(new Map()); }
+        const { error } = await supabase.from('printing_products').delete().in('id', Array.from(selectedItems));
+        if (!error) { loadProducts(); setSelectedItems(new Set()); }
     };
 
     const handleDeleteOne = useCallback(async (id: string) => {
@@ -421,37 +421,76 @@ export default function BulkQrPrintingPage() {
             loadProducts();
             setSelectedItems(prev => {
                 if (!prev.has(id)) return prev;
-                const next = new Map(prev);
+                const next = new Set(prev);
                 next.delete(id);
                 return next;
             });
         }
     }, [loadProducts]);
 
-    const getItemsToProcess = () => {
-        const items = selectedItems.size > 0 ? Array.from(selectedItems.values()) : products.filter(p => (p.print_qty || 0) > 0);
-        return items.map(p => ({ ...p, print_qty: p.print_qty || 1 }));
+    const handlePrint = async () => {
+        setLoading(true);
+        try {
+            let toPrint: any[] = [];
+            if (selectedItems.size > 0) {
+                // Fetch fresh data for selected IDs to avoid stale info
+                const { data, error } = await supabase
+                    .from('printing_products')
+                    .select('*')
+                    .in('id', Array.from(selectedItems));
+                if (error) throw error;
+                toPrint = (data || []).map(p => ({ ...p, print_qty: p.print_qty || 1 }));
+            } else {
+                // If nothing selected, use printed products on current page with qty > 0
+                toPrint = products.filter(p => (p.print_qty || 0) > 0).map(p => ({ ...p, print_qty: p.print_qty || 1 }));
+            }
+
+            if (toPrint.length === 0) {
+                toast({ title: "Nothing selected to print", variant: "destructive" });
+                return;
+            }
+
+            setSelectedProducts(toPrint);
+            
+            // Short delay to allow portal to render
+            setTimeout(() => {
+                window.print();
+                setTimeout(async () => {
+                    if (confirm("Confirm print success? Items will be moved to 'Printed' tab.")) {
+                        const now = new Date().toISOString();
+                        await supabase.from('printing_products').update({ status: 'printed', printed_at: now }).in('id', toPrint.map(p => p.id));
+                        await supabase.from('printing_logs').insert(toPrint.map(p => ({ product_id: p.id, sku: p.sku, product_name: p.product_name, print_qty: p.print_qty, printed_at: now })));
+                        loadProducts(); 
+                        setSelectedProducts([]); 
+                        setSelectedItems(new Set());
+                    } else {
+                        setSelectedProducts([]);
+                    }
+                }, 500);
+            }, 500);
+        } catch (e: any) {
+            console.error(e);
+            toast({ title: "Print Error", description: e.message, variant: "destructive" });
+        } finally {
+            setLoading(false);
+        }
     };
 
-    const handlePrint = async () => {
-        const toPrint = getItemsToProcess();
-        if (toPrint.length === 0) return toast({ title: "Nothing selected", variant: "destructive" });
-        setSelectedProducts(toPrint);
-        setTimeout(() => {
-            window.print();
-            setTimeout(async () => {
-                if (confirm("Confirm success?")) {
-                    const now = new Date().toISOString();
-                    await supabase.from('printing_products').update({ status: 'printed', printed_at: now }).in('id', toPrint.map(p => p.id));
-                    await supabase.from('printing_logs').insert(toPrint.map(p => ({ product_id: p.id, sku: p.sku, product_name: p.product_name, print_qty: p.print_qty, printed_at: now })));
-                    loadProducts(); setSelectedProducts([]); setSelectedItems(new Map());
-                } else setSelectedProducts([]);
-            }, 500);
-        }, 500);
+    const getItemsToProcess = async () => {
+        if (selectedItems.size > 0) {
+            const { data, error } = await supabase
+                .from('printing_products')
+                .select('*')
+                .in('id', Array.from(selectedItems));
+            if (error) throw error;
+            return (data || []).map(p => ({ ...p, print_qty: p.print_qty || 1 }));
+        }
+        return products.filter(p => (p.print_qty || 0) > 0).map(p => ({ ...p, print_qty: p.print_qty || 1 }));
     };
 
     const handleDownloadPdf = async () => {
-        const items = getItemsToProcess().flatMap(p => Array(p.print_qty).fill(p));
+        const rawItems = await getItemsToProcess();
+        const items = rawItems.flatMap(p => Array(p.print_qty).fill(p));
         if (items.length === 0) return;
         
         // PDF format: [width, height] in mm
@@ -503,7 +542,7 @@ export default function BulkQrPrintingPage() {
     };
 
     const handleExportExcel = async () => {
-        const items = getItemsToProcess();
+        const items = await getItemsToProcess();
         if (items.length === 0) return;
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet('Export');
@@ -516,27 +555,16 @@ export default function BulkQrPrintingPage() {
     const updateQty = useCallback(async (id: string, qty: number) => {
         // Update local state immediately for responsiveness
         setProducts(prev => prev.map(p => p.id === id ? { ...p, print_qty: qty } : p));
-        setSelectedItems(prev => {
-            if (!prev.has(id)) return prev;
-            const next = new Map(prev);
-            const item = next.get(id);
-            if (item) next.set(id, { ...item, print_qty: qty });
-            return next;
-        });
-
+        
         // Persist to database
-        try {
-            const { error } = await supabase
-                .from('printing_products')
-                .update({ print_qty: qty, updated_at: new Date().toISOString() })
-                .eq('id', id);
-            
-            if (error) {
-                console.error("Failed to update quantity in DB:", error);
-                toast({ title: "Lỗi lưu số lượng", description: "Vui lòng thử lại", variant: "destructive" });
-            }
-        } catch (err) {
-            console.error(err);
+        const { error } = await supabase
+            .from('printing_products')
+            .update({ print_qty: qty, updated_at: new Date().toISOString() })
+            .eq('id', id);
+        
+        if (error) {
+            console.error("Failed to update quantity in DB:", error);
+            toast({ title: "Failed to update quantity", variant: "destructive" });
         }
     }, [toast]);
 

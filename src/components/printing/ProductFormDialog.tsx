@@ -191,7 +191,8 @@ export function ProductFormDialog({ open, onOpenChange, productToEdit, onSuccess
                             <Input value={formData.lot_no} onChange={(e) => handleChange('lot_no', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                            <Input value={formData.expiry_date} onChange={(e) => handleChange('expiry_date', e.target.value)} placeholder="YYYY-MM-DD or Text" />
+                            <Label>Expiry Date (HSD)</Label>
+                            <Input value={formData.expiry_date} onChange={(e) => handleChange('expiry_date', e.target.value)} placeholder="DD/MM/YYYY" />
                         </div>
                     </div>
 
