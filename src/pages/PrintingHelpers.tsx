@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Product } from "@/types/printing";
 import { FilterValue } from "@/components/ui/column-filter";
-import React, { memo } from "react";
+import React, { memo, useCallback } from "react";
 
 interface PrintingFiltersProps {
     productGroups: string[];
