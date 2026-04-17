@@ -2889,6 +2889,7 @@ const ImprovedMasterDataManagement = () => {
                   <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
+                        <Checkbox
                           checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))}
                           onCheckedChange={(checked) => {
                             const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number);
