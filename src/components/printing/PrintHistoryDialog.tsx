@@ -68,10 +68,10 @@ export function PrintHistoryDialog({ open, onOpenChange }: PrintHistoryDialogPro
                 <DialogHeader className="flex flex-row items-center justify-between pr-8">
                     <DialogTitle className="flex items-center gap-2 text-xl">
                         <Printer className="w-5 h-5 text-red-600" />
-                        Lịch sử in tem
+                        Print History
                     </DialogTitle>
                     <Badge variant="secondary" className="font-normal">
-                        100 bản ghi gần nhất
+                        Last 100 records
                     </Badge>
                 </DialogHeader>
 
@@ -80,10 +80,10 @@ export function PrintHistoryDialog({ open, onOpenChange }: PrintHistoryDialogPro
                         <Table>
                             <TableHeader className="bg-slate-50 sticky top-0 z-10">
                                 <TableRow>
-                                    <TableHead className="w-[180px]">Thời gian</TableHead>
+                                    <TableHead className="w-[180px]">Time</TableHead>
                                     <TableHead>SKU</TableHead>
-                                    <TableHead>Sản phẩm</TableHead>
-                                    <TableHead className="text-right">SL In</TableHead>
+                                    <TableHead>Product</TableHead>
+                                    <TableHead className="text-right">Qty</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -92,14 +92,14 @@ export function PrintHistoryDialog({ open, onOpenChange }: PrintHistoryDialogPro
                                         <TableCell colSpan={4} className="h-40 text-center">
                                             <div className="flex flex-col items-center gap-2">
                                                 <Loader2 className="w-8 h-8 animate-spin text-red-600" />
-                                                <p className="text-slate-500">Đang tải lịch sử...</p>
+                                                <p className="text-slate-500">Loading history...</p>
                                             </div>
                                         </TableCell>
                                     </TableRow>
                                 ) : logs.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={4} className="h-40 text-center text-slate-500">
-                                            Chưa có lịch sử in nào.
+                                            No print history found.
                                         </TableCell>
                                     </TableRow>
                                 ) : (

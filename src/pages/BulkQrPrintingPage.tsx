@@ -808,7 +808,7 @@ export default function BulkQrPrintingPage() {
                                         </div>
                                         <div className="space-y-2 pt-2 border-t">
                                             <div className="flex justify-between items-center">
-                                                <Label className="text-xs">Cỡ chữ tổng thể</Label>
+                                                <Label className="text-xs">Overall Font Size</Label>
                                                 <span className="text-xs font-mono text-slate-500">{qrConfig.fontSizeScale}x</span>
                                             </div>
                                             <Input 
@@ -821,37 +821,37 @@ export default function BulkQrPrintingPage() {
 
                                         <div className="grid grid-cols-2 gap-4 pt-2">
                                             <div className="space-y-2">
-                                                <Label className="text-xs">Dàn hàng dọc</Label>
+                                                <Label className="text-xs">Vertical Alignment</Label>
                                                 <Select value={qrConfig.verticalAlign} onValueChange={v => setQrConfig({...qrConfig, verticalAlign: v as any})}>
                                                     <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                                                     <SelectContent>
-                                                        <SelectItem value="start">Trên cùng</SelectItem>
-                                                        <SelectItem value="center">Chính giữa</SelectItem>
-                                                        <SelectItem value="end">Dưới cùng</SelectItem>
+                                                        <SelectItem value="start">Top</SelectItem>
+                                                        <SelectItem value="center">Center</SelectItem>
+                                                        <SelectItem value="end">Bottom</SelectItem>
                                                     </SelectContent>
                                                 </Select>
                                             </div>
                                             <div className="space-y-2">
-                                                <Label className="text-xs">Dòng Tên SP</Label>
+                                                <Label className="text-xs">Product Name Lines</Label>
                                                 <Select value={String(qrConfig.maxLines)} onValueChange={v => setQrConfig({...qrConfig, maxLines: Number(v)})}>
                                                     <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                                                     <SelectContent>
-                                                        <SelectItem value="1">1 dòng</SelectItem>
-                                                        <SelectItem value="2">2 dòng</SelectItem>
-                                                        <SelectItem value="3">3 dòng</SelectItem>
+                                                        <SelectItem value="1">1 line</SelectItem>
+                                                        <SelectItem value="2">2 lines</SelectItem>
+                                                        <SelectItem value="3">3 lines</SelectItem>
                                                     </SelectContent>
                                                 </Select>
                                             </div>
                                         </div>
 
                                         <div className="space-y-2 pt-2">
-                                            <Label className="text-xs">Căn lề chữ</Label>
+                                            <Label className="text-xs">Text Alignment</Label>
                                             <Select value={qrConfig.textAlign} onValueChange={v => setQrConfig({...qrConfig, textAlign: v as any})}>
                                                 <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                                                 <SelectContent>
-                                                    <SelectItem value="left">Trái</SelectItem>
-                                                    <SelectItem value="center">Giữa</SelectItem>
-                                                    <SelectItem value="right">Phải</SelectItem>
+                                                    <SelectItem value="left">Left</SelectItem>
+                                                    <SelectItem value="center">Center</SelectItem>
+                                                    <SelectItem value="right">Right</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         </div>
@@ -859,7 +859,6 @@ export default function BulkQrPrintingPage() {
                                 </div>
                             </div>
 
-                            {/* Field Selection */}
                             <div className="grid grid-cols-2 gap-6">
                                 <div className="space-y-3">
                                     <h4 className="font-semibold text-sm">QR Code Content</h4>
@@ -904,24 +903,24 @@ export default function BulkQrPrintingPage() {
 
             <Dialog open={showSaveAsDialog} onOpenChange={setShowSaveAsDialog}>
                 <DialogContent>
-                    <DialogHeader><DialogTitle>Lưu mẫu in mới</DialogTitle></DialogHeader>
+                    <DialogHeader><DialogTitle>Save New Template</DialogTitle></DialogHeader>
                     <div className="py-4 space-y-4">
                         <div className="space-y-2">
-                            <Label>Tên mẫu tem</Label>
+                            <Label>Template Name</Label>
                             <Input 
                                 value={templateNameInput} 
                                 onChange={e => setTemplateNameInput(e.target.value)} 
-                                placeholder="Ví dụ: Tem 50x50 Loại 2 tem..."
+                                placeholder="Example: 50x50 Double Label..."
                                 autoFocus
                             />
                         </div>
-                        <p className="text-xs text-slate-500">Mẫu này sẽ lưu lại toàn bộ kích thước, khoảng hở và các trường hiển thị hiện tại.</p>
+                        <p className="text-xs text-slate-500">This template will save all current dimensions, gaps, and display fields.</p>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setShowSaveAsDialog(false)}>Hủy</Button>
+                        <Button variant="outline" onClick={() => setShowSaveAsDialog(false)}>Cancel</Button>
                         <Button onClick={() => handleSaveTemplate(false)} disabled={!templateNameInput || isSavingTemplate}>
                             {isSavingTemplate ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                            Xác nhận lưu
+                            Confirm Save
                         </Button>
                     </DialogFooter>
                 </DialogContent>

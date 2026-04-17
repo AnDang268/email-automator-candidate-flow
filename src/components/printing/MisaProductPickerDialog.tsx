@@ -212,7 +212,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
 
     const handleAddSelected = async () => {
         if (selectedItems.size === 0) {
-            toast({ title: "Chưa chọn sản phẩm", variant: "destructive" });
+            toast({ title: "No products selected", variant: "destructive" });
             return;
         }
 
@@ -247,13 +247,13 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                 const { error } = await supabase.from('printing_products').insert(recordsToInsert);
                 if (error) throw error;
 
-                toast({ title: "Đã thêm thành công", description: `Đã thêm ${recordsToInsert.length} sản phẩm vào hàng chờ in.` });
+                toast({ title: "Successfully Added", description: `Added ${recordsToInsert.length} products to print queue.` });
                 onSuccess();
                 onOpenChange(false);
-                setSelectedItems(new Map());
+                setSelectedItems(new Set());
             } catch (error: any) {
                 console.error(error);
-                toast({ title: "Lỗi khi lưu dữ liệu", description: error.message, variant: "destructive" });
+                toast({ title: "Failed to save data", description: error.message, variant: "destructive" });
             } finally {
                 setSubmitting(false);
             }
