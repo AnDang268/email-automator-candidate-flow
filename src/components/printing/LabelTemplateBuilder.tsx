@@ -44,7 +44,7 @@ const availableFields = [
     { id: 'product_code', label: 'Product Code' },
     { id: 'product_name', label: 'Product Name' },
     { id: 'lot_no', label: 'Lot No' },
-    { id: 'production_date', label: 'Produciton Date' },
+    { id: 'production_date', label: 'Production Date' },
     { id: 'expiry_date', label: 'Expiry Date' },
     { id: 'vendor_name', label: 'Vendor' },
 ];
@@ -126,7 +126,7 @@ export const LabelTemplateBuilder = () => {
                         </div>
                         <div className="flex items-center space-x-2">
                             <Switch id="showDates" checked={config.showDates} onCheckedChange={c => setConfig({ ...config, showDates: c })} />
-                            <Label htmlFor="showDates">Show Dates (NSX/HSD)</Label>
+                            <Label htmlFor="showDates">Show Dates (MFG/EXP)</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                             <Switch id="showVendor" checked={config.showVendor} onCheckedChange={c => setConfig({ ...config, showVendor: c })} />
