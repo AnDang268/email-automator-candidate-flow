@@ -28,8 +28,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Search, FilterX, Info, PackageOpen, Settings } from "lucide-react";
+import { Loader2, Search, FilterX, Info, PackageOpen, Settings as SettingsIcon } from "lucide-react";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { Badge } from "@/components/ui/badge";
 
 interface MisaProductPickerDialogProps {
     open: boolean;
@@ -293,7 +294,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                     <div className="w-[380px] bg-white border-r flex flex-col shadow-2xl z-20">
                         <div className="p-6 border-b bg-gradient-to-r from-slate-50 to-white flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <Settings className="h-4 w-4 text-[#1A6B3C]" />
+                                <SettingsIcon className="h-4 w-4 text-[#1A6B3C]" />
                                 <span className="text-xs font-black text-slate-700 uppercase tracking-widest">Thiết lập tem</span>
                             </div>
                             <Badge variant="outline" className="text-[10px] font-bold border-slate-200">Global</Badge>

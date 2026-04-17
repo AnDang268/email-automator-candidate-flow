@@ -19,12 +19,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
 // Icons
 import {
     Plus, History,
     Key,
-    Upload, Settings, Loader2, Box, Trash2
+    Upload, Settings as SettingsIcon, Loader2, Box, Trash2
 } from "lucide-react";
 
 // Libs
@@ -595,7 +596,7 @@ export default function BulkQrPrintingPage() {
                         onBackClick={() => navigate('/')}
                         actions={
                             <div className="flex gap-2">
-                                <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Settings className="w-4 h-4 mr-1" /> Settings</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><SettingsIcon className="w-4 h-4 mr-1" /> Settings</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Key className="w-4 h-4 mr-1" /> Auth</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowMisaPicker(true)} className="bg-[#1A6B3C] text-white hover:bg-[#155730] border-none shadow-md font-bold transition-all active:scale-95"><Box className="w-4 h-4 mr-1" /> Chọn từ MISA</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="bg-white/90 text-red-600 hover:bg-white hover:text-red-700 border-none shadow-md font-bold transition-all active:scale-95"><Upload className="w-4 h-4 mr-1" /> Import</Button>
