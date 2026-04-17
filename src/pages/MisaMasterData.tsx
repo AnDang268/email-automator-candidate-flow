@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { cn } from '@/lib/utils';
 import { useSearchParams } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,7 @@ import { PageHeader } from '@/components/ui/responsive-layout';
 // ─── Helper Components ───────────────────────────────────────────────────────
 
 
-const BoolBadge = ({ val, trueLabel = 'Đang dùng', falseLabel = 'Ngừng dùng' }: { val: boolean; trueLabel?: string; falseLabel?: string }) => (
+const BoolBadge = ({ val, trueLabel = 'Active', falseLabel = 'Inactive' }: { val: boolean; trueLabel?: string; falseLabel?: string }) => (
   <Badge 
     variant="outline" 
     className={cn(
@@ -121,14 +122,14 @@ export default function MisaMasterData() {
       const count = result.count || 0;
       setLastSyncResult(prev => ({ ...prev, [activeTab]: { count, time: new Date(), mode: isFull ? 'full' : 'incremental' } }));
       if (count > 0) {
-        toast({ title: isFull ? '✅ Sync Full thành công' : 'Đồng bộ thành công', description: `Đã cập nhật ${count} bản ghi từ MISA.` });
+        toast({ title: isFull ? '✅ Full Sync Success' : 'Sync Success', description: `Updated ${count} records from MISA.` });
       } else {
-        toast({ title: 'Đã cập nhật', description: isFull ? 'Đã kiểm tra toàn bộ — không có bản ghi mới.' : 'Dữ liệu hiện tại đã khớp với MISA.' });
+        toast({ title: 'System Updated', description: isFull ? 'Full check done — no new records found.' : 'Local data matches MISA perfectly.' });
       }
       refresh();
       fetchCounts();
     } catch (err: any) {
-      toast({ title: 'Lỗi đồng bộ', description: err.message, variant: 'destructive' });
+      toast({ title: 'Sync Error', description: err.message, variant: 'destructive' });
     } finally {
       setSyncing(false);
       setSyncingFull(false);
@@ -199,7 +200,7 @@ export default function MisaMasterData() {
       .range(from, to);
 
     if (error) {
-      toast({ title: 'Lỗi tải dữ liệu', description: error.message, variant: 'destructive' });
+      toast({ title: 'Data Loading Error', description: error.message, variant: 'destructive' });
     } else {
       setItems(data || []);
       setTotalCount(count || 0);
@@ -303,11 +304,11 @@ export default function MisaMasterData() {
         const { error } = await supabase.from(table).insert(saveForm);
         if (error) throw error;
       }
-      toast({ title: 'Thành công' });
+      toast({ title: 'Successfully Saved' });
       setDialog({ open: false, item: null });
       fetchTabItems();
       fetchCounts();
-    } catch (e: any) { toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); }
+    } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
   };
 
   const handleDelete = async () => {
@@ -328,19 +329,19 @@ export default function MisaMasterData() {
       
       if (count === 0) {
         toast({ 
-          title: 'Không thể xóa', 
-          description: 'Bản ghi không tồn tại hoặc bạn không có quyền thực hiện thao tác này.', 
+          title: 'Cannot Delete', 
+          description: 'Record does not exist or you do not have permission.', 
           variant: 'destructive' 
         });
       } else {
-        toast({ title: 'Đã xóa thành công' });
+        toast({ title: 'Successfully Deleted' });
       }
 
       setDeletingId(null);
       fetchTabItems();
       fetchCounts();
     } catch (e: any) { 
-      toast({ title: 'Lỗi', description: e.message, variant: 'destructive' }); 
+      toast({ title: 'Error', description: e.message, variant: 'destructive' }); 
     }
   };
 
@@ -348,8 +349,8 @@ export default function MisaMasterData() {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-4 text-center">
         <ShieldOff className="h-12 w-12 text-muted-foreground opacity-40" />
-        <h2 className="text-xl font-semibold text-muted-foreground">Không có quyền truy cập</h2>
-        <p className="text-sm text-muted-foreground max-w-md">Bạn không có quyền xem trang Danh mục MISA. Vui lòng liên hệ quản trị viên.</p>
+        <h2 className="text-xl font-semibold text-muted-foreground">Access Denied</h2>
+        <p className="text-sm text-muted-foreground max-w-md">You do not have permission to view MISA Master Data. Please contact your admin.</p>
       </div>
     );
   }
@@ -360,19 +361,19 @@ export default function MisaMasterData() {
         <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b flex-shrink-0">
           <PageHeader
             title="MISA Master Data"
-            description="Quản lý và đồng bộ danh mục từ AMIS Kế toán."
+            description="Manage and synchronize master data from AMIS Accounting."
             badge="MISA"
           />
           
           <div className="bg-white/95 backdrop-blur px-4 sm:px-6 border-t border-gray-100">
             <TabsList className="flex flex-wrap h-auto bg-transparent border-none p-0 gap-2 overflow-x-auto no-scrollbar justify-start">
               {[
-                { id: 'customers', label: 'Khách hàng & NCC', icon: <Users className="h-4 w-4" /> },
-                { id: 'products', label: 'Vật tư', icon: <Box className="h-4 w-4" /> },
-                { id: 'groups', label: 'Nhóm Vật tư', icon: <FolderTree className="h-4 w-4" /> },
-                { id: 'units', label: 'Đơn vị tính', icon: <Ruler className="h-4 w-4" /> },
-                { id: 'cus-groups', label: 'Nhóm KH & NCC', icon: <LayoutGrid className="h-4 w-4" /> },
-                { id: 'warehouses', label: 'Kho hàng', icon: <Warehouse className="h-4 w-4" /> },
+                { id: 'customers', label: 'Customers & Vendors', icon: <Users className="h-4 w-4" /> },
+                { id: 'products', label: 'Items', icon: <Box className="h-4 w-4" /> },
+                { id: 'groups', label: 'Product Groups', icon: <FolderTree className="h-4 w-4" /> },
+                { id: 'units', label: 'Units', icon: <Ruler className="h-4 w-4" /> },
+                { id: 'cus-groups', label: 'Cus/Ven Groups', icon: <LayoutGrid className="h-4 w-4" /> },
+                { id: 'warehouses', label: 'Warehouses', icon: <Warehouse className="h-4 w-4" /> },
               ].map(tab => (
                 <TabsTrigger 
                   key={tab.id} 
@@ -402,7 +403,7 @@ export default function MisaMasterData() {
                 <div className="relative w-full sm:w-64">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#888]" />
                   <Input 
-                    placeholder="Tìm mã hoặc tên..." 
+                    placeholder="Search code or name..." 
                     className="pl-9 bg-white border-[#E8E8E3] h-9 text-sm" 
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
@@ -410,15 +411,15 @@ export default function MisaMasterData() {
                 </div>
 
                 <div className="flex items-center gap-2 border-l pl-3 border-[#E8E8E3]">
-                  <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Trạng thái:</span>
+                  <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Status:</span>
                   <select 
                     className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C]"
                     value={statusFilter}
                     onChange={e => setStatusFilter(e.target.value)}
                   >
-                    <option value="ALL">Tất cả</option>
-                    <option value="ACTIVE">Đang dùng</option>
-                    <option value="INACTIVE">Ngừng dùng</option>
+                    <option value="ALL">All</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
                   </select>
                 </div>
 
@@ -426,14 +427,14 @@ export default function MisaMasterData() {
                 {(activeTab === 'customers' || activeTab === 'products') && (
                   <div className="flex items-center gap-2 border-l pl-3 border-[#E8E8E3]">
                     <span className="text-xs font-semibold text-[#888] whitespace-nowrap">
-                      {activeTab === 'customers' ? 'Nhóm KH:' : 'Nhóm V/T:'}
+                      {activeTab === 'customers' ? 'Cus Group:' : 'Item Group:'}
                     </span>
                     <select 
                       className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C] max-w-[200px]"
                       value={groupFilter}
                       onChange={e => setGroupFilter(e.target.value)}
                     >
-                      <option value="ALL">Tất cả</option>
+                      <option value="ALL">All</option>
                       {(activeTab === 'customers' ? flatCustomerGroups : flatProductGroups).map(g => (
                         <option key={g.group_id} value={String(g.group_id)}>
                           {Array(g.level).fill('\u00A0\u00A0').join('')}{g.level > 0 ? '↳ ' : ''}{g.group_name}
@@ -446,22 +447,22 @@ export default function MisaMasterData() {
                 {/* Type Filter for Customers */}
                 {activeTab === 'customers' && (
                   <div className="flex items-center gap-2 border-l pl-3 border-[#E8E8E3]">
-                    <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Phân loại:</span>
+                    <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Classification:</span>
                     <select 
                       className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C]"
                       value={typeFilter}
                       onChange={e => setTypeFilter(e.target.value)}
                     >
-                      <option value="ALL">Tất cả</option>
-                      <option value="CUSTOMER">Khách hàng</option>
-                      <option value="VENDOR">Nhà cung cấp</option>
+                      <option value="ALL">All</option>
+                      <option value="CUSTOMER">Customer</option>
+                      <option value="VENDOR">Vendor</option>
                     </select>
                   </div>
                 )}
 
                 <div className="flex-1 flex justify-end gap-2">
                   <Button variant="ghost" size="sm" className="h-9 text-[#888]" onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setGroupFilter('ALL'); setTypeFilter('ALL'); }}>
-                    <FilterX className="w-4 h-4 mr-2" /> Xóa lọc
+                    <FilterX className="w-4 h-4 mr-2" /> Clear Filters
                   </Button>
 
                   {/* Sync dropdown: Incremental vs Full */}
@@ -475,7 +476,7 @@ export default function MisaMasterData() {
                           className="gap-1 border-[#1A6B3C] text-[#1A6B3C] hover:bg-[#F0F7F3] h-9"
                         >
                           {(syncing || syncingFull) ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                          {syncingFull ? 'Đang sync full...' : syncing ? 'Đang sync...' : 'Đồng bộ MISA'}
+                          {syncingFull ? 'Full Syncing...' : syncing ? 'Syncing...' : 'MISA Sync'}
                           <ChevronDown className="h-3 w-3 ml-1 opacity-50" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -493,8 +494,8 @@ export default function MisaMasterData() {
                         >
                           <RefreshCw className="h-4 w-4 text-[#1A6B3C]" />
                           <div>
-                            <div className="font-medium">Đồng bộ nhanh</div>
-                            <div className="text-[10px] text-[#888]">Chỉ lấy dữ liệu thay đổi gần đây</div>
+                            <div className="font-medium">Incremental Sync</div>
+                            <div className="text-[10px] text-[#888]">Import recent changes only</div>
                           </div>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
@@ -511,15 +512,15 @@ export default function MisaMasterData() {
                         >
                           <DatabaseZap className="h-4 w-4" />
                           <div>
-                            <div className="font-medium">Sync Full (từ 2020)</div>
-                            <div className="text-[10px] opacity-70">Tải toàn bộ — dùng khi nghi ngờ thiếu dữ liệu</div>
+                            <div className="font-medium">Full Sync (since 2020)</div>
+                            <div className="text-[10px] opacity-70">Download all data — use if records are missing</div>
                           </div>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   ) : null}
 
-                  {canAdd && <Button size="sm" onClick={() => openEdit(null)} className="h-9 bg-[#1A6B3C] hover:bg-[#155730]"><Plus className="h-4 w-4 mr-2" />Thêm mới</Button>}
+                  {canAdd && <Button size="sm" onClick={() => openEdit(null)} className="h-9 bg-[#1A6B3C] hover:bg-[#155730]"><Plus className="h-4 w-4 mr-2" />Add New</Button>}
                 </div>
               </div>
 
@@ -527,15 +528,15 @@ export default function MisaMasterData() {
               <div className="flex items-center justify-between px-1 text-xs text-[#888]">
                 <div className="flex items-center gap-2">
                   <span>
-                    Đang hiển thị{' '}
+                    Showing{' '}
                     <strong className="text-[#333] font-bold">{items.length}</strong>
                     {totalCount !== items.length && (
-                      <> / <strong className="text-[#333]">{totalCount}</strong> bản ghi</>)}
-                    {totalCount === items.length && totalCount > 0 && <span className="text-[#333] font-semibold"> bản ghi</span>}
+                      <> / <strong className="text-[#333]">{totalCount}</strong> records</>)}
+                    {totalCount === items.length && totalCount > 0 && <span className="text-[#333] font-semibold"> records</span>}
                   </span>
                   {(searchTerm || statusFilter !== 'ALL' || groupFilter !== 'ALL') && (
                     <Badge variant="outline" className="text-[10px] px-2 py-0 border-amber-400 text-amber-700 bg-amber-50">
-                      Đang lọc
+                      Filtering
                     </Badge>
                   )}
                 </div>
@@ -546,8 +547,8 @@ export default function MisaMasterData() {
                       : <AlertCircle className="h-3 w-3 text-blue-500" />}
                     <span>
                       {lastSyncResult[activeTab]!.mode === 'full' ? 'Sync Full' : 'Incremental'}{': '}
-                      <strong>{lastSyncResult[activeTab]!.count}</strong> bản ghi —{' '}
-                      {lastSyncResult[activeTab]!.time.toLocaleTimeString('vi-VN')}
+                      <strong>{lastSyncResult[activeTab]!.count}</strong> records —{' '}
+                      {lastSyncResult[activeTab]!.time.toLocaleTimeString('en-US')}
                     </span>
                   </div>
                 )}
@@ -558,27 +559,27 @@ export default function MisaMasterData() {
                 <Table>
                   <TableHeader className="bg-[#FAFBF9]">
                     <TableRow>
-                      <TableHead className="font-bold text-[#888] text-xs uppercase">Mã</TableHead>
-                      <TableHead className="font-bold text-[#888] text-xs uppercase">Tên / Mô tả {activeTab === 'groups' && '(Cây nhóm)'}</TableHead>
+                      <TableHead className="font-bold text-[#888] text-xs uppercase">Code</TableHead>
+                      <TableHead className="font-bold text-[#888] text-xs uppercase">Name / Description {activeTab === 'groups' && '(Tree View)'}</TableHead>
                       {activeTab === 'customers' && (
                         <>
-                          <TableHead className="font-bold text-[#888] text-xs uppercase">Loại</TableHead>
-                          <TableHead className="font-bold text-[#888] text-xs uppercase">MST / Địa chỉ</TableHead>
+                          <TableHead className="font-bold text-[#888] text-xs uppercase">Type</TableHead>
+                          <TableHead className="font-bold text-[#888] text-xs uppercase">Tax ID / Address</TableHead>
                         </>
                       )}
                       {activeTab === 'products' && <>
-                        <TableHead className="font-bold text-[#888] text-xs uppercase text-right">Đơn giá</TableHead>
-                        <TableHead className="font-bold text-[#888] text-xs uppercase text-right">Thuế (%)</TableHead>
+                        <TableHead className="font-bold text-[#888] text-xs uppercase text-right">Unit Price</TableHead>
+                        <TableHead className="font-bold text-[#888] text-xs uppercase text-right">Tax (%)</TableHead>
                       </>}
-                      <TableHead className="font-bold text-[#888] text-xs uppercase">Trạng thái</TableHead>
-                      <TableHead className="text-right text-xs uppercase">Thao tác</TableHead>
+                      <TableHead className="font-bold text-[#888] text-xs uppercase">Status</TableHead>
+                      <TableHead className="text-right text-xs uppercase">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {loading ? (
                       <TableRow><TableCell colSpan={6} className="text-center py-12"><Loader2 className="h-6 w-6 animate-spin mx-auto text-[#1A6B3C] opacity-50" /></TableCell></TableRow>
                     ) : items.length === 0 ? (
-                      <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#888] italic">Chưa có dữ liệu. Hãy đồng bộ từ MISA.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#888] italic">No records found. Try syncing from MISA.</TableCell></TableRow>
                     ) : (
                       (() => {
                         // For Groups tab, we render a professional tree
@@ -626,7 +627,7 @@ export default function MisaMasterData() {
                                         "bg-emerald-50 text-emerald-600"
                                       )}
                                     >
-                                      {item.type === 'vendor' ? 'NCC' : item.type === 'both' ? 'KH & NCC' : 'Khách hàng'}
+                                      {item.type === 'vendor' ? 'Vendor' : item.type === 'both' ? 'Both' : 'Customer'}
                                     </Badge>
                                   </TableCell>
                                   <TableCell className="py-4">
@@ -684,14 +685,14 @@ export default function MisaMasterData() {
               {totalPages > 1 && (
                 <div className="flex items-center justify-between px-2 pt-2">
                   <div className="text-xs text-[#888]">
-                    Hiển thị <b>{((pages[activeTab] - 1) * ITEMS_PER_PAGE) + 1}</b> - <b>{Math.min(pages[activeTab] * ITEMS_PER_PAGE, totalCount)}</b> / <b>{totalCount}</b>
+                    Showing <b>{((pages[activeTab] - 1) * ITEMS_PER_PAGE) + 1}</b> - <b>{Math.min(pages[activeTab] * ITEMS_PER_PAGE, totalCount)}</b> / <b>{totalCount}</b>
                   </div>
                   <PaginationControls
                     currentPage={pages[activeTab]}
                     totalPages={totalPages}
                     totalItems={totalCount}
                     itemsPerPage={ITEMS_PER_PAGE}
-                    label="bản ghi"
+                    label="records"
                     onPageChange={p => setPages(prev => ({ ...prev, [activeTab]: p }))}
                   />
                 </div>
@@ -705,15 +706,15 @@ export default function MisaMasterData() {
         <Dialog open={dialog.open} onOpenChange={o => { if (!o) setDialog({ open: false, item: null }); }}>
           <DialogContent className="max-w-md font-['Be_Vietnam_Pro'] animate-in zoom-in-95 duration-200">
             <DialogHeader>
-              <DialogTitle className="text-[#1A6B3C]">{dialog.item ? 'Cập nhật thông tin' : 'Thêm danh mục mới'}</DialogTitle>
+              <DialogTitle className="text-[#1A6B3C]">{dialog.item ? 'Update Information' : 'Add New Record'}</DialogTitle>
               <DialogDescription className="text-xs">
-                {dialog.item ? 'Chỉnh sửa các trường dữ liệu bên dưới.' : 'Điền thông tin để tạo bản ghi mới.'}
+                {dialog.item ? 'Modify the fields below to update the record.' : 'Fill in the information to create a new record.'}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
               {/* Common Fields */}
               <div className="space-y-1">
-                <Label className="text-xs text-[#888] font-bold">Tên / Label (*)</Label>
+                <Label className="text-xs text-[#888] font-bold">Name / Label (*)</Label>
                 <Input 
                   value={form.customer_name || form.product_name || form.group_name || form.unit_name || form.name || ''} 
                   onChange={e => {
@@ -730,7 +731,7 @@ export default function MisaMasterData() {
 
               {(activeTab === 'customers' || activeTab === 'products' || activeTab === 'warehouses' || activeTab === 'groups' || activeTab === 'cus-groups') && (
                 <div className="space-y-1">
-                  <Label className="text-xs text-[#888] font-bold">Mã CODE (Misa)</Label>
+                  <Label className="text-xs text-[#888] font-bold">MISA Code</Label>
                   <Input 
                     value={form.misa_code || form.sku_code || form.code || form.unit_id || ''} 
                     disabled={!!dialog.item}
@@ -747,11 +748,11 @@ export default function MisaMasterData() {
               {activeTab === 'products' && (
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <Label className="text-xs text-[#888] font-bold">Đơn giá</Label>
+                    <Label className="text-xs text-[#888] font-bold">Unit Price</Label>
                     <Input type="number" value={form.unit_price} onChange={e => setForm({ ...form, unit_price: parseFloat(e.target.value) || 0 })} />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-[#888] font-bold">Thuế (%)</Label>
+                    <Label className="text-xs text-[#888] font-bold">Tax (%)</Label>
                     <Input value={form.tax_rate} onChange={e => setForm({ ...form, tax_rate: e.target.value })} />
                   </div>
                 </div>
@@ -759,20 +760,20 @@ export default function MisaMasterData() {
 
               {activeTab === 'customers' && (
                 <div className="space-y-1">
-                  <Label className="text-xs text-[#888] font-bold">Địa chỉ</Label>
+                  <Label className="text-xs text-[#888] font-bold">Address</Label>
                   <Input value={form.address || ''} onChange={e => setForm({ ...form, address: e.target.value })} />
                 </div>
               )}
 
               {(activeTab === 'customers' || activeTab === 'products') && (
                 <div className="space-y-1">
-                  <Label className="text-xs text-[#888] font-bold">Nhóm</Label>
+                  <Label className="text-xs text-[#888] font-bold">Group</Label>
                   <select 
                     className="w-full h-10 px-3 rounded-md border text-sm"
                     value={form.group_id || ''}
                     onChange={e => setForm({ ...form, group_id: e.target.value || null })}
                   >
-                    <option value="">-- Không chọn --</option>
+                    <option value="">-- None --</option>
                     {(activeTab === 'customers' ? flatCustomerGroups : flatProductGroups).map(g => (
                       <option key={g.group_id} value={g.group_id}>
                         {Array(g.level).fill('\u00A0\u00A0').join('')}{g.level > 0 ? '↳ ' : ''}{g.group_name}
@@ -790,12 +791,12 @@ export default function MisaMasterData() {
                     else setForm({ ...form, inactive: !v });
                   }} 
                 />
-                <Label className="text-sm font-medium">Đang sử dụng</Label>
+                <Label className="text-sm font-medium">Is Active</Label>
               </div>
             </div>
             <DialogFooter className="gap-2">
-              <Button variant="outline" onClick={() => setDialog({ open: false, item: null })}>Hủy</Button>
-              <Button onClick={handleSave} className="bg-[#1A6B3C] hover:bg-[#155730]">Lưu lại</Button>
+              <Button variant="outline" onClick={() => setDialog({ open: false, item: null })}>Cancel</Button>
+              <Button onClick={handleSave} className="bg-[#1A6B3C] hover:bg-[#155730]">Save Changes</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -804,12 +805,12 @@ export default function MisaMasterData() {
         <AlertDialog open={!!deletingId} onOpenChange={o => { if (!o) setDeletingId(null); }}>
           <AlertDialogContent className="font-['Be_Vietnam_Pro']">
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-red-600">Xác nhận xóa</AlertDialogTitle>
-              <AlertDialogDescription>Dữ liệu này có thể liên quan đến các chứng từ. Bạn chắc chắn muốn xóa?</AlertDialogDescription>
+              <AlertDialogTitle className="text-red-600">Confirm Delete</AlertDialogTitle>
+              <AlertDialogDescription>This data may be linked to other documents. Are you sure you want to delete?</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setDeletingId(null)}>Hủy bỏ</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Xác nhận xóa</AlertDialogAction>
+              <AlertDialogCancel onClick={() => setDeletingId(null)}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Delete</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
