@@ -419,7 +419,7 @@ const App = () => {
                     <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Danh mục..." />}>
-                          <MisaMasterData />
+                          <ImprovedMasterDataManagement />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

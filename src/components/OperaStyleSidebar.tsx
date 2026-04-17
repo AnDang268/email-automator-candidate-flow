@@ -154,38 +154,47 @@ export function OperaStyleSidebar({
           */
 
           // Manual Injection for Missing Utility Items (Hotfix)
-          const adminGroupIndex = transformedMenu.findIndex(g => g.group === "Quản trị");
+          const utilityGroupIndex = transformedMenu.findIndex(g => g.group === "Tiện ích");
+          
           const masterDataItem = {
             title: 'Danh mục',
             url: '/master-data',
             icon: Database,
-            description: 'Quản lý danh mục hệ thống',
+            description: 'Quản lý danh mục ứng viên, vị trí, giới tính...',
             adminOnly: true,
             color: 'text-blue-600'
           };
 
+          const changePasswordItem = {
+            title: 'Đổi mật khẩu',
+            url: '/profile?action=change-password', // Redirect to profile with action
+            icon: Key,
+            description: 'Thay đổi mật khẩu tài khoản',
+            adminOnly: false,
+            color: 'text-orange-500'
+          };
+
+          // If Quản trị group exists, add items there, otherwise add to Tiện ích or at the end
+          const adminGroupIndex = transformedMenu.findIndex(g => g.group === "Quản trị");
           if (adminGroupIndex !== -1) {
             const grp = transformedMenu[adminGroupIndex];
             if (!grp.items.some(i => 'url' in i && i.url === masterDataItem.url)) {
-              // Insert after System or at the end
               grp.items.push(masterDataItem);
             }
-
-            // Also inject Change Password for all users in the admin group or just as a general item
-            const changePasswordItem = {
-              title: 'Đổi mật khẩu',
-              url: '/profile?action=change-password', // Redirect to profile with action
-              icon: Key,
-              description: 'Thay đổi mật khẩu tài khoản',
-              adminOnly: false,
-              color: 'text-orange-500'
-            };
+            if (!grp.items.some(i => 'url' in i && i.url === changePasswordItem.url)) {
+              grp.items.push(changePasswordItem);
+            }
+          } else if (utilityGroupIndex !== -1) {
+            // Fallback: inject into Tiện ích if Quản trị is missing
+            const grp = transformedMenu[utilityGroupIndex];
+            if (!grp.items.some(i => 'url' in i && i.url === masterDataItem.url)) {
+              grp.items.push(masterDataItem);
+            }
             if (!grp.items.some(i => 'url' in i && i.url === changePasswordItem.url)) {
               grp.items.push(changePasswordItem);
             }
           }
 
-          const utilityGroupIndex = transformedMenu.findIndex(g => g.group === "Tiện ích");
           const mobileScanItem = {
             title: 'Phiếu Kiểm Kê (Mobile)',
             url: '/mobile-ticket',
