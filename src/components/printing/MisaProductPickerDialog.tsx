@@ -215,46 +215,52 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
         }
 
         setSubmitting(true);
-        try {
-            const baseIdx = Date.now() * 1000;
-            const recordsToInsert = Array.from(selectedItems.values()).map((p, index) => ({
-                sku: p.sku_code,
-                product_name: p.product_name,
-                product_group: (p.dim_product_groups as any)?.group_name || '',
-                unit: p.unit || '',
-                lot_no: batchSettings.lot_no,
-                warehouse: batchSettings.warehouse,
-                stock_qty: 0,
-                print_qty: batchSettings.print_qty || 1,
-                expiry_date: batchSettings.expiry_date,
-                production_date: batchSettings.production_date,
-                vendor: batchSettings.vendor,
-                origin: batchSettings.origin,
-                po_number: batchSettings.po_number,
-                packaging_spec: batchSettings.packaging_spec,
-                weight: batchSettings.weight,
-                note: batchSettings.note || 'MISA Source',
-                status: 'pending',
-                import_idx: baseIdx + index
-            }));
+        
+        // Use setTimeout to allow the UI thread to update the 'submitting' state (show loader)
+        // before starting the heavy mapping and database insertion.
+        setTimeout(async () => {
+            try {
+                const baseIdx = Date.now() * 1000;
+                const recordsToInsert = Array.from(selectedItems.values()).map((p, index) => ({
+                    sku: p.sku_code,
+                    product_name: p.product_name,
+                    product_group: (p.dim_product_groups as any)?.group_name || '',
+                    unit: p.unit || '',
+                    lot_no: batchSettings.lot_no,
+                    warehouse: batchSettings.warehouse,
+                    stock_qty: 0,
+                    print_qty: batchSettings.print_qty || 1,
+                    expiry_date: batchSettings.expiry_date,
+                    production_date: batchSettings.production_date,
+                    vendor: batchSettings.vendor,
+                    origin: batchSettings.origin,
+                    po_number: batchSettings.po_number,
+                    packaging_spec: batchSettings.packaging_spec,
+                    weight: batchSettings.weight,
+                    note: batchSettings.note || 'MISA Source',
+                    status: 'pending',
+                    import_idx: baseIdx + index
+                }));
 
-            const { error } = await supabase.from('printing_products').insert(recordsToInsert);
-            if (error) throw error;
+                const { error } = await supabase.from('printing_products').insert(recordsToInsert);
+                if (error) throw error;
 
-            toast({ title: "Đã thêm thành công", description: `Đã thêm ${recordsToInsert.length} sản phẩm vào hàng chờ in.` });
-            onSuccess();
-            onOpenChange(false);
-            setSelectedItems(new Map());
-        } catch (error: any) {
-            console.error(error);
-            toast({ title: "Lỗi khi lưu dữ liệu", description: error.message, variant: "destructive" });
-        } finally {
-            setSubmitting(false);
-        }
+                toast({ title: "Đã thêm thành công", description: `Đã thêm ${recordsToInsert.length} sản phẩm vào hàng chờ in.` });
+                onSuccess();
+                onOpenChange(false);
+                setSelectedItems(new Map());
+            } catch (error: any) {
+                console.error(error);
+                toast({ title: "Lỗi khi lưu dữ liệu", description: error.message, variant: "destructive" });
+            } finally {
+                setSubmitting(false);
+            }
+        }, 0);
     };
 
     return (
-        <Dialog ope            <FullScreenDialogContent className="flex flex-col h-full bg-slate-50/50 p-0 border-none">
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <FullScreenDialogContent className="flex flex-col h-full bg-slate-50/50 p-0 border-none">
                 {/* Header Section */}
                 <div className="bg-white border-b px-8 py-5 flex items-center justify-between shadow-sm z-30">
                     <div className="flex items-center gap-4">
@@ -628,13 +634,6 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                 <span>Xác nhận thêm <span className="text-lg mx-1">{selectedItems.size}</span> sản phẩm</span>
                                 <ChevronRight className="h-5 w-5 opacity-50 group-hover:translate-x-1 transition-transform" />
                             </div>
-                        )}
-                    </Button>
-                </div>
-            </FullScreenDialogContent>
-                  </>
-                        ) : (
-                            `Xác nhận thêm ${selectedItems.size} sản phẩm`
                         )}
                     </Button>
                 </div>

@@ -394,7 +394,7 @@ export default function MisaMasterData() {
         </div>
 
         <div className="page-body flex-1 overflow-y-auto p-4 sm:p-8 pb-20 bg-slate-50/30">
-          <div className="max-w-7xl mx-auto w-full space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+          <div className="max-w-full mx-auto w-full space-y-6 animate-in slide-in-from-bottom-4 duration-500">
           <TabsContent value={activeTab} className="mt-0">
             <Card className="p-4 border shadow-sm rounded-xl overflow-hidden space-y-4">
               {/* Intelligent Filter Bar */}
@@ -697,6 +697,7 @@ export default function MisaMasterData() {
                 </div>
               )}
             </Card>
+          </TabsContent>
           </div>
         </div>
 

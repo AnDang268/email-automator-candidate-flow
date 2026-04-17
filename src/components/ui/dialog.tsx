@@ -147,28 +147,6 @@ const FullScreenDialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => {
-  const { state, setOpen } = useSidebar();
-  const leftOffset = state === "expanded" ? "lg:left-72" : "lg:left-16";
-
-  // Auto-collapse sidebar on mount and restore on unmount if it was expanded
-  const wasExpandedRef = React.useRef(state === "expanded");
-  
-  React.useEffect(() => {
-    const wasExpanded = wasExpandedRef.current;
-    if (wasExpanded) {
-      setOpen(false);
-    }
-    
-    // We don't necessarily want to force it back to open if the user manually changed it while dialog was open
-    // but the user requested "auto mở ra, thu nhỏ", so we follow that.
-    return () => {
-      if (wasExpanded) {
-        setOpen(true);
-      }
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run exactly once on mount/unmount
-
   return (
     <DialogPortal>
       <DialogOverlay className="z-[199]" />
@@ -177,8 +155,7 @@ const FullScreenDialogContent = React.forwardRef<
         data-layout="full-screen"
         className={cn(
           "fixed top-0 right-0 bottom-0 left-0 z-[200] bg-background",
-          leftOffset,
-          "w-auto max-w-none max-h-none m-0 p-0 rounded-none border-0 shadow-2xl",
+          "w-full h-full m-0 p-0 rounded-none border-0 shadow-2xl",
           "flex flex-col gap-0 overflow-hidden",
           "duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
