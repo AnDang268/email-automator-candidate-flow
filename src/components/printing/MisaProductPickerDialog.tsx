@@ -28,7 +28,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Search, FilterX, Info, PackageOpen } from "lucide-react";
+import { Loader2, Search, FilterX, Info, PackageOpen, Settings } from "lucide-react";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 
 interface MisaProductPickerDialogProps {
