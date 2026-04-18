@@ -9,6 +9,7 @@ import {
   fmtDate, InternalHandoverBadge 
 } from "./ResourceHelpers";
 import { UserResource } from "@/types/user-resource";
+import { ResourceRow } from "./ResourceRow";
 
 interface BatchGroupProps {
   batchId: string;
