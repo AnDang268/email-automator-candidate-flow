@@ -138,6 +138,9 @@ const TemplateAdmin = lazy(() => import("./pages/Wiki/TemplateAdmin").catch(() =
   return { default: () => <></> };
 }));
 
+// BOD Quarterly Report
+const BODReport = lazy(() => import("./pages/BODReport"));
+
 const queryClient = new QueryClient();
 
 const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
@@ -643,6 +646,18 @@ const App = () => {
                         <AppLayout>
                           <Suspense fallback={<PageLoading message="Đang tải cấu hình email..." />}>
                             <EmailConfig />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/bod-report"
+                    element={
+                      <ProtectedRoute requirePermissionPath="bod_report.view">
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải báo cáo quý..." />}>
+                            <BODReport />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>

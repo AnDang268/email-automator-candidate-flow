@@ -1,0 +1,106 @@
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  PageHeader,
+  ResponsiveContainer
+} from "@/components/ui/responsive-layout";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  BarChart3, 
+  FileText, 
+  History, 
+  Plus, 
+  LayoutDashboard, 
+  ClipboardCheck,
+  AlertCircle,
+  TrendingUp,
+  MessageSquare,
+  Users
+} from "lucide-react";
+
+import { QuarterlyDashboard } from "@/components/bod-report/QuarterlyDashboard";
+
+import { ManagerReportView } from "@/components/bod-report/ManagerReportView";
+
+export default function BODReport() {
+  const { profile } = useAuth();
+  const { can } = usePermissions();
+  const [activeTab, setActiveTab] = useState("dashboard");
+
+  // Determine available tabs based on permissions
+  const showDashboard = can.viewBODReport() || can.manageBODFeedback();
+  const showManagerView = can.addBODReport() || can.editBODReport();
+
+  return (
+    <ResponsiveContainer>
+      <div className="flex flex-col space-y-6">
+        <PageHeader 
+          title="Báo cáo Quý (BOD)" 
+          description="Hệ thống báo cáo kết quả và quản lý mục tiêu hàng quý dành cho Ban Giám đốc và Trưởng bộ phận."
+          icon={<BarChart3 className="h-8 w-8 text-purple-600" />}
+        />
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
+            <TabsTrigger value="dashboard" className="flex items-center gap-2">
+              <LayoutDashboard className="h-4 w-4" />
+              Tổng quan
+            </TabsTrigger>
+            <TabsTrigger value="manage" className="flex items-center gap-2">
+              <ClipboardCheck className="h-4 w-4" />
+              Quản lý
+            </TabsTrigger>
+            <TabsTrigger value="history" className="flex items-center gap-2">
+              <History className="h-4 w-4" />
+              Lịch sử
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="dashboard" className="mt-6">
+            {showDashboard ? (
+              <QuarterlyDashboard />
+            ) : (
+              <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
+                <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
+                <h3 className="text-xl font-semibold">Quyền truy cập hạn chế</h3>
+                <p className="text-muted-foreground mt-2">Bạn không có quyền xem bảng điều khiển tổng hợp của BOD.</p>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="manage" className="mt-6">
+            {showManagerView ? (
+              <ReportManagement />
+            ) : (
+              <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
+                <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
+                <h3 className="text-xl font-semibold">Quyền truy cập hạn chế</h3>
+                <p className="text-muted-foreground mt-2">Tab này chỉ dành cho Trưởng bộ phận và Quản trị viên.</p>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="history" className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Lịch sử báo cáo</CardTitle>
+                <CardDescription>Xem lại các báo cáo quý trong quá khứ</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-10 text-muted-foreground italic">
+                  Chưa có dữ liệu lịch sử
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </ResponsiveContainer>
+  );
+}

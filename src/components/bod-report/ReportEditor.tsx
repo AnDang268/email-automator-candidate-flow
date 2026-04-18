@@ -1,0 +1,311 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/hooks/use-toast";
+import { 
+  ChevronLeft, 
+  Save, 
+  Send, 
+  Plus, 
+  Trash2, 
+  CheckCircle2, 
+  Circle,
+  Clock,
+  LayoutList,
+  MessageSquare,
+  AlertTriangle
+} from "lucide-react";
+
+interface ReportEditorProps {
+  reportId: string;
+  onBack: () => void;
+}
+
+export const ReportEditor = ({ reportId, onBack }: ReportEditorProps) => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [reportData, setReportData] = useState<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Fetch full report data including tasks
+  const { data: report, isLoading } = useQuery({
+    queryKey: ['bod-report-detail', reportId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('bod_quarterly_reports')
+        .select(`
+          *,
+          department:departments(name),
+          tasks:bod_quarterly_tasks(*),
+          feedback:bod_report_feedback(*)
+        `)
+        .eq('id', reportId)
+        .single();
+      
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  useEffect(() => {
+    if (report) {
+      setReportData({
+        summary: report.summary || '',
+        challenges: report.challenges || '',
+        solutions: report.solutions || ''
+      });
+    }
+  }, [report]);
+
+  // Mutation to update report details
+  const updateMutation = useMutation({
+    mutationFn: async (updatedFields: any) => {
+      const { error } = await supabase
+        .from('bod_quarterly_reports')
+        .update(updatedFields)
+        .eq('id', reportId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
+      toast({ title: "Đã lưu", description: "Nội dung báo cáo đã được cập nhật." });
+    }
+  });
+
+  // Task mutations
+  const addTaskMutation = useMutation({
+    mutationFn: async (task: any) => {
+      const { data, error } = await supabase
+        .from('bod_quarterly_tasks')
+        .insert([{ ...task, report_id: reportId }])
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
+    }
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      const { error } = await supabase
+        .from('bod_quarterly_tasks')
+        .delete()
+        .eq('id', taskId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
+    }
+  });
+
+  if (isLoading) return <div className="h-64 flex items-center justify-center animate-pulse">Đang tải chi tiết báo cáo...</div>;
+  if (!report) return <div>Không tìm thấy báo cáo</div>;
+
+  const handleSave = () => {
+    updateMutation.mutate(reportData);
+  };
+
+  const handleSubmit = () => {
+    updateMutation.mutate({ ...reportData, status: 'SUBMITTED', submitted_at: new Date().toISOString() });
+    toast({ title: "Đã gửi", description: "Báo cáo đã được gửi cho Ban Giám Đốc." });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-0 z-10 bg-white/80 backdrop-blur-md py-4 border-b border-slate-100">
+        <div className="flex items-center space-x-4">
+          <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full">
+            <ChevronLeft className="h-6 w-6" />
+          </Button>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-2xl font-bold text-slate-900">Chi tiết Báo cáo</h2>
+              <Badge variant="outline">{report.status}</Badge>
+            </div>
+            <p className="text-slate-500 font-medium">Quý {report.quarter}, {report.year} • {report.department?.name}</p>
+          </div>
+        </div>
+        <div className="flex items-center space-x-3">
+          <Button variant="outline" onClick={handleSave} disabled={updateMutation.isPending}>
+            <Save className="h-4 w-4 mr-2" />
+            Lưu nháp
+          </Button>
+          <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleSubmit} disabled={updateMutation.isPending}>
+            <Send className="h-4 w-4 mr-2" />
+            Gửi Ban Giám Đốc
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Form Fields */}
+        <div className="lg:col-span-2 space-y-6">
+          <Card className="shadow-sm border-slate-200">
+            <CardHeader className="bg-slate-50/50">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <FileText className="h-5 w-5 text-blue-600" />
+                Nội dung Báo cáo
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="summary" className="font-bold text-slate-700">Tóm tắt hoạt động chính</Label>
+                <Textarea 
+                  id="summary" 
+                  placeholder="Mô tả ngắn gọn các thành quả đạt được trong quý này..."
+                  className="min-h-[150px] resize-none focus:ring-blue-500"
+                  value={reportData?.summary}
+                  onChange={(e) => setReportData({...reportData, summary: e.target.value})}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="challenges" className="font-bold text-slate-700 text-orange-700">Khó khăn, vướng mắc</Label>
+                  <Textarea 
+                    id="challenges" 
+                    placeholder="Các vấn đề đang gặp phải..."
+                    className="min-h-[120px] resize-none border-orange-100 focus:ring-orange-500"
+                    value={reportData?.challenges}
+                    onChange={(e) => setReportData({...reportData, challenges: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="solutions" className="font-bold text-slate-700 text-green-700">Giải pháp & Kiến nghị</Label>
+                  <Textarea 
+                    id="solutions" 
+                    placeholder="Đề xuất hướng giải quyết..."
+                    className="min-h-[120px] resize-none border-green-100 focus:ring-green-500"
+                    value={reportData?.solutions}
+                    onChange={(e) => setReportData({...reportData, solutions: e.target.value})}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Task Management Section */}
+          <Card className="shadow-sm border-slate-200 overflow-hidden">
+            <CardHeader className="bg-slate-50/50 flex flex-row items-center justify-between py-4">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <LayoutList className="h-5 w-5 text-purple-600" />
+                Nhiệm vụ trọng tâm ({report.tasks?.length || 0})
+              </CardTitle>
+              <Button size="sm" variant="outline" onClick={() => addTaskMutation.mutate({ title: 'Nhiệm vụ mới', progress: 0, status: 'TODO' })}>
+                <Plus className="h-4 w-4 mr-2" />
+                Thêm nhiệm vụ
+              </Button>
+            </CardHeader>
+            <CardContent className="p-0">
+              {report.tasks && report.tasks.length > 0 ? (
+                <div className="divide-y divide-slate-100">
+                  {report.tasks.map((task: any) => (
+                    <div key={task.id} className="p-4 hover:bg-slate-50/50 transition-colors group">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 space-y-3">
+                          <div className="flex items-center gap-2">
+                            {task.status === 'COMPLETED' ? 
+                              <CheckCircle2 className="h-5 w-5 text-green-500" /> : 
+                              <Circle className="h-5 w-5 text-slate-300" />
+                            }
+                            <Input 
+                              defaultValue={task.title} 
+                              className="h-8 border-none bg-transparent font-medium p-0 focus-visible:ring-0 text-slate-800"
+                              onBlur={(e) => {
+                                if (e.target.value !== task.title) {
+                                  supabase.from('bod_quarterly_tasks').update({ title: e.target.value }).eq('id', task.id).then(() => queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] }));
+                                }
+                              }}
+                            />
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="flex-1 max-w-[200px]">
+                              <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+                                <span>Tiến độ</span>
+                                <span>{task.progress}%</span>
+                              </div>
+                              <Progress value={task.progress} className="h-1" />
+                            </div>
+                            <Badge variant="outline" className="text-[10px] h-5">{task.status}</Badge>
+                          </div>
+                        </div>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="opacity-0 group-hover:opacity-100 h-8 w-8 text-slate-400 hover:text-red-500 rounded-full"
+                          onClick={() => deleteTaskMutation.mutate(task.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-12 text-center text-slate-400">
+                  Chưa có nhiệm vụ nào được thêm
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar Context (Feedback, History) */}
+        <div className="space-y-6">
+          <Card className="shadow-sm border-slate-200">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-orange-600" />
+                Phản hồi từ BOD
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {report.feedback && report.feedback.length > 0 ? (
+                <div className="space-y-4">
+                  {report.feedback.map((fb: any) => (
+                    <div key={fb.id} className="p-3 rounded-lg bg-orange-50 border border-orange-100 text-sm">
+                      <p className="text-orange-900 leading-relaxed">{fb.content}</p>
+                      <p className="text-[10px] text-orange-600 mt-2 font-medium">BOD Admin • {new Date(fb.created_at).toLocaleDateString()}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center py-6 text-center text-slate-400">
+                  <Clock className="h-8 w-8 mb-2 opacity-20" />
+                  <p className="text-xs">Chưa có phản hồi nào cho báo cáo này</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-slate-900 text-white border-none shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-yellow-400" />
+                Lưu ý quan trọng
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-slate-300 text-sm leading-relaxed">
+              <ul className="list-disc pl-4 space-y-2">
+                <li>Báo cáo sau khi gửi sẽ <strong>không thể chỉnh sửa</strong> trừ khi Ban Giám Đốc yêu cầu làm lại.</li>
+                <li>Mọi thông tin về khó khăn đều được BOD đánh giá cao tính trung thực.</li>
+                <li>Hạn cuối nộp báo cáo quý là ngày 10 của tháng kế tiếp.</li>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};

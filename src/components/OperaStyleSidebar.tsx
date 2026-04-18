@@ -278,6 +278,16 @@ export function OperaStyleSidebar({
             color: 'text-teal-600'
           };
 
+          const bodReportItem = {
+            title: 'Báo cáo Quý (BOD)',
+            url: '/bod-report',
+            icon: BarChart3,
+            description: 'Báo cáo kết quả hoạt động định kỳ',
+            adminOnly: false,
+            color: 'text-purple-600',
+            requirePermission: { resource: 'bod_report' as any }
+          };
+
           // Do NOT inject a new Danh mục group - use the existing one from DB
           // (which is already inside Quản trị section)
 
@@ -311,13 +321,16 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/misa-master-data')) {
               grp.items.push(misaMasterDataItem);
             }
+            if (!grp.items.some(i => 'url' in i && i.url === '/bod-report')) {
+              grp.items.push(bodReportItem);
+            }
           } else {
             // Create group if missing
             transformedMenu.push({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem, bodReportItem]
             });
           }
 

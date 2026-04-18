@@ -174,6 +174,13 @@ export interface UserPermissions {
     edit: boolean;
     delete: boolean;
   };
+  bod_report?: {
+    view: boolean;
+    add: boolean;
+    edit: boolean;
+    delete: boolean;
+    feedback: boolean;
+  };
 }
 
 export interface Role {
@@ -796,6 +803,14 @@ export const usePermissions = () => {
         editMisaMasterData: () => shouldBypassPermissions || permissions?.misa_master_data?.edit || false,
         deleteMisaMasterData: () => shouldBypassPermissions || permissions?.misa_master_data?.delete || false,
         canAccessMisaMasterData: () => shouldBypassPermissions || permissions?.misa_master_data?.view || false,
+
+        // BOD Quarterly Report
+        viewBODReport: () => shouldBypassPermissions || permissions?.bod_report?.view || false,
+        addBODReport: () => shouldBypassPermissions || permissions?.bod_report?.add || false,
+        editBODReport: () => shouldBypassPermissions || permissions?.bod_report?.edit || false,
+        deleteBODReport: () => shouldBypassPermissions || permissions?.bod_report?.delete || false,
+        manageBODFeedback: () => shouldBypassPermissions || permissions?.bod_report?.feedback || false,
+        canAccessBODReport: () => shouldBypassPermissions || permissions?.bod_report?.view || false,
       };
     },
     [permissions, profile, isUsingCustomPermissions],
@@ -850,6 +865,7 @@ export const getPermissionCategories = (): string[] => {
     'system_debug',
     'company_wiki',
     'wiki_admin',
+    'bod_report',
   ];
 };
 

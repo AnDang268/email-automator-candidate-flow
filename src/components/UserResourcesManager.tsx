@@ -503,6 +503,15 @@ export const UserResourcesManager = () => {
   const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
   const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
   
+  // Dropdown options state - MOVED TO TOP to fix ReferenceError
+  const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
+  const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string; position?: string }>>([]);
+  const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string; quantity: number; quantity_allocated: number }>>([]);
+  const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
+  const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
+  const [companies, setCompanies] = useState<any[]>([]);
+  const [budgetItems, setBudgetItems] = useState<any[]>([]);
+
   // Memoized representatives for defaults
   const itRep = useMemo(() => employeesList.find(e => e.full_name === 'Đặng Hoàng Ân'), [employeesList]);
   const hrRep = useMemo(() => employeesList.find(e => e.full_name === 'Trần Thúy Ngọc'), [employeesList]);
@@ -631,15 +640,6 @@ export const UserResourcesManager = () => {
   } | null>(null);
 
   // Signing Link states consolidated into Handover states
-
-  // Dropdown options state
-  const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
-  const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string; position?: string }>>([]);
-  const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string; quantity: number; quantity_allocated: number }>>([]);
-  const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
-  const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
-  const [companies, setCompanies] = useState<any[]>([]);
-  const [budgetItems, setBudgetItems] = useState<any[]>([]);
 
 
   // Load resources from database with server-side pagination
