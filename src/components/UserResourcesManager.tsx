@@ -167,6 +167,12 @@ export interface AllocationItem {
 }
 
 const defaultFormData: any = {
+  user_id: '',
+  employee_id: '',
+  related_asset_id: null,
+  related_asset_ids: [],
+  related_network_device_id: null,
+  related_contract_id: null,
   resource_type: 'HARDWARE_DEVICE',
   resource_name: '',
   resource_description: '',
@@ -185,6 +191,26 @@ const defaultFormData: any = {
   monthly_cost: 0,
   device_serial: '',
   sub_modules: '',
+  condition: 'Tốt',
+  details: {},
+  quantity: 1,
+  unit_monthly_cost: 0,
+  allocation_items: [],
+  billing_cycle: 'na',
+  next_billing_date: '',
+  purchase_price: 0,
+  software_license_id: '',
+  credential_vault_id: '',
+  registered_email: '',
+  mfa_enabled: false,
+  mfa_method: '',
+  recovery_contact: '',
+  invoice_ref: '',
+  vendor_name: '',
+  receiver_confirmed: false,
+  installed_on_asset: '',
+  os_environment: '',
+  physical_location: '',
 };
 
 const resourceTypeOptions = [
