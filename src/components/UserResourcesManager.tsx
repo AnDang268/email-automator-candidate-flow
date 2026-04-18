@@ -141,7 +141,8 @@ import { supabase } from "../integrations/supabase/client";
 import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../hooks/useAuth";
 import { UserResourceImportService } from "../services/userResourceImportService";
-import { ResourceRow, type UserResource } from "./ResourceRow";
+import { ResourceRow } from "./ResourceRow";
+import { UserResource } from "@/types/user-resource";
 import { BatchGroupComponent } from "./BatchGroupComponent";
 import { 
   fmtDate, daysUntilExp, isExpiredDate, isExpiringSoon, 
@@ -153,91 +154,67 @@ import {
 // import { ImportButton, ExportButton } from "./ImportExport";
 // import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
 
-// UserResource interface (Updated for new schema)
-interface UserResource {
-  id: string;
-  user_id?: string;
-  employee_id?: string;
 
-  // Linked resources
-  related_asset_id?: string | null;
-  related_asset_ids?: string[];
-  related_network_device_id?: string | null;
-  related_contract_id?: string | null;
-
-  resource_type: 'HARDWARE_DEVICE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
+// Constants Moved to Top for Hoisting Consistency
+export interface AllocationItem {
+  id?: string;
+  resource_id: string;
+  user_id: string;
   resource_name: string;
-  resource_description?: string;
-  username?: string;
-  password?: string;
-  sub_modules?: string;
-  access_url?: string;
-  license_key?: string;
-  allocated_date?: string;
-  expiry_date?: string;
-  status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'REVOKED' | 'PENDING';
-  handover_status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'NA';
-  handover_to_user_id?: string | null;
-  handover_date?: string;
-  handover_notes?: string;
-  alert_status?: string;
-  days_until_expiry?: number;
-  notes?: string;
-  created_at: string;
-  updated_at: string;
-  device_serial?: string;
-  recall_date?: string;
-  recall_reason?: string;
-
-  // Joined data
-  profiles?: {
-    full_name?: string;
-    email?: string;
-    department?: string;
-    position?: string;
-    employee_code?: string;
-  };
-
-  // Batch assignment fields
-  batch_id?: string;
-  assigned_at?: string;
-  it_name?: string;
-  it_dept?: string;
-  it_user_id?: string;
-  sender_name?: string;
-  sender_dept?: string;
-  sender_user_id?: string;
-
-  // Dynamic details
-  details?: Record<string, any>;
-  quantity?: number;
-
-  // New schema fields
-  billing_cycle?: 'monthly' | 'yearly' | 'one_time' | 'na';
-  next_billing_date?: string;
-  purchase_price?: number;
-  software_license_id?: string;
-  credential_vault_id?: string;
-  registered_email?: string;
-  mfa_enabled?: boolean;
-  mfa_method?: string;
-  recovery_contact?: string;
-  invoice_ref?: string;
-  vendor_name?: string;
-  receiver_confirmed?: boolean;
-  installed_on_asset?: string;
-  os_environment?: string;
-  physical_location?: string;
-
-  // Access & Technical fields
-  it_support_contact?: string;
-  backup_contact?: string;
-  documentation_url?: string;
-  software_version?: string;
-  installation_date?: string;
-  // Budget integration
-  budget_item_id?: string | null;
+  user_name: string;
+  allocated_date: string;
+  status: string;
 }
+
+const defaultFormData: any = {
+  resource_type: 'HARDWARE_DEVICE',
+  resource_name: '',
+  resource_description: '',
+  username: '',
+  password: '',
+  access_url: '',
+  license_key: '',
+  allocated_date: new Date().toISOString().split('T')[0],
+  expiry_date: '',
+  status: 'ACTIVE',
+  handover_status: 'NOT_STARTED',
+  handover_to_user_id: null,
+  handover_date: '',
+  handover_notes: '',
+  notes: '',
+  monthly_cost: 0,
+  device_serial: '',
+  sub_modules: '',
+};
+
+const resourceTypeOptions = [
+  { label: 'Hardware/Thiết bị', value: 'HARDWARE_DEVICE' },
+  { label: 'Email/Tài khoản', value: 'EMAIL_ACCOUNT' },
+  { label: 'System Access', value: 'SYSTEM_ACCESS' },
+  { label: 'Software License', value: 'SOFTWARE_LICENSE' },
+  { label: 'VPN Access', value: 'VPN_ACCESS' },
+  { label: 'Cloud Service', value: 'CLOUD_SERVICE' },
+  { label: 'Database Access', value: 'DATABASE_ACCESS' },
+  { label: 'Application Access', value: 'APPLICATION_ACCESS' },
+  { label: 'Khác', value: 'OTHER' },
+];
+
+const statusOptions = [
+  { label: 'Active', value: 'ACTIVE' },
+  { label: 'Inactive', value: 'INACTIVE' },
+  { label: 'Expired', value: 'EXPIRED' },
+  { label: 'Revoked', value: 'REVOKED' },
+  { label: 'Pending', value: 'PENDING' },
+];
+
+const handoverStatusOptions = [
+  { label: 'Chưa bắt đầu', value: 'NOT_STARTED' },
+  { label: 'Đang xử lý', value: 'IN_PROGRESS' },
+  { label: 'Hoàn thành', value: 'COMPLETED' },
+  { label: 'N/A', value: 'NA' },
+];
+
+
 
 // Form data interface (Updated for new schema)
 interface FormData {
@@ -318,117 +295,8 @@ interface FormData {
   budget_item_id?: string;
 }
 
-// Helper interface for allocation list
-export interface AllocationItem {
-  id: string; // temp id
-  type: 'ASSET' | 'CUSTOM';
-  asset_id?: string;
-  resource_name: string;
-  quantity: number;
-  resource_type: string;
-  details?: Record<string, any>;
-  condition?: string;
-  notes?: string;
-  registered_email?: string; // ✅ Individual email for this specific seat/item
-}
 
-
-
-
-const defaultFormData: FormData = {
-  user_id: '',
-  employee_id: '',
-  related_asset_id: '',
-  related_asset_ids: [],
-  related_network_device_id: '',
-  related_contract_id: '',
-  resource_type: 'SOFTWARE_LICENSE',
-  resource_name: '',
-  resource_description: '',
-  username: '',
-  password: '', // ✅ Init
-  access_url: '',
-  license_key: '',
-  allocated_date: new Date().toISOString().split('T')[0],
-  expiry_date: '',
-  status: 'ACTIVE',
-  handover_status: 'NOT_STARTED',
-  handover_to_user_id: '',
-  handover_date: '',
-  handover_notes: '',
-  notes: '',
-  condition: '', // ✅ Init
-
-  details: {},
-
-  quantity: 1,
-  unit_monthly_cost: 0,
-  allocation_items: [],
-
-  // New schema fields
-  billing_cycle: 'na',
-  next_billing_date: '',
-  purchase_price: 0,
-  software_license_id: '',
-  credential_vault_id: '',
-  registered_email: '',
-  mfa_enabled: false,
-  mfa_method: 'None',
-  recovery_contact: '',
-  invoice_ref: '',
-  vendor_name: '',
-  receiver_confirmed: false,
-  installed_on_asset: '',
-  os_environment: 'Web-based',
-  physical_location: '',
-
-  // Missing fields for init
-  it_support_contact: '',
-  documentation_url: '',
-  backup_contact: '',
-  device_serial: '',
-  software_version: '',
-  installation_date: '',
-
-  // Batch assignment fields
-  batch_id: '',
-  assigned_at: new Date().toISOString(),
-  it_name: '',
-  sender_name: '',
-  sender_dept: '',
-
-  // Budget integration
-  budget_item_id: '',
-  sub_modules: '',
-};
-
-// Resource type options
-const resourceTypeOptions = [
-  { value: 'HARDWARE_DEVICE', label: 'Thiết bị vật lý', icon: '💻', color: 'bg-teal-100 text-teal-800' },
-  { value: 'EMAIL_ACCOUNT', label: 'Tài khoản Email', icon: '📧', color: 'bg-blue-100 text-blue-800' },
-  { value: 'SYSTEM_ACCESS', label: 'Truy cập Hệ thống', icon: '🖥️', color: 'bg-slate-100 text-slate-800' },
-  { value: 'SOFTWARE_LICENSE', label: 'License Phần mềm', icon: '🔑', color: 'bg-purple-100 text-purple-800' },
-  { value: 'VPN_ACCESS', label: 'Truy cập VPN', icon: '🔒', color: 'bg-orange-100 text-orange-800' },
-  { value: 'CLOUD_SERVICE', label: 'Dịch vụ Cloud', icon: '☁️', color: 'bg-indigo-100 text-indigo-800' },
-  { value: 'DATABASE_ACCESS', label: 'Truy cập Database', icon: '🗄️', color: 'bg-cyan-100 text-cyan-800' },
-  { value: 'APPLICATION_ACCESS', label: 'Ứng dụng SaaS', icon: '📱', color: 'bg-pink-100 text-pink-800' },
-  { value: 'OTHER', label: 'Khác', icon: '📋', color: 'bg-gray-100 text-gray-800' }
-];
-
-const statusOptions = [
-  { value: 'ACTIVE', label: 'Đang hoạt động', color: 'bg-green-100 text-green-800', icon: '✅' },
-  { value: 'INACTIVE', label: 'Không hoạt động', color: 'bg-gray-100 text-gray-800', icon: '⏸️' },
-  { value: 'EXPIRED', label: 'Đã hết hạn', color: 'bg-red-100 text-red-800', icon: '⏰' },
-  { value: 'REVOKED', label: 'Đã thu hồi', color: 'bg-red-100 text-red-800', icon: '🚫' },
-  { value: 'PENDING', label: 'Chờ xử lý', color: 'bg-yellow-100 text-yellow-800', icon: '⏳' }
-];
-
-const handoverStatusOptions = [
-  { value: 'NOT_STARTED', label: 'Chưa bắt đầu', color: 'bg-gray-100 text-gray-800', icon: '⏳' },
-  { value: 'IN_PROGRESS', label: 'Đang thực hiện', color: 'bg-yellow-100 text-yellow-800', icon: '🔄' },
-  { value: 'COMPLETED', label: 'Đã hoàn thành', color: 'bg-green-100 text-green-800', icon: '✅' },
-  { value: 'NA', label: 'Không áp dụng', color: 'bg-gray-100 text-gray-800', icon: '➖' }
-];
+// Data structures moved to shared types or file top for consistency
 
 
 export const UserResourcesManager = () => {
@@ -2701,6 +2569,87 @@ export const UserResourcesManager = () => {
   };
 
 
+  // Create signing link for a specific batch (Added for Grouping Feature)
+  const handleCreateBatchSigningLink = useCallback(async (batchId: string) => {
+    try {
+      const batchResourcesList = resources.filter(r => r.batch_id === batchId);
+      if (batchResourcesList.length === 0) {
+        toast({ title: "Lỗi", description: "Không tìm thấy tài nguyên trong đợt này.", variant: "destructive" });
+        return;
+      }
+      
+      const data = await prepareHandoverData(batchResourcesList);
+      if (!data) return;
+
+      const employeeId = batchResourcesList[0].employee_id;
+      if (!employeeId) {
+        toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
+        return;
+      }
+
+      // 1. Check for existing batch handover
+      const { data: existingBatch } = await supabase
+        .from('asset_handovers')
+        .select('token, status')
+        .eq('batch_id', batchId)
+        .order('status', { ascending: false }) // 'SIGNED' first
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (existingBatch && existingBatch.status === 'SIGNED') {
+        const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
+        setHandoverLink(link);
+        setShowHandoverDialog(true);
+        toast({ 
+          title: "Đã ký", 
+          description: "Đợt này đã được ký biên bản gộp." 
+        });
+        return;
+      }
+
+      // Show template selection
+      const defaultComp = companies.find(c => c.is_default) || companies[0];
+      setSelectedSignTemplate(defaultComp?.code || defaultComp?.id || ''); 
+      setPendingSignData({
+        employeeId: employeeId,
+        resources: data,
+        batchId: batchId,
+        existingHandoverId: (existingBatch && (existingBatch as any).status === 'PENDING') ? (existingBatch as any).token : undefined // Store token for update if pending
+      });
+      setShowSignTemplateSelect(true);
+
+    } catch (error: any) {
+      console.error("Create Batch Link Error", error);
+      toast({ title: "Lỗi tạo link ký", description: error.message, variant: "destructive" });
+    }
+  }, [resources, prepareHandoverData, toast, companies]);
+
+  const handlePrintBatchHandover = useCallback(async (batchId: string) => {
+    try {
+      const { data: batchRes, error } = await supabase
+        .from('user_resources')
+        .select(`
+          *,
+          profiles:user_id (*),
+          assets:related_asset_id (*)
+        `)
+        .eq('batch_id', batchId);
+        
+      if (error) throw error;
+      if (!batchRes || batchRes.length === 0) return;
+      
+      const data = await prepareHandoverData(batchRes as UserResource[]);
+      if (data) {
+        setPrintData(data);
+        setShowPrintDialog(true);
+      }
+    } catch (error: any) {
+      console.error("Print Batch Error", error);
+      toast({ title: "Lỗi in ấn", description: error.message, variant: "destructive" });
+    }
+  }, [prepareHandoverData, toast]);
+
   const handlePrintHandoverForm = useCallback(async (resource: UserResource) => {
     if (resource.batch_id) {
       return handlePrintBatchHandover(resource.batch_id);
@@ -2779,60 +2728,7 @@ export const UserResourcesManager = () => {
   }, [prepareHandoverData, toast, handleCreateBatchSigningLink]);
 
   // Create signing link for a specific batch (Added for Grouping Feature)
-  const handleCreateBatchSigningLink = useCallback(async (batchId: string) => {
-    try {
-      const batchResourcesList = resources.filter(r => r.batch_id === batchId);
-      if (batchResourcesList.length === 0) {
-        toast({ title: "Lỗi", description: "Không tìm thấy tài nguyên trong đợt này.", variant: "destructive" });
-        return;
-      }
-      
-      const data = await prepareHandoverData(batchResourcesList);
-      if (!data) return;
 
-      const employeeId = batchResourcesList[0].employee_id;
-      if (!employeeId) {
-        toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
-        return;
-      }
-
-      // 1. Check for existing batch handover
-      const { data: existingBatch } = await supabase
-        .from('asset_handovers')
-        .select('token, status')
-        .eq('batch_id', batchId)
-        .order('status', { ascending: false }) // 'SIGNED' first
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (existingBatch && existingBatch.status === 'SIGNED') {
-        const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
-        setHandoverLink(link);
-        setShowHandoverDialog(true);
-        toast({ 
-          title: "Đã ký", 
-          description: "Đợt này đã được ký biên bản gộp." 
-        });
-        return;
-      }
-
-      // Show template selection
-      const defaultComp = companies.find(c => c.is_default) || companies[0];
-      setSelectedSignTemplate(defaultComp?.code || defaultComp?.id || ''); 
-      setPendingSignData({
-        employeeId: employeeId,
-        resources: data,
-        batchId: batchId,
-        existingHandoverId: (existingBatch && (existingBatch as any).status === 'PENDING') ? (existingBatch as any).token : undefined // Store token for update if pending
-      });
-      setShowSignTemplateSelect(true);
-
-    } catch (error: any) {
-      console.error("Create Batch Link Error", error);
-      toast({ title: "Lỗi tạo link ký", description: error.message, variant: "destructive" });
-    }
-  }, [resources, prepareHandoverData, toast, companies]);
 
   const confirmCreateSigningLink = async () => {
     if (!pendingSignData || !user) return;
@@ -2955,30 +2851,7 @@ export const UserResourcesManager = () => {
     }
   };
 
-  const handlePrintBatchHandover = useCallback(async (batchId: string) => {
-    try {
-      const { data: batchRes, error } = await supabase
-        .from('user_resources')
-        .select(`
-          *,
-          profiles:user_id (*),
-          assets:related_asset_id (*)
-        `)
-        .eq('batch_id', batchId);
-        
-      if (error) throw error;
-      if (!batchRes || batchRes.length === 0) return;
-      
-      const data = await prepareHandoverData(batchRes as UserResource[]);
-      if (data) {
-        setPrintData(data);
-        setShowPrintDialog(true);
-      }
-    } catch (error: any) {
-      console.error("Print Batch Error", error);
-      toast({ title: "Lỗi in ấn", description: error.message, variant: "destructive" });
-    }
-  }, [prepareHandoverData, toast]);
+
 
   // Group Print for selected resources (Added for Batch Printing Feature)
   const handleBulkPrintHandover = async () => {

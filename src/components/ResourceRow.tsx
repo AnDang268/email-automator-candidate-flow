@@ -10,53 +10,7 @@ import {
   InternalHandoverBadge, InternalExpiryCell 
 } from "./ResourceHelpers";
 
-export interface UserResource {
-  id: string;
-  user_id?: string;
-  employee_id?: string;
-  resource_type: string;
-  resource_name: string;
-  resource_description?: string;
-  username?: string;
-  password?: string;
-  sub_modules?: string;
-  access_url?: string;
-  license_key?: string;
-  allocated_date?: string;
-  expiry_date?: string;
-  status: string;
-  handover_status: string;
-  handover_to_user_id?: string | null;
-  handover_date?: string;
-  handover_notes?: string;
-  alert_status?: string;
-  days_until_expiry?: number;
-  notes?: string;
-  created_at: string;
-  updated_at: string;
-  device_serial?: string;
-  recall_date?: string;
-  recall_reason?: string;
-  profiles?: {
-    full_name?: string;
-    email?: string;
-    department?: string;
-    position?: string;
-    employee_code?: string;
-  };
-  batch_id?: string;
-  assigned_at?: string;
-  it_name?: string;
-  it_dept?: string;
-  it_user_id?: string;
-  sender_name?: string;
-  sender_dept?: string;
-  sender_user_id?: string;
-  details?: Record<string, any>;
-  quantity?: number;
-  next_billing_date?: string;
-  registered_email?: string;
-}
+import { UserResource } from "@/types/user-resource";
 
 interface ResourceRowProps {
   item: UserResource;

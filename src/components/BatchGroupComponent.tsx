@@ -8,7 +8,7 @@ import { cn } from "../lib/utils";
 import { 
   fmtDate, InternalHandoverBadge 
 } from "./ResourceHelpers";
-import { ResourceRow, UserResource } from "./ResourceRow";
+import { UserResource } from "@/types/user-resource";
 
 interface BatchGroupProps {
   batchId: string;
