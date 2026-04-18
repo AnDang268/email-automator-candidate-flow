@@ -76,7 +76,7 @@ export default function BODReport() {
 
           <TabsContent value="manage" className="mt-6">
             {showManagerView ? (
-              <ReportManagement />
+              <ManagerReportView />
             ) : (
               <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
                 <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
