@@ -1410,6 +1410,14 @@ export function BudgetManager() {
           <DialogFooter><Button onClick={() => handleSave()} className="bg-[#1A6B3C]">Lưu dữ liệu</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+      {createPortal(
+        <div data-print-portal="" className="hidden print:block">
+          <div className="print-paper">
+             <RenderPrintReport isPreview={false} />
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   Card,
   CardContent,
@@ -318,29 +319,29 @@ const ASSET_MANAGER_STYLE = `
       size: A4 landscape; 
       margin: 10mm 15mm; 
     }
-    
-    /* Force colors */
     * { 
       -webkit-print-color-adjust: exact !important; 
       print-color-adjust: exact !important; 
       color-adjust: exact !important;
     }
 
-    /* Neutralize All Parent Containers to allow natural flow */
-    html, body, #root, main { 
-      width: 100% !important;
-      height: auto !important;
-      min-height: auto !important;
-      background: white !important; 
-      margin: 0 !important; 
-      padding: 0 !important;
-      overflow: visible !important;
-      display: block !important; /* Force off Flex/Grid */
+    /* HIDE THE ENTIRE APP SHELL AND ALL PORTALS EXCEPT THE PRINT ONE */
+    #root, .no-print, header, nav, footer, .sidebar, .navbar, [data-radix-portal] { 
+      display: none !important; 
     }
 
-    /* Hide UI Elements */
-    .no-print, [role="tablist"], button, input, select, .sidebar, .navbar, header, nav, .shadow-xl { 
-      display: none !important; 
+    /* EXPLICITLY SHOW THE PORTALED CONTENT */
+    body > [data-print-portal] {
+      display: block !important;
+      visibility: visible !important;
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      background: white !important;
+      z-index: 99999 !important;
     }
 
     .print-paper {
@@ -349,11 +350,6 @@ const ASSET_MANAGER_STYLE = `
       height: auto !important;
       min-height: auto !important;
       overflow: visible !important;
-      background: white !important;
-      box-shadow: none !important;
-      border: none !important;
-      margin: 0 !important;
-      padding: 0 !important;
     }
 
     /* Table optimization for breaking */
@@ -1863,7 +1859,14 @@ NOTIFY pgrst, 'reload schema';`}
           </div>
         </FullScreenDialogContent>
       </Dialog>
-      <RenderAssetReport />
+      {createPortal(
+        <div data-print-portal="" className="hidden print:block">
+          <div className="print-paper">
+             <RenderAssetReport />
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   </div>
 );

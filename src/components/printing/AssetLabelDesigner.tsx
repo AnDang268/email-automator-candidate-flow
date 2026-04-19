@@ -129,7 +129,17 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                 throw error;
             }
             setTableMissing(false);
-            setTemplates(data || []);
+            const loadedTemplates = data || [];
+            setTemplates(loadedTemplates);
+            
+            // Automatically apply the latest template if no config was loaded from localStorage
+            // or if we're just initializing and have templates available
+            if (loadedTemplates.length > 0 && !localStorage.getItem('asset_label_config')) {
+                const latestTemplate = loadedTemplates[0];
+                setConfig(latestTemplate.config);
+                setTemplateName(latestTemplate.name);
+                logger.info(`✨ Auto-applied latest template: ${latestTemplate.name}`);
+            }
         } catch (error) {
             console.error("Error loading templates:", error);
         }

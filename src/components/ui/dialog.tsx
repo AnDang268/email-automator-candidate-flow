@@ -154,9 +154,9 @@ const FullScreenDialogContent = React.forwardRef<
         ref={ref}
         data-layout="full-screen"
         className={cn(
-          "fixed top-0 left-0 right-0 bottom-0 z-[200] bg-background !important",
-          "w-full h-full max-w-none max-h-none m-0 p-0 rounded-none border-0 shadow-none translate-none !important",
-          "flex flex-col gap-0 overflow-hidden !important",
+          "fixed top-0 left-0 z-[200] bg-background",
+          "w-screen h-screen max-w-none max-h-none m-0 p-0 rounded-none border-0 shadow-none translate-none !important",
+          "flex flex-col gap-0 overflow-hidden",
           "duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           className
