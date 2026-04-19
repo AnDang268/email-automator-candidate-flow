@@ -856,7 +856,7 @@ export const BasicAssetsManager = () => {
         setSchemaError(false);
         toast({
           title: "Đồng bộ thành công",
-          description: "Toàn bộ cấu trúc cơ sở dữ liệu đã được kiểm tra và cập nhật.",
+          description: "Toàn bộ cấu trúc cơ sở dữ liệu đã được cập nhật. Nếu vẫn thấy lỗi, vui lòng nhấn F5 để làm mới trình duyệt.",
         });
         await loadAssets();
       } else {

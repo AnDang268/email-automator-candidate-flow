@@ -460,8 +460,11 @@ export class DatabaseSetupService {
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS seat_count INTEGER DEFAULT 1;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS billing_cycle TEXT DEFAULT 'YEARLY';
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS vendor_name TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS supplier TEXT;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS subscription_renew_date DATE;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS warranty_end_date DATE;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS current_value NUMERIC;
 
         -- Ensure constraint for UNIQUE where possible
         DO $$ 
@@ -469,7 +472,7 @@ export class DatabaseSetupService {
           BEGIN
             ALTER TABLE public.assets ADD CONSTRAINT assets_label_asset_code_key UNIQUE (label_asset_code);
           EXCEPTION WHEN duplicate_table OR duplicate_object THEN
-            NULL; -- Constraint already exists
+            NULL; -- Constraint đã có
           END;
         END $$;
 
@@ -569,7 +572,23 @@ export class DatabaseSetupService {
         END $$;
 
         -- Grant permissions
+        GRANT ALL ON public.label_templates TO authenticated;
         GRANT ALL ON public.label_templates TO service_role;
+
+        -- Create function and trigger for updated_at
+        CREATE OR REPLACE FUNCTION public.update_label_templates_updated_at_column()
+        RETURNS TRIGGER AS $$
+        BEGIN
+          NEW.updated_at = NOW();
+          RETURN NEW;
+        END;
+        $$ language 'plpgsql';
+
+        DROP TRIGGER IF EXISTS update_label_templates_updated_at ON public.label_templates;
+        CREATE TRIGGER update_label_templates_updated_at
+          BEFORE UPDATE ON public.label_templates
+          FOR EACH ROW
+          EXECUTE FUNCTION public.update_label_templates_updated_at_column();
 
         -- Force Supabase to refresh its schema cache
         NOTIFY pgrst, 'reload schema';
