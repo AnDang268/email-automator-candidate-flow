@@ -32,7 +32,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info, ShieldCheck, Disc, Layers } from "lucide-react";
+import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info, ShieldCheck, Disc, Layers, Hash, QrCode, Building2, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -117,8 +117,8 @@ export const AssetFormDialog = ({
               <TabsContent value="basic" className="space-y-6 animate-in fade-in-50 duration-300">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
                   <div className="flex flex-col gap-1.5">
-                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.25rem]">
-                      <Package className="w-4 h-4 text-slate-400 shrink-0" /> <span>Tên tài sản <span className="text-red-500">*</span></span>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Package className="w-4 h-4 text-slate-400 shrink-0" /> Tên tài sản <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       placeholder="VD: MacBook Pro 14 M3..."
@@ -129,7 +129,9 @@ export const AssetFormDialog = ({
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label className="text-sm font-bold text-slate-700 min-h-[1.25rem] flex items-center">Mã tài sản (Hệ thống) <span className="text-red-500 ml-1">*</span></Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Hash className="w-4 h-4 text-slate-400 shrink-0" /> Mã tài sản (Hệ thống) <span className="text-red-500">*</span>
+                    </Label>
                     <Input
                       placeholder="VD: LAP-001..."
                       value={formData.asset_code}
@@ -139,7 +141,9 @@ export const AssetFormDialog = ({
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label className="text-sm font-bold text-blue-700 min-h-[1.25rem] flex items-center">Mã tài sản (Tem dán)</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-blue-700 min-h-[1.5rem]">
+                      <QrCode className="w-4 h-4 text-blue-400 shrink-0" /> Mã tài sản (Tem dán)
+                    </Label>
                     <Input
                       placeholder="Tự động hoặc nhập tay..."
                       value={formData.label_asset_code}
@@ -148,7 +152,9 @@ export const AssetFormDialog = ({
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label className="text-sm font-bold text-slate-700 min-h-[1.25rem] flex items-center">Loại tài sản <span className="text-red-500 ml-1">*</span></Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Layers className="w-4 h-4 text-slate-400 shrink-0" /> Loại tài sản <span className="text-red-500">*</span>
+                    </Label>
                     <Select
                       value={formData.category}
                       onValueChange={(value) => setFormData({ ...formData, category: value })}
@@ -169,7 +175,9 @@ export const AssetFormDialog = ({
                     </Select>
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label className="text-sm font-bold text-slate-700 min-h-[1.25rem] flex items-center">Bộ phận sử dụng</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> Bộ phận sử dụng
+                    </Label>
                     <Input
                       placeholder="VD: IT, Marketing..."
                       value={formData.department}
@@ -178,7 +186,9 @@ export const AssetFormDialog = ({
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label className="text-sm font-bold text-slate-700">Vị trí</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <MapPin className="w-4 h-4 text-slate-400 shrink-0" /> Vị trí
+                    </Label>
                     <Input
                       placeholder="VD: Tầng 3, Phòng họp A..."
                       value={formData.location}
