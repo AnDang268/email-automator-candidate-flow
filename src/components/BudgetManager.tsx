@@ -745,27 +745,33 @@ export function BudgetManager() {
 
         {/* ZONE C — 2-COLUMN COMPARE */}
         <div className={cn(
-          "rpt-zone-c grid grid-cols-2 gap-0 border border-zinc-200 bg-zinc-200",
-          isPreview ? "flex-1" : "h-auto overflow-visible"
+          "rpt-zone-c",
+          isPreview ? "grid grid-cols-2 gap-0 border border-zinc-200 bg-zinc-200 flex-1" : "flex flex-row"
         )}>
            {/* LEFT COLUMN: BUDGET */}
-           <div className={cn("bg-white border-r border-zinc-200 flex flex-col", !isPreview && "h-auto overflow-visible block")}>
+           <div className={cn(
+             "bg-white flex flex-col border-r border-zinc-200 rpt-zone-c-col",
+             isPreview ? "flex-1" : "w-1/2"
+           )}>
               <div className="bg-[#0d3d2e] text-white p-2.5 flex justify-between items-center">
                  <span className="text-[10px] font-black tracking-widest uppercase">Cấu trúc Dự toán</span>
                  <span className="bg-[#1A6B3C] px-2.5 py-0.5 rounded-full text-[10px] font-black">{formatCurrency(stats.totalApproved)}</span>
               </div>
-              <div className={cn("p-4", isPreview ? "flex-1" : "h-auto overflow-visible")}>
+              <div className={cn("p-4", isPreview ? "flex-1 overflow-auto" : "h-auto")}>
                  <RenderGroupTree nodes={comparisonData} mode="budget" isPrint={true} />
               </div>
            </div>
 
            {/* RIGHT COLUMN: ACTUAL */}
-           <div className={cn("bg-white flex flex-col", !isPreview && "h-auto overflow-visible block")}>
+           <div className={cn(
+             "bg-white flex flex-col rpt-zone-c-col",
+             isPreview ? "flex-1" : "w-1/2"
+           )}>
               <div className="bg-[#1e1e1e] text-white p-2.5 flex justify-between items-center">
                  <span className="text-[10px] font-black tracking-widest uppercase">Giao dịch thực tế</span>
                  <span className="bg-[#c8102e] px-2.5 py-0.5 rounded-full text-[10px] font-black">{formatCurrency(stats.totalSpent)}</span>
               </div>
-              <div className={cn("p-4", isPreview ? "flex-1" : "h-auto overflow-visible")}>
+              <div className={cn("p-4", isPreview ? "flex-1 overflow-auto" : "h-auto")}>
                  <RenderGroupTree nodes={comparisonData} mode="actual" isPrint={true} />
               </div>
            </div>
@@ -845,85 +851,87 @@ export function BudgetManager() {
         @media print {
           @page { 
             size: A4 landscape; 
-            margin: 10mm 12mm; 
+            margin: 10mm 15mm; 
           }
           
-          /* Force colors and background */
+          /* Force colors */
           * { 
             -webkit-print-color-adjust: exact !important; 
             print-color-adjust: exact !important; 
             color-adjust: exact !important;
           }
 
-          /* Hide all UI elements except the print paper */
-          body > *:not(.print-paper), 
-          .no-print, [role="tablist"], button, input, select, .shadow-xl, .shadow-sm, .sidebar, .navbar { 
-            display: none !important; 
-          }
-          
-          /* Reset layout for print */
-          html, body { 
+          /* General Reset */
+          html, body, #root, [data-radix-portal] { 
             width: 100% !important;
             height: auto !important;
+            min-height: auto !important;
             background: white !important; 
             margin: 0 !important; 
             padding: 0 !important;
             overflow: visible !important;
+            display: block !important;
           }
 
-          #root { 
-            width: 100% !important;
-            height: auto !important;
-            padding: 0 !important; 
-            margin: 0 !important; 
-            overflow: visible !important;
+          /* Hide everything first */
+          body > * {
+            display: none !important;
+          }
+
+          /* Show only the paper and its path */
+          body > #root, 
+          body > #root * {
+            display: none !important;
+          }
+
+          /* This is the magic: show the print-paper and all its ancestors */
+          .print-paper, 
+          .print-paper *,
+          .print-paper-root,
+          .print-paper-root * {
             display: block !important;
+            visibility: visible !important;
+            height: auto !important;
+            min-height: auto !important;
+            overflow: visible !important;
+            width: 100% !important;
+          }
+
+          .no-print, [role="tablist"], button, input, select { 
+            display: none !important; 
+            visibility: hidden !important;
           }
           
           .print-paper {
-            display: block !important;
-            width: 100% !important;
-            min-height: 100% !important;
-            height: auto !important;
-            box-shadow: none !important;
-            border: none !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            position: relative !important;
+            position: absolute !important;
             left: 0 !important;
             top: 0 !important;
-            overflow: visible !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            z-index: 9999 !important;
           }
 
-          /* Optimize side-by-side for breaking */
+          /* Comparison Table fix for breaks */
           .rpt-zone-c {
-            display: grid !important;
-            grid-template-columns: 1fr 1fr !important;
-            gap: 2px !important;
+            display: table !important;
             width: 100% !important;
-            height: auto !important;
-            overflow: visible !important;
-            background: #eee !important;
-            page-break-inside: auto !important;
+            border-collapse: collapse !important;
+            background: transparent !important;
+          }
+          .rpt-zone-c-col {
+            display: table-cell !important;
+            width: 50% !important;
+            vertical-align: top !important;
+            border: 1px solid #e4e4e7 !important;
           }
           
-          .rpt-zone-c > div {
-            height: auto !important;
-            overflow: visible !important;
-            page-break-inside: auto !important;
-          }
-          
-          /* Prevent items from being cut in half */
           .rpt-zone-a, .rpt-zone-b, .rpt-zone-d, .rpt-zone-e, .rpt-s-card, .group-header-print {
             break-inside: avoid;
             page-break-inside: avoid;
           }
           
-          /* Ensure text is dark and legible */
           .text-zinc-500, .text-zinc-400 { color: #666 !important; }
           .text-zinc-900 { color: #000 !important; }
-          
-          a { text-decoration: none; color: inherit; }
         }
       ` }} />
 

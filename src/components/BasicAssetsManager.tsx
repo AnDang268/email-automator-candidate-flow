@@ -316,68 +316,69 @@ const ASSET_MANAGER_STYLE = `
   @media print {
     @page { 
       size: A4 landscape; 
-      margin: 10mm 12mm; 
+      margin: 10mm 15mm; 
     }
+    
+    /* Force colors */
     * { 
       -webkit-print-color-adjust: exact !important; 
       print-color-adjust: exact !important; 
       color-adjust: exact !important;
     }
 
-    /* Hide UI elements */
-    body > *:not(.print-paper),
-    .no-print, [role="tablist"], button, input, select, .shadow-xl, .shadow-sm, .sidebar, .navbar, .pagination-controls, .asset-import-wizard, .maintenance-dialog { 
-      display: none !important; 
-    }
-
-    /* Reset layout for print */
-    html, body { 
+    /* Aggressive Reset to force document flow */
+    html, body, #root, [data-radix-portal] { 
       width: 100% !important;
       height: auto !important;
+      min-height: auto !important;
       background: white !important; 
       margin: 0 !important; 
       padding: 0 !important;
       overflow: visible !important;
+      display: block !important;
     }
 
-    #root { 
-      width: 100% !important;
-      height: auto !important;
-      padding: 0 !important; 
-      margin: 0 !important; 
+    /* Hide standard UI */
+    body > *, .no-print, [role="tablist"], button, input, select { 
+      display: none !important; 
+      visibility: hidden !important;
+    }
+
+    /* Show only paper path */
+    .print-paper, .print-paper * {
       display: block !important;
+      visibility: visible !important;
+      height: auto !important;
+      min-height: auto !important;
       overflow: visible !important;
+      width: 100% !important;
     }
 
     .print-paper {
-      display: block !important;
-      min-height: 100% !important;
-      width: 100% !important;
-      height: auto !important;
-      box-shadow: none !important;
-      border: none !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      position: relative !important;
+      position: absolute !important;
       left: 0 !important;
       top: 0 !important;
-      overflow: visible !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      z-index: 9999 !important;
     }
 
-    /* Prevent breaking inside key blocks */
-    .zone-a-left, .zone-a-right, .rpt-zone-c th, .grid-cols-4, .signatures-section {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-
+    /* Table optimization for breaking */
     .rpt-zone-c table {
       width: 100% !important;
       page-break-inside: auto !important;
+      border-collapse: collapse !important;
     }
 
     .rpt-zone-c tr {
       page-break-inside: avoid !important;
       page-break-after: auto !important;
+    }
+
+    /* Prevent breaking inside key blocks */
+    .zone-a-left, .zone-a-right, .grid-cols-4, .signatures-section {
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
   }
 `;
@@ -1831,7 +1832,7 @@ export const BasicAssetsManager = () => {
               <X className="h-5 w-5" />
             </Button>
           </div>
-          <div className="flex-1 overflow-y-auto w-full p-8">
+          <div className="flex-1 overflow-y-auto w-full max-w-none p-0 overflow-x-hidden">
             <AssetLabelDesigner 
               assetsForPrint={assetsToPrint} 
               onClose={() => setIsPrintDesignerOpen(false)} 

@@ -203,7 +203,7 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
     };
 
     return (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 animate-in fade-in duration-500">
+        <div className="w-full max-w-none p-10 grid grid-cols-1 xl:grid-cols-12 gap-8 animate-in fade-in duration-500">
             <div className="xl:col-span-12 mb-2 flex justify-between items-end">
                 <div>
                     <h2 className="text-2xl font-bold tracking-tight">Thiết kế Tem tài sản (Layout A)</h2>
