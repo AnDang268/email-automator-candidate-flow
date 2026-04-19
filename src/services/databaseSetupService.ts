@@ -558,13 +558,25 @@ export class DatabaseSetupService {
       const createTableSQL = `
         CREATE TABLE IF NOT EXISTS public.label_templates (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          name TEXT NOT NULL,
+          name TEXT NOT NULL UNIQUE,
           is_default BOOLEAN DEFAULT false,
           config JSONB NOT NULL,
           created_at TIMESTAMPTZ DEFAULT now(),
           updated_at TIMESTAMPTZ DEFAULT now(),
           created_by UUID
         );
+
+        -- Add unique constraint if it doesn't exist (for existing tables)
+        DO $$ 
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint 
+            WHERE conname = 'label_templates_name_unique' 
+            AND conrelid = 'public.label_templates'::regclass
+          ) THEN
+            ALTER TABLE public.label_templates ADD CONSTRAINT label_templates_name_unique UNIQUE (name);
+          END IF;
+        END $$;
 
         -- Ensure RLS is enabled
         ALTER TABLE public.label_templates ENABLE ROW LEVEL SECURITY;

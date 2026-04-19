@@ -830,7 +830,7 @@ export function BudgetManager() {
     return (
       <div className="flex items-center justify-between px-4 py-3 bg-[#FAFBF9] border-t">
         <div className="text-xs text-[#888]">Hiển thị {Math.min(filteredItems.length, (currentPage - 1) * ITEMS_PER_PAGE + 1)}-{Math.min(filteredItems.length, currentPage * ITEMS_PER_PAGE)} / {filteredItems.length} hạng mục</div>
-        <div className="flex gap-2">
+                    <div className="flex gap-2">
           <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" disabled={currentPage === 1} onClick={() => setCurrentPage(prev => prev - 1)}>Trước</Button>
           <div className="flex items-center gap-1">
             {Array.from({ length: totalPages }).map((_, i) => (
@@ -862,13 +862,13 @@ export function BudgetManager() {
             color-adjust: exact !important;
           }
 
-          /* HIDE THE ENTIRE APP SHELL */
-          #root, .no-print, header, nav, footer, .sidebar, .navbar { 
+          /* HIDE THE ENTIRE APP SHELL AND ALL PORTALS EXCEPT THE PRINT ONE */
+          #root, [role="tablist"], button, input, select, .sidebar, .navbar, header, nav, .shadow-xl, [data-radix-portal] { 
             display: none !important; 
           }
 
-          /* ONLY SHOW THE PORTALED PRINT CONTENT */
-          [data-print-portal] {
+          /* EXPLICITLY SHOW THE PORTALED CONTENT */
+          body > [data-print-portal] {
             display: block !important;
             visibility: visible !important;
             width: 100% !important;
@@ -878,6 +878,7 @@ export function BudgetManager() {
             top: 0 !important;
             left: 0 !important;
             background: white !important;
+            z-index: 99999 !important;
           }
 
           .print-paper {
