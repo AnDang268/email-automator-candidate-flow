@@ -784,7 +784,7 @@ export const UserResourcesManager = () => {
       // Load assets
       const { data: assetsData } = await supabase
         .from('assets')
-        .select('id, asset_name, asset_code, label_asset_code, quantity, quantity_allocated, asset_type, renew_date, total_seats, billing_cycle, vendor')
+        .select('id, asset_name, asset_code, status, category, purchase_date')
         .order('asset_name');
 
       // Load network devices

@@ -112,7 +112,7 @@ export const fetchHandoverData = async (
       const { data } = await supabase
         .from('asset_handovers')
         .select('status, signature_url')
-        .contains('resources', [{ id: firstResource.id }])
+        .filter('resources', 'cs', JSON.stringify([{ id: firstResource.id }]))
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();

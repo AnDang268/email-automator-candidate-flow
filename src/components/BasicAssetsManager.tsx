@@ -285,6 +285,7 @@ export const BasicAssetsManager = () => {
   const [purchaseYearFilter, setPurchaseYearFilter] = useState(new Date().getFullYear().toString()); // ✅ Default to current year
   const [employeeFilter, setEmployeeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [openEmployeeFilterCombobox, setOpenEmployeeFilterCombobox] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<BasicAsset | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
