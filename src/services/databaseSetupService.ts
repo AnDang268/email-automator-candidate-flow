@@ -548,9 +548,10 @@ export class DatabaseSetupService {
         -- Create trigger to auto-update updated_at
         DROP TRIGGER IF EXISTS update_assets_updated_at ON public.assets;
         CREATE TRIGGER update_assets_updated_at
-          BEFORE UPDATE ON public.assets
-          FOR EACH ROW
           EXECUTE FUNCTION public.update_assets_updated_at_column();
+        
+        -- Force Supabase to refresh its schema cache
+        NOTIFY pgrst, 'reload schema';
       `;
 
       // Execute SQL via RPC
@@ -613,8 +614,10 @@ export class DatabaseSetupService {
         END $$;
 
         -- Grant permissions
-        GRANT ALL ON public.label_templates TO authenticated;
         GRANT ALL ON public.label_templates TO service_role;
+
+        -- Force Supabase to refresh its schema cache
+        NOTIFY pgrst, 'reload schema';
       `;
 
       const result = await safeSupabaseRpc('exec_sql', {
