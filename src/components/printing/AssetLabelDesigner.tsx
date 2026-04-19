@@ -628,17 +628,43 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
             </Card>
 
             {/* Print Area - Hidden on screen, visible on print */}
-            <div className="hidden print:block fixed inset-0 bg-white z-[9999]">
+            <div id="print-container" className="hidden print:block fixed inset-0 bg-white z-[9999]">
                 <style>{`
                     @media print {
                         @page {
                             size: ${config.printMode === 'roll' ? `${config.paperWidth}mm ${config.height + config.verticalGap}mm` : config.pageType};
                             margin: ${config.printMode === 'roll' ? '0' : `${config.pageMargin}mm`};
                         }
-                        body {
+                        
+                        html, body {
                             margin: 0 !important;
                             padding: 0 !important;
+                            height: auto !important;
+                            visibility: hidden !important;
+                            background: white !important;
                         }
+
+                        #print-container {
+                            visibility: visible !important;
+                            position: absolute !important;
+                            left: 0 !important;
+                            top: 0 !important;
+                            width: 100% !important;
+                            background: white !important;
+                            display: block !important;
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                        }
+
+                        #print-container * {
+                            visibility: visible !important;
+                        }
+
+                        /* Hide absolute everything else Radix Portals, etc. */
+                        div:not(#print-container):not(#print-container *) {
+                            display: none !important;
+                        }
+
                         .no-print {
                             display: none !important;
                         }
