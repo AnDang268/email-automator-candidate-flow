@@ -68,15 +68,42 @@ export const ManagerReportView = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      // Get user's department - assuming it's in user_metadata or profiles
-      const { data: profile } = await supabase.from('profiles').select('department_id').eq('id', user.id).single();
+      // Get user's department from profile
+      const { data: profile } = await supabase.from('profiles').select('department').eq('id', user.id).single();
+      const departmentName = profile?.department || 'IT'; // Default to IT if not set
+
+      // Resolve department UUID from departments table
+      const { data: departmentRecord } = await supabase
+        .from('departments')
+        .select('id')
+        .or(`name.eq."${departmentName}",code.eq."${departmentName}"`)
+        .maybeSingle();
+
+      const departmentId = departmentRecord?.id;
+
+      if (!departmentId) {
+        throw new Error(`Không tìm thấy bộ phận "${departmentName}" trong hệ thống. Vui lòng liên hệ Admin.`);
+      }
+
+      // Check if report already exists for this year/quarter/department
+      const { data: existingReport } = await supabase
+        .from('bod_quarterly_reports')
+        .select('id')
+        .eq('year', newReport.year)
+        .eq('quarter', newReport.quarter)
+        .eq('department_id', departmentId)
+        .maybeSingle();
+
+      if (existingReport) {
+        throw new Error(`Báo cáo cho Quý ${newReport.quarter}/${newReport.year} của bộ phận này đã tồn tại.`);
+      }
 
       const { data, error } = await supabase
         .from('bod_quarterly_reports')
         .insert([{
           ...newReport,
           manager_id: user.id,
-          department_id: profile?.department_id || 'DEPT_UNSET',
+          department_id: departmentId,
           status: 'DRAFT'
         }])
         .select()
@@ -88,7 +115,14 @@ export const ManagerReportView = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['manager-bod-reports'] });
       setIsCreateDialogOpen(false);
-      toast({ title: "Thành công", description: "Báo cáo mới đã được tạo bộ khung." });
+      toast({ title: "Thành công", description: "Báo cáo mới đã được khởi tạo." });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Lỗi", 
+        description: error.message || "Không thể tạo báo cáo. Vui lòng kiểm tra lại.",
+        variant: "destructive"
+      });
     }
   });
 

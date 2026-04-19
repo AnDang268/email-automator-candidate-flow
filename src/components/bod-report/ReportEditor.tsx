@@ -116,7 +116,12 @@ export const ReportEditor = ({ reportId, onBack }: ReportEditorProps) => {
   };
 
   const handleSubmit = () => {
-    updateMutation.mutate({ ...reportData, status: 'SUBMITTED', submitted_at: new Date().toISOString() });
+    // Determine the next status based on current status or just set to SUBMITTED
+    updateMutation.mutate({ 
+      ...reportData, 
+      status: 'SUBMITTED', 
+      submitted_at: new Date().toISOString() 
+    });
     toast({ title: "Đã gửi", description: "Báo cáo đã được gửi cho Ban Giám Đốc." });
   };
 
@@ -202,7 +207,15 @@ export const ReportEditor = ({ reportId, onBack }: ReportEditorProps) => {
                 <LayoutList className="h-5 w-5 text-purple-600" />
                 Nhiệm vụ trọng tâm ({report.tasks?.length || 0})
               </CardTitle>
-              <Button size="sm" variant="outline" onClick={() => addTaskMutation.mutate({ title: 'Nhiệm vụ mới', progress: 0, status: 'TODO' })}>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                onClick={() => addTaskMutation.mutate({ 
+                  title: 'Nhiệm vụ mới', 
+                  progress: 0, 
+                  status: 'TODO' 
+                })}
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 Thêm nhiệm vụ
               </Button>
