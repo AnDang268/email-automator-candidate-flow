@@ -548,6 +548,8 @@ export class DatabaseSetupService {
         -- Create trigger to auto-update updated_at
         DROP TRIGGER IF EXISTS update_assets_updated_at ON public.assets;
         CREATE TRIGGER update_assets_updated_at
+          BEFORE UPDATE ON public.assets
+          FOR EACH ROW
           EXECUTE FUNCTION public.update_assets_updated_at_column();
         
         -- Force Supabase to refresh its schema cache

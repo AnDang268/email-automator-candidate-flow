@@ -651,7 +651,7 @@ export const BasicAssetsManager = () => {
     const activeCount = assets.filter(a => a.status === 'ACTIVE').length;
 
     return (
-      <div className="bg-white flex flex-col min-h-full print-paper">
+      <div className="bg-white flex flex-col h-auto overflow-visible print-paper">
         {/* ZONE A — DOC HEADER */}
         <div className="flex justify-between items-start border-b-[3px] border-[#c8102e] pb-4 mb-6">
            <div className="zone-a-left">
@@ -690,7 +690,7 @@ export const BasicAssetsManager = () => {
         </div>
 
         {/* ZONE C — CONTENT TABLE */}
-        <div className="rpt-zone-c flex-1">
+        <div className="rpt-zone-c h-auto overflow-visible">
            <table>
               <thead>
                  <tr>

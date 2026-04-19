@@ -704,7 +704,7 @@ export function BudgetManager() {
     return (
       <div className={cn(
         "bg-white flex flex-col min-h-full",
-        !isPreview && "print-paper p-0 w-full"
+        !isPreview && "print-paper p-0 w-full block h-auto overflow-visible"
       )}>
         {/* ZONE A — DOC HEADER */}
         <div className="rpt-zone-a flex justify-between items-start border-b-[3px] border-[#c8102e] pb-4 mb-6">
@@ -744,25 +744,28 @@ export function BudgetManager() {
         </div>
 
         {/* ZONE C — 2-COLUMN COMPARE */}
-        <div className="rpt-zone-c grid grid-cols-2 gap-0 border border-zinc-200 bg-zinc-200 flex-1">
+        <div className={cn(
+          "rpt-zone-c grid grid-cols-2 gap-0 border border-zinc-200 bg-zinc-200",
+          isPreview ? "flex-1" : "h-auto overflow-visible"
+        )}>
            {/* LEFT COLUMN: BUDGET */}
-           <div className="bg-white border-r border-zinc-200 flex flex-col">
+           <div className={cn("bg-white border-r border-zinc-200 flex flex-col", !isPreview && "h-auto overflow-visible block")}>
               <div className="bg-[#0d3d2e] text-white p-2.5 flex justify-between items-center">
                  <span className="text-[10px] font-black tracking-widest uppercase">Cấu trúc Dự toán</span>
                  <span className="bg-[#1A6B3C] px-2.5 py-0.5 rounded-full text-[10px] font-black">{formatCurrency(stats.totalApproved)}</span>
               </div>
-              <div className="p-4 flex-1">
+              <div className={cn("p-4", isPreview ? "flex-1" : "h-auto overflow-visible")}>
                  <RenderGroupTree nodes={comparisonData} mode="budget" isPrint={true} />
               </div>
            </div>
 
            {/* RIGHT COLUMN: ACTUAL */}
-           <div className="bg-white flex flex-col">
+           <div className={cn("bg-white flex flex-col", !isPreview && "h-auto overflow-visible block")}>
               <div className="bg-[#1e1e1e] text-white p-2.5 flex justify-between items-center">
                  <span className="text-[10px] font-black tracking-widest uppercase">Giao dịch thực tế</span>
                  <span className="bg-[#c8102e] px-2.5 py-0.5 rounded-full text-[10px] font-black">{formatCurrency(stats.totalSpent)}</span>
               </div>
-              <div className="p-4 flex-1">
+              <div className={cn("p-4", isPreview ? "flex-1" : "h-auto overflow-visible")}>
                  <RenderGroupTree nodes={comparisonData} mode="actual" isPrint={true} />
               </div>
            </div>
