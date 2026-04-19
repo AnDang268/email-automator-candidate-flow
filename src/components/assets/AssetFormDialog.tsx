@@ -32,7 +32,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info } from "lucide-react";
+import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info, ShieldCheck, Disc, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -94,12 +94,24 @@ export const AssetFormDialog = ({
 
           <div className="p-6 pt-2">
             <Tabs defaultValue="basic" className="w-full">
-              <TabsList className="grid w-full grid-cols-5 mb-6 bg-slate-100/50 p-1 rounded-xl">
-                <TabsTrigger value="basic" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">📋 Cơ bản</TabsTrigger>
-                <TabsTrigger value="spec" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💻 Kỹ thuật</TabsTrigger>
-                <TabsTrigger value="purchase" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💰 Mua sắm</TabsTrigger>
-                <TabsTrigger value="network" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">🌐 Mạng/SIM</TabsTrigger>
-                <TabsTrigger value="other" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">⚙️ Khác</TabsTrigger>
+              <TabsList className="flex w-full mb-6 bg-slate-100/50 p-1 rounded-xl overflow-x-auto">
+                <TabsTrigger value="basic" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">📋 Cơ bản</TabsTrigger>
+                
+                {(['IT', 'COMPUTER', 'SERVER', 'MOBILE', 'PRINTER', 'CAMERA', 'MEETING_EQUIPMENT'].includes(formData.category)) && (
+                  <TabsTrigger value="spec" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💻 Kỹ thuật</TabsTrigger>
+                )}
+
+                {formData.category === 'SOFTWARE' && (
+                  <TabsTrigger value="software" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💿 Phần mềm</TabsTrigger>
+                )}
+
+                <TabsTrigger value="purchase" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💰 Mua sắm</TabsTrigger>
+                
+                {formData.category === 'MOBILE' && (
+                  <TabsTrigger value="network" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">🌐 Mạng/SIM</TabsTrigger>
+                )}
+                
+                <TabsTrigger value="other" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">⚙️ Khác</TabsTrigger>
               </TabsList>
 
               <TabsContent value="basic" className="space-y-5 animate-in fade-in-50 duration-300">
@@ -309,6 +321,84 @@ export const AssetFormDialog = ({
                       placeholder="VD: 11 Pro, Sonoma 14..."
                       value={formData.os_version || ''}
                       onChange={(e) => setFormData({ ...formData, os_version: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="software" className="space-y-5 animate-in fade-in-50 duration-300">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-slate-400" /> Mã bản quyền (License Key)
+                    </Label>
+                    <Input
+                      placeholder="VD: XXXX-YYYY-ZZZZ..."
+                      value={formData.software_license_id || ''}
+                      onChange={(e) => setFormData({ ...formData, software_license_id: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-slate-400" /> Số lượng Seat / User
+                    </Label>
+                    <Input
+                      type="number"
+                      placeholder="1"
+                      value={formData.seat_count || 1}
+                      onChange={(e) => setFormData({ ...formData, seat_count: Number(e.target.value) })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Nhà cung cấp phần mềm</Label>
+                    <Input
+                      placeholder="VD: Microsoft, Adobe..."
+                      value={formData.vendor_name || ''}
+                      onChange={(e) => setFormData({ ...formData, vendor_name: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Loại hình cấp phép</Label>
+                    <Select
+                      value={formData.licensing_type || 'SUBSCRIPTION'}
+                      onValueChange={(value) => setFormData({ ...formData, licensing_type: value })}
+                    >
+                      <SelectTrigger className="h-10 rounded-lg border-slate-200">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl border-slate-200 shadow-xl">
+                        <SelectItem value="SUBSCRIPTION">Thuê bao (Subscription)</SelectItem>
+                        <SelectItem value="PERPETUAL">Vĩnh viễn (Perpetual)</SelectItem>
+                        <SelectItem value="OPEN_SOURCE">Mã nguồn mở</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Chu kỳ thanh toán</Label>
+                    <Select
+                      value={formData.billing_cycle || 'YEARLY'}
+                      onValueChange={(value) => setFormData({ ...formData, billing_cycle: value })}
+                    >
+                      <SelectTrigger className="h-10 rounded-lg border-slate-200">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl border-slate-200 shadow-xl">
+                        <SelectItem value="MONTHLY">Hàng tháng</SelectItem>
+                        <SelectItem value="YEARLY">Hàng năm</SelectItem>
+                        <SelectItem value="ONCE">Một lần</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Ngày gia hạn tiếp theo</Label>
+                    <Input
+                      type="date"
+                      value={formData.subscription_renew_date || ''}
+                      onChange={(e) => setFormData({ ...formData, subscription_renew_date: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
                     />
                   </div>

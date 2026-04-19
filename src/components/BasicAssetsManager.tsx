@@ -308,8 +308,8 @@ export const BasicAssetsManager = () => {
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [selectedAssetForMaintenance, setSelectedAssetForMaintenance] = useState<{ id: string, name: string } | null>(null);
   const [showAssignmentWizard, setShowAssignmentWizard] = useState(false);
-
-
+  const [schemaError, setSchemaError] = useState(false);
+  const [fixingSchema, setFixingSchema] = useState(false);
   // Calculate totalPages
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -582,15 +582,52 @@ export const BasicAssetsManager = () => {
 
       await loadAssets();
       handleCloseDialog();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving asset:', error);
+      
+      // Handle schema mismatch (400 Bad Request)
+      if (error.code === '42703' || error.message?.includes('column') || (error.status === 400)) {
+        setSchemaError(true);
+        toast({
+          title: "Lỗi cấu trúc dữ liệu",
+          description: "Bảng Tài sản đang thiếu một số cột mới. Vui lòng nhấn nút 'Cập nhật cấu trúc' phía trên.",
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Lỗi lưu dữ liệu",
+          description: error.message || "Không thể lưu thông tin tài sản",
+          variant: "destructive"
+        });
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Handle Schema Fix
+  const handleFixSchema = async () => {
+    try {
+      setFixingSchema(true);
+      const result = await DatabaseSetupService.createAssetsTable();
+      if (result.success) {
+        setSchemaError(false);
+        toast({
+          title: "Cập nhật thành công",
+          description: "Cấu trúc bảng tài sản đã được đồng bộ. Bạn có thể thử lưu lại.",
+        });
+      } else {
+        throw new Error(result.error);
+      }
+    } catch (error: any) {
+      console.error('Error fixing schema:', error);
       toast({
-        title: "Lỗi lưu dữ liệu",
-        description: "Không thể lưu thông tin tài sản",
+        title: "Lỗi cập nhật",
+        description: error.message || "Không thể tự động cập nhật cấu trúc bảng",
         variant: "destructive"
       });
     } finally {
-      setSaving(false);
+      setFixingSchema(false);
     }
   };
 
@@ -774,6 +811,17 @@ export const BasicAssetsManager = () => {
       'Loại License',
       'Ngày gia hạn',
       'Người sử dụng',
+      'Hãng SX',
+      'Model',
+      'CPU',
+      'RAM',
+      'Ổ cứng',
+      'GPU',
+      'HĐH',
+      'Hostname',
+      'IP Address',
+      'MAC Address',
+      'SĐT/IMEI',
       'Ghi chú'
     ].join(',');
 
@@ -794,6 +842,17 @@ export const BasicAssetsManager = () => {
       asset.licensing_type || '',
       asset.subscription_renew_date || '',
       `"${asset.employee_id ? (employees.find(e => e.id === asset.employee_id)?.full_name || '') : ''}"`,
+      `"${asset.manufacturer || ''}"`,
+      `"${asset.model || ''}"`,
+      `"${asset.cpu || ''}"`,
+      `"${asset.ram || ''}"`,
+      `"${asset.storage || ''}"`,
+      `"${asset.gpu || ''}"`,
+      `"${asset.os || ''}"`,
+      `"${asset.hostname || ''}"`,
+      `"${asset.ip_address || ''}"`,
+      `"${asset.mac_address || ''}"`,
+      `"${asset.phone_number || asset.imei || ''}"`,
       `"${asset.notes || ''}"`
     ].join(','));
 
@@ -862,6 +921,17 @@ export const BasicAssetsManager = () => {
                 <HeaderActionButton icon={RotateCcw} onClick={resetColumnWidths} title="Reset Columns">
                   Reset
                 </HeaderActionButton>
+
+                {schemaError && (
+                  <HeaderActionButton 
+                    icon={Wrench} 
+                    onClick={handleFixSchema}
+                    disabled={fixingSchema}
+                    className="bg-amber-100 text-amber-1000 hover:bg-amber-200 border-amber-300 shadow-sm animate-pulse font-bold"
+                  >
+                    {fixingSchema ? "Đang xử lý..." : "Cập nhật cấu trúc Bảng"}
+                  </HeaderActionButton>
+                )}
                 
                 <div className="w-px h-6 bg-zinc-200 mx-1 hidden lg:block"></div>
                 

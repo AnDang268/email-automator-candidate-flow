@@ -64,6 +64,20 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
     { value: 'warranty_provider', label: 'Nhà bảo hành', required: false },
     { value: 'status', label: 'Trạng thái', required: false },
     { value: 'condition', label: 'Tình trạng', required: false },
+    { value: 'cpu', label: 'CPU', required: false },
+    { value: 'ram', label: 'RAM', required: false },
+    { value: 'storage', label: 'Ổ cứng', required: false },
+    { value: 'gpu', label: 'GPU', required: false },
+    { value: 'os', label: 'Hệ điều hành', required: false },
+    { value: 'hostname', label: 'Hostname', required: false },
+    { value: 'ip_address', label: 'IP Address', required: false },
+    { value: 'mac_address', label: 'MAC Address', required: false },
+    { value: 'phone_number', label: 'Số điện thoại', required: false },
+    { value: 'imei', label: 'IMEI', required: false },
+    { value: 'software_license_id', label: 'License Key', required: false },
+    { value: 'vendor_name', label: 'Vendor Phần mềm', required: false },
+    { value: 'seat_count', label: 'Số lượng Seat', required: false },
+    { value: 'subscription_renew_date', label: 'Ngày gia hạn PM', required: false },
     { value: 'notes', label: 'Ghi chú', required: false }
   ];
 
