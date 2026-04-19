@@ -311,9 +311,6 @@ const ASSET_MANAGER_STYLE = `
     padding: 6px 8px;
     border: 1px solid #e4e4e7;
   }
-  @media screen {
-    .print-paper { display: none; }
-  }
   @media print {
     @page { 
       size: A4 landscape; 
@@ -325,22 +322,25 @@ const ASSET_MANAGER_STYLE = `
       color-adjust: exact !important;
     }
 
-    /* HIDE THE ENTIRE APP SHELL AND ALL PORTALS EXCEPT THE PRINT ONE */
-    #root, .no-print, header, nav, footer, .sidebar, .navbar, [data-radix-portal] { 
-      display: none !important; 
+    /* General Hiding Strategy — Visibility hidden allows Portals to stay active but hides UI */
+    body { 
+      visibility: hidden !important; 
+      background: white !important;
     }
 
-    /* EXPLICITLY SHOW THE PORTALED CONTENT */
-    body > [data-print-portal] {
-      display: block !important;
+    /* EXPLICITLY SHOW AND POSITION THE PORTALED CONTENT */
+    [data-print-portal], [data-print-portal] * {
       visibility: visible !important;
-      width: 100% !important;
-      height: auto !important;
-      overflow: visible !important;
+    }
+
+    [data-print-portal] {
+      display: block !important;
       position: absolute !important;
       top: 0 !important;
       left: 0 !important;
-      background: white !important;
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
       z-index: 99999 !important;
     }
 
@@ -1859,7 +1859,7 @@ NOTIFY pgrst, 'reload schema';`}
           </div>
         </FullScreenDialogContent>
       </Dialog>
-      {createPortal(
+      {!isPrintDesignerOpen && createPortal(
         <div data-print-portal="" className="hidden print:block">
           <div className="print-paper">
              <RenderAssetReport />

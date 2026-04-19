@@ -638,7 +638,8 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
             </Card>
 
             {/* Print Area - Hidden on screen, visible on print */}
-            <div id="print-container" className="hidden print:block fixed inset-0 bg-white z-[9999]">
+            {/* Print Area - Hidden on screen, visible on print */}
+            <div data-print-portal="labels" className="hidden print:block fixed inset-0 bg-white z-[9999]">
                 <style>{`
                     @media print {
                         @page {
@@ -646,42 +647,26 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                             margin: ${config.printMode === 'roll' ? '0' : `${config.pageMargin}mm`};
                         }
                         
-                        html, body {
-                            margin: 0 !important;
-                            padding: 0 !important;
-                            height: auto !important;
-                            visibility: hidden !important;
-                            background: white !important;
-                        }
-
-                        #print-container {
+                        /* The portal content should be visible */
+                        [data-print-portal="labels"] {
                             visibility: visible !important;
+                            display: block !important;
                             position: absolute !important;
                             left: 0 !important;
                             top: 0 !important;
                             width: 100% !important;
                             background: white !important;
-                            display: block !important;
                             -webkit-print-color-adjust: exact !important;
                             print-color-adjust: exact !important;
                         }
 
-                        #print-container * {
+                        [data-print-portal="labels"] * {
                             visibility: visible !important;
-                        }
-
-                        /* Hide absolute everything else Radix Portals, etc. */
-                        div:not(#print-container):not(#print-container *) {
-                            display: none !important;
-                        }
-
-                        .no-print {
-                            display: none !important;
                         }
                     }
                 `}</style>
                 <div 
-                    className="flex flex-wrap" 
+                    className="flex flex-wrap print-paper" 
                     style={{ 
                         width: config.printMode === 'roll' ? `${config.paperWidth}mm` : '100%',
                         gap: `${config.verticalGap}mm ${config.horizontalGap}mm`

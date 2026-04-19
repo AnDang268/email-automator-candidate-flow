@@ -862,22 +862,25 @@ export function BudgetManager() {
             color-adjust: exact !important;
           }
 
-          /* HIDE THE ENTIRE APP SHELL AND ALL PORTALS EXCEPT THE PRINT ONE */
-          #root, [role="tablist"], button, input, select, .sidebar, .navbar, header, nav, .shadow-xl, [data-radix-portal] { 
-            display: none !important; 
+          /* General Hiding Strategy */
+          body { 
+            visibility: hidden !important; 
+            background: white !important;
           }
 
-          /* EXPLICITLY SHOW THE PORTALED CONTENT */
-          body > [data-print-portal] {
-            display: block !important;
+          /* EXPLICITLY SHOW AND POSITION THE PORTALED CONTENT */
+          [data-print-portal], [data-print-portal] * {
             visibility: visible !important;
-            width: 100% !important;
-            height: auto !important;
-            overflow: visible !important;
+          }
+
+          [data-print-portal] {
+            display: block !important;
             position: absolute !important;
             top: 0 !important;
             left: 0 !important;
-            background: white !important;
+            width: 100% !important;
+            height: auto !important;
+            overflow: visible !important;
             z-index: 99999 !important;
           }
 
@@ -895,6 +898,7 @@ export function BudgetManager() {
             width: 100% !important;
             border-collapse: collapse !important;
             table-layout: fixed !important;
+            background: transparent !important;
           }
           .rpt-zone-c-col {
             display: table-cell !important;
