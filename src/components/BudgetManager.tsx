@@ -842,50 +842,84 @@ export function BudgetManager() {
         @media print {
           @page { 
             size: A4 landscape; 
-            margin: 12mm 15mm; 
+            margin: 10mm 12mm; 
           }
           
-          /* Force colors to print */
+          /* Force colors and background */
           * { 
             -webkit-print-color-adjust: exact !important; 
             print-color-adjust: exact !important; 
+            color-adjust: exact !important;
           }
 
-          /* Hide UI elements */
+          /* Hide all UI elements except the print paper */
+          body > *:not(.print-paper), 
           .no-print, [role="tablist"], button, input, select, .shadow-xl, .shadow-sm, .sidebar, .navbar { 
             display: none !important; 
           }
           
-          body { 
+          /* Reset layout for print */
+          html, body { 
+            width: 100% !important;
+            height: auto !important;
             background: white !important; 
             margin: 0 !important; 
             padding: 0 !important;
-            -webkit-print-color-adjust: exact;
+            overflow: visible !important;
           }
 
-          #root { padding: 0 !important; margin: 0 !important; }
+          #root { 
+            width: 100% !important;
+            height: auto !important;
+            padding: 0 !important; 
+            margin: 0 !important; 
+            overflow: visible !important;
+            display: block !important;
+          }
           
           .print-paper {
             display: block !important;
             width: 100% !important;
+            min-height: 100% !important;
             height: auto !important;
             box-shadow: none !important;
             border: none !important;
             padding: 0 !important;
             margin: 0 !important;
+            position: relative !important;
+            left: 0 !important;
+            top: 0 !important;
+            overflow: visible !important;
           }
 
-          /* Ensure Zone C panels fill height but don't break awkwardly */
+          /* Optimize side-by-side for breaking */
           .rpt-zone-c {
-            min-height: 450px;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 2px !important;
+            width: 100% !important;
+            height: auto !important;
+            overflow: visible !important;
+            background: #eee !important;
+            page-break-inside: auto !important;
           }
           
-          /* Prevent breaking inside key blocks */
-          .rpt-zone-a, .rpt-zone-b, .rpt-zone-d, .rpt-zone-e, .rpt-s-card {
+          .rpt-zone-c > div {
+            height: auto !important;
+            overflow: visible !important;
+            page-break-inside: auto !important;
+          }
+          
+          /* Prevent items from being cut in half */
+          .rpt-zone-a, .rpt-zone-b, .rpt-zone-d, .rpt-zone-e, .rpt-s-card, .group-header-print {
             break-inside: avoid;
+            page-break-inside: avoid;
           }
           
-          /* Links and icons cleanup for print */
+          /* Ensure text is dark and legible */
+          .text-zinc-500, .text-zinc-400 { color: #666 !important; }
+          .text-zinc-900 { color: #000 !important; }
+          
           a { text-decoration: none; color: inherit; }
         }
       ` }} />

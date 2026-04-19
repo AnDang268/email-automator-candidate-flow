@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  FullScreenDialogContent,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -315,25 +316,68 @@ const ASSET_MANAGER_STYLE = `
   @media print {
     @page { 
       size: A4 landscape; 
-      margin: 12mm 15mm; 
+      margin: 10mm 12mm; 
     }
     * { 
       -webkit-print-color-adjust: exact !important; 
       print-color-adjust: exact !important; 
+      color-adjust: exact !important;
     }
+
+    /* Hide UI elements */
+    body > *:not(.print-paper),
     .no-print, [role="tablist"], button, input, select, .shadow-xl, .shadow-sm, .sidebar, .navbar, .pagination-controls, .asset-import-wizard, .maintenance-dialog { 
       display: none !important; 
     }
-    body { background: white !important; margin: 0 !important; padding: 0 !important; }
-    #root { padding: 0 !important; margin: 0 !important; }
+
+    /* Reset layout for print */
+    html, body { 
+      width: 100% !important;
+      height: auto !important;
+      background: white !important; 
+      margin: 0 !important; 
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+
+    #root { 
+      width: 100% !important;
+      height: auto !important;
+      padding: 0 !important; 
+      margin: 0 !important; 
+      display: block !important;
+      overflow: visible !important;
+    }
+
     .print-paper {
       display: block !important;
+      min-height: 100% !important;
       width: 100% !important;
       height: auto !important;
       box-shadow: none !important;
       border: none !important;
       padding: 0 !important;
       margin: 0 !important;
+      position: relative !important;
+      left: 0 !important;
+      top: 0 !important;
+      overflow: visible !important;
+    }
+
+    /* Prevent breaking inside key blocks */
+    .zone-a-left, .zone-a-right, .rpt-zone-c th, .grid-cols-4, .signatures-section {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .rpt-zone-c table {
+      width: 100% !important;
+      page-break-inside: auto !important;
+    }
+
+    .rpt-zone-c tr {
+      page-break-inside: avoid !important;
+      page-break-after: auto !important;
     }
   }
 `;
@@ -1775,7 +1819,7 @@ export const BasicAssetsManager = () => {
 
       {/* Label Printing Designer Dialog */}
       <Dialog open={isPrintDesignerOpen} onOpenChange={setIsPrintDesignerOpen}>
-        <DialogContent className="max-w-none w-screen h-screen m-0 rounded-none overflow-y-auto p-0 border-none shadow-none no-print flex flex-col">
+        <FullScreenDialogContent className="no-print">
           <div className="p-6 bg-white border-b flex justify-between items-center sticky top-0 z-10 shadow-sm">
             <div>
               <DialogTitle className="text-2xl font-black tracking-tight text-zinc-900 leading-none mb-1 font-geist uppercase">Thiết kế & In tem tài sản</DialogTitle>
@@ -1785,13 +1829,13 @@ export const BasicAssetsManager = () => {
               <X className="h-5 w-5" />
             </Button>
           </div>
-          <div className="p-8">
+          <div className="flex-1 overflow-y-auto w-full p-8">
             <AssetLabelDesigner 
               assetsForPrint={assetsToPrint} 
               onClose={() => setIsPrintDesignerOpen(false)} 
             />
           </div>
-        </DialogContent>
+        </FullScreenDialogContent>
       </Dialog>
       <RenderAssetReport />
     </div>
