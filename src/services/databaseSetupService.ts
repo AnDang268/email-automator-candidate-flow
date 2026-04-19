@@ -382,8 +382,11 @@ export class DatabaseSetupService {
           asset_code TEXT UNIQUE,
           label_asset_code TEXT UNIQUE,
           asset_name TEXT NOT NULL,
+          description TEXT,
           category TEXT,
+          subcategory TEXT,
           department TEXT,
+          location TEXT,
           status TEXT DEFAULT 'ACTIVE',
           condition TEXT,
           purchase_date DATE,
@@ -429,6 +432,15 @@ export class DatabaseSetupService {
           -- Basic additions
           IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'label_asset_code') THEN
             ALTER TABLE public.assets ADD COLUMN label_asset_code TEXT UNIQUE;
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'description') THEN
+            ALTER TABLE public.assets ADD COLUMN description TEXT;
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'location') THEN
+            ALTER TABLE public.assets ADD COLUMN location TEXT;
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'subcategory') THEN
+            ALTER TABLE public.assets ADD COLUMN subcategory TEXT;
           END IF;
           
           -- Technical specs

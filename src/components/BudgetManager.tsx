@@ -556,59 +556,82 @@ export function BudgetManager() {
       <div className={cn("space-y-1", !isPrint && depth === 0 && "space-y-6")}>
         {nodes.map((node) => {
           const isGroup = depth === 0;
-          const isExpanded = expandedNodes.has(node.id);
+          const isExpanded = isPrint || expandedNodes.has(node.id);
 
           return (
-            <div key={node.id} className={cn("rounded-2xl transition-all", isGroup && !isPrint && "border border-zinc-100 bg-white shadow-sm p-4", !isGroup && "ml-4")}>
-              <div className="flex items-center justify-between mb-2">
+            <div key={node.id} className={cn(
+              "transition-all", 
+              isGroup && !isPrint && "border border-zinc-100 bg-white shadow-sm p-4 rounded-2xl", 
+              !isGroup && !isPrint && "ml-4",
+              isPrint && "border-b border-zinc-100 last:border-0"
+            )}>
+              <div className="flex items-center justify-between py-2">
                 <div className="flex items-center gap-3">
-                  <div className={cn("flex items-center justify-center rounded-xl shadow-sm cursor-pointer transition-transform active:scale-95", 
-                    isGroup ? "w-10 h-10 bg-[#1A6B3C] text-white" : "w-7 h-7 bg-zinc-50 text-zinc-400")}
-                    onClick={() => toggleNodeExpansion(node.id)}
-                  >
-                    {isGroup ? (isExpanded ? <ChevronDown className="w-5 h-5" /> : <Layers className="w-5 h-5" />) : 
-                               (isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />)}
-                  </div>
-                  <div className="cursor-pointer" onClick={() => toggleNodeExpansion(node.id)}>
-                    <h4 className={cn("font-black uppercase tracking-tighter", isGroup ? "text-sm text-zinc-800" : "text-[11px] text-zinc-500 hover:text-[#1A6B3C]")}>{node.name}</h4>
+                  {!isPrint && (
+                    <div className={cn("flex items-center justify-center rounded-xl shadow-sm cursor-pointer transition-transform active:scale-95", 
+                      isGroup ? "w-10 h-10 bg-[#1A6B3C] text-white" : "w-7 h-7 bg-zinc-50 text-zinc-400")}
+                      onClick={() => toggleNodeExpansion(node.id)}
+                    >
+                      {isGroup ? (isExpanded ? <ChevronDown className="w-5 h-5" /> : <Layers className="w-5 h-5" />) : 
+                                 (isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />)}
+                    </div>
+                  )}
+                  {isPrint && isGroup && <div className="w-1 h-4 bg-[#1A6B3C] rounded-full" />}
+                  <div className={cn(!isPrint && "cursor-pointer")} onClick={() => !isPrint && toggleNodeExpansion(node.id)}>
+                    <h4 className={cn(
+                      "font-black uppercase tracking-tighter", 
+                      isGroup ? (isPrint ? "text-[11px] text-zinc-800" : "text-sm text-zinc-800") : "text-[10px] text-zinc-500"
+                    )}>{node.name}</h4>
                   </div>
                 </div>
                 <div className="flex items-center gap-6">
                   {(mode === 'budget' || mode === 'analysis' || mode === 'print') && (
-                    <div className="text-right min-w-[90px]">
-                      <div className="text-[8px] text-zinc-400 font-black uppercase mb-1">Dự toán</div>
-                      <div className="font-mono font-black text-[#1A6B3C] text-xs">{formatCurrency(node.planned)}</div>
+                    <div className="text-right min-w-[80px]">
+                      {isGroup && !isPrint && <div className="text-[8px] text-zinc-400 font-black uppercase mb-1">Dự toán</div>}
+                      <div className={cn("font-mono font-black text-xs", isPrint ? "text-[#1A6B3C]" : "text-[#1A6B3C]")}>{formatCurrency(node.planned)}</div>
                     </div>
                   )}
                   {(mode === 'actual' || mode === 'analysis' || mode === 'print') && (
-                    <div className="text-right border-l-2 border-zinc-100 pl-4 min-w-[90px]">
-                      <div className="text-[8px] text-zinc-400 font-black uppercase mb-1">Thực tế</div>
-                      <div className="font-mono font-black text-zinc-800 text-xs">{formatCurrency(node.actual)}</div>
+                    <div className={cn("text-right min-w-[80px]", !isPrint && "border-l-2 border-zinc-100 pl-4")}>
+                      {isGroup && !isPrint && <div className="text-[8px] text-zinc-400 font-black uppercase mb-1">Thực tế</div>}
+                      <div className={cn("font-mono font-black text-xs", isPrint ? "text-zinc-800" : "text-zinc-800")}>{mode === 'actual' ? `-${formatCurrency(node.actual)}` : formatCurrency(node.actual)}</div>
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Only show direct details for this node if expanded */}
               {isExpanded && (
-                <>
+                <div className={cn(isPrint && "pb-2")}>
                   {mode === 'budget' && node.items && node.items.length > 0 && (
-                    <div className="mt-2 ml-12 space-y-1.5 border-l-2 border-[#1A6B3C]/10 pl-4 py-1 animate-in slide-in-from-left-2 duration-200">
+                    <div className={cn(
+                      "animate-in slide-in-from-left-2 duration-200",
+                      isPrint ? "ml-4 space-y-1" : "mt-2 ml-12 space-y-1.5 border-l-2 border-[#1A6B3C]/10 pl-4 py-1"
+                    )}>
                       {node.items.map((item: any) => (
-                        <div key={item.id} className="flex items-center justify-between p-2.5 bg-[#FAFBF9]/50 rounded-xl hover:bg-[#1A6B3C]/5">
-                           <span className="text-[11px] font-bold text-zinc-600">{item.name}</span>
+                        <div key={item.id} className={cn(
+                          "flex items-center justify-between",
+                          !isPrint ? "p-2.5 bg-[#FAFBF9]/50 rounded-xl hover:bg-[#1A6B3C]/5" : "text-[10px] py-0.5"
+                        )}>
+                           <span className={cn(isPrint ? "text-zinc-500" : "text-[11px] font-bold text-zinc-600")}>{item.name}</span>
                            <span className="font-mono text-[10px] font-black text-[#1A6B3C]">{formatCurrency(item.planned_amount)}</span>
                         </div>
                       ))}
                     </div>
                   )}
                   {mode === 'actual' && node.details && node.details.length > 0 && (
-                    <div className="mt-2 ml-12 space-y-1.5 border-l-2 border-dashed border-zinc-200 pl-4 py-1 animate-in slide-in-from-left-2 duration-200">
+                    <div className={cn(
+                      "animate-in slide-in-from-left-2 duration-200",
+                      isPrint ? "ml-4 space-y-1" : "mt-2 ml-12 space-y-1.5 border-l-2 border-dashed border-zinc-200 pl-4 py-1"
+                    )}>
                       {node.details.map((d: any) => (
-                        <div key={d.id} className="flex items-center justify-between p-2.5 bg-white border border-zinc-100 rounded-xl">
+                        <div key={d.id} className={cn(
+                          "flex items-center justify-between",
+                          !isPrint ? "p-2.5 bg-white border border-zinc-100 rounded-xl" : "text-[10px] py-0.5"
+                        )}>
                            <div className="flex flex-col">
-                              <span className="text-[10px] font-bold text-zinc-700">{d.title}</span>
-                              <span className="text-[8px] text-zinc-300">{new Date(d.created_at).toLocaleDateString('vi-VN')}</span>
+                              <span className={cn(isPrint ? "text-zinc-600" : "text-[10px] font-bold text-zinc-700")}>{d.title}</span>
+                              {isPrint && d.created_at && <span className="text-[8px] text-zinc-400">{new Date(d.created_at).toLocaleDateString('vi-VN')}</span>}
+                              {!isPrint && <span className="text-[8px] text-zinc-300">{new Date(d.created_at).toLocaleDateString('vi-VN')}</span>}
                            </div>
                            <span className="font-mono text-[10px] font-black text-zinc-900">-{formatCurrency(d.amount)}</span>
                         </div>
@@ -617,11 +640,11 @@ export function BudgetManager() {
                   )}
 
                   {node.children && node.children.length > 0 && (
-                    <div className="mt-2 animate-in fade-in duration-300">
+                    <div className={cn(!isPrint && "mt-2 animate-in fade-in duration-300")}>
                       <RenderGroupTree nodes={node.children} depth={depth + 1} isPrint={isPrint} mode={mode} />
                     </div>
                   )}
-                </>
+                </div>
               )}
             </div>
           );
@@ -630,51 +653,122 @@ export function BudgetManager() {
     );
   };
 
+
   const RenderPrintReport = ({ isPreview = false }) => {
     if (!comparisonData || comparisonData.length === 0) return null;
+    const printDate = new Date().toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const usageRate = stats.totalApproved > 0 ? (stats.totalSpent / stats.totalApproved) * 100 : 0;
+
     return (
       <div className={cn(
-        "bg-white space-y-12",
-        !isPreview && "print-paper p-16 w-[850px] shadow-2xl space-y-12"
+        "bg-white flex flex-col min-h-full",
+        !isPreview && "print-paper p-0 w-full"
       )}>
-        <div className="mockup-header flex justify-between items-start border-b-4 border-zinc-900 pb-10">
-           <div>
-              <h1 className="text-5xl font-black tracking-tighter mb-2">QUẢN LÝ NGÂN SÁCH IT</h1>
-              <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs">Phòng bộ phận công nghệ · {isRangeMode ? `Giai đoạn ${selectedYear} - ${selectedYearEnd}` : `Năm ${selectedYear}`}</p>
+        {/* ZONE A — DOC HEADER */}
+        <div className="rpt-zone-a flex justify-between items-start border-b-[3px] border-[#c8102e] pb-4 mb-6">
+           <div className="zone-a-left">
+              <h1 className="text-xl font-bold text-zinc-900 leading-tight">Báo cáo So sánh Ngân sách IT</h1>
+              <p className="text-[11px] text-zinc-500 mt-1 font-medium">
+                Phân tích Dự toán vs Thực chi · {isRangeMode ? `Giai đoạn ${selectedYear} - ${selectedYearEnd}` : `Năm đơn ${selectedYear}`} · KTT · Tlexvn
+              </p>
            </div>
-           <div className="text-right">
-              <div className="w-20 h-20 bg-zinc-900 rounded-3xl flex items-center justify-center text-white ml-auto"><BarChart3 size={40} /></div>
-              <div className="text-[10px] font-black pt-2 opacity-50 uppercase tracking-widest">KienThanhTin Group</div>
-           </div>
-        </div>
-        <div className="grid grid-cols-3 gap-6">
-           <div className="bg-zinc-50 p-6 rounded-2xl">
-              <span className="text-[10px] font-bold text-zinc-400 block mb-1">DỰ TOÁN DUYỆT</span>
-              <span className="text-2xl font-black">{formatCurrency(stats.totalApproved)}</span>
-           </div>
-           <div className="bg-zinc-50 p-6 rounded-2xl">
-              <span className="text-[10px] font-bold text-zinc-400 block mb-1">THỰC CHI ĐẾN NAY</span>
-              <span className="text-2xl font-black">{formatCurrency(stats.totalSpent)}</span>
-           </div>
-           <div className="bg-[#1A6B3C]/5 p-6 rounded-2xl">
-              <span className="text-[10px] font-bold text-[#1A6B3C] block mb-1">NGÂN SÁCH CÒN LẠI</span>
-              <span className="text-2xl font-black text-[#1A6B3C]">{formatCurrency(stats.remaining)}</span>
+           <div className="zone-a-right text-right">
+              <div className="text-[10px] text-zinc-500 leading-relaxed font-bold">
+                Ngày in: <span className="text-zinc-900">{printDate}</span><br />
+                Người xuất: <span className="text-zinc-900">Admin</span>
+              </div>
+              <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eaf3de] text-[#27500a] text-[9px] font-black uppercase tracking-wider">
+                <div className="w-1.5 h-1.5 rounded-full bg-[#1A6B3C] animate-pulse" /> Realtime · Đã kết nối
+              </div>
            </div>
         </div>
-        <div className="space-y-6">
-           <h3 className="text-lg font-black uppercase flex items-center gap-3"><div className="w-1.5 h-7 bg-zinc-900" />Chi tiết phân cấp ngân sách</h3>
-           <div className="border-y-2 py-8">
-             <RenderGroupTree nodes={comparisonData} mode="print" isPrint={true} />
+
+        {/* ZONE B — SUMMARY BAR */}
+        <div className="rpt-zone-b grid grid-cols-3 gap-3 mb-6 p-4 bg-zinc-50 border border-zinc-200 rounded-lg">
+           <div className="rpt-s-card bg-white p-3 rounded border border-zinc-200 shadow-sm">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Tổng dự toán</div>
+              <div className="text-lg font-black text-[#1A6B3C]">{formatCurrency(stats.totalApproved)}</div>
+           </div>
+           <div className="rpt-s-card bg-white p-3 rounded border border-zinc-200 shadow-sm">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Thực chi đến nay</div>
+              <div className="text-lg font-black text-zinc-800">{formatCurrency(stats.totalSpent)}</div>
+           </div>
+           <div className="rpt-s-card bg-white p-3 rounded border border-zinc-200 shadow-sm">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Còn lại / Tỷ lệ sử dụng</div>
+              <div className="text-lg font-black text-[#1A6B3C]">
+                {formatCurrency(stats.remaining)} <span className="text-[11px] text-zinc-400 font-bold ml-1">({usageRate.toFixed(1)}%)</span>
+              </div>
            </div>
         </div>
-        <div className="grid grid-cols-3 pt-24 text-center">
-           <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Người lập biểu</div><div className="border-b mx-8" /></div>
-           <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-400">Kế toán trưởng</div><div className="border-b mx-8" /></div>
-           <div className="space-y-16"><div className="text-xs uppercase font-bold text-zinc-900">Ban giám đốc</div><div className="border-b-4 border-zinc-900 mx-8" /></div>
+
+        {/* ZONE C — 2-COLUMN COMPARE */}
+        <div className="rpt-zone-c grid grid-cols-2 gap-0 border border-zinc-200 bg-zinc-200 flex-1">
+           {/* LEFT COLUMN: BUDGET */}
+           <div className="bg-white border-r border-zinc-200 flex flex-col">
+              <div className="bg-[#0d3d2e] text-white p-2.5 flex justify-between items-center">
+                 <span className="text-[10px] font-black tracking-widest uppercase">Cấu trúc Dự toán</span>
+                 <span className="bg-[#1A6B3C] px-2.5 py-0.5 rounded-full text-[10px] font-black">{formatCurrency(stats.totalApproved)}</span>
+              </div>
+              <div className="p-4 flex-1">
+                 <RenderGroupTree nodes={comparisonData} mode="budget" isPrint={true} />
+              </div>
+           </div>
+
+           {/* RIGHT COLUMN: ACTUAL */}
+           <div className="bg-white flex flex-col">
+              <div className="bg-[#1e1e1e] text-white p-2.5 flex justify-between items-center">
+                 <span className="text-[10px] font-black tracking-widest uppercase">Giao dịch thực tế</span>
+                 <span className="bg-[#c8102e] px-2.5 py-0.5 rounded-full text-[10px] font-black">{formatCurrency(stats.totalSpent)}</span>
+              </div>
+              <div className="p-4 flex-1">
+                 <RenderGroupTree nodes={comparisonData} mode="actual" isPrint={true} />
+              </div>
+           </div>
+        </div>
+
+        {/* ZONE D — DIFF FOOTER */}
+        <div className="rpt-zone-d grid grid-cols-3 gap-0 border border-t-2 border-zinc-200 bg-zinc-50">
+           <div className="p-3 text-center border-r border-zinc-200">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase mb-1">Tổng dự toán</div>
+              <div className="text-sm font-black text-[#1A6B3C]">{formatCurrency(stats.totalApproved)}</div>
+           </div>
+           <div className="p-3 text-center border-r border-zinc-200">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase mb-1">Đã thực chi</div>
+              <div className="text-sm font-black text-zinc-800">{formatCurrency(stats.totalSpent)}</div>
+           </div>
+           <div className="p-3 text-center bg-[#f0f9f4]">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase mb-1">Còn lại (chênh lệch)</div>
+              <div className="text-sm font-black text-[#1A6B3C]">
+                +{formatCurrency(stats.remaining)} <span className="text-[10px] text-zinc-400 font-normal">({(100 - usageRate).toFixed(1)}%)</span>
+              </div>
+           </div>
+        </div>
+
+        {/* SIGNATURES SECTION */}
+        <div className="grid grid-cols-3 pt-12 pb-8 text-center bg-white border-t border-zinc-100">
+           <div className="space-y-12">
+              <div className="text-[10px] uppercase font-black text-zinc-400 tracking-widest">Người lập biểu</div>
+              <div className="border-b-2 border-zinc-100 mx-10" />
+           </div>
+           <div className="space-y-12">
+              <div className="text-[10px] uppercase font-black text-zinc-400 tracking-widest">Kế toán trưởng</div>
+              <div className="border-b-2 border-zinc-100 mx-10" />
+           </div>
+           <div className="space-y-12">
+              <div className="text-[10px] uppercase font-black text-zinc-900 tracking-widest">Ban giám đốc</div>
+              <div className="border-b-[3px] border-zinc-900 mx-10" />
+           </div>
+        </div>
+
+        {/* ZONE E — PAGE FOOTER */}
+        <div className="rpt-zone-e flex justify-between items-center px-4 py-2 bg-zinc-100 text-[9px] text-zinc-400 font-bold uppercase tracking-wider">
+           <span>Hệ thống Quản lý Ngân sách IT · KTT · Tlexvn</span>
+           <span>Dữ liệu Realtime · Trang 1/1</span>
         </div>
       </div>
     );
   };
+
 
   const paginatedItems = filteredItems.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
@@ -700,39 +794,60 @@ export function BudgetManager() {
   return (
     <div className="space-y-6 font-['Be_Vietnam_Pro'] text-[#1A1A1A]">
       <style dangerouslySetInnerHTML={{ __html: `
+        @media screen {
+          .print-paper { display: none; }
+        }
         @media print {
-          @page { size: A4; margin: 0; }
-          .no-print, [role="tablist"], button, input, select, .shadow-xl, .bg-zinc-50, .border-b { display: none !important; }
-          body { background: white !important; color: #1A1A1A !important; padding: 0 !important; margin: 0 !important; }
-          #root { padding: 0 !important; margin: 0 !important; }
-          .print-content-wrapper { 
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 210mm !important;
-            height: 297mm !important;
-            padding: 20mm !important;
-            margin: 0 !important;
-            background: white !important;
-            display: block !important;
-            z-index: 9999 !important;
-            -webkit-print-color-adjust: exact !important;
-            color-adjust: exact !important;
+          @page { 
+            size: A4 landscape; 
+            margin: 12mm 15mm; 
           }
-          .mockup-header { 
-            background: #1A1A1A !important; 
-            color: white !important; 
+          
+          /* Force colors to print */
+          * { 
             -webkit-print-color-adjust: exact !important; 
+            print-color-adjust: exact !important; 
           }
+
+          /* Hide UI elements */
+          .no-print, [role="tablist"], button, input, select, .shadow-xl, .shadow-sm, .sidebar, .navbar { 
+            display: none !important; 
+          }
+          
+          body { 
+            background: white !important; 
+            margin: 0 !important; 
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact;
+          }
+
+          #root { padding: 0 !important; margin: 0 !important; }
+          
           .print-paper {
+            display: block !important;
             width: 100% !important;
-            height: 100% !important;
+            height: auto !important;
             box-shadow: none !important;
             border: none !important;
             padding: 0 !important;
+            margin: 0 !important;
           }
+
+          /* Ensure Zone C panels fill height but don't break awkwardly */
+          .rpt-zone-c {
+            min-height: 450px;
+          }
+          
+          /* Prevent breaking inside key blocks */
+          .rpt-zone-a, .rpt-zone-b, .rpt-zone-d, .rpt-zone-e, .rpt-s-card {
+            break-inside: avoid;
+          }
+          
+          /* Links and icons cleanup for print */
+          a { text-decoration: none; color: inherit; }
         }
       ` }} />
+
 
       <input type="file" ref={fileInputRef} onChange={handleImportExcel} accept=".xlsx,.xls" className="hidden" />
 
@@ -1109,14 +1224,11 @@ export function BudgetManager() {
         )}
       </Tabs>
 
-      {/* Hidden Print Content - Always Mounted but hidden from screen */}
-      <div className="fixed top-0 left-0 w-0 h-0 overflow-hidden pointer-events-none opacity-0">
-        <div className="print:block print:relative print:w-full print:h-auto print:opacity-100 print:pointer-events-auto">
-          <div className="print-content-wrapper flex justify-center bg-white">
-            <RenderPrintReport isPreview={false} />
-          </div>
-        </div>
+      {/* Hidden Print Content - Always Mounted but hidden from screen except in print */}
+      <div className="print-paper">
+         <RenderPrintReport isPreview={false} />
       </div>
+
 
       {/* Group Management Restoration */}
       <Dialog open={showGroupDialog} onOpenChange={setShowGroupDialog}>

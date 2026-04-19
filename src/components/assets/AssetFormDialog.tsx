@@ -71,7 +71,7 @@ export const AssetFormDialog = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[750px] max-h-[90vh] overflow-y-auto p-0 border-none shadow-2xl">
+      <DialogContent className="sm:max-w-[1100px] max-h-[90vh] overflow-y-auto p-0 border-none shadow-2xl">
         <form onSubmit={onSubmit}>
           <DialogHeader className="p-6 pb-2 bg-gradient-to-b from-slate-50 to-white">
             <div className="flex items-center gap-3 mb-1">
@@ -115,7 +115,7 @@ export const AssetFormDialog = ({
               </TabsList>
 
               <TabsContent value="basic" className="space-y-5 animate-in fade-in-50 duration-300">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold flex items-center gap-2">
                       <Package className="w-4 h-4 text-slate-400" /> Tên tài sản <span className="text-red-500">*</span>
@@ -328,7 +328,7 @@ export const AssetFormDialog = ({
               </TabsContent>
               
               <TabsContent value="software" className="space-y-5 animate-in fade-in-50 duration-300">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-slate-400" /> Mã bản quyền (License Key)
@@ -406,7 +406,7 @@ export const AssetFormDialog = ({
               </TabsContent>
 
               <TabsContent value="purchase" className="space-y-5 animate-in fade-in-50 duration-300">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-slate-400" /> Ngày mua
