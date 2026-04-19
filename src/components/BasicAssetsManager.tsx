@@ -1544,7 +1544,7 @@ export const BasicAssetsManager = () => {
 
       {/* Label Printing Designer Dialog */}
       <Dialog open={isPrintDesignerOpen} onOpenChange={setIsPrintDesignerOpen}>
-        <DialogContent className="sm:max-w-[1200px] max-h-[90vh] overflow-y-auto p-0 border-none shadow-2xl no-print">
+        <DialogContent className="sm:max-w-[1450px] w-[95vw] max-h-[95vh] overflow-y-auto p-0 border-none shadow-2xl no-print">
           <div className="p-6 bg-slate-50 border-b flex justify-between items-center">
             <div>
               <DialogTitle className="text-xl font-bold">Thiết kế & In tem tài sản</DialogTitle>
