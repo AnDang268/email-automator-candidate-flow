@@ -135,9 +135,22 @@ interface BasicAsset {
   purchase_price?: number;
   assigned_to?: string; // Legacy field, kept for UI display if needed
   employee_id?: string;
+  serial_number?: string;
   manufacturer?: string;
   model?: string;
-  serial_number?: string;
+  cpu?: string;
+  ram?: string;
+  storage?: string;
+  gpu?: string;
+  os?: string;
+  os_version?: string;
+  hostname?: string;
+  ip_address?: string;
+  mac_address?: string;
+  phone_number?: string;
+  imei?: string;
+  carrier?: string;
+  data_plan?: string;
   notes?: string;
   created_at: string;
   updated_at: string;
@@ -173,6 +186,21 @@ const defaultFormData: FormData = {
   notes: '',
   quantity: 1,
   serial_number: '',
+  manufacturer: '',
+  model: '',
+  cpu: '',
+  ram: '',
+  storage: '',
+  gpu: '',
+  os: '',
+  os_version: '',
+  hostname: '',
+  ip_address: '',
+  mac_address: '',
+  phone_number: '',
+  imei: '',
+  carrier: '',
+  data_plan: '',
   warranty_end_date: '',
   supplier: '',
   current_value: 0,
@@ -532,20 +560,30 @@ export const BasicAssetsManager = () => {
     try {
       setSaving(true);
 
-      // Clean payload - removing assigned_to if it exists and ensuring employee_id is handled
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { assigned_to, ...cleanFormData } = formData as any; // Cast to any to destructure dynamic/deprecated props
+      // Clean payload - dynamically handle empty strings to null and type conversions
+      const cleanPayload: any = {};
+      Object.entries(formData).forEach(([key, value]) => {
+        // Skip legacy/helper fields
+        if (key === 'assigned_to') return;
 
-      const payload = {
-        ...cleanFormData,
-        purchase_price: formData.purchase_price ? Number(formData.purchase_price) : null,
-        purchase_date: formData.purchase_date || null,
-        employee_id: formData.employee_id || null, // Ensure null if empty string
-        warranty_end_date: formData.warranty_end_date || null,
-        subscription_renew_date: formData.subscription_renew_date || null, // Handle empty date string
-        seat_count: formData.seat_count ? Number(formData.seat_count) : null, // Ensure number or null
-        current_value: formData.current_value ? Number(formData.current_value) : null,
-        budget_item_id: formData.budget_item_id || null,
+        // Numeric fields
+        if (['purchase_price', 'quantity', 'seat_count', 'current_value', 'quantity_allocated'].includes(key)) {
+          cleanPayload[key] = value !== '' && value !== null ? Number(value) : null;
+          return;
+        }
+
+        // Date fields
+        if (['purchase_date', 'warranty_end_date', 'subscription_renew_date'].includes(key)) {
+          cleanPayload[key] = value || null;
+          return;
+        }
+
+        // Text/String fields - Convert empty string to null for all other nullable columns
+        cleanPayload[key] = value === '' ? null : value;
+      });
+
+      const finalPayload = {
+        ...cleanPayload,
         updated_at: new Date().toISOString(),
       };
 
@@ -553,7 +591,7 @@ export const BasicAssetsManager = () => {
         // Update existing asset
         const { error } = await supabase
           .from('assets')
-          .update(payload)
+          .update(finalPayload)
           .eq('id', editingAsset.id);
 
         if (error) throw error;
@@ -567,7 +605,7 @@ export const BasicAssetsManager = () => {
         const { error } = await supabase
           .from('assets')
           .insert([{
-            ...payload,
+            ...finalPayload,
             created_by: user.id,
             created_at: new Date().toISOString(),
           }]);
@@ -764,11 +802,26 @@ export const BasicAssetsManager = () => {
         employee_id: asset.employee_id || '',
         notes: asset.notes || '',
         quantity: asset.quantity || 1,
+        quantity_allocated: asset.quantity_allocated || 0,
         serial_number: asset.serial_number || '',
+        manufacturer: asset.manufacturer || '',
+        model: asset.model || '',
+        cpu: asset.cpu || '',
+        ram: asset.ram || '',
+        storage: asset.storage || '',
+        gpu: asset.gpu || '',
+        os: asset.os || '',
+        os_version: asset.os_version || '',
+        hostname: asset.hostname || '',
+        ip_address: asset.ip_address || '',
+        mac_address: asset.mac_address || '',
+        phone_number: asset.phone_number || '',
+        imei: asset.imei || '',
+        carrier: asset.carrier || '',
+        data_plan: asset.data_plan || '',
         warranty_end_date: asset.warranty_end_date || '',
         supplier: asset.supplier || '',
         current_value: asset.current_value || 0,
-        quantity_allocated: asset.quantity_allocated || 0,
         software_license_id: asset.software_license_id || '',
         licensing_type: asset.licensing_type || 'SUBSCRIPTION',
         seat_count: asset.seat_count || 1,
