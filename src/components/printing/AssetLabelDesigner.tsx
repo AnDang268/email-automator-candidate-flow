@@ -138,13 +138,13 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
     const handleSetupDB = async () => {
         setIsLoading(true);
         try {
-            const result = await DatabaseSetupService.createLabelTemplatesTable();
+            const result = await DatabaseSetupService.setupRequiredTables();
             if (result.success) {
-                toast({ title: "Setup thành công", description: "Bảng label_templates đã được khởi tạo." });
+                toast({ title: "Đồng bộ thành công", description: "Toàn bộ cấu trúc cơ sở dữ liệu đã được khởi tạo và cập nhật." });
                 setTableMissing(false);
                 loadTemplates();
             } else {
-                throw new Error(result.error);
+                throw new Error(result.errors.join(', '));
             }
         } catch (error: any) {
             toast({ title: "Lỗi setup", description: error.message, variant: "destructive" });

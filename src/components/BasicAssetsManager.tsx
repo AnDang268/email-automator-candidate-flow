@@ -649,15 +649,16 @@ export const BasicAssetsManager = () => {
   const handleFixSchema = async () => {
     try {
       setFixingSchema(true);
-      const result = await DatabaseSetupService.createAssetsTable();
+      const result = await DatabaseSetupService.setupRequiredTables();
       if (result.success) {
         setSchemaError(false);
         toast({
-          title: "Cập nhật thành công",
-          description: "Cấu trúc bảng tài sản đã được đồng bộ. Bạn có thể thử lưu lại.",
+          title: "Đồng bộ thành công",
+          description: "Toàn bộ cấu trúc cơ sở dữ liệu đã được kiểm tra và cập nhật.",
         });
+        await loadAssets();
       } else {
-        throw new Error(result.error);
+        throw new Error(result.errors.join(', '));
       }
     } catch (error: any) {
       console.error('Error fixing schema:', error);
