@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LabelPreview } from './LabelPreview';
-import { Palette, Type, QrCode, FileType, ListChecks, Save, Library, Database } from "lucide-react";
+import { Palette, Type, QrCode, FileType, ListChecks, Save, Library, Database, Printer, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
+import DatabaseSetupService from '@/services/databaseSetupService';
 
 interface AssetLabelConfig {
     layout: 'layout_a' | 'standard';
@@ -89,11 +90,17 @@ const availableFields = [
     { id: 'purchase_date', label: 'Ngày mua' },
 ];
 
-export const AssetLabelDesigner = () => {
+interface AssetLabelDesignerProps {
+    assetsForPrint?: any[];
+    onClose?: () => void;
+}
+
+export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelDesignerProps) => {
     const [config, setConfig] = useState<AssetLabelConfig>(defaultAssetConfig);
     const [templates, setTemplates] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [templateName, setTemplateName] = useState("Thiết kế mới");
+    const [tableMissing, setTableMissing] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -115,10 +122,34 @@ export const AssetLabelDesigner = () => {
                 .select('*')
                 .order('updated_at', { ascending: false });
             
-            if (error) throw error;
+            if (error) {
+                if (error.message.includes('not found') || error.code === 'PGRST204' || error.message.includes('does not exist')) {
+                    setTableMissing(true);
+                }
+                throw error;
+            }
+            setTableMissing(false);
             setTemplates(data || []);
         } catch (error) {
             console.error("Error loading templates:", error);
+        }
+    };
+
+    const handleSetupDB = async () => {
+        setIsLoading(true);
+        try {
+            const result = await DatabaseSetupService.createLabelTemplatesTable();
+            if (result.success) {
+                toast({ title: "Setup thành công", description: "Bảng label_templates đã được khởi tạo." });
+                setTableMissing(false);
+                loadTemplates();
+            } else {
+                throw new Error(result.error);
+            }
+        } catch (error: any) {
+            toast({ title: "Lỗi setup", description: error.message, variant: "destructive" });
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -143,6 +174,9 @@ export const AssetLabelDesigner = () => {
             toast({ title: "Đã lưu!", description: `Thiết kế "${templateName}" đã được lưu vào hệ thống.` });
             loadTemplates();
         } catch (error: any) {
+            if (error.message.includes('not found') || error.code === 'PGRST204' || error.message.includes('does not exist')) {
+                setTableMissing(true);
+            }
             toast({ 
                 title: "Lỗi lưu mẫu", 
                 description: error.message, 
@@ -198,12 +232,61 @@ export const AssetLabelDesigner = () => {
 
             <Card className="xl:col-span-7 shadow-xl border-zinc-100 rounded-2xl overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b p-4">
-                    <CardTitle className="text-lg flex items-center gap-2">
-                        <ListChecks className="w-5 h-5 text-zinc-500" />
-                        Bộ tùy chỉnh thiết kế
+                    <CardTitle className="text-lg flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <ListChecks className="w-5 h-5 text-zinc-500" />
+                            Bộ tùy chỉnh thiết kế
+                        </div>
+                        {tableMissing && (
+                            <Button 
+                                variant="destructive" 
+                                size="sm" 
+                                className="h-8 animate-pulse shadow-lg"
+                                onClick={handleSetupDB}
+                                disabled={isLoading}
+                            >
+                                <Database className="w-4 h-4 mr-2" />
+                                Setup Database Missing
+                            </Button>
+                        )}
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
+                    {/* Header Settings Section - Relocated for visibility */}
+                    <div className="p-6 bg-zinc-50/30 border-b space-y-4">
+                        <div className="grid grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <Label className="font-bold flex items-center gap-2">
+                                    <Type className="w-4 h-4" />
+                                    Tên công ty (Header)
+                                </Label>
+                                <Input 
+                                    className="bg-white"
+                                    value={config.companyName} 
+                                    onChange={e => setConfig({...config, companyName: e.target.value})} 
+                                    placeholder="Nhập tên doanh nghiệp..."
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between mb-1">
+                                    <Label className="font-bold flex items-center gap-2">
+                                        <Palette className="w-4 h-4" />
+                                        Logo công ty
+                                    </Label>
+                                    <Switch checked={config.showLogo} onCheckedChange={val => setConfig({...config, showLogo: val})} />
+                                </div>
+                                {config.showLogo && (
+                                    <Input 
+                                        className="bg-white"
+                                        value={config.logoUrl} 
+                                        onChange={e => setConfig({...config, logoUrl: e.target.value})} 
+                                        placeholder="URL Logo (https://...)"
+                                    />
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
                     <Tabs defaultValue="content" className="w-full">
                         <TabsList className="w-full justify-start rounded-none border-b bg-transparent h-12 px-2 gap-2">
                             <TabsTrigger value="content" className="data-[state=active]:bg-zinc-100 gap-1.5"><ListChecks className="w-4 h-4"/> Nội dung</TabsTrigger>
@@ -216,28 +299,6 @@ export const AssetLabelDesigner = () => {
                         <div className="p-6">
                             <TabsContent value="content" className="space-y-6 mt-0">
                                 <div className="space-y-4">
-                                    <div className="flex items-center justify-between p-3 bg-zinc-50 rounded-lg border border-zinc-100">
-                                        <Label htmlFor="showLogo" className="cursor-pointer font-bold">Hiển thị Logo công ty</Label>
-                                        <Switch id="showLogo" checked={config.showLogo} onCheckedChange={val => setConfig({...config, showLogo: val})} />
-                                    </div>
-                                    {config.showLogo && (
-                                        <div className="space-y-2">
-                                            <Label>URL Logo</Label>
-                                            <Input 
-                                                value={config.logoUrl} 
-                                                onChange={e => setConfig({...config, logoUrl: e.target.value})} 
-                                                placeholder="https://..."
-                                            />
-                                        </div>
-                                    )}
-                                    <div className="space-y-2">
-                                        <Label>Tên công ty (Header)</Label>
-                                        <Input 
-                                            value={config.companyName} 
-                                            onChange={e => setConfig({...config, companyName: e.target.value})} 
-                                        />
-                                    </div>
-
                                     <div className="grid grid-cols-2 gap-4 pt-2">
                                         <div className="flex items-center space-x-2 border p-3 rounded-lg">
                                             <Checkbox id="showName" checked={config.showName} onCheckedChange={val => setConfig({...config, showName: !!val})} />
@@ -548,13 +609,63 @@ export const AssetLabelDesigner = () => {
                         </div>
                     </div>
                     
-                    <div className="mt-12 w-full space-y-2">
+                    <div className="mt-12 w-full space-y-4">
                         <div className="flex items-center gap-2 text-amber-600 text-[10px] font-bold uppercase tracking-wider bg-amber-50 p-3 rounded-lg border border-amber-100">
                             Lưu ý: Khi in thực tế, hãy chọn "Margins: None" trong cài đặt trình duyệt để đảm bảo kích thước chính xác.
                         </div>
+                        
+                        {assetsForPrint.length > 0 && (
+                            <Button 
+                                onClick={() => window.print()} 
+                                className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-bold gap-2 shadow-lg"
+                            >
+                                <Printer className="w-5 h-5" />
+                                IN {assetsForPrint.length} TEM THỰC TẾ
+                            </Button>
+                        )}
                     </div>
                 </CardContent>
             </Card>
+
+            {/* Print Area - Hidden on screen, visible on print */}
+            <div className="hidden print:block fixed inset-0 bg-white z-[9999]">
+                <style>{`
+                    @media print {
+                        @page {
+                            size: ${config.printMode === 'roll' ? `${config.paperWidth}mm ${config.height + config.verticalGap}mm` : config.pageType};
+                            margin: ${config.printMode === 'roll' ? '0' : `${config.pageMargin}mm`};
+                        }
+                        body {
+                            margin: 0 !important;
+                            padding: 0 !important;
+                        }
+                        .no-print {
+                            display: none !important;
+                        }
+                    }
+                `}</style>
+                <div 
+                    className="flex flex-wrap" 
+                    style={{ 
+                        width: config.printMode === 'roll' ? `${config.paperWidth}mm` : '100%',
+                        gap: `${config.verticalGap}mm ${config.horizontalGap}mm`
+                    }}
+                >
+                    {assetsForPrint.map((asset, idx) => (
+                        <div key={asset.id + '-' + idx}>
+                            <LabelPreview 
+                                width={config.width}
+                                height={config.height}
+                                data={{
+                                    ...asset,
+                                    employee_name: asset.employees?.full_name || asset.employee_name
+                                }}
+                                config={config}
+                            />
+                        </div>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 };

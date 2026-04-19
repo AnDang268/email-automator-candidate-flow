@@ -198,12 +198,13 @@ export const AssetTableRow = ({
           )}
           <Button
             size="sm"
-            variant="outline"
+            variant="default"
             onClick={() => onPrint([asset])}
-            className="min-h-[40px] min-w-[40px]"
+            className="min-h-[40px] px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold gap-2 ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             title="In tem"
           >
             <Printer className="h-4 w-4" />
+            <span className="whitespace-nowrap">In tem</span>
           </Button>
         </div>
       </TableCell>

@@ -32,7 +32,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw } from "lucide-react";
+import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -94,9 +94,11 @@ export const AssetFormDialog = ({
 
           <div className="p-6 pt-2">
             <Tabs defaultValue="basic" className="w-full">
-              <TabsList className="grid w-full grid-cols-3 mb-6 bg-slate-100/50 p-1 rounded-xl">
-                <TabsTrigger value="basic" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">📋 Thông tin cơ bản</TabsTrigger>
-                <TabsTrigger value="purchase" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💰 Mua sắm & Bảo hành</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-5 mb-6 bg-slate-100/50 p-1 rounded-xl">
+                <TabsTrigger value="basic" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">📋 Cơ bản</TabsTrigger>
+                <TabsTrigger value="spec" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💻 Kỹ thuật</TabsTrigger>
+                <TabsTrigger value="purchase" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💰 Mua sắm</TabsTrigger>
+                <TabsTrigger value="network" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">🌐 Mạng/SIM</TabsTrigger>
                 <TabsTrigger value="other" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">⚙️ Khác</TabsTrigger>
               </TabsList>
 
@@ -234,6 +236,85 @@ export const AssetFormDialog = ({
                 </div>
               </TabsContent>
 
+              <TabsContent value="spec" className="space-y-5 animate-in fade-in-50 duration-300">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Hãng sản xuất</Label>
+                    <Input
+                      placeholder="VD: Apple, Dell, HP..."
+                      value={formData.manufacturer || ''}
+                      onChange={(e) => setFormData({ ...formData, manufacturer: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Model / Đời máy</Label>
+                    <Input
+                      placeholder="VD: MacBook Pro 2023..."
+                      value={formData.model || ''}
+                      onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">
+                      <Cpu className="w-4 h-4 text-slate-400" /> Bộ vi xử lý (CPU)
+                    </Label>
+                    <Input
+                      placeholder="VD: Apple M3 Max..."
+                      value={formData.cpu || ''}
+                      onChange={(e) => setFormData({ ...formData, cpu: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Dung lượng RAM</Label>
+                    <Input
+                      placeholder="VD: 16GB, 32GB..."
+                      value={formData.ram || ''}
+                      onChange={(e) => setFormData({ ...formData, ram: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Ổ cứng (Storage)</Label>
+                    <Input
+                      placeholder="VD: 512GB SSD..."
+                      value={formData.storage || ''}
+                      onChange={(e) => setFormData({ ...formData, storage: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Card đồ họa (GPU)</Label>
+                    <Input
+                      placeholder="VD: RTX 4060..."
+                      value={formData.gpu || ''}
+                      onChange={(e) => setFormData({ ...formData, gpu: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Hệ điều hành</Label>
+                    <Input
+                      placeholder="VD: Windows, macOS..."
+                      value={formData.os || ''}
+                      onChange={(e) => setFormData({ ...formData, os: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Phiên bản OS</Label>
+                    <Input
+                      placeholder="VD: 11 Pro, Sonoma 14..."
+                      value={formData.os_version || ''}
+                      onChange={(e) => setFormData({ ...formData, os_version: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+
               <TabsContent value="purchase" className="space-y-5 animate-in fade-in-50 duration-300">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2">
@@ -303,6 +384,80 @@ export const AssetFormDialog = ({
                       </SelectContent>
                     </Select>
                     <p className="text-[10px] text-zinc-500 italic">Liên kết này để theo dõi tiến độ chi tiêu thực tế so với ngân sách đã duyệt.</p>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="network" className="space-y-5 animate-in fade-in-50 duration-300">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-slate-400" /> Hostname
+                    </Label>
+                    <Input
+                      placeholder="VD: LAPTOP-IT-01..."
+                      value={formData.hostname || ''}
+                      onChange={(e) => setFormData({ ...formData, hostname: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">
+                      <Wifi className="w-4 h-4 text-slate-400" /> Địa chỉ IP
+                    </Label>
+                    <Input
+                      placeholder="VD: 192.168.1.15..."
+                      value={formData.ip_address || ''}
+                      onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Địa chỉ MAC</Label>
+                    <Input
+                      placeholder="VD: AA:BB:CC:DD:EE:FF..."
+                      value={formData.mac_address || ''}
+                      onChange={(e) => setFormData({ ...formData, mac_address: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">
+                      <Smartphone className="w-4 h-4 text-slate-400" /> Số điện thoại / SIM
+                    </Label>
+                    <Input
+                      placeholder="VD: 090xxxxxxx..."
+                      value={formData.phone_number || ''}
+                      onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">IMEI / Serial SIM</Label>
+                    <Input
+                      placeholder="VD: 861234..."
+                      value={formData.imei || ''}
+                      onChange={(e) => setFormData({ ...formData, imei: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Nhà mạng</Label>
+                    <Input
+                      placeholder="VD: Viettel, Mobifone..."
+                      value={formData.carrier || ''}
+                      onChange={(e) => setFormData({ ...formData, carrier: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label className="text-sm font-semibold flex items-center gap-2">Gói cước dữ liệu</Label>
+                    <Input
+                      placeholder="VD: V120, 4G Unlimited..."
+                      value={formData.data_plan || ''}
+                      onChange={(e) => setFormData({ ...formData, data_plan: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
                   </div>
                 </div>
               </TabsContent>
