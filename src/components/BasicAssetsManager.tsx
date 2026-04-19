@@ -299,6 +299,7 @@ export const BasicAssetsManager = () => {
 
   // Bulk selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [printQuantities, setPrintQuantities] = useState<Record<string, number>>({});
   const [isDeleting, setIsDeleting] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
