@@ -9,6 +9,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 import { safeSupabaseRpc, safeDatabaseSetup } from '@/utils/supabaseRpcWrapper';
 
+export interface SetupResult {
+  success: boolean;
+  results: Record<string, any>;
+  errors: string[];
+  missingColumns?: string[];
+  missingTables?: string[];
+}
+
 export class DatabaseSetupService {
   
   /**
@@ -55,7 +63,6 @@ export class DatabaseSetupService {
       return true;
     } catch (error) {
       logger.error('Error checking app_config table:', error);
-      return false;
     }
   }
 
@@ -615,13 +622,78 @@ export class DatabaseSetupService {
   }
 
   /**
+   * Verified schema integrity by checking for required tables and columns
+   */
+  static async verifySchemaIntegrity(): Promise<{
+    success: boolean;
+    missingTables: string[];
+    missingColumns: string[];
+    details: any;
+  }> {
+    try {
+      logger.info('🔍 Verifying schema integrity...');
+      
+      const verificationSQL = `
+        WITH required_tables AS (
+          SELECT unnest(ARRAY['assets', 'label_templates', 'app_config']) as table_name
+        ),
+        existing_tables AS (
+          SELECT tablename as table_name 
+          FROM pg_tables 
+          WHERE schemaname = 'public'
+        ),
+        required_columns AS (
+          SELECT 
+            unnest(ARRAY['assets', 'assets', 'assets', 'assets']) as table_name,
+            unnest(ARRAY['label_asset_code', 'budget_item_id', 'is_subscription', 'supplier']) as column_name
+        ),
+        existing_columns AS (
+          SELECT table_name, column_name 
+          FROM information_schema.columns 
+          WHERE table_schema = 'public'
+        )
+        SELECT 
+          (SELECT json_agg(table_name) FROM required_tables WHERE table_name NOT IN (SELECT table_name FROM existing_tables)) as missing_tables,
+          (SELECT json_agg(table_name || '.' || column_name) FROM required_columns WHERE (table_name, column_name) NOT IN (SELECT table_name, column_name FROM existing_columns)) as missing_columns;
+      `;
+
+      const result = await safeSupabaseRpc('exec_sql', {
+        sql_query: verificationSQL
+      });
+
+      if (!result.success || !result.data || !result.data[0]) {
+        return {
+          success: false,
+          missingTables: [],
+          missingColumns: [],
+          details: result.error || 'No data returned from verification'
+        };
+      }
+
+      const missingTables = result.data[0].missing_tables || [];
+      const missingColumns = result.data[0].missing_columns || [];
+
+      return {
+        success: missingTables.length === 0 && missingColumns.length === 0,
+        missingTables,
+        missingColumns,
+        details: result.data[0]
+      };
+    } catch (error: any) {
+      logger.error('Error verifying schema integrity:', error);
+      return {
+        success: false,
+        missingTables: [],
+        missingColumns: [],
+        details: error.message
+      };
+    }
+  }
+
+  /**
    * Setup database with required tables
    */
-  static async setupRequiredTables(): Promise<{
-    success: boolean;
-    results: Record<string, any>;
-    errors: string[];
-  }> {
+  static async setupRequiredTables(): Promise<SetupResult> {
     const results: Record<string, any> = {};
     const errors: string[] = [];
 
@@ -668,14 +740,29 @@ export class DatabaseSetupService {
         errors.push(`Label templates table: ${templatesResult.error}`);
       }
 
-      const overallSuccess = errors.length === 0;
+      // 🔍 FINAL VERIFICATION
+      const verification = await this.verifySchemaIntegrity();
+      results.verification = verification;
+      
+      if (!verification.success) {
+        if (verification.missingTables.length > 0) {
+          errors.push(`Vẫn thiếu bảng: ${verification.missingTables.join(', ')}`);
+        }
+        if (verification.missingColumns.length > 0) {
+          errors.push(`Vẫn thiếu cột: ${verification.missingColumns.join(', ')}`);
+        }
+      }
+
+      const overallSuccess = errors.length === 0 && verification.success;
 
       logger.info(`${overallSuccess ? '✅' : '⚠️'} Database setup completed with ${errors.length} errors`);
 
       return {
         success: overallSuccess,
         results,
-        errors
+        errors,
+        missingColumns: verification.missingColumns,
+        missingTables: verification.missingTables
       };
 
     } catch (error) {

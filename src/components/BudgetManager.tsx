@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, Fragment } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -861,21 +862,22 @@ export function BudgetManager() {
             color-adjust: exact !important;
           }
 
-          /* Neutralize All Parent Containers */
-          html, body, #root, main, .print-paper-root { 
-            width: 100% !important;
-            height: auto !important;
-            min-height: auto !important;
-            background: white !important; 
-            margin: 0 !important; 
-            padding: 0 !important;
-            overflow: visible !important;
-            display: block !important; /* Force off Flex/Grid */
+          /* HIDE THE ENTIRE APP SHELL */
+          #root, .no-print, header, nav, footer, .sidebar, .navbar { 
+            display: none !important; 
           }
 
-          /* Hide UI Elements */
-          .no-print, [role="tablist"], button, input, select, .sidebar, .navbar, header, nav, .shadow-xl { 
-            display: none !important; 
+          /* ONLY SHOW THE PORTALED PRINT CONTENT */
+          [data-print-portal] {
+            display: block !important;
+            visibility: visible !important;
+            width: 100% !important;
+            height: auto !important;
+            overflow: visible !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            background: white !important;
           }
 
           .print-paper {
@@ -884,11 +886,6 @@ export function BudgetManager() {
             height: auto !important;
             min-height: auto !important;
             overflow: visible !important;
-            background: white !important;
-            box-shadow: none !important;
-            border: none !important;
-            margin: 0 !important;
-            padding: 0 !important;
           }
 
           /* Comparison Table fix for breaks */
@@ -896,7 +893,6 @@ export function BudgetManager() {
             display: table !important;
             width: 100% !important;
             border-collapse: collapse !important;
-            background: transparent !important;
             table-layout: fixed !important;
           }
           .rpt-zone-c-col {
@@ -904,8 +900,6 @@ export function BudgetManager() {
             width: 50% !important;
             vertical-align: top !important;
             border: 1px solid #e4e4e7 !important;
-            height: auto !important;
-            overflow: visible !important;
           }
           
           .rpt-zone-a, .rpt-zone-b, .rpt-zone-d, .rpt-zone-e, .rpt-s-card, .group-header-print {

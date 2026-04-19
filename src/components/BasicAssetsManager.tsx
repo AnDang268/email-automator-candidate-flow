@@ -852,15 +852,44 @@ export const BasicAssetsManager = () => {
     try {
       setFixingSchema(true);
       const result = await DatabaseSetupService.setupRequiredTables();
+      
       if (result.success) {
         setSchemaError(false);
         toast({
           title: "Đồng bộ thành công",
-          description: "Toàn bộ cấu trúc cơ sở dữ liệu đã được cập nhật. Nếu vẫn thấy lỗi, vui lòng nhấn F5 để làm mới trình duyệt.",
+          description: "Cấu trúc CSDL đã khớp hoàn toàn. Vui lòng nhấn F5 để làm mới trình duyệt.",
         });
         await loadAssets();
       } else {
-        throw new Error(result.errors.join(', '));
+        const missingInfo = [];
+        if (result.missingTables?.length) missingInfo.push(`Thiếu bảng: ${result.missingTables.join(', ')}`);
+        if (result.missingColumns?.length) missingInfo.push(`Thiếu cột: ${result.missingColumns.join(', ')}`);
+        
+        const errorMessage = missingInfo.length > 0 
+          ? missingInfo.join('. ')
+          : (result.errors?.[0] || "Không thể tự động cập nhật cấu trúc");
+
+        toast({
+          title: "Cập nhật chưa hoàn tất",
+          description: (
+            <div className="mt-2 space-y-2">
+              <p className="font-semibold text-red-600">{errorMessage}</p>
+              <p className="text-xs text-zinc-500 italic">Mẹo: Nếu việc tự động sửa lỗi bị chặn bởi quyền hạn Supabase, vui lòng vào SQL Editor và chạy lệnh sau:</p>
+              <div className="p-2 bg-zinc-900 rounded text-[10px] text-zinc-100 font-mono overflow-x-auto whitespace-pre no-scrollbar select-all">
+                {`ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS label_asset_code TEXT;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS vendor_name TEXT;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS supplier TEXT;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS warranty_end_date DATE;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS current_value NUMERIC;
+NOTIFY pgrst, 'reload schema';`}
+              </div>
+            </div>
+          ),
+          variant: "destructive",
+          className: "max-w-md w-full"
+        });
       }
     } catch (error: any) {
       console.error('Error fixing schema:', error);
