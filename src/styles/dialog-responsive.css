@@ -521,13 +521,13 @@
    DIALOG WITH TABS - WIDER (Vercel Standard)
    ============================================================================ */
 
-/* Dialogs with tabs need more width */
-[role="dialog"]:has([role="tablist"]) {
+/* Dialogs with tabs need more width, unless they are already full-screen */
+[role="dialog"]:not([data-layout="full-screen"]):has([role="tablist"]) {
   max-width: 700px !important;
 }
 
 @media (min-width: 1024px) {
-  [role="dialog"]:has([role="tablist"]) {
+  [role="dialog"]:not([data-layout="full-screen"]):has([role="tablist"]) {
     max-width: 900px !important;
   }
 }

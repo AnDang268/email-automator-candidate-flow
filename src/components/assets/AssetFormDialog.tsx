@@ -32,7 +32,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info, ShieldCheck, Disc, Layers, Hash, QrCode, Building2, MapPin } from "lucide-react";
+import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info, ShieldCheck, Disc, Layers, Hash, QrCode, Building2, MapPin, CircleDollarSign } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -174,16 +174,25 @@ export const AssetFormDialog = ({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col lg:col-span-1 gap-1.5">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
                       <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> Bộ phận sử dụng
                     </Label>
-                    <Input
-                      placeholder="VD: IT, Marketing..."
-                      value={formData.department}
-                      onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
-                    />
+                    <div className="flex gap-2">
+                        <Input
+                        placeholder="Tên bộ phận..."
+                        value={formData.department}
+                        onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                        className="flex-grow h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
+                        />
+                        <Input
+                        placeholder="Mã (BP/VT)"
+                        value={formData.department_code || ''}
+                        onChange={(e) => setFormData({ ...formData, department_code: e.target.value })}
+                        className="w-24 h-10 rounded-lg border-blue-100 bg-blue-50/20 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all font-bold text-center"
+                        title="Mã viết tắt bộ phận (hiển thị trên tem)"
+                        />
+                    </div>
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
@@ -418,48 +427,48 @@ export const AssetFormDialog = ({
               <TabsContent value="purchase" className="space-y-5 animate-in fade-in-50 duration-300">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-slate-400" /> Ngày mua
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Calendar className="w-4 h-4 text-slate-400 shrink-0" /> Ngày mua
                     </Label>
                     <Input
                       type="date"
                       value={formData.purchase_date}
                       onChange={(e) => setFormData({ ...formData, purchase_date: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
-                      💰 Giá mua (VNĐ)
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <CircleDollarSign className="w-4 h-4 text-slate-400 shrink-0" /> Giá mua (VNĐ)
                     </Label>
                     <Input
                       type="number"
                       placeholder="0"
                       value={formData.purchase_price}
                       onChange={(e) => setFormData({ ...formData, purchase_price: Number(e.target.value) })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
-                      🏥 Ngày hết hạn bảo hành
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" /> Hạn bảo hành
                     </Label>
                     <Input
                       type="date"
                       value={formData.warranty_end_date}
                       onChange={(e) => setFormData({ ...formData, warranty_end_date: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
-                      🏢 Nhà cung cấp
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> Nhà cung cấp
                     </Label>
                     <Input
                       placeholder="VD: Phong Vũ, FPT..."
                       value={formData.supplier}
                       onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2 md:col-span-2">

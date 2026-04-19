@@ -58,6 +58,7 @@ const ITSummaryReport = lazy(() => import("./pages/ITSummaryReport"));
 const CredentialVault = lazy(() => import("./pages/CredentialVault"));
 const PurchaseRequestManager = lazy(() => import("./components/PurchaseRequestManager").then(m => ({ default: m.PurchaseRequestManager })));
 const BudgetPage = lazy(() => import("./pages/BudgetPage"));
+const AssetDetailView = lazy(() => import("./pages/AssetDetailView"));
 
 // Debug Pages
 const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
@@ -955,6 +956,14 @@ const App = () => {
                     element={<Navigate to="/system-admin?tab=ai" replace />}
                   />
                   {/* Asset Management Routes */}
+                    <Route
+                    path="/assets/:id"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang tải thông tin tài sản..." />}>
+                        <AssetDetailView />
+                      </Suspense>
+                    }
+                  />
                   <Route
                     path="/assets"
                     element={

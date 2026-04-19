@@ -38,8 +38,10 @@ interface AssetLabelConfig {
     pageMargin: number;
     pageType: 'A4' | 'A5' | 'Letter';
     // Advanced QR
-    qrMode: 'url' | 'pure_id' | 'json';
+    qrMode: 'url' | 'pure_id' | 'json' | 'combined_text';
     qrUrlPattern: string;
+    qrSize: number; // pt or mm relative
+    headerFontSize: number; // pt
 }
 
 const defaultAssetConfig: AssetLabelConfig = {
@@ -66,13 +68,14 @@ const defaultAssetConfig: AssetLabelConfig = {
     qrUrlPattern: 'https://app.domain.com/assets/{{asset_id}}',
     printMode: 'roll',
     pageMargin: 10,
-    pageType: 'A4'
+    pageType: 'A4',
 };
 
-const sampleAssetData = {
+const sampleAsset = {
     asset_name: 'MacBook Pro M3 Max 64GB',
     label_asset_code: 'IT-2025-0042',
     asset_code: 'AST-001',
+    id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
     department: 'PHÒNG CÔNG NGHỆ THÔNG TIN',
     employee_name: 'Nguyễn Văn A',
     serial_number: 'SN987654321',
@@ -132,13 +135,22 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
             const loadedTemplates = data || [];
             setTemplates(loadedTemplates);
             
-            // Automatically apply the latest template if no config was loaded from localStorage
-            // or if we're just initializing and have templates available
-            if (loadedTemplates.length > 0 && !localStorage.getItem('asset_label_config')) {
+            // Automatically apply the latest template from DB (Priority over localStorage for better sync)
+            if (loadedTemplates.length > 0) {
                 const latestTemplate = loadedTemplates[0];
                 setConfig(latestTemplate.config);
                 setTemplateName(latestTemplate.name);
-                logger.info(`✨ Auto-applied latest template: ${latestTemplate.name}`);
+                console.info(`✨ Auto-applied latest template: ${latestTemplate.name}`);
+            } else {
+                // Fallback to localStorage only if no system templates exist
+                const saved = localStorage.getItem('asset_label_config');
+                if (saved) {
+                    try {
+                        setConfig(JSON.parse(saved));
+                    } catch (e) {
+                        console.error("Failed to parse saved asset config");
+                    }
+                }
             }
         } catch (error) {
             console.error("Error loading templates:", error);
@@ -203,6 +215,31 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
         toast({ title: "Đã tải mẫu", description: `Đã áp dụng thiết kế "${tpl.name}"` });
     };
 
+    const handleDeleteTemplate = async (templateId: string, name: string) => {
+        if (!window.confirm(`Bạn có chắc muốn xóa mẫu thiết kế "${name}"?`)) return;
+        
+        setIsLoading(true);
+        try {
+            const { error } = await supabase
+                .from('label_templates')
+                .delete()
+                .eq('id', templateId);
+
+            if (error) throw error;
+            
+            toast({ title: "Đã xóa", description: `Thiết kế "${name}" đã được gỡ bỏ khỏi hệ thống.` });
+            loadTemplates();
+        } catch (error: any) {
+            toast({ 
+                title: "Lỗi xóa mẫu", 
+                description: error.message, 
+                variant: "destructive" 
+            });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     const toggleQrField = (fieldId: string) => {
         setConfig(prev => {
             const newFields = prev.qrFields.includes(fieldId)
@@ -223,17 +260,34 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                     <div className="flex items-center gap-2 bg-white p-2 rounded-lg border shadow-sm">
                         <Library className="w-4 h-4 text-zinc-400" />
                         <span className="text-xs font-bold text-zinc-500 mr-2">Mẫu đã lưu:</span>
-                        <div className="flex gap-1 overflow-x-auto max-w-[400px]">
-                            {templates.slice(0, 3).map(tpl => (
-                                <Button 
-                                    key={tpl.id} 
-                                    variant="outline" 
-                                    size="sm" 
-                                    className="h-7 text-[10px] px-2 bg-zinc-50"
-                                    onClick={() => loadTemplateConfig(tpl)}
-                                >
-                                    {tpl.name}
-                                </Button>
+                        <div className="flex gap-1 overflow-x-auto max-w-[400px] items-center">
+                            {templates.slice(0, 5).map(tpl => (
+                                <div key={tpl.id} className="group relative flex items-center">
+                                    <Button 
+                                        variant={templateName === tpl.name ? "default" : "outline"} 
+                                        size="sm" 
+                                        className={cn(
+                                            "h-7 text-[10px] px-2 pr-6 bg-zinc-50 relative",
+                                            templateName === tpl.name && "bg-zinc-900 border-zinc-900"
+                                        )}
+                                        onClick={() => loadTemplateConfig(tpl)}
+                                    >
+                                        {tpl.name}
+                                    </Button>
+                                    <button 
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleDeleteTemplate(tpl.id, tpl.name);
+                                        }}
+                                        className={cn(
+                                            "absolute right-1 p-0.5 rounded-sm hover:bg-zinc-200 transition-colors",
+                                            templateName === tpl.name ? "text-white/50 hover:text-white" : "text-zinc-400 hover:text-red-500"
+                                        )}
+                                        title="Xóa mẫu này"
+                                    >
+                                        <X className="w-3 h-3" />
+                                    </button>
+                                </div>
                             ))}
                         </div>
                     </div>
@@ -334,7 +388,7 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                                 <div className="space-y-6">
                                     <div className="space-y-3">
                                         <Label className="font-bold underline">Chế độ QR Code:</Label>
-                                        <div className="grid grid-cols-3 gap-2">
+                                        <div className="grid grid-cols-2 gap-2">
                                             <Button 
                                                 variant={config.qrMode === 'url' ? 'default' : 'outline'} 
                                                 size="sm"
@@ -344,12 +398,17 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                                                 variant={config.qrMode === 'pure_id' ? 'default' : 'outline'} 
                                                 size="sm"
                                                 onClick={() => setConfig({...config, qrMode: 'pure_id'})}
-                                            >Mã thuần</Button>
+                                            >Mã thuần (ID)</Button>
+                                            <Button 
+                                                variant={config.qrMode === 'combined_text' ? 'default' : 'outline'} 
+                                                size="sm"
+                                                onClick={() => setConfig({...config, qrMode: 'combined_text'})}
+                                            >Mã tổng hợp (Text)</Button>
                                             <Button 
                                                 variant={config.qrMode === 'json' ? 'default' : 'outline'} 
                                                 size="sm"
                                                 onClick={() => setConfig({...config, qrMode: 'json'})}
-                                            >JSON Meta</Button>
+                                            >Mã JSON (Máy)</Button>
                                         </div>
                                     </div>
 
@@ -366,7 +425,7 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                                     )}
 
                                     <div className="space-y-3">
-                                        <Label className="font-bold underline">Dữ liệu mã hóa (Cho chế độ JSON):</Label>
+                                        <Label className="font-bold underline text-blue-600">Dữ liệu mã hóa (Cho Text/JSON):</Label>
                                         <div className="grid grid-cols-2 gap-2">
                                             {availableFields.map(field => (
                                                 <div key={field.id} className="flex items-center space-x-2 p-2 border rounded hover:bg-zinc-50 transition-colors">
@@ -382,6 +441,21 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                                     </div>
 
                                     <div className="pt-4 border-t space-y-4">
+                                        <div className="space-y-2">
+                                            <Label className="flex justify-between">
+                                                <span>Kích thước QR Code:</span>
+                                                <span className="font-mono text-zinc-400">{config.qrSize}%</span>
+                                            </Label>
+                                            <Input 
+                                                type="range" 
+                                                min="20" 
+                                                max="60" 
+                                                step="1"
+                                                value={config.qrSize} 
+                                                onChange={e => setConfig({...config, qrSize: parseInt(e.target.value)})}
+                                            />
+                                        </div>
+
                                         <div className="flex items-center justify-between p-3 bg-zinc-50 rounded-lg border border-zinc-100">
                                             <Label htmlFor="showBarcode" className="cursor-pointer font-bold">Hiển thị Barcode (Dưới chân)</Label>
                                             <Switch id="showBarcode" checked={config.showBarcode} onCheckedChange={val => setConfig({...config, showBarcode: val})} />
@@ -424,17 +498,36 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                                 </div>
                             </TabsContent>
 
-                            <TabsContent value="font" className="space-y-4 mt-0">
-                                <div className="space-y-2">
-                                    <Label>Cỡ chữ cơ bản (pt): {config.fontSize}</Label>
-                                    <Input 
-                                        type="range" 
-                                        min="6" 
-                                        max="14" 
-                                        step="0.5"
-                                        value={config.fontSize} 
-                                        onChange={e => setConfig({...config, fontSize: parseFloat(e.target.value)})}
-                                    />
+                            <TabsContent value="font" className="space-y-6 mt-0">
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label className="flex justify-between">
+                                            <span>Cỡ chữ Tiêu đề (pt):</span>
+                                            <span className="font-mono text-zinc-400">{config.headerFontSize}pt</span>
+                                        </Label>
+                                        <Input 
+                                            type="range" 
+                                            min="5" 
+                                            max="12" 
+                                            step="0.5"
+                                            value={config.headerFontSize} 
+                                            onChange={e => setConfig({...config, headerFontSize: parseFloat(e.target.value)})}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="flex justify-between">
+                                            <span>Cỡ chữ Nội dung (pt):</span>
+                                            <span className="font-mono text-zinc-400">{config.fontSize}pt</span>
+                                        </Label>
+                                        <Input 
+                                            type="range" 
+                                            min="6" 
+                                            max="14" 
+                                            step="0.5"
+                                            value={config.fontSize} 
+                                            onChange={e => setConfig({...config, fontSize: parseFloat(e.target.value)})}
+                                        />
+                                    </div>
                                 </div>
                             </TabsContent>
 

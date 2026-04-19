@@ -386,13 +386,14 @@ export class DatabaseSetupService {
       const createTableSQL = `
         CREATE TABLE IF NOT EXISTS public.assets (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          asset_code TEXT UNIQUE,
-          label_asset_code TEXT UNIQUE,
+          asset_code TEXT,
+          label_asset_code TEXT,
           asset_name TEXT NOT NULL,
           description TEXT,
           category TEXT,
           subcategory TEXT,
           department TEXT,
+          department_code TEXT,
           location TEXT,
           status TEXT DEFAULT 'ACTIVE',
           condition TEXT,
@@ -441,6 +442,7 @@ export class DatabaseSetupService {
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS subcategory TEXT;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS notes TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS department_code TEXT;
         
         -- Technical specs
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS manufacturer TEXT;
@@ -558,7 +560,7 @@ export class DatabaseSetupService {
       const createTableSQL = `
         CREATE TABLE IF NOT EXISTS public.label_templates (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          name TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL,
           is_default BOOLEAN DEFAULT false,
           config JSONB NOT NULL,
           created_at TIMESTAMPTZ DEFAULT now(),

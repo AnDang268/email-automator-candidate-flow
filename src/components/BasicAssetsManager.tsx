@@ -131,6 +131,7 @@ interface BasicAsset {
   description?: string;
   category: string;
   department: string;
+  department_code?: string;
   location?: string;
   status: 'ACTIVE' | 'MAINTENANCE' | 'RETIRED' | 'LOST' | 'DAMAGED' | 'DISPOSED' | 'TRANSFERRED' | 'RESERVED';
   condition: 'NEW' | 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR' | 'BROKEN';
@@ -182,6 +183,7 @@ const defaultFormData: FormData = {
   category: 'OTHER',
   description: '',
   department: '',
+  department_code: '',
   location: '',
   status: 'ACTIVE',
   condition: 'GOOD',
@@ -1078,6 +1080,7 @@ NOTIFY pgrst, 'reload schema';`}
         category: asset.category,
         description: asset.description || '',
         department: asset.department,
+        department_code: asset.department_code || '',
         status: asset.status,
         condition: asset.condition,
         location: asset.location || '',

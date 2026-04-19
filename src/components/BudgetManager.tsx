@@ -538,44 +538,73 @@ export function BudgetManager() {
 
   const handleExportExcel = () => {
     try {
-      const dataToExport = comparisonData.flatMap(parent => [
-        {
-          'Mã nhóm/Hạng mục': parent.name.toUpperCase(),
-          'Danh mục cha': '-',
-          'Dự toán (VNĐ)': parent.planned,
-          'Thực chi (VNĐ)': parent.actual,
-          'Còn lại (VNĐ)': parent.planned - parent.actual,
-          'Tỷ lệ (%)': parent.planned > 0 ? ((parent.actual / parent.planned) * 100).toFixed(1) : '0',
+      const rows: any[] = [];
+      
+      const processNode = (node: any, depth: number = 0) => {
+        const indent = "  ".repeat(depth);
+        const icon = depth === 0 ? "📁 " : "  └─ ";
+        
+        // 1. Add Category/Group row
+        rows.push({
+          'Hạng mục / Chi tiết': `${indent}${icon}${node.name.toUpperCase()}`,
+          'Ngày': '-',
+          'Dự toán (VNĐ)': node.planned,
+          'Thực chi (VNĐ)': node.actual,
+          'Còn lại (VNĐ)': node.planned - node.actual,
+          'Tỷ lệ (%)': node.planned > 0 ? ((node.actual / node.planned) * 100).toFixed(1) : '0',
           'Ghi chú': ''
-        },
-        ...(parent.children || []).map((child: any) => ({
-          'Mã nhóm/Hạng mục': `  └─ ${child.name}`,
-          'Danh mục cha': parent.name,
-          'Dự toán (VNĐ)': child.planned,
-          'Thực chi (VNĐ)': child.actual,
-          'Còn lại (VNĐ)': child.planned - child.actual,
-          'Tỷ lệ (%)': child.planned > 0 ? ((child.actual / child.planned) * 100).toFixed(1) : '0',
-          'Ghi chú': ''
-        })),
-        ...(parent.items || []).map((item: any) => ({
-          'Mã nhóm/Hạng mục': `    • ${item.name}`,
-          'Danh mục cha': parent.name,
-          'Dự toán (VNĐ)': item.planned_amount,
-          'Thực chi (VNĐ)': 0,
-          'Còn lại (VNĐ)': item.planned_amount,
-          'Tỷ lệ (%)': '0',
-          'Ghi chú': item.note || ''
-        }))
-      ]);
+        });
 
-      const ws = XLSX.utils.json_to_sheet(dataToExport);
+        // 2. Add Budget Items (📄)
+        if (node.items && node.items.length > 0) {
+          node.items.forEach((item: any) => {
+            const itemIndent = "  ".repeat(depth + 1);
+            rows.push({
+              'Hạng mục / Chi tiết': `${itemIndent}📄 ${item.name}`,
+              'Ngày': '-',
+              'Dự toán (VNĐ)': item.planned_amount,
+              'Thực chi (VNĐ)': item.actual_spent || 0,
+              'Còn lại (VNĐ)': item.planned_amount - (item.actual_spent || 0),
+              'Tỷ lệ (%)': item.planned_amount > 0 ? (((item.actual_spent || 0) / item.planned_amount) * 100).toFixed(1) : '0',
+              'Ghi chú': item.note || ''
+            });
+
+            // 3. Add Transaction Details for this item (💸)
+            const itemTransactions = transactions.filter(t => t.budget_item_id === item.id);
+            if (itemTransactions.length > 0) {
+              itemTransactions.forEach((t: any) => {
+                const transIndent = "  ".repeat(depth + 2);
+                rows.push({
+                  'Hạng mục / Chi tiết': `${transIndent}💸 [Chi tiết] ${t.title}`,
+                  'Ngày': new Date(t.created_at).toLocaleDateString('vi-VN'),
+                  'Dự toán (VNĐ)': 0,
+                  'Thực chi (VNĐ)': t.amount,
+                  'Còn lại (VNĐ)': -t.amount,
+                  'Tỷ lệ (%)': '-',
+                  'Ghi chú': t.note || ''
+                });
+              });
+            }
+          });
+        }
+
+        // 4. Recursive process for Children
+        if (node.children && node.children.length > 0) {
+          node.children.forEach((child: any) => processNode(child, depth + 1));
+        }
+      };
+
+      // Start processing from root nodes
+      comparisonData.forEach(root => processNode(root, 0));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "NganSachIT");
+      XLSX.utils.book_append_sheet(wb, ws, "BaoCaoChiTiet");
       
       // Auto-fit columns
       const colWidths = [
-        { wch: 40 }, // Hạng mục
-        { wch: 20 }, // Danh mục cha
+        { wch: 60 }, // Hạng mục / Chi tiết
+        { wch: 15 }, // Ngày
         { wch: 20 }, // Dự toán
         { wch: 20 }, // Thực chi
         { wch: 20 }, // Còn lại
@@ -584,8 +613,8 @@ export function BudgetManager() {
       ];
       ws['!cols'] = colWidths;
 
-      XLSX.writeFile(wb, `Bao-cao-Ngan-sach-IT-${selectedYear}.xlsx`);
-      toast({ title: "Xuất Excel thành công", description: `Đã tải về file báo cáo năm ${selectedYear}` });
+      XLSX.writeFile(wb, `Bao-cao-Chi-tiet-Ngan-sach-${selectedYear}.xlsx`);
+      toast({ title: "Xuất Excel thành công", description: `Đã tải về báo cáo chi tiết năm ${selectedYear}` });
     } catch (error) {
       console.error("Export error:", error);
       toast({ title: "Lỗi xuất Excel", description: "Có lỗi xảy ra khi tạo file Excel", variant: "destructive" });

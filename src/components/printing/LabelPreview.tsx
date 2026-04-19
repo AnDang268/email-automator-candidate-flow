@@ -69,6 +69,16 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({
             return JSON.stringify(jsonFields);
         }
 
+        if (mode === 'combined_text') {
+            return config.qrFields
+                .map(f => {
+                    const val = f.includes('date') ? formatDate(data[f]) : data[f];
+                    return val ? `${f.toUpperCase()}: ${val}` : null;
+                })
+                .filter(Boolean)
+                .join('\n');
+        }
+
         // Default: URL mode
         const pattern = config.qrUrlPattern || 'https://app.domain.com/assets/{{asset_id}}';
         let url = pattern;
@@ -116,7 +126,10 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({
                             />
                         </div>
                     )}
-                    <div className="text-[7pt] font-black uppercase text-right leading-none flex-grow ml-2">
+                    <div 
+                        className="font-black uppercase text-right leading-none flex-grow ml-2"
+                        style={{ fontSize: `${config.headerFontSize || 7}pt` }}
+                    >
                         {config.companyName || "COMPANY NAME"}
                     </div>
                 </div>
@@ -124,21 +137,25 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({
                 {/* Zone 2: Middle - Detail info and QR */}
                 <div className="flex flex-grow gap-2 items-stretch overflow-hidden">
                     {/* Left: Large QR */}
-                    <div className="flex-shrink-0 flex items-center justify-center bg-zinc-50 rounded" style={{ width: '40%' }}>
-                        <QRCodeSVG value={qrContent || 'EMPTY'} size={width * mmToPx * 0.35} level="M" />
+                    <div className="flex-shrink-0 flex items-center justify-center bg-zinc-50 rounded" style={{ width: `${config.qrSize || 35}%` }}>
+                        <QRCodeSVG value={qrContent || 'EMPTY'} size={width * mmToPx * ((config.qrSize || 35) / 100)} level="M" />
                     </div>
 
                     {/* Right: Info fields */}
-                    <div className="flex-grow flex flex-col justify-center" style={{ fontSize: `${config.fontSize}pt`, lineHeight: 1.15 }}>
-                        <div className="font-bold text-[1.1em] border-b mb-1 line-clamp-2 leading-tight py-0.5">
+                    <div className="flex-grow flex flex-col justify-center overflow-hidden" style={{ fontSize: `${config.fontSize}pt`, lineHeight: 1.15 }}>
+                        <div className="font-bold text-[1.1em] border-b mb-1 leading-tight py-0.5 break-words">
                             {data.asset_name || "TÊN TÀI SẢN"}
                         </div>
                         <div className="grid grid-cols-1 gap-0.5">
-                            <div className="truncate"><span className="opacity-50">Mã:</span> <span className="font-bold">{data.label_asset_code || data.asset_code}</span></div>
-                            {data.department && <div className="truncate"><span className="opacity-50">Bộ phận:</span> {data.department}</div>}
-                            {data.employee_name && <div className="truncate"><span className="opacity-50">Người dùng:</span> {data.employee_name}</div>}
-                            {data.location && <div className="truncate"><span className="opacity-50">Vị trí:</span> {data.location}</div>}
-                            {data.serial_number && <div className="text-[0.8em] truncate opacity-80 italic">S/N: {data.serial_number}</div>}
+                            <div className="break-words"><span className="opacity-40 uppercase text-[0.8em]">M:</span> <span className="font-bold">{data.label_asset_code || data.asset_code}</span></div>
+                            {(data.department_code || data.department) && (
+                                <div className="break-words">
+                                    <span className="opacity-40 uppercase text-[0.8em]">BP:</span> {data.department_code || data.department}
+                                </div>
+                            )}
+                            {data.employee_name && <div className="break-words"><span className="opacity-40 uppercase text-[0.8em]">ND:</span> {data.employee_name}</div>}
+                            {data.location && <div className="break-words"><span className="opacity-40 uppercase text-[0.8em]">VT:</span> {data.location}</div>}
+                            {data.serial_number && <div className="text-[0.81em] break-words opacity-70 italic leading-tight"><span className="not-italic uppercase opacity-50 font-bold">SN:</span> {data.serial_number}</div>}
                         </div>
                     </div>
                 </div>
