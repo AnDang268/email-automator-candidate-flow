@@ -326,8 +326,8 @@ const ASSET_MANAGER_STYLE = `
       color-adjust: exact !important;
     }
 
-    /* Aggressive Reset to force document flow */
-    html, body, #root, [data-radix-portal] { 
+    /* Neutralize All Parent Containers to allow natural flow */
+    html, body, #root, main { 
       width: 100% !important;
       height: auto !important;
       min-height: auto !important;
@@ -335,32 +335,25 @@ const ASSET_MANAGER_STYLE = `
       margin: 0 !important; 
       padding: 0 !important;
       overflow: visible !important;
-      display: block !important;
+      display: block !important; /* Force off Flex/Grid */
     }
 
-    /* Hide standard UI */
-    body > *, .no-print, [role="tablist"], button, input, select { 
+    /* Hide UI Elements */
+    .no-print, [role="tablist"], button, input, select, .sidebar, .navbar, header, nav, .shadow-xl { 
       display: none !important; 
-      visibility: hidden !important;
-    }
-
-    /* Show only paper path */
-    .print-paper, .print-paper * {
-      display: block !important;
-      visibility: visible !important;
-      height: auto !important;
-      min-height: auto !important;
-      overflow: visible !important;
-      width: 100% !important;
     }
 
     .print-paper {
-      position: absolute !important;
-      left: 0 !important;
-      top: 0 !important;
+      display: block !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: auto !important;
+      overflow: visible !important;
+      background: white !important;
+      box-shadow: none !important;
+      border: none !important;
       margin: 0 !important;
       padding: 0 !important;
-      z-index: 9999 !important;
     }
 
     /* Table optimization for breaking */
@@ -368,6 +361,7 @@ const ASSET_MANAGER_STYLE = `
       width: 100% !important;
       page-break-inside: auto !important;
       border-collapse: collapse !important;
+      table-layout: fixed !important;
     }
 
     .rpt-zone-c tr {

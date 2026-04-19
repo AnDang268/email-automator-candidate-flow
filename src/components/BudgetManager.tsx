@@ -861,8 +861,8 @@ export function BudgetManager() {
             color-adjust: exact !important;
           }
 
-          /* General Reset */
-          html, body, #root, [data-radix-portal] { 
+          /* Neutralize All Parent Containers */
+          html, body, #root, main, .print-paper-root { 
             width: 100% !important;
             height: auto !important;
             min-height: auto !important;
@@ -870,45 +870,25 @@ export function BudgetManager() {
             margin: 0 !important; 
             padding: 0 !important;
             overflow: visible !important;
+            display: block !important; /* Force off Flex/Grid */
+          }
+
+          /* Hide UI Elements */
+          .no-print, [role="tablist"], button, input, select, .sidebar, .navbar, header, nav, .shadow-xl { 
+            display: none !important; 
+          }
+
+          .print-paper {
             display: block !important;
-          }
-
-          /* Hide everything first */
-          body > * {
-            display: none !important;
-          }
-
-          /* Show only the paper and its path */
-          body > #root, 
-          body > #root * {
-            display: none !important;
-          }
-
-          /* This is the magic: show the print-paper and all its ancestors */
-          .print-paper, 
-          .print-paper *,
-          .print-paper-root,
-          .print-paper-root * {
-            display: block !important;
-            visibility: visible !important;
+            width: 100% !important;
             height: auto !important;
             min-height: auto !important;
             overflow: visible !important;
-            width: 100% !important;
-          }
-
-          .no-print, [role="tablist"], button, input, select { 
-            display: none !important; 
-            visibility: hidden !important;
-          }
-          
-          .print-paper {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
+            background: white !important;
+            box-shadow: none !important;
+            border: none !important;
             margin: 0 !important;
             padding: 0 !important;
-            z-index: 9999 !important;
           }
 
           /* Comparison Table fix for breaks */
@@ -917,12 +897,15 @@ export function BudgetManager() {
             width: 100% !important;
             border-collapse: collapse !important;
             background: transparent !important;
+            table-layout: fixed !important;
           }
           .rpt-zone-c-col {
             display: table-cell !important;
             width: 50% !important;
             vertical-align: top !important;
             border: 1px solid #e4e4e7 !important;
+            height: auto !important;
+            overflow: visible !important;
           }
           
           .rpt-zone-a, .rpt-zone-b, .rpt-zone-d, .rpt-zone-e, .rpt-s-card, .group-header-print {
