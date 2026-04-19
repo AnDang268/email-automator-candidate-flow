@@ -112,6 +112,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { DatabaseSetupService } from "@/services/databaseSetupService";
 import { useResizableColumns } from "@/hooks/useResizableColumns";
 import { ResizableTableHead } from "@/components/ui/resizable-table-head";
+import * as XLSX from "xlsx";
 import { AssetImportWizard } from "@/components/AssetImportWizard";
 import { AssetMaintenanceDialog } from "@/components/AssetMaintenanceDialog";
 import { AssetAssignmentWizard } from "@/components/AssetAssignmentWizard";
@@ -909,6 +910,59 @@ export const BasicAssetsManager = () => {
     }
   };
 
+  // Handle Excel Export
+  const handleExportExcel = () => {
+    try {
+      const dataToExport = assets.map(asset => ({
+        'Mã tài sản': asset.asset_code,
+        'Mã in tem': asset.label_asset_code,
+        'Tên tài sản': asset.asset_name,
+        'Danh mục': asset.category,
+        'Bộ phận': asset.department,
+        'Trạng thái': asset.status,
+        'Tình trạng': asset.condition,
+        'Số lượng': asset.quantity,
+        'Nguyên giá (VNĐ)': asset.purchase_price,
+        'S/N': asset.serial_number || '',
+        'Người sử dụng': employees.find(e => e.id === asset.employee_id)?.full_name || '',
+        'Ngày mua': asset.purchase_date ? new Date(asset.purchase_date).toLocaleDateString('vi-VN') : '',
+        'Hạn bảo hành': asset.warranty_expiry ? new Date(asset.warranty_expiry).toLocaleDateString('vi-VN') : '',
+        'Vị trí': asset.location || '',
+        'Ghi chú': asset.note || ''
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(dataToExport);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "DanhSachTaiSan");
+      
+      // Auto-fit columns
+      const colWidths = [
+        { wch: 15 }, // Mã
+        { wch: 15 }, // Mã tem
+        { wch: 30 }, // Tên
+        { wch: 15 }, // Danh mục
+        { wch: 15 }, // Bộ phận
+        { wch: 15 }, // Trạng thái
+        { wch: 15 }, // Tình trạng
+        { wch: 10 }, // SL
+        { wch: 15 }, // Giá
+        { wch: 20 }, // SN
+        { wch: 20 }, // Người dùng
+        { wch: 15 }, // Ngày mua
+        { wch: 15 }, // Bảo hành
+        { wch: 15 }, // Vị trí
+        { wch: 30 }, // Ghi chú
+      ];
+      ws['!cols'] = colWidths;
+
+      XLSX.writeFile(wb, `Danh-sach-Tai-san-IT-${new Date().getFullYear()}.xlsx`);
+      toast({ title: "Xuất Excel thành công", description: `Đã tải về danh sách ${assets.length} tài sản` });
+    } catch (error) {
+      console.error("Export error:", error);
+      toast({ title: "Lỗi xuất Excel", description: "Có lỗi xảy ra khi tạo file Excel", variant: "destructive" });
+    }
+  };
+
   // Handle Printing
   const handlePrintLabels = (assets: BasicAsset[]) => {
     if (assets.length === 0) return;
@@ -1188,6 +1242,14 @@ export const BasicAssetsManager = () => {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+
+                <HeaderActionButton 
+                  icon={Download} 
+                  onClick={handleExportExcel}
+                  className="bg-white text-blue-600 hover:bg-blue-50 border-blue-200 shadow-sm font-bold"
+                >
+                  Tải Excel
+                </HeaderActionButton>
 
                 <HeaderActionButton 
                   icon={Printer} 
@@ -1713,10 +1775,10 @@ export const BasicAssetsManager = () => {
 
       {/* Label Printing Designer Dialog */}
       <Dialog open={isPrintDesignerOpen} onOpenChange={setIsPrintDesignerOpen}>
-        <DialogContent className="sm:max-w-[1450px] w-[95vw] max-h-[95vh] overflow-y-auto p-0 border-none shadow-2xl no-print">
-          <div className="p-6 bg-slate-50 border-b flex justify-between items-center">
+        <DialogContent className="max-w-none w-screen h-screen m-0 rounded-none overflow-y-auto p-0 border-none shadow-none no-print flex flex-col">
+          <div className="p-6 bg-white border-b flex justify-between items-center sticky top-0 z-10 shadow-sm">
             <div>
-              <DialogTitle className="text-xl font-bold">Thiết kế & In tem tài sản</DialogTitle>
+              <DialogTitle className="text-2xl font-black tracking-tight text-zinc-900 leading-none mb-1 font-geist uppercase">Thiết kế & In tem tài sản</DialogTitle>
               <DialogDescription>Tùy chỉnh mẫu tem và thực hiện in {assetsToPrint.length} tem đã chọn</DialogDescription>
             </div>
             <Button variant="ghost" size="icon" onClick={() => setIsPrintDesignerOpen(false)}>
