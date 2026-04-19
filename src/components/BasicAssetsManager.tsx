@@ -39,6 +39,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -113,6 +114,9 @@ import { ResizableTableHead } from "@/components/ui/resizable-table-head";
 import { AssetImportWizard } from "@/components/AssetImportWizard";
 import { AssetMaintenanceDialog } from "@/components/AssetMaintenanceDialog";
 import { AssetAssignmentWizard } from "@/components/AssetAssignmentWizard";
+import { AssetFormDialog } from "./assets/AssetFormDialog";
+import { AssetTableRow } from "./assets/AssetTableRow";
+import { handlePrintLabels as printLabelsUtil } from "./assets/assetUtils";
 
 
 
@@ -925,7 +929,6 @@ export const BasicAssetsManager = () => {
     });
   };
 
-  // Get option info helpers
   const getStatusInfo = (status: string) => {
     return statusOptions.find(opt => opt.value === status) || statusOptions[0];
   };
@@ -938,7 +941,6 @@ export const BasicAssetsManager = () => {
     return categoryOptions.find(opt => opt.value === category) || categoryOptions[categoryOptions.length - 1];
   };
 
-  // Filter options for AssetTableHeader
   const filterOptions: FilterOption[] = [
     { value: 'all', label: 'Tất cả', count: totalCount },
     { value: 'ACTIVE', label: 'Hoạt động' },
@@ -946,9 +948,8 @@ export const BasicAssetsManager = () => {
     { value: 'RETIRED', label: 'Ngừng dùng' },
   ];
 
-  // Generate Year Options
   const currentYear = new Date().getFullYear();
-  const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear - i); // Last 10 years + current year
+  const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear - i);
 
   return (
     <div className="asset-container p-0 animate-in fade-in duration-500 overflow-x-hidden">
@@ -1056,7 +1057,6 @@ export const BasicAssetsManager = () => {
               
               <div className="xl:col-span-7 flex flex-wrap items-center gap-2 justify-end">
                 <div className="bg-zinc-50 p-1 rounded-xl border border-zinc-100 flex items-center gap-1 flex-wrap">
-                  {/* Category Filter */}
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
@@ -1107,7 +1107,6 @@ export const BasicAssetsManager = () => {
 
                   <div className="hidden sm:block w-px h-4 bg-zinc-200"></div>
                   
-                  {/* Year Filter */}
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
@@ -1156,7 +1155,6 @@ export const BasicAssetsManager = () => {
 
                   <div className="hidden sm:block w-px h-4 bg-zinc-200"></div>
 
-                  {/* Department Filter */}
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
@@ -1205,7 +1203,6 @@ export const BasicAssetsManager = () => {
                   
                   <div className="hidden sm:block w-px h-4 bg-zinc-200"></div>
                   
-                  {/* Searchable Employee Filter */}
                   <Popover open={openEmployeeFilterCombobox} onOpenChange={setOpenEmployeeFilterCombobox}>
                     <PopoverTrigger asChild>
                       <Button
@@ -1315,9 +1312,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'checkbox'}
                       className="w-[50px]"
-                    >
-                      {/* Checkbox header handled by BulkActionToolbar */}
-                    </ResizableTableHead>
+                    />
                     <ResizableTableHead
                       columnKey="asset_code"
                       width={columnWidths.asset_code}
@@ -1413,7 +1408,6 @@ export const BasicAssetsManager = () => {
                 </TableHeader>
                 <TableBody>
                   {loading ? (
-                    // Loading skeleton
                     Array.from({ length: pageSize }).map((_, i) => (
                       <TableRow key={i}>
                         <TableCell colSpan={11}>
@@ -1429,155 +1423,32 @@ export const BasicAssetsManager = () => {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    assets.map((asset) => {
-                      const statusInfo = getStatusInfo(asset.status);
-                      const conditionInfo = getConditionInfo(asset.condition);
-                      const categoryInfo = getCategoryInfo(asset.category);
-
-                      return (
-                        <TableRow key={asset.id}>
-                          <TableCell style={{ width: `${columnWidths.checkbox}px` }}>
-                            <input
-                              type="checkbox"
-                              checked={selectedIds.has(asset.id)}
-                              onChange={() => handleSelectToggle(asset.id)}
-                              className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                            />
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.asset_code}px` }}>
-                            <div className="font-mono text-sm truncate">{asset.asset_code}</div>
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.label_asset_code}px` }}>
-                            {asset.label_asset_code ? (
-                              <Badge variant="outline" className="font-mono text-[11px] bg-amber-50 text-amber-700 border-amber-200">
-                                {asset.label_asset_code}
-                              </Badge>
-                            ) : (
-                              <span className="text-zinc-300 text-[10px] italic">Chưa gán</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="w-[80px]">
-                             <Input 
-                               type="number" 
-                               min="1" 
-                               max="50"
-                               className="h-8 w-14 text-center px-1"
-                               value={printQuantities[asset.id] || 1}
-                               onChange={(e) => setPrintQuantities(prev => ({...prev, [asset.id]: parseInt(e.target.value) || 1}))}
-                             />
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.asset_name}px` }}>
-                            <div>
-                              <div className="font-medium truncate">{asset.asset_name}</div>
-                              {asset.employee_id && (
-                                <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
-                                  <User className="h-3 w-3 flex-shrink-0" />
-                                  {employees.find(e => e.id === asset.employee_id)?.full_name || 'N/A'}
-                                </div>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.category}px` }}>
-                            <Badge variant="outline" className="gap-1 truncate">
-                              <span>{categoryInfo.icon}</span>
-                              {categoryInfo.label}
-                            </Badge>
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.department}px` }}>
-                            <Badge variant="secondary" className="truncate">{asset.department}</Badge>
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.status}px` }}>
-                            <Badge className={`${statusInfo.color} truncate`}>
-                              {statusInfo.icon} {statusInfo.label}
-                            </Badge>
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.condition}px` }}>
-                            <Badge className={`${conditionInfo.color} truncate`}>
-                              {conditionInfo.icon} {conditionInfo.label}
-                            </Badge>
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.quantity}px` }}>
-                            <div className="flex flex-col">
-                              <span className="font-medium">{asset.quantity || 1}</span>
-                              {asset.quantity_allocated && asset.quantity_allocated > 0 ? (
-                                <span className="text-xs text-muted-foreground">
-                                  Đã dùng: {asset.quantity_allocated}
-                                </span>
-                              ) : null}
-                            </div>
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.price}px` }}>
-                            <div className="text-sm truncate">
-                              {asset.purchase_price ?
-                                `${(asset.purchase_price / 1000000).toFixed(1)}M` :
-                                '-'
-                              }
-                              {asset.purchase_date && (
-                                <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
-                                  <Calendar className="h-3 w-3 flex-shrink-0" />
-                                  {new Date(asset.purchase_date).toLocaleDateString('vi-VN')}
-                                </div>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell style={{ width: `${columnWidths.actions}px` }}>
-                            <div className="flex gap-2">
-                              {can.editAsset() && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleOpenDialog(asset)}
-                                  className="min-h-[40px] min-w-[40px]"
-                                  title="Sửa"
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setSelectedAssetForMaintenance({ id: asset.id, name: asset.asset_name })}
-                                className="min-h-[40px] min-w-[40px]"
-                                title="Lịch sử bảo trì / Sửa chữa"
-                              >
-                                <Wrench className="h-4 w-4" />
-                              </Button>
-                              {can.deleteAsset() && (
-                                <AlertDialog>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      handleDelete(asset.id);
-                                    }}
-                                    className="min-h-[40px] min-w-[40px]"
-                                    title="Xóa"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </AlertDialog>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handlePrintLabels([asset])}
-                                className="min-h-[40px] min-w-[40px]"
-                                title="In tem"
-                              >
-                                <Printer className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
+                    assets.map((asset) => (
+                      <AssetTableRow 
+                        key={asset.id}
+                        asset={asset}
+                        selectedIds={selectedIds}
+                        onSelectToggle={handleSelectToggle}
+                        printQuantities={printQuantities}
+                        onPrintQuantityChange={(id, qty) => setPrintQuantities(prev => ({...prev, [id]: qty}))}
+                        employees={employees}
+                        columnWidths={columnWidths}
+                        canEdit={can.editAsset()}
+                        canDelete={can.deleteAsset()}
+                        onEdit={handleOpenDialog}
+                        onMaintenance={(a) => setSelectedAssetForMaintenance({ id: a.id, name: a.name })}
+                        onDelete={handleDelete}
+                        onPrint={handlePrintLabels}
+                        getStatusInfo={getStatusInfo}
+                        getConditionInfo={getConditionInfo}
+                        getCategoryInfo={getCategoryInfo}
+                      />
+                    ))
                   )}
                 </TableBody>
               </Table>
             </div>
 
-            {/* Pagination Controls */}
             {!loading && totalCount > 0 && (
               <PaginationControls
                 currentPage={currentPage}
@@ -1591,7 +1462,6 @@ export const BasicAssetsManager = () => {
           </CardContent>
         </Card>
 
-      {/* Bulk Delete Confirmation Dialog */}
       <AlertDialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1610,109 +1480,6 @@ export const BasicAssetsManager = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Create/Edit Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editingAsset ? 'Sửa Tài Sản' : 'Thêm Tài Sản'}
-            </DialogTitle>
-            <DialogDescription>
-              {editingAsset
-                ? 'Cập nhật thông tin tài sản'
-                : 'Tạo tài sản mới trong hệ thống'
-              }
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <Tabs defaultValue="basic" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
-                <TabsTrigger value="details">Chi tiết</TabsTrigger>
-                <TabsTrigger value="notes">Ghi chú</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="basic" className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="asset_code">Mã tài sản *</Label>
-                    <Input
-                      id="asset_code"
-                      value={formData.asset_code}
-                      onChange={(e) => setFormData(prev => ({ ...prev, asset_code: e.target.value }))}
-                      placeholder="VD: IT001, HR002"
-                      required
-                      className="min-h-[44px] md:min-h-[40px]"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="asset_name">Tên tài sản *</Label>
-                    <Input
-                      id="asset_name"
-                      value={formData.asset_name}
-                      onChange={(e) => setFormData(prev => ({ ...prev, asset_name: e.target.value }))}
-                      placeholder="VD: MacBook Pro 16 inch"
-                      required
-                      className="min-h-[44px] md:min-h-[40px]"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="serial_number">Số serial</Label>
-                    <Input
-                      id="serial_number"
-                      value={formData.serial_number}
-                      onChange={(e) => setFormData(prev => ({ ...prev, serial_number: e.target.value }))}
-                      placeholder="VD: C02X..."
-                      className="min-h-[44px] md:min-h-[40px]"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="label_asset_code" className="text-blue-600 font-bold">Mã in tem (Label Code)</Label>
-                    <Input
-                      id="label_asset_code"
-                      value={formData.label_asset_code || ''}
-                      onChange={(e) => setFormData(prev => ({ ...prev, label_asset_code: e.target.value }))}
-                      placeholder="Tự động tăng..."
-                      className="min-h-[44px] md:min-h-[40px] border-blue-200 bg-blue-50/30"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="category">Danh mục *</Label>
-                    <Select 
-                      value={formData.category} 
-                      onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
-                    >
-                      <SelectTrigger className="w-full h-10 bg-white">
-                        <SelectValue placeholder="Chọn danh mục..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categoryOptions.map(option => (
-                          <SelectItem key={option.value} value={option.value}>
-                            <span className="flex items-center gap-2">
-                              <span>{option.icon}</span>
-                              <span>{option.label}</span>
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="department">Bộ phận *</Label>
-                    <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={openEmployeeCombobox}
-                          className="w-full h-10 justify-between bg-white px-3 font-normal"
-                        >
                           {formData.department || "Chọn bộ phận..."}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>

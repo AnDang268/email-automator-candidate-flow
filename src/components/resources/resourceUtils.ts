@@ -1,0 +1,242 @@
+import { supabase } from "@/lib/supabase";
+import { UserResource, ResourceHandoverData } from "../UserResourcesManager";
+
+export const formatResourceNotes = (resource: any): string => {
+  const notesParts: string[] = [];
+  
+  if (resource.notes) notesParts.push(resource.notes);
+  if (resource.resource_description && resource.resource_description !== resource.resource_name) {
+    notesParts.push(`Mô tả: ${resource.resource_description}`);
+  }
+  
+  if (resource.registered_email && resource.registered_email !== resource.username) {
+    notesParts.push(`Email đăng ký: ${resource.registered_email}`);
+  }
+  
+  if (resource.mfa_enabled) {
+    let mfaLabel = `2FA: Bật`;
+    if (resource.mfa_method) mfaLabel += ` (${resource.mfa_method})`;
+    if (resource.recovery_contact) mfaLabel += ` - Phục hồi: ${resource.recovery_contact}`;
+    notesParts.push(mfaLabel);
+  }
+
+  if (resource.physical_location) notesParts.push(`Vị trí: ${resource.physical_location}`);
+  if (resource.os_environment) notesParts.push(`Cấu hình/OS: ${resource.os_environment}`);
+  
+  return notesParts.join(' | ');
+};
+
+export const fetchHandoverData = async (
+  resourceOrResources: UserResource | UserResource[],
+  employeesList: any[],
+  supabase: any,
+  formatResourceNotes: (res: any) => string
+): Promise<ResourceHandoverData | null> => {
+  const resources = Array.isArray(resourceOrResources) ? resourceOrResources : [resourceOrResources];
+  if (resources.length === 0) return null;
+
+  const firstResource = resources[0];
+  const employeeId = firstResource.employee_id || firstResource.user_id;
+
+  let receiverName = '';
+  let receiverDept = '';
+  const emp = employeesList.find(e => e.id === employeeId || (e as any).user_id === employeeId);
+
+  if (emp) {
+    receiverName = emp.full_name;
+    receiverDept = emp.department;
+  } else {
+    const { data: profile } = await supabase.from('profiles').select('full_name, department').eq('id', firstResource.user_id).single();
+    if (profile) {
+      receiverName = profile.full_name;
+      receiverDept = profile.department || '';
+    }
+  }
+
+  const handoverResources = await Promise.all(resources.map(async (resource) => {
+    let assetSerial = '';
+    if (resource.related_asset_id && resource.related_asset_id.length > 20) {
+      const { data: assetData } = await supabase
+        .from('assets')
+        .select('asset_code, asset_name, serial_number, model, notes')
+        .eq('id', resource.related_asset_id)
+        .single();
+
+      if (assetData) {
+        assetSerial = assetData.serial_number || '';
+      }
+    }
+
+    return {
+      resource_name: resource.resource_name,
+      resource_type: resource.resource_type,
+      username: resource.username || '',
+      email: (resource.details as any)?.email_address || '',
+      device_serial: assetSerial || (resource as any).device_serial || '',
+      license_key: resource.license_key || '',
+      version: (resource.details as any)?.version || '',
+      edition: (resource.details as any)?.edition || '',
+      allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
+      expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
+      condition: (resource.details as any)?.condition || '',
+      notes: formatResourceNotes(resource),
+      quantity: resource.quantity ?? 1,
+      access_url: resource.access_url || '',
+      password: resource.password || '',
+      sub_modules: (resource.details as any)?.sub_modules || (resource as any).sub_modules || '',
+      id: resource.id
+    };
+  }));
+
+  const storedSenderId = (firstResource as any).sender_user_id;
+  const storedItId = (firstResource as any).it_user_id;
+
+  const dbSenderRep = storedSenderId ? employeesList.find(e => e.id === storedSenderId) : null;
+  const dbItRep = storedItId ? employeesList.find(e => e.id === storedItId) : null;
+
+  let existingStatus = 'PENDING';
+  let existingSigUrl = undefined;
+
+  try {
+    let hData = null;
+    if (firstResource.batch_id) {
+      const { data } = await supabase
+        .from('asset_handovers')
+        .select('status, signature_url')
+        .eq('batch_id', firstResource.batch_id)
+        .maybeSingle();
+      hData = data;
+    }
+
+    if (!hData) {
+      const { data } = await supabase
+        .from('asset_handovers')
+        .select('status, signature_url')
+        .contains('resources', [{ id: firstResource.id }])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      hData = data;
+    }
+
+    if (hData) {
+      existingStatus = hData.status;
+      existingSigUrl = hData.signature_url;
+    }
+  } catch (err) {
+    console.warn("Could not fetch existing signature status", err);
+  }
+
+  const displayBatchId = firstResource.batch_id && firstResource.batch_id.startsWith('BBBG-') 
+    ? firstResource.batch_id 
+    : (firstResource.batch_id || `BBBG-F-${(firstResource.id || crypto.randomUUID()).substring(0, 8)}`);
+  
+  return {
+    id: displayBatchId,
+    created_at: (firstResource as any).handover_date || (firstResource as any).assigned_at || (firstResource as any).allocated_date || new Date().toISOString(),
+    status: existingStatus,
+    signature_url: existingSigUrl,
+    employee_code: emp?.employee_code || firstResource.user_id || (firstResource as any).employee_id || '',
+    employee_name: receiverName || '',
+    department: receiverDept || '',
+    position: emp?.position || (firstResource as any).profiles?.position || '',
+    senderName: dbSenderRep?.full_name || (firstResource as any).sender_name || '',
+    senderDept: dbSenderRep?.department || (firstResource as any).sender_dept || '',
+    itName: dbItRep?.full_name || (firstResource as any).it_name || '',
+    itDept: dbItRep?.department || (firstResource as any).it_dept || '',
+    resources: handoverResources
+  } as ResourceHandoverData;
+};
+
+export const generateBatchId = async (supabase: any): Promise<string> => {
+  try {
+    const { data, error } = await supabase
+      .from('user_resources')
+      .select('batch_id')
+      .ilike('batch_id', 'BBBG-%')
+      .order('batch_id', { ascending: false })
+      .limit(1);
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      return 'BBBG-00001';
+    }
+
+    const lastId = data[0].batch_id || "";
+    const match = lastId.match(/BBBG-(\d+)/);
+    if (match) {
+      const nextNum = parseInt(match[1]) + 1;
+      return `BBBG-${nextNum.toString().padStart(5, '0')}`;
+    }
+    return 'BBBG-00001';
+  } catch (err) {
+    console.error('Error generating batch ID:', err);
+    return `BBBG-${Math.floor(Math.random() * 90000) + 10000}`; 
+  }
+};
+
+export const handleOpenHandoverWindow = (handoverData: ResourceHandoverData) => {
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) return;
+
+  const htmlContent = `
+    <html>
+      <head>
+        <title>BIÊN BẢN BÀN GIAO TÀI SẢN & TÀI NGUYÊN</title>
+        <style>
+          body { font-family: 'Times New Roman', serif; padding: 40px; color: #1a1a1a; line-height: 1.5; }
+          .header { text-align: center; margin-bottom: 30px; }
+          .document-title { font-weight: bold; font-size: 18pt; margin: 20px 0; text-decoration: underline; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th, td { border: 1px solid #000; padding: 8px; text-align: left; font-size: 11pt; }
+          th { background-color: #f2f2f2; font-weight: bold; text-align: center; }
+          .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 50px; text-align: center; }
+          .signature-box { height: 120px; border-bottom: 1px dashed #ccc; margin-top: 10px; }
+          @media print { .no-print { display: none; } }
+        </style>
+      </head>
+      <body>
+        <div class="no-print" style="margin-bottom: 20px;">
+          <button onclick="window.print()" style="padding: 10px 20px; cursor: pointer;">🖨️ IN PHIẾU</button>
+        </div>
+        <div class="header">
+          <div style="font-weight: bold; font-size: 16pt;">CÔNG TY CỔ PHẦN KIẾN THÀNH TÍN</div>
+          <div class="document-title">BIÊN BẢN BÀN GIAO TÀI SẢN & TÀI NGUYÊN</div>
+          <div>Số BB: ${handoverData.id || 'N/A'}</div>
+        </div>
+        <p>Bên giao: ${handoverData.senderName} (${handoverData.senderDept}) & ${handoverData.itName} (${handoverData.itDept})</p>
+        <p>Bên nhận: ${handoverData.employee_name} (${handoverData.department})</p>
+        <table>
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th>Tên tài sản / Tài nguyên</th>
+              <th>SL</th>
+              <th>Mã/Serial/Key</th>
+              <th>Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${handoverData.resources.map((res, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${res.resource_name}</td>
+                <td>${res.quantity}</td>
+                <td>${res.device_serial || res.license_key || 'N/A'}</td>
+                <td>${res.notes}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        <div class="signatures">
+          <div><p>ĐẠI DIỆN NHÂN SỰ</p><div class="signature-box"></div><p>${handoverData.senderName}</p></div>
+          <div><p>ĐẠI DIỆN IT</p><div class="signature-box"></div><p>${handoverData.itName}</p></div>
+          <div><p>NGƯỜI NHẬN</p><div class="signature-box"></div><p>${handoverData.employee_name}</p></div>
+        </div>
+      </body>
+    </html>
+  `;
+  printWindow.document.write(htmlContent);
+  printWindow.document.close();
+};

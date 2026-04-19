@@ -15,6 +15,8 @@ import {
   ChevronRight
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { useToast } from "@/hooks/use-toast";
 
 const STATUS_COLORS = {
   'DRAFT': '#94a3b8',
@@ -26,23 +28,57 @@ const STATUS_COLORS = {
 const PIE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
 
 export const QuarterlyDashboard = () => {
+  return (
+    <ErrorBoundary>
+      <QuarterlyDashboardContent />
+    </ErrorBoundary>
+  );
+};
+
+const QuarterlyDashboardContent = () => {
+  const { toast } = useToast();
+  
   // Fetch reports data
-  const { data: reports, isLoading } = useQuery({
+  const { data: reports, isLoading, error: queryError } = useQuery({
     queryKey: ['bod-quarterly-reports-summary'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('bod_quarterly_reports')
-        .select(`
-          *,
-          department:departments(name),
-          tasks:bod_quarterly_tasks(progress, status)
-        `)
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      return data;
-    }
+      try {
+        const { data, error } = await supabase
+          .from('bod_quarterly_reports')
+          .select(`
+            *,
+            department:departments(name),
+            tasks:bod_quarterly_tasks(progress, status)
+          `)
+          .order('created_at', { ascending: false });
+        
+        if (error) {
+          console.error("Supabase error fetching summary:", error);
+          throw error;
+        }
+        return data;
+      } catch (err: any) {
+        console.error("Detailed catch error:", err);
+        // Safely extract message
+        const msg = err.message || JSON.stringify(err);
+        if (msg.includes('400') || msg.includes('409')) {
+          console.warn("Detected 400/409 error in BOD Dashboard. Checking schema mapping...");
+        }
+        throw err;
+      }
+    },
+    retry: 1
   });
+
+  useEffect(() => {
+    if (queryError) {
+      toast({
+        title: "Lỗi tải dữ liệu",
+        description: "Không thể lấy thông tin báo cáo định kỳ. Vui lòng thử lại sau.",
+        variant: "destructive"
+      });
+    }
+  }, [queryError, toast]);
 
   if (isLoading) {
     return (

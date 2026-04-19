@@ -1,16 +1,13 @@
-/**
- * 👤 User Resources Manager - Quản lý tài nguyên người dùng
- *
- * Complete CRUD management for user resource allocation, handover, and printing
- * Uses user_id with JOINs to profiles table for employee info
- * Supports linking to assets, network_devices, and contracts
- */
-
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
-
-
-// ─── NEW UI CSS ──────────────────────────────────────────────────────────
+import { 
+  fetchHandoverData, 
+  handleOpenHandoverWindow,
+  generateBatchId,
+  formatResourceNotes
+} from "./resources/resourceUtils";
+import { UserResourceDialog } from "./resources/UserResourceDialog";
+import { UserResourceTableRow } from "./resources/UserResourceTableRow";
 const NEW_UI_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -140,8 +137,6 @@ import {
 import { supabase } from "../integrations/supabase/client";
 import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../hooks/useAuth";
-import { UserResourceImportService } from "../services/userResourceImportService";
-import { ResourceRow } from "./ResourceRow";
 import { UserResource } from "@/types/user-resource";
 import { BatchGroupComponent } from "./BatchGroupComponent";
 import { 
@@ -151,11 +146,30 @@ import {
 } from "./ResourceHelpers";
 // Redundant import removed
 // TEMPORARILY DISABLED: Causing bundling errors
-// import { ImportButton, ExportButton } from "./ImportExport";
-// import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
+import { ImportButton, ExportButton } from "./ImportExport";
+import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
 
 
 // Constants Moved to Top for Hoisting Consistency
+// Export Configuration
+const userResourcesExportConfig = {
+  tableName: 'user_resources',
+  columns: [
+    'resource_type', 
+    'resource_name', 
+    'employee_id', 
+    'username', 
+    'password', 
+    'email_assigned', 
+    'status', 
+    'allocated_date', 
+    'expiry_date',
+    'notes'
+  ],
+  filename: `user_resources_export_${new Date().toISOString().split('T')[0]}`
+};
+
+// Types
 export interface AllocationItem {
   id?: string;
   resource_id: string;
@@ -2091,509 +2105,10 @@ export const UserResourcesManager = () => {
           </div>
         </body>
       </html>
-    `;
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.print();
-  };
-
-  // Get option info helpers
-  const getStatusInfo = (status: string) => {
-    return statusOptions.find(opt => opt.value === status) || statusOptions[0];
-  };
-
-  const getTypeInfo = (type: string) => {
-    return resourceTypeOptions.find(opt => opt.value === type) || resourceTypeOptions[resourceTypeOptions.length - 1];
-  };
-
-
-
-  // Render dynamic fields based on resource type
-  const renderDynamicFields = () => {
-    switch (formData.resource_type) {
-      case 'EMAIL_ACCOUNT':
-        return (
-          <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-blue-50/50 mt-4">
-            <div className="col-span-2 text-sm font-semibold text-blue-700 mb-1 flex items-center gap-2">
-              <span className="text-lg">📧</span> Thông tin Tài khoản Email
-            </div>
-            <div>
-              <Label htmlFor="email_registered">Email đăng ký (nếu khác)</Label>
-              <Input
-                id="email_registered"
-                placeholder="it-admin@company.com"
-                value={formData.registered_email || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, registered_email: e.target.value }))}
-              />
-            </div>
-            <div className="col-span-2">
-              <Label>Liên kết với Gói License (từ Kho)</Label>
-              <select
-                className="flex h-10 w-full rounded-md border border-input bg-yellow-50 px-3 py-2 text-sm font-medium"
-                value={formData.related_asset_id || ''}
-                onChange={(e) => handleAssetSelect(e.target.value)}
-              >
-                <option value="">-- Cấp phát tự do (Không liên kết kho) --</option>
-                {assets.filter(a => (a as any).asset_type === 'software_license').map(a => (
-                  <option key={a.id} value={a.id}>
-                    📦 {a.asset_name} ({a.asset_code}) - Còn {(a as any).total_seats - (a as any).used_seats} seats
-                  </option>
-                ))}
-              </select>
-              <p className="text-[10px] text-muted-foreground mt-1">
-                * Ưu tiên chọn từ kho để tự động đồng bộ ngày hết hạn và chi phí.
-              </p>
-            </div>
-
-            <div>
-              <Label htmlFor="provider">Nhà cung cấp</Label>
-              <Input
-                id="provider"
-                value={formData.vendor_name || ''}
-                readOnly={!!formData.related_asset_id}
-                placeholder="Google, Microsoft..."
-                onChange={(e) => setFormData(prev => ({ ...prev, vendor_name: e.target.value }))}
-                className={formData.related_asset_id ? "bg-slate-100" : ""}
-              />
-            </div>
-            
-            <div className="col-span-2 border-t pt-2 mt-2">
-              <div className="flex items-center space-x-2 mb-2">
-                <input
-                  type="checkbox"
-                  id="mfa_enabled"
-                  className="h-4 w-4 rounded border-gray-300 text-primary"
-                  checked={formData.mfa_enabled}
-                  onChange={(e) => setFormData(prev => ({ ...prev, mfa_enabled: e.target.checked }))}
-                />
-                <Label htmlFor="mfa_enabled" className="text-sm font-semibold">Bảo mật 2 lớp (2FA/MFA) đã bật</Label>
-              </div>
-              
-              {formData.mfa_enabled && (
-                <div className="grid grid-cols-2 gap-3 pl-6">
-                  <div>
-                    <Label className="text-xs">Phương thức MFA</Label>
-                    <select
-                      className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
-                      value={formData.mfa_method || 'TOTP'}
-                      onChange={(e) => setFormData(prev => ({ ...prev, mfa_method: e.target.value }))}
-                    >
-                      <option value="TOTP">Authenticator App (TOTP)</option>
-                      <option value="SMS">SMS / Phone call</option>
-                      <option value="Hardware key">Hardware Key (Yubikey...)</option>
-                      <option value="Recovery codes">Mã khôi phục</option>
-                    </select>
-                  </div>
-                  <div>
-                    <Label className="text-xs">Email/SĐT khôi phục</Label>
-                    <Input
-                      className="h-8 text-xs font-mono"
-                      value={formData.recovery_contact || ''}
-                      onChange={(e) => setFormData(prev => ({ ...prev, recovery_contact: e.target.value }))}
-                      placeholder="phone or email..."
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        );
-
-      case 'VPN_ACCESS':
-        return (
-          <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-orange-50/50 mt-4">
-            <div className="col-span-2 text-sm font-semibold text-orange-700 mb-1 flex items-center gap-2">
-              <span className="text-lg">🔒</span> Thông tin Truy cập VPN
-            </div>
-            <div className="col-span-2">
-              <Label htmlFor="vpn_host">Server / Host IP</Label>
-              <Input
-                id="vpn_host"
-                placeholder="vpn.company.com / 103.x.x.x"
-                value={formData.access_url || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
-              />
-            </div>
-            <div>
-              <Label htmlFor="vpn_protocol">Giao thức (Protocol)</Label>
-              <select
-                id="vpn_protocol"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                value={formData.details?.protocol || 'OpenVPN'}
-                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, protocol: e.target.value } }))}
-              >
-                <option value="OpenVPN">OpenVPN</option>
-                <option value="WireGuard">WireGuard</option>
-                <option value="L2TP">L2TP/IPsec</option>
-                <option value="FortiClient">FortiClient</option>
-              </select>
-            </div>
-            <div>
-              <Label htmlFor="vpn_ip">IP Whitelist / Range</Label>
-              <Input
-                id="vpn_ip"
-                placeholder="192.168.1.0/24"
-                value={formData.details?.ip_whitelist || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, ip_whitelist: e.target.value } }))}
-              />
-            </div>
-            <div className="col-span-2">
-              <Label htmlFor="vpn_config">Đường dẫn File Cấu hình / Cert</Label>
-              <Input
-                id="vpn_config"
-                placeholder="config_it_admin.ovpn"
-                className="font-mono text-xs"
-                value={formData.details?.config_path || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, config_path: e.target.value } }))}
-              />
-            </div>
-
-            <div className="col-span-2 border-t pt-2 mt-2">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="mfa_vpn"
-                  className="h-4 w-4 rounded border-gray-300 text-primary"
-                  checked={formData.mfa_enabled}
-                  onChange={(e) => setFormData(prev => ({ ...prev, mfa_enabled: e.target.checked }))}
-                />
-                <Label htmlFor="mfa_vpn" className="text-sm font-semibold">Tài khoản có 2FA/MFA</Label>
-              </div>
-            </div>
-          </div>
-        );
-
-      case 'SYSTEM_ACCESS':
-      case 'CLOUD_SERVICE':
-      case 'DATABASE_ACCESS':
-        return (
-          <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-orange-50/50 mt-4">
-            <div className="col-span-2 text-sm font-semibold text-orange-700 mb-1">
-              Thông tin Truy cập Hệ thống
-            </div>
-            <div className="col-span-2">
-              <Label htmlFor="access_url_sys">Link truy cập (URL)</Label>
-              <Input
-                id="access_url_sys"
-                placeholder="https://..."
-                value={formData.access_url || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
-              />
-            </div>
-            <div>
-              <Label htmlFor="sys_username">Username / Account</Label>
-              <Input
-                id="sys_username"
-                value={formData.username || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-              />
-            </div>
-            <div>
-              <Label htmlFor="password_sys">Password</Label>
-              <Input
-                id="password_sys"
-                type="text"
-                value={formData.password || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-              />
-            </div>
-            <div className="col-span-2">
-              <Label htmlFor="permissions_sys">Quyền hạn (Role)</Label>
-              <Input
-                id="permissions_sys"
-                placeholder="Admin, Editor, Viewer..."
-                value={formData.details?.role || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, role: e.target.value } }))}
-              />
-            </div>
-          </div>
-        );
-
-      case 'SOFTWARE_LICENSE':
-      case 'APPLICATION_ACCESS':
-        return (
-          <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-green-50/50 mt-4">
-            <div className="col-span-2 text-sm font-semibold text-green-700 mb-1 flex items-center gap-2">
-              <span className="text-lg">🔑</span> Thông tin License / App
-            </div>
-            <div className="col-span-2">
-              <Label>Liên kết với Bản quyền Phần mềm (từ Kho)</Label>
-              <select
-                className="flex h-10 w-full rounded-md border border-input bg-yellow-50 px-3 py-2 text-sm font-medium"
-                value={formData.related_asset_id || ''}
-                onChange={(e) => handleAssetSelect(e.target.value)}
-              >
-                <option value="">-- Cấp phát tự do (Không liên kết kho) --</option>
-                {assets.filter(a => (a as any).asset_type === 'software_license').map(a => (
-                  <option key={a.id} value={a.id}>
-                    📦 {a.asset_name} ({a.asset_code}) - Còn {(a as any).total_seats - (a as any).used_seats} seats
-                  </option>
-                ))}
-              </select>
-            </div>
-            
-            <div className="col-span-2">
-              <Label htmlFor="license_key">License Key / Serial / Code</Label>
-              <Input
-                id="license_key"
-                className="font-mono bg-white"
-                placeholder="XXXX-XXXX-XXXX-XXXX"
-                value={formData.license_key || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, license_key: e.target.value }))}
-              />
-            </div>
-            <div>
-              <Label htmlFor="sw_version">Phiên bản (Version)</Label>
-              <Input
-                id="sw_version"
-                className="bg-white"
-                value={formData.os_environment || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, os_environment: e.target.value }))}
-              />
-            </div>
-            <div>
-              <Label htmlFor="registered_email_sw">Email đăng ký / Login</Label>
-              <Input
-                id="registered_email_sw"
-                className="bg-white"
-                placeholder="admin@ktt.com"
-                value={formData.registered_email || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, registered_email: e.target.value }))}
-              />
-            </div>
-            <div className="col-span-2 border-t pt-2 mt-2">
-              <div className="flex items-center space-x-2 mb-1">
-                <input
-                  type="checkbox"
-                  id="mfa_enabled_sw"
-                  className="h-4 w-4 rounded border-gray-300 text-primary"
-                  checked={formData.mfa_enabled}
-                  onChange={(e) => setFormData(prev => ({ ...prev, mfa_enabled: e.target.checked }))}
-                />
-                <Label htmlFor="mfa_enabled_sw" className="text-sm font-semibold">Tài khoản này có 2FA/MFA</Label>
-              </div>
-            </div>
-          </div>
-        );
-
-      case 'HARDWARE_DEVICE':
-        return (
-          <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-teal-50/50 mt-4">
-            <div className="col-span-2 text-sm font-semibold text-teal-700 mb-1 flex items-center gap-2">
-              <span className="text-lg">💻</span> Cấu hình & Vị trí thực tế
-            </div>
-            <div>
-              <Label htmlFor="os_environment">Thông số cấu hình / OS</Label>
-              <Input
-                id="os_environment"
-                placeholder="Windows 11, Core i5, hoặc N/A..."
-                value={formData.os_environment || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, os_environment: e.target.value }))}
-                className="bg-white"
-              />
-            </div>
-            <div>
-              <Label htmlFor="physical_location">Vị trí bàn giao / Chỗ làm việc</Label>
-              <Input
-                id="physical_location"
-                placeholder="Văn phòng HCM, Phòng họp, Bàn làm việc số..."
-                value={formData.physical_location || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, physical_location: e.target.value }))}
-                className="bg-white"
-              />
-            </div>
-          </div>
-        );
-
-      default:
-        return null;
-    }
-  };
-
   // Helper to prepare data for Print or Digital Signature
   const prepareHandoverData = async (resourceOrResources: UserResource | UserResource[]): Promise<ResourceHandoverData | null> => {
-    const resources = Array.isArray(resourceOrResources) ? resourceOrResources : [resourceOrResources];
-    if (resources.length === 0) return null;
-
-    const firstResource = resources[0];
-    // 1. Get Employee Info (Receiver)
-    const employeeId = firstResource.employee_id || firstResource.user_id;
-    if (!employeeId) {
-      toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
-      return null;
-    }
-
-    let receiverName = '';
-    let receiverDept = '';
-    const emp = employeesList.find(e => e.id === employeeId || (e as any).user_id === employeeId);
-
-    if (emp) {
-      receiverName = emp.full_name;
-      receiverDept = emp.department;
-    } else {
-      const { data: profile } = await supabase.from('profiles').select('full_name, department').eq('id', firstResource.user_id).single();
-      if (profile) {
-        receiverName = profile.full_name;
-        receiverDept = profile.department || '';
-      }
-    }
-
-    // 2. Fetch Details for ALL resources
-    const handoverResources = await Promise.all(resources.map(async (resource) => {
-      // Fetch Asset Details if needed
-      let assetSerial = '';
-      if (resource.related_asset_id && resource.related_asset_id.length > 20) {
-        const { data: assetData } = await supabase
-          .from('assets')
-          .select('asset_code, asset_name, serial_number, model, notes')
-          .eq('id', resource.related_asset_id)
-          .single();
-
-        if (assetData) {
-          assetSerial = assetData.serial_number || '';
-        }
-      }
-
-      const resourceNameDisplay = resource.resource_name;
-
-      // Consolidate all relevant details for the "Notes" column (excluding Cost tab)
-      const notesParts: string[] = [];
-      
-      // 1. Existing notes & description
-      if (resource.notes) notesParts.push(resource.notes);
-      if (resource.resource_description && resource.resource_description !== resource.resource_name) {
-        notesParts.push(`Mô tả: ${resource.resource_description}`);
-      }
-      
-      // 2. Access details - handled in dedicated block
-      // password and access_url removed here to avoid redundancy
-      
-      if (resource.registered_email && resource.registered_email !== resource.username) {
-        notesParts.push(`Email đăng ký: ${resource.registered_email}`);
-      }
-      
-      if (resource.mfa_enabled) {
-        let mfaLabel = `2FA: Bật`;
-        if (resource.mfa_method) mfaLabel += ` (${resource.mfa_method})`;
-        if (resource.recovery_contact) mfaLabel += ` - Phục hồi: ${resource.recovery_contact}`;
-        notesParts.push(mfaLabel);
-      }
-
-      // 3. Technical & Location
-      if (resource.physical_location) notesParts.push(`Vị trí: ${resource.physical_location}`);
-      if (resource.os_environment && resource.os_environment !== resource.details?.version) {
-        notesParts.push(`Cấu hình/Hệ điều hành: ${resource.os_environment}`);
-      }
-
-      // 4. Type specific details (if any meaningful)
-      if (resource.resource_type === 'VPN_ACCESS' && resource.details?.protocol) {
-        notesParts.push(`Protocol: ${resource.details.protocol}`);
-        if (resource.details.ip_whitelist) notesParts.push(`Whitelist: ${resource.details.ip_whitelist}`);
-      }
-
-      // 5. Handover info
-      if (resource.handover_notes) notesParts.push(`Ghi chú bàn giao: ${resource.handover_notes}`);
-
-      return {
-        resource_name: resourceNameDisplay,
-        resource_type: resource.resource_type,
-        username: resource.username || '',
-        email: resource.details?.email_address || '',
-        device_serial: assetSerial || resource.device_serial || '',
-        license_key: resource.license_key || '',
-        version: resource.details?.version || '',
-        edition: resource.details?.edition || '',
-        allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
-        expiry_date: resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
-        condition: resource.details?.condition || '',
-        notes: formatResourceNotes(resource),
-        quantity: resource.quantity ?? 1,
-        access_url: resource.access_url || '',
-        password: resource.password || '',
-        sub_modules: resource.details?.sub_modules || (resource as any).sub_modules || '',
-        id: resource.id // Add ID for synchronization
-      };
-    }));
-
-    // 3. Find Handover Representatives (A side)
-    const storedSenderId = firstResource.sender_user_id;
-    const storedItId = firstResource.it_user_id;
-
-    const dbSenderRep = storedSenderId ? employeesList.find(e => e.id === storedSenderId) : null;
-    const dbItRep = storedItId ? employeesList.find(e => e.id === storedItId) : null;
-
-    // 4. Check for existing Digital Signature / Status
-    let existingStatus = 'PENDING';
-    let existingSigUrl = undefined;
-
-    try {
-      let hData = null;
-
-      // Primary Attempt: Try by Batch ID
-      if (firstResource.batch_id) {
-        const { data } = await supabase
-          .from('asset_handovers')
-          .select('status, signature_url')
-          .eq('batch_id', firstResource.batch_id)
-          .maybeSingle();
-        hData = data;
-      }
-
-      // Fallback 1: Search by resource ID in flat array structure
-      if (!hData) {
-        const { data } = await supabase
-          .from('asset_handovers')
-          .select('status, signature_url')
-          .contains('resources', [{ id: firstResource.id }])
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        hData = data;
-      }
-
-      // Fallback 2: Search by resource ID in legacy object-wrapped structure
-      if (!hData) {
-        const { data } = await supabase
-          .from('asset_handovers')
-          .select('status, signature_url')
-          .contains('resources', { resources: [{ id: firstResource.id }] })
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        hData = data;
-      }
-
-      if (hData) {
-        existingStatus = hData.status;
-        existingSigUrl = hData.signature_url;
-        console.log("Found existing signature data:", { existingStatus, hasSignature: !!existingSigUrl });
-      }
-    } catch (err) {
-      console.warn("Could not fetch existing signature status", err);
-    }
-
-    // 5. Construct Final Data
-    const displayBatchId = firstResource.batch_id && firstResource.batch_id.startsWith('BBBG-') 
-      ? firstResource.batch_id 
-      : (firstResource.batch_id || `BBBG-F-${(firstResource.id || crypto.randomUUID()).substring(0, 8)}`);
-    
-    return {
-      id: displayBatchId,
-      created_at: firstResource.handover_date || firstResource.assigned_at || firstResource.allocated_date || new Date().toISOString(),
-      status: existingStatus,
-      signature_url: existingSigUrl,
-      employee_code: emp?.employee_code || firstResource.user_id || firstResource.employee_id || '',
-      employee_name: receiverName || '',
-      department: receiverDept || '',
-      position: emp?.position || firstResource.profiles?.position || '',
-      senderName: dbSenderRep?.full_name || firstResource.sender_name || '',
-      senderDept: dbSenderRep?.department || firstResource.sender_dept || '',
-      itName: dbItRep?.full_name || firstResource.it_name || '',
-      itDept: dbItRep?.department || firstResource.it_dept || '',
-      resources: handoverResources
-    };
+    return await fetchHandoverData(resourceOrResources, employeesList, supabase, formatResourceNotes);
   };
-
 
   // Create signing link for a specific batch (Added for Grouping Feature)
   const handleCreateBatchSigningLink = useCallback(async (batchId: string) => {
@@ -2753,9 +2268,6 @@ export const UserResourcesManager = () => {
     }
   }, [prepareHandoverData, toast, handleCreateBatchSigningLink]);
 
-  // Create signing link for a specific batch (Added for Grouping Feature)
-
-
   const confirmCreateSigningLink = async () => {
     if (!pendingSignData || !user) return;
     
@@ -2850,34 +2362,8 @@ export const UserResourcesManager = () => {
   };
 
   const generateNextBatchId = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('user_resources')
-        .select('batch_id')
-        .ilike('batch_id', 'BBBG-%')
-        .order('batch_id', { ascending: false })
-        .limit(1);
-
-      if (error) throw error;
-
-      if (!data || data.length === 0) {
-        return 'BBBG-00001';
-      }
-
-      const lastId = data[0].batch_id || "";
-      const match = lastId.match(/BBBG-(\d+)/);
-      if (match) {
-        const nextNum = parseInt(match[1]) + 1;
-        return `BBBG-${nextNum.toString().padStart(5, '0')}`;
-      }
-      return 'BBBG-00001';
-    } catch (err) {
-      console.error('Error generating batch ID:', err);
-      return `BBBG-${Math.floor(Math.random() * 90000) + 10000}`; 
-    }
+    return await generateBatchId(supabase);
   };
-
-
 
   // Group Print for selected resources (Added for Batch Printing Feature)
   const handleBulkPrintHandover = async () => {
@@ -2898,9 +2384,6 @@ export const UserResourcesManager = () => {
       toast({ title: "Lỗi in ấn", description: error.message, variant: "destructive" });
     }
   };
-
-
-
 
   const handleCloseDialog = () => {
     setIsDialogOpen(false);
@@ -2935,8 +2418,17 @@ export const UserResourcesManager = () => {
                 <Plus className="w-3.5 h-3.5" /> Cấp phát tài nguyên
               </Button>
             )}
+            <div className="flex items-center gap-1 bg-slate-100/50 p-1 rounded-lg border border-slate-200/60">
+              <ImportButton 
+                config={userResourcesImportConfig} 
+                onImportComplete={() => loadResources()}
+              />
+              <ExportButton 
+                exportConfig={userResourcesExportConfig} 
+                importConfig={userResourcesImportConfig}
+              />
+            </div>
             <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handlePrintList}><Printer className="w-3.5 h-3.5" /> In danh sách</Button>
-            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handleExportExcel}><Download className="w-3.5 h-3.5" /> Xuất Excel</Button>
             <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => loadResources()}><RefreshCw className="w-3.5 h-3.5" /></Button>
           </div>
         </div>
@@ -3157,11 +2649,11 @@ export const UserResourcesManager = () => {
                        <div className="w-1.5 h-1.5 rounded-full bg-slate-300" /> Tài nguyên lẻ (Không thuộc đợt)
                     </div>
                     {groupedBatches.noBatch.map(item => (
-                      <ResourceRow
+                      <UserResourceTableRow
                         key={item.id}
-                        item={item}
-                        selected={selectedIds.has(item.id)}
-                        onToggle={handleSelectToggle}
+                        resource={item}
+                        selectedIds={selectedIds}
+                        onSelectToggle={handleSelectToggle}
                         onRecall={handleRecoverResource}
                         onEdit={handleOpenDialog}
                         onDelete={handleDelete}
@@ -3350,1019 +2842,169 @@ export const UserResourcesManager = () => {
         </DialogContent>
       </Dialog>
 
-          {/* Resource Dialog */}
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogContent className="max-w-[95vw] w-full max-h-[90vh] h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>
-                  {editingResource ? '✏️ Chỉnh sửa Tài nguyên' : '➕ Cấp phát Tài nguyên mới'}
-                </DialogTitle>
-                <DialogDescription>
-                  {editingResource
-                    ? 'Cập nhật thông tin cấp phát tài nguyên cho nhân viên'
-                    : 'Tạo mới bản ghi cấp phát tài nguyên cho nhân viên'
-                  }
-                </DialogDescription>
-              </DialogHeader>
-              {(() => {
-                const isSoftware = ['EMAIL_ACCOUNT', 'SYSTEM_ACCESS', 'SOFTWARE_LICENSE', 'VPN_ACCESS', 'CLOUD_SERVICE', 'DATABASE_ACCESS', 'APPLICATION_ACCESS'].includes(formData.resource_type);
-                return (
-                  <form onSubmit={handleSubmit}>
-                <Tabs defaultValue="basic" className="w-full">
-                  <TabsList className="grid w-full grid-cols-5">
-                    <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
-                    <TabsTrigger value="access">Truy cập</TabsTrigger>
-                    <TabsTrigger value="technical">Kỹ thuật</TabsTrigger>
-                    <TabsTrigger value="handover">Bàn giao</TabsTrigger>
-                    <TabsTrigger value="cost">Chi phí</TabsTrigger>
-                  </TabsList>
+      <UserResourceDialog 
+        isOpen={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        editingResource={editingResource}
+        formData={formData}
+        setFormData={setFormData}
+        employeesList={employeesList}
+        assets={assets}
+        budgetItems={budgetItems}
+        resourceTypeOptions={resourceTypeOptions}
+        statusOptions={statusOptions}
+        handoverStatusOptions={handoverStatusOptions}
+        onClose={handleCloseDialog}
+        onSubmit={handleSubmit}
+        saving={saving}
+      />
 
-                  <TabsContent value="basic" className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="md:col-span-2">
-                        <Label htmlFor="user_id">Nhân viên *</Label>
-                        <Popover open={openFormEmployeeCombobox} onOpenChange={setOpenFormEmployeeCombobox}>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              role="combobox"
-                              aria-expanded={openFormEmployeeCombobox}
-                              className="w-full justify-between font-normal"
-                            >
-                              {formData.employee_id
-                                ? employeesList.find((e) => e.id === formData.employee_id)?.full_name || "Chọn nhân viên..."
-                                : formData.user_id
-                                  ? profiles.find((p) => p.id === formData.user_id)?.full_name || "Chọn nhân viên..."
-                                  : "Chọn nhân viên..."}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[400px] p-0 z-[9999]" align="start">
-                            <Command>
-                              <CommandInput placeholder="Tìm kiếm nhân viên..." />
-                              <CommandList>
-                                <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
-                                <CommandGroup heading="Nhân viên">
-                                  {employeesList.map((employee) => (
-                                    <CommandItem
-                                      key={employee.id}
-                                      value={`${employee.full_name} ${employee.employee_code || ''} ${employee.email || ''}`}
-                                      onSelect={() => {
-                                        handleEmployeeSelect(employee.id);
-                                        setOpenFormEmployeeCombobox(false);
-                                      }}
-                                    >
-                                      <Check
-                                        className={cn(
-                                          "mr-2 h-4 w-4",
-                                          formData.employee_id === employee.id ? "opacity-100" : "opacity-0"
-                                        )}
-                                      />
-                                      <div className="flex flex-col">
-                                        <span>{employee.full_name} {employee.employee_code ? `(${employee.employee_code})` : ''}</span>
-                                        <span className="text-xs text-muted-foreground">{employee.department}</span>
-                                      </div>
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                                <CommandSeparator />
-                                <CommandGroup heading="Tài khoản Hệ thống (Chưa liên kết)">
-                                  {profiles
-                                    .filter(p => !employeesList.some(e => e.email === p.email))
-                                    .map((profile) => (
-                                      <CommandItem
-                                        key={profile.id}
-                                        value={`${profile.full_name} ${profile.email}`}
-                                        onSelect={() => {
-                                          handleEmployeeSelect(profile.id);
-                                          setOpenFormEmployeeCombobox(false);
-                                        }}
-                                      >
-                                        <Check
-                                          className={cn(
-                                            "mr-2 h-4 w-4",
-                                            formData.user_id === profile.id ? "opacity-100" : "opacity-0"
-                                          )}
-                                        />
-                                        <div className="flex flex-col">
-                                          <span>{profile.full_name}</span>
-                                          <span className="text-xs text-muted-foreground">{profile.department} ({profile.email})</span>
-                                        </div>
-                                      </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                      </div>
+      {/* Import Dialog */}
+      < Dialog open={showImportDialog} onOpenChange={setShowImportDialog} >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>📤 Import Tài nguyên từ CSV</DialogTitle>
+            <DialogDescription>
+              Upload file CSV chứa thông tin tài nguyên người dùng
+            </DialogDescription>
+          </DialogHeader>
 
-                      <div>
-                        <Label htmlFor="resource_type">Loại tài nguyên *</Label>
-                        <select
-                          id="resource_type"
-                          title="Resource type"
-                          value={formData.resource_type}
-                          onChange={(e) => setFormData(prev => ({ ...prev, resource_type: e.target.value as any }))}
-                          className="w-full p-2 border border-gray-300 rounded-md bg-slate-50 font-semibold"
-                          required
+          <div className="space-y-4">
+            {!importStats && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="csv-file">Chọn file CSV</Label>
+                  <Input
+                    id="csv-file"
+                    type="file"
+                    accept=".csv"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setImportFile(file);
+                      }
+                    }}
+                  />
+                  <div className="text-xs text-muted-foreground mt-1">
+                    File CSV với cấu trúc: user_id, resource_type, resource_name, username, access_url, license_key, allocated_date, expiry_date, status, handover_status, handover_to_user_id, handover_date, handover_notes, notes
+                  </div>
+                </div>
+
+                {importFile && (
+                  <div className="p-3 bg-muted rounded-lg">
+                    <div className="text-sm font-medium">File được chọn:</div>
+                    <div className="text-sm text-muted-foreground">{importFile.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {(importFile.size / 1024).toFixed(1)} KB
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="text-sm font-medium text-blue-800 mb-2">💡 Hướng dẫn:</div>
+                  <ul className="text-xs text-blue-700 space-y-1">
+                    <li>• Tải mẫu CSV từ button "Mẫu CSV" ở header</li>
+                    <li>• Điền thông tin theo đúng format cột</li>
+                    <li>• resource_type: EMAIL_ACCOUNT, SYSTEM_ACCESS, SOFTWARE_LICENSE, VPN_ACCESS, CLOUD_SERVICE, DATABASE_ACCESS, APPLICATION_ACCESS, OTHER</li>
+                    <li>• status: ACTIVE, INACTIVE, EXPIRED, REVOKED, PENDING</li>
+                    <li>• handover_status: NOT_STARTED, IN_PROGRESS, COMPLETED, NA</li>
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {importStats && (
+              <div className="space-y-3">
+                <div className={`p-3 rounded-lg ${importStats.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border`}>
+                  <div className="font-medium text-sm">
+                    {importStats.success ? '✅ Import thành công' : '❌ Import thất bại'}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Đã import: {importStats.imported} tài nguyên
+                  </div>
+                </div>
+                {importStats.errors.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="font-medium text-sm">Lỗi:</div>
+                    <div className="max-h-32 overflow-y-auto space-y-1">
+                      {importStats.errors.map((error, index) => (
+                        <div key={index} className="text-xs text-red-600 bg-red-50 p-2 rounded">
+                          {error}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={handleCloseImportDialog}>
+              {importStats ? 'Đóng' : 'Hủy'}
+            </Button>
+            {!importStats && importFile && (
+              <Button
+                onClick={() => handleImportFile(importFile)}
+                disabled={importing}
+              >
+                {importing ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                    Đang import...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Import
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Template Selection Modal for Signing */}
+      {showSignTemplateSelect && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md border border-zinc-100 animate-in zoom-in-95 duration-200">
+                <h3 className="text-xl font-bold mb-1 text-zinc-900">Chọn mẫu ký online</h3>
+                <p className="text-sm text-zinc-500 mb-6">Chọn mẫu biên bản bàn giao để nhân viên ký online.</p>
+                <div className="grid grid-cols-1 gap-4 mb-8 max-h-[400px] overflow-y-auto pr-1">
+                    {companies.length > 0 ? (
+                      companies.map((company) => (
+                        <button
+                            key={company.id}
+                            onClick={() => setSelectedSignTemplate(company.code || company.id)}
+                            className={`flex items-center gap-4 border-2 rounded-xl p-5 text-left transition-all ${
+                                selectedSignTemplate === (company.code || company.id)
+                                    ? 'border-zinc-900 bg-zinc-50 ring-4 ring-zinc-900/5'
+                                    : 'border-zinc-100 hover:border-zinc-200 hover:bg-zinc-50/50'
+                            }`}
+                            style={selectedSignTemplate === (company.code || company.id) ? { borderColor: company.color_theme || '#18181b', backgroundColor: `${company.color_theme}08` || '#fafafa' } : {}}
                         >
-                          {resourceTypeOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.icon} {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="resource_name">Tên tài nguyên {(!formData.allocation_items.length || editingResource) && '*'}</Label>
-                        <Input
-                          id="resource_name"
-                          value={formData.resource_name}
-                          onChange={(e) => setFormData(prev => ({ ...prev, resource_name: e.target.value }))}
-                          placeholder="Adobe Creative Suite, Office 365, MacBook Pro..."
-                          required={!formData.allocation_items.length || !!editingResource}
-                        />
-                      </div>
-
-                      <div className="md:col-span-2">
-                        {renderDynamicFields()}
-                      </div>
-
-                      {!editingResource ? (
-                        <div className="md:col-span-2 grid grid-cols-1 gap-4 border rounded-md p-4 bg-gray-50/50">
-                          <div className="flex justify-between items-center">
-                            <Label className="text-base font-semibold">Danh sách cấp phát (Tùy chọn gộp)</Label>
-                            <div className="flex gap-2">
-                              <Popover open={openAssetCombobox} onOpenChange={setOpenAssetCombobox}>
-                                <PopoverTrigger asChild>
-                                    <Button variant="outline" size="sm" className="h-8 border-dashed bg-blue-50/50 hover:bg-blue-100/50 border-blue-200 text-blue-700">
-                                      <Plus className="mr-2 h-4 w-4" />
-                                      + Chọn từ kho (Thiết bị/Phần mềm)
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[400px] p-0" align="end">
-                                  <Command>
-                                    <CommandInput placeholder="Tìm tài sản..." />
-                                    <CommandList>
-                                      <CommandEmpty>Không tìm thấy.</CommandEmpty>
-                                      <CommandGroup heading="Thiết bị Vật lý (từ kho)">
-                                        {assets.filter(a => {
-                                          
-                                          return !isSoftware && ((a.quantity || 1) - (a.quantity_allocated || 0) > 0);
-                                        }).map((asset) => (
-                                          <CommandItem
-                                            key={asset.id}
-                                            value={`${asset.asset_name} ${asset.asset_code}`}
-                                            onSelect={() => {
-                                              const newItem: AllocationItem = {
-                                                id: Math.random().toString(36).substr(2, 9),
-                                                type: 'ASSET',
-                                                asset_id: asset.id,
-                                                resource_name: asset.asset_name,
-                                                quantity: 1,
-                                                resource_type: 'HARDWARE_DEVICE'
-                                              };
-                                              setFormData(prev => ({
-                                                ...prev,
-                                                allocation_items: [...prev.allocation_items, newItem]
-                                              }));
-                                              setOpenAssetCombobox(false);
-                                            }}
-                                          >
-                                            <div className="flex flex-col">
-                                              <span className="font-semibold text-slate-800">{asset.asset_name}</span>
-                                              <span className="text-xs text-muted-foreground">Mã: {asset.asset_code} | Còn lại: {(asset.quantity || 1) - (asset.quantity_allocated || 0)}</span>
-                                            </div>
-                                          </CommandItem>
-                                        ))}
-                                      </CommandGroup>
-                                      <CommandSeparator />
-                                      <CommandGroup heading="Phần mềm / License (từ kho)">
-                                        {assets.filter((a: any) => {
-                                          const isSoftware = a.category?.toUpperCase() === 'SOFTWARE' || (a as any).asset_type === 'software_license';
-                                          if (!isSoftware) return false;
-                                          
-                                          // Enhanced stock check for software
-                                          const totalSeats = (a as any).seat_count || (a as any).total_seats || a.quantity || 0;
-                                          const usedSeats = a.quantity_allocated || (a as any).used_seats || 0;
-                                          return (totalSeats === 0 || totalSeats - usedSeats > 0); 
-                                        }).map((asset) => {
-                                          const totalSeats = (asset as any).seat_count || (asset as any).total_seats || asset.quantity || '∞';
-                                          const usedSeats = asset.quantity_allocated || (asset as any).used_seats || 0;
-                                          const availSeats = totalSeats === '∞' ? '∞' : (Number(totalSeats) - usedSeats);
-                                          
-                                          return (
-                                            <CommandItem
-                                              key={asset.id}
-                                              value={`${asset.asset_name} ${asset.asset_code}`}
-                                              onSelect={() => {
-                                                const newItem: AllocationItem = {
-                                                  id: Math.random().toString(36).substr(2, 9),
-                                                  type: 'ASSET',
-                                                  asset_id: asset.id,
-                                                  resource_name: asset.asset_name,
-                                                  quantity: 1,
-                                                  resource_type: 'SOFTWARE_LICENSE',
-                                                  details: {
-                                                     vendor: (asset as any).vendor_name || (asset as any).vendor,
-                                                     billing_cycle: (asset as any).billing_cycle,
-                                                     purchase_price: (asset as any).purchase_price,
-                                                     expiry_date: (asset as any).subscription_renew_date || (asset as any).renew_date
-                                                  }
-                                                };
-                                                setFormData(prev => ({
-                                                  ...prev,
-                                                  allocation_items: [...prev.allocation_items, newItem]
-                                                }));
-                                                setOpenAssetCombobox(false);
-                                              }}
-                                            >
-                                              <div className="flex flex-col">
-                                                <span className="font-semibold text-blue-800">{asset.asset_name} ({asset.asset_code})</span>
-                                                <span className="text-xs text-muted-foreground">
-                                                  Trống: {availSeats} / {totalSeats} chỗ | Vendor: {(asset as any).vendor_name || (asset as any).vendor || 'N/A'}
-                                                </span>
-                                              </div>
-                                            </CommandItem>
-                                          );
-                                        })}
-                                      </CommandGroup>
-                                    </CommandList>
-                                  </Command>
-                                </PopoverContent>
-                              </Popover>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-8 border-dashed"
-                                onClick={() => {
-                                  const newItem: AllocationItem = {
-                                    id: Math.random().toString(36).substr(2, 9),
-                                    type: 'CUSTOM',
-                                    resource_name: '',
-                                    quantity: 1,
-                                    resource_type: formData.resource_type,
-                                    condition: 'Tốt',
-                                    notes: ''
-                                  };
-                                  setFormData(prev => ({
-                                    ...prev,
-                                    allocation_items: [...prev.allocation_items, newItem]
-                                  }));
-                                }}
-                              >
-                                <Plus className="mr-2 h-4 w-4" />
-                                Phần mềm / Tài khoản
-                              </Button>
+                            <div 
+                              className={`w-12 h-12 rounded-lg flex items-center justify-center ${selectedSignTemplate === (company.code || company.id) ? 'text-white' : 'bg-zinc-100 text-zinc-400'}`}
+                              style={selectedSignTemplate === (company.code || company.id) ? { backgroundColor: company.color_theme || '#18181b' } : {}}
+                            >
+                                {company.company_logo_url ? (
+                                  <img src={company.company_logo_url} className="w-8 h-8 object-contain brightness-0 invert" alt="" />
+                                ) : (
+                                  <FileText className="w-6 h-6" />
+                                )}
                             </div>
-                          </div>
-                          <div className="space-y-2">
-                            {formData.allocation_items.length === 0 && (
-                              <div className="text-center py-4 text-muted-foreground text-sm border-2 border-dashed rounded-md">
-                                Chưa có tài nguyên nào được chọn.
+                            <div className="flex-1">
+                                <span className="font-bold text-sm block text-zinc-900">{company.company_name}</span>
+                                <span className="text-xs text-zinc-500 line-clamp-1">{company.company_full_name}</span>
+                            </div>
+                            {selectedSignTemplate === (company.code || company.id) && (
+                              <div 
+                                className="w-5 h-5 rounded-full flex items-center justify-center"
+                              >
+                                <Check className="w-3 h-3 text-white" />
                               </div>
                             )}
-                            {formData.allocation_items.map((item, index) => {
-                              const asset = item.asset_id ? assets.find(a => a.id === item.asset_id) : null;
-                              const isSoftware = (item.resource_type === 'SOFTWARE_LICENSE' || (asset as any)?.asset_type === 'software_license' || item.resource_type === 'EMAIL_ACCOUNT');
-                              
-                              return (
-                                <div key={item.id || index} className="flex flex-col gap-2 bg-white p-3 rounded border shadow-sm border-slate-200">
-                                  <div className="flex gap-2 items-center">
-                                    <div className="w-[80px]">
-                                      <Badge variant={item.type === 'ASSET' ? 'default' : 'secondary'} className="text-[10px] h-5 px-1.5 uppercase tracking-tighter">
-                                        {item.type === 'ASSET' ? 'Asset' : 'Custom'}
-                                      </Badge>
-                                    </div>
-                                    <div className="flex-1">
-                                      {item.type === 'ASSET' ? (
-                                        <div className="flex flex-col">
-                                          <span className="font-semibold text-sm text-slate-800">{item.resource_name}</span>
-                                          {asset && (asset as any).asset_type === 'software_license' && (
-                                            <span className="text-[10px] text-blue-600 font-medium">
-                                              💺 Seat: {(asset as any).used_seats}/{(asset as any).total_seats || '∞'} (Đã dùng {(asset as any).used_seats} tài khoản)
-                                            </span>
-                                          )}
-                                        </div>
-                                      ) : (
-                                        <Input
-                                          value={item.resource_name || ''}
-                                          onChange={(e) => {
-                                            const val = e.target.value;
-                                            setFormData(prev => {
-                                              const newItems = [...prev.allocation_items];
-                                              newItems[index] = { ...newItems[index], resource_name: val };
-                                              return { ...prev, allocation_items: newItems };
-                                            });
-                                          }}
-                                          placeholder="Tên tài nguyên..."
-                                          className="h-8 text-xs"
-                                        />
-                                      )}
-                                    </div>
-                                    <div className="w-[120px]">
-                                      <Input
-                                        value={item.condition || ''}
-                                        onChange={(e) => {
-                                          const val = e.target.value;
-                                          setFormData(prev => {
-                                            const newItems = [...prev.allocation_items];
-                                            newItems[index] = { ...newItems[index], condition: val };
-                                            return { ...prev, allocation_items: newItems };
-                                          });
-                                        }}
-                                        placeholder="Hiện trạng"
-                                        className="h-8 text-xs"
-                                      />
-                                    </div>
-                                    <div className="w-[80px] flex items-center gap-1">
-                                      <span className="text-[10px] text-muted-foreground font-bold">SL:</span>
-                                      <Input
-                                        type="number"
-                                        min="1"
-                                        value={item.quantity || 1}
-                                        disabled={isSoftware}
-                                        title={isSoftware ? "Phần mềm cấp phát theo từng seat (SL=1)" : ""}
-                                        onChange={(e) => {
-                                          const val = parseInt(e.target.value) || 1;
-                                          setFormData(prev => {
-                                            const newItems = [...prev.allocation_items];
-                                            newItems[index] = { ...newItems[index], quantity: val };
-                                            return { ...prev, allocation_items: newItems };
-                                          });
-                                        }}
-                                        className={cn("h-8 w-14 text-xs", isSoftware && "bg-zinc-50 opacity-100 cursor-default text-zinc-400 border-zinc-100")}
-                                      />
-                                    </div>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                      onClick={() => {
-                                        setFormData(prev => ({
-                                          ...prev,
-                                          allocation_items: prev.allocation_items.filter(i => i.id !== item.id)
-                                        }));
-                                      }}
-                                    >
-                                      <X className="h-4 w-4" />
-                                    </Button>
-                                  </div>
-
-                                  {isSoftware && (
-                                    <div className="flex gap-2 items-center pl-[88px] border-t pt-2 mt-1 bg-blue-50/30 -mx-2 -mb-2 px-2 pb-2 rounded-b">
-                                      <div className="flex items-center gap-2 flex-1">
-                                        <Label className="text-[10px] font-bold text-blue-700 whitespace-nowrap">EMAIL CẤP PHÁT:</Label>
-                                        <Input
-                                          value={item.registered_email || ''}
-                                          onChange={(e) => {
-                                            const val = e.target.value;
-                                            setFormData(prev => {
-                                              const newItems = [...prev.allocation_items];
-                                              newItems[index] = { ...newItems[index], registered_email: val };
-                                              return { ...prev, allocation_items: newItems };
-                                            });
-                                          }}
-                                          placeholder="ví dụ: user@company.com"
-                                          className="h-7 text-xs bg-white border-blue-200 focus-visible:ring-blue-400"
-                                        />
-                                      </div>
-                                      <div className="flex-1">
-                                        <Input
-                                          value={item.notes || ''}
-                                          onChange={(e) => {
-                                            const val = e.target.value;
-                                            setFormData(prev => {
-                                              const newItems = [...prev.allocation_items];
-                                              newItems[index] = { ...newItems[index], notes: val };
-                                              return { ...prev, allocation_items: newItems };
-                                            });
-                                          }}
-                                          placeholder="Ghi chú riêng cho mục này..."
-                                          className="h-7 text-xs bg-white"
-                                        />
-                                      </div>
-                                    </div>
-                                  )}
-                                  
-                                  {!isSoftware && item.notes && (
-                                    <div className="pl-[88px] text-[10px] italic text-muted-foreground truncate">
-                                      Ghi chú: {item.notes}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-4 gap-4">
-                            <div className="md:col-span-3">
-                              <Label htmlFor="related_asset_id">Tài sản liên quan (Asset)</Label>
-                              <Popover open={openAssetCombobox} onOpenChange={setOpenAssetCombobox}>
-                                <PopoverTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    role="combobox"
-                                    aria-expanded={openAssetCombobox}
-                                    className="w-full justify-between font-normal"
-                                  >
-                                    {formData.related_asset_id
-                                      ? assets.find(a => a.id === formData.related_asset_id)?.asset_name || formData.related_asset_id
-                                      : "Chọn tài sản..."}
-                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                  </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[400px] p-0" align="start">
-                                  <Command>
-                                    <CommandInput placeholder="Tìm kiếm tài sản..." />
-                                    <CommandList>
-                                      <CommandEmpty>Không tìm thấy.</CommandEmpty>
-                                      <CommandGroup>
-                                        {assets.filter(a => {
-                                           // Hide if fully allocated, but KEEP if it is currently selected
-                                           if (a.id === formData.related_asset_id) return true;
-                                           
-                                           
-                                           const total = (a as any).seat_count || (a as any).total_seats || a.quantity || 0;
-                                           const allocated = a.quantity_allocated || (a as any).used_seats || 0;
-                                           
-                                           return (total === 0 || total - allocated > 0);
-                                        }).map((asset) => (
-                                          <CommandItem
-                                            key={asset.id}
-                                            value={`${asset.asset_name}`}
-                                              onSelect={() => {
-                                                const isSw = (asset as any).category?.toUpperCase() === 'SOFTWARE' || (asset as any).asset_type === 'software_license';
-                                                setFormData(prev => ({ 
-                                                  ...prev, 
-                                                  related_asset_id: asset.id, 
-                                                  resource_name: asset.asset_name,
-                                                  quantity: isSw ? 1 : prev.quantity,
-                                                  resource_type: isSw ? 'SOFTWARE_LICENSE' : prev.resource_type
-                                                }));
-                                                setOpenAssetCombobox(false);
-                                              }}
-                                          >
-                                            <Check className={cn("mr-2 h-4 w-4", formData.related_asset_id === asset.id ? "opacity-100" : "opacity-0")} />
-                                            {asset.asset_name} ({asset.asset_code})
-                                          </CommandItem>
-                                        ))}
-                                      </CommandGroup>
-                                    </CommandList>
-                                  </Command>
-                                </PopoverContent>
-                              </Popover>
-                            </div>
-                            <div className="md:col-span-1">
-                              <Label htmlFor="quantity">Số lượng</Label>
-                              <Input
-                                id="quantity"
-                                type="number"
-                                min="1"
-                                value={formData.quantity}
-                                disabled={formData.resource_type === 'SOFTWARE_LICENSE'}
-                                title={formData.resource_type === 'SOFTWARE_LICENSE' ? "Phần mềm cấp phát theo từng seat (SL=1)" : ""}
-                                onChange={(e) => setFormData(prev => ({ ...prev, quantity: parseInt(e.target.value) || 1 }))}
-                                className={cn(formData.resource_type === 'SOFTWARE_LICENSE' && "bg-zinc-50")}
-                              />
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="md:col-span-2 grid grid-cols-2 gap-4 border-t pt-4 mt-2">
-                          <div>
-                            <Label htmlFor="allocated_date">Ngày cấp phát *</Label>
-                            <Input
-                              id="allocated_date"
-                              type="date"
-                              value={formData.allocated_date}
-                              onChange={(e) => setFormData(prev => ({ ...prev, allocated_date: e.target.value }))}
-                              required
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="expiry_date" className="text-orange-600 font-semibold">Ngày hết hạn (nếu có)</Label>
-                            <Input
-                              id="expiry_date"
-                              type="date"
-                              className="border-orange-200 bg-orange-50/20"
-                              value={formData.expiry_date}
-                              onChange={(e) => setFormData(prev => ({ ...prev, expiry_date: e.target.value }))}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="md:col-span-2 grid grid-cols-2 gap-4 pt-2">
-                          <div>
-                            <Label htmlFor="status">Trạng thái hiện tại</Label>
-                            <select
-                              id="status"
-                              title="Resource status"
-                              value={formData.status}
-                              onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value as any }))}
-                              className="w-full p-2 border border-gray-300 rounded-md"
-                            >
-                              {statusOptions.map(option => (
-                                <option key={option.value} value={option.value}>
-                                  {option.icon} {option.label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <Label htmlFor="condition">Tình trạng thực tế</Label>
-                            <Input
-                              id="condition"
-                              value={formData.condition}
-                              onChange={(e) => setFormData(prev => ({ ...prev, condition: e.target.value }))}
-                              placeholder="Mới 100%, Tốt..."
-                            />
-                          </div>
-                        </div>
-
-                        <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                          <div>
-                            <Label htmlFor="related_network_device_id">Thiết bị mạng (tùy chọn)</Label>
-                            <select
-                              id="related_network_device_id"
-                              title="Select related network device"
-                              value={formData.related_network_device_id}
-                              onChange={(e) => setFormData(prev => ({ ...prev, related_network_device_id: e.target.value }))}
-                              className="w-full p-2 border border-gray-300 rounded-md text-sm"
-                            >
-                              <option value="">Không có</option>
-                              {networkDevices.map(device => (
-                                <option key={device.id} value={device.id}>
-                                  {device.location} ({device.ip_address})
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <Label htmlFor="related_contract_id">Hợp đồng (tùy chọn)</Label>
-                            <select
-                              id="related_contract_id"
-                              title="Select related contract"
-                              value={formData.related_contract_id}
-                              onChange={(e) => setFormData(prev => ({ ...prev, related_contract_id: e.target.value }))}
-                              className="w-full p-2 border border-gray-300 rounded-md text-sm"
-                            >
-                              <option value="">Không có</option>
-                              {contracts.map(contract => (
-                                <option key={contract.id} value={contract.id}>
-                                  {contract.contract_title} ({contract.contract_number})
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="md:col-span-2">
-                          <Label htmlFor="notes">Ghi chú nội bộ</Label>
-                          <Textarea
-                            id="notes"
-                            value={formData.notes}
-                            onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
-                            rows={2}
-                            placeholder="Thông tin lưu ý thêm..."
-                          />
-                        </div>
-                      </div>
-                    </TabsContent >
-
-                  <TabsContent value="access" className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50/50 border rounded-md border-blue-100 shadow-sm">
-                      <div className="md:col-span-2 flex items-center gap-2 mb-2">
-                        <div className="w-1 h-4 bg-blue-500 rounded-full" />
-                        <h4 className="text-xs font-bold text-blue-800 uppercase tracking-wider">Thông tin Tài khoản & Mật khẩu</h4>
-                      </div>
-                      
-                      <div className="bg-white p-4 rounded-md border border-slate-200 shadow-sm flex flex-col gap-6">
-                        <div className="space-y-2">
-                          <Label htmlFor="username" className="text-slate-600 font-bold flex items-center gap-1.5 underline decoration-blue-200 underline-offset-4">
-                             Tài khoản / Username
-                          </Label>
-                          <Input
-                            id="username"
-                            value={formData.username}
-                            onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                            placeholder={formData.resource_type === 'EMAIL_ACCOUNT' ? 'user@company.com' : 'username'}
-                            className="bg-slate-50 border-slate-200 focus-visible:ring-blue-400 font-semibold h-10"
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="password" className="text-slate-600 font-bold flex items-center gap-1.5 underline decoration-orange-200 underline-offset-4">
-                             Mật khẩu khởi tạo
-                          </Label>
-                          <Input
-                            id="password"
-                            type="text"
-                            value={formData.password || ''}
-                            onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                            placeholder="Mật khẩu ban đầu..."
-                            className="bg-slate-50 border-slate-200 focus-visible:ring-blue-400 font-mono tracking-wider h-10"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="sub_modules" className="text-blue-700 font-bold flex items-center gap-1.5">
-                             <Box className="w-4 h-4" /> Danh sách Module / Tính năng (nếu gộp)
-                          </Label>
-                          <Textarea 
-                            id="sub_modules"
-                            value={formData.sub_modules}
-                            onChange={(e) => setFormData(prev => ({ ...prev, sub_modules: e.target.value }))}
-                            placeholder="Kế toán, Công việc, Kho... (Phân cách bằng dấu phẩy)"
-                            className="bg-blue-50/20 border-blue-100 text-xs"
-                            rows={2}
-                          />
-                          <p className="text-[10px] text-muted-foreground italic">Nhập nhiều tên để tự động tạo nhiều tài nguyên dùng chung tài khoản bên trên.</p>
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="access_url" className="text-xs font-medium text-slate-500">Link truy cập / URL</Label>
-                          <Input
-                            id="access_url"
-                            value={formData.access_url}
-                            onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
-                            placeholder="https://mail.google.com, \\192.168.1.10..."
-                            className="text-xs"
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="it_support_contact" className="text-xs font-medium text-slate-500">Liên hệ IT hỗ trợ</Label>
-                          <Input
-                            id="it_support_contact"
-                            value={formData.it_support_contact}
-                            onChange={(e) => setFormData(prev => ({ ...prev, it_support_contact: e.target.value }))}
-                            placeholder="it.support@company.com hoặc ext. 1234"
-                            className="text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="documentation_url">Link tài liệu hướng dẫn</Label>
-                          <Input
-                            id="documentation_url"
-                            type="url"
-                            value={formData.documentation_url}
-                            onChange={(e) => setFormData(prev => ({ ...prev, documentation_url: e.target.value }))}
-                            placeholder="https://docs.company.com/user-guide"
-                          />
-                        </div>
-
-                        <div>
-                          <Label htmlFor="backup_contact">Liên hệ dự phòng</Label>
-                          <Input
-                            id="backup_contact"
-                            value={formData.backup_contact}
-                            onChange={(e) => setFormData(prev => ({ ...prev, backup_contact: e.target.value }))}
-                            placeholder="backup.admin@company.com"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="technical" className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {formData.resource_type === 'HARDWARE_DEVICE' ? (
-                        <div>
-                          <Label htmlFor="device_serial">Serial Number thiết bị</Label>
-                          <Input
-                            id="device_serial"
-                            className="bg-teal-50/10"
-                            value={formData.device_serial}
-                            onChange={(e) => setFormData(prev => ({ ...prev, device_serial: e.target.value }))}
-                            placeholder="ABC123XYZ789"
-                          />
-                          <p className="text-[10px] text-muted-foreground mt-1 italic">Sử dụng cho nhận diện phần cứng vật lý.</p>
-                        </div>
-                      ) : (
-                        <div>
-                          <Label htmlFor="license_key_tech">License Key (Phần mềm)</Label>
-                          <Input
-                            id="license_key_tech"
-                            className="bg-purple-50/10 font-mono"
-                            value={formData.license_key}
-                            onChange={(e) => setFormData(prev => ({ ...prev, license_key: e.target.value }))}
-                            placeholder="XXXX-XXXX-XXXX-XXXX"
-                          />
-                          <p className="text-[10px] text-muted-foreground mt-1 italic">Sử dụng cho kích hoạt bản quyền phần mềm.</p>
-                        </div>
-                      )}
-
-                      <div>
-                        <Label htmlFor="software_version">Phiên bản (Edition/Version)</Label>
-                        <Input
-                          id="software_version"
-                          value={formData.software_version}
-                          onChange={(e) => setFormData(prev => ({ ...prev, software_version: e.target.value }))}
-                          placeholder="v2024.1.0 / Pro"
-                        />
-                      </div>
-
-                      {formData.resource_type === 'HARDWARE_DEVICE' && (
-                        <div>
-                           <Label htmlFor="physical_loc">Vị trí vật lý</Label>
-                           <Input 
-                             id="physical_loc"
-                             value={formData.physical_location}
-                             onChange={(e) => setFormData(prev => ({ ...prev, physical_location: e.target.value }))}
-                             placeholder="HCM Office..."
-                           />
-                        </div>
-                      )}
-
-                      <div>
-                        <Label htmlFor="installation_date">Ngày lắp đặt / Đã cài</Label>
-                        <Input
-                          id="installation_date"
-                          type="date"
-                          value={formData.installation_date}
-                          onChange={(e) => setFormData(prev => ({ ...prev, installation_date: e.target.value }))}
-                        />
-                      </div>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="handover" className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="handover_status">Trạng thái bàn giao</Label>
-                        <select
-                          id="handover_status"
-                          title="Resource status"
-                          value={formData.handover_status}
-                          onChange={(e) => setFormData(prev => ({ ...prev, handover_status: e.target.value as any }))}
-                          className="w-full p-2 border border-gray-300 rounded-md"
-                        >
-                          {handoverStatusOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.icon} {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="handover_date">Ngày bàn giao</Label>
-                        <Input
-                          id="handover_date"
-                          type="date"
-                          value={formData.handover_date}
-                          onChange={(e) => setFormData(prev => ({ ...prev, handover_date: e.target.value }))}
-                        />
-                      </div>
-
-                      <div className="md:col-span-2 flex items-center gap-6 p-3 bg-slate-50 border rounded-md">
-                        <div className="flex-1">
-                           <Label className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Đợt bàn giao (Batch)</Label>
-                           <div className="text-sm font-mono font-bold text-slate-700 mt-0.5">
-                             {formData.batch_id ? (
-                               <span className="text-blue-600">BBBG-{formData.batch_id.padStart(5, '0')}</span>
-                             ) : (
-                               <span className="text-slate-400 italic">Tài nguyên lẻ (Không thuộc đợt)</span>
-                             )}
-                           </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                           <input 
-                             type="checkbox" 
-                             id="receiver_confirmed"
-                             className="h-4 w-4 rounded border-gray-300 text-primary"
-                             checked={formData.receiver_confirmed}
-                             onChange={(e) => setFormData(prev => ({ ...prev, receiver_confirmed: e.target.checked }))}
-                           />
-                           <Label htmlFor="receiver_confirmed" className="text-sm font-semibold cursor-pointer">Người nhận đã ký xác nhận (Bên B)</Label>
-                        </div>
-                      </div>
-
-                      <div className="md:col-span-2 pt-2 border-t mt-2">
-                        <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
-                          📋 Thành phần bàn giao (Bên A)
-                        </h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div>
-                            <Label htmlFor="sender_user_id">Người bàn giao (HR/Sender)</Label>
-                            <select
-                              id="sender_user_id"
-                              title="Select HR/Sender representative"
-                              value={formData.sender_user_id}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                const emp = employeesList.find(e => e.id === val);
-                                setFormData(prev => ({ 
-                                  ...prev, 
-                                  sender_user_id: val,
-                                  sender_name: emp?.full_name || '',
-                                  sender_dept: emp?.department || 'Nhân sự'
-                                }));
-                              }}
-                              className="w-full p-2 border border-gray-300 rounded-md"
-                            >
-                              <option value="">Chọn người bàn giao...</option>
-                              {employeesList.map(emp => (
-                                <option key={emp.id} value={emp.id}>
-                                  {emp.full_name} - {emp.department}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <Label htmlFor="it_user_id">Người bàn giao (IT)</Label>
-                            <select
-                              id="it_user_id"
-                              title="Select IT representative"
-                              value={formData.it_user_id}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                const emp = employeesList.find(e => e.id === val);
-                                setFormData(prev => ({ 
-                                  ...prev, 
-                                  it_user_id: val,
-                                  it_name: emp?.full_name || '',
-                                  it_dept: emp?.department || 'IT'
-                                }));
-                              }}
-                              className="w-full p-2 border border-gray-300 rounded-md"
-                            >
-                              <option value="">Chọn người bàn giao IT...</option>
-                              {employeesList.map(emp => (
-                                <option key={emp.id} value={emp.id}>
-                                  {emp.full_name} - {emp.department}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="md:col-span-2">
-                        <Label htmlFor="handover_notes">Ghi chú bàn giao</Label>
-                        <Textarea
-                          id="handover_notes"
-                          value={formData.handover_notes}
-                          onChange={(e) => setFormData(prev => ({ ...prev, handover_notes: e.target.value }))}
-                          rows={4}
-                          placeholder="Thông tin chi tiết về quá trình bàn giao, tình trạng thiết bị, tài liệu kèm theo..."
-                        />
-                      </div>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="cost" className="space-y-4">
-                    <div className="p-3 bg-yellow-50 border border-yellow-100 rounded-md mb-4">
-                      <Label htmlFor="budget_item_id" className="text-yellow-800 font-bold">🎯 Liên kết Ngân sách (IT Budget 2026)</Label>
-                      <select
-                        id="budget_item_id"
-                        className="w-full mt-1.5 p-2 border border-yellow-300 rounded-md bg-white text-sm font-medium focus:ring-yellow-500"
-                        value={formData.budget_item_id || ''}
-                        onChange={(e) => setFormData(prev => ({ ...prev, budget_item_id: e.target.value }))}
-                      >
-                        <option value="">-- Chưa liên kết khoản mục ngân sách --</option>
-                        {budgetItems.map(item => (
-                          <option key={item.id} value={item.id}>
-                            {item.category}: {item.name} ({item.year})
-                          </option>
-                        ))}
-                      </select>
-                      <p className="text-[10px] text-yellow-700 mt-1 italic">
-                        * Việc liên kết sẽ giúp hệ thống tự động tính toán "Chi phí thực tế" (Actual Spent) cho ngân sách IT.
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="billing_cycle">Chu kỳ thanh toán</Label>
-                        <select
-                          id="billing_cycle"
-                          className="w-full p-2 border border-gray-300 rounded-md bg-white text-sm"
-                          value={formData.billing_cycle || 'na'}
-                          onChange={(e) => setFormData(prev => ({ ...prev, billing_cycle: e.target.value as any }))}
-                        >
-                          <option value="monthly">Hàng tháng (Monthly)</option>
-                          <option value="yearly">Hàng năm (Yearly)</option>
-                          <option value="one_time">Một lần (One-time)</option>
-                          <option value="na">Không áp dụng</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="next_billing_date">Ngày gia hạn kế tiếp</Label>
-                        <Input
-                          id="next_billing_date"
-                          type="date"
-                          className="bg-orange-50/20 border-orange-200"
-                          value={formData.next_billing_date}
-                          onChange={(e) => setFormData(prev => ({ ...prev, next_billing_date: e.target.value }))}
-                        />
-                      </div>
-
-                      {formData.resource_type === 'HARDWARE_DEVICE' ? (
-                        <div>
-                          <Label htmlFor="purchase_price">Giá mua (VND)</Label>
-                          <Input
-                            id="purchase_price"
-                            type="number"
-                            min="0"
-                            className="font-bold text-teal-600 bg-teal-50/20 border-teal-200"
-                            value={formData.purchase_price}
-                            onChange={(e) => setFormData(prev => ({ ...prev, purchase_price: parseFloat(e.target.value) || 0 }))}
-                            placeholder="0"
-                          />
-                        </div>
-                      ) : (
-                        <div>
-                          <Label htmlFor="unit_monthly_cost">Đơn giá (tháng) / Tài nguyên</Label>
-                          <Input
-                            id="unit_monthly_cost"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            placeholder="0"
-                            value={formData.unit_monthly_cost || ''}
-                            onChange={(e) => {
-                              const unit = parseFloat(e.target.value) || 0;
-                              setFormData(prev => ({
-                                ...prev,
-                                unit_monthly_cost: unit,
-                                monthly_cost: unit * (prev.quantity || 1)
-                              }));
-                            }}
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">Tính tự động theo SL: {formData.quantity}</p>
-                        </div>
-                      )}
-
-                      <div>
-                        <Label htmlFor="monthly_cost">Dự toán CP/Tháng (VND)</Label>
-                        <Input
-                          id="monthly_cost"
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={formData.monthly_cost}
-                          readOnly
-                          className="bg-slate-50 font-bold"
-                          placeholder="0"
-                        />
-                      </div>
-
-                      <div className="md:col-span-2 grid grid-cols-2 gap-4 border-t pt-4 mt-2">
-                        <div>
-                          <Label htmlFor="vendor_name">Nhà cung cấp / Đơn vị bán</Label>
-                          <Input
-                            id="vendor_name"
-                            placeholder="Google, CellphoneS, Adobe..."
-                            value={formData.vendor_name}
-                            onChange={(e) => setFormData(prev => ({ ...prev, vendor_name: e.target.value }))}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="invoice_ref">Số hóa đơn (Invoice Ref)</Label>
-                          <Input
-                            id="invoice_ref"
-                            placeholder="1C26MDP-535787"
-                            value={formData.invoice_ref}
-                            onChange={(e) => setFormData(prev => ({ ...prev, invoice_ref: e.target.value }))}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="currency">Đơn vị tiền tệ</Label>
-                        <select
-                          id="currency"
-                          title="Resource currency"
-                          value={formData.currency}
-                          onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded-md"
-                        >
-                          <option value="VND">VND</option>
-                          <option value="USD">USD</option>
-                          <option value="EUR">EUR</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="cost_center">Trung tâm chi phí</Label>
-                        <Input
-                          id="cost_center"
-                          value={formData.cost_center}
-                          onChange={(e) => setFormData(prev => ({ ...prev, cost_center: e.target.value }))}
-                          placeholder="IT-001, HR-002..."
                         />
                       </div>
 

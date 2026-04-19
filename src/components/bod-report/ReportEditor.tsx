@@ -22,13 +22,22 @@ import {
   MessageSquare,
   AlertTriangle
 } from "lucide-react";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 interface ReportEditorProps {
   reportId: string;
   onBack: () => void;
 }
 
-export const ReportEditor = ({ reportId, onBack }: ReportEditorProps) => {
+export const ReportEditor = (props: ReportEditorProps) => {
+  return (
+    <ErrorBoundary>
+      <ReportEditorContent {...props} />
+    </ErrorBoundary>
+  );
+};
+
+const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [reportData, setReportData] = useState<any>(null);
@@ -67,15 +76,27 @@ export const ReportEditor = ({ reportId, onBack }: ReportEditorProps) => {
   // Mutation to update report details
   const updateMutation = useMutation({
     mutationFn: async (updatedFields: any) => {
-      const { error } = await supabase
-        .from('bod_quarterly_reports')
-        .update(updatedFields)
-        .eq('id', reportId);
-      if (error) throw error;
+      try {
+        const { error } = await supabase
+          .from('bod_quarterly_reports')
+          .update(updatedFields)
+          .eq('id', reportId);
+        if (error) throw error;
+      } catch (err: any) {
+        console.error("Error updating report:", err);
+        throw err;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
       toast({ title: "Đã lưu", description: "Nội dung báo cáo đã được cập nhật." });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Lỗi lưu báo cáo", 
+        description: error.message || "Đã xảy ra lỗi khi lưu báo cáo.", 
+        variant: "destructive" 
+      });
     }
   });
 
@@ -105,6 +126,34 @@ export const ReportEditor = ({ reportId, onBack }: ReportEditorProps) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
+      toast({ title: "Đã xóa", description: "Nhiệm vụ đã được loại bỏ." });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Lỗi", 
+        description: `Không thể xóa nhiệm vụ: ${error.message}`, 
+        variant: "destructive" 
+      });
+    }
+  });
+
+  const updateTaskMutation = useMutation({
+    mutationFn: async ({ taskId, updates }: { taskId: string, updates: any }) => {
+      const { error } = await supabase
+        .from('bod_quarterly_tasks')
+        .update(updates)
+        .eq('id', taskId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Lỗi cập nhật", 
+        description: error.message, 
+        variant: "destructive" 
+      });
     }
   });
 
@@ -237,7 +286,10 @@ export const ReportEditor = ({ reportId, onBack }: ReportEditorProps) => {
                               className="h-8 border-none bg-transparent font-medium p-0 focus-visible:ring-0 text-slate-800"
                               onBlur={(e) => {
                                 if (e.target.value !== task.title) {
-                                  supabase.from('bod_quarterly_tasks').update({ title: e.target.value }).eq('id', task.id).then(() => queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] }));
+                                  updateTaskMutation.mutate({ 
+                                    taskId: task.id, 
+                                    updates: { title: e.target.value } 
+                                  });
                                 }
                               }}
                             />
