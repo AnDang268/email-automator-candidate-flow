@@ -7,11 +7,13 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, FullScreenDialogContent } from "@/components/ui/dialog";
 import { LabelPreview } from './LabelPreview';
 import { Palette, Type, QrCode, FileType, ListChecks, Save, Library, Database, Printer, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 import DatabaseSetupService from '@/services/databaseSetupService';
+import { cn } from "@/lib/utils";
 
 interface AssetLabelConfig {
     layout: 'layout_a' | 'standard';
@@ -704,7 +706,7 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                                     <LabelPreview 
                                         width={config.width}
                                         height={config.height}
-                                        data={sampleAssetData}
+                                        data={sampleAsset}
                                         config={config}
                                     />
                                 </div>

@@ -143,17 +143,25 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({
 
                     {/* Right: Info fields */}
                     <div className="flex-grow flex flex-col justify-center overflow-hidden" style={{ fontSize: `${config.fontSize}pt`, lineHeight: 1.15 }}>
-                        <div className="font-bold text-[1.1em] border-b mb-1 leading-tight py-0.5 break-words">
-                            {data.asset_name || "TÊN TÀI SẢN"}
-                        </div>
+                        {config.showName !== false && (
+                            <div className="font-bold text-[1.1em] border-b mb-1 leading-tight py-0.5 break-words">
+                                {data.asset_name || "TÊN TÀI SẢN"}
+                            </div>
+                        )}
                         <div className="grid grid-cols-1 gap-0.5">
-                            <div className="break-words"><span className="opacity-40 uppercase text-[0.8em]">M:</span> <span className="font-bold">{data.label_asset_code || data.asset_code}</span></div>
-                            {(data.department_code || data.department) && (
+                            {config.showCode !== false && (
+                                <div className="break-words">
+                                    <span className="opacity-40 uppercase text-[0.8em]">M:</span> <span className="font-bold">{data.label_asset_code || data.asset_code}</span>
+                                </div>
+                            )}
+                            {(config.showDept !== false && (data.department_code || data.department)) && (
                                 <div className="break-words">
                                     <span className="opacity-40 uppercase text-[0.8em]">BP:</span> {data.department_code || data.department}
                                 </div>
                             )}
-                            {data.employee_name && <div className="break-words"><span className="opacity-40 uppercase text-[0.8em]">ND:</span> {data.employee_name}</div>}
+                            {(config.showUser !== false && data.employee_name) && (
+                                <div className="break-words"><span className="opacity-40 uppercase text-[0.8em]">ND:</span> {data.employee_name}</div>
+                            )}
                             {data.location && <div className="break-words"><span className="opacity-40 uppercase text-[0.8em]">VT:</span> {data.location}</div>}
                             {data.serial_number && <div className="text-[0.81em] break-words opacity-70 italic leading-tight"><span className="not-italic uppercase opacity-50 font-bold">SN:</span> {data.serial_number}</div>}
                         </div>
