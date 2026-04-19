@@ -427,97 +427,50 @@ export class DatabaseSetupService {
           created_at TIMESTAMPTZ DEFAULT now()
         );
 
-        -- Add columns if they don't exist (Migration for existing tables)
+        -- Migration for existing tables - Add columns if they don't exist
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS label_asset_code TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS description TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS location TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS subcategory TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS notes TEXT;
+        
+        -- Technical specs
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS manufacturer TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS model TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS cpu TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS ram TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS storage TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS gpu TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS os TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS os_version TEXT;
+        
+        -- Networking / SIM
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS hostname TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS ip_address TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS mac_address TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS phone_number TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS imei TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS carrier TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS data_plan TEXT;
+        
+        -- Software / Licensing
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS software_license_id TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS licensing_type TEXT DEFAULT 'SUBSCRIPTION';
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS seat_count INTEGER DEFAULT 1;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS billing_cycle TEXT DEFAULT 'YEARLY';
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS vendor_name TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS subscription_renew_date DATE;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
+
+        -- Ensure constraint for UNIQUE where possible
         DO $$ 
         BEGIN
-          -- Basic additions
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'label_asset_code') THEN
-            ALTER TABLE public.assets ADD COLUMN label_asset_code TEXT UNIQUE;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'description') THEN
-            ALTER TABLE public.assets ADD COLUMN description TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'location') THEN
-            ALTER TABLE public.assets ADD COLUMN location TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'subcategory') THEN
-            ALTER TABLE public.assets ADD COLUMN subcategory TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'budget_item_id') THEN
-            ALTER TABLE public.assets ADD COLUMN budget_item_id UUID;
-          END IF;
-          
-          -- Technical specs
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'manufacturer') THEN
-            ALTER TABLE public.assets ADD COLUMN manufacturer TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'model') THEN
-            ALTER TABLE public.assets ADD COLUMN model TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'cpu') THEN
-            ALTER TABLE public.assets ADD COLUMN cpu TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'ram') THEN
-            ALTER TABLE public.assets ADD COLUMN ram TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'storage') THEN
-            ALTER TABLE public.assets ADD COLUMN storage TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'gpu') THEN
-            ALTER TABLE public.assets ADD COLUMN gpu TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'os') THEN
-            ALTER TABLE public.assets ADD COLUMN os TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'os_version') THEN
-            ALTER TABLE public.assets ADD COLUMN os_version TEXT;
-          END IF;
-          
-          -- Networking / SIM
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'hostname') THEN
-            ALTER TABLE public.assets ADD COLUMN hostname TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'ip_address') THEN
-            ALTER TABLE public.assets ADD COLUMN ip_address TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'mac_address') THEN
-            ALTER TABLE public.assets ADD COLUMN mac_address TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'phone_number') THEN
-            ALTER TABLE public.assets ADD COLUMN phone_number TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'imei') THEN
-            ALTER TABLE public.assets ADD COLUMN imei TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'carrier') THEN
-            ALTER TABLE public.assets ADD COLUMN carrier TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'data_plan') THEN
-            ALTER TABLE public.assets ADD COLUMN data_plan TEXT;
-          END IF;
-          
-          -- Software / Licensing
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'software_license_id') THEN
-            ALTER TABLE public.assets ADD COLUMN software_license_id TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'licensing_type') THEN
-            ALTER TABLE public.assets ADD COLUMN licensing_type TEXT DEFAULT 'SUBSCRIPTION';
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'seat_count') THEN
-            ALTER TABLE public.assets ADD COLUMN seat_count INTEGER DEFAULT 1;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'billing_cycle') THEN
-            ALTER TABLE public.assets ADD COLUMN billing_cycle TEXT DEFAULT 'YEARLY';
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'vendor_name') THEN
-            ALTER TABLE public.assets ADD COLUMN vendor_name TEXT;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'subscription_renew_date') THEN
-            ALTER TABLE public.assets ADD COLUMN subscription_renew_date DATE;
-          END IF;
-          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'is_subscription') THEN
-            ALTER TABLE public.assets ADD COLUMN is_subscription BOOLEAN DEFAULT true;
-          END IF;
+          BEGIN
+            ALTER TABLE public.assets ADD CONSTRAINT assets_label_asset_code_key UNIQUE (label_asset_code);
+          EXCEPTION WHEN duplicate_table OR duplicate_object THEN
+            NULL; -- Constraint already exists
+          END;
         END $$;
 
         -- Ensure RLS is enabled
