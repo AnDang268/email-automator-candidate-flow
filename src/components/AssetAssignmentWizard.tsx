@@ -128,6 +128,7 @@ interface Employee {
 interface Asset {
     id: string;
     asset_code: string;
+    label_asset_code?: string;
     asset_name: string;
     category: string;
     status: string;
@@ -225,7 +226,7 @@ export function AssetAssignmentWizard({
             setLoading(true);
             const { data, error } = await supabase
                 .from('assets')
-                .select('id, asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated')
+                .select('id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated')
                 .eq('status', 'ACTIVE');
 
             if (error) throw error;
@@ -817,16 +818,18 @@ export function AssetAssignmentWizard({
                                                             {asset.category === 'SOFTWARE' ? <CheckCircle className="w-5 h-5" /> : <Laptop className="w-5 h-5" />}
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <div className="font-semibold text-[14px] text-slate-900 truncate">
+                                                            <div className="font-bold text-[14px] text-zinc-900 group-hover:text-red-700 transition-colors truncate">
                                                                 {asset.asset_name}
                                                             </div>
                                                             <div className="flex items-center gap-2 mt-0.5">
-                                                                <span className="text-[10px] font-mono py-0.5 px-1.5 bg-slate-100 text-slate-600 rounded">
+                                                                <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4 font-bold bg-white text-zinc-500 border-zinc-200">
                                                                     {asset.asset_code}
-                                                                </span>
-                                                                <Badge variant="outline" className="text-[9px] py-0 h-4 border-slate-200 text-slate-400 uppercase tracking-tight">
-                                                                    {asset.category}
                                                                 </Badge>
+                                                                {asset.label_asset_code && asset.label_asset_code !== asset.asset_code && (
+                                                                    <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4 font-bold bg-zinc-100 text-zinc-800 border-zinc-300">
+                                                                        🏷️ {asset.label_asset_code}
+                                                                    </Badge>
+                                                                )}
                                                                 {asset.category?.toUpperCase() === 'SOFTWARE' ? (
                                                                     <Badge variant="secondary" className="text-[9px] py-0 h-4 bg-purple-50 text-purple-600 border-none font-bold">
                                                                         SEAT: {(asset.quantity_allocated || 0) + selectCount}/{asset.seat_count || '∞'}

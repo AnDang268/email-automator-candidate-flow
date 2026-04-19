@@ -400,7 +400,7 @@ export const UserResourcesManager = () => {
   // Dropdown options state - MOVED TO TOP to fix ReferenceError
   const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
   const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string; position?: string }>>([]);
-  const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string; quantity: number; quantity_allocated: number }>>([]);
+  const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string; label_asset_code?: string; quantity: number; quantity_allocated: number }>>([]);
   const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
   const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
   const [companies, setCompanies] = useState<any[]>([]);
@@ -770,7 +770,7 @@ export const UserResourcesManager = () => {
       // Load assets
       const { data: assetsData } = await supabase
         .from('assets')
-        .select('id, asset_name, asset_code, quantity, quantity_allocated, asset_type, renew_date, total_seats, billing_cycle, vendor')
+        .select('id, asset_name, asset_code, label_asset_code, quantity, quantity_allocated, asset_type, renew_date, total_seats, billing_cycle, vendor')
         .order('asset_name');
 
       // Load network devices

@@ -54,6 +54,7 @@ export interface AssetData {
   status?: string;
   condition?: string;
   notes?: string;
+  label_asset_code?: string;
   [key: string]: any; // Allow additional fields
 }
 
@@ -252,7 +253,8 @@ export class AssetImportService {
       'serial_number': ['serial', 'sn', 'số serial', 'number'],
       'warranty_end_date': ['bảo hành', 'warranty', 'hết hạn', 'expiry'],
       'status': ['trạng thái', 'status', 'state', 'condition'],
-      'notes': ['ghi chú', 'notes', 'comment', 'remark', 'description']
+      'notes': ['ghi chú', 'notes', 'comment', 'remark', 'description'],
+      'label_asset_code': ['mã in tem', 'mã nhãn', 'label code', 'label_asset_code']
     };
     
     // Auto-detect based on column names
@@ -370,6 +372,7 @@ export class AssetImportService {
       status: this.standardizeStatus(data.status) || 'ACTIVE',
       condition: this.standardizeCondition(data.condition) || 'GOOD',
       notes: data.notes,
+      label_asset_code: data.label_asset_code,
       imported_from: 'IMPORT',
       created_at: new Date().toISOString()
     };

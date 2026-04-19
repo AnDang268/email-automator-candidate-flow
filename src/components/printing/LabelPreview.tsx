@@ -1,42 +1,51 @@
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import JsBarcode from 'jsbarcode';
 
 interface LabelPreviewProps {
-    width: number; // mm
-    height: number; // mm
+    width?: number; // mm, default 50
+    height?: number; // mm, default 50
     data: {
-        product_code?: string;
-        product_name?: string;
-        lot_no?: string;
-        production_date?: string;
-        expiry_date?: string;
-        vendor_name?: string;
+        asset_name?: string;
+        label_asset_code?: string;
+        asset_code?: string;
+        department?: string;
+        employee_name?: string;
+        serial_number?: string;
+        purchase_date?: string;
+        location?: string;
         [key: string]: any;
     };
     config: {
-        showName: boolean;
-        showCode: boolean;
-        showDates: boolean;
-        showVendor: boolean;
-        qrFields: string[]; // Fields to include in QR
+        layout: 'layout_a' | 'standard';
+        showLogo: boolean;
+        logoUrl?: string; // Optional custom logo
+        companyName?: string;
+        primaryColor?: string;
         fontSize: number;
+        qrFields: string[];
+        showBarcode: boolean;
+        barcodeField: string;
+        [key: string]: any;
     };
 }
 
-export const LabelPreview: React.FC<LabelPreviewProps> = ({ width, height, data, config }) => {
+export const LabelPreview: React.FC<LabelPreviewProps> = ({ 
+    width = 50, 
+    height = 50, 
+    data, 
+    config 
+}) => {
+    const barcodeRef = useRef<SVGSVGElement>(null);
+
     const formatDate = (val: any) => {
         if (!val) return "";
-        
-        // Handle Date objects
         if (val instanceof Date) {
             return `${String(val.getDate()).padStart(2, '0')}/${String(val.getMonth() + 1).padStart(2, '0')}/${val.getFullYear()}`;
         }
-
         const s = String(val).trim();
-        // If already dd/mm/yyyy, return as is
         if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
-        // If yyyy-mm-dd (ISO)
         const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
         if (isoMatch) {
             return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
@@ -44,21 +53,109 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({ width, height, data,
         return s;
     };
 
-    // Construct QR content based on config
-    const qrContent = config.qrFields.map(field => {
-        const rawVal = data[field];
-        if (!rawVal) return '';
-        if (field === 'expiry_date' || field === 'production_date') return formatDate(rawVal);
-        return String(rawVal);
-    }).join('|');
+    // Construct QR content based on mode
+    const getQrContent = () => {
+        const mode = config.qrMode || 'url';
+        
+        if (mode === 'pure_id') {
+            return data.label_asset_code || data.asset_code || 'EMPTY';
+        }
+
+        if (mode === 'json') {
+            const jsonFields: any = {};
+            config.qrFields.forEach(f => {
+                jsonFields[f] = f.includes('date') ? formatDate(data[f]) : data[f];
+            });
+            return JSON.stringify(jsonFields);
+        }
+
+        // Default: URL mode
+        const pattern = config.qrUrlPattern || 'https://app.domain.com/assets/{{asset_id}}';
+        let url = pattern;
+        url = url.replace('{{asset_id}}', data.id || '');
+        url = url.replace('{{asset_code}}', data.asset_code || '');
+        url = url.replace('{{label_asset_code}}', data.label_asset_code || '');
+        return url;
+    };
+
+    const qrContent = getQrContent();
+
+    // Generate Barcode
+    useEffect(() => {
+        if (config.showBarcode && barcodeRef.current && data[config.barcodeField]) {
+            try {
+                JsBarcode(barcodeRef.current, String(data[config.barcodeField]), {
+                    format: "CODE128",
+                    width: 1,
+                    height: 25,
+                    displayValue: true,
+                    fontSize: 10,
+                    margin: 0
+                });
+            } catch (e) {
+                console.error("Barcode generation failed", e);
+            }
+        }
+    }, [config.showBarcode, config.barcodeField, data, config.layout]);
 
     // Convert mm to pixels (approx 3.78 px per mm)
     const mmToPx = 3.78;
-    const hPx = height * mmToPx;
+    const paddingPx = 2 * mmToPx;
+
+    const renderLayoutA = () => {
+        return (
+            <div className="flex flex-col h-full w-full">
+                {/* Zone 1: Header */}
+                <div className="flex items-center justify-between border-b pb-1 mb-1" style={{ borderBottomColor: config.primaryColor || '#000' }}>
+                    {config.showLogo && (
+                        <div className="h-6 w-auto flex items-center overflow-hidden">
+                            <img 
+                                src={config.logoUrl || "https://placeholder.com/150x50?text=LOGO"} 
+                                alt="Logo" 
+                                className="h-full object-contain"
+                            />
+                        </div>
+                    )}
+                    <div className="text-[7pt] font-black uppercase text-right leading-none flex-grow ml-2">
+                        {config.companyName || "COMPANY NAME"}
+                    </div>
+                </div>
+
+                {/* Zone 2: Middle - Detail info and QR */}
+                <div className="flex flex-grow gap-2 items-stretch overflow-hidden">
+                    {/* Left: Large QR */}
+                    <div className="flex-shrink-0 flex items-center justify-center bg-zinc-50 rounded" style={{ width: '40%' }}>
+                        <QRCodeSVG value={qrContent || 'EMPTY'} size={width * mmToPx * 0.35} level="M" />
+                    </div>
+
+                    {/* Right: Info fields */}
+                    <div className="flex-grow flex flex-col justify-center" style={{ fontSize: `${config.fontSize}pt`, lineHeight: 1.15 }}>
+                        <div className="font-bold text-[1.1em] border-b mb-1 line-clamp-2 leading-tight py-0.5">
+                            {data.asset_name || "TÊN TÀI SẢN"}
+                        </div>
+                        <div className="grid grid-cols-1 gap-0.5">
+                            <div className="truncate"><span className="opacity-50">Mã:</span> <span className="font-bold">{data.label_asset_code || data.asset_code}</span></div>
+                            {data.department && <div className="truncate"><span className="opacity-50">Bộ phận:</span> {data.department}</div>}
+                            {data.employee_name && <div className="truncate"><span className="opacity-50">Người dùng:</span> {data.employee_name}</div>}
+                            {data.location && <div className="truncate"><span className="opacity-50">Vị trí:</span> {data.location}</div>}
+                            {data.serial_number && <div className="text-[0.8em] truncate opacity-80 italic">S/N: {data.serial_number}</div>}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Zone 3: Footer - Barcode */}
+                {config.showBarcode && (
+                    <div className="mt-1 pt-1 border-t flex items-center justify-center overflow-hidden" style={{ borderTopColor: config.primaryColor || '#eee' }}>
+                        <svg ref={barcodeRef} className="max-w-full h-auto"></svg>
+                    </div>
+                )}
+            </div>
+        );
+    };
 
     return (
         <div
-            className="label-preview border border-gray-300 bg-white overflow-hidden relative"
+            className="label-preview border border-gray-300 bg-white overflow-hidden relative print:border-none"
             style={{
                 width: `${width}mm`,
                 height: `${height}mm`,
@@ -67,45 +164,21 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({ width, height, data,
                 boxSizing: 'border-box'
             }}
         >
-            <div className="flex h-full gap-2">
-                {/* Left Side: QR */}
-                <div className="flex-shrink-0 flex items-center justify-center" style={{ width: '40%' }}>
-                    <QRCodeSVG value={qrContent || 'EMPTY'} size={hPx * 0.7} level="M" />
+            {config.layout === 'layout_a' ? renderLayoutA() : (
+                <div className="flex h-full gap-2 items-center justify-center italic text-zinc-400">
+                    Standard Layout Under Construction
                 </div>
+            )}
 
-                {/* Right Side: Text */}
-                <div className="flex-grow flex flex-col justify-center" style={{ fontSize: `${config.fontSize}pt`, lineHeight: 1.2 }}>
-                    {config.showName && (
-                        <div className="font-bold mb-1 line-clamp-2">{data.product_name || 'Tên sản phẩm'}</div>
-                    )}
-                    {config.showCode && (
-                        <div><span className="font-semibold">Code:</span> {data.product_code}</div>
-                    )}
-                    {config.showDates && (
-                        <>
-                            <div><span className="font-semibold">MFG:</span> {formatDate(data.production_date)}</div>
-                            <div><span className="font-semibold">EXP:</span> {formatDate(data.expiry_date)}</div>
-                        </>
-                    )}
-                    {config.showVendor && (
-                        <div className="text-[0.8em] text-gray-600 truncate">{data.vendor_name}</div>
-                    )}
-                    {data.lot_no && (
-                        <div><span className="font-semibold">Lot:</span> {data.lot_no}</div>
-                    )}
-                </div>
-            </div>
-
-            {/* Print-specific style to remove border */}
             <style>{`
-        @media print {
-            .label-preview {
-                border: none !important;
-                page-break-inside: avoid;
-                break-inside: avoid;
-            }
-        }
-      `}</style>
+                @media print {
+                    .label-preview {
+                        border: none !important;
+                        page-break-inside: avoid;
+                        break-inside: avoid;
+                    }
+                }
+            `}</style>
         </div>
     );
 };

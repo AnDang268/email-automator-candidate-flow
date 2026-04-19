@@ -380,6 +380,7 @@ export class DatabaseSetupService {
         CREATE TABLE IF NOT EXISTS public.assets (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           asset_code TEXT UNIQUE,
+          label_asset_code TEXT UNIQUE,
           asset_name TEXT NOT NULL,
           category TEXT,
           department TEXT,
@@ -399,6 +400,14 @@ export class DatabaseSetupService {
           created_by UUID,
           created_at TIMESTAMPTZ DEFAULT now()
         );
+
+        -- Add label_asset_code if it doesn't exist (for existing tables)
+        DO $$ 
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'label_asset_code') THEN
+            ALTER TABLE public.assets ADD COLUMN label_asset_code TEXT UNIQUE;
+          END IF;
+        END $$;
 
         -- Ensure RLS is enabled
         ALTER TABLE public.assets ENABLE ROW LEVEL SECURITY;
@@ -460,6 +469,64 @@ export class DatabaseSetupService {
   }
 
   /**
+   * Create label_templates table
+   */
+  static async createLabelTemplatesTable(): Promise<{
+    success: boolean;
+    error?: string;
+  }> {
+    try {
+      logger.info('🗄️ Creating label_templates table...');
+      
+      const createTableSQL = `
+        CREATE TABLE IF NOT EXISTS public.label_templates (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          name TEXT NOT NULL,
+          is_default BOOLEAN DEFAULT false,
+          config JSONB NOT NULL,
+          created_at TIMESTAMPTZ DEFAULT now(),
+          updated_at TIMESTAMPTZ DEFAULT now(),
+          created_by UUID
+        );
+
+        -- Ensure RLS is enabled
+        ALTER TABLE public.label_templates ENABLE ROW LEVEL SECURITY;
+        
+        -- Create policies
+        DO $$ 
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'label_templates' AND policyname = 'Allow authenticated users to manage templates') THEN
+            CREATE POLICY "Allow authenticated users to manage templates" ON public.label_templates
+              FOR ALL USING (auth.role() = 'authenticated');
+          END IF;
+        END $$;
+
+        -- Grant permissions
+        GRANT ALL ON public.label_templates TO authenticated;
+        GRANT ALL ON public.label_templates TO service_role;
+      `;
+
+      const result = await safeSupabaseRpc('exec_sql', {
+        sql_query: createTableSQL
+      });
+
+      if (!result.success) {
+        throw new Error(result.error?.message || 'Unknown error during label_templates creation');
+      }
+
+      logger.info('✅ label_templates table setup successful');
+      return { success: true };
+
+    } catch (error) {
+      logger.error('❌ Failed to create label_templates table:', error);
+      return { 
+        success: false, 
+        error: error.message 
+      };
+    }
+  }
+
+  /**
    * Setup database with required tables
    */
   static async setupRequiredTables(): Promise<{
@@ -509,6 +576,13 @@ export class DatabaseSetupService {
       results.ai_functions = aiResult;
       if (!aiResult.success) {
         errors.push(`AI functions: ${aiResult.error}`);
+      }
+
+      // Create label_templates table
+      const templatesResult = await this.createLabelTemplatesTable();
+      results.label_templates = templatesResult;
+      if (!templatesResult.success) {
+        errors.push(`Label templates table: ${templatesResult.error}`);
       }
 
       const overallSuccess = errors.length === 0;
