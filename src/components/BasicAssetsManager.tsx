@@ -290,6 +290,51 @@ const ASSET_MANAGER_STYLE = `
     letter-spacing: 0.05em;
     padding: 2px 8px;
   }
+  .rpt-zone-c table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+  }
+  .rpt-zone-c th {
+    background: #f4f4f5;
+    color: #1a1a1a;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 8px;
+    border: 1px solid #e4e4e7;
+    text-align: left;
+  }
+  .rpt-zone-c td {
+    padding: 6px 8px;
+    border: 1px solid #e4e4e7;
+  }
+  @media screen {
+    .print-paper { display: none; }
+  }
+  @media print {
+    @page { 
+      size: A4 landscape; 
+      margin: 12mm 15mm; 
+    }
+    * { 
+      -webkit-print-color-adjust: exact !important; 
+      print-color-adjust: exact !important; 
+    }
+    .no-print, [role="tablist"], button, input, select, .shadow-xl, .shadow-sm, .sidebar, .navbar, .pagination-controls, .asset-import-wizard, .maintenance-dialog { 
+      display: none !important; 
+    }
+    body { background: white !important; margin: 0 !important; padding: 0 !important; }
+    #root { padding: 0 !important; margin: 0 !important; }
+    .print-paper {
+      display: block !important;
+      width: 100% !important;
+      height: auto !important;
+      box-shadow: none !important;
+      border: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+  }
 `;
 
 export const BasicAssetsManager = () => {
@@ -555,6 +600,121 @@ export const BasicAssetsManager = () => {
   }, [formData.category, formData.purchase_date, isDialogOpen, editingAsset, suggestNextLabelCode]);
 
   // Handle form submission
+  const RenderAssetReport = () => {
+    const printDate = new Date().toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const totalValue = assets.reduce((sum, a) => sum + (a.purchase_price || 0), 0);
+    const activeCount = assets.filter(a => a.status === 'ACTIVE').length;
+
+    return (
+      <div className="bg-white flex flex-col min-h-full print-paper">
+        {/* ZONE A — DOC HEADER */}
+        <div className="flex justify-between items-start border-b-[3px] border-[#c8102e] pb-4 mb-6">
+           <div className="zone-a-left">
+              <h1 className="text-xl font-bold text-zinc-900 leading-tight">Báo cáo Danh mục Tài sản IT</h1>
+              <p className="text-[11px] text-zinc-500 mt-1 font-medium">
+                {categoryFilter === 'all' ? "Tất cả danh mục" : categoryFilter} · {departmentFilter === 'all' ? "Toàn công ty" : departmentFilter} · Năm {purchaseYearFilter === 'all' ? "Tất cả" : purchaseYearFilter}
+              </p>
+           </div>
+           <div className="zone-a-right text-right">
+              <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">KTT/Tflexvn Asset Manager</div>
+              <div className="text-[10px] text-zinc-400 mt-1">Ngày in: {printDate}</div>
+              <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eaf3de] text-[#27500a] text-[9px] font-black uppercase">
+                <div className="w-1.5 h-1.5 rounded-full bg-[#1A6B3C]" /> Verified Inventory
+              </div>
+           </div>
+        </div>
+
+        {/* ZONE B — SUMMARY BAR */}
+        <div className="grid grid-cols-4 gap-3 mb-6 p-4 bg-zinc-50 border border-zinc-200 rounded-lg">
+           <div className="bg-white p-3 rounded border border-zinc-200 shadow-sm">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Tổng số lượng</div>
+              <div className="text-lg font-black text-zinc-900">{totalCount} <span className="text-[10px] text-zinc-400 font-normal">Tài sản</span></div>
+           </div>
+           <div className="bg-white p-3 rounded border border-zinc-200 shadow-sm">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Đang hoạt động</div>
+              <div className="text-lg font-black text-[#1A6B3C]">{activeCount} <span className="text-[10px] text-zinc-400 font-normal">({((activeCount/assets.length)*100).toFixed(0)}%)</span></div>
+           </div>
+           <div className="bg-white p-3 rounded border border-zinc-200 shadow-sm">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Tổng nguyên giá</div>
+              <div className="text-lg font-black text-blue-600">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(totalValue)}</div>
+           </div>
+           <div className="bg-white p-3 rounded border border-zinc-200 shadow-sm">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Cần bảo trì</div>
+              <div className="text-lg font-black text-amber-600">{assets.filter(a => a.status === 'MAINTENANCE').length} <span className="text-[10px] text-zinc-400 font-normal">máy</span></div>
+           </div>
+        </div>
+
+        {/* ZONE C — CONTENT TABLE */}
+        <div className="rpt-zone-c flex-1">
+           <table>
+              <thead>
+                 <tr>
+                    <th className="w-[100px]">Mã tài sản</th>
+                    <th>Tên tài sản / Model</th>
+                    <th className="w-[120px]">Danh mục</th>
+                    <th className="w-[100px]">Bộ phận</th>
+                    <th className="w-[100px]">Người dùng</th>
+                    <th className="w-[100px]">Trạng thái</th>
+                    <th className="w-[120px] text-right">Giá mua</th>
+                 </tr>
+              </thead>
+              <tbody>
+                 {assets.map((a) => (
+                    <tr key={a.id}>
+                       <td className="font-mono font-bold text-zinc-500">{a.asset_code}</td>
+                       <td>
+                          <div className="font-bold text-zinc-800">{a.asset_name}</div>
+                          {a.serial_number && <div className="text-[8px] text-zinc-400 uppercase">S/N: {a.serial_number}</div>}
+                       </td>
+                       <td className="text-[9px] font-medium">{a.category}</td>
+                       <td className="text-[9px] font-medium">{a.department}</td>
+                       <td className="text-[9px] font-medium">
+                          {employees.find(e => e.id === a.employee_id)?.full_name || '—'}
+                       </td>
+                       <td>
+                          <div className={cn(
+                            "inline-block px-2 py-0.5 rounded-full text-[8px] font-black uppercase text-center w-full",
+                            a.status === 'ACTIVE' ? "bg-green-100 text-green-700" :
+                            a.status === 'MAINTENANCE' ? "bg-amber-100 text-amber-700" :
+                            "bg-zinc-100 text-zinc-500"
+                          )}>
+                             {a.status}
+                          </div>
+                       </td>
+                       <td className="text-right font-mono font-bold">
+                          {a.purchase_price ? new Intl.NumberFormat('vi-VN').format(a.purchase_price) : '—'}
+                       </td>
+                    </tr>
+                 ))}
+              </tbody>
+           </table>
+        </div>
+
+        {/* SIGNATURES */}
+        <div className="grid grid-cols-3 pt-12 pb-8 text-center bg-white border-t border-zinc-100 mt-6">
+           <div className="space-y-12">
+              <div className="text-[10px] uppercase font-black text-zinc-400 tracking-widest">Người lập biểu</div>
+              <div className="border-b-2 border-zinc-100 mx-10" />
+           </div>
+           <div className="space-y-12">
+              <div className="text-[10px] uppercase font-black text-zinc-400 tracking-widest">Bộ phận quản lý</div>
+              <div className="border-b-2 border-zinc-100 mx-10" />
+           </div>
+           <div className="space-y-12">
+              <div className="text-[10px] uppercase font-black text-zinc-900 tracking-widest">Ban giám đốc</div>
+              <div className="border-b-[3px] border-zinc-900 mx-10" />
+           </div>
+        </div>
+
+        {/* ZONE E — PAGE FOOTER */}
+        <div className="flex justify-between items-center px-4 py-2 bg-zinc-100 text-[9px] text-zinc-400 font-bold uppercase tracking-wider">
+           <span>Asset Management System · Internal Use Only</span>
+           <span>Trang 1 / 1</span>
+        </div>
+      </div>
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -1028,6 +1188,14 @@ export const BasicAssetsManager = () => {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+
+                <HeaderActionButton 
+                  icon={Printer} 
+                  onClick={() => window.print()}
+                  className="bg-white text-[#1A6B3C] hover:bg-[#1A6B3C]/5 border-[#1A6B3C]/20 shadow-sm font-bold"
+                >
+                  Xuất bản in
+                </HeaderActionButton>
 
                 {can.addAsset() && (
                   <HeaderActionButton 
@@ -1563,6 +1731,7 @@ export const BasicAssetsManager = () => {
           </div>
         </DialogContent>
       </Dialog>
+      <RenderAssetReport />
     </div>
   </div>
 );

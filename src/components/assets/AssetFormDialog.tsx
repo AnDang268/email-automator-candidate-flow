@@ -114,10 +114,10 @@ export const AssetFormDialog = ({
                 <TabsTrigger value="other" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">⚙️ Khác</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="basic" className="space-y-5 animate-in fade-in-50 duration-300">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
+              <TabsContent value="basic" className="space-y-6 animate-in fade-in-50 duration-300">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="space-y-2.5">
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700">
                       <Package className="w-4 h-4 text-slate-400" /> Tên tài sản <span className="text-red-500">*</span>
                     </Label>
                     <Input
@@ -125,35 +125,35 @@ export const AssetFormDialog = ({
                       value={formData.asset_name}
                       onChange={(e) => setFormData({ ...formData, asset_name: e.target.value })}
                       required
-                      className="h-10 rounded-lg border-slate-200 focus:border-blue-500 transition-all"
+                      className="h-10 rounded-lg border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold">Mã tài sản (Hệ thống) <span className="text-red-500">*</span></Label>
+                  <div className="space-y-2.5">
+                    <Label className="text-sm font-bold text-slate-700">Mã tài sản (Hệ thống) <span className="text-red-500">*</span></Label>
                     <Input
                       placeholder="VD: LAP-001..."
                       value={formData.asset_code}
                       onChange={(e) => setFormData({ ...formData, asset_code: e.target.value })}
                       required
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-blue-600 font-bold">Mã tài sản (Tem dán)</Label>
+                  <div className="space-y-2.5">
+                    <Label className="text-sm font-bold text-blue-700">Mã tài sản (Tem dán)</Label>
                     <Input
                       placeholder="Tự động hoặc nhập tay..."
                       value={formData.label_asset_code}
                       onChange={(e) => setFormData({ ...formData, label_asset_code: e.target.value })}
-                      className="h-10 rounded-lg border-blue-200 bg-blue-50/30"
+                      className="h-10 rounded-lg border-blue-200 bg-blue-50/50 focus:ring-2 focus:ring-blue-500 transition-all font-mono"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold">Loại tài sản <span className="text-red-500">*</span></Label>
+                  <div className="space-y-2.5">
+                    <Label className="text-sm font-bold text-slate-700">Loại tài sản <span className="text-red-500">*</span></Label>
                     <Select
                       value={formData.category}
                       onValueChange={(value) => setFormData({ ...formData, category: value })}
                     >
-                      <SelectTrigger className="h-10 rounded-lg border-slate-200">
+                      <SelectTrigger className="h-10 rounded-lg border-slate-200 bg-white">
                         <SelectValue placeholder="Chọn loại" />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-slate-200 shadow-xl">
@@ -168,22 +168,22 @@ export const AssetFormDialog = ({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold">Bộ phận sử dụng</Label>
+                  <div className="space-y-2.5">
+                    <Label className="text-sm font-bold text-slate-700">Bộ phận sử dụng</Label>
                     <Input
                       placeholder="VD: IT, Marketing..."
                       value={formData.department}
                       onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold">Vị trí</Label>
+                  <div className="space-y-2.5">
+                    <Label className="text-sm font-bold text-slate-700">Vị trí</Label>
                     <Input
                       placeholder="VD: Tầng 3, Phòng họp A..."
                       value={formData.location}
                       onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                 </div>

@@ -535,18 +535,60 @@ export function BudgetManager() {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
   };
 
-  const handleExportCSV = () => {
-    if (items.length === 0) return;
-    const headers = ['Nhóm cha', 'Danh mục', 'Hạng mục', 'Dự toán', 'Thực chi'];
-    let csvContent = headers.join(',') + '\n';
-    items.forEach(item => {
-      csvContent += `"${item.parent_category || ''}","${item.category}","${item.name}",${item.planned_amount},${item.actual_spent}\n`;
-    });
-    const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.setAttribute('download', `Budget_${selectedYear}.csv`);
-    link.click();
+  const handleExportExcel = () => {
+    try {
+      const dataToExport = comparisonData.flatMap(parent => [
+        {
+          'Mã nhóm/Hạng mục': parent.name.toUpperCase(),
+          'Danh mục cha': '-',
+          'Dự toán (VNĐ)': parent.planned,
+          'Thực chi (VNĐ)': parent.actual,
+          'Còn lại (VNĐ)': parent.planned - parent.actual,
+          'Tỷ lệ (%)': parent.planned > 0 ? ((parent.actual / parent.planned) * 100).toFixed(1) : '0',
+          'Ghi chú': ''
+        },
+        ...(parent.children || []).map((child: any) => ({
+          'Mã nhóm/Hạng mục': `  └─ ${child.name}`,
+          'Danh mục cha': parent.name,
+          'Dự toán (VNĐ)': child.planned,
+          'Thực chi (VNĐ)': child.actual,
+          'Còn lại (VNĐ)': child.planned - child.actual,
+          'Tỷ lệ (%)': child.planned > 0 ? ((child.actual / child.planned) * 100).toFixed(1) : '0',
+          'Ghi chú': ''
+        })),
+        ...(parent.items || []).map((item: any) => ({
+          'Mã nhóm/Hạng mục': `    • ${item.name}`,
+          'Danh mục cha': parent.name,
+          'Dự toán (VNĐ)': item.planned_amount,
+          'Thực chi (VNĐ)': 0,
+          'Còn lại (VNĐ)': item.planned_amount,
+          'Tỷ lệ (%)': '0',
+          'Ghi chú': item.note || ''
+        }))
+      ]);
+
+      const ws = XLSX.utils.json_to_sheet(dataToExport);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "NganSachIT");
+      
+      // Auto-fit columns
+      const colWidths = [
+        { wch: 40 }, // Hạng mục
+        { wch: 20 }, // Danh mục cha
+        { wch: 20 }, // Dự toán
+        { wch: 20 }, // Thực chi
+        { wch: 20 }, // Còn lại
+        { wch: 10 }, // Tỷ lệ
+        { wch: 40 }, // Ghi chú
+      ];
+      ws['!cols'] = colWidths;
+
+      XLSX.writeFile(wb, `Bao-cao-Ngan-sach-IT-${selectedYear}.xlsx`);
+      toast({ title: "Xuất Excel thành công", description: `Đã tải về file báo cáo năm ${selectedYear}` });
+    } catch (error) {
+      console.error("Export error:", error);
+      toast({ title: "Lỗi xuất Excel", description: "Có lỗi xảy ra khi tạo file Excel", variant: "destructive" });
+    }
   };
 
 
@@ -887,10 +929,11 @@ export function BudgetManager() {
             </TabsList>
 
             <div className="flex items-center gap-2 pb-2">
-              <Button variant="outline" size="sm" className="h-9 text-xs font-semibold" onClick={handleExportCSV}><Download className="w-3.5 h-3.5 mr-1" /> Xuất CSV</Button>
-              <Button variant="outline" size="sm" className="h-9 text-xs font-semibold" onClick={() => fileInputRef.current?.click()}><Upload className="w-3.5 h-3.5 mr-1" /> Nhập Excel</Button>
-              <Button variant="outline" size="sm" className="h-9 text-xs font-semibold text-[#1A6B3C] border-[#1A6B3C]/20 bg-[#1A6B3C]/5" onClick={() => setShowGroupDialog(true)}><Layers className="w-3.5 h-3.5 mr-1" /> Quản lý Nhóm</Button>
-              <Button size="sm" className="h-9 bg-[#1A6B3C] hover:bg-[#155730] text-xs font-semibold" onClick={() => { setEditingItem(null); setName(''); setShowDialog(true); }}><Plus className="w-3.5 h-3.5 mr-1" /> Thêm hạng mục</Button>
+              <Button variant="outline" size="sm" className="h-9 text-xs font-bold text-[#1A6B3C] border-[#1A6B3C]/30 bg-[#1A6B3C]/5" onClick={handleExportExcel}><Download className="w-3.5 h-3.5 mr-1" /> Tải Excel</Button>
+              <Button size="sm" className="h-9 bg-[#1A6B3C] hover:bg-[#155730] text-xs font-bold shadow-md shadow-[#1A6B3C]/20" onClick={() => { setEditingItem(null); setName(''); setShowDialog(true); }}><Plus className="w-3.5 h-3.5 mr-1" /> Thêm hạng mục</Button>
+              <div className="w-px h-6 bg-zinc-200 mx-1" />
+              <Button variant="ghost" size="sm" className="h-9 text-xs font-semibold" onClick={() => fileInputRef.current?.click()}><Upload className="w-3.5 h-3.5 mr-1" /> Nhập file</Button>
+              <Button variant="ghost" size="sm" className="h-9 text-xs font-semibold" onClick={() => setShowGroupDialog(true)}><Layers className="w-3.5 h-3.5 mr-1" /> Nhóm chi phí</Button>
             </div>
           </div>
         </div>

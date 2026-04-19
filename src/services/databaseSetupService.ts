@@ -421,6 +421,7 @@ export class DatabaseSetupService {
           vendor_name TEXT,
           subscription_renew_date DATE,
           is_subscription BOOLEAN DEFAULT true,
+          budget_item_id UUID,
           updated_at TIMESTAMPTZ DEFAULT now(),
           created_by UUID,
           created_at TIMESTAMPTZ DEFAULT now()
@@ -441,6 +442,9 @@ export class DatabaseSetupService {
           END IF;
           IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'subcategory') THEN
             ALTER TABLE public.assets ADD COLUMN subcategory TEXT;
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'assets' AND column_name = 'budget_item_id') THEN
+            ALTER TABLE public.assets ADD COLUMN budget_item_id UUID;
           END IF;
           
           -- Technical specs
