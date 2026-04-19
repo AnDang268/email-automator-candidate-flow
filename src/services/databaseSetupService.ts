@@ -668,16 +668,11 @@ export class DatabaseSetupService {
         results.app_config = { success: true, message: 'Table already exists' };
       }
 
-      // Check and create assets table
-      const assetsExists = await this.checkAssetsTableExists();
-      if (!assetsExists) {
-        const assetsResult = await this.createAssetsTable();
-        results.assets = assetsResult;
-        if (!assetsResult.success) {
-          errors.push(`Assets table: ${assetsResult.error}`);
-        }
-      } else {
-        results.assets = { success: true, message: 'Table already exists' };
+      // Setup assets table (Always run to ensure migrations/new columns are applied)
+      const assetsResult = await this.createAssetsTable();
+      results.assets = assetsResult;
+      if (!assetsResult.success) {
+        errors.push(`Assets table: ${assetsResult.error}`);
       }
 
       // Fix app_config RLS policies

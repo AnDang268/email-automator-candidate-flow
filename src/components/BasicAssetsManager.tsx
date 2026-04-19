@@ -795,10 +795,12 @@ export const BasicAssetsManager = () => {
       };
 
       if (editingAsset) {
-        // Update existing asset
+        // Update existing asset - STRIP immutable fields (id, created_at, created_by)
+        const { id, created_at, created_by, ...updatePayload } = finalPayload;
+        
         const { error } = await supabase
           .from('assets')
-          .update(finalPayload)
+          .update(updatePayload)
           .eq('id', editingAsset.id);
 
         if (error) throw error;
