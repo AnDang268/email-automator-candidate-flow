@@ -112,6 +112,7 @@ export function BudgetManager() {
   const [editingGroupName, setEditingGroupName] = useState<string | null>(null);
   const [editingCell, setEditingCell] = useState<{ id: string, field: keyof BudgetItem } | null>(null);
   const [isSignoffMode, setIsSignoffMode] = useState(false);
+  const [dbGroups, setDbGroups] = useState<AppCategory[]>([]);
   const [printMode, setPrintMode] = useState<'standard' | 'budget_only'>('standard');
   const [printOrientation, setPrintOrientation] = useState<'portrait' | 'landscape'>('landscape');
   
