@@ -115,10 +115,10 @@ export const LabelPreview = React.memo<LabelPreviewProps>(({
     const renderLayoutA = () => {
         return (
             <div className="flex flex-col h-full w-full">
-                {/* Zone 1: Header */}
-                <div className="flex items-center justify-between border-b pb-0.5 mb-1" style={{ borderBottomColor: (config.primaryColor || '#000') + '33' }}>
+                {/* Zone 1: Header - Tighter height */}
+                <div className="flex items-center justify-between border-b pb-0.5 mb-0.5" style={{ borderBottomColor: (config.primaryColor || '#000') + '33' }}>
                     {config.showLogo && (
-                        <div className="h-6 w-auto flex items-center overflow-hidden">
+                        <div className="h-4 w-auto flex items-center overflow-hidden">
                             <img 
                                 src={config.logoUrl || "https://placeholder.com/150x50?text=LOGO"} 
                                 alt="Logo" 
@@ -127,7 +127,7 @@ export const LabelPreview = React.memo<LabelPreviewProps>(({
                         </div>
                     )}
                     <div 
-                        className="font-black uppercase text-right leading-none flex-grow ml-2"
+                        className="font-black uppercase text-right leading-tight flex-grow ml-2"
                         style={{ fontSize: `${config.headerFontSize || 7}pt` }}
                     >
                         {config.companyName || "COMPANY NAME"}

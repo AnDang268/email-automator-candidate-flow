@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, FullScreenDialogContent } from "@/components/ui/dialog";
 import { LabelPreview } from './LabelPreview';
+import { AssetPrintPortal } from './AssetPrintPortal';
 import { Palette, Type, QrCode, FileType, ListChecks, Save, Library, Database, Printer, X, Copy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
@@ -757,81 +758,10 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                             </Button>
                         )}
                     </div>
+                    {/* New Robust Print Portal (imitation of Bulk QR module) */}
+                    <AssetPrintPortal assets={assetsForPrint} config={config} />
                 </CardContent>
             </Card>
-
-            {/* Print Area - Hidden on screen, visible on print */}
-            {/* Print Area - Hidden on screen, visible on print */}
-            <div data-print-portal="labels" className="hidden print:block fixed inset-0 bg-white z-[9999]">
-                <style>{`
-                    @media print {
-                        @page {
-                            size: ${config.printMode === 'roll' ? `${config.width}mm ${config.height}mm` : config.pageType};
-                            margin: 0;
-                        }
-                        
-                        body {
-                            margin: 0;
-                            padding: 0;
-                        }
-
-                        /* Hide everything but the portal */
-                        body > *:not([data-print-portal="labels"]) {
-                            display: none !important;
-                        }
-
-                        [data-print-portal="labels"] {
-                            visibility: visible !important;
-                            display: block !important;
-                            position: absolute !important;
-                            left: 0 !important;
-                            top: 0 !important;
-                            width: 100% !important;
-                        }
-
-                        .print-item {
-                            page-break-after: always;
-                            break-after: page;
-                            display: flex;
-                            justify-content: center;
-                            align-items: center;
-                            width: 100%;
-                            height: ${config.printMode === 'roll' ? `${config.height}mm` : 'auto'};
-                        }
-
-                        /* For sheet mode, we might want a grid instead */
-                        ${config.printMode === 'sheet' ? `
-                            .print-container {
-                                display: grid;
-                                grid-template-columns: repeat(${config.labelsPerRow}, ${config.width}mm);
-                                gap: ${config.verticalGap}mm ${config.horizontalGap}mm;
-                                padding: ${config.pageMargin}mm;
-                            }
-                            .print-item {
-                                page-break-after: auto;
-                                break-after: auto;
-                                width: ${config.width}mm;
-                                height: ${config.height}mm;
-                            }
-                        ` : ''}
-                    }
-                `}</style>
-                <div className={`print-container ${config.printMode === 'roll' ? 'flex flex-col' : ''}`}>
-                    {assetsForPrint.map((asset, idx) => (
-                        <div key={asset.id + '-' + idx} className="print-item">
-                            <LabelPreview 
-                                width={config.width}
-                                height={config.height}
-                                data={{
-                                    ...asset,
-                                    employee_name: asset.employees?.full_name || asset.employee_name
-                                }}
-                                config={config}
-                            />
-                        </div>
-                    ))}
-                </div>
-            </div>
         </div>
     );
 };

@@ -19,7 +19,7 @@ import {
 interface AssetTableRowProps {
   asset: any;
   selectedIds: Set<string>;
-  onSelectToggle: (id: string) => void;
+  onSelectToggle: (asset: any) => void;
   printQuantities: Record<string, number>;
   onPrintQuantityChange: (id: string, qty: number) => void;
   employees: any[];
@@ -63,7 +63,7 @@ export const AssetTableRow = ({
         <input
           type="checkbox"
           checked={selectedIds.has(asset.id)}
-          onChange={() => onSelectToggle(asset.id)}
+          onChange={() => onSelectToggle(asset)}
           className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
         />
       </TableCell>

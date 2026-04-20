@@ -170,9 +170,6 @@ interface BasicAsset {
   licensing_type?: string;
   seat_count?: number;
   billing_cycle?: string;
-  vendor_name?: string;
-  subscription_renew_date?: string;
-  is_subscription?: boolean;
   budget_item_id?: string | null;
   label_asset_code?: string;
 }
@@ -414,7 +411,8 @@ export const BasicAssetsManager = () => {
   const [totalCount, setTotalCount] = useState(0);
 
   // Bulk selection state
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // Bulk selection state (Map used to persist full asset objects across pages)
+  const [selectedAssets, setSelectedAssets] = useState<Map<string, BasicAsset>>(new Map());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [isPrintDesignerOpen, setIsPrintDesignerOpen] = useState(false);
   const [assetsToPrint, setAssetsToPrint] = useState<any[]>([]);
@@ -627,7 +625,7 @@ export const BasicAssetsManager = () => {
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-    setSelectedIds(new Set()); // Clear selection on filter change
+    setSelectedAssets(new Map()); // Clear selection on filter change
   }, [searchTerm, statusFilter, categoryFilter, purchaseYearFilter, employeeFilter, departmentFilter]);
 
   // Handle auto-increment for label_asset_code
@@ -940,13 +938,13 @@ export const BasicAssetsManager = () => {
 
   // Handle bulk delete
   const handleBulkDelete = async () => {
-    if (selectedIds.size === 0) return;
+    if (selectedAssets.size === 0) return;
 
     try {
       let successCount = 0;
       let errorCount = 0;
 
-      for (const id of selectedIds) {
+      for (const id of selectedAssets.keys()) {
         try {
           const { error } = await supabase
             .from('assets')
@@ -976,7 +974,7 @@ export const BasicAssetsManager = () => {
         });
       }
 
-      setSelectedIds(new Set());
+      setSelectedAssets(new Map());
       setShowBulkDeleteDialog(false);
       await loadAssets();
     } catch (error) {
@@ -1063,21 +1061,24 @@ export const BasicAssetsManager = () => {
   };
 
   // Handle selection
-  const handleSelectToggle = (id: string) => {
-    const newSelected = new Set(selectedIds);
-    if (newSelected.has(id)) {
-      newSelected.delete(id);
+  // Handle selection (Preserves full asset record for cross-page printing)
+  const handleSelectToggle = (asset: BasicAsset) => {
+    const newSelected = new Map(selectedAssets);
+    if (newSelected.has(asset.id)) {
+      newSelected.delete(asset.id);
     } else {
-      newSelected.add(id);
+      newSelected.set(asset.id, asset);
     }
-    setSelectedIds(newSelected);
+    setSelectedAssets(newSelected);
   };
 
   const handleSelectAll = () => {
-    if (selectedIds.size === assets.length) {
-      setSelectedIds(new Set());
+    if (selectedAssets.size === assets.length) {
+      setSelectedAssets(new Map());
     } else {
-      setSelectedIds(new Set(assets.map(a => a.id)));
+      const newMap = new Map(selectedAssets);
+      assets.forEach(a => newMap.set(a.id, a));
+      setSelectedAssets(newMap);
     }
   };
 
@@ -1591,12 +1592,12 @@ export const BasicAssetsManager = () => {
           <CardContent className="p-0">
             <div className="bg-zinc-50/50">
               <BulkActionToolbar
-                selectedCount={selectedIds.size}
+                selectedCount={selectedAssets.size}
                 totalCount={assets.length}
-                allSelected={selectedIds.size === assets.length && assets.length > 0}
+                allSelected={selectedAssets.size > 0 && assets.every(a => selectedAssets.has(a.id))}
                 onSelectAll={handleSelectAll}
                 onBulkDelete={() => setShowBulkDeleteDialog(true)}
-                onPrint={() => handlePrintLabels(assets.filter(a => selectedIds.has(a.id)))}
+                onPrint={() => handlePrintLabels(Array.from(selectedAssets.values()))}
                 itemName="tài sản"
               />
             </div>
@@ -1727,7 +1728,7 @@ export const BasicAssetsManager = () => {
                       <AssetTableRow 
                         key={asset.id}
                         asset={asset}
-                        selectedIds={selectedIds}
+                        selectedIds={new Set(selectedAssets.keys())}
                         onSelectToggle={handleSelectToggle}
                         printQuantities={printQuantities}
                         onPrintQuantityChange={(id, qty) => setPrintQuantities(prev => ({...prev, [id]: qty}))}
