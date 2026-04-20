@@ -621,6 +621,8 @@ export function BudgetManager() {
       console.error("Export error:", error);
       toast({ title: "Lỗi xuất Excel", description: "Có lỗi xảy ra khi tạo file Excel", variant: "destructive" });
     }
+  };
+
   const handlePrintSignoff = () => {
     setPrintMode('budget_only');
     setTimeout(() => {
