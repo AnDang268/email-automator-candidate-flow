@@ -1768,14 +1768,14 @@ export const BasicAssetsManager = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận xóa hàng loạt</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa {selectedIds.size} tài sản đã chọn?
+              Bạn có chắc chắn muốn xóa {selectedAssets.size} tài sản đã chọn?
               Hành động này không thể hoàn tác.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
             <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Xóa {selectedIds.size} tài sản
+              Xóa {selectedAssets.size} tài sản
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
