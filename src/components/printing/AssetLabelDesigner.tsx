@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, FullScreenDialogContent } from "@/components/ui/dialog";
 import { LabelPreview } from './LabelPreview';
-import { Palette, Type, QrCode, FileType, ListChecks, Save, Library, Database, Printer, X } from "lucide-react";
+import { Palette, Type, QrCode, FileType, ListChecks, Save, Library, Database, Printer, X, Copy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 import DatabaseSetupService from '@/services/databaseSetupService';
@@ -31,6 +31,7 @@ interface AssetLabelConfig {
     showCode: boolean;
     showDept: boolean;
     showUser: boolean;
+    showLocation: boolean;
     // Multi-column and Page layout
     labelsPerRow: number;
     horizontalGap: number;
@@ -62,6 +63,7 @@ const defaultAssetConfig: AssetLabelConfig = {
     showCode: true,
     showDept: true,
     showUser: true,
+    showLocation: true,
     labelsPerRow: 1,
     horizontalGap: 0,
     verticalGap: 0,
@@ -71,6 +73,8 @@ const defaultAssetConfig: AssetLabelConfig = {
     printMode: 'roll',
     pageMargin: 10,
     pageType: 'A4',
+    headerFontSize: 10,
+    qrSize: 40
 };
 
 const sampleAsset = {
@@ -80,9 +84,9 @@ const sampleAsset = {
     id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
     department: 'PHÒNG CÔNG NGHỆ THÔNG TIN',
     employee_name: 'Nguyễn Văn A',
+    location: 'Tòa nhà A, Tầng 3',
     serial_number: 'SN987654321',
-    purchase_date: '2025-01-15',
-    location: 'Tòa nhà A, Tầng 3'
+    purchase_date: '2025-01-15'
 };
 
 const availableFields = [
@@ -137,22 +141,10 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
             const loadedTemplates = data || [];
             setTemplates(loadedTemplates);
             
-            // Automatically apply the latest template from DB (Priority over localStorage for better sync)
             if (loadedTemplates.length > 0) {
                 const latestTemplate = loadedTemplates[0];
                 setConfig(latestTemplate.config);
                 setTemplateName(latestTemplate.name);
-                console.info(`✨ Auto-applied latest template: ${latestTemplate.name}`);
-            } else {
-                // Fallback to localStorage only if no system templates exist
-                const saved = localStorage.getItem('asset_label_config');
-                if (saved) {
-                    try {
-                        setConfig(JSON.parse(saved));
-                    } catch (e) {
-                        console.error("Failed to parse saved asset config");
-                    }
-                }
             }
         } catch (error) {
             console.error("Error loading templates:", error);
@@ -230,6 +222,12 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
             if (error) throw error;
             
             toast({ title: "Đã xóa", description: `Thiết kế "${name}" đã được gỡ bỏ khỏi hệ thống.` });
+            
+            if (templateName === name) {
+                setConfig(defaultAssetConfig);
+                setTemplateName("Thiết kế mới");
+            }
+            
             loadTemplates();
         } catch (error: any) {
             toast({ 
@@ -315,10 +313,44 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                                 Setup Database Missing
                             </Button>
                         )}
+                        {tableMissing && (
+                            <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="h-8 ml-2 border-zinc-200 hover:bg-zinc-100"
+                                onClick={() => {
+                                    const sql = `
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS label_asset_code TEXT;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS vendor_name TEXT;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS supplier TEXT;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS warranty_end_date DATE;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS current_value NUMERIC;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS label_asset_code TEXT;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS location TEXT;
+
+CREATE TABLE IF NOT EXISTS public.label_templates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT UNIQUE NOT NULL,
+  config JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+NOTIFY pgrst, 'reload schema';
+                                    `.trim();
+                                    navigator.clipboard.writeText(sql);
+                                    toast({ title: "Đã sao chép SQL", description: "Vui lòng dán vào SQL Editor trong Supabase và chạy." });
+                                }}
+                            >
+                                <Copy className="w-3 h-3 mr-2" />
+                                Sao chép SQL
+                            </Button>
+                        )}
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
-                    {/* Header Settings Section - Relocated for visibility */}
                     <div className="p-6 bg-zinc-50/30 border-b space-y-4">
                         <div className="grid grid-cols-2 gap-6">
                             <div className="space-y-2">
@@ -381,6 +413,10 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                                         <div className="flex items-center space-x-2 border p-3 rounded-lg">
                                             <Checkbox id="showUser" checked={config.showUser} onCheckedChange={val => setConfig({...config, showUser: !!val})} />
                                             <Label htmlFor="showUser">Hiện người dùng</Label>
+                                        </div>
+                                        <div className="flex items-center space-x-2 border p-3 rounded-lg">
+                                            <Checkbox id="showLocation" checked={config.showLocation} onCheckedChange={val => setConfig({...config, showLocation: !!val})} />
+                                            <Label htmlFor="showLocation">Hiện vị trí</Label>
                                         </div>
                                     </div>
                                 </div>
@@ -706,7 +742,10 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                                     <LabelPreview 
                                         width={config.width}
                                         height={config.height}
-                                        data={sampleAsset}
+                                        data={assetsForPrint.length > 0 ? {
+                                            ...assetsForPrint[0],
+                                            employee_name: assetsForPrint[0].employees?.full_name || assetsForPrint[0].employee_name
+                                        } : sampleAsset}
                                         config={config}
                                     />
                                 </div>

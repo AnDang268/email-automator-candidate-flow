@@ -35,27 +35,84 @@ export default function AssetDetailView() {
 
     useEffect(() => {
         async function fetchAsset() {
+            if (!id) return;
+
             try {
                 setLoading(true);
-                const { data, error } = await supabase
+                setError(null);
+
+                // Helper to check if ID is likely a UUID
+                const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+                
+                let query = supabase
                     .from('assets')
-                    .select('*, employees(full_name, email, department)')
-                    .eq('id', id)
-                    .single();
+                    .select('*, employees(full_name, email, department)');
 
-                if (error) throw error;
-                if (!data) throw new Error("Không tìm thấy tài sản");
+                let result;
+                
+                if (isUUID) {
+                    // Try ID first
+                    result = await query.eq('id', id).single();
+                    
+                    // Handle 400 error - usually missing columns after a migration
+                    if (result.error && result.error.code === '42703') {
+                        console.warn("Schema mismatch detected, trying minimal query");
+                        result = await supabase
+                            .from('assets')
+                            .select('id, asset_name, asset_code')
+                            .eq('id', id)
+                            .single();
+                        
+                        if (!result.error) {
+                            setError("Lưu ý: Hệ thống cần cập nhật cấu trúc bảng để hiển thị đầy đủ thông tin.");
+                        }
+                    }
 
-                setAsset(data);
+                    // If UUID lookup fails, maybe the code happens to look like a UUID? 
+                    if (result.error && result.error.code !== '42703') {
+                        const fallbackResult = await supabase
+                            .from('assets')
+                            .select('id, asset_name, asset_code')
+                            .or(`asset_code.eq."${id}",label_asset_code.eq."${id}"`)
+                            .maybeSingle();
+                        
+                        if (fallbackResult.data) {
+                            result = fallbackResult;
+                        }
+                    }
+                } else {
+                    // Not a UUID, search by code
+                    result = await query
+                        .or(`asset_code.eq."${id}",label_asset_code.eq."${id}"`)
+                        .maybeSingle();
+
+                    // Fallback for missing columns in .or() filter
+                    if (result.error && (result.error.code === '42703' || result.error.message?.includes('column'))) {
+                        result = await supabase
+                            .from('assets')
+                            .select('id, asset_name, asset_code')
+                            .eq('asset_code', id)
+                            .maybeSingle();
+                    }
+                }
+
+                if (result.error && result.error.code !== 'PGRST116') throw result.error;
+                if (!result.data) throw new Error("Không tìm thấy tài sản trong hệ thống");
+
+                setAsset(result.data);
             } catch (err: any) {
                 console.error("Error fetching asset:", err);
-                setError(err.message || "Có lỗi xảy ra khi tải thông tin tài sản");
+                if (err.code === '42703' || err.message?.includes('column')) {
+                    setError("Cấu trúc bảng chưa đồng bộ. Vui lòng vào mục 'Quản lý tài sản' > 'Thiết lập Tem' > 'Cập nhật cấu trúc' để sửa lỗi.");
+                } else {
+                    setError(err.message || "Có lỗi xảy ra khi tải thông tin tài sản");
+                }
             } finally {
                 setLoading(false);
             }
         }
 
-        if (id) fetchAsset();
+        fetchAsset();
     }, [id]);
 
     const getStatusInfo = (status: string) => {

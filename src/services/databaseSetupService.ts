@@ -529,10 +529,16 @@ export class DatabaseSetupService {
 
       if (!result.success) {
         console.error('❌ Failed to execute assets table setup via RPC:', result.error);
-        if (result.error?.message?.includes('Authentication required')) {
-          console.warn('⚠️ RPC authentication error. The exec_sql function might not be configured as SECURITY DEFINER.');
+        
+        let errorMessage = result.error?.message || 'Unknown error during table creation';
+        
+        if (result.error?.message?.includes('Authentication required') || result.error?.code === 'PGRST301') {
+          errorMessage = 'Quyền hạn hạn chế: Không thể thực hiện SQL tự động. Vui lòng sử dụng nút "Sao chép SQL" và chạy thủ công trong Supabase SQL Editor.';
+        } else if (result.error?.code === 'PGRST202') {
+          errorMessage = 'Hàm exec_sql chưa được cài đặt trong Supabase. Vui lòng cài đặt hàm này hoặc chạy SQL thủ công.';
         }
-        throw new Error(result.error?.message || 'Unknown error during table creation');
+        
+        throw new Error(errorMessage);
       }
 
       console.log('✅ assets table setup successful');
