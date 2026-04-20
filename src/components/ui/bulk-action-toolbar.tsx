@@ -89,6 +89,8 @@ export function BulkActionToolbar({
               <XCircle className="h-4 w-4 mr-2" />
               Tắt {selectedCount} {itemName}
             </Button>
+          )}
+
           {onPrint && (
             <Button
               onClick={onPrint}
