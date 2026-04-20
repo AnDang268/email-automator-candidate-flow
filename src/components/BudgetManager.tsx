@@ -111,8 +111,9 @@ export function BudgetManager() {
   const [newGroupParentId, setNewGroupParentId] = useState<string | null>(null);
   const [editingGroupName, setEditingGroupName] = useState<string | null>(null);
   const [editingCell, setEditingCell] = useState<{ id: string, field: keyof BudgetItem } | null>(null);
-  const [dbGroups, setDbGroups] = useState<AppCategory[]>([]);
+  const [isSignoffMode, setIsSignoffMode] = useState(false);
   const [printMode, setPrintMode] = useState<'standard' | 'budget_only'>('standard');
+  const [printOrientation, setPrintOrientation] = useState<'portrait' | 'landscape'>('landscape');
   
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
@@ -620,18 +621,19 @@ export function BudgetManager() {
       console.error("Export error:", error);
       toast({ title: "Lỗi xuất Excel", description: "Có lỗi xảy ra khi tạo file Excel", variant: "destructive" });
     }
-  };
-
   const handlePrintSignoff = () => {
     setPrintMode('budget_only');
     setTimeout(() => {
       window.print();
-      // Delay resetting to ensure the print dialog is captured with the correct state
-      // window.print() is blocking in most browsers, but some might need a small delay
       setPrintMode('standard');
     }, 100);
   };
 
+  // Auto-default orientation when switching tabs
+  useEffect(() => {
+    if (activeTab === 'print') setPrintOrientation('portrait');
+    else if (activeTab === 'compare') setPrintOrientation('landscape');
+  }, [activeTab]);
 
   const RenderGroupTree = ({ nodes, depth = 0, isPrint = false, mode = 'analysis' }: { nodes: any[], depth?: number, isPrint?: boolean, mode?: 'analysis' | 'budget' | 'actual' | 'print' }) => {
     if (!nodes || nodes.length === 0) return null;
@@ -881,7 +883,7 @@ export function BudgetManager() {
         }
         @media print {
           @page { 
-            size: A4 landscape; 
+            size: A4 ${printOrientation}; 
             margin: 10mm 15mm; 
           }
           
@@ -1270,7 +1272,30 @@ export function BudgetManager() {
                         <Button size="sm" variant="ghost" onClick={collapseAll} className="h-7 text-[10px] px-3 font-bold text-zinc-500 hover:bg-zinc-100"><ChevronsUp className="w-3 h-3 mr-1" /> Thu gọn hết</Button>
                      </div>
                   </div>
-                  <Button size="sm" onClick={() => window.print()} variant="outline" className="border-[#1A6B3C] text-[#1A6B3C] h-9 font-bold px-5 rounded-xl"><Printer className="w-4 h-4 mr-2" /> Xuất bản in</Button>
+                   <div className="flex items-center gap-3">
+                      <div className="flex bg-zinc-100 p-1 rounded-xl items-center mr-2">
+                        <Button 
+                          size="sm" 
+                          variant={printOrientation === 'portrait' ? 'default' : 'ghost'} 
+                          className={cn("h-7 text-[10px] px-3 font-bold rounded-lg", printOrientation === 'portrait' ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500")}
+                          onClick={() => setPrintOrientation('portrait')}
+                        >
+                          <FileText className="w-3 h-3 mr-1" /> Khổ dọc
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant={printOrientation === 'landscape' ? 'default' : 'ghost'} 
+                          className={cn("h-7 text-[10px] px-3 font-bold rounded-lg", printOrientation === 'landscape' ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500")}
+                          onClick={() => setPrintOrientation('landscape')}
+                        >
+                          <Maximize2 className="w-3 h-3 mr-1" /> Khổ ngang
+                        </Button>
+                      </div>
+                      <Button size="sm" onClick={() => {
+                        setPrintMode('standard');
+                        setTimeout(() => window.print(), 100);
+                      }} variant="outline" className="border-[#1A6B3C] text-[#1A6B3C] h-9 font-bold px-5 rounded-xl"><Printer className="w-4 h-4 mr-2" /> Xuất bản in</Button>
+                   </div>
                </div>
 
                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 relative">
@@ -1326,22 +1351,45 @@ export function BudgetManager() {
                     <h3 className="text-sm font-bold uppercase">Mẫu trình ký ngân sách</h3>
                     <p className="text-[10px] text-zinc-400">Bản in chính thức không bao gồm cột giao dịch thực tế</p>
                   </div>
-                  <div className="flex gap-2">
-                    <Button 
-                      size="sm" 
-                      variant="outline" 
-                      onClick={() => window.print()}
-                      className="h-9 px-4 font-bold border-zinc-200 text-zinc-600"
-                    >
-                      <Printer className="w-4 h-4 mr-2" /> In đối soát
-                    </Button>
-                    <Button 
-                      size="sm" 
-                      onClick={handlePrintSignoff}
-                      className="h-9 bg-[#1A6B3C] hover:bg-[#155730] px-6 font-bold text-white shadow-lg shadow-[#1A6B3C]/20"
-                    >
-                      <FileText className="w-4 h-4 mr-2" /> In bản trình ký
-                    </Button>
+                  <div className="flex items-center gap-3">
+                    <div className="flex bg-zinc-100 p-1 rounded-xl items-center mr-2">
+                        <Button 
+                          size="sm" 
+                          variant={printOrientation === 'portrait' ? 'default' : 'ghost'} 
+                          className={cn("h-7 text-[10px] px-3 font-bold rounded-lg", printOrientation === 'portrait' ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500")}
+                          onClick={() => setPrintOrientation('portrait')}
+                        >
+                          <FileText className="w-3 h-3 mr-1" /> Khổ dọc
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant={printOrientation === 'landscape' ? 'default' : 'ghost'} 
+                          className={cn("h-7 text-[10px] px-3 font-bold rounded-lg", printOrientation === 'landscape' ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500")}
+                          onClick={() => setPrintOrientation('landscape')}
+                        >
+                          <Maximize2 className="w-3 h-3 mr-1" /> Khổ ngang
+                        </Button>
+                    </div>
+                    <div className="flex gap-2">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={() => {
+                            setPrintOrientation('landscape'); // Usually comparison needs landscape
+                            setTimeout(() => window.print(), 100);
+                          }}
+                          className="h-9 px-4 font-bold border-zinc-200 text-zinc-600"
+                        >
+                          <Printer className="w-4 h-4 mr-2" /> In đối soát
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          onClick={handlePrintSignoff}
+                          className="h-9 bg-[#1A6B3C] hover:bg-[#155730] px-6 font-bold text-white shadow-lg shadow-[#1A6B3C]/20"
+                        >
+                          <FileText className="w-4 h-4 mr-2" /> In bản trình ký
+                        </Button>
+                    </div>
                   </div>
                </div>
                <Card className="bg-white w-[850px] shadow-2xl p-16 space-y-12 decoration-none">
