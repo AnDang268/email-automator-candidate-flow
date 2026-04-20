@@ -390,7 +390,7 @@ export const BasicAssetsManager = () => {
   // State
   const [assets, setAssets] = useState<BasicAsset[]>([]);
   const [employees, setEmployees] = useState<Array<{ id: string; full_name: string; employee_code: string; department: string; email: string }>>([]);
-  const [departments, setDepartments] = useState<string[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]); // Array of department objects
   const [categoryOptions] = useState(defaultCategoryOptions);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -421,8 +421,6 @@ export const BasicAssetsManager = () => {
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [selectedAssetForMaintenance, setSelectedAssetForMaintenance] = useState<{ id: string, name: string } | null>(null);
   const [showAssignmentWizard, setShowAssignmentWizard] = useState(false);
-  const [schemaError, setSchemaError] = useState(false);
-  const [fixingSchema, setFixingSchema] = useState(false);
   // Calculate totalPages
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -554,9 +552,20 @@ export const BasicAssetsManager = () => {
       if (empError) throw empError;
       setEmployees(empData || []);
 
-      // 2. Load unique departments
-      const uniqueDepartments = Array.from(new Set((empData || []).map(e => e.department).filter(Boolean))) as string[];
-      setDepartments(uniqueDepartments.sort());
+      // 2. Load departments from dedicated table
+      const { data: deptData, error: deptError } = await supabase
+        .from('departments')
+        .select('*')
+        .eq('is_active', true)
+        .order('name');
+
+      if (deptError) {
+        console.warn('Failed to load departments table, falling back to employees:', deptError);
+        const uniqueDepartments = Array.from(new Set((empData || []).map(e => e.department).filter(Boolean))) as string[];
+        setDepartments(uniqueDepartments.sort().map(name => ({ name, code: '' })));
+      } else {
+        setDepartments(deptData || []);
+      }
 
     } catch (error) {
       console.error('Error loading employees and departments:', error);
@@ -827,10 +836,18 @@ export const BasicAssetsManager = () => {
       
       // Handle schema mismatch (400 Bad Request)
       if (error.code === '42703' || error.message?.includes('column') || (error.status === 400)) {
-        setSchemaError(true);
+        // Silent auto-fix attempt
+        console.warn('Schema mismatch detected. Attempting silent auto-fix...');
+        DatabaseSetupService.setupRequiredTables().then(result => {
+          if (result.success) {
+            console.log('✅ Silent auto-fix successful. Please refresh if needed.');
+            loadAssets();
+          }
+        });
+        
         toast({
           title: "Lỗi cấu trúc dữ liệu",
-          description: "Bảng Tài sản đang thiếu một số cột mới. Vui lòng nhấn nút 'Cập nhật cấu trúc' phía trên.",
+          description: "Phát hiện cấu trúc CSDL cũ. Hệ thống đang tự động nâng cấp, vui lòng thử lại sau giây lát.",
           variant: "destructive"
         });
       } else {
@@ -845,61 +862,7 @@ export const BasicAssetsManager = () => {
     }
   };
 
-  // Handle Schema Fix
-  const handleFixSchema = async () => {
-    try {
-      setFixingSchema(true);
-      const result = await DatabaseSetupService.setupRequiredTables();
-      
-      if (result.success) {
-        setSchemaError(false);
-        toast({
-          title: "Đồng bộ thành công",
-          description: "Cấu trúc CSDL đã khớp hoàn toàn. Vui lòng nhấn F5 để làm mới trình duyệt.",
-        });
-        await loadAssets();
-      } else {
-        const missingInfo = [];
-        if (result.missingTables?.length) missingInfo.push(`Thiếu bảng: ${result.missingTables.join(', ')}`);
-        if (result.missingColumns?.length) missingInfo.push(`Thiếu cột: ${result.missingColumns.join(', ')}`);
-        
-        const errorMessage = missingInfo.length > 0 
-          ? missingInfo.join('. ')
-          : (result.errors?.[0] || "Không thể tự động cập nhật cấu trúc");
 
-        toast({
-          title: "Cập nhật chưa hoàn tất",
-          description: (
-            <div className="mt-2 space-y-2">
-              <p className="font-semibold text-red-600">{errorMessage}</p>
-              <p className="text-xs text-zinc-500 italic">Mẹo: Nếu việc tự động sửa lỗi bị chặn bởi quyền hạn Supabase, vui lòng vào SQL Editor và chạy lệnh sau:</p>
-              <div className="p-2 bg-zinc-900 rounded text-[10px] text-zinc-100 font-mono overflow-x-auto whitespace-pre no-scrollbar select-all">
-                {`ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS label_asset_code TEXT;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS vendor_name TEXT;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS supplier TEXT;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS warranty_end_date DATE;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS current_value NUMERIC;
-NOTIFY pgrst, 'reload schema';`}
-              </div>
-            </div>
-          ),
-          variant: "destructive",
-          className: "max-w-md w-full"
-        });
-      }
-    } catch (error: any) {
-      console.error('Error fixing schema:', error);
-      toast({
-        title: "Lỗi cập nhật",
-        description: error.message || "Không thể tự động cập nhật cấu trúc bảng",
-        variant: "destructive"
-      });
-    } finally {
-      setFixingSchema(false);
-    }
-  };
 
   // Handle delete single
   const handleDelete = async (assetId: string) => {
@@ -1263,16 +1226,7 @@ NOTIFY pgrst, 'reload schema';`}
                   Reset
                 </HeaderActionButton>
 
-                {schemaError && (
-                  <HeaderActionButton 
-                    icon={Wrench} 
-                    onClick={handleFixSchema}
-                    disabled={fixingSchema}
-                    className="bg-amber-100 text-amber-1000 hover:bg-amber-200 border-amber-300 shadow-sm animate-pulse font-bold"
-                  >
-                    {fixingSchema ? "Đang xử lý..." : "Cập nhật cấu trúc Bảng"}
-                  </HeaderActionButton>
-                )}
+
                 
                 <div className="w-px h-6 bg-zinc-200 mx-1 hidden lg:block"></div>
                 
@@ -1594,18 +1548,8 @@ NOTIFY pgrst, 'reload schema';`}
                 allSelected={selectedIds.size === assets.length && assets.length > 0}
                 onSelectAll={handleSelectAll}
                 onBulkDelete={() => setShowBulkDeleteDialog(true)}
+                onPrint={() => handlePrintLabels(assets.filter(a => selectedIds.has(a.id)))}
                 itemName="tài sản"
-                actions={
-                  <Button 
-                    variant="default" 
-                    size="sm" 
-                    onClick={() => handlePrintLabels(assets.filter(a => selectedIds.has(a.id)))}
-                    className="bg-blue-600 hover:bg-blue-700 text-white border-none gap-2 h-9 rounded-lg px-4 font-bold shadow-md"
-                  >
-                    <Printer className="h-4 w-4" />
-                    In {selectedIds.size} tem tài sản
-                  </Button>
-                }
               />
             </div>
 
@@ -1797,6 +1741,7 @@ NOTIFY pgrst, 'reload schema';`}
         setFormData={setFormData}
         employees={employees}
         budgetItems={budgetItems}
+        departments={departments}
         categoryOptions={categoryOptions}
         statusOptions={statusOptions}
         conditionOptions={conditionOptions}

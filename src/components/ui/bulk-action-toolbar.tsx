@@ -6,7 +6,7 @@
  */
 
 import { Button } from "@/components/ui/button";
-import { Trash2, CheckCircle, XCircle } from "lucide-react";
+import { Trash2, CheckCircle, XCircle, Printer } from "lucide-react";
 
 interface BulkActionToolbarProps {
   selectedCount: number;
@@ -16,7 +16,9 @@ interface BulkActionToolbarProps {
   onBulkDelete?: () => void;
   onBulkEnable?: () => void;
   onBulkDisable?: () => void;
+  onPrint?: () => void;
   itemName?: string;
+  actions?: React.ReactNode;
 }
 
 export function BulkActionToolbar({
@@ -27,7 +29,9 @@ export function BulkActionToolbar({
   onBulkDelete,
   onBulkEnable,
   onBulkDisable,
+  onPrint,
   itemName = "mục",
+  actions,
 }: BulkActionToolbarProps) {
   if (totalCount === 0) return null;
 
@@ -50,13 +54,13 @@ export function BulkActionToolbar({
 
       {/* Bulk Action Buttons */}
       {selectedCount > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 items-center">
           {onBulkDelete && (
             <Button
               onClick={onBulkDelete}
               variant="destructive"
               size="sm"
-              className="min-h-[44px] md:min-h-[40px]"
+              className="min-h-[44px] md:min-h-[40px] font-bold shadow-md"
             >
               <Trash2 className="h-4 w-4 mr-2" />
               Xóa {selectedCount} {itemName}
@@ -85,6 +89,22 @@ export function BulkActionToolbar({
               <XCircle className="h-4 w-4 mr-2" />
               Tắt {selectedCount} {itemName}
             </Button>
+          {onPrint && (
+            <Button
+              onClick={onPrint}
+              variant="default"
+              size="sm"
+              className="bg-blue-600 hover:bg-blue-700 text-white border-none gap-2 min-h-[44px] md:min-h-[40px] px-4 font-bold shadow-md"
+            >
+              <Printer className="h-4 w-4" />
+              In {selectedCount} {itemName}
+            </Button>
+          )}
+
+          {actions && (
+            <div className="flex flex-wrap gap-2 items-center">
+              {actions}
+            </div>
           )}
         </div>
       )}

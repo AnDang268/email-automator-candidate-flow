@@ -436,13 +436,25 @@ export class DatabaseSetupService {
         );
 
         -- Migration for existing tables - Add columns if they don't exist
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS asset_code TEXT;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS label_asset_code TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS asset_name TEXT;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS description TEXT;
-        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS location TEXT;
-        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS subcategory TEXT;
-        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
-        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS notes TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS department TEXT;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS department_code TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS location TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS category TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS subcategory TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'ACTIVE';
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS condition TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS purchase_date DATE;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS purchase_price NUMERIC;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS employee_id UUID;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS notes TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS quantity_allocated INTEGER DEFAULT 0;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS serial_number TEXT;
         
         -- Technical specs
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS manufacturer TEXT;
@@ -474,6 +486,11 @@ export class DatabaseSetupService {
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS warranty_end_date DATE;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS current_value NUMERIC;
+
+        -- Audit columns
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT now();
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS created_by UUID;
 
         -- Ensure constraint for UNIQUE where possible
         DO $$ 
@@ -664,8 +681,23 @@ export class DatabaseSetupService {
         ),
         required_columns AS (
           SELECT 
-            unnest(ARRAY['assets', 'assets', 'assets', 'assets']) as table_name,
-            unnest(ARRAY['label_asset_code', 'budget_item_id', 'is_subscription', 'supplier']) as column_name
+            unnest(ARRAY[
+              'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets',
+              'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets',
+              'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets',
+              'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets',
+              'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets', 'assets'
+            ]) as table_name,
+            unnest(ARRAY[
+              'id', 'asset_code', 'label_asset_code', 'asset_name', 'description', 'category', 'subcategory', 
+              'department', 'department_code', 'location', 'status', 'condition', 'purchase_date', 
+              'purchase_price', 'employee_id', 'notes', 'quantity', 'quantity_allocated', 'serial_number', 
+              'manufacturer', 'model', 'cpu', 'ram', 'storage', 'gpu', 'os', 'os_version', 'hostname', 
+              'ip_address', 'mac_address', 'phone_number', 'imei', 'carrier', 'data_plan', 'warranty_end_date', 
+              'supplier', 'current_value', 'software_license_id', 'licensing_type', 'seat_count', 'billing_cycle', 
+              'vendor_name', 'subscription_renew_date', 'is_subscription', 'budget_item_id', 'updated_at', 
+              'created_by', 'created_at'
+            ]) as column_name
         ),
         existing_columns AS (
           SELECT table_name, column_name 

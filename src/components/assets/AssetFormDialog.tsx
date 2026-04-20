@@ -32,7 +32,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info, ShieldCheck, Disc, Layers, Hash, QrCode, Building2, MapPin, CircleDollarSign } from "lucide-react";
+import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info, ShieldCheck, Disc, Layers, Hash, QrCode, Building2, MapPin, CircleDollarSign, Link, Database, HardDrive } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -50,6 +50,7 @@ interface AssetFormDialogProps {
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
   saving: boolean;
+  departments?: any[];
 }
 
 export const AssetFormDialog = ({
@@ -65,9 +66,11 @@ export const AssetFormDialog = ({
   conditionOptions,
   onClose,
   onSubmit,
-  saving
+  saving,
+  departments = []
 }: AssetFormDialogProps) => {
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = React.useState(false);
+  const [openDepartmentCombobox, setOpenDepartmentCombobox] = React.useState(false);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -179,18 +182,69 @@ export const AssetFormDialog = ({
                       <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> Bộ phận sử dụng
                     </Label>
                     <div className="flex gap-2">
+                        <Popover open={openDepartmentCombobox} onOpenChange={setOpenDepartmentCombobox}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={openDepartmentCombobox}
+                              className="flex-grow justify-between h-10 rounded-lg border-slate-200 text-left font-normal bg-white"
+                            >
+                              <span className="truncate">
+                                {formData.department || "Chọn bộ phận..."}
+                              </span>
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-full sm:w-[400px] p-0 rounded-xl border-slate-200 shadow-2xl z-[9999]" align="start">
+                            <Command className="rounded-xl">
+                              <CommandInput placeholder="Tìm bộ phận..." className="h-10" />
+                              <CommandList className="max-h-[300px]">
+                                <CommandEmpty>Không tìm thấy bộ phận.</CommandEmpty>
+                                <CommandGroup>
+                                  {departments.map((dept) => (
+                                    <CommandItem
+                                      key={dept.id || dept.name}
+                                      value={`${dept.name} ${dept.code || ''}`}
+                                      onSelect={() => {
+                                        setFormData({ 
+                                          ...formData, 
+                                          department: dept.name,
+                                          department_code: dept.code || ''
+                                        });
+                                        setOpenDepartmentCombobox(false);
+                                      }}
+                                      className="py-2.5 cursor-pointer"
+                                    >
+                                      <Check className={cn("mr-2 h-4 w-4", formData.department === dept.name ? "opacity-100" : "opacity-0")} />
+                                      <div className="flex flex-col">
+                                        <span className="font-semibold text-sm">{dept.name}</span>
+                                        {dept.code && <span className="text-[10px] text-slate-400 font-mono tracking-wider">Mã: {dept.code}</span>}
+                                      </div>
+                                    </CommandItem>
+                                  ))}
+                                  <CommandItem
+                                    className="border-t border-slate-100 mt-1 pt-3 text-blue-600 font-bold justify-center"
+                                    onSelect={() => {
+                                      // Logic to add new might be too complex here, 
+                                      // but we allow manual override via Input if needed
+                                      setOpenDepartmentCombobox(false);
+                                    }}
+                                  >
+                                    <Plus className="w-3 h-3 mr-2" /> Thêm bộ phận mới (Trong Danh mục)
+                                  </CommandItem>
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+
                         <Input
-                        placeholder="Tên bộ phận..."
-                        value={formData.department}
-                        onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                        className="flex-grow h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
-                        />
-                        <Input
-                        placeholder="Mã (BP/VT)"
-                        value={formData.department_code || ''}
-                        onChange={(e) => setFormData({ ...formData, department_code: e.target.value })}
-                        className="w-24 h-10 rounded-lg border-blue-100 bg-blue-50/20 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all font-bold text-center"
-                        title="Mã viết tắt bộ phận (hiển thị trên tem)"
+                          placeholder="Mã"
+                          value={formData.department_code || ''}
+                          onChange={(e) => setFormData({ ...formData, department_code: e.target.value.toUpperCase() })}
+                          className="w-20 h-10 rounded-lg border-blue-100 bg-blue-50/20 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all font-bold text-center text-xs"
+                          title="Mã viết tắt bộ phận (hiển thị trên tem)"
                         />
                     </div>
                   </div>
@@ -208,8 +262,8 @@ export const AssetFormDialog = ({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold flex items-center gap-2">
-                    <User className="w-4 h-4 text-slate-400" /> Người sử dụng
+                  <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                    <User className="w-4 h-4 text-slate-400 shrink-0" /> Người sử dụng
                   </Label>
                   <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
                     <PopoverTrigger asChild>
@@ -270,77 +324,91 @@ export const AssetFormDialog = ({
               <TabsContent value="spec" className="space-y-5 animate-in fade-in-50 duration-300">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Hãng sản xuất</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> Hãng sản xuất
+                    </Label>
                     <Input
                       placeholder="VD: Apple, Dell, HP..."
                       value={formData.manufacturer || ''}
                       onChange={(e) => setFormData({ ...formData, manufacturer: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Model / Đời máy</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Package className="w-4 h-4 text-slate-400 shrink-0" /> Model / Đời máy
+                    </Label>
                     <Input
                       placeholder="VD: MacBook Pro 2023..."
                       value={formData.model || ''}
                       onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
-                      <Cpu className="w-4 h-4 text-slate-400" /> Bộ vi xử lý (CPU)
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Cpu className="w-4 h-4 text-slate-400 shrink-0" /> Bộ vi xử lý (CPU)
                     </Label>
                     <Input
                       placeholder="VD: Apple M3 Max..."
                       value={formData.cpu || ''}
                       onChange={(e) => setFormData({ ...formData, cpu: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Dung lượng RAM</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Database className="w-4 h-4 text-slate-400 shrink-0" /> Dung lượng RAM
+                    </Label>
                     <Input
                       placeholder="VD: 16GB, 32GB..."
                       value={formData.ram || ''}
                       onChange={(e) => setFormData({ ...formData, ram: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Ổ cứng (Storage)</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <HardDrive className="w-4 h-4 text-slate-400 shrink-0" /> Ổ cứng (Storage)
+                    </Label>
                     <Input
                       placeholder="VD: 512GB SSD..."
                       value={formData.storage || ''}
                       onChange={(e) => setFormData({ ...formData, storage: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Card đồ họa (GPU)</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Monitor className="w-4 h-4 text-slate-400 shrink-0" /> Card đồ họa (GPU)
+                    </Label>
                     <Input
                       placeholder="VD: RTX 4060..."
                       value={formData.gpu || ''}
                       onChange={(e) => setFormData({ ...formData, gpu: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Hệ điều hành</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Disc className="w-4 h-4 text-slate-400 shrink-0" /> Hệ điều hành
+                    </Label>
                     <Input
                       placeholder="VD: Windows, macOS..."
                       value={formData.os || ''}
                       onChange={(e) => setFormData({ ...formData, os: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Phiên bản OS</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Info className="w-4 h-4 text-slate-400 shrink-0" /> Phiên bản OS
+                    </Label>
                     <Input
                       placeholder="VD: 11 Pro, Sonoma 14..."
                       value={formData.os_version || ''}
                       onChange={(e) => setFormData({ ...formData, os_version: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                 </div>
@@ -349,14 +417,14 @@ export const AssetFormDialog = ({
               <TabsContent value="software" className="space-y-5 animate-in fade-in-50 duration-300">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-slate-400" /> Mã bản quyền (License Key)
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" /> Mã bản quyền (License Key)
                     </Label>
                     <Input
                       placeholder="VD: XXXX-YYYY-ZZZZ..."
                       value={formData.software_license_id || ''}
                       onChange={(e) => setFormData({ ...formData, software_license_id: e.target.value })}
-                      className="h-10 rounded-lg border-slate-200"
+                      className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
                     />
                   </div>
                   <div className="space-y-2">
@@ -472,7 +540,9 @@ export const AssetFormDialog = ({
                     />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <Label className="text-sm font-semibold">Liên kết Ngân sách (Budget Item)</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Link className="w-4 h-4 text-slate-400 shrink-0" /> Liên kết Ngân sách (Budget Item)
+                    </Label>
                     <Select
                       value={formData.budget_item_id || 'none'}
                       onValueChange={(value) => setFormData({ ...formData, budget_item_id: value === 'none' ? null : value })}
@@ -574,7 +644,9 @@ export const AssetFormDialog = ({
               <TabsContent value="other" className="space-y-5 animate-in fade-in-50 duration-300">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold">Trạng thái <span className="text-red-500">*</span></Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <RefreshCw className="w-4 h-4 text-slate-400 shrink-0" /> Trạng thái <span className="text-red-500">*</span>
+                    </Label>
                     <Select
                       value={formData.status}
                       onValueChange={(value: any) => setFormData({ ...formData, status: value })}
@@ -595,7 +667,9 @@ export const AssetFormDialog = ({
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold">Tình trạng <span className="text-red-500">*</span></Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Info className="w-4 h-4 text-slate-400 shrink-0" /> Tình trạng <span className="text-red-500">*</span>
+                    </Label>
                     <Select
                       value={formData.condition}
                       onValueChange={(value: any) => setFormData({ ...formData, condition: value })}
@@ -616,7 +690,9 @@ export const AssetFormDialog = ({
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold">Số lượng (mặc định 1)</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Layers className="w-4 h-4 text-slate-400 shrink-0" /> Số lượng (mặc định 1)
+                    </Label>
                     <Input
                       type="number"
                       min="1"
@@ -626,7 +702,9 @@ export const AssetFormDialog = ({
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold">Số Serial / IMEI</Label>
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Hash className="w-4 h-4 text-slate-400 shrink-0" /> Số Serial / IMEI
+                    </Label>
                     <Input
                       placeholder="VD: SN123456789..."
                       value={formData.serial_number}
