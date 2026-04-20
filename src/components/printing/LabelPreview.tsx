@@ -142,9 +142,9 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({
                     </div>
 
                     {/* Right: Info fields */}
-                    <div className="flex-grow flex flex-col justify-center min-w-0" style={{ fontSize: `${config.fontSize}pt`, lineHeight: 1.15 }}>
+                    <div className="flex-grow flex flex-col justify-start min-w-0" style={{ fontSize: `${config.fontSize}pt`, lineHeight: 1.15 }}>
                         {config.showName !== false && (
-                            <div className="font-bold text-[1.15em] border-b mb-1 leading-tight py-0.5 break-words text-zinc-900">
+                            <div className="font-bold text-[1.15em] border-b mb-1 leading-[1.2] py-0.5 break-words text-zinc-900">
                                 {data.asset_name || "TÊN TÀI SẢN"}
                             </div>
                         )}
