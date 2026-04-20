@@ -27,21 +27,28 @@ export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({ assets, conf
     // Helper to group assets into rows for multi-column layout
     const groupAssetsIntoRows = (items: any[], itemsPerRow: number) => {
         const rows = [];
-        for (let i = 0; i < items.length; i += itemsPerRow) {
-            rows.push(items.slice(i, i + itemsPerRow));
+        const itemsPerRowVal = Math.max(1, Number(itemsPerRow) || 1);
+        for (let i = 0; i < items.length; i += itemsPerRowVal) {
+            rows.push(items.slice(i, i + itemsPerRowVal));
         }
         return rows;
     };
 
-    const itemsPerRow = config.printMode === 'roll' ? (config.labelsPerRow || 1) : 1;
+    const itemsPerRow = config.printMode === 'roll' ? (Number(config.labelsPerRow) || 1) : 1;
     const assetRows = config.printMode === 'roll' ? groupAssetsIntoRows(assets, itemsPerRow) : [assets];
+    
+    // Calculate page dimensions to prevent overflow-induced breaks
+    const pageW = Number(config.paperWidth) || Number(config.width) || 50;
+    const labelH = Number(config.height) || 50;
+    const gapY = Number(config.verticalGap) || 0;
+    const rowH = labelH + gapY;
 
     const content = (
         <div id="asset-print-portal" className="hidden print:block bg-white" style={{ width: '100%' }}>
             <style>{`
                 @media print {
                     @page {
-                        size: ${config.printMode === 'roll' ? `${config.paperWidth || config.width}mm ${config.height}mm` : config.pageType};
+                        size: ${config.printMode === 'roll' ? `${pageW}mm ${rowH}mm` : config.pageType};
                         margin: 0;
                     }
                     
@@ -51,11 +58,9 @@ export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({ assets, conf
                         height: auto !important;
                         overflow: visible !important;
                         background: white !important;
-                        /* Success Pattern: visibility instead of display:none */
                         visibility: hidden !important;
                     }
 
-                    /* EXPLICITLY SHOW PORTAL CONTENT AND DESCENDANTS */
                     #asset-print-portal, #asset-print-portal * {
                         visibility: visible !important;
                         box-sizing: border-box !important;
@@ -66,7 +71,7 @@ export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({ assets, conf
                         position: absolute !important;
                         top: 0 !important;
                         left: 0 !important;
-                        width: 100% !important;
+                        width: ${pageW}mm !important;
                         background: white !important;
                     }
 
@@ -76,11 +81,11 @@ export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({ assets, conf
                         display: flex !important;
                         flex-direction: row !important;
                         flex-wrap: nowrap !important;
-                        width: ${config.paperWidth || config.width}mm !important;
-                        height: ${(config.height || 0) + (config.verticalGap || 0)}mm !important;
+                        width: ${pageW}mm !important;
+                        height: ${rowH}mm !important;
                         gap: ${config.horizontalGap || 0}mm !important;
                         overflow: hidden !important;
-                        padding-bottom: ${config.verticalGap || 0}mm !important;
+                        padding-bottom: ${gapY}mm !important;
                     }
 
                     .print-item-wrapper {
@@ -88,7 +93,7 @@ export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({ assets, conf
                         justify-content: center !important;
                         align-items: center !important;
                         width: ${config.width}mm !important;
-                        height: ${config.height}mm !important;
+                        height: ${labelH}mm !important;
                         flex-shrink: 0 !important;
                     }
 
