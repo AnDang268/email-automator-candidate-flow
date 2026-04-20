@@ -110,6 +110,8 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
     const [isLoading, setIsLoading] = useState(false);
     const [templateName, setTemplateName] = useState("Thiết kế mới");
     const [tableMissing, setTableMissing] = useState(false);
+    const [showManualSql, setShowManualSql] = useState(false);
+    const [manualSql, setManualSql] = useState('');
     const { toast } = useToast();
 
     useEffect(() => {
@@ -160,10 +162,12 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                 setTableMissing(false);
                 loadTemplates();
             } else {
-                throw new Error(result.errors.join(', '));
+                setManualSql(DatabaseSetupService.getAssetsMigrationSQL());
+                setShowManualSql(true);
+                throw new Error("Không thể tự động cập nhật. Vui lòng thực hiện thủ công.");
             }
         } catch (error: any) {
-            toast({ title: "Lỗi setup", description: error.message, variant: "destructive" });
+            toast({ title: "Lỗi cập nhật", description: error.message, variant: "destructive" });
         } finally {
             setIsLoading(false);
         }
@@ -305,47 +309,27 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                             <Button 
                                 variant="destructive" 
                                 size="sm" 
-                                className="h-8 animate-pulse shadow-lg"
+                                className="h-8 animate-pulse shadow-lg font-bold"
                                 onClick={handleSetupDB}
                                 disabled={isLoading}
                             >
                                 <Database className="w-4 h-4 mr-2" />
-                                Setup Database Missing
+                                Cập nhật cấu trúc Bảng
                             </Button>
                         )}
                         {tableMissing && (
                             <Button 
                                 variant="outline" 
                                 size="sm" 
-                                className="h-8 ml-2 border-zinc-200 hover:bg-zinc-100"
+                                className="h-8 ml-2 border-zinc-200 hover:bg-zinc-100 font-bold"
                                 onClick={() => {
-                                    const sql = `
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS label_asset_code TEXT;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS vendor_name TEXT;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS supplier TEXT;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS warranty_end_date DATE;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS current_value NUMERIC;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS label_asset_code TEXT;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS description TEXT;
-ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS location TEXT;
-
-CREATE TABLE IF NOT EXISTS public.label_templates (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name TEXT UNIQUE NOT NULL,
-  config JSONB NOT NULL,
-  updated_at TIMESTAMPTZ DEFAULT now()
-);
-
-NOTIFY pgrst, 'reload schema';
-                                    `.trim();
+                                    const sql = DatabaseSetupService.getAssetsMigrationSQL();
                                     navigator.clipboard.writeText(sql);
                                     toast({ title: "Đã sao chép SQL", description: "Vui lòng dán vào SQL Editor trong Supabase và chạy." });
                                 }}
                             >
-                                <Copy className="w-3 h-3 mr-2" />
-                                Sao chép SQL
+                                <Copy className="w-3 h-3 mr-2 text-blue-600" />
+                                Sao chép Mã SQL đầy đủ
                             </Button>
                         )}
                     </CardTitle>

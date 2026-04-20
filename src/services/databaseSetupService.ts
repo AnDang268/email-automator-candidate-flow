@@ -18,6 +18,113 @@ export interface SetupResult {
 }
 
 export class DatabaseSetupService {
+  /**
+   * Complete migration SQL for assets table
+   */
+  static getAssetsMigrationSQL(): string {
+    return `
+      -- Comprehensive Migration for Assets Table (48 columns)
+      -- 1. Ensure table exists
+      CREATE TABLE IF NOT EXISTS public.assets (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        asset_name TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT now()
+      );
+
+      -- 2. Add all 48 columns
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS asset_code TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS label_asset_code TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS category TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS subcategory TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS department TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS department_code TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS location TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'ACTIVE';
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS condition TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS purchase_date DATE;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS purchase_price NUMERIC;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS employee_id UUID;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS notes TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS quantity_allocated INTEGER DEFAULT 0;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS serial_number TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS manufacturer TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS model TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS cpu TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS ram TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS storage TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS gpu TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS os TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS os_version TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS hostname TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS ip_address TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS mac_address TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS phone_number TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS imei TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS carrier TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS data_plan TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS warranty_end_date DATE;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS supplier TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS current_value NUMERIC;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS software_license_id TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS licensing_type TEXT DEFAULT 'SUBSCRIPTION';
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS seat_count INTEGER DEFAULT 1;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS billing_cycle TEXT DEFAULT 'YEARLY';
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS vendor_name TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS subscription_renew_date DATE;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS created_by UUID;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT now();
+
+      -- 3. Ensure constraints and triggers
+      DO $$ 
+      BEGIN
+        BEGIN
+          ALTER TABLE public.assets ADD CONSTRAINT assets_label_asset_code_key UNIQUE (label_asset_code);
+        EXCEPTION WHEN duplicate_table OR duplicate_object THEN NULL;
+        END;
+      END $$;
+
+      CREATE OR REPLACE FUNCTION public.update_assets_updated_at_column()
+      RETURNS TRIGGER AS $$ BEGIN NEW.updated_at = NOW(); RETURN NEW; END; $$ language 'plpgsql';
+
+      DROP TRIGGER IF EXISTS update_assets_updated_at ON public.assets;
+      CREATE TRIGGER update_assets_updated_at BEFORE UPDATE ON public.assets FOR EACH ROW EXECUTE FUNCTION public.update_assets_updated_at_column();
+
+      ALTER TABLE public.assets ENABLE ROW LEVEL SECURITY;
+      
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'assets' AND policyname = 'Allow authenticated users to manage assets') THEN
+          CREATE POLICY "Allow authenticated users to manage assets" ON public.assets FOR ALL USING (auth.role() = 'authenticated');
+        END IF;
+      END $$;
+
+      GRANT ALL ON public.assets TO authenticated;
+      GRANT ALL ON public.assets TO service_role;
+      
+      NOTIFY pgrst, 'reload schema';
+    `;
+  }
+
+  /**
+   * SQL to fix automation (exec_sql)
+   */
+  static getFixAutomationSQL(): string {
+    return `
+      -- 0. Drop existing function to avoid return type mismatch
+      DROP FUNCTION IF EXISTS public.exec_sql(text);
+
+      -- 1. Create exec_sql helper function
+      CREATE OR REPLACE FUNCTION public.exec_sql(sql_query text)
+      RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$
+      BEGIN EXECUTE sql_query; END; $$;
+
+      GRANT EXECUTE ON FUNCTION public.exec_sql(text) TO authenticated;
+      GRANT EXECUTE ON FUNCTION public.exec_sql(text) TO service_role;
+    `;
+  }
   
   /**
    * Check if assets table exists

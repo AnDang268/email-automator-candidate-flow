@@ -64,7 +64,7 @@ export default function AssetDetailView() {
                             .single();
                         
                         if (!result.error) {
-                            setError("Lưu ý: Hệ thống cần cập nhật cấu trúc bảng để hiển thị đầy đủ thông tin.");
+                            setError("Lưu ý: Hệ thống cần cập nhật cấu trúc bảng. Vui lòng vào mục 'Quản lý tài sản' > 'Thiết kế & In Tem' > bấm nút 'Cập nhật cấu trúc Bảng' màu đỏ để sửa lỗi.");
                         }
                     }
 
@@ -103,7 +103,7 @@ export default function AssetDetailView() {
             } catch (err: any) {
                 console.error("Error fetching asset:", err);
                 if (err.code === '42703' || err.message?.includes('column')) {
-                    setError("Cấu trúc bảng chưa đồng bộ. Vui lòng vào mục 'Quản lý tài sản' > 'Thiết lập Tem' > 'Cập nhật cấu trúc' để sửa lỗi.");
+                    setError("Cấu trúc bảng chưa đồng bộ. Vui lòng vào mục 'Quản lý tài sản' > 'Thiết kế & In Tem' > bấm nút 'Cập nhật cấu trúc Bảng' màu đỏ để sửa lỗi.");
                 } else {
                     setError(err.message || "Có lỗi xảy ra khi tải thông tin tài sản");
                 }

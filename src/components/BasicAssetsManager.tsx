@@ -416,6 +416,9 @@ export const BasicAssetsManager = () => {
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [isPrintDesignerOpen, setIsPrintDesignerOpen] = useState(false);
   const [assetsToPrint, setAssetsToPrint] = useState<any[]>([]);
+  const [showManualMigrationDialog, setShowManualMigrationDialog] = useState(false);
+  const [manualMigrationSql, setManualMigrationSql] = useState('');
+  const [manualMigrationType, setManualMigrationType] = useState<'AUTO' | 'SCHEMA'>('SCHEMA');
   const [printQuantities, setPrintQuantities] = useState<Record<string, number>>({});
   const [isDeleting, setIsDeleting] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -541,18 +544,26 @@ export const BasicAssetsManager = () => {
   }, [currentPage, pageSize, statusFilter, categoryFilter, purchaseYearFilter, searchTerm, toast, employeeFilter, departmentFilter]);
 
   const loadEmployeesAndDepartments = useCallback(async () => {
+    // 1. Load employees - Resilient try-catch
+    let empData: any[] = [];
     try {
-      // 1. Load employees from employees table using correct columns
-      const { data: empData, error: empError } = await supabase
+      const { data, error } = await supabase
         .from('employees')
         .select('id, full_name, employee_code, department, email')
-        .eq('employment_status', 'ACTIVE')
         .order('full_name');
 
-      if (empError) throw empError;
-      setEmployees(empData || []);
+      if (error) {
+        console.warn('Error loading employees specifically:', error);
+      } else {
+        empData = data || [];
+        setEmployees(empData);
+      }
+    } catch (err) {
+      console.error('Exception loading employees:', err);
+    }
 
-      // 2. Load departments from dedicated table
+    // 2. Load departments - Resilient try-catch
+    try {
       const { data: deptData, error: deptError } = await supabase
         .from('departments')
         .select('*')
@@ -561,21 +572,18 @@ export const BasicAssetsManager = () => {
 
       if (deptError) {
         console.warn('Failed to load departments table, falling back to employees:', deptError);
-        const uniqueDepartments = Array.from(new Set((empData || []).map(e => e.department).filter(Boolean))) as string[];
+        const uniqueDepartments = Array.from(new Set(empData.map(e => e.department).filter(Boolean))) as string[];
         setDepartments(uniqueDepartments.sort().map(name => ({ name, code: '' })));
       } else {
         setDepartments(deptData || []);
       }
-
-    } catch (error) {
-      console.error('Error loading employees and departments:', error);
-      toast({
-        title: "Lỗi",
-        description: "Không thể tải danh sách nhân viên và phòng ban",
-        variant: "destructive"
-      });
+    } catch (err) {
+      console.error('Exception loading departments:', err);
+      // Final fallback
+      const uniqueDepartments = Array.from(new Set(empData.map(e => e.department).filter(Boolean))) as string[];
+      setDepartments(uniqueDepartments.sort().map(name => ({ name, code: '' })));
     }
-  }, [toast]);
+  }, []);
   
   const loadBudgetItems = useCallback(async () => {
     try {
@@ -788,7 +796,12 @@ export const BasicAssetsManager = () => {
         }
 
         // Text/String fields - Convert empty string to null for all other nullable columns
-        cleanPayload[key] = value === '' ? null : value;
+        // STRICT UUID Sanitization for specific fields
+        if (['employee_id', 'budget_item_id'].includes(key)) {
+          cleanPayload[key] = (value === '' || value === null) ? null : value;
+        } else {
+          cleanPayload[key] = value === '' ? null : value;
+        }
       });
 
       const finalPayload = {
@@ -842,13 +855,22 @@ export const BasicAssetsManager = () => {
           if (result.success) {
             console.log('✅ Silent auto-fix successful. Please refresh if needed.');
             loadAssets();
+            toast({
+              title: "Cập nhật thành công",
+              description: "Hệ thống đã tự động nâng cấp cấu trúc dữ liệu.",
+            });
+          } else {
+            // Show manual migration dialog if auto-fix fails
+            setManualMigrationSql(DatabaseSetupService.getAssetsMigrationSQL());
+            setManualMigrationType('SCHEMA');
+            setShowManualMigrationDialog(true);
+            
+            toast({
+              title: "Lỗi cấu trúc dữ liệu",
+              description: "Không thể tự động nâng cấp. Vui lòng thực hiện cập nhật thủ công.",
+              variant: "destructive"
+            });
           }
-        });
-        
-        toast({
-          title: "Lỗi cấu trúc dữ liệu",
-          description: "Phát hiện cấu trúc CSDL cũ. Hệ thống đang tự động nâng cấp, vui lòng thử lại sau giây lát.",
-          variant: "destructive"
         });
       } else {
         toast({
@@ -860,6 +882,15 @@ export const BasicAssetsManager = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCopyMigrationSql = () => {
+    navigator.clipboard.writeText(manualMigrationSql).then(() => {
+      toast({
+        title: "Đã sao chép",
+        description: "Mã SQL đã được sao chép vào bộ nhớ tạm.",
+      });
+    });
   };
 
 
@@ -1807,6 +1838,78 @@ export const BasicAssetsManager = () => {
           </div>
         </FullScreenDialogContent>
       </Dialog>
+      {/* Manual Migration Dialog */}
+      <Dialog open={showManualMigrationDialog} onOpenChange={setShowManualMigrationDialog}>
+        <DialogContent className="sm:max-w-[700px] bg-white border-2 border-red-100 shadow-2xl rounded-3xl overflow-hidden p-0">
+          <div className="h-2 w-full bg-red-500" />
+          <div className="p-8">
+            <DialogHeader className="mb-6">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="w-14 h-14 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center">
+                  <AlertTriangle className="w-8 h-8" />
+                </div>
+                <div>
+                  <DialogTitle className="text-2xl font-black text-zinc-900 tracking-tight leading-none mb-2">Cập nhật cấu trúc thủ công</DialogTitle>
+                  <DialogDescription className="text-zinc-500 font-medium leading-normal">
+                    Quyền hạn Supabase hiện tại đang chặn việc cập nhật tự động. Bạn cần chạy mã SQL sau đây trong <strong>Supabase SQL Editor</strong> để tiếp tục.
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            <Tabs defaultValue={manualMigrationType} onValueChange={(v) => {
+              setManualMigrationType(v as any);
+              setManualMigrationSql(v === 'AUTO' ? DatabaseSetupService.getFixAutomationSQL() : DatabaseSetupService.getAssetsMigrationSQL());
+            }} className="w-full">
+              <TabsList className="grid w-full grid-cols-2 rounded-2xl bg-zinc-100 p-1 mb-6">
+                <TabsTrigger value="SCHEMA" className="rounded-xl font-bold py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm">1. Cập nhật bảng Assets</TabsTrigger>
+                <TabsTrigger value="AUTO" className="rounded-xl font-bold py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm">2. Sửa lỗi Tự động (exec_sql)</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="SCHEMA" className="mt-0">
+                <div className="space-y-4">
+                  <div className="bg-zinc-900 text-zinc-300 p-6 rounded-2xl font-mono text-sm max-h-[300px] overflow-y-auto border border-zinc-800 shadow-inner relative group">
+                     <pre className="whitespace-pre-wrap word-break-all leading-relaxed">
+                       {manualMigrationSql}
+                     </pre>
+                  </div>
+                  <Alert className="bg-yellow-50 border-yellow-200 text-yellow-800 rounded-2xl py-4">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5"><History className="w-4 h-4" /></div>
+                      <div className="text-sm font-medium">Lưu ý: Bạn chỉ cần chạy mã này một lần duy nhất. Sau đó tài sản của bạn sẽ lưu được bình thường.</div>
+                    </div>
+                  </Alert>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="AUTO" className="mt-0">
+                <div className="space-y-4">
+                  <div className="bg-zinc-900 text-zinc-300 p-6 rounded-2xl font-mono text-sm max-h-[300px] overflow-y-auto border border-zinc-800 shadow-inner relative group">
+                     <pre className="whitespace-pre-wrap word-break-all leading-relaxed">
+                       {manualMigrationSql}
+                     </pre>
+                  </div>
+                  <Alert className="bg-blue-50 border-blue-200 text-blue-800 rounded-2xl py-4">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5"><Wrench className="w-4 h-4" /></div>
+                      <div className="text-sm font-medium">Chạy mã này để cho phép hệ thống tự động cập nhật trong tương lai mà không cần chạy thủ công.</div>
+                    </div>
+                  </Alert>
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            <DialogFooter className="mt-8 flex gap-3 sm:justify-end">
+              <Button variant="outline" onClick={() => setShowManualMigrationDialog(false)} className="rounded-2xl h-12 px-8 font-bold border-zinc-200">Bỏ qua</Button>
+              <Button onClick={handleCopyMigrationSql} className="rounded-2xl h-12 px-8 font-bold bg-zinc-900 gap-2 hover:bg-zinc-800">
+                <ClipboardList className="w-5 h-5" />
+                Sao chép Mã SQL
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {!isPrintDesignerOpen && createPortal(
         <div data-print-portal="" className="hidden print:block">
           <div className="print-paper">
