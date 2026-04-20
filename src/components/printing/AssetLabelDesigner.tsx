@@ -721,19 +721,24 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                             gridTemplateColumns: `repeat(${config.labelsPerRow}, ${config.width}mm)`,
                             gap: `${config.verticalGap}mm ${config.horizontalGap}mm`
                         }}>
-                            {Array.from({ length: Math.min(config.labelsPerRow * 2, 6) }).map((_, i) => (
-                                <div key={i} className={i >= config.labelsPerRow ? 'opacity-30' : ''}>
-                                    <LabelPreview 
-                                        width={config.width}
-                                        height={config.height}
-                                        data={assetsForPrint.length > 0 ? {
-                                            ...assetsForPrint[0],
-                                            employee_name: assetsForPrint[0].employees?.full_name || assetsForPrint[0].employee_name
-                                        } : sampleAsset}
-                                        config={config}
-                                    />
-                                </div>
-                            ))}
+                            {Array.from({ length: Math.min(config.labelsPerRow * 2, 6) }).map((_, i) => {
+                                const assetIdx = assetsForPrint.length > 0 ? i % assetsForPrint.length : 0;
+                                const currentAsset = assetsForPrint.length > 0 ? assetsForPrint[assetIdx] : sampleAsset;
+                                
+                                return (
+                                    <div key={i} className={i >= config.labelsPerRow ? 'opacity-30' : ''}>
+                                        <LabelPreview 
+                                            width={config.width}
+                                            height={config.height}
+                                            data={{
+                                                ...currentAsset,
+                                                employee_name: currentAsset.employees?.full_name || currentAsset.employee_name
+                                            }}
+                                            config={config}
+                                        />
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                     
@@ -761,11 +766,20 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                 <style>{`
                     @media print {
                         @page {
-                            size: ${config.printMode === 'roll' ? `${config.paperWidth}mm ${config.height + config.verticalGap}mm` : config.pageType};
-                            margin: ${config.printMode === 'roll' ? '0' : `${config.pageMargin}mm`};
+                            size: ${config.printMode === 'roll' ? `${config.width}mm ${config.height}mm` : config.pageType};
+                            margin: 0;
                         }
                         
-                        /* The portal content should be visible */
+                        body {
+                            margin: 0;
+                            padding: 0;
+                        }
+
+                        /* Hide everything but the portal */
+                        body > *:not([data-print-portal="labels"]) {
+                            display: none !important;
+                        }
+
                         [data-print-portal="labels"] {
                             visibility: visible !important;
                             display: block !important;
@@ -773,25 +787,38 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                             left: 0 !important;
                             top: 0 !important;
                             width: 100% !important;
-                            background: white !important;
-                            -webkit-print-color-adjust: exact !important;
-                            print-color-adjust: exact !important;
                         }
 
-                        [data-print-portal="labels"] * {
-                            visibility: visible !important;
+                        .print-item {
+                            page-break-after: always;
+                            break-after: page;
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            width: 100%;
+                            height: ${config.printMode === 'roll' ? `${config.height}mm` : 'auto'};
                         }
+
+                        /* For sheet mode, we might want a grid instead */
+                        ${config.printMode === 'sheet' ? `
+                            .print-container {
+                                display: grid;
+                                grid-template-columns: repeat(${config.labelsPerRow}, ${config.width}mm);
+                                gap: ${config.verticalGap}mm ${config.horizontalGap}mm;
+                                padding: ${config.pageMargin}mm;
+                            }
+                            .print-item {
+                                page-break-after: auto;
+                                break-after: auto;
+                                width: ${config.width}mm;
+                                height: ${config.height}mm;
+                            }
+                        ` : ''}
                     }
                 `}</style>
-                <div 
-                    className="flex flex-wrap print-paper" 
-                    style={{ 
-                        width: config.printMode === 'roll' ? `${config.paperWidth}mm` : '100%',
-                        gap: `${config.verticalGap}mm ${config.horizontalGap}mm`
-                    }}
-                >
+                <div className={`print-container ${config.printMode === 'roll' ? 'flex flex-col' : ''}`}>
                     {assetsForPrint.map((asset, idx) => (
-                        <div key={asset.id + '-' + idx}>
+                        <div key={asset.id + '-' + idx} className="print-item">
                             <LabelPreview 
                                 width={config.width}
                                 height={config.height}

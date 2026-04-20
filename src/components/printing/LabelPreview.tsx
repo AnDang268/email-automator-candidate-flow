@@ -31,7 +31,7 @@ interface LabelPreviewProps {
     };
 }
 
-export const LabelPreview: React.FC<LabelPreviewProps> = ({ 
+export const LabelPreview = React.memo<LabelPreviewProps>(({ 
     width = 50, 
     height = 50, 
     data, 
@@ -208,4 +208,4 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({
             `}</style>
         </div>
     );
-};
+});
