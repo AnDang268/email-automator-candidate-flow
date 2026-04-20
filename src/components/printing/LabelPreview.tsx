@@ -116,7 +116,7 @@ export const LabelPreview: React.FC<LabelPreviewProps> = ({
         return (
             <div className="flex flex-col h-full w-full">
                 {/* Zone 1: Header */}
-                <div className="flex items-center justify-between border-b pb-1 mb-1" style={{ borderBottomColor: config.primaryColor || '#000' }}>
+                <div className="flex items-center justify-between border-b pb-0.5 mb-1" style={{ borderBottomColor: (config.primaryColor || '#000') + '33' }}>
                     {config.showLogo && (
                         <div className="h-6 w-auto flex items-center overflow-hidden">
                             <img 
