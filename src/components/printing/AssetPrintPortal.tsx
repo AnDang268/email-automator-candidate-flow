@@ -77,9 +77,10 @@ export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({ assets, conf
                         flex-direction: row !important;
                         flex-wrap: nowrap !important;
                         width: ${config.paperWidth || config.width}mm !important;
-                        height: ${config.height}mm !important;
+                        height: ${(config.height || 0) + (config.verticalGap || 0)}mm !important;
                         gap: ${config.horizontalGap || 0}mm !important;
                         overflow: hidden !important;
+                        padding-bottom: ${config.verticalGap || 0}mm !important;
                     }
 
                     .print-item-wrapper {
