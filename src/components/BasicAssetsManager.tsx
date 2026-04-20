@@ -531,17 +531,32 @@ export const BasicAssetsManager = () => {
       setAssets(data || []);
       setTotalCount(count || 0);
       console.log(`✅ Loaded ${data?.length || 0} assets (total: ${count})`);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error loading assets:', error);
-      toast({
-        title: "Lỗi tải dữ liệu",
-        description: "Không thể tải danh sách tài sản",
-        variant: "destructive"
-      });
+      
+      // Handle schema mismatch (400 Bad Request) on load
+      if (error.code === '42703' || error.message?.includes('column') || (error.status === 400)) {
+        console.warn('Schema mismatch detected on load. Showing manual migration dialog.');
+        setManualMigrationSql(DatabaseSetupService.getAssetsMigrationSQL());
+        setManualMigrationType('SCHEMA');
+        setShowManualMigrationDialog(true);
+        
+        toast({
+          title: "Lỗi cấu trúc dữ liệu",
+          description: "Cấu trúc bảng assets không khớp. Vui lòng thực hiện cập nhật thủ công.",
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Lỗi tải dữ liệu",
+          description: "Không thể tải danh sách tài sản",
+          variant: "destructive"
+        });
+      }
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, categoryFilter, purchaseYearFilter, searchTerm, toast, employeeFilter, departmentFilter]);
+  }, [currentPage, pageSize, statusFilter, categoryFilter, purchaseYearFilter, employeeFilter, departmentFilter, searchTerm, toast]);
 
   const loadEmployeesAndDepartments = useCallback(async () => {
     // 1. Load employees - Resilient try-catch
