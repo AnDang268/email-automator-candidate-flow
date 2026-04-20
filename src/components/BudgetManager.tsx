@@ -824,25 +824,7 @@ export function BudgetManager() {
            )}
         </div>
 
-        {/* ZONE D — DIFF FOOTER (Hide in budget_only) */}
-        {printMode !== 'budget_only' && (
-          <div className="rpt-zone-d grid grid-cols-3 gap-0 border border-t-2 border-zinc-200 bg-zinc-50">
-             <div className="p-3 text-center border-r border-zinc-200">
-                <div className="text-[9px] text-zinc-400 font-bold uppercase mb-1">Tổng dự toán</div>
-                <div className="text-sm font-black text-[#1A6B3C]">{formatCurrency(stats.totalApproved)}</div>
-             </div>
-             <div className="p-3 text-center border-r border-zinc-200">
-                <div className="text-[9px] text-zinc-400 font-bold uppercase mb-1">Đã thực chi</div>
-                <div className="text-sm font-black text-zinc-800">{formatCurrency(stats.totalSpent)}</div>
-             </div>
-             <div className="p-3 text-center bg-[#f0f9f4]">
-                <div className="text-[9px] text-zinc-400 font-bold uppercase mb-1">Còn lại (chênh lệch)</div>
-                <div className="text-sm font-black text-[#1A6B3C]">
-                  +{formatCurrency(stats.remaining)} <span className="text-[10px] text-zinc-400 font-normal">({(100 - usageRate).toFixed(1)}%)</span>
-                </div>
-             </div>
-          </div>
-        )}
+        {/* ZONE D — REMOVED AS REDUNDANT (INFO IS IN ZONE B) */}
 
         {/* SIGNATURES SECTION */}
         <div className="grid grid-cols-3 pt-12 pb-8 text-center bg-white border-t border-zinc-100">
