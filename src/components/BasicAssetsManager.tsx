@@ -835,6 +835,13 @@ export const BasicAssetsManager = () => {
 
         if (error) throw error;
 
+        // Sync selectedAssets Map if the edited asset was selected
+        if (selectedAssets.has(editingAsset.id)) {
+          const updatedMap = new Map(selectedAssets);
+          updatedMap.set(editingAsset.id, { ...editingAsset, ...updatePayload });
+          setSelectedAssets(updatedMap);
+        }
+
         toast({
           title: "Cập nhật thành công",
           description: "Thông tin tài sản đã được cập nhật",
@@ -1041,23 +1048,49 @@ export const BasicAssetsManager = () => {
   };
 
   // Handle Printing
-  const handlePrintLabels = (assets: BasicAsset[]) => {
-    if (assets.length === 0) return;
+  const handlePrintLabels = async (assetsToSync: BasicAsset[]) => {
+    if (assetsToSync.length === 0) return;
 
-    // Expand assets based on quantities
-    const expandedAssets: any[] = [];
-    assets.forEach(asset => {
-      const qty = printQuantities[asset.id] || 1;
-      for (let i = 0; i < qty; i++) {
-        expandedAssets.push({
-          ...asset,
-          employee_name: employees.find(e => e.id === asset.employee_id)?.full_name || 'N/A'
-        });
-      }
-    });
+    try {
+      setLoading(true); // Reuse loading state for fetch
+      
+      // RE-FETCH FRESH DATA: Ensure all selected assets have current data before printing
+      const ids = assetsToSync.map(a => a.id);
+      const { data: freshAssets, error } = await supabase
+        .from('assets')
+        .select('*')
+        .in('id', ids);
 
-    setAssetsToPrint(expandedAssets);
-    setIsPrintDesignerOpen(true);
+      if (error) throw error;
+
+      // Expand assets based on quantities using fresh data
+      const expandedAssets: any[] = [];
+      const assetMap = new Map((freshAssets || []).map(a => [a.id, a]));
+      
+      assetsToSync.forEach(originalAsset => {
+        const freshAsset = assetMap.get(originalAsset.id) || originalAsset;
+        const qty = printQuantities[originalAsset.id] || 1;
+        
+        for (let i = 0; i < qty; i++) {
+          expandedAssets.push({
+            ...freshAsset,
+            employee_name: employees.find(e => e.id === freshAsset.employee_id)?.full_name || 'N/A'
+          });
+        }
+      });
+
+      setAssetsToPrint(expandedAssets);
+      setIsPrintDesignerOpen(true);
+    } catch (error) {
+      console.error('Error fetching fresh data for print:', error);
+      toast({
+        title: "Lỗi chuẩn bị in",
+        description: "Không thể lấy dữ liệu mới nhất để in tem.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Handle selection
