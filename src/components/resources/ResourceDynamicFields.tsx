@@ -26,6 +26,8 @@ interface ResourceDynamicFieldsProps {
 }
 
 export const ResourceDynamicFields = ({
+  formData,
+  setFormData,
   assets,
   handleAssetSelect
 }: ResourceDynamicFieldsProps) => {

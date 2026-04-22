@@ -37,6 +37,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { ResourceHandoverPrintTemplate, ResourceHandoverData } from './ResourceHandoverPrintTemplate';
 
 const WIZARD_UI_CSS = `
@@ -357,14 +358,16 @@ export function AssetAssignmentWizard({
         if (!matchesCategory) return false;
 
         // 2. Availability filter (Consistency with loadAssets)
+        // Since loadAssets already excludes unavailable items, we only double-check capacity here 
+        // without blocking based on the stale employee_id field.
         const isSoftware = a.category?.toUpperCase() === 'SOFTWARE';
         const quantity = Number(a.quantity || 1);
         const seatCount = a.seat_count !== null ? Number(a.seat_count) : null;
         const quantityAllocated = Number(a.quantity_allocated || 0);
-        const employeeId = (a as any).employee_id;
         
         if (!isSoftware && quantity === 1) {
-            return !employeeId || employeeId === '';
+            // Hardware with quantity 1 is available if quantityAllocated is 0
+            return quantityAllocated < 1;
         }
         
         if (!isSoftware && quantity > 1) {
@@ -1041,13 +1044,20 @@ export function AssetAssignmentWizard({
                                         </div>
                                     </div>
 
-                                    <div className="mt-8">
+                                    <div className="mt-8 flex flex-col gap-3">
                                         <Button 
                                             onClick={() => setShowPrint(true)}
                                             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-6 font-bold shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                                         >
                                             <Printer className="w-5 h-5" />
                                             In Phiếu Bàn Giao
+                                        </Button>
+                                        <Button 
+                                            variant="outline"
+                                            onClick={() => onOpenChange(false)}
+                                            className="w-full border-zinc-200 text-zinc-600 rounded-xl py-6 font-bold hover:bg-zinc-50"
+                                        >
+                                            Hoàn tất & Đóng
                                         </Button>
                                     </div>
                                 </div>
@@ -1089,16 +1099,20 @@ export function AssetAssignmentWizard({
                                             toast({ title: "Thông tin thiếu", description: "Vui lòng chọn ít nhất 1 hạng mục bàn giao", variant: "destructive" });
                                             return;
                                         }
-                                        handleAssign();
+                                        if (!submitting) {
+                                            handleAssign();
+                                        }
                                     } else {
                                         setStep(prev => prev + 1);
                                     }
                                 }}
                                 disabled={submitting}
-                                className="bg-red-600 hover:bg-red-700 text-white rounded-xl px-8 h-11 font-semibold shadow-lg shadow-red-200"
+                                className={cn(
+                                    "bg-red-600 hover:bg-red-700 text-white rounded-xl px-8 h-11 font-semibold shadow-lg shadow-red-200",
+                                    submitting && "opacity-70 cursor-not-allowed"
+                                )}
                             >
-                                {submitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                                {step === 1 ? 'Tiếp tục' : 'Xác nhận Bàn giao'}
+                                {submitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : step === 2 ? "Xác nhận & Hoàn tất" : "Tiếp theo"}
                             </Button>
                         ) : (
                             <Button

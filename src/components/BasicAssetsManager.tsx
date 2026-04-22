@@ -459,15 +459,15 @@ export const BasicAssetsManager = () => {
       // Build query with count
       let query = supabase
         .from('assets')
-        .select('*, employee_id', { count: 'exact' })
+        .select('*', { count: 'exact' })
         .order('created_at', { ascending: false })
         .range(from, to);
 
       // Apply filters
       if (statusFilter && statusFilter !== 'all') {
         if (statusFilter === 'UNASSIGNED') {
-          // Use OR to cover both null and empty string, which is common in legacy or manually edited data
-          query = query.or('employee_id.is.null,employee_id.eq.""');
+          // Check ONLY for null since employee_id is a UUID field (empty string "" causes 400 error)
+          query = query.is('employee_id', null);
         } else {
           query = query.eq('status', statusFilter);
         }
