@@ -229,8 +229,8 @@ export function AssetAssignmentWizard({
             const { data, error } = await supabase
                 .from('assets')
                 .select('id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated, created_at')
-                // Include broad range of "ready" statuses
-                .in('status', ['ACTIVE', 'Active', 'IN_STOCK', 'In Stock', 'RESERVED', 'Reserved', 'AVAILABLE', 'Available', 'READY', 'Ready'])
+                // Remove strict positive status filter, instead exclude definitively unavailable items
+                .not('status', 'in', '("RETIRED", "DISPOSED", "DAMAGED", "LOST", "MAINTENANCE")')
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
@@ -244,9 +244,10 @@ export function AssetAssignmentWizard({
                 const employeeId = (a as any).employee_id;
                 
                 // 1. Hardware - Single item (Quantity 1)
-                // MUST have no employee assigned. We ignore quantity_allocated here as employee_id is the primary truth for single hardware.
+                // We check if it's officially "used" (quantity_allocated >= 1)
+                // We allow it to be visible even if an employee_id is set (pre-assignment)
                 if (!isSoftware && quantity === 1) {
-                    return !employeeId || employeeId === '';
+                    return quantityAllocated < 1;
                 }
                 
                 // 2. Hardware - Multi-item (Quantity > 1) 

@@ -122,6 +122,7 @@ import { AssetMaintenanceDialog } from "@/components/AssetMaintenanceDialog";
 import { AssetAssignmentWizard } from "@/components/AssetAssignmentWizard";
 import { AssetFormDialog } from "./assets/AssetFormDialog";
 import { AssetTableRow } from "./assets/AssetTableRow";
+import { AssetRotationHistoryDialog } from "./assets/AssetRotationHistoryDialog";
 import { handlePrintLabels as printLabelsUtil } from "./assets/assetUtils";
 
 
@@ -423,6 +424,7 @@ export const BasicAssetsManager = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [selectedAssetForMaintenance, setSelectedAssetForMaintenance] = useState<{ id: string, name: string } | null>(null);
+  const [selectedAssetForHistory, setSelectedAssetForHistory] = useState<{ id: string, name: string, code: string } | null>(null);
   const [showAssignmentWizard, setShowAssignmentWizard] = useState(false);
   // Calculate totalPages
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -448,7 +450,8 @@ export const BasicAssetsManager = () => {
       // Apply filters
       if (statusFilter && statusFilter !== 'all') {
         if (statusFilter === 'UNASSIGNED') {
-          query = query.is('employee_id', null);
+          // Use OR to cover both null and empty string, which is common in legacy or manually edited data
+          query = query.or('employee_id.is.null,employee_id.eq.""');
         } else {
           query = query.eq('status', statusFilter);
         }
@@ -1775,9 +1778,10 @@ export const BasicAssetsManager = () => {
                         canEdit={can.editAsset()}
                         canDelete={can.deleteAsset()}
                         onEdit={handleOpenDialog}
-                        onMaintenance={(a) => setSelectedAssetForMaintenance({ id: a.id, name: a.name })}
+                        onMaintenance={(a) => setSelectedAssetForMaintenance({ id: a.id, name: a.asset_name })}
                         onDelete={handleDelete}
                         onPrint={handlePrintLabels}
+                        onHistory={(a) => setSelectedAssetForHistory({ id: a.id, name: a.asset_name, code: a.asset_code })}
                         getStatusInfo={getStatusInfo}
                         getConditionInfo={getConditionInfo}
                         getCategoryInfo={getCategoryInfo}
@@ -1855,13 +1859,16 @@ export const BasicAssetsManager = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Asset Maintenance Dialog */}
-      {selectedAssetForMaintenance && (
-        <AssetMaintenanceDialog
-          open={!!selectedAssetForMaintenance}
-          onOpenChange={(open) => !open && setSelectedAssetForMaintenance(null)}
-          assetId={selectedAssetForMaintenance?.id || ''}
-          assetName={selectedAssetForMaintenance?.name || ''}
+      )}
+      
+      {/* Asset Rotation History Dialog */}
+      {selectedAssetForHistory && (
+        <AssetRotationHistoryDialog
+          isOpen={!!selectedAssetForHistory}
+          onOpenChange={(open) => !open && setSelectedAssetForHistory(null)}
+          assetId={selectedAssetForHistory.id}
+          assetName={selectedAssetForHistory.name}
+          assetCode={selectedAssetForHistory.code}
         />
       )}
 

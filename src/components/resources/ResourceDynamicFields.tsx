@@ -1,6 +1,22 @@
 import * as React from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { 
+  Command, 
+  CommandEmpty, 
+  CommandGroup, 
+  CommandInput, 
+  CommandItem, 
+  CommandList 
+} from "@/components/ui/command";
+import { 
+  Popover, 
+  PopoverContent, 
+  PopoverTrigger 
+} from "@/components/ui/popover";
+import { ChevronsUpDown, Check, Package, Monitor, Cpu } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface ResourceDynamicFieldsProps {
   formData: any;
@@ -10,11 +26,98 @@ interface ResourceDynamicFieldsProps {
 }
 
 export const ResourceDynamicFields = ({
-  formData,
-  setFormData,
   assets,
   handleAssetSelect
 }: ResourceDynamicFieldsProps) => {
+  const AssetComboBox = ({ 
+    selectedId, 
+    onSelect, 
+    options, 
+    placeholder = "-- Chọn tài sản từ kho --",
+    emptyText = "Không tìm thấy tài sản."
+  }: { 
+    selectedId: string, 
+    onSelect: (id: string) => void, 
+    options: any[],
+    placeholder?: string,
+    emptyText?: string
+  }) => {
+    const [open, setOpen] = React.useState(false);
+    const selectedAsset = options.find(a => a.id === selectedId);
+
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className="w-full justify-between font-medium border-slate-200 h-10 bg-white text-sm"
+          >
+            <div className="flex items-center gap-2 truncate">
+              {selectedAsset ? (
+                <span className="truncate">
+                  📦 {selectedAsset.asset_name} ({selectedAsset.asset_code})
+                </span>
+              ) : (
+                <span className="text-slate-400">{placeholder}</span>
+              )}
+            </div>
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-full min-w-[400px] p-0" align="start">
+          <Command>
+            <CommandInput placeholder="Tìm theo tên hoặc mã tài sản..." className="h-9" />
+            <CommandList>
+              <CommandEmpty>{emptyText}</CommandEmpty>
+              <CommandGroup>
+                <CommandItem
+                  value="none"
+                  onSelect={() => {
+                    onSelect('');
+                    setOpen(false);
+                  }}
+                >
+                  <Check className={cn("mr-2 h-4 w-4", !selectedId ? "opacity-100" : "opacity-0")} />
+                  -- Không liên kết kho --
+                </CommandItem>
+                {options.map((asset) => (
+                  <CommandItem
+                    key={asset.id}
+                    value={asset.id + " " + asset.asset_name + " " + (asset.asset_code || "")}
+                    onSelect={() => {
+                      onSelect(asset.id);
+                      setOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4",
+                        selectedId === asset.id ? "opacity-100" : "opacity-0"
+                      )}
+                    />
+                    <div className="flex flex-col">
+                      <span className="text-sm font-semibold">{asset.asset_name}</span>
+                      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                        <span className="font-mono">{asset.asset_code}</span>
+                        {asset.category?.toUpperCase() === 'SOFTWARE' ? (
+                          <span>- Còn {(asset.quantity || 0) - (asset.quantity_allocated || 0)} seats</span>
+                        ) : (
+                          <span>- Sẵn sàng</span>
+                        )}
+                      </div>
+                    </div>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    );
+  };
+
   switch (formData.resource_type) {
     case 'EMAIL_ACCOUNT':
       return (
@@ -32,21 +135,14 @@ export const ResourceDynamicFields = ({
             />
           </div>
           <div className="col-span-2">
-            <Label>Liên kết với Gói License (từ Kho)</Label>
-            <select
-              title="Related asset"
-              className="flex h-10 w-full rounded-md border border-input bg-yellow-50 px-3 py-2 text-sm font-medium"
-              value={formData.related_asset_id || ''}
-              onChange={(e) => handleAssetSelect(e.target.value)}
-            >
-              <option value="">-- Cấp phát tự do (Không liên kết kho) --</option>
-              {assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE').map(a => (
-                <option key={a.id} value={a.id}>
-                  📦 {a.asset_name} ({a.asset_code}) - Còn {(a.quantity || 0) - (a.quantity_allocated || 0)} seats
-                </option>
-              ))}
-            </select>
-            <p className="text-[10px] text-muted-foreground mt-1">
+            <Label className="flex items-center gap-2 mb-1.5 opacity-80 text-blue-800 font-semibold">Liên kết với Gói License (từ Kho)</Label>
+            <AssetComboBox 
+              selectedId={formData.related_asset_id}
+              onSelect={handleAssetSelect}
+              options={assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE')}
+              placeholder="-- Cấp phát tự do (Không liên kết kho) --"
+            />
+            <p className="text-[10px] text-blue-600 mt-1 italic">
               * Ưu tiên chọn từ kho để tự động đồng bộ ngày hết hạn và chi phí.
             </p>
           </div>
@@ -225,20 +321,13 @@ export const ResourceDynamicFields = ({
             <span className="text-lg">🔑</span> Thông tin License / App
           </div>
           <div className="col-span-2">
-            <Label>Liên kết với Bản quyền Phần mềm (từ Kho)</Label>
-            <select
-              title="Related software license"
-              className="flex h-10 w-full rounded-md border border-input bg-yellow-50 px-3 py-2 text-sm font-medium"
-              value={formData.related_asset_id || ''}
-              onChange={(e) => handleAssetSelect(e.target.value)}
-            >
-              <option value="">-- Cấp phát tự do (Không liên kết kho) --</option>
-              {assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE').map(a => (
-                <option key={a.id} value={a.id}>
-                  📦 {a.asset_name} ({a.asset_code}) - Còn {(a.quantity || 0) - (a.quantity_allocated || 0)} seats
-                </option>
-              ))}
-            </select>
+            <Label className="flex items-center gap-2 mb-1.5 opacity-80 text-green-800 font-semibold">Liên kết với Bản quyền Phần mềm (từ Kho)</Label>
+            <AssetComboBox 
+              selectedId={formData.related_asset_id}
+              onSelect={handleAssetSelect}
+              options={assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE')}
+              placeholder="-- Cấp phát tự do (Không liên kết kho) --"
+            />
           </div>
           
           <div className="col-span-2">
@@ -293,20 +382,15 @@ export const ResourceDynamicFields = ({
           </div>
           
           <div className="col-span-2">
-            <Label className="text-blue-700 font-bold">Liên kết với Thiết bị trong Kho (Asset)</Label>
-            <select
-              title="Related hardware asset"
-              className="flex h-10 w-full rounded-md border border-blue-200 bg-blue-50/50 px-3 py-2 text-sm font-bold text-blue-900"
-              value={formData.related_asset_id || ''}
-              onChange={(e) => handleAssetSelect(e.target.value)}
-            >
-              <option value="">-- Không liên kết kho (Thiết bị ngoài/Cũ) --</option>
-              {assets.filter(a => a.category?.toUpperCase() !== 'SOFTWARE').map(a => (
-                <option key={a.id} value={a.id}>
-                  📦 {a.asset_name} ({a.asset_code}) - Sẵn sàng
-                </option>
-              ))}
-            </select>
+            <Label className="text-blue-700 font-bold flex items-center gap-2 mb-1.5 line-clamp-1">
+              <Monitor className="w-4 h-4" /> Liên kết với Thiết bị trong Kho (Asset)
+            </Label>
+            <AssetComboBox 
+              selectedId={formData.related_asset_id}
+              onSelect={handleAssetSelect}
+              options={assets.filter(a => a.category?.toUpperCase() !== 'SOFTWARE')}
+              placeholder="-- Không liên kết kho (Thiết bị ngoài/Cũ) --"
+            />
             <p className="text-[10px] text-blue-600 mt-1 italic">
               * Chọn từ kho để tự động điền Tên thiết bị, Nhà cung cấp và Giá mua.
             </p>

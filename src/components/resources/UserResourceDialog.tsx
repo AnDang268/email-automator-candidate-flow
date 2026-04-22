@@ -13,7 +13,22 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ResourceDynamicFields } from "./ResourceDynamicFields";
-import { X, Save, RefreshCw, Printer } from "lucide-react";
+import { X, Save, RefreshCw, Printer, ChevronsUpDown, Check, User, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
 
 interface UserResourceDialogProps {
   isOpen: boolean;
@@ -48,6 +63,8 @@ export const UserResourceDialog = ({
   onSubmit,
   saving
 }: UserResourceDialogProps) => {
+  const [openEmployeeCombobox, setOpenEmployeeCombobox] = React.useState(false);
+  const [employeeSearchTerm, setEmployeeSearchTerm] = React.useState("");
 
   const handleAssetSelect = (assetId: string) => {
     if (!assetId) {
@@ -116,28 +133,67 @@ export const UserResourceDialog = ({
                 </div>
 
                 <div>
-                  <Label htmlFor="employee_id">Nhân viên thụ hưởng</Label>
-                  <select
-                    id="employee_id"
-                    title="Beneficiary employee"
-                    value={formData.employee_id}
-                    onChange={(e) => {
-                      const emp = employeesList.find(emp => emp.id === e.target.value);
-                      setFormData(prev => ({ 
-                        ...prev, 
-                        employee_id: e.target.value,
-                        user_id: e.target.value, // Keep legacy field in sync
-                        department: emp?.department || '',
-                        location: emp?.location || ''
-                      }));
-                    }}
-                    className="w-full p-2 border border-gray-300 rounded-md bg-white text-sm"
-                  >
-                    <option value="">-- Chọn nhân viên --</option>
-                    {employeesList.map(emp => (
-                      <option key={emp.id} value={emp.id}>{emp.full_name} ({emp.employee_code})</option>
-                    ))}
-                  </select>
+                  <Label htmlFor="employee_id" className="flex items-center gap-2 mb-1.5">
+                    <Users className="w-4 h-4 text-slate-400" /> Nhân viên thụ hưởng
+                  </Label>
+                  <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={openEmployeeCombobox}
+                        className="w-full justify-between font-normal border-slate-200 h-10 bg-white"
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          {formData.employee_id ? (
+                            <span className="truncate">
+                              {employeesList.find((emp) => emp.id === formData.employee_id)?.full_name || "Nhân viên đã chọn"}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">-- Chọn nhân viên --</span>
+                          )}
+                        </div>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full min-w-[300px] p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Tìm tên hoặc mã nhân viên..." className="h-9" />
+                        <CommandList>
+                          <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                          <CommandGroup>
+                            {employeesList.map((emp) => (
+                              <CommandItem
+                                key={emp.id}
+                                value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
+                                onSelect={() => {
+                                  setFormData(prev => ({ 
+                                    ...prev, 
+                                    employee_id: emp.id,
+                                    user_id: emp.id,
+                                    department: emp?.department || '',
+                                    location: emp?.location || ''
+                                  }));
+                                  setOpenEmployeeCombobox(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    formData.employee_id === emp.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <div className="flex flex-col">
+                                  <span className="text-sm font-medium">{emp.full_name}</span>
+                                  <span className="text-[10px] text-slate-400">{emp.employee_code || "N/A"} - {emp.department || "N/A"}</span>
+                                </div>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="md:col-span-2">

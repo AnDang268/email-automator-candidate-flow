@@ -3,7 +3,7 @@ import { TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { User, Calendar, Edit, Wrench, Trash2, Printer } from "lucide-react";
+import { User, Calendar, Edit, Wrench, Trash2, Printer, History } from "lucide-react";
 import { 
   AlertDialog, 
   AlertDialogTrigger, 
@@ -30,6 +30,7 @@ interface AssetTableRowProps {
   onMaintenance: (asset: any) => void;
   onDelete: (id: string) => void;
   onPrint: (assets: any[]) => void;
+  onHistory: (asset: any) => void;
   getStatusInfo: (status: string) => any;
   getConditionInfo: (condition: string) => any;
   getCategoryInfo: (category: string) => any;
@@ -49,6 +50,7 @@ export const AssetTableRow = ({
   onMaintenance,
   onDelete,
   onPrint,
+  onHistory,
   getStatusInfo,
   getConditionInfo,
   getCategoryInfo
@@ -205,6 +207,15 @@ export const AssetTableRow = ({
           >
             <Printer className="h-4 w-4" />
             <span className="whitespace-nowrap">In tem</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onHistory(asset)}
+            className="min-h-[40px] min-w-[40px] border-blue-200 text-blue-600 hover:bg-blue-50"
+            title="Lịch sử luân chuyển / Cấp phát"
+          >
+            <History className="h-4 w-4" />
           </Button>
         </div>
       </TableCell>
