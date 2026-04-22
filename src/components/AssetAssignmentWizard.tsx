@@ -139,6 +139,8 @@ interface Asset {
     seat_count?: number; 
     quantity_allocated?: number;
     quantity?: number; // ✅ Added for unit tracking
+    created_at?: string;
+    employee_id?: string | null;
 }
 
 export function AssetAssignmentWizard({
@@ -226,20 +228,22 @@ export function AssetAssignmentWizard({
             setLoading(true);
             const { data, error } = await supabase
                 .from('assets')
-                .select('id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated')
-                .eq('status', 'ACTIVE');
+                .select('id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated, created_at')
+                .in('status', ['ACTIVE', 'IN_STOCK', 'RESERVED'])
+                .order('created_at', { ascending: false });
 
             if (error) throw error;
             
             // Filter out assigned hardware (quantity=1) and fully allocated multi-items
             const available = (data || []).filter(a => {
-                const isSoftware = a.category?.toUpperCase() === 'SOFTWARE';
-                const totalCap = isSoftware ? (a.seat_count || 0) : (a.quantity || 1);
-                const currentAlloc = a.quantity_allocated || 0;
+                const isSoftware = (a as any).category?.toUpperCase() === 'SOFTWARE';
+                const totalCap = isSoftware ? ((a as any).seat_count || 0) : ((a as any).quantity || 1);
+                const currentAlloc = (a as any).quantity_allocated || 0;
                 
                 // If quantity 1 and not software, must have no employee_id
-                if (!isSoftware && totalCap === 1) {
-                    return !a.employee_id;
+                if (!isSoftware && totalCap <= 1) {
+                    // Check for null, undefined, or empty string
+                    return !(a as any).employee_id || (a as any).employee_id === '';
                 }
                 
                 // For multi-item or software, must have capacity left

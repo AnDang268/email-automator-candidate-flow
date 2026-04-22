@@ -414,7 +414,20 @@ export const UserResourcesManager = () => {
   // Dropdown options state - MOVED TO TOP to fix ReferenceError
   const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
   const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string; position?: string }>>([]);
-  const [assets, setAssets] = useState<Array<{ id: string; asset_name: string; asset_code: string; label_asset_code?: string; quantity: number; quantity_allocated: number }>>([]);
+  const [assets, setAssets] = useState<Array<{ 
+    id: string; 
+    asset_name: string; 
+    asset_code: string; 
+    label_asset_code?: string; 
+    quantity: number; 
+    quantity_allocated: number;
+    status: string;
+    category: string;
+    asset_class?: string;
+    notes?: string;
+    supplier?: string;
+    purchase_price?: number;
+  }>>([]);
   const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
   const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
   const [companies, setCompanies] = useState<any[]>([]);
@@ -739,27 +752,6 @@ export const UserResourcesManager = () => {
           description: `Chi tiết: ${empError.message} (Code: ${empError.code})`,
           variant: "destructive"
         });
-      } else {
-        // Load other options
-        const [
-          { data: profilesData },
-          { data: assetsData },
-          { data: networkDevicesData },
-          { data: contractsData },
-          { data: companiesData }
-        ] = await Promise.all([
-          supabase.from('profiles').select('id, full_name, email, department').order('full_name'),
-          supabase.from('assets').select('id, asset_name, asset_code, quantity, quantity_allocated').order('asset_name'),
-          supabase.from('network_devices').select('id, location, ip_address').order('location'),
-          supabase.from('contracts').select('id, contract_title, contract_number').order('contract_title'),
-          supabase.from('company_info').select('*').eq('is_active', true).order('is_default', { ascending: false }).order('company_name')
-        ]);
-
-        setProfiles(profilesData || []);
-        setEmployeesList(employeesData || []);
-        setAssets(assetsData || []);
-        setNetworkDevices(networkDevicesData || []);
-        setContracts(contractsData || []);
         setCompanies(companiesData || []);
         
         // Set default template if available
@@ -781,11 +773,14 @@ export const UserResourcesManager = () => {
 
       setEmployeesList(employeesData || []);
 
-      // Load assets
+      // Load assets with comprehensive fields and availability filters
       const { data: assetsData } = await supabase
         .from('assets')
-        .select('id, asset_name, asset_code, status, category, purchase_date')
+        .select('id, asset_name, asset_code, label_asset_code, status, category, asset_class, quantity, quantity_allocated, notes, supplier, purchase_price, purchase_date')
+        .in('status', ['ACTIVE', 'IN_STOCK', 'RESERVED'])
         .order('asset_name');
+
+      setAssets(assetsData || []);
 
       // Load network devices
       const { data: networkDevicesData } = await supabase

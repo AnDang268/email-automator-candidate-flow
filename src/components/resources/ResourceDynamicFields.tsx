@@ -40,9 +40,9 @@ export const ResourceDynamicFields = ({
               onChange={(e) => handleAssetSelect(e.target.value)}
             >
               <option value="">-- Cấp phát tự do (Không liên kết kho) --</option>
-              {assets.filter(a => (a as any).asset_type === 'software_license').map(a => (
+              {assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE').map(a => (
                 <option key={a.id} value={a.id}>
-                  📦 {a.asset_name} ({a.asset_code}) - Còn {(a as any).total_seats - (a as any).used_seats} seats
+                  📦 {a.asset_name} ({a.asset_code}) - Còn {(a.quantity || 0) - (a.quantity_allocated || 0)} seats
                 </option>
               ))}
             </select>
@@ -233,9 +233,9 @@ export const ResourceDynamicFields = ({
               onChange={(e) => handleAssetSelect(e.target.value)}
             >
               <option value="">-- Cấp phát tự do (Không liên kết kho) --</option>
-              {assets.filter(a => (a as any).asset_type === 'software_license').map(a => (
+              {assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE').map(a => (
                 <option key={a.id} value={a.id}>
-                  📦 {a.asset_name} ({a.asset_code}) - Còn {(a as any).total_seats - (a as any).used_seats} seats
+                  📦 {a.asset_name} ({a.asset_code}) - Còn {(a.quantity || 0) - (a.quantity_allocated || 0)} seats
                 </option>
               ))}
             </select>
@@ -291,14 +291,35 @@ export const ResourceDynamicFields = ({
           <div className="col-span-2 text-sm font-semibold text-teal-700 mb-1 flex items-center gap-2">
             <span className="text-lg">💻</span> Cấu hình & Vị trí thực tế
           </div>
+          
+          <div className="col-span-2">
+            <Label className="text-blue-700 font-bold">Liên kết với Thiết bị trong Kho (Asset)</Label>
+            <select
+              title="Related hardware asset"
+              className="flex h-10 w-full rounded-md border border-blue-200 bg-blue-50/50 px-3 py-2 text-sm font-bold text-blue-900"
+              value={formData.related_asset_id || ''}
+              onChange={(e) => handleAssetSelect(e.target.value)}
+            >
+              <option value="">-- Không liên kết kho (Thiết bị ngoài/Cũ) --</option>
+              {assets.filter(a => a.category?.toUpperCase() !== 'SOFTWARE').map(a => (
+                <option key={a.id} value={a.id}>
+                  📦 {a.asset_name} ({a.asset_code}) - Sẵn sàng
+                </option>
+              ))}
+            </select>
+            <p className="text-[10px] text-blue-600 mt-1 italic">
+              * Chọn từ kho để tự động điền Tên thiết bị, Nhà cung cấp và Giá mua.
+            </p>
+          </div>
+
           <div>
             <Label htmlFor="os_environment">Thông số cấu hình / OS</Label>
             <Input
               id="os_environment"
               placeholder="Windows 11, Core i5, hoặc N/A..."
               value={formData.os_environment || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, os_environment: e.target.value }))}
-              className="bg-white"
+              onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, os_environment: e.target.value } }))}
+              className="bg-white border-teal-100"
             />
           </div>
           <div>
@@ -308,7 +329,7 @@ export const ResourceDynamicFields = ({
               placeholder="Văn phòng HCM, Phòng họp, Bàn làm việc số..."
               value={formData.physical_location || ''}
               onChange={(e) => setFormData(prev => ({ ...prev, physical_location: e.target.value }))}
-              className="bg-white"
+              className="bg-white border-teal-100"
             />
           </div>
         </div>
