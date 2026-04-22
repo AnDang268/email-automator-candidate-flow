@@ -3,7 +3,7 @@ import { TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { User, Calendar, Edit, Wrench, Trash2, Printer, History } from "lucide-react";
+import { User, Calendar, Edit, Wrench, Trash2, Printer, History, FileText } from "lucide-react";
 import { 
   AlertDialog, 
   AlertDialogTrigger, 
@@ -31,6 +31,7 @@ interface AssetTableRowProps {
   onDelete: (id: string) => void;
   onPrint: (assets: any[]) => void;
   onHistory: (asset: any) => void;
+  onDisposalReport: (assets: any[]) => void;
   getStatusInfo: (status: string) => any;
   getConditionInfo: (condition: string) => any;
   getCategoryInfo: (category: string) => any;
@@ -51,6 +52,7 @@ export const AssetTableRow = ({
   onDelete,
   onPrint,
   onHistory,
+  onDisposalReport,
   getStatusInfo,
   getConditionInfo,
   getCategoryInfo
@@ -208,6 +210,20 @@ export const AssetTableRow = ({
             <Printer className="h-4 w-4" />
             <span className="whitespace-nowrap">In tem</span>
           </Button>
+
+          {asset.status === 'DISPOSED' && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onDisposalReport([asset])}
+              className="min-h-[40px] px-3 border-red-200 text-red-600 hover:bg-red-50 font-bold gap-2 transition-colors"
+              title="In biên bản thanh lý"
+            >
+              <FileText className="h-4 w-4" />
+              <span className="whitespace-nowrap">In thanh lý</span>
+            </Button>
+          )}
+
           <Button
             size="sm"
             variant="outline"

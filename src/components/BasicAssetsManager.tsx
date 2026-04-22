@@ -123,6 +123,7 @@ import { AssetAssignmentWizard } from "@/components/AssetAssignmentWizard";
 import { AssetFormDialog } from "./assets/AssetFormDialog";
 import { AssetTableRow } from "./assets/AssetTableRow";
 import { AssetRotationHistoryDialog } from "./assets/AssetRotationHistoryDialog";
+import { AssetDisposalReport } from "./assets/AssetDisposalReport";
 import { handlePrintLabels as printLabelsUtil } from "./assets/assetUtils";
 
 
@@ -140,6 +141,11 @@ interface BasicAsset {
   condition: 'NEW' | 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR' | 'BROKEN';
   purchase_date?: string;
   purchase_price?: number;
+  disposal_date?: string;
+  disposal_price?: number;
+  disposal_recipient?: string;
+  disposal_reason?: string;
+  disposal_method?: string;
   assigned_to?: string; // Legacy field, kept for UI display if needed
   employee_id?: string;
   serial_number?: string;
@@ -220,6 +226,11 @@ const defaultFormData: FormData = {
   is_subscription: true,
   budget_item_id: '',
   label_asset_code: '',
+  disposal_date: '',
+  disposal_price: 0,
+  disposal_recipient: '',
+  disposal_reason: '',
+  disposal_method: 'SOLD',
 };
 
 const defaultCategoryOptions = [
@@ -237,9 +248,12 @@ const defaultCategoryOptions = [
 ];
 
 const statusOptions = [
-  { value: 'ACTIVE', label: 'Active', color: 'bg-green-100 text-green-800', icon: '✅' },
-  { value: 'MAINTENANCE', label: 'Maintenance', color: 'bg-yellow-100 text-yellow-800', icon: '⚠️' },
-  { value: 'RETIRED', label: 'Retired', color: 'bg-red-100 text-red-800', icon: '📴' },
+  { value: 'ACTIVE', label: 'Hoạt động', color: 'bg-green-100 text-green-800', icon: '✅' },
+  { value: 'MAINTENANCE', label: 'Bảo trì', color: 'bg-yellow-100 text-yellow-800', icon: '⚠️' },
+  { value: 'RETIRED', label: 'Ngừng dùng', color: 'bg-red-100 text-red-800', icon: '📴' },
+  { value: 'DISPOSED', label: 'Đã thanh lý', color: 'bg-slate-100 text-slate-800', icon: '🗑️' },
+  { value: 'LOST', label: 'Thất lạc', color: 'bg-zinc-800 text-white', icon: '❓' },
+  { value: 'DAMAGED', label: 'Hư hỏng', color: 'bg-orange-100 text-orange-800', icon: '💥' },
 ];
 
 const conditionOptions = [
@@ -425,6 +439,8 @@ export const BasicAssetsManager = () => {
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [selectedAssetForMaintenance, setSelectedAssetForMaintenance] = useState<{ id: string, name: string } | null>(null);
   const [selectedAssetForHistory, setSelectedAssetForHistory] = useState<{ id: string, name: string, code: string } | null>(null);
+  const [assetsForDisposalReport, setAssetsForDisposalReport] = useState<BasicAsset[]>([]);
+  const [isDisposalReportOpen, setIsDisposalReportOpen] = useState(false);
   const [showAssignmentWizard, setShowAssignmentWizard] = useState(false);
   // Calculate totalPages
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -1262,6 +1278,19 @@ export const BasicAssetsManager = () => {
     });
   };
 
+  const handlePrintDisposalReport = (selectedAssetsToPrint: BasicAsset[]) => {
+    if (selectedAssetsToPrint.length === 0) {
+      toast({
+        title: "Chưa chọn tài sản",
+        description: "Vui lòng chọn ít nhất một tài sản đã thanh lý.",
+        variant: "destructive"
+      });
+      return;
+    }
+    setAssetsForDisposalReport(selectedAssetsToPrint);
+    setIsDisposalReportOpen(true);
+  };
+
   const getStatusInfo = (status: string) => {
     return statusOptions.find(opt => opt.value === status) || statusOptions[0];
   };
@@ -1640,6 +1669,17 @@ export const BasicAssetsManager = () => {
                 onBulkDelete={() => setShowBulkDeleteDialog(true)}
                 onPrint={() => handlePrintLabels(Array.from(selectedAssets.values()))}
                 itemName="tài sản"
+                actions={
+                  <Button
+                    onClick={() => handlePrintDisposalReport(Array.from(selectedAssets.values()))}
+                    variant="outline"
+                    size="sm"
+                    className="min-h-[44px] md:min-h-[40px] font-bold border-red-200 text-red-600 hover:bg-red-50"
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    In thanh lý ({selectedAssets.size})
+                  </Button>
+                }
               />
             </div>
 
@@ -1782,6 +1822,7 @@ export const BasicAssetsManager = () => {
                         onDelete={handleDelete}
                         onPrint={handlePrintLabels}
                         onHistory={(a) => setSelectedAssetForHistory({ id: a.id, name: a.asset_name, code: a.asset_code })}
+                        onDisposalReport={handlePrintDisposalReport}
                         getStatusInfo={getStatusInfo}
                         getConditionInfo={getConditionInfo}
                         getCategoryInfo={getCategoryInfo}
@@ -1859,8 +1900,6 @@ export const BasicAssetsManager = () => {
         </DialogContent>
       </Dialog>
 
-      )}
-      
       {/* Asset Rotation History Dialog */}
       {selectedAssetForHistory && (
         <AssetRotationHistoryDialog
@@ -1871,6 +1910,27 @@ export const BasicAssetsManager = () => {
           assetCode={selectedAssetForHistory.code}
         />
       )}
+
+      {/* Asset Disposal Report Dialog */}
+      <Dialog open={isDisposalReportOpen} onOpenChange={setIsDisposalReportOpen}>
+        <FullScreenDialogContent className="no-print">
+          <div className="p-6 bg-white border-b flex justify-between items-center sticky top-0 z-10 shadow-sm">
+            <div>
+              <DialogTitle className="text-2xl font-black tracking-tight text-zinc-900 leading-none mb-1 font-geist uppercase text-red-600">Biên bản thanh lý tài sản</DialogTitle>
+              <DialogDescription>Xuất biên bản thanh lý cho {assetsForDisposalReport.length} tài sản đã chọn</DialogDescription>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => setIsDisposalReportOpen(false)}>
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
+          <div className="flex-1 overflow-y-auto w-full max-w-none p-0 overflow-x-hidden">
+             <AssetDisposalReport 
+                assets={assetsForDisposalReport} 
+                onClose={() => setIsDisposalReportOpen(false)} 
+             />
+          </div>
+        </FullScreenDialogContent>
+      </Dialog>
 
       {/* Asset Assignment Wizard */}
       <AssetAssignmentWizard

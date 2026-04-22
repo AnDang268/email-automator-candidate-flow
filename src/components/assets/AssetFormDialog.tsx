@@ -32,7 +32,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info, ShieldCheck, Disc, Layers, Hash, QrCode, Building2, MapPin, CircleDollarSign, Link, Database, HardDrive } from "lucide-react";
+import { Check, ChevronsUpDown, Calendar, User, Package, Save, X, Plus, Edit, RefreshCw, Monitor, Smartphone, Cpu, Globe, Wifi, Info, ShieldCheck, Disc, Layers, Hash, QrCode, Building2, MapPin, CircleDollarSign, Link, Database, HardDrive, Trash2, AlertTriangle, FileText, Gavel } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -115,6 +115,10 @@ export const AssetFormDialog = ({
                 )}
                 
                 <TabsTrigger value="other" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">⚙️ Khác</TabsTrigger>
+                
+                {editingAsset && (
+                  <TabsTrigger value="liquidation" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm text-red-600 data-[state=active]:text-red-700">⚖️ Thanh lý</TabsTrigger>
+                )}
               </TabsList>
 
               <TabsContent value="basic" className="space-y-6 animate-in fade-in-50 duration-300">
@@ -721,6 +725,85 @@ export const AssetFormDialog = ({
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     className="min-h-[100px] rounded-xl border-slate-200 resize-none"
                   />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="liquidation" className="space-y-6 animate-in fade-in-50 duration-300">
+                <div className="bg-red-50 border border-red-100 p-4 rounded-xl flex items-start gap-3 mb-4">
+                  <AlertTriangle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-sm font-bold text-red-800">Lưu ý quan trọng về Thanh lý</h4>
+                    <p className="text-xs text-red-700 leading-relaxed mt-1">
+                      Việc chuyển trạng thái sang <strong>Đã thanh lý</strong> đồng nghĩa với việc tài sản này không còn thuộc quyền quản lý hiện tại của công ty và sẽ được hạch toán giảm tài sản. Hành động này thường đi kèm với Biên bản thanh lý cho phòng kế toán.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Calendar className="w-4 h-4 text-slate-400 shrink-0" /> Ngày thanh lý
+                    </Label>
+                    <Input
+                      type="date"
+                      value={formData.disposal_date || ''}
+                      onChange={(e) => setFormData({ ...formData, disposal_date: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <CircleDollarSign className="w-4 h-4 text-slate-400 shrink-0" /> Giá thu hồi (VNĐ)
+                    </Label>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      value={formData.disposal_price || 0}
+                      onChange={(e) => setFormData({ ...formData, disposal_price: Number(e.target.value) })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <User className="w-4 h-4 text-slate-400 shrink-0" /> Người/Đơn vị nhận
+                    </Label>
+                    <Input
+                      placeholder="VD: Công ty phế liệu, Nhân viên mua lại..."
+                      value={formData.disposal_recipient || ''}
+                      onChange={(e) => setFormData({ ...formData, disposal_recipient: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <Gavel className="w-4 h-4 text-slate-400 shrink-0" /> Hình thức thanh lý
+                    </Label>
+                    <Select
+                      value={formData.disposal_method || 'SOLD'}
+                      onValueChange={(value) => setFormData({ ...formData, disposal_method: value })}
+                    >
+                      <SelectTrigger className="h-10 rounded-lg border-slate-200">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl border-slate-200 shadow-xl">
+                        <SelectItem value="SOLD">Bán thanh lý</SelectItem>
+                        <SelectItem value="SCRAP">Bán phế liệu / Hủy bỏ</SelectItem>
+                        <SelectItem value="DONATED">Tặng / Quyên góp</SelectItem>
+                        <SelectItem value="LOST">Mất mát / Thất lạc</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                      <FileText className="w-4 h-4 text-slate-400 shrink-0" /> Lý do chi tiết
+                    </Label>
+                    <Input
+                      placeholder="VD: Máy hỏng mainboard, chi phí sửa chữa quá cao..."
+                      value={formData.disposal_reason || ''}
+                      onChange={(e) => setFormData({ ...formData, disposal_reason: e.target.value })}
+                      className="h-10 rounded-lg border-slate-200"
+                    />
+                  </div>
                 </div>
               </TabsContent>
             </Tabs>

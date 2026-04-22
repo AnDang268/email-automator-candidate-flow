@@ -74,6 +74,11 @@ export class DatabaseSetupService {
       ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS subscription_renew_date DATE;
       ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
       ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS budget_item_id UUID;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_date DATE;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_price NUMERIC;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_recipient TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_reason TEXT;
+      ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_method TEXT;
       ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
       ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS created_by UUID;
       ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT now();
@@ -537,6 +542,11 @@ export class DatabaseSetupService {
           subscription_renew_date DATE,
           is_subscription BOOLEAN DEFAULT true,
           budget_item_id UUID,
+          disposal_date DATE,
+          disposal_price NUMERIC,
+          disposal_recipient TEXT,
+          disposal_reason TEXT,
+          disposal_method TEXT,
           updated_at TIMESTAMPTZ DEFAULT now(),
           created_by UUID,
           created_at TIMESTAMPTZ DEFAULT now()
@@ -593,6 +603,11 @@ export class DatabaseSetupService {
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS warranty_end_date DATE;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS is_subscription BOOLEAN DEFAULT true;
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS current_value NUMERIC;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_date DATE;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_price NUMERIC;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_recipient TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_reason TEXT;
+        ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS disposal_method TEXT;
 
         -- Audit columns
         ALTER TABLE public.assets ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT now();
