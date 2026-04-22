@@ -447,7 +447,11 @@ export const BasicAssetsManager = () => {
 
       // Apply filters
       if (statusFilter && statusFilter !== 'all') {
-        query = query.eq('status', statusFilter);
+        if (statusFilter === 'UNASSIGNED') {
+          query = query.is('employee_id', null);
+        } else {
+          query = query.eq('status', statusFilter);
+        }
       }
 
       // Apply category filter
@@ -1270,6 +1274,7 @@ export const BasicAssetsManager = () => {
   const filterOptions: FilterOption[] = [
     { value: 'all', label: 'Tất cả', count: totalCount },
     { value: 'ACTIVE', label: 'Hoạt động' },
+    { value: 'UNASSIGNED', label: 'Chưa cấp phát' },
     { value: 'MAINTENANCE', label: 'Bảo trì' },
     { value: 'RETIRED', label: 'Ngừng dùng' },
   ];

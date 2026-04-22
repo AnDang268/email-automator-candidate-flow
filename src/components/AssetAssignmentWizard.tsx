@@ -229,7 +229,8 @@ export function AssetAssignmentWizard({
             const { data, error } = await supabase
                 .from('assets')
                 .select('id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated, created_at')
-                .in('status', ['ACTIVE', 'IN_STOCK', 'RESERVED'])
+                // Include broad range of "ready" statuses
+                .in('status', ['ACTIVE', 'Active', 'IN_STOCK', 'In Stock', 'RESERVED', 'Reserved', 'AVAILABLE', 'Available', 'READY', 'Ready'])
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
@@ -237,17 +238,30 @@ export function AssetAssignmentWizard({
             // Filter out assigned hardware (quantity=1) and fully allocated multi-items
             const available = (data || []).filter(a => {
                 const isSoftware = (a as any).category?.toUpperCase() === 'SOFTWARE';
-                const totalCap = isSoftware ? ((a as any).seat_count || 0) : ((a as any).quantity || 1);
-                const currentAlloc = (a as any).quantity_allocated || 0;
+                const quantity = Number((a as any).quantity || 1);
+                const seatCount = (a as any).seat_count !== null ? Number((a as any).seat_count) : null;
+                const quantityAllocated = Number((a as any).quantity_allocated || 0);
+                const employeeId = (a as any).employee_id;
                 
-                // If quantity 1 and not software, must have no employee_id
-                if (!isSoftware && totalCap <= 1) {
-                    // Check for null, undefined, or empty string
-                    return !(a as any).employee_id || (a as any).employee_id === '';
+                // 1. Hardware - Single item (Quantity 1)
+                // MUST have no employee assigned. We ignore quantity_allocated here as employee_id is the primary truth for single hardware.
+                if (!isSoftware && quantity === 1) {
+                    return !employeeId || employeeId === '';
                 }
                 
-                // For multi-item or software, must have capacity left
-                return currentAlloc < totalCap;
+                // 2. Hardware - Multi-item (Quantity > 1) 
+                // Must have remaining capacity
+                if (!isSoftware && quantity > 1) {
+                    return quantityAllocated < quantity;
+                }
+                
+                // 3. Software
+                // If seatCount is null, it's unlimited. Otherwise check capacity.
+                if (isSoftware) {
+                    return seatCount === null || quantityAllocated < seatCount;
+                }
+                
+                return false;
             });
             
             setAssets(available);
@@ -267,6 +281,11 @@ export function AssetAssignmentWizard({
             setAssignmentDate(new Date());
             setNote('');
             setShowPrint(false);
+            // Reset filters to ensure new assets are visible
+            setSearchAsset('');
+            setAssetCategoryFilter('all');
+            setSearchEmployee('');
+            setEmployeeDepartmentFilter('all');
             loadEmployees();
         }
     }, [open]);
@@ -336,15 +355,26 @@ export function AssetAssignmentWizard({
         const matchesCategory = assetCategoryFilter === 'all' || a.category === assetCategoryFilter;
         if (!matchesCategory) return false;
 
-        // 2. Availability filter
+        // 2. Availability filter (Consistency with loadAssets)
         const isSoftware = a.category?.toUpperCase() === 'SOFTWARE';
-        if (isSoftware) {
-             // Software is available if seat_count is null (unlimited) or space remains
-             return !a.seat_count || (a.quantity_allocated || 0) < a.seat_count;
-        } else {
-             // Hardware is available if it has no owner OR if it's a multi-item asset with space
-             return (a.quantity_allocated || 0) < (a.quantity || 1);
+        const quantity = Number(a.quantity || 1);
+        const seatCount = a.seat_count !== null ? Number(a.seat_count) : null;
+        const quantityAllocated = Number(a.quantity_allocated || 0);
+        const employeeId = (a as any).employee_id;
+        
+        if (!isSoftware && quantity === 1) {
+            return !employeeId || employeeId === '';
         }
+        
+        if (!isSoftware && quantity > 1) {
+            return quantityAllocated < quantity;
+        }
+        
+        if (isSoftware) {
+            return seatCount === null || quantityAllocated < seatCount;
+        }
+
+        return false;
     });
 
     const toggleAssetSelection = (asset: Asset) => {

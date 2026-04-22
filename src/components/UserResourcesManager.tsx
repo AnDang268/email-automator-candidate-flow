@@ -776,11 +776,10 @@ export const UserResourcesManager = () => {
       // Load assets with comprehensive fields and availability filters
       const { data: assetsData } = await supabase
         .from('assets')
-        .select('id, asset_name, asset_code, label_asset_code, status, category, asset_class, quantity, quantity_allocated, notes, supplier, purchase_price, purchase_date')
-        .in('status', ['ACTIVE', 'IN_STOCK', 'RESERVED'])
+        .select('id, asset_name, asset_code, label_asset_code, status, category, asset_class, quantity, quantity_allocated, notes, supplier, purchase_price, purchase_date, employee_id, seat_count')
+        .in('status', ['ACTIVE', 'Active', 'IN_STOCK', 'In Stock', 'RESERVED', 'Reserved', 'AVAILABLE', 'Available', 'READY', 'Ready'])
         .order('asset_name');
 
-      setAssets(assetsData || []);
 
       // Load network devices
       const { data: networkDevicesData } = await supabase
@@ -803,8 +802,31 @@ export const UserResourcesManager = () => {
         .eq('status', 'APPROVED')
         .order('category');
 
+      // Filter only available assets (consistency with AssetAssignmentWizard)
+      const availableAssets = (assetsData || []).filter(a => {
+        const isSoftware = a.category?.toUpperCase() === 'SOFTWARE';
+        const quantity = Number(a.quantity || 1);
+        const seatCount = a.seat_count !== null ? Number(a.seat_count) : null;
+        const quantityAllocated = Number(a.quantity_allocated || 0);
+        const employeeId = a.employee_id;
+        
+        if (!isSoftware && quantity === 1) {
+          return !employeeId || employeeId === '';
+        }
+        
+        if (!isSoftware && quantity > 1) {
+          return quantityAllocated < quantity;
+        }
+        
+        if (isSoftware) {
+          return seatCount === null || quantityAllocated < seatCount;
+        }
+        
+        return false;
+      });
+
       setProfiles(profilesData || []);
-      setAssets(assetsData || []);
+      setAssets(availableAssets);
       setNetworkDevices(networkDevicesData || []);
       setContracts(contractsData || []);
       setBudgetItems(budgetData || []);
@@ -976,6 +998,30 @@ export const UserResourcesManager = () => {
       let successCount = 0;
       let errorCount = 0;
 
+      // ─── RELEASE ASSETS ───
+      try {
+        const resourcesToDelete = resources.filter(r => selectedIds.has(r.id));
+        for (const res of resourcesToDelete) {
+          if (!res || !res.related_asset_id) continue;
+
+          const asset = assets.find(a => a.id === res.related_asset_id);
+          if (asset) {
+            if (asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1) {
+              await supabase
+                .from('assets')
+                .update({ employee_id: null, status: 'ACTIVE' })
+                .eq('id', asset.id);
+            } else {
+              // Recalculate remaining allocations excluding this one (and all deleted ones)
+              // This is a bit complex for bulk, but since we are deleting anyway, 
+              // we can just re-count after deletion. 
+            }
+          }
+        }
+      } catch (syncErr) {
+        console.error('Bulk sync failed:', syncErr);
+      }
+
       for (const id of selectedIds) {
         try {
           const { error } = await supabase
@@ -989,6 +1035,27 @@ export const UserResourcesManager = () => {
           console.error(`Error deleting resource ${id}:`, error);
           errorCount++;
         }
+      }
+
+      // ─── FINAL RE-COUNT FOR MULTI-ASSETS ───
+      try {
+        const uniqueMultiAssetIds = new Set(
+          resources.filter(r => selectedIds.has(r.id) && r.related_asset_id).map(r => r.related_asset_id)
+        );
+        for (const assetId of uniqueMultiAssetIds) {
+           const { count } = await supabase
+              .from('user_resources')
+              .select('*', { count: 'exact', head: true })
+              .eq('related_asset_id', assetId)
+              .not('status', 'eq', 'REVOKED');
+            
+            await supabase
+              .from('assets')
+              .update({ quantity_allocated: count || 0 })
+              .eq('id', assetId);
+        }
+      } catch (finalSyncErr) {
+        console.error('Final bulk sync count failed:', finalSyncErr);
       }
 
       if (successCount > 0) {
@@ -1359,6 +1426,47 @@ export const UserResourcesManager = () => {
         toast({ title: "Tạo mới thành công", description: "Tài nguyên mới đã được thêm vào hệ thống" });
       }
 
+      // ─── PART D: Synchronization with Assets Table ───
+      try {
+        const resourcesToSync = savedResources.length > 0 ? savedResources : [editingResource];
+        for (const res of resourcesToSync) {
+          if (!res || !res.related_asset_id) continue;
+
+          // Find asset info
+          const asset = assets.find(a => a.id === res.related_asset_id);
+          if (!asset) continue;
+
+          const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
+          const quantity = Number(asset.quantity || 1);
+
+          if (!isSoftware && quantity === 1) {
+            // Hardware - Single item: Bind employee_id
+            await supabase
+              .from('assets')
+              .update({ 
+                employee_id: res.employee_id || null, // Could be null if unassigned
+                status: res.status === 'ACTIVE' ? 'ALLOCATED' : asset.status 
+              })
+              .eq('id', res.related_asset_id);
+          } else {
+            // Multi-item / Software: Update quantity_allocated
+            // Fetch fresh count from user_resources to be safe
+            const { count } = await supabase
+              .from('user_resources')
+              .select('*', { count: 'exact', head: true })
+              .eq('related_asset_id', res.related_asset_id)
+              .not('status', 'eq', 'REVOKED'); // Only count active allocations
+
+            await supabase
+              .from('assets')
+              .update({ quantity_allocated: count || 0 })
+              .eq('id', res.related_asset_id);
+          }
+        }
+      } catch (syncErr) {
+        console.error('Asset sync failed:', syncErr);
+      }
+
       await loadResources();
       
       // If print was requested, trigger it before closing dialog
@@ -1386,12 +1494,44 @@ export const UserResourcesManager = () => {
   // Handle delete
   const handleDelete = useCallback(async (resourceId: string) => {
     try {
+      // Fetch resource first to know what to release
+      const { data: resource } = await supabase
+        .from('user_resources')
+        .select('*')
+        .eq('id', resourceId)
+        .single();
+
       const { error } = await supabase
         .from('user_resources')
         .delete()
         .eq('id', resourceId);
 
       if (error) throw error;
+
+      // Release asset
+      if (resource?.related_asset_id) {
+        const asset = assets.find(a => a.id === resource.related_asset_id);
+        if (asset) {
+          if (asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1) {
+            await supabase
+              .from('assets')
+              .update({ employee_id: null, status: 'ACTIVE' })
+              .eq('id', asset.id);
+          } else {
+            // Decrement allocation count
+            const { count } = await supabase
+              .from('user_resources')
+              .select('*', { count: 'exact', head: true })
+              .eq('related_asset_id', asset.id)
+              .not('status', 'eq', 'REVOKED');
+            
+            await supabase
+              .from('assets')
+              .update({ quantity_allocated: count || 0 })
+              .eq('id', asset.id);
+          }
+        }
+      }
 
       toast({
         title: "Xóa thành công",
@@ -1614,6 +1754,32 @@ export const UserResourcesManager = () => {
           .eq('id', resource.id);
 
         if (error) throw error;
+
+        // ─── RELEASE ASSET ───
+        if (resource.related_asset_id) {
+          const assetInfo = assets.find(a => a.id === resource.related_asset_id);
+          if (assetInfo) {
+            if (assetInfo.category?.toUpperCase() !== 'SOFTWARE' && (assetInfo.quantity || 1) === 1) {
+              await supabase
+                .from('assets')
+                .update({ employee_id: null, status: 'ACTIVE' })
+                .eq('id', assetInfo.id);
+            } else {
+              // Decrement
+              const { count } = await supabase
+                .from('user_resources')
+                .select('*', { count: 'exact', head: true })
+                .eq('related_asset_id', assetInfo.id)
+                .not('status', 'eq', 'REVOKED');
+              
+              await supabase
+                .from('assets')
+                .update({ quantity_allocated: count || 0 })
+                .eq('id', assetInfo.id);
+            }
+          }
+        }
+
         results.push(resource.resource_name);
       }
 
@@ -1680,6 +1846,31 @@ export const UserResourcesManager = () => {
           .eq('id', resource.id);
 
         if (updateError) throw updateError;
+
+        // ─── RELEASE ASSET ───
+        if (resource.related_asset_id) {
+          const assetInfo = assets.find(a => a.id === resource.related_asset_id);
+          if (assetInfo) {
+            if (assetInfo.category?.toUpperCase() !== 'SOFTWARE' && (assetInfo.quantity || 1) === 1) {
+              await supabase
+                .from('assets')
+                .update({ employee_id: null, status: 'ACTIVE' })
+                .eq('id', assetInfo.id);
+            } else {
+              // Decrement
+              const { count } = await supabase
+                .from('user_resources')
+                .select('*', { count: 'exact', head: true })
+                .eq('related_asset_id', assetInfo.id)
+                .not('status', 'eq', 'REVOKED');
+              
+              await supabase
+                .from('assets')
+                .update({ quantity_allocated: count || 0 })
+                .eq('id', assetInfo.id);
+            }
+          }
+        }
       }
       
       // 2. Prepare data for Signing
