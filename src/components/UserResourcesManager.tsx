@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
-import { 
-  fetchHandoverData, 
+import {
+  fetchHandoverData,
   handleOpenHandoverWindow,
   generateBatchId,
   formatResourceNotes
@@ -139,10 +139,10 @@ import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../hooks/useAuth";
 import { UserResource } from "@/types/user-resource";
 import { BatchGroupComponent } from "./BatchGroupComponent";
-import { 
-  fmtDate, daysUntilExp, isExpiredDate, isExpiringSoon, 
-  RESOURCE_TYPE_LABELS, InternalStatusBadge, 
-  InternalHandoverBadge, InternalExpiryCell 
+import {
+  fmtDate, daysUntilExp, isExpiredDate, isExpiringSoon,
+  RESOURCE_TYPE_LABELS, InternalStatusBadge,
+  InternalHandoverBadge, InternalExpiryCell
 } from "./ResourceHelpers";
 // Redundant import removed
 // TEMPORARILY DISABLED: Causing bundling errors
@@ -155,14 +155,14 @@ import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
 const userResourcesExportConfig = {
   tableName: 'user_resources',
   columns: [
-    'resource_type', 
-    'resource_name', 
-    'employee_id', 
-    'username', 
-    'password', 
-    'email_assigned', 
-    'status', 
-    'allocated_date', 
+    'resource_type',
+    'resource_name',
+    'employee_id',
+    'username',
+    'password',
+    'email_assigned',
+    'status',
+    'allocated_date',
     'expiry_date',
     'notes'
   ],
@@ -400,7 +400,7 @@ export const UserResourcesManager = () => {
     recallDate?: string;
   } | null>(null);
 
-  
+
   // Recall State
   const [showRecallDialog, setShowRecallDialog] = useState(false);
   const [recallingResources, setRecallingResources] = useState<UserResource[]>([]);
@@ -410,16 +410,16 @@ export const UserResourcesManager = () => {
   const [openFormEmployeeCombobox, setOpenFormEmployeeCombobox] = useState(false); // For modal form
   const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
   const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
-  
+
   // Dropdown options state - MOVED TO TOP to fix ReferenceError
   const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
   const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string; position?: string }>>([]);
-  const [assets, setAssets] = useState<Array<{ 
-    id: string; 
-    asset_name: string; 
-    asset_code: string; 
-    label_asset_code?: string; 
-    quantity: number; 
+  const [assets, setAssets] = useState<Array<{
+    id: string;
+    asset_name: string;
+    asset_code: string;
+    label_asset_code?: string;
+    quantity: number;
     quantity_allocated: number;
     status: string;
     category: string;
@@ -448,17 +448,17 @@ export const UserResourcesManager = () => {
   // Helper to format comprehensive notes from across tabs (excluding Cost)
   const formatResourceNotes = (item: UserResource): string => {
     const parts: string[] = [];
-    
+
     // 1. Existing notes & description
     if (item.notes) parts.push(item.notes);
     if (item.resource_description && item.resource_description !== item.resource_name) {
       parts.push(`Mô tả: ${item.resource_description}`);
     }
-    
+
     if (item.registered_email && item.registered_email !== item.username) {
       parts.push(`Email đăng ký: ${item.registered_email}`);
     }
-    
+
     if (item.mfa_enabled) {
       let mfaLabel = `2FA: Bật`;
       if (item.mfa_method) mfaLabel += ` (${item.mfa_method})`;
@@ -472,7 +472,7 @@ export const UserResourcesManager = () => {
     if (item.software_version) parts.push(`Phiên bản: ${item.software_version}`);
     if (item.device_serial && !item.related_asset_id) parts.push(`S/N: ${item.device_serial}`);
     if (item.installation_date) parts.push(`Ngày cài: ${fmtDate(item.installation_date)}`);
-    
+
     // 4. Contact & Support
     if (item.it_support_contact) parts.push(`HT kỹ thuật: ${item.it_support_contact}`);
     if (item.documentation_url) parts.push(`Tài liệu: ${item.documentation_url}`);
@@ -524,7 +524,7 @@ export const UserResourcesManager = () => {
       const notes = formatResourceNotes(r);
       return `- ${r.resource_name} (${r.quantity || 1})${notes ? `\n  [Ghi chú: ${notes.replace(/\n/g, '; ')}]` : ''}`;
     }).join('\n');
-    
+
     setTemplateSelectorContext({
       employeeId: firstItem.employee_id || firstItem.user_id || '',
       resourceIds: resources.map(r => r.id),
@@ -623,7 +623,7 @@ export const UserResourcesManager = () => {
       let statsQuery = supabase
         .from('user_resources')
         .select('status, expiry_date, batch_id');
-      
+
       // Mirror the same filters to statsQuery
       if (statusFilter && statusFilter !== 'all') statsQuery = statsQuery.eq('status', statusFilter);
       if (typeFilter && typeFilter !== 'all') statsQuery = statsQuery.eq('resource_type', typeFilter);
@@ -753,7 +753,7 @@ export const UserResourcesManager = () => {
           variant: "destructive"
         });
         setCompanies(companiesData || []);
-        
+
         // Set default template if available
         if (companiesData && companiesData.length > 0) {
           const defaultComp = companiesData.find(c => c.is_default) || companiesData[0];
@@ -809,19 +809,19 @@ export const UserResourcesManager = () => {
         const seatCount = a.seat_count !== null ? Number(a.seat_count) : null;
         const quantityAllocated = Number(a.quantity_allocated || 0);
         const employeeId = a.employee_id;
-        
+
         if (!isSoftware && quantity === 1) {
           return !employeeId || employeeId === '';
         }
-        
+
         if (!isSoftware && quantity > 1) {
           return quantityAllocated < quantity;
         }
-        
+
         if (isSoftware) {
           return seatCount === null || quantityAllocated < seatCount;
         }
-        
+
         return false;
       });
 
@@ -954,7 +954,7 @@ export const UserResourcesManager = () => {
   const groupedBatches = useMemo(() => {
     const groups: Record<string, UserResource[]> = {};
     const noBatch: UserResource[] = [];
-    
+
     filteredResourcesByExpiry.forEach(r => {
       if (r.batch_id) {
         if (!groups[r.batch_id]) groups[r.batch_id] = [];
@@ -1043,16 +1043,16 @@ export const UserResourcesManager = () => {
           resources.filter(r => selectedIds.has(r.id) && r.related_asset_id).map(r => r.related_asset_id)
         );
         for (const assetId of uniqueMultiAssetIds) {
-           const { count } = await supabase
-              .from('user_resources')
-              .select('*', { count: 'exact', head: true })
-              .eq('related_asset_id', assetId)
-              .not('status', 'eq', 'REVOKED');
-            
-            await supabase
-              .from('assets')
-              .update({ quantity_allocated: count || 0 })
-              .eq('id', assetId);
+          const { count } = await supabase
+            .from('user_resources')
+            .select('*', { count: 'exact', head: true })
+            .eq('related_asset_id', assetId)
+            .not('status', 'eq', 'REVOKED');
+
+          await supabase
+            .from('assets')
+            .update({ quantity_allocated: count || 0 })
+            .eq('id', assetId);
         }
       } catch (finalSyncErr) {
         console.error('Final bulk sync count failed:', finalSyncErr);
@@ -1093,11 +1093,11 @@ export const UserResourcesManager = () => {
   // Updated to include ONLY columns that might genuinely be missing from legacy DBs
   // but are still sent by some parts of the frontend.
   const NEW_COLS = [
-    'billing_cycle', 'next_billing_date', 'purchase_price', 'software_license_id', 
-    'credential_vault_id', 'registered_email', 'mfa_enabled', 'mfa_method', 
-    'recovery_contact', 'invoice_ref', 'vendor_name', 'receiver_confirmed', 
+    'billing_cycle', 'next_billing_date', 'purchase_price', 'software_license_id',
+    'credential_vault_id', 'registered_email', 'mfa_enabled', 'mfa_method',
+    'recovery_contact', 'invoice_ref', 'vendor_name', 'receiver_confirmed',
     'installed_on_asset', 'os_environment', 'physical_location',
-    'it_support_contact', 'backup_contact', 'documentation_url', 
+    'it_support_contact', 'backup_contact', 'documentation_url',
     'device_serial', 'software_version', 'installation_date', 'permissions',
     'budget_item_id', 'it_name', 'sender_name', 'sender_dept', 'it_dept',
     'it_user_id', 'sender_user_id', 'updated_by', 'batch_id', 'assigned_at',
@@ -1177,7 +1177,7 @@ export const UserResourcesManager = () => {
           monthly_cost: (formData.unit_monthly_cost || 0) * qty,
           cost_center: formData.cost_center?.trim() || null,
           employee_id_legacy: formData.employee_id?.trim() || null,
-          
+
           // Technical & Access fields (Moved to details to avoid 400 errors)
           billing_cycle: formData.billing_cycle || 'na',
           next_billing_date: formData.next_billing_date || null,
@@ -1262,11 +1262,11 @@ export const UserResourcesManager = () => {
           allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
           expiry_date: formData.expiry_date || null,
           status: formData.status,
-          handover_status: shouldPrint && formData.handover_status === 'NOT_STARTED' 
-            ? 'IN_PROGRESS' 
+          handover_status: shouldPrint && formData.handover_status === 'NOT_STARTED'
+            ? 'IN_PROGRESS'
             : formData.handover_status,
-          handover_date: (shouldPrint && !formData.handover_date) 
-            ? new Date().toISOString().split('T')[0] 
+          handover_date: (shouldPrint && !formData.handover_date)
+            ? new Date().toISOString().split('T')[0]
             : (formData.handover_date || null),
           handover_notes: formData.handover_notes?.trim() || null,
           notes: itemNotes?.trim() || formData.notes?.trim() || null,
@@ -1314,27 +1314,27 @@ export const UserResourcesManager = () => {
 
         // ─── PART A: Prepare Module List ───
         const itemsToProcess = [...(formData.allocation_items || [])];
-        
+
         // If sub_modules string is provided, split it and add as items
         if (formData.sub_modules && formData.sub_modules.trim()) {
-           const moduleNames = formData.sub_modules.split(',').map(m => m.trim()).filter(Boolean);
-           moduleNames.forEach(mv => {
-              itemsToProcess.push({
-                 id: Math.random().toString(36).substr(2, 9),
-                 type: 'CUSTOM', // Treat as custom so it doesn't try to link to a fixed asset ID
-                 resource_name: mv,
-                 quantity: 1,
-                 resource_type: formData.resource_type,
-                 details: {}
-              });
-           });
+          const moduleNames = formData.sub_modules.split(',').map(m => m.trim()).filter(Boolean);
+          moduleNames.forEach(mv => {
+            itemsToProcess.push({
+              id: Math.random().toString(36).substr(2, 9),
+              type: 'CUSTOM', // Treat as custom so it doesn't try to link to a fixed asset ID
+              resource_name: mv,
+              quantity: 1,
+              resource_type: formData.resource_type,
+              details: {}
+            });
+          });
         }
 
         // ─── PART B: Auto-create Assets for CUSTOM items ───
         const finalPayload = [];
         for (const item of itemsToProcess) {
           let assetId = item.asset_id;
-          
+
           if (item.type === 'CUSTOM') {
             // Create in assets table first
             const assetCode = `AS-${new Date().getTime().toString().substr(-6)}-${Math.floor(Math.random() * 100)}`;
@@ -1350,7 +1350,7 @@ export const UserResourcesManager = () => {
               }])
               .select()
               .single();
-              
+
             if (!assetErr && newAsset) {
               assetId = newAsset.id;
               console.log('Auto-created asset:', assetId);
@@ -1358,7 +1358,7 @@ export const UserResourcesManager = () => {
               console.error('Failed to auto-create asset:', assetErr);
             }
           }
-          
+
           finalPayload.push(constructResourceData(
             item.resource_name,
             item.resource_type || formData.resource_type,
@@ -1375,7 +1375,7 @@ export const UserResourcesManager = () => {
         const { data: insertedData, error: bulkError } = await safeInsertUserResources(finalPayload);
         if (bulkError) throw bulkError;
         savedResources = insertedData as UserResource[] || [];
-        
+
         toast({
           title: "Cấp phát thành công",
           description: `Đã cấp phát ${finalPayload.length} tài nguyên cho nhân viên (Batch: ${batchId}).`
@@ -1400,13 +1400,13 @@ export const UserResourcesManager = () => {
         const { data: updatedData, error: updateError } = await safeUpdateUserResource(resourceData, editingResource.id);
         if (updateError) throw updateError;
         savedResources = updatedData as UserResource[] || [];
-        
+
         toast({ title: "Cập nhật thành công", description: "Thông tin tài nguyên đã được cập nhật" });
 
       } else {
         // CREATE SINGLE (Legacy/Fallback)
         const batchId = formData.batch_id || await generateNextBatchId();
-        
+
         const resourceData = constructResourceData(
           formData.resource_name,
           formData.resource_type,
@@ -1422,7 +1422,7 @@ export const UserResourcesManager = () => {
         const { data: insertedData, error: singleError } = await safeInsertUserResources([resourceData]);
         if (singleError) throw singleError;
         savedResources = insertedData as UserResource[] || [];
-        
+
         toast({ title: "Tạo mới thành công", description: "Tài nguyên mới đã được thêm vào hệ thống" });
       }
 
@@ -1443,9 +1443,9 @@ export const UserResourcesManager = () => {
             // Hardware - Single item: Bind employee_id
             await supabase
               .from('assets')
-              .update({ 
+              .update({
                 employee_id: res.employee_id || null, // Could be null if unassigned
-                status: res.status === 'ACTIVE' ? 'ALLOCATED' : asset.status 
+                status: res.status === 'ACTIVE' ? 'ALLOCATED' : asset.status
               })
               .eq('id', res.related_asset_id);
           } else {
@@ -1468,7 +1468,7 @@ export const UserResourcesManager = () => {
       }
 
       await loadResources();
-      
+
       // If print was requested, trigger it before closing dialog
       if (shouldPrint && savedResources.length > 0) {
         const printData = await prepareHandoverData(savedResources);
@@ -1524,7 +1524,7 @@ export const UserResourcesManager = () => {
               .select('*', { count: 'exact', head: true })
               .eq('related_asset_id', asset.id)
               .not('status', 'eq', 'REVOKED');
-            
+
             await supabase
               .from('assets')
               .update({ quantity_allocated: count || 0 })
@@ -1552,8 +1552,8 @@ export const UserResourcesManager = () => {
   const handleAssetSelect = (assetId: string) => {
     const asset = assets.find(a => a.id === assetId);
     if (!asset) {
-      setFormData(prev => ({ 
-        ...prev, 
+      setFormData(prev => ({
+        ...prev,
         related_asset_id: '',
         vendor_name: '',
         billing_cycle: 'na',
@@ -1608,11 +1608,11 @@ export const UserResourcesManager = () => {
         details: resource.details || {},
         // Prevent batch detach on update
         physical_location: resource.physical_location || '',
-        
+
         // Batch info
         batch_id: resource.batch_id || '',
         assigned_at: resource.assigned_at || '',
-        
+
         // New schema fields mappings
         billing_cycle: resource.billing_cycle || 'na',
         next_billing_date: resource.next_billing_date || '',
@@ -1735,10 +1735,10 @@ export const UserResourcesManager = () => {
     setSaving(true);
     try {
       const dateStr = fmtDate(recallDate);
-      
+
       const results = [];
       for (const resource of recallingResources) {
-        const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` + 
+        const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` +
           (resource.notes ? `\n--- Ghi chú cũ ---\n${resource.notes}` : '');
 
         const { error } = await supabase
@@ -1771,7 +1771,7 @@ export const UserResourcesManager = () => {
                 .select('*', { count: 'exact', head: true })
                 .eq('related_asset_id', assetInfo.id)
                 .not('status', 'eq', 'REVOKED');
-              
+
               await supabase
                 .from('assets')
                 .update({ quantity_allocated: count || 0 })
@@ -1785,30 +1785,30 @@ export const UserResourcesManager = () => {
 
       toast({
         title: "Thu hồi thành công",
-        description: recallingResources.length === 1 
+        description: recallingResources.length === 1
           ? `Đã thu hồi tài nguyên: ${results[0]}`
           : `Đã thu hồi ${recallingResources.length} tài nguyên trong đợt này.`
       });
 
       await loadResources();
-      
+
       // Print handling for the first one or consolidated?
       // For now, let's keep existing print logic for single/multiple
       const recalledDataList = recallingResources.map(r => ({ ...r, status: 'REVOKED' } as UserResource));
       const printData = await prepareHandoverData(recalledDataList);
-      
+
       if (printData) {
         setPrintData({ ...printData, isRecall: true, recallReason, recallDate });
         setShowPrintDialog(true);
       }
 
     } catch (error) {
-       console.error('Error recalling resources:', error);
-       toast({
-         title: "Lỗi thu hồi",
-         description: "Không thể thu hồi một hoặc nhiều tài nguyên.",
-         variant: "destructive"
-       });
+      console.error('Error recalling resources:', error);
+      toast({
+        title: "Lỗi thu hồi",
+        description: "Không thể thu hồi một hoặc nhiều tài nguyên.",
+        variant: "destructive"
+      });
     } finally {
       setSaving(false);
       setShowRecallDialog(false);
@@ -1830,7 +1830,7 @@ export const UserResourcesManager = () => {
 
       // 1. Mark resources as REVOKED first
       for (const resource of recallingResources) {
-        const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` + 
+        const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` +
           (resource.notes ? `\n--- Ghi chú cũ ---\n${resource.notes}` : '');
 
         const { error: updateError } = await supabase
@@ -1863,7 +1863,7 @@ export const UserResourcesManager = () => {
                 .select('*', { count: 'exact', head: true })
                 .eq('related_asset_id', assetInfo.id)
                 .not('status', 'eq', 'REVOKED');
-              
+
               await supabase
                 .from('assets')
                 .update({ quantity_allocated: count || 0 })
@@ -1872,7 +1872,7 @@ export const UserResourcesManager = () => {
           }
         }
       }
-      
+
       // 2. Prepare data for Signing
       const recalledDataList = recallingResources.map(r => ({ ...r, status: 'REVOKED' } as UserResource));
       const handoverData = await prepareHandoverData(recalledDataList);
@@ -1899,12 +1899,12 @@ export const UserResourcesManager = () => {
         isRecall: true,
         recallReason,
         recallDate,
-        existingHandoverId: existingHandover?.token 
+        existingHandoverId: existingHandover?.token
       });
 
       setSelectedSignTemplate('KTT');
-      setShowRecallDialog(false); 
-      setShowSignTemplateSelect(true); 
+      setShowRecallDialog(false);
+      setShowSignTemplateSelect(true);
 
     } catch (error: any) {
       console.error('Error creating recall signing link:', error);
@@ -2003,26 +2003,26 @@ export const UserResourcesManager = () => {
 
         const typeInfo = getTypeInfo(resource.resource_type);
         const statusInfo = getStatusInfo(resource.status);
-        
+
         // Build detailed resource name with technical focus
         let resourceDetails = resource.resource_name;
         const subDetails = [];
-        
+
         // 1. Access Info (Email, Username)
         if (resource.registered_email) subDetails.push(`📧 Email: ${resource.registered_email}`);
         if (resource.username && resource.resource_type !== 'EMAIL_ACCOUNT') subDetails.push(`👤 Acc: ${resource.username}`);
-        
+
         // 2. Technical Info (SN, Key)
         if (resource.device_serial) subDetails.push(`🔢 SN: ${resource.device_serial}`);
         if (resource.license_key) subDetails.push(`🔑 Key: ${resource.license_key}`);
-        
+
         // 3. Notes
         if (resource.notes) subDetails.push(`📝 Note: ${resource.notes}`);
-        
+
         if (subDetails.length > 0) {
           resourceDetails += "\n" + subDetails.join("\n");
         }
-        
+
         exportData.push({
           'Mã NV': resource.profiles?.employee_code || '---',
           'Nhân viên': resource.profiles?.full_name || 'N/A',
@@ -2057,7 +2057,7 @@ export const UserResourcesManager = () => {
       worksheet['!cols'] = colWidths;
 
       XLSX.writeFile(workbook, `Danh_sach_tai_nguyen_group_${new Date().toISOString().split('T')[0]}.xlsx`);
-      
+
       toast({
         title: "Export thành công",
         description: "File Excel đã được tải xuống.",
@@ -2090,7 +2090,7 @@ export const UserResourcesManager = () => {
       const empId = resource.profiles?.employee_code || resource.user_id || 'unknown';
       const empName = resource.profiles?.full_name || 'N/A';
       const dept = resource.profiles?.department || 'N/A';
-      
+
       let groupHeader = '';
       if (empId !== currentEmployeeId) {
         currentEmployeeId = empId;
@@ -2110,7 +2110,7 @@ export const UserResourcesManager = () => {
 
       // Build extra info for the resource name cell (Access, Technical, Notes)
       let extraInfoHtml = '';
-      
+
       // Access Info
       if (resource.registered_email || (resource.username && resource.resource_type !== 'EMAIL_ACCOUNT')) {
         extraInfoHtml += '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; border-top: 1px solid #efefef; padding-top: 2px;">';
@@ -2310,7 +2310,7 @@ export const UserResourcesManager = () => {
         toast({ title: "Lỗi", description: "Không tìm thấy tài nguyên trong đợt này.", variant: "destructive" });
         return;
       }
-      
+
       const data = await prepareHandoverData(batchResourcesList);
       if (!data) return;
 
@@ -2334,16 +2334,16 @@ export const UserResourcesManager = () => {
         const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
         setHandoverLink(link);
         setShowHandoverDialog(true);
-        toast({ 
-          title: "Đã ký", 
-          description: "Đợt này đã được ký biên bản gộp." 
+        toast({
+          title: "Đã ký",
+          description: "Đợt này đã được ký biên bản gộp."
         });
         return;
       }
 
       // Show template selection
       const defaultComp = companies.find(c => c.is_default) || companies[0];
-      setSelectedSignTemplate(defaultComp?.code || defaultComp?.id || ''); 
+      setSelectedSignTemplate(defaultComp?.code || defaultComp?.id || '');
       setPendingSignData({
         employeeId: employeeId,
         resources: data,
@@ -2368,10 +2368,10 @@ export const UserResourcesManager = () => {
           assets:related_asset_id (*)
         `)
         .eq('batch_id', batchId);
-        
+
       if (error) throw error;
       if (!batchRes || batchRes.length === 0) return;
-      
+
       const data = await prepareHandoverData(batchRes as UserResource[]);
       if (data) {
         setPrintData(data);
@@ -2410,10 +2410,10 @@ export const UserResourcesManager = () => {
       // Ensure we have a valid employee_id (UUID)
       const empId = resource.employee_id;
       if (!empId) {
-        toast({ 
-          title: "Thiếu thông tin nhân viên", 
-          description: "Tài nguyên cần được liên kết với một bản ghi Nhân viên để tạo link ký online.", 
-          variant: "destructive" 
+        toast({
+          title: "Thiếu thông tin nhân viên",
+          description: "Tài nguyên cần được liên kết với một bản ghi Nhân viên để tạo link ký online.",
+          variant: "destructive"
         });
         return;
       }
@@ -2433,9 +2433,9 @@ export const UserResourcesManager = () => {
         const link = `${window.location.origin}/handover/sign/${existingHandover.token}`;
         setHandoverLink(link);
         setShowHandoverDialog(true);
-        toast({ 
-          title: "Đã ký", 
-          description: "Tài nguyên này đã được ký biên bản." 
+        toast({
+          title: "Đã ký",
+          description: "Tài nguyên này đã được ký biên bản."
         });
         return;
       }
@@ -2452,21 +2452,21 @@ export const UserResourcesManager = () => {
 
     } catch (error: any) {
       console.error("Create Link Error", error);
-      toast({ 
-        title: "Lỗi tạo link ký", 
-        description: error.message || "Không thể tạo link ký online", 
-        variant: "destructive" 
+      toast({
+        title: "Lỗi tạo link ký",
+        description: error.message || "Không thể tạo link ký online",
+        variant: "destructive"
       });
     }
   }, [prepareHandoverData, toast, handleCreateBatchSigningLink]);
 
   const confirmCreateSigningLink = async () => {
     if (!pendingSignData || !user) return;
-    
+
     try {
       setSaving(true);
       const token = crypto.randomUUID();
-      
+
       const payload: any = {
         employee_id: pendingSignData.employeeId,
         created_by: user.id,
@@ -2502,10 +2502,10 @@ export const UserResourcesManager = () => {
         // Handle common schema errors: PGRST204 (column not found), 42703 (undefined column)
         const errorCode = (error as any).code;
         const errorMessage = error.message || '';
-        
+
         if (errorCode === 'PGRST204' || errorCode === '42703' || errorMessage.includes('column')) {
           console.warn("Retrying insert/update without template_type/batch_id due to legacy schema:", error);
-          
+
           const legacyPayload = {
             employee_id: payload.employee_id,
             created_by: payload.created_by,
@@ -2543,10 +2543,10 @@ export const UserResourcesManager = () => {
       toast({ title: "Thành công", description: "Đã tạo link ký online thành công!" });
     } catch (error: any) {
       console.error("Confirm Create Link Error", error);
-      toast({ 
-        title: "Lỗi tạo link ký", 
-        description: error.message || "Không thể khởi tạo yêu cầu ký online.", 
-        variant: "destructive" 
+      toast({
+        title: "Lỗi tạo link ký",
+        description: error.message || "Không thể khởi tạo yêu cầu ký online.",
+        variant: "destructive"
       });
     } finally {
       setSaving(false);
@@ -2564,7 +2564,7 @@ export const UserResourcesManager = () => {
         toast({ title: "Thông báo", description: "Vui lòng chọn ít nhất một tài nguyên để in." });
         return;
       }
-      
+
       const selectedResources = resources.filter(r => selectedIds.has(r.id));
       const data = await prepareHandoverData(selectedResources);
       if (data) {
@@ -2595,250 +2595,250 @@ export const UserResourcesManager = () => {
   return (
     <>
       <div className="ur-page-container">
-      <style>{NEW_UI_CSS}</style>
-      
-      <div className="ur-body">
-        {/* Top Header */}
-        <div className="flex justify-between items-center mb-2 mt-4">
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold tracking-tight text-slate-800">Tài Nguyên Người Dùng</h1>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            {can.addUserResource() && (
-              <Button onClick={() => handleOpenDialog()} className="bg-red-600 hover:bg-red-700 text-white border-none h-8 text-xs gap-1.5 px-4 font-bold shadow-lg shadow-red-200 transition-all active:scale-[0.98]">
-                <Plus className="w-3.5 h-3.5" /> Cấp phát tài nguyên
-              </Button>
-            )}
-            <div className="flex items-center gap-1 bg-slate-100/50 p-1 rounded-lg border border-slate-200/60">
-              <ImportButton 
-                config={userResourcesImportConfig} 
-                onImportComplete={() => loadResources()}
-              />
-              <ExportButton 
-                exportConfig={userResourcesExportConfig} 
-                importConfig={userResourcesImportConfig}
-              />
+        <style>{NEW_UI_CSS}</style>
+
+        <div className="ur-body">
+          {/* Top Header */}
+          <div className="flex justify-between items-center mb-2 mt-4">
+            <div className="flex items-center gap-3">
+              <h1 className="text-xl font-bold tracking-tight text-slate-800">Tài Nguyên Người Dùng</h1>
             </div>
-            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handlePrintList}><Printer className="w-3.5 h-3.5" /> In danh sách</Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => loadResources()}><RefreshCw className="w-3.5 h-3.5" /></Button>
-          </div>
-        </div>
 
-        {/* Stats Grid */}
-        <div className="stat-grid">
-          <div className="stat-card">
-            <div className="stat-label">Tổng tài nguyên</div>
-            <div className="stat-val">{stats.total}</div>
-            <div className="stat-sub">Đã được cấp phát</div>
+            <div className="flex items-center gap-2">
+              {can.addUserResource() && (
+                <Button onClick={() => handleOpenDialog()} className="bg-red-600 hover:bg-red-700 text-white border-none h-8 text-xs gap-1.5 px-4 font-bold shadow-lg shadow-red-200 transition-all active:scale-[0.98]">
+                  <Plus className="w-3.5 h-3.5" /> Cấp phát tài nguyên
+                </Button>
+              )}
+              <div className="flex items-center gap-1 bg-slate-100/50 p-1 rounded-lg border border-slate-200/60">
+                <ImportButton
+                  config={userResourcesImportConfig}
+                  onImportComplete={() => loadResources()}
+                />
+                <ExportButton
+                  exportConfig={userResourcesExportConfig}
+                  importConfig={userResourcesImportConfig}
+                />
+              </div>
+              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handlePrintList}><Printer className="w-3.5 h-3.5" /> In danh sách</Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => loadResources()}><RefreshCw className="w-3.5 h-3.5" /></Button>
+            </div>
           </div>
-          <div className="stat-card">
-            <div className="stat-label">Đang hoạt động</div>
-            <div className="stat-val green">{stats.active}</div>
-            <div className="stat-sub">Sử dụng ổn định</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">Đợt bàn giao</div>
-            <div className="stat-val amber">{stats.batches}</div>
-            <div className="stat-sub">Tổng số đợt cấp phát</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">Hết hạn / Sắp hết</div>
-            <div className="stat-val red">{stats.expired + stats.expiring}</div>
-            <div className="stat-sub">{stats.expired} đã hết, {stats.expiring} sắp hết</div>
-          </div>
-        </div>
 
-        {/* Filter Bar */}
-        <div className="filter-card">
-          {/* Employee Filter Combobox */}
-          <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                role="combobox"
-                aria-expanded={openEmployeeCombobox}
-                className="h-9 w-[220px] justify-between text-xs font-normal border-slate-200 bg-white"
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <Users className="w-3.5 h-3.5 text-slate-400" />
-                  <span className="truncate">
-                    {employeeFilter !== "all"
-                      ? employeesList.find((emp) => emp.id === employeeFilter)?.full_name
-                      : "Mọi nhân viên"}
-                  </span>
-                </div>
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[220px] p-0">
-              <Command>
-                <CommandInput placeholder="Tìm nhân viên..." className="h-9" />
-                <CommandList className="max-h-[300px]">
-                  <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
-                  <CommandGroup>
-                    <CommandItem
-                      value="all"
-                      onSelect={() => {
-                        setEmployeeFilter("all");
-                        setOpenEmployeeCombobox(false);
-                      }}
-                    >
-                      <Check
-                        className={cn(
-                          "mr-2 h-4 w-4",
-                          employeeFilter === "all" ? "opacity-100" : "opacity-0"
-                        )}
-                      />
-                      Mọi nhân viên
-                    </CommandItem>
-                    {employeesList.map((emp) => (
+          {/* Stats Grid */}
+          <div className="stat-grid">
+            <div className="stat-card">
+              <div className="stat-label">Tổng tài nguyên</div>
+              <div className="stat-val">{stats.total}</div>
+              <div className="stat-sub">Đã được cấp phát</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Đang hoạt động</div>
+              <div className="stat-val green">{stats.active}</div>
+              <div className="stat-sub">Sử dụng ổn định</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Đợt bàn giao</div>
+              <div className="stat-val amber">{stats.batches}</div>
+              <div className="stat-sub">Tổng số đợt cấp phát</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Hết hạn / Sắp hết</div>
+              <div className="stat-val red">{stats.expired + stats.expiring}</div>
+              <div className="stat-sub">{stats.expired} đã hết, {stats.expiring} sắp hết</div>
+            </div>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="filter-card">
+            {/* Employee Filter Combobox */}
+            <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={openEmployeeCombobox}
+                  className="h-9 w-[220px] justify-between text-xs font-normal border-slate-200 bg-white"
+                >
+                  <div className="flex items-center gap-2 truncate">
+                    <Users className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="truncate">
+                      {employeeFilter !== "all"
+                        ? employeesList.find((emp) => emp.id === employeeFilter)?.full_name
+                        : "Mọi nhân viên"}
+                    </span>
+                  </div>
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[220px] p-0">
+                <Command>
+                  <CommandInput placeholder="Tìm nhân viên..." className="h-9" />
+                  <CommandList className="max-h-[300px]">
+                    <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                    <CommandGroup>
                       <CommandItem
-                        key={emp.id}
-                        value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
+                        value="all"
                         onSelect={() => {
-                          setEmployeeFilter(emp.id);
+                          setEmployeeFilter("all");
                           setOpenEmployeeCombobox(false);
                         }}
                       >
                         <Check
                           className={cn(
                             "mr-2 h-4 w-4",
-                            employeeFilter === emp.id ? "opacity-100" : "opacity-0"
+                            employeeFilter === "all" ? "opacity-100" : "opacity-0"
                           )}
                         />
-                        <div className="flex flex-col">
-                          <span className="text-xs font-medium">{emp.full_name}</span>
-                          <span className="text-[10px] text-slate-400">{emp.employee_code || "N/A"}</span>
-                        </div>
+                        Mọi nhân viên
                       </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
+                      {employeesList.map((emp) => (
+                        <CommandItem
+                          key={emp.id}
+                          value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
+                          onSelect={() => {
+                            setEmployeeFilter(emp.id);
+                            setOpenEmployeeCombobox(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              employeeFilter === emp.id ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          <div className="flex flex-col">
+                            <span className="text-xs font-medium">{emp.full_name}</span>
+                            <span className="text-[10px] text-slate-400">{emp.employee_code || "N/A"}</span>
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
 
-          <div className="relative flex-1 min-w-[180px]">
-            <Input 
-              placeholder="Tìm tên tài nguyên, nội dung..." 
-              value={searchTerm} 
-              onChange={e => setSearchTerm(e.target.value)}
-              className="h-9 text-xs pl-8 border-slate-200 shadow-none focus-visible:ring-0"
-            />
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.75 text-slate-400" />
+            <div className="relative flex-1 min-w-[180px]">
+              <Input
+                placeholder="Tìm tên tài nguyên, nội dung..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="h-9 text-xs pl-8 border-slate-200 shadow-none focus-visible:ring-0"
+              />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.75 text-slate-400" />
+            </div>
+
+            <div className="seg-styled">
+              <button className={cn("seg-btn-styled", activeTab === 'all' && "on")} onClick={() => setActiveTab('all')}>Tất cả</button>
+              <button className={cn("seg-btn-styled", activeTab === 'active' && "on")} onClick={() => setActiveTab('active')}>Đang hoạt động</button>
+              <button className={cn("seg-btn-styled", activeTab === 'expiring' && "on")} onClick={() => setActiveTab('expiring')}>Sắp hết hạn</button>
+              <button className={cn("seg-btn-styled", activeTab === 'expired' && "on")} onClick={() => setActiveTab('expired')}>Hết hạn</button>
+              <button className={cn("seg-btn-styled", activeTab === 'handover' && "on")} onClick={() => setActiveTab('handover')}>Bàn giao</button>
+            </div>
+
+            <select title="Phòng ban" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
+              <option value="all">Mọi phòng ban</option>
+              {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+
+            <select title="Loại" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+              <option value="all">Mọi loại hình</option>
+              {Object.entries(RESOURCE_TYPE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+
+            <select title="Năm" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[100px]" value={allocationYearFilter} onChange={e => setAllocationYearFilter(e.target.value)}>
+              <option value="all">Mọi năm</option>
+              {[...Array(5)].map((_, i) => { const y = new Date().getFullYear() - i; return <option key={y} value={y.toString()}>Năm {y}</option>; })}
+            </select>
+
+            <Button variant="ghost" size="sm" className="h-9 text-xs text-slate-400 px-3" onClick={() => {
+              setSearchTerm(''); setEmployeeFilter('all'); setDepartmentFilter('all'); setTypeFilter('all'); setAllocationYearFilter('all'); setExpiryFilter('all');
+            }}>Xóa lọc</Button>
           </div>
 
-          <div className="seg-styled">
-            <button className={cn("seg-btn-styled", activeTab==='all' && "on")} onClick={()=>setActiveTab('all')}>Tất cả</button>
-            <button className={cn("seg-btn-styled", activeTab==='active' && "on")} onClick={()=>setActiveTab('active')}>Đang hoạt động</button>
-            <button className={cn("seg-btn-styled", activeTab==='expiring' && "on")} onClick={()=>setActiveTab('expiring')}>Sắp hết hạn</button>
-            <button className={cn("seg-btn-styled", activeTab==='expired' && "on")} onClick={()=>setActiveTab('expired')}>Hết hạn</button>
-            <button className={cn("seg-btn-styled", activeTab==='handover' && "on")} onClick={()=>setActiveTab('handover')}>Bàn giao</button>
-          </div>
-
-          <select title="Phòng ban" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
-            <option value="all">Mọi phòng ban</option>
-            {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(d => <option key={d} value={d}>{d}</option>)}
-          </select>
-
-          <select title="Loại" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
-            <option value="all">Mọi loại hình</option>
-            {Object.entries(RESOURCE_TYPE_LABELS).map(([v,l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-
-          <select title="Năm" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[100px]" value={allocationYearFilter} onChange={e => setAllocationYearFilter(e.target.value)}>
-            <option value="all">Mọi năm</option>
-            {[...Array(5)].map((_,i) => { const y = new Date().getFullYear()-i; return <option key={y} value={y.toString()}>Năm {y}</option>; })}
-          </select>
-
-          <Button variant="ghost" size="sm" className="h-9 text-xs text-slate-400 px-3" onClick={() => {
-             setSearchTerm(''); setEmployeeFilter('all'); setDepartmentFilter('all'); setTypeFilter('all'); setAllocationYearFilter('all'); setExpiryFilter('all');
-          }}>Xóa lọc</Button>
-        </div>
-
-        {/* Main Resource List */}
-        <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden flex flex-col">
-          {selectedIds.size > 0 && (
-            <div className="bg-blue-50/80 px-4 py-2 flex justify-between items-center border-b border-blue-100 animate-in fade-in slide-in-from-top-1">
-              <span className="text-xs font-semibold text-blue-700">Đã chọn {selectedIds.size} tài nguyên</span>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" className="h-7 text-[10px] border-blue-200 bg-white" onClick={() => handleBulkPrintHandover()}>
-                  <Printer className="w-3 h-3 mr-1" /> In gộp biên bản
-                </Button>
-                <Button size="sm" variant="destructive" className="h-7 text-[10px]" onClick={() => setShowBulkDeleteDialog(true)}>
-                  <Trash2 className="w-3 h-3 mr-1" /> Xóa hàng loạt
-                </Button>
-                <Button size="sm" variant="ghost" className="h-7 text-[10px]" onClick={() => setSelectedIds(new Set())}>Hủy</Button>
+          {/* Main Resource List */}
+          <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden flex flex-col">
+            {selectedIds.size > 0 && (
+              <div className="bg-blue-50/80 px-4 py-2 flex justify-between items-center border-b border-blue-100 animate-in fade-in slide-in-from-top-1">
+                <span className="text-xs font-semibold text-blue-700">Đã chọn {selectedIds.size} tài nguyên</span>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" className="h-7 text-[10px] border-blue-200 bg-white" onClick={() => handleBulkPrintHandover()}>
+                    <Printer className="w-3 h-3 mr-1" /> In gộp biên bản
+                  </Button>
+                  <Button size="sm" variant="destructive" className="h-7 text-[10px]" onClick={() => setShowBulkDeleteDialog(true)}>
+                    <Trash2 className="w-3 h-3 mr-1" /> Xóa hàng loạt
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7 text-[10px]" onClick={() => setSelectedIds(new Set())}>Hủy</Button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Table Header */}
-          <div className="grid grid-cols-[40px_140px_140px_1fr_140px_140px_120px_120px_160px] bg-slate-50/50 border-bottom border-slate-200 py-2 px-3 items-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            <div className="flex justify-center">
-              <input type="checkbox" checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0} onChange={handleSelectAll} className="h-4 w-4 rounded border-gray-300 text-primary" />
-            </div>
-            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('employee')}>
-              Mã NV / Nhân viên {sortField === 'employee' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-            </div>
-            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('department')}>
-              Phòng ban {sortField === 'department' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-            </div>
-            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('resource_name')}>
-              Thông tin tài nguyên {sortField === 'resource_name' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-            </div>
-            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('status')}>
-              Trạng thái {sortField === 'status' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-            </div>
-            <div>Bàn giao</div>
-            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('allocated_date')}>
-              Ngày cấp {sortField === 'allocated_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-            </div>
-            <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('expiry_date')}>
-              Hạn dùng / Thu hồi {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-            </div>
-            <div className="text-right">Thao tác</div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto max-h-[calc(100vh-380px)]">
-            {filteredResourcesByExpiry.length === 0 ? (
-              <div className="p-12 text-center flex flex-col items-center gap-2">
-                <FileText className="w-8 h-8 text-slate-200" />
-                <p className="text-sm text-slate-400">Không tìm thấy dữ liệu tài nguyên phù hợp</p>
+            {/* Table Header */}
+            <div className="grid grid-cols-[40px_140px_140px_1fr_140px_140px_120px_120px_160px] bg-slate-50/50 border-bottom border-slate-200 py-2 px-3 items-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+              <div className="flex justify-center">
+                <input type="checkbox" checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0} onChange={handleSelectAll} className="h-4 w-4 rounded border-gray-300 text-primary" />
               </div>
-            ) : (
-              <>
-                {/* Batches */}
-                {Object.entries(groupedBatches.groups).map(([bid, res]) => (
-                   <BatchGroupComponent 
-                    key={bid}
-                    batchId={bid}
-                    resources={res}
-                    selectedIds={selectedIds}
-                    onToggleItem={handleSelectToggle}
-                    isOpen={expandedBatches.has(bid)}
-                    onToggleExpand={toggleBatch}
-                    onPrintBatch={handlePrintBatchHandover} 
-                    onSignBatch={handleCreateBatchSigningLink}
-                    onAddToBatch={handleAppendToBatch}
-                    onRecall={handleRecoverResource}
-                    onEdit={handleOpenDialog}
-                    onDelete={handleDelete}
-                    onPrintSingle={handlePrintHandoverForm}
-                    onSignSingle={handleCreateSigningLink}
-                    onPrintFromTemplate={handlePrintFromTemplate}
-                    onPrintBatchFromTemplate={handlePrintBatchFromTemplate}
-                    onRecallBatch={handleBatchRecall}
-                    canEdit={can.editUserResource()}
-                    canDelete={can.deleteUserResource()}
-                  />
-                ))}
-                
-                {/* No Batch Items */}
-                <div className="bg-slate-50/30">
+              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('employee')}>
+                Mã NV / Nhân viên {sortField === 'employee' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+              </div>
+              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('department')}>
+                Phòng ban {sortField === 'department' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+              </div>
+              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('resource_name')}>
+                Thông tin tài nguyên {sortField === 'resource_name' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+              </div>
+              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('status')}>
+                Trạng thái {sortField === 'status' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+              </div>
+              <div>Bàn giao</div>
+              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('allocated_date')}>
+                Ngày cấp {sortField === 'allocated_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+              </div>
+              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('expiry_date')}>
+                Hạn dùng / Thu hồi {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+              </div>
+              <div className="text-right">Thao tác</div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto max-h-[calc(100vh-380px)]">
+              {filteredResourcesByExpiry.length === 0 ? (
+                <div className="p-12 text-center flex flex-col items-center gap-2">
+                  <FileText className="w-8 h-8 text-slate-200" />
+                  <p className="text-sm text-slate-400">Không tìm thấy dữ liệu tài nguyên phù hợp</p>
+                </div>
+              ) : (
+                <>
+                  {/* Batches */}
+                  {Object.entries(groupedBatches.groups).map(([bid, res]) => (
+                    <BatchGroupComponent
+                      key={bid}
+                      batchId={bid}
+                      resources={res}
+                      selectedIds={selectedIds}
+                      onToggleItem={handleSelectToggle}
+                      isOpen={expandedBatches.has(bid)}
+                      onToggleExpand={toggleBatch}
+                      onPrintBatch={handlePrintBatchHandover}
+                      onSignBatch={handleCreateBatchSigningLink}
+                      onAddToBatch={handleAppendToBatch}
+                      onRecall={handleRecoverResource}
+                      onEdit={handleOpenDialog}
+                      onDelete={handleDelete}
+                      onPrintSingle={handlePrintHandoverForm}
+                      onSignSingle={handleCreateSigningLink}
+                      onPrintFromTemplate={handlePrintFromTemplate}
+                      onPrintBatchFromTemplate={handlePrintBatchFromTemplate}
+                      onRecallBatch={handleBatchRecall}
+                      canEdit={can.editUserResource()}
+                      canDelete={can.deleteUserResource()}
+                    />
+                  ))}
+
+                  {/* No Batch Items */}
+                  <div className="bg-slate-50/30">
                     <div className="px-5 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 flex items-center gap-2">
-                       <div className="w-1.5 h-1.5 rounded-full bg-slate-300" /> Tài nguyên lẻ (Không thuộc đợt)
+                      <div className="w-1.5 h-1.5 rounded-full bg-slate-300" /> Tài nguyên lẻ (Không thuộc đợt)
                     </div>
                     {groupedBatches.noBatch.map(item => (
                       <UserResourceTableRow
@@ -2857,199 +2857,199 @@ export const UserResourcesManager = () => {
                       />
                     ))}
                   </div>
-              </>
+                </>
+              )}
+            </div>
+
+
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 sm:px-6">
+                <div className="flex flex-1 justify-between sm:hidden">
+                  <Button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} variant="outline" size="sm">Trước</Button>
+                  <Button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} variant="outline" size="sm">Sau</Button>
+                </div>
+                <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-4">
+                    <p className="text-sm text-slate-700">
+                      Hiển thị <span className="font-medium">{(currentPage - 1) * pageSize + 1}</span> đến <span className="font-medium">{Math.min(currentPage * pageSize, totalCount)}</span> trong số <span className="font-medium">{totalCount}</span> kết quả
+                    </p>
+                    <div className="flex items-center gap-1.5 ml-4">
+                      <span className="text-xs text-slate-500">Số dòng:</span>
+                      <select
+                        className="h-8 rounded border-slate-200 bg-white text-xs"
+                        value={pageSize}
+                        onChange={(e) => {
+                          setPageSize(parseInt(e.target.value));
+                          setCurrentPage(1);
+                        }}
+                      >
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                        <option value="200">200</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                      <Button variant="outline" className="relative inline-flex items-center rounded-l-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
+                        <span className="sr-only">Previous</span>❮
+                      </Button>
+                      <span className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-300 focus:outline-offset-0">
+                        {currentPage} / {totalPages}
+                      </span>
+                      <Button variant="outline" className="relative inline-flex items-center rounded-r-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+                        <span className="sr-only">Next</span>❯
+                      </Button>
+                    </nav>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
 
+          {/* Bulk Delete Confirmation Dialog */}
+          <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
+                <DialogDescription>
+                  Bạn có chắc chắn muốn xóa {selectedIds.size} tài nguyên đã chọn?
+                  Hành động này không thể hoàn tác.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
+                  Hủy
+                </Button>
+                <Button variant="destructive" onClick={handleBulkDelete}>
+                  Xóa {selectedIds.size} tài nguyên
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
-          
-          {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 sm:px-6">
-              <div className="flex flex-1 justify-between sm:hidden">
-                <Button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} variant="outline" size="sm">Trước</Button>
-                <Button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} variant="outline" size="sm">Sau</Button>
-              </div>
-              <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
-                <div className="flex items-center gap-4">
-                  <p className="text-sm text-slate-700">
-                    Hiển thị <span className="font-medium">{(currentPage - 1) * pageSize + 1}</span> đến <span className="font-medium">{Math.min(currentPage * pageSize, totalCount)}</span> trong số <span className="font-medium">{totalCount}</span> kết quả
-                  </p>
-                  <div className="flex items-center gap-1.5 ml-4">
-                    <span className="text-xs text-slate-500">Số dòng:</span>
-                    <select
-                      className="h-8 rounded border-slate-200 bg-white text-xs"
-                      value={pageSize}
-                      onChange={(e) => {
-                        setPageSize(parseInt(e.target.value));
-                        setCurrentPage(1);
-                      }}
-                    >
-                      <option value="20">20</option>
-                      <option value="50">50</option>
-                      <option value="100">100</option>
-                      <option value="200">200</option>
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
-                    <Button variant="outline" className="relative inline-flex items-center rounded-l-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
-                      <span className="sr-only">Previous</span>❮
-                    </Button>
-                    <span className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-300 focus:outline-offset-0">
-                      {currentPage} / {totalPages}
-                    </span>
-                    <Button variant="outline" className="relative inline-flex items-center rounded-r-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
-                      <span className="sr-only">Next</span>❯
-                    </Button>
-                  </nav>
-                </div>
-              </div>
-            </div>
+          {/* Handover History Dialog */}
+          <HandoverHistoryDialog
+            open={showHandoverHistory}
+            onOpenChange={setShowHandoverHistory}
+            employees={employeesList}
+          />
+
+          {/* Handover Config Dialog */}
+          <HandoverConfigDialog
+            open={showHandoverConfig}
+            onOpenChange={setShowHandoverConfig}
+          />
+
+          {/* Print Dialog */}
+          {printData && (
+            <ResourceHandoverPrintTemplate
+              data={printData}
+              open={showPrintDialog}
+              onOpenChange={setShowPrintDialog}
+              isRecall={printData.isRecall}
+              recallReason={printData.recallReason}
+              recallDate={printData.recallDate}
+            />
           )}
-      </div>
-      
-      {/* Bulk Delete Confirmation Dialog */}
-      <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
-            <DialogDescription>
-              Bạn có chắc chắn muốn xóa {selectedIds.size} tài nguyên đã chọn?
-              Hành động này không thể hoàn tác.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
-              Hủy
-            </Button>
-            <Button variant="destructive" onClick={handleBulkDelete}>
-              Xóa {selectedIds.size} tài nguyên
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
-      {/* Handover History Dialog */}
-      <HandoverHistoryDialog
-        open={showHandoverHistory}
-        onOpenChange={setShowHandoverHistory}
-        employees={employeesList}
-      />
+          {/* Recall Dialog */}
+          <Dialog open={showRecallDialog} onOpenChange={setShowRecallDialog}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="text-red-600">Xác nhận Thu hồi Tài nguyên</DialogTitle>
+                <DialogDescription>
+                  {recallingResources.length === 1 ? (
+                    <>Bạn chuẩn bị thu hồi tài nguyên <span className="font-bold text-slate-800">{recallingResources[0]?.resource_name}</span> từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.profiles?.full_name}</span>.</>
+                  ) : (
+                    <>Bạn chuẩn bị thu hồi <span className="font-bold text-slate-800 text-red-600">{recallingResources.length} tài nguyên</span> trong đợt này từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.profiles?.full_name}</span>.</>
+                  )}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid items-center gap-2">
+                  <Label htmlFor="recallReason">Lý do thu hồi</Label>
+                  <Input
+                    id="recallReason"
+                    value={recallReason}
+                    onChange={(e) => setRecallReason(e.target.value)}
+                    placeholder="VD: Nhân viên nghỉ việc, Đổi thiết bị mới..."
+                  />
+                </div>
+                <div className="grid items-center gap-2">
+                  <Label htmlFor="recallDate">Ngày thu hồi</Label>
+                  <Input
+                    id="recallDate"
+                    type="date"
+                    value={recallDate}
+                    onChange={(e) => setRecallDate(e.target.value)}
+                  />
+                </div>
+              </div>
+              <DialogFooter className="flex flex-col sm:flex-row gap-2">
+                <Button variant="outline" onClick={() => setShowRecallDialog(false)} className="sm:flex-1">
+                  Hủy
+                </Button>
+                <Button
+                  variant="outline"
+                  className="border-blue-200 text-blue-700 hover:bg-blue-50 sm:flex-1"
+                  onClick={handleCreateRecallSigningLink}
+                  disabled={saving || !recallReason.trim()}
+                >
+                  {saving ? <RefreshCw className="h-4 w-4 mr-2 animate-spin" /> : <ExternalLink className="h-4 w-4 mr-2" />}
+                  Xác nhận & Tạo link ký online
+                </Button>
+                <Button variant="destructive" onClick={handleConfirmRecall} disabled={saving || !recallReason.trim()} className="sm:flex-1">
+                  {saving ? 'Đang xử lý...' : 'Xác nhận thu hồi & In'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
-      {/* Handover Config Dialog */}
-      <HandoverConfigDialog
-        open={showHandoverConfig}
-        onOpenChange={setShowHandoverConfig}
-      />
+          {/* Handover Link Dialog */}
+          <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>✅ Link Bàn giao đã tạo</DialogTitle>
+                <DialogDescription>
+                  Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex items-center space-x-2 mt-4">
+                <Input value={handoverLink} readOnly />
+                <Button onClick={() => {
+                  navigator.clipboard.writeText(handoverLink);
+                  toast({ title: "Đã sao chép", description: "Link bàn giao đã được copy vào clipboard" });
+                }} size="icon">
+                  <span className="sr-only">Copy</span>
+                  📋
+                </Button>
+              </div>
+              <DialogFooter>
+                <Button onClick={() => setShowHandoverDialog(false)}>Đóng</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
-      {/* Print Dialog */}
-      {printData && (
-        <ResourceHandoverPrintTemplate
-          data={printData}
-          open={showPrintDialog}
-          onOpenChange={setShowPrintDialog}
-          isRecall={printData.isRecall}
-          recallReason={printData.recallReason}
-          recallDate={printData.recallDate}
-        />
-      )}
-
-      {/* Recall Dialog */}
-      <Dialog open={showRecallDialog} onOpenChange={setShowRecallDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="text-red-600">Xác nhận Thu hồi Tài nguyên</DialogTitle>
-            <DialogDescription>
-              {recallingResources.length === 1 ? (
-                <>Bạn chuẩn bị thu hồi tài nguyên <span className="font-bold text-slate-800">{recallingResources[0]?.resource_name}</span> từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.profiles?.full_name}</span>.</>
-              ) : (
-                <>Bạn chuẩn bị thu hồi <span className="font-bold text-slate-800 text-red-600">{recallingResources.length} tài nguyên</span> trong đợt này từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.profiles?.full_name}</span>.</>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid items-center gap-2">
-              <Label htmlFor="recallReason">Lý do thu hồi</Label>
-              <Input
-                id="recallReason"
-                value={recallReason}
-                onChange={(e) => setRecallReason(e.target.value)}
-                placeholder="VD: Nhân viên nghỉ việc, Đổi thiết bị mới..."
-              />
-            </div>
-            <div className="grid items-center gap-2">
-              <Label htmlFor="recallDate">Ngày thu hồi</Label>
-              <Input
-                id="recallDate"
-                type="date"
-                value={recallDate}
-                onChange={(e) => setRecallDate(e.target.value)}
-              />
-            </div>
-          </div>
-          <DialogFooter className="flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" onClick={() => setShowRecallDialog(false)} className="sm:flex-1">
-              Hủy
-            </Button>
-            <Button 
-              variant="outline" 
-              className="border-blue-200 text-blue-700 hover:bg-blue-50 sm:flex-1"
-              onClick={handleCreateRecallSigningLink} 
-              disabled={saving || !recallReason.trim()}
-            >
-              {saving ? <RefreshCw className="h-4 w-4 mr-2 animate-spin" /> : <ExternalLink className="h-4 w-4 mr-2" />}
-              Xác nhận & Tạo link ký online
-            </Button>
-            <Button variant="destructive" onClick={handleConfirmRecall} disabled={saving || !recallReason.trim()} className="sm:flex-1">
-              {saving ? 'Đang xử lý...' : 'Xác nhận thu hồi & In'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Handover Link Dialog */}
-      <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>✅ Link Bàn giao đã tạo</DialogTitle>
-            <DialogDescription>
-              Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex items-center space-x-2 mt-4">
-            <Input value={handoverLink} readOnly />
-            <Button onClick={() => {
-              navigator.clipboard.writeText(handoverLink);
-              toast({ title: "Đã sao chép", description: "Link bàn giao đã được copy vào clipboard" });
-            }} size="icon">
-              <span className="sr-only">Copy</span>
-              📋
-            </Button>
-          </div>
-          <DialogFooter>
-            <Button onClick={() => setShowHandoverDialog(false)}>Đóng</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <UserResourceDialog 
-        isOpen={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        editingResource={editingResource}
-        formData={formData}
-        setFormData={setFormData}
-        employeesList={employeesList}
-        assets={assets}
-        budgetItems={budgetItems}
-        resourceTypeOptions={resourceTypeOptions}
-        statusOptions={statusOptions}
-        handoverStatusOptions={handoverStatusOptions}
-        onClose={handleCloseDialog}
-        onSubmit={handleSubmit}
-        saving={saving}
-      />
+          <UserResourceDialog
+            isOpen={isDialogOpen}
+            onOpenChange={setIsDialogOpen}
+            editingResource={editingResource}
+            formData={formData}
+            setFormData={setFormData}
+            employeesList={employeesList}
+            assets={assets}
+            budgetItems={budgetItems}
+            resourceTypeOptions={resourceTypeOptions}
+            statusOptions={statusOptions}
+            handoverStatusOptions={handoverStatusOptions}
+            onClose={handleCloseDialog}
+            onSubmit={handleSubmit}
+            saving={saving}
+          />
 
 
 

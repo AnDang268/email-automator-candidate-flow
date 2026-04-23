@@ -4,16 +4,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { User, Calendar, Edit, Wrench, Trash2, Printer, History, FileText } from "lucide-react";
-import { 
-  AlertDialog, 
-  AlertDialogTrigger, 
-  AlertDialogContent, 
-  AlertDialogHeader, 
-  AlertDialogTitle, 
-  AlertDialogDescription, 
-  AlertDialogFooter, 
-  AlertDialogCancel, 
-  AlertDialogAction 
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction
 } from "@/components/ui/alert-dialog";
 
 interface AssetTableRowProps {
@@ -31,6 +31,7 @@ interface AssetTableRowProps {
   onDelete: (id: string) => void;
   onPrint: (assets: any[]) => void;
   onHistory: (asset: any) => void;
+  onRecall?: (asset: any) => void;
   onDisposalReport: (assets: any[]) => void;
   getStatusInfo: (status: string) => any;
   getConditionInfo: (condition: string) => any;
@@ -52,6 +53,7 @@ export const AssetTableRow = ({
   onDelete,
   onPrint,
   onHistory,
+  onRecall,
   onDisposalReport,
   getStatusInfo,
   getConditionInfo,
@@ -84,9 +86,9 @@ export const AssetTableRow = ({
         )}
       </TableCell>
       <TableCell className="w-[80px]">
-        <Input 
-          type="number" 
-          min="1" 
+        <Input
+          type="number"
+          min="1"
           max="50"
           className="h-8 w-14 text-center px-1"
           value={printQuantities[asset.id] || 1}
@@ -190,7 +192,7 @@ export const AssetTableRow = ({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Hủy</AlertDialogCancel>
-                  <AlertDialogAction 
+                  <AlertDialogAction
                     onClick={() => onDelete(asset.id)}
                     className="bg-red-600 hover:bg-red-700"
                   >

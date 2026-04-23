@@ -16,8 +16,6 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -65,21 +63,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AssetLabelDesigner } from "./printing/AssetLabelDesigner";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Plus,
-  Edit,
-  Trash2,
-  Save,
   X,
   Package,
   RefreshCw,
-  Calendar,
   User,
   RotateCcw,
   Download,
@@ -118,13 +105,11 @@ import { useResizableColumns } from "@/hooks/useResizableColumns";
 import { ResizableTableHead } from "@/components/ui/resizable-table-head";
 import * as XLSX from "xlsx";
 import { AssetImportWizard } from "@/components/AssetImportWizard";
-import { AssetMaintenanceDialog } from "@/components/AssetMaintenanceDialog";
 import { AssetAssignmentWizard } from "@/components/AssetAssignmentWizard";
 import { AssetFormDialog } from "./assets/AssetFormDialog";
 import { AssetTableRow } from "./assets/AssetTableRow";
 import { AssetRotationHistoryDialog } from "./assets/AssetRotationHistoryDialog";
 import { AssetDisposalReport } from "./assets/AssetDisposalReport";
-import { handlePrintLabels as printLabelsUtil } from "./assets/assetUtils";
 
 
 
@@ -141,11 +126,6 @@ interface BasicAsset {
   condition: 'NEW' | 'EXCELLENT' | 'GOOD' | 'FAIR' | 'POOR' | 'BROKEN';
   purchase_date?: string;
   purchase_price?: number;
-  disposal_date?: string;
-  disposal_price?: number;
-  disposal_recipient?: string;
-  disposal_reason?: string;
-  disposal_method?: string;
   assigned_to?: string; // Legacy field, kept for UI display if needed
   employee_id?: string;
   serial_number?: string;
@@ -179,6 +159,14 @@ interface BasicAsset {
   billing_cycle?: string;
   budget_item_id?: string | null;
   label_asset_code?: string;
+  vendor_name?: string;
+  subscription_renew_date?: string;
+  is_subscription?: boolean;
+  disposal_date?: string;
+  disposal_price?: number;
+  disposal_recipient?: string;
+  disposal_reason?: string;
+  disposal_method?: string;
 }
 
 type FormData = Omit<BasicAsset, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
@@ -442,6 +430,10 @@ export const BasicAssetsManager = () => {
   const [assetsForDisposalReport, setAssetsForDisposalReport] = useState<BasicAsset[]>([]);
   const [isDisposalReportOpen, setIsDisposalReportOpen] = useState(false);
   const [showAssignmentWizard, setShowAssignmentWizard] = useState(false);
+  const [showRecallDialog, setShowRecallDialog] = useState(false);
+  const [assetToRecall, setAssetToRecall] = useState<BasicAsset | null>(null);
+  const [recallReason, setRecallReason] = useState('Thu hồi về kho / Thay đổi nhân sự');
+  const [recallDate, setRecallDate] = useState(new Date().toISOString().split('T')[0]);
   // Calculate totalPages
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -652,7 +644,7 @@ export const BasicAssetsManager = () => {
   }, [searchTerm, statusFilter, categoryFilter, purchaseYearFilter, employeeFilter, departmentFilter]);
 
   // Handle auto-increment for label_asset_code
-  const suggestNextLabelCode = useCallback(async (category: string, purchaseDate: string) => {
+  const suggestNextLabelCode = useCallback(async (category: string, purchaseDate: string | undefined) => {
     try {
       if (editingAsset) return; // Don't auto-suggest when editing existing
 
@@ -1033,9 +1025,9 @@ export const BasicAssetsManager = () => {
         'S/N': asset.serial_number || '',
         'Người sử dụng': employees.find(e => e.id === asset.employee_id)?.full_name || '',
         'Ngày mua': asset.purchase_date ? new Date(asset.purchase_date).toLocaleDateString('vi-VN') : '',
-        'Hạn bảo hành': asset.warranty_expiry ? new Date(asset.warranty_expiry).toLocaleDateString('vi-VN') : '',
+        'Hạn bảo hành': asset.warranty_end_date ? new Date(asset.warranty_end_date).toLocaleDateString('vi-VN') : '',
         'Vị trí': asset.location || '',
-        'Ghi chú': asset.note || ''
+        'Ghi chú': asset.notes || ''
       }));
 
       const ws = XLSX.utils.json_to_sheet(dataToExport);
@@ -1135,6 +1127,111 @@ export const BasicAssetsManager = () => {
       const newMap = new Map(selectedAssets);
       assets.forEach(a => newMap.set(a.id, a));
       setSelectedAssets(newMap);
+    }
+  };
+
+  const handleRecallAsset = (asset: BasicAsset) => {
+    setAssetToRecall(asset);
+    setShowRecallDialog(true);
+  };
+
+  const confirmRecallAsset = async () => {
+    if (!assetToRecall) return;
+    setSaving(true);
+    try {
+      const dateStr = new Date(recallDate).toLocaleDateString('vi-VN');
+      
+      // 1. Find the active resource record for this asset if it exists
+      const { data: resources } = await supabase
+        .from('user_resources')
+        .select('*')
+        .eq('related_asset_id', assetToRecall.id)
+        .eq('status', 'ACTIVE')
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (resources && resources.length > 0) {
+        const resource = resources[0];
+        const newNote = `[Thu hồi từ kho ${dateStr}] Lý do: ${recallReason}` + 
+          (resource.notes ? `\n--- Ghi chú cũ ---\n${resource.notes}` : '');
+
+        // Update resource to REVOKED
+        await supabase
+          .from('user_resources')
+          .update({
+            status: 'REVOKED',
+            handover_status: 'NA',
+            notes: newNote,
+            recall_date: recallDate,
+            recall_reason: recallReason,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', resource.id);
+
+        // 1.5 Create automatic Recall Handover (Biên bản thu hồi)
+        try {
+          const recallToken = crypto.randomUUID();
+          const emp = employees.find(e => e.id === assetToRecall.employee_id);
+          
+          const handoverResourceData = {
+            id: resource.id,
+            resource_name: resource.resource_name,
+            resource_type: resource.resource_type,
+            quantity: resource.quantity || 1,
+            device_serial: assetToRecall.serial_number || '',
+            allocated_date: resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '',
+            recall_date: new Date(recallDate).toLocaleDateString('vi-VN'),
+            notes: recallReason,
+            status: 'REVOKED'
+          };
+
+          const handoverPayload = {
+            employee_id: assetToRecall.employee_id,
+            created_by: user?.id,
+            resources: {
+              id: `TH-${assetToRecall.asset_code}-${Date.now().toString().slice(-4)}`,
+              employee_name: emp?.full_name || 'N/A',
+              department: emp?.department || 'N/A',
+              resources: [handoverResourceData],
+              created_at: new Date().toISOString()
+            },
+            token: recallToken,
+            status: 'PENDING',
+            is_recall: true,
+            recall_reason: recallReason,
+            recall_date: recallDate,
+            template_type: 'KTT'
+          };
+
+          await supabase.from('asset_handovers').insert([handoverPayload]);
+        } catch (hError) {
+          console.error('Error creating recall handover record:', hError);
+        }
+      }
+
+      // 2. Update the asset itself
+      const { error } = await supabase
+        .from('assets')
+        .update({
+          employee_id: null,
+          status: 'ACTIVE',
+          quantity_allocated: 0,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', assetToRecall.id);
+
+      if (error) throw error;
+
+      toast({ title: "Thu hồi thành công", description: `Đã thu hồi tài sản ${assetToRecall.asset_name} về kho.` });
+      // Reload assets
+      loadAssets();
+    } catch (error: any) {
+      console.error('Recall error:', error);
+      toast({ title: "Lỗi thu hồi", description: error.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+      setShowRecallDialog(false);
+      setAssetToRecall(null);
     }
   };
 
@@ -1818,10 +1915,11 @@ export const BasicAssetsManager = () => {
                         canEdit={can.editAsset()}
                         canDelete={can.deleteAsset()}
                         onEdit={handleOpenDialog}
-                        onMaintenance={(a) => setSelectedAssetForMaintenance({ id: a.id, name: a.asset_name })}
+                        onMaintenance={(a: BasicAsset) => setSelectedAssetForMaintenance({ id: a.id, name: a.asset_name })}
                         onDelete={handleDelete}
                         onPrint={handlePrintLabels}
-                        onHistory={(a) => setSelectedAssetForHistory({ id: a.id, name: a.asset_name, code: a.asset_code })}
+                        onHistory={(a: BasicAsset) => setSelectedAssetForHistory({ id: a.id, name: a.asset_name, code: a.asset_code })}
+                        onRecall={(a: BasicAsset) => handleRecallAsset(a)}
                         onDisposalReport={handlePrintDisposalReport}
                         getStatusInfo={getStatusInfo}
                         getConditionInfo={getConditionInfo}
@@ -1930,6 +2028,71 @@ export const BasicAssetsManager = () => {
              />
           </div>
         </FullScreenDialogContent>
+      </Dialog>
+
+      {/* Asset Recall Confirmation Dialog */}
+      <Dialog open={showRecallDialog} onOpenChange={setShowRecallDialog}>
+        <DialogContent className="sm:max-w-[500px] rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
+          <div className="bg-amber-600 px-6 py-8 text-white">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center">
+                <History className="w-6 h-6 text-white rotate-180" />
+              </div>
+              <div>
+                <h3 className="text-xl font-black tracking-tight leading-none mb-1 uppercase">Xác nhận thu hồi</h3>
+                <p className="text-amber-100 text-xs font-medium opacity-90">Hoàn trả tài sản này về kho dữ trữ</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="p-6 space-y-6 bg-white">
+            <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100">
+              <p className="text-xs text-amber-800 font-medium leading-relaxed">
+                Hệ thống sẽ thực hiện thu hồi tài sản <strong>{assetToRecall?.asset_name}</strong>. 
+                Đồng thời cập nhật trạng thái Resource liên quan và <strong>tự động tạo biên bản thu hồi</strong> bên Quản lý tài nguyên.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider ml-1">Lý do thu hồi</label>
+                <Input 
+                  value={recallReason} 
+                  onChange={(e) => setRecallReason(e.target.value)}
+                  placeholder="Nhập lý do..."
+                  className="rounded-xl border-zinc-100 focus:ring-amber-500"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider ml-1">Ngày thu hồi</label>
+                <Input 
+                  type="date"
+                  value={recallDate} 
+                  onChange={(e) => setRecallDate(e.target.value)}
+                  className="rounded-xl border-zinc-100 focus:ring-amber-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <Button 
+                variant="outline" 
+                className="flex-1 rounded-xl font-bold py-6 border-zinc-100 text-zinc-500"
+                onClick={() => setShowRecallDialog(false)}
+              >
+                Hủy bỏ
+              </Button>
+              <Button 
+                className="flex-1 rounded-xl font-bold py-6 bg-amber-600 hover:bg-amber-700 text-white"
+                onClick={confirmRecallAsset}
+                disabled={saving}
+              >
+                {saving ? "Đang xử lý..." : "Xác nhận thu hồi"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
       </Dialog>
 
       {/* Asset Assignment Wizard */}
