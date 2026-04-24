@@ -69,7 +69,6 @@ const NEW_UI_CSS = `
 .data-row-styled { display: grid; grid-template-columns: 40px 140px 140px 1fr 140px 140px 120px 120px 160px; gap: 0; padding: 0 12px; min-height: 52px; align-items: center; border-bottom: 1px solid var(--b1); transition: background 0.07s; }
 .data-row-styled:hover { background: var(--bg2); }
 `;
-import * as XLSX from 'xlsx';
 import { usePermissions } from "@/hooks/usePermissions";
 import { Button } from "./ui/button";
 import { ResourceHandoverPrintTemplate, ResourceHandoverData } from "./ResourceHandoverPrintTemplate";
@@ -77,7 +76,6 @@ import { HandoverHistoryDialog } from "./HandoverHistoryDialog";
 import { HandoverConfigDialog } from "./HandoverConfigDialog";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { Badge } from "./ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -127,7 +125,7 @@ import {
   fmtDate, daysUntilExp, isExpiredDate, isExpiringSoon,
   RESOURCE_TYPE_LABELS
 } from "./ResourceHelpers";
-import { UserResourceImportService } from "@/services/userResourceImportService";
+
 // Redundant import removed
 // TEMPORARILY DISABLED: Causing bundling errors
 import { ImportButton, ExportButton } from "./ImportExport";
@@ -153,20 +151,7 @@ const userResourcesExportConfig = {
   filename: `user_resources_export_${new Date().toISOString().split('T')[0]}`
 };
 
-const getTypeInfo = (type: string) => {
-  return { label: RESOURCE_TYPE_LABELS[type] || type };
-};
 
-const getStatusInfo = (status: string) => {
-  const map: Record<string, string> = {
-    ACTIVE: 'Đang hoạt động',
-    INACTIVE: 'Không hoạt động',
-    EXPIRED: 'Đã hết hạn',
-    REVOKED: 'Đã thu hồi',
-    PENDING: 'Chờ xử lý'
-  };
-  return { label: map[status] || status };
-};
 
 // Types
 export interface AllocationItem {
@@ -428,6 +413,7 @@ export const UserResourcesManager = () => {
     quantity_allocated: number;
     status: string;
     category: string;
+    employee_id?: string;
     asset_class?: string;
     notes?: string;
     supplier?: string;
@@ -553,15 +539,8 @@ export const UserResourcesManager = () => {
     });
   }, []);
 
-  // Import state
-  const [showImportDialog, setShowImportDialog] = useState(false);
-  const [importFile, setImportFile] = useState<File | null>(null);
-  const [importing, setImporting] = useState(false);
-  const [importStats, setImportStats] = useState<{
-    imported: number;
-    errors: string[];
-    success: boolean;
-  } | null>(null);
+  // Signing Link states consolidated into Handover states
+
 
   // Signing Link states consolidated into Handover states
 
@@ -748,13 +727,22 @@ export const UserResourcesManager = () => {
         .select('id, full_name, email, department, employee_code, employment_status, position')
         .order('full_name');
 
-      // Load companies
-      const { data: companiesData } = await supabase
-        .from('companies')
-        .select('id, name, code, is_default')
-        .order('name');
+      // Load companies with error handling for missing table
+      // Found 'company_info' in database screenshot
+      const { data: companiesData, error: companiesError } = await supabase
+        .from('company_info')
+        .select('*')
+        .order('name', { ascending: true });
       
-      setCompanies(companiesData || []);
+      if (!companiesError) {
+        setCompanies(companiesData || []);
+        if (companiesData && companiesData.length > 0) {
+          const defaultComp = companiesData.find((c: any) => c.is_default) || companiesData[0];
+          setFormData((prev: any) => ({ ...prev, company_id: defaultComp.id }));
+        }
+      } else {
+        console.warn('company_info table error:', companiesError.message);
+      }
 
       if (empError) {
         console.error('Error fetching employees:', empError);
@@ -765,10 +753,8 @@ export const UserResourcesManager = () => {
         });
       }
 
-      setCompanies(companiesData || []);
-
       // Set default template if available
-      if (companiesData && companiesData.length > 0) {
+      if (!companiesError && companiesData && companiesData.length > 0) {
         const defaultComp = companiesData.find((c: any) => c.is_default) || companiesData[0];
         setSelectedSignTemplate(defaultComp.code || defaultComp.id);
       }
@@ -794,17 +780,8 @@ export const UserResourcesManager = () => {
         .order('asset_name');
 
 
-      // Load network devices
-      const { data: networkDevicesData } = await supabase
-        .from('network_devices')
-        .select('id, location, ip_address')
-        .order('location');
+      // Skip network devices and contracts fetching as they are currently unused in this view
 
-      // Load contracts
-      const { data: contractsData } = await supabase
-        .from('contracts')
-        .select('id, contract_title, contract_number')
-        .order('contract_title');
 
       // Load budget items for current year
       const currentYear = new Date().getFullYear();
@@ -840,8 +817,6 @@ export const UserResourcesManager = () => {
 
       setProfiles(profilesData || []);
       setAssets(availableAssets);
-      setNetworkDevices(networkDevicesData || []);
-      setContracts(contractsData || []);
       setBudgetItems(budgetData || []);
     } catch (error: any) {
       console.error('Error loading dropdown options:', error);
@@ -1882,163 +1857,9 @@ export const UserResourcesManager = () => {
     }
   };
 
-  // Import handlers
-  const handleImportFile = async (file: File) => {
-    if (!file) return;
-
-    try {
-      setImporting(true);
-      setImportStats(null);
-
-      // Read file content
-      const fileContent = await file.text();
-
-      // Import the data
-      const result = await UserResourceImportService.importFromCSV(fileContent);
-
-      setImportStats(result);
-
-      if (result.success) {
-        toast({
-          title: "Import thành công",
-          description: `Đã import ${result.imported} tài nguyên. ${result.errors.length > 0 ? `${result.errors.length} lỗi.` : ''}`,
-        });
-
-        // Reload resources after successful import
-        await loadResources();
-      } else {
-        toast({
-          title: "Import thất bại",
-          description: result.errors.join(', '),
-          variant: "destructive"
-        });
-      }
-    } catch (error) {
-      console.error('Import error:', error);
-      toast({
-        title: "Lỗi import",
-        description: "Không thể đọc file hoặc import dữ liệu",
-        variant: "destructive"
-      });
-    } finally {
-      setImporting(false);
-    }
-  };
-
-  const handleCloseImportDialog = () => {
-    setShowImportDialog(false);
-    setImportFile(null);
-    setImportStats(null);
-  };
 
   // Print handover form
 
-
-  // Export to Excel
-  const handleExportExcel = () => {
-    try {
-      // Sort resources by employee name for grouping, matching handlePrintList logic
-      const sortedResources = [...filteredResourcesByExpiry].sort((a, b) => {
-        const nameA = a.profiles?.full_name || '';
-        const nameB = b.profiles?.full_name || '';
-        return nameA.localeCompare(nameB);
-      });
-
-      const exportData: any[] = [];
-      let currentEmployeeId = '';
-
-      sortedResources.forEach(resource => {
-        const empId = resource.profiles?.employee_code || resource.user_id || 'unknown';
-        const empName = resource.profiles?.full_name || 'N/A';
-        const dept = resource.profiles?.department || 'N/A';
-
-        // Add a group header row if the employee changes
-        if (empId !== currentEmployeeId) {
-          currentEmployeeId = empId;
-          exportData.push({
-            'Mã NV': `👤 NHÂN VIÊN: ${empName} (${empId})`,
-            'Nhân viên': '',
-            'Phòng ban': `Bộ phận: ${dept}`,
-            'Chức vụ': '',
-            'Loại tài nguyên': '',
-            'Tên tài nguyên': '',
-            'Trạng thái': '',
-            'Ngày cấp phát': '',
-            'Ngày hết hạn': '',
-            'Ghi chú': ''
-          });
-        }
-
-        const typeInfo = getTypeInfo(resource.resource_type);
-        const statusInfo = getStatusInfo(resource.status);
-
-        // Build detailed resource name with technical focus
-        let resourceDetails = resource.resource_name;
-        const subDetails = [];
-
-        // 1. Access Info (Email, Username)
-        if (resource.registered_email) subDetails.push(`📧 Email: ${resource.registered_email}`);
-        if (resource.username && resource.resource_type !== 'EMAIL_ACCOUNT') subDetails.push(`👤 Acc: ${resource.username}`);
-
-        // 2. Technical Info (SN, Key)
-        if (resource.device_serial) subDetails.push(`🔢 SN: ${resource.device_serial}`);
-        if (resource.license_key) subDetails.push(`🔑 Key: ${resource.license_key}`);
-
-        // 3. Notes
-        if (resource.notes) subDetails.push(`📝 Note: ${resource.notes}`);
-
-        if (subDetails.length > 0) {
-          resourceDetails += "\n" + subDetails.join("\n");
-        }
-
-        exportData.push({
-          'Mã NV': resource.profiles?.employee_code || '---',
-          'Nhân viên': resource.profiles?.full_name || 'N/A',
-          'Phòng ban': resource.profiles?.department || 'N/A',
-          'Chức vụ': resource.profiles?.position || '-',
-          'Loại tài nguyên': typeInfo.label,
-          'Tên tài nguyên': resourceDetails,
-          'Trạng thái': statusInfo.label,
-          'Ngày cấp phát': resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---',
-          'Ngày hết hạn': resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có',
-          'Ghi chú': resource.notes || ''
-        });
-      });
-
-      const worksheet = XLSX.utils.json_to_sheet(exportData);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Resources");
-
-      // Auto-size columns
-      const colWidths = [
-        { wch: 30 }, // Mã NV (Increased for header row)
-        { wch: 25 }, // Nhân viên
-        { wch: 20 }, // Phòng ban
-        { wch: 20 }, // Chức vụ
-        { wch: 20 }, // Loại tài nguyên
-        { wch: 40 }, // Tên tài nguyên (Increased for notes/details)
-        { wch: 15 }, // Trạng thái
-        { wch: 15 }, // Ngày cấp phát
-        { wch: 15 }, // Ngày hết hạn
-        { wch: 30 }  // Ghi chú
-      ];
-      worksheet['!cols'] = colWidths;
-
-      XLSX.writeFile(workbook, `Danh_sach_tai_nguyen_group_${new Date().toISOString().split('T')[0]}.xlsx`);
-
-      toast({
-        title: "Export thành công",
-        description: "File Excel đã được tải xuống.",
-      });
-    } catch (error) {
-      console.error('Export error:', error);
-      toast({
-        title: "Lỗi Export",
-        description: "Không thể tạo file Excel.",
-        variant: "destructive"
-      });
-    }
-  };
 
   // Print functionality (uses current page resources)
   const handlePrintList = () => {
@@ -3003,8 +2824,8 @@ export const UserResourcesManager = () => {
                         )}
                       >
                         <div className="flex flex-col">
-                          <span className="font-bold text-slate-800">{company.name}</span>
-                          <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">{company.code || 'Standard Template'}</span>
+                          <span className="font-bold text-slate-800">{company.name || company.company_name || 'Standard Template'}</span>
+                          <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">{company.code || company.company_code || 'TEMPLATE'}</span>
                         </div>
                         {selectedSignTemplate === (company.code || company.id) && (
                           <div className="bg-blue-600 rounded-full p-1">
