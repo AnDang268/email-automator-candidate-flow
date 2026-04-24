@@ -732,7 +732,7 @@ export const UserResourcesManager = () => {
       const { data: companiesData, error: companiesError } = await supabase
         .from('company_info')
         .select('*')
-        .order('name', { ascending: true });
+        .order('company_name', { ascending: true });
       
       if (!companiesError) {
         setCompanies(companiesData || []);
@@ -2811,14 +2811,25 @@ export const UserResourcesManager = () => {
               </DialogHeader>
               <div className="grid gap-3 py-4">
                 <div className="flex flex-col gap-2">
-                  {companies.length > 0 ? (
-                    companies.map((company) => (
+                  {(() => {
+                    const dbTemplates = Array.isArray(companies) ? companies : [];
+                    const staticTflex = { id: 'TFLEX', company_name: 'TFLEXVN', code: 'TFLEX' };
+                    
+                    // Merge and avoid double show if it already exists in DB
+                    const hasTflex = dbTemplates.some(c => 
+                        (c.company_name || c.name || '').toUpperCase().includes('TFLEX') || 
+                        (c.code || c.company_code || '').toUpperCase() === 'TFLEX'
+                    );
+                    
+                    const list = hasTflex ? dbTemplates : [...dbTemplates, staticTflex];
+                    
+                    return list.map((company) => (
                       <div
                         key={company.id}
-                        onClick={() => setSelectedSignTemplate(company.code || company.id)}
+                        onClick={() => setSelectedSignTemplate(company.code || company.company_code || company.id)}
                         className={cn(
                           "flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all duration-200",
-                          selectedSignTemplate === (company.code || company.id)
+                          selectedSignTemplate === (company.code || company.company_code || company.id)
                             ? "border-blue-600 bg-blue-50/50 shadow-sm"
                             : "border-slate-100 hover:border-slate-200 hover:bg-slate-50"
                         )}
@@ -2827,34 +2838,14 @@ export const UserResourcesManager = () => {
                           <span className="font-bold text-slate-800">{company.name || company.company_name || 'Standard Template'}</span>
                           <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">{company.code || company.company_code || 'TEMPLATE'}</span>
                         </div>
-                        {selectedSignTemplate === (company.code || company.id) && (
+                        {selectedSignTemplate === (company.code || company.company_code || company.id) && (
                           <div className="bg-blue-600 rounded-full p-1">
                             <Check className="h-3 w-3 text-white" />
                           </div>
                         )}
                       </div>
-                    ))
-                  ) : (
-                    <div
-                      onClick={() => setSelectedSignTemplate('KTT')}
-                      className={cn(
-                        "flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all duration-200",
-                        selectedSignTemplate === 'KTT'
-                          ? "border-blue-600 bg-blue-50/50 shadow-sm"
-                          : "border-slate-100 bg-slate-50"
-                      )}
-                    >
-                      <div className="flex flex-col">
-                        <span className="font-bold text-slate-800">Kiên Thành Tín</span>
-                        <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">KTT Default</span>
-                      </div>
-                      {selectedSignTemplate === 'KTT' && (
-                        <div className="bg-blue-600 rounded-full p-1">
-                          <Check className="h-3 w-3 text-white" />
-                        </div>
-                      )}
-                    </div>
-                  )}
+                    ));
+                  })()}
                 </div>
               </div>
               <DialogFooter>
