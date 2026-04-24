@@ -106,6 +106,7 @@ import { ResizableTableHead } from "@/components/ui/resizable-table-head";
 import * as XLSX from "xlsx";
 import { AssetImportWizard } from "@/components/AssetImportWizard";
 import { AssetAssignmentWizard } from "@/components/AssetAssignmentWizard";
+import { AssetMaintenanceDialog } from "./AssetMaintenanceDialog";
 import { AssetFormDialog } from "./assets/AssetFormDialog";
 import { AssetTableRow } from "./assets/AssetTableRow";
 import { AssetRotationHistoryDialog } from "./assets/AssetRotationHistoryDialog";
@@ -398,7 +399,7 @@ export const BasicAssetsManager = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all'); 
-  const [purchaseYearFilter, setPurchaseYearFilter] = useState(new Date().getFullYear().toString()); // ✅ Default to current year
+  const [purchaseYearFilter, setPurchaseYearFilter] = useState('all'); // Show all years by default
   const [employeeFilter, setEmployeeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [openEmployeeFilterCombobox, setOpenEmployeeFilterCombobox] = useState(false);
@@ -423,7 +424,6 @@ export const BasicAssetsManager = () => {
   const [manualMigrationSql, setManualMigrationSql] = useState('');
   const [manualMigrationType, setManualMigrationType] = useState<'AUTO' | 'SCHEMA'>('SCHEMA');
   const [printQuantities, setPrintQuantities] = useState<Record<string, number>>({});
-  const [isDeleting, setIsDeleting] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [selectedAssetForMaintenance, setSelectedAssetForMaintenance] = useState<{ id: string, name: string } | null>(null);
   const [selectedAssetForHistory, setSelectedAssetForHistory] = useState<{ id: string, name: string, code: string } | null>(null);
@@ -458,8 +458,9 @@ export const BasicAssetsManager = () => {
       // Apply filters
       if (statusFilter && statusFilter !== 'all') {
         if (statusFilter === 'UNASSIGNED') {
-          // Check ONLY for null since employee_id is a UUID field (empty string "" causes 400 error)
-          query = query.is('employee_id', null);
+          // Broaden the "Unassigned" logic to match the Handovers/Wizard logic
+          // Include: null employee_id, zero allocations, or stock-ready statuses
+          query = query.or('employee_id.is.null,quantity_allocated.eq.0,status.in.(IN_STOCK,AVAILABLE,READY,In Stock,Available,Ready)');
         } else {
           query = query.eq('status', statusFilter);
         }
@@ -2195,6 +2196,14 @@ export const BasicAssetsManager = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Asset Maintenance History Dialog */}
+      <AssetMaintenanceDialog
+        open={!!selectedAssetForMaintenance}
+        onOpenChange={(open) => !open && setSelectedAssetForMaintenance(null)}
+        assetId={selectedAssetForMaintenance?.id || ''}
+        assetName={selectedAssetForMaintenance?.name || ''}
+      />
 
       {!isPrintDesignerOpen && createPortal(
         <div data-print-portal="" className="hidden print:block">

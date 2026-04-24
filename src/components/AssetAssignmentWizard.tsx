@@ -242,7 +242,6 @@ export function AssetAssignmentWizard({
                 const quantity = Number((a as any).quantity || 1);
                 const seatCount = (a as any).seat_count !== null ? Number((a as any).seat_count) : null;
                 const quantityAllocated = Number((a as any).quantity_allocated || 0);
-                const employeeId = (a as any).employee_id;
                 
                 // 1. Hardware - Single item (Quantity 1)
                 // We check if it's officially "used" (quantity_allocated >= 1)

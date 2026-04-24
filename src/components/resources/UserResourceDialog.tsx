@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ResourceDynamicFields } from "./ResourceDynamicFields";
-import { X, Save, RefreshCw, Printer, ChevronsUpDown, Check, User, Users } from "lucide-react";
+import { X, Save, RefreshCw, Printer, ChevronsUpDown, Check, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Command,
@@ -28,14 +28,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Badge } from "@/components/ui/badge";
+
 
 interface UserResourceDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   editingResource: any | null;
   formData: any;
-  setFormData: (data: any | ((prev: any) => any)) => void;
+  setFormData: React.Dispatch<React.SetStateAction<any>>;
   employeesList: any[];
   assets: any[];
   budgetItems: any[];
@@ -64,11 +64,11 @@ export const UserResourceDialog = ({
   saving
 }: UserResourceDialogProps) => {
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = React.useState(false);
-  const [employeeSearchTerm, setEmployeeSearchTerm] = React.useState("");
+
 
   const handleAssetSelect = (assetId: string) => {
     if (!assetId) {
-      setFormData(prev => ({ 
+      setFormData((prev: any) => ({ 
         ...prev, 
         related_asset_id: '',
         vendor_name: '',
@@ -80,7 +80,7 @@ export const UserResourceDialog = ({
 
     const asset = assets.find(a => a.id === assetId);
     if (asset) {
-      setFormData(prev => ({
+      setFormData((prev: any) => ({
         ...prev,
         related_asset_id: assetId,
         resource_name: asset.asset_name,
@@ -122,7 +122,7 @@ export const UserResourceDialog = ({
                     id="resource_type"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={formData.resource_type}
-                    onChange={(e) => setFormData(prev => ({ ...prev, resource_type: e.target.value as any }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, resource_type: e.target.value as any }))}
                   >
                     {resourceTypeOptions.map(option => (
                       <option key={option.value} value={option.value}>
@@ -167,7 +167,7 @@ export const UserResourceDialog = ({
                                 key={emp.id}
                                 value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
                                 onSelect={() => {
-                                  setFormData(prev => ({ 
+                                  setFormData((prev: any) => ({ 
                                     ...prev, 
                                     employee_id: emp.id,
                                     user_id: emp.id,
@@ -201,7 +201,7 @@ export const UserResourceDialog = ({
                   <Input
                     id="resource_name"
                     value={formData.resource_name}
-                    onChange={(e) => setFormData(prev => ({ ...prev, resource_name: e.target.value }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, resource_name: e.target.value }))}
                     placeholder="VD: Email abc@ktt.com, Laptop Dell XPS..."
                     required
                   />
@@ -213,7 +213,7 @@ export const UserResourceDialog = ({
                     id="status"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={formData.status}
-                    onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value as any }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, status: e.target.value as any }))}
                   >
                     {statusOptions.map(option => (
                       <option key={option.value} value={option.value}>
@@ -232,7 +232,7 @@ export const UserResourceDialog = ({
                     value={formData.quantity}
                     onChange={(e) => {
                       const qty = parseInt(e.target.value) || 1;
-                      setFormData(prev => ({
+                      setFormData((prev: any) => ({
                         ...prev,
                         quantity: qty,
                         monthly_cost: qty * (prev.unit_monthly_cost || 0)
@@ -258,7 +258,7 @@ export const UserResourceDialog = ({
                     id="handover_status"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={formData.handover_status}
-                    onChange={(e) => setFormData(prev => ({ ...prev, handover_status: e.target.value as any }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, handover_status: e.target.value as any }))}
                   >
                     {handoverStatusOptions.map(option => (
                       <option key={option.value} value={option.value}>
@@ -274,7 +274,7 @@ export const UserResourceDialog = ({
                     id="handover_date"
                     type="date"
                     value={formData.handover_date}
-                    onChange={(e) => setFormData(prev => ({ ...prev, handover_date: e.target.value }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, handover_date: e.target.value }))}
                   />
                 </div>
 
@@ -295,7 +295,7 @@ export const UserResourceDialog = ({
                       id="receiver_confirmed"
                       className="h-4 w-4 rounded border-gray-300 text-primary"
                       checked={formData.receiver_confirmed}
-                      onChange={(e) => setFormData(prev => ({ ...prev, receiver_confirmed: e.target.checked }))}
+                      onChange={(e) => setFormData((prev: any) => ({ ...prev, receiver_confirmed: e.target.checked }))}
                     />
                     <Label htmlFor="receiver_confirmed" className="text-sm font-semibold cursor-pointer">Người nhận đã ký xác nhận (Bên B)</Label>
                   </div>
@@ -315,7 +315,7 @@ export const UserResourceDialog = ({
                         onChange={(e) => {
                           const val = e.target.value;
                           const emp = employeesList.find(e => e.id === val);
-                          setFormData(prev => ({ 
+                          setFormData((prev: any) => ({ 
                             ...prev, 
                             sender_user_id: val,
                             sender_name: emp?.full_name || '',
@@ -341,7 +341,7 @@ export const UserResourceDialog = ({
                         onChange={(e) => {
                           const val = e.target.value;
                           const emp = employeesList.find(e => e.id === val);
-                          setFormData(prev => ({ 
+                          setFormData((prev: any) => ({ 
                             ...prev, 
                             it_user_id: val,
                             it_name: emp?.full_name || '',
@@ -366,7 +366,7 @@ export const UserResourceDialog = ({
                   <Textarea
                     id="handover_notes"
                     value={formData.handover_notes}
-                    onChange={(e) => setFormData(prev => ({ ...prev, handover_notes: e.target.value }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, handover_notes: e.target.value }))}
                     rows={4}
                     placeholder="Thông tin chi tiết về quá trình bàn giao, tình trạng thiết bị, tài liệu kèm theo..."
                   />
@@ -382,7 +382,7 @@ export const UserResourceDialog = ({
                   title="Related budget item"
                   className="w-full mt-1.5 p-2 border border-yellow-300 rounded-md bg-white text-sm font-medium focus:ring-yellow-500"
                   value={formData.budget_item_id || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, budget_item_id: e.target.value }))}
+                  onChange={(e) => setFormData((prev: any) => ({ ...prev, budget_item_id: e.target.value }))}
                 >
                   <option value="">-- Chưa liên kết khoản mục ngân sách --</option>
                   {budgetItems.map(item => (
@@ -404,7 +404,7 @@ export const UserResourceDialog = ({
                     title="Billing cycle"
                     className="w-full p-2 border border-gray-300 rounded-md bg-white text-sm"
                     value={formData.billing_cycle || 'na'}
-                    onChange={(e) => setFormData(prev => ({ ...prev, billing_cycle: e.target.value as any }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, billing_cycle: e.target.value as any }))}
                   >
                     <option value="monthly">Hàng tháng (Monthly)</option>
                     <option value="yearly">Hàng năm (Yearly)</option>
@@ -420,7 +420,7 @@ export const UserResourceDialog = ({
                     type="date"
                     className="bg-orange-50/20 border-orange-200"
                     value={formData.next_billing_date}
-                    onChange={(e) => setFormData(prev => ({ ...prev, next_billing_date: e.target.value }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, next_billing_date: e.target.value }))}
                   />
                 </div>
 
@@ -433,7 +433,7 @@ export const UserResourceDialog = ({
                       min="0"
                       className="font-bold text-teal-600 bg-teal-50/20 border-teal-200"
                       value={formData.purchase_price}
-                      onChange={(e) => setFormData(prev => ({ ...prev, purchase_price: parseFloat(e.target.value) || 0 }))}
+                      onChange={(e) => setFormData((prev: any) => ({ ...prev, purchase_price: parseFloat(e.target.value) || 0 }))}
                       placeholder="0"
                     />
                   </div>
@@ -449,7 +449,7 @@ export const UserResourceDialog = ({
                       value={formData.unit_monthly_cost || ''}
                       onChange={(e) => {
                         const unit = parseFloat(e.target.value) || 0;
-                        setFormData(prev => ({
+                        setFormData((prev: any) => ({
                           ...prev,
                           unit_monthly_cost: unit,
                           monthly_cost: unit * (prev.quantity || 1)
@@ -481,7 +481,7 @@ export const UserResourceDialog = ({
                       id="vendor_name"
                       placeholder="Google, CellphoneS, Adobe..."
                       value={formData.vendor_name}
-                      onChange={(e) => setFormData(prev => ({ ...prev, vendor_name: e.target.value }))}
+                      onChange={(e) => setFormData((prev: any) => ({ ...prev, vendor_name: e.target.value }))}
                     />
                   </div>
                   <div>
@@ -490,7 +490,7 @@ export const UserResourceDialog = ({
                       id="invoice_ref"
                       placeholder="1C26MDP-535787"
                       value={formData.invoice_ref}
-                      onChange={(e) => setFormData(prev => ({ ...prev, invoice_ref: e.target.value }))}
+                      onChange={(e) => setFormData((prev: any) => ({ ...prev, invoice_ref: e.target.value }))}
                     />
                   </div>
                 </div>
@@ -501,7 +501,7 @@ export const UserResourceDialog = ({
                     id="currency"
                     title="Currency"
                     value={formData.currency}
-                    onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, currency: e.target.value }))}
                     className="w-full p-2 border border-gray-300 rounded-md"
                   >
                     <option value="VND">VND</option>
@@ -515,7 +515,7 @@ export const UserResourceDialog = ({
                   <Input
                     id="cost_center"
                     value={formData.cost_center}
-                    onChange={(e) => setFormData(prev => ({ ...prev, cost_center: e.target.value }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, cost_center: e.target.value }))}
                     placeholder="IT-001, HR-002..."
                   />
                 </div>
@@ -525,7 +525,7 @@ export const UserResourceDialog = ({
                   <Textarea
                     id="notes"
                     value={formData.notes}
-                    onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, notes: e.target.value }))}
                     rows={4}
                     placeholder="Các thông tin bổ sung, lưu ý đặc biệt..."
                   />

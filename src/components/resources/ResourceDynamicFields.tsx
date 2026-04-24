@@ -15,12 +15,12 @@ import {
   PopoverContent, 
   PopoverTrigger 
 } from "@/components/ui/popover";
-import { ChevronsUpDown, Check, Package, Monitor, Cpu } from "lucide-react";
+import { ChevronsUpDown, Check, Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ResourceDynamicFieldsProps {
   formData: any;
-  setFormData: (data: any | ((prev: any) => any)) => void;
+  setFormData: (fn: (prev: any) => any) => void;
   assets: any[];
   handleAssetSelect: (assetId: string) => void;
 }
@@ -133,7 +133,7 @@ export const ResourceDynamicFields = ({
               id="email_registered"
               placeholder="it-admin@company.com"
               value={formData.registered_email || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, registered_email: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, registered_email: e.target.value }))}
             />
           </div>
           <div className="col-span-2">
@@ -156,7 +156,7 @@ export const ResourceDynamicFields = ({
               value={formData.vendor_name || ''}
               readOnly={!!formData.related_asset_id}
               placeholder="Google, Microsoft..."
-              onChange={(e) => setFormData(prev => ({ ...prev, vendor_name: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, vendor_name: e.target.value }))}
               className={formData.related_asset_id ? "bg-slate-100" : ""}
             />
           </div>
@@ -168,7 +168,7 @@ export const ResourceDynamicFields = ({
                 id="mfa_enabled"
                 className="h-4 w-4 rounded border-gray-300 text-primary"
                 checked={formData.mfa_enabled}
-                onChange={(e) => setFormData(prev => ({ ...prev, mfa_enabled: e.target.checked }))}
+                onChange={(e) => setFormData((prev: any) => ({ ...prev, mfa_enabled: e.target.checked }))}
               />
               <Label htmlFor="mfa_enabled" className="text-sm font-semibold">Bảo mật 2 lớp (2FA/MFA) đã bật</Label>
             </div>
@@ -181,7 +181,7 @@ export const ResourceDynamicFields = ({
                     title="MFA method"
                     className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
                     value={formData.mfa_method || 'TOTP'}
-                    onChange={(e) => setFormData(prev => ({ ...prev, mfa_method: e.target.value }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, mfa_method: e.target.value }))}
                   >
                     <option value="TOTP">Authenticator App (TOTP)</option>
                     <option value="SMS">SMS / Phone call</option>
@@ -194,7 +194,7 @@ export const ResourceDynamicFields = ({
                   <Input
                     className="h-8 text-xs font-mono"
                     value={formData.recovery_contact || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, recovery_contact: e.target.value }))}
+                    onChange={(e) => setFormData((prev: any) => ({ ...prev, recovery_contact: e.target.value }))}
                     placeholder="phone or email..."
                   />
                 </div>
@@ -216,7 +216,7 @@ export const ResourceDynamicFields = ({
               id="vpn_host"
               placeholder="vpn.company.com / 103.x.x.x"
               value={formData.access_url || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, access_url: e.target.value }))}
             />
           </div>
           <div>
@@ -226,7 +226,7 @@ export const ResourceDynamicFields = ({
               title="VPN protocol"
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
               value={formData.details?.protocol || 'OpenVPN'}
-              onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, protocol: e.target.value } }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, details: { ...prev.details, protocol: e.target.value } }))}
             >
               <option value="OpenVPN">OpenVPN</option>
               <option value="WireGuard">WireGuard</option>
@@ -240,7 +240,7 @@ export const ResourceDynamicFields = ({
               id="vpn_ip"
               placeholder="192.168.1.0/24"
               value={formData.details?.ip_whitelist || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, ip_whitelist: e.target.value } }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, details: { ...prev.details, ip_whitelist: e.target.value } }))}
             />
           </div>
           <div className="col-span-2">
@@ -250,7 +250,7 @@ export const ResourceDynamicFields = ({
               placeholder="config_it_admin.ovpn"
               className="font-mono text-xs"
               value={formData.details?.config_path || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, config_path: e.target.value } }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, details: { ...prev.details, config_path: e.target.value } }))}
             />
           </div>
 
@@ -261,7 +261,7 @@ export const ResourceDynamicFields = ({
                 id="mfa_vpn"
                 className="h-4 w-4 rounded border-gray-300 text-primary"
                 checked={formData.mfa_enabled}
-                onChange={(e) => setFormData(prev => ({ ...prev, mfa_enabled: e.target.checked }))}
+                onChange={(e) => setFormData((prev: any) => ({ ...prev, mfa_enabled: e.target.checked }))}
               />
               <Label htmlFor="mfa_vpn" className="text-sm font-semibold">Tài khoản có 2FA/MFA</Label>
             </div>
@@ -283,7 +283,7 @@ export const ResourceDynamicFields = ({
               id="access_url_sys"
               placeholder="https://..."
               value={formData.access_url || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, access_url: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, access_url: e.target.value }))}
             />
           </div>
           <div>
@@ -291,7 +291,7 @@ export const ResourceDynamicFields = ({
             <Input
               id="sys_username"
               value={formData.username || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, username: e.target.value }))}
             />
           </div>
           <div>
@@ -300,7 +300,7 @@ export const ResourceDynamicFields = ({
               id="password_sys"
               type="text"
               value={formData.password || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, password: e.target.value }))}
             />
           </div>
           <div className="col-span-2">
@@ -309,7 +309,7 @@ export const ResourceDynamicFields = ({
               id="permissions_sys"
               placeholder="Admin, Editor, Viewer..."
               value={formData.details?.role || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, role: e.target.value } }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, details: { ...prev.details, role: e.target.value } }))}
             />
           </div>
         </div>
@@ -339,7 +339,7 @@ export const ResourceDynamicFields = ({
               className="font-mono bg-white"
               placeholder="XXXX-XXXX-XXXX-XXXX"
               value={formData.license_key || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, license_key: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, license_key: e.target.value }))}
             />
           </div>
           <div>
@@ -348,7 +348,7 @@ export const ResourceDynamicFields = ({
               id="sw_version"
               className="bg-white"
               value={formData.os_environment || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, os_environment: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, os_environment: e.target.value }))}
             />
           </div>
           <div>
@@ -358,7 +358,7 @@ export const ResourceDynamicFields = ({
               className="bg-white"
               placeholder="admin@ktt.com"
               value={formData.registered_email || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, registered_email: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, registered_email: e.target.value }))}
             />
           </div>
           <div className="col-span-2 border-t pt-2 mt-2">
@@ -368,7 +368,7 @@ export const ResourceDynamicFields = ({
                 id="mfa_enabled_sw"
                 className="h-4 w-4 rounded border-gray-300 text-primary"
                 checked={formData.mfa_enabled}
-                onChange={(e) => setFormData(prev => ({ ...prev, mfa_enabled: e.target.checked }))}
+                onChange={(e) => setFormData((prev: any) => ({ ...prev, mfa_enabled: e.target.checked }))}
               />
               <Label htmlFor="mfa_enabled_sw" className="text-sm font-semibold">Tài khoản này có 2FA/MFA</Label>
             </div>
@@ -404,7 +404,7 @@ export const ResourceDynamicFields = ({
               id="os_environment"
               placeholder="Windows 11, Core i5, hoặc N/A..."
               value={formData.os_environment || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, details: { ...prev.details, os_environment: e.target.value } }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, details: { ...prev.details, os_environment: e.target.value } }))}
               className="bg-white border-teal-100"
             />
           </div>
@@ -414,7 +414,7 @@ export const ResourceDynamicFields = ({
               id="physical_location"
               placeholder="Văn phòng HCM, Phòng họp, Bàn làm việc số..."
               value={formData.physical_location || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, physical_location: e.target.value }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, physical_location: e.target.value }))}
               className="bg-white border-teal-100"
             />
           </div>

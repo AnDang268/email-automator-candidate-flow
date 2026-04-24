@@ -71,4 +71,27 @@ export interface UserResource {
   next_billing_date?: string;
   registered_email?: string;
   monthly_cost?: number;
+
+  // New schema fields
+  mfa_enabled?: boolean;
+  mfa_method?: string;
+  recovery_contact?: string;
+  physical_location?: string;
+  os_environment?: string;
+  software_version?: string;
+  installation_date?: string;
+  it_support_contact?: string;
+  documentation_url?: string;
+  backup_contact?: string;
+  billing_cycle?: string;
+  purchase_price?: number;
+  software_license_id?: string;
+  credential_vault_id?: string;
+  invoice_ref?: string;
+  vendor_name?: string;
+  receiver_confirmed?: boolean;
+  installed_on_asset?: string;
+  budget_item_id?: string;
+  currency?: string;
+  unit_monthly_cost?: number;
 }

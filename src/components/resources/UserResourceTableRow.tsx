@@ -1,8 +1,7 @@
-import * as React from "react";
 import { TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Calendar, Edit, Printer, Trash2, Key, Globe, Layout, ShieldCheck, Mail, Database } from "lucide-react";
+import { User, Calendar, Edit, Printer, Trash2, Key, Globe, Layout, ShieldCheck, Mail, Database, Link as LinkIcon, RefreshCw } from "lucide-react";
 
 interface UserResourceTableRowProps {
   resource: any;
@@ -11,8 +10,11 @@ interface UserResourceTableRowProps {
   onEdit: (resource: any) => void;
   onPrint: (resource: any) => void;
   onDelete: (id: string) => void;
-  getTypeIcon: (type: string) => React.ReactNode;
-  getStatusBadge: (status: string) => React.ReactNode;
+  onRecall?: (resource: any) => void;
+  onSign?: (resource: any) => void;
+  onPrintFromTemplate?: (resource: any) => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 export const UserResourceTableRow = ({
@@ -22,9 +24,31 @@ export const UserResourceTableRow = ({
   onEdit,
   onPrint,
   onDelete,
-  getTypeIcon,
-  getStatusBadge
+  onRecall,
+  onSign,
+  onPrintFromTemplate,
+  canEdit = true,
+  canDelete = true
 }: UserResourceTableRowProps) => {
+  const getTypeIcon = (type: string) => {
+    switch (type) {
+      case 'EMAIL_ACCOUNT': return <Mail className="h-4 w-4 text-blue-500" />;
+      case 'HARDWARE_DEVICE': return <Layout className="h-4 w-4 text-teal-500" />;
+      case 'VPN_ACCESS': return <ShieldCheck className="h-4 w-4 text-orange-500" />;
+      case 'DATABASE_ACCESS': return <Database className="h-4 w-4 text-rose-500" />;
+      default: return <Globe className="h-4 w-4 text-slate-400" />;
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'ACTIVE': return <Badge variant="success" className="text-[10px] uppercase font-bold tracking-tighter">Active</Badge>;
+      case 'EXPIRED': return <Badge variant="destructive" className="text-[10px] uppercase font-bold tracking-tighter">Expired</Badge>;
+      case 'REVOKED': return <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-tighter shadow-sm opacity-60">Revoked</Badge>;
+      default: return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tighter">{status}</Badge>;
+    }
+  };
+
   return (
     <TableRow key={resource.id} className={resource.receiver_confirmed ? "bg-slate-50/30" : ""}>
       <TableCell className="w-[50px]">
@@ -111,15 +135,39 @@ export const UserResourceTableRow = ({
       </TableCell>
       <TableCell className="text-right">
         <div className="flex justify-end gap-1.5">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onEdit(resource)}
-            className="h-8 w-8 p-0 text-slate-600 hover:text-blue-600 hover:bg-blue-50"
-            title="Sửa thông tin"
-          >
-            <Edit className="h-4 w-4" />
-          </Button>
+          {onRecall && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onRecall(resource)}
+              className="h-8 w-8 p-0 text-slate-400 hover:text-amber-600 hover:bg-amber-50"
+              title="Thu hồi tài nguyên"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          )}
+          {onSign && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onSign(resource)}
+              className="h-8 w-8 p-0 text-slate-400 hover:text-blue-600 hover:bg-blue-50"
+              title="Tạo link ký online"
+            >
+              <LinkIcon className="h-4 w-4" />
+            </Button>
+          )}
+          {onPrintFromTemplate && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onPrintFromTemplate(resource)}
+              className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"
+              title="In từ template"
+            >
+              <Printer className="h-4 w-4" />
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"
@@ -129,15 +177,28 @@ export const UserResourceTableRow = ({
           >
             <Printer className="h-4 w-4" />
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onDelete(resource.id)}
-            className="h-8 w-8 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50"
-            title="Thu hồi / Xóa"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onEdit(resource)}
+              className="h-8 w-8 p-0 text-slate-600 hover:text-blue-600 hover:bg-blue-50"
+              title="Sửa thông tin"
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onDelete(resource.id)}
+              className="h-8 w-8 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50"
+              title="Thu hồi / Xóa"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </TableCell>
     </TableRow>

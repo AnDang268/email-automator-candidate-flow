@@ -2,9 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   fetchHandoverData,
-  handleOpenHandoverWindow,
-  generateBatchId,
-  formatResourceNotes
+  generateBatchId
 } from "./resources/resourceUtils";
 import { UserResourceDialog } from "./resources/UserResourceDialog";
 import { UserResourceTableRow } from "./resources/UserResourceTableRow";
@@ -79,7 +77,6 @@ import { HandoverHistoryDialog } from "./HandoverHistoryDialog";
 import { HandoverConfigDialog } from "./HandoverConfigDialog";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { Textarea } from "./ui/textarea";
 import { Badge } from "./ui/badge";
 import {
   Dialog,
@@ -89,34 +86,22 @@ import {
   DialogTitle,
   DialogFooter,
 } from "./ui/dialog";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "./ui/tabs";
+// Tabs removed (unused)
 import {
   Search,
   Plus,
   Trash2,
   Users,
   Printer,
-  Download,
-  Upload,
-  RefreshCw,
-  FileText,
-  X,
-  Edit,
-  ChevronsUpDown,
   Check,
-  Save,
   Link as LinkIcon,
   ExternalLink,
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
-  Wrench,
-  Box
+  RefreshCw,
+  FileText,
+  ChevronsUpDown
 } from "lucide-react";
 import TemplateSelectorDialog from "./TemplateSelectorDialog";
 import { cn } from "../lib/utils";
@@ -132,7 +117,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "./ui/command";
 import { supabase } from "../integrations/supabase/client";
 import { useToast } from "../hooks/use-toast";
@@ -141,9 +125,9 @@ import { UserResource } from "@/types/user-resource";
 import { BatchGroupComponent } from "./BatchGroupComponent";
 import {
   fmtDate, daysUntilExp, isExpiredDate, isExpiringSoon,
-  RESOURCE_TYPE_LABELS, InternalStatusBadge,
-  InternalHandoverBadge, InternalExpiryCell
+  RESOURCE_TYPE_LABELS
 } from "./ResourceHelpers";
+import { UserResourceImportService } from "@/services/userResourceImportService";
 // Redundant import removed
 // TEMPORARILY DISABLED: Causing bundling errors
 import { ImportButton, ExportButton } from "./ImportExport";
@@ -169,15 +153,38 @@ const userResourcesExportConfig = {
   filename: `user_resources_export_${new Date().toISOString().split('T')[0]}`
 };
 
+const getTypeInfo = (type: string) => {
+  return { label: RESOURCE_TYPE_LABELS[type] || type };
+};
+
+const getStatusInfo = (status: string) => {
+  const map: Record<string, string> = {
+    ACTIVE: 'Đang hoạt động',
+    INACTIVE: 'Không hoạt động',
+    EXPIRED: 'Đã hết hạn',
+    REVOKED: 'Đã thu hồi',
+    PENDING: 'Chờ xử lý'
+  };
+  return { label: map[status] || status };
+};
+
 // Types
 export interface AllocationItem {
   id?: string;
-  resource_id: string;
-  user_id: string;
+  resource_id?: string;
+  user_id?: string;
   resource_name: string;
-  user_name: string;
-  allocated_date: string;
-  status: string;
+  user_name?: string;
+  allocated_date?: string;
+  status?: string;
+  type?: string;
+  asset_id?: string;
+  quantity?: number;
+  resource_type?: string;
+  details?: any;
+  condition?: string;
+  notes?: string;
+  registered_email?: string;
 }
 
 const defaultFormData: any = {
@@ -407,8 +414,6 @@ export const UserResourcesManager = () => {
   const [recallReason, setRecallReason] = useState('Nhân viên nghỉ việc');
   const [recallDate, setRecallDate] = useState(new Date().toISOString().split('T')[0]);
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
-  const [openFormEmployeeCombobox, setOpenFormEmployeeCombobox] = useState(false); // For modal form
-  const [openAssetCombobox, setOpenAssetCombobox] = useState(false); // ✅ Asset combobox state
   const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
 
   // Dropdown options state - MOVED TO TOP to fix ReferenceError
@@ -428,8 +433,6 @@ export const UserResourcesManager = () => {
     supplier?: string;
     purchase_price?: number;
   }>>([]);
-  const [networkDevices, setNetworkDevices] = useState<Array<{ id: string; location: string; ip_address: string }>>([]);
-  const [contracts, setContracts] = useState<Array<{ id: string; contract_title: string; contract_number: string }>>([]);
   const [companies, setCompanies] = useState<any[]>([]);
   const [budgetItems, setBudgetItems] = useState<any[]>([]);
 
@@ -745,6 +748,14 @@ export const UserResourcesManager = () => {
         .select('id, full_name, email, department, employee_code, employment_status, position')
         .order('full_name');
 
+      // Load companies
+      const { data: companiesData } = await supabase
+        .from('companies')
+        .select('id, name, code, is_default')
+        .order('name');
+      
+      setCompanies(companiesData || []);
+
       if (empError) {
         console.error('Error fetching employees:', empError);
         toast({
@@ -752,24 +763,26 @@ export const UserResourcesManager = () => {
           description: `Chi tiết: ${empError.message} (Code: ${empError.code})`,
           variant: "destructive"
         });
-        setCompanies(companiesData || []);
-
-        // Set default template if available
-        if (companiesData && companiesData.length > 0) {
-          const defaultComp = companiesData.find(c => c.is_default) || companiesData[0];
-          setSelectedSignTemplate(defaultComp.code || defaultComp.id);
-        }
-
-        console.log('Employees fetched:', employeesData?.length);
-        // TEMPORARY DEBUG: Show count
-        if (!employeesData || employeesData.length === 0) {
-          toast({
-            title: "Debug: Không tìm thấy nhân viên",
-            description: "Query thành công nhưng trả về 0 bản ghi. Hãy kiểm tra lại dữ liệu trong bảng employees.",
-            variant: "destructive"
-          });
-        }
       }
+
+      setCompanies(companiesData || []);
+
+      // Set default template if available
+      if (companiesData && companiesData.length > 0) {
+        const defaultComp = companiesData.find((c: any) => c.is_default) || companiesData[0];
+        setSelectedSignTemplate(defaultComp.code || defaultComp.id);
+      }
+
+      console.log('Employees fetched:', (employeesData as any)?.length);
+      // TEMPORARY DEBUG: Show count
+      if (!empError && (!employeesData || employeesData.length === 0)) {
+        toast({
+          title: "Debug: Không tìm thấy nhân viên",
+          description: "Query thành công nhưng trả về 0 bản ghi. Hãy kiểm tra lại dữ liệu trong bảng employees.",
+          variant: "destructive"
+        });
+      }
+
 
       setEmployeesList(employeesData || []);
 
@@ -1549,31 +1562,7 @@ export const UserResourcesManager = () => {
     }
   }, [loadResources, toast]);
 
-  const handleAssetSelect = (assetId: string) => {
-    const asset = assets.find(a => a.id === assetId);
-    if (!asset) {
-      setFormData(prev => ({
-        ...prev,
-        related_asset_id: '',
-        vendor_name: '',
-        billing_cycle: 'na',
-        purchase_price: 0,
-        expiry_date: ''
-      }));
-      return;
-    }
-
-    // Auto-fill from asset, prioritize asset data as "Single Source of Truth"
-    setFormData(prev => ({
-      ...prev,
-      related_asset_id: assetId,
-      resource_name: prev.resource_name || asset.asset_name,
-      vendor_name: (asset as any).vendor || '',
-      billing_cycle: (asset as any).billing_cycle || 'na',
-      purchase_price: (asset as any).purchase_price || 0,
-      expiry_date: (asset as any).renew_date || '',
-    }));
-  };
+  // Unused handler removed
 
   // Handle dialog open
   const handleOpenDialog = useCallback((resource?: UserResource) => {
@@ -1662,34 +1651,7 @@ export const UserResourcesManager = () => {
   }, [itRep, hrRep]);
 
   // Handlers for Select changes to work with both ID types
-  const handleEmployeeSelect = (value: string) => {
-    // Value will be either an employee_id or a user_id
-    // We check our lists to see which one it is
-
-    // First check employees list
-    const employee = employeesList.find(e => e.id === value);
-    if (employee) {
-      setFormData({
-        ...formData,
-        employee_id: value,
-        user_id: '', // Clear user_id if selecting from employees list
-        handover_to_user_id: '' // ❌ Do NOT sync to handover_to_user_id because it references `profiles` table, not `employees`
-      });
-      return;
-    }
-
-    // Then check profiles list
-    const profile = profiles.find(p => p.id === value);
-    if (profile) {
-      setFormData({
-        ...formData,
-        user_id: value,
-        employee_id: '', // Clear employee_id if selecting from profiles list
-        handover_to_user_id: value // ✅ Safe to sync here because `value` is from profiles
-      });
-      return;
-    }
-  };
+  // handleEmployeeSelect removed
 
   const handleAppendToBatch = useCallback((batchId: string, resources: UserResource[]) => {
     if (!resources || resources.length === 0) return;
@@ -1857,16 +1819,22 @@ export const UserResourcesManager = () => {
                 .update({ employee_id: null, status: 'ACTIVE' })
                 .eq('id', assetInfo.id);
             } else {
-              // Decrement
+              // Decrement quantity_allocated
               const { count } = await supabase
                 .from('user_resources')
                 .select('*', { count: 'exact', head: true })
                 .eq('related_asset_id', assetInfo.id)
                 .not('status', 'eq', 'REVOKED');
 
+              const remainingCount = Math.max(0, (count || 0));
+              
               await supabase
                 .from('assets')
-                .update({ quantity_allocated: count || 0 })
+                .update({ 
+                  quantity_allocated: remainingCount,
+                  employee_id: remainingCount === 0 ? null : assetInfo.employee_id,
+                  status: remainingCount === 0 ? 'ACTIVE' : assetInfo.status
+                })
                 .eq('id', assetInfo.id);
             }
           }
@@ -3004,6 +2972,85 @@ export const UserResourcesManager = () => {
                 </Button>
                 <Button variant="destructive" onClick={handleConfirmRecall} disabled={saving || !recallReason.trim()} className="sm:flex-1">
                   {saving ? 'Đang xử lý...' : 'Xác nhận thu hồi & In'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          {/* Sign Template Selection Dialog */}
+          <Dialog open={showSignTemplateSelect} onOpenChange={setShowSignTemplateSelect}>
+            <DialogContent className="sm:max-w-[450px]">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <LinkIcon className="h-5 w-5 text-blue-600" />
+                  Chọn Mẫu Ký Online
+                </DialogTitle>
+                <DialogDescription>
+                  Vui lòng chọn mẫu biên bản handover để tạo link ký online cho nhân viên.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3 py-4">
+                <div className="flex flex-col gap-2">
+                  {companies.length > 0 ? (
+                    companies.map((company) => (
+                      <div
+                        key={company.id}
+                        onClick={() => setSelectedSignTemplate(company.code || company.id)}
+                        className={cn(
+                          "flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all duration-200",
+                          selectedSignTemplate === (company.code || company.id)
+                            ? "border-blue-600 bg-blue-50/50 shadow-sm"
+                            : "border-slate-100 hover:border-slate-200 hover:bg-slate-50"
+                        )}
+                      >
+                        <div className="flex flex-col">
+                          <span className="font-bold text-slate-800">{company.name}</span>
+                          <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">{company.code || 'Standard Template'}</span>
+                        </div>
+                        {selectedSignTemplate === (company.code || company.id) && (
+                          <div className="bg-blue-600 rounded-full p-1">
+                            <Check className="h-3 w-3 text-white" />
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div
+                      onClick={() => setSelectedSignTemplate('KTT')}
+                      className={cn(
+                        "flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all duration-200",
+                        selectedSignTemplate === 'KTT'
+                          ? "border-blue-600 bg-blue-50/50 shadow-sm"
+                          : "border-slate-100 bg-slate-50"
+                      )}
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-bold text-slate-800">Kiên Thành Tín</span>
+                        <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">KTT Default</span>
+                      </div>
+                      {selectedSignTemplate === 'KTT' && (
+                        <div className="bg-blue-600 rounded-full p-1">
+                          <Check className="h-3 w-3 text-white" />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setShowSignTemplateSelect(false)} className="text-slate-500">
+                  Hủy
+                </Button>
+                <Button 
+                  onClick={confirmCreateSigningLink} 
+                  disabled={!selectedSignTemplate || saving}
+                  className="bg-blue-600 hover:bg-blue-700 text-white gap-2 font-bold min-w-[140px]"
+                >
+                  {saving ? (
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ExternalLink className="h-4 w-4" />
+                  )}
+                  Tạo link ký ngay
                 </Button>
               </DialogFooter>
             </DialogContent>
