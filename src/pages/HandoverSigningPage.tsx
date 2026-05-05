@@ -269,30 +269,6 @@ export default function HandoverSigningPage() {
         }
     };
 
-    const handleResign = async () => {
-        if (!confirm("Bạn có chắc chắn muốn ký lại? Chữ ký cũ sẽ bị xóa bỏ.")) return;
-        setSigning(true);
-        try {
-            const { error } = await supabase
-                .from('asset_handovers')
-                .update({
-                    status: 'PENDING',
-                    signed_at: null,
-                    signature_url: null,
-                })
-                .eq('id', handoverData.id);
-
-            if (error) throw error;
-            
-            setHandoverData({ ...handoverData, status: 'PENDING', signed_at: null, signature_url: null });
-            toast.success("Đã xóa chữ ký cũ, vui lòng ký lại.");
-        } catch (error) {
-            console.error('Error resetting signature:', error);
-            toast.error('Có lỗi khi yêu cầu ký lại.');
-        } finally {
-            setSigning(false);
-        }
-    };
 
     const handleDownloadPDF = async () => {
         if (!printRef.current || !handoverData) return;

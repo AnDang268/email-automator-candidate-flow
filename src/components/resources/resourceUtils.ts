@@ -1,5 +1,5 @@
-import { supabase } from "@/lib/supabase";
-import { UserResource, ResourceHandoverData } from "../UserResourcesManager";
+import { UserResource } from "@/types/user-resource";
+import { ResourceHandoverData } from "../ResourceHandoverPrintTemplate";
 
 export const formatResourceNotes = (resource: any): string => {
   const notesParts: string[] = [];
@@ -84,6 +84,8 @@ export const fetchHandoverData = async (
       access_url: resource.access_url || '',
       password: resource.password || '',
       sub_modules: (resource.details as any)?.sub_modules || (resource as any).sub_modules || '',
+      installed_on_asset: resource.installed_on_asset || (resource.details as any)?.installed_on_asset || '',
+      related_asset_id: resource.related_asset_id || '',
       id: resource.id
     };
   }));
@@ -218,7 +220,7 @@ export const handleOpenHandoverWindow = (handoverData: ResourceHandoverData) => 
             </tr>
           </thead>
           <tbody>
-            ${handoverData.resources.map((res, idx) => `
+            ${handoverData.resources.map((res: any, idx: number) => `
               <tr>
                 <td>${idx + 1}</td>
                 <td>${res.resource_name}</td>

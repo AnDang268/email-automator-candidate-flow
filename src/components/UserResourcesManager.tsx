@@ -1183,8 +1183,7 @@ export const UserResourcesManager = () => {
           recovery_contact: detailsOverride?.recovery_contact || formData.recovery_contact || null,
           invoice_ref: formData.invoice_ref || null,
           vendor_name: detailsOverride?.vendor_name || formData.vendor_name || null,
-          receiver_confirmed: formData.receiver_confirmed || false,
-          installed_on_asset: formData.installed_on_asset || null,
+          installed_on_asset: detailsOverride?.installed_on_asset || formData.installed_on_asset || null,
           os_environment: detailsOverride?.os_environment || formData.os_environment || null,
           physical_location: detailsOverride?.physical_location || formData.physical_location || null,
           it_support_contact: formData.it_support_contact || null,
@@ -1376,26 +1375,54 @@ export const UserResourcesManager = () => {
         });
 
       } else if (editingResource) {
-        // UPDATE EXISTING (Single)
-        const resourceData = constructResourceData(
-          formData.resource_name,
-          formData.resource_type,
-          formData.quantity || 1,
-          formData.related_asset_id, // Pass asset ID if available
-          formData.details,
-          formData.condition,
-          formData.notes,
-          formData.batch_id,
-          formData.registered_email // ✅ Explicitly pass email
-        );
-        resourceData.updated_by = user.id;
-        delete resourceData.created_by;
+        // UPDATE EXISTING (Support Multi-Item Additions during Update)
+        const itemsToProcess = formData.allocation_items && formData.allocation_items.length > 0 
+          ? formData.allocation_items 
+          : [{ ...formData, id: editingResource.id }];
 
-        const { data: updatedData, error: updateError } = await safeUpdateUserResource(resourceData, editingResource.id);
-        if (updateError) throw updateError;
-        savedResources = updatedData as UserResource[] || [];
+        for (let i = 0; i < itemsToProcess.length; i++) {
+          const item = itemsToProcess[i];
+          const isMainRecord = i === 0 || item.id === editingResource.id;
+          
+          // For additional items, we link them to the main asset if it exists
+          const detailsWithParent = {
+             ...(item.details || {}),
+             ...(isMainRecord ? {} : { installed_on_asset: formData.related_asset_id })
+          };
 
-        toast({ title: "Cập nhật thành công", description: "Thông tin tài nguyên đã được cập nhật" });
+          const resourceData = constructResourceData(
+            item.resource_name || formData.resource_name,
+            item.resource_type || formData.resource_type,
+            item.quantity || 1,
+            item.asset_id || (isMainRecord ? formData.related_asset_id : null),
+            detailsWithParent,
+            item.condition || formData.condition,
+            item.notes || formData.notes,
+            formData.batch_id,
+            item.registered_email || formData.registered_email
+          );
+
+          if (isMainRecord) {
+            // Update the main record
+            resourceData.updated_by = user.id;
+            delete resourceData.created_by;
+            const { data: updatedData, error: updateError } = await safeUpdateUserResource(resourceData, editingResource.id);
+            if (updateError) throw updateError;
+            if (updatedData) savedResources.push(...(updatedData as UserResource[]));
+          } else if (!item.id || item.id.startsWith('0.') || typeof item.id === 'number') {
+            // Insert NEW records for items added during edit (those without a real DB ID)
+            const { data: insertedData, error: insertError } = await safeInsertUserResources([resourceData]);
+            if (insertError) throw insertError;
+            if (insertedData) savedResources.push(...(insertedData as UserResource[]));
+          }
+        }
+
+        toast({ 
+          title: "Cập nhật thành công", 
+          description: savedResources.length > 1 
+            ? `Đã cập nhật tài nguyên và thêm ${savedResources.length - 1} mục mới.`
+            : "Thông tin tài nguyên đã được cập nhật" 
+        });
 
       } else {
         // CREATE SINGLE (Legacy/Fallback)
@@ -1624,7 +1651,22 @@ export const UserResourcesManager = () => {
         it_name: resource.it_name || itRep?.full_name || '',
         sender_name: resource.sender_name || hrRep?.full_name || '',
         it_dept: resource.it_dept || itRep?.department || '',
-        sender_dept: resource.sender_dept || hrRep?.department || 'Nhân sự'
+        sender_dept: resource.sender_dept || hrRep?.department || 'Nhân sự',
+        
+        // Load allocation items for editing (initial list contains current resource)
+        allocation_items: [
+          {
+            id: resource.id,
+            resource_name: resource.resource_name,
+            asset_id: resource.related_asset_id,
+            resource_type: resource.resource_type,
+            details: {
+              ...(resource.details || {}),
+              os_environment: resource.os_environment || (resource.details as any)?.os_environment || '',
+              accessories: (resource.details as any)?.accessories || ''
+            }
+          }
+        ]
       });
     } else {
       setEditingResource(null);

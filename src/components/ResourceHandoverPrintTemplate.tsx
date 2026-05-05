@@ -42,6 +42,8 @@ export interface ResourceHandoverData {
         notes?: string;
         access_url?: string;
         sub_modules?: string;
+        related_asset_id?: string;
+        installed_on_asset?: string;
     }[];
 }
 
@@ -329,12 +331,16 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                         idx: number, 
                                         sharedCreds?: boolean,
                                         isFirstInGroup?: boolean,
-                                        groupSize?: number
+                                        groupSize?: number,
+                                        isChild?: boolean
                                     }> = [];
 
                                     resources.forEach((res, idx) => {
                                         const credKey = (res.username || '') + (res.password || '') + (res.access_url || '');
                                         const isMultiModule = credKey !== '' && resources.filter(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey).length > 1;
+                                        
+                                        // Hierarchy Detection: Is this item installed on another asset in the same list?
+                                        const isChild = res.installed_on_asset && resources.some(r => r.related_asset_id === res.installed_on_asset);
 
                                         if (isMultiModule) {
                                             const firstIdx = resources.findIndex(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey);
@@ -343,19 +349,29 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                 idx,
                                                 sharedCreds: true,
                                                 isFirstInGroup: firstIdx === idx,
+                                                isChild: !!isChild,
                                                 groupSize: resources.filter(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey).length
                                             });
                                         } else {
-                                            groupedResources.push({ res, idx });
+                                            groupedResources.push({ res, idx, isChild: !!isChild });
                                         }
                                     });
 
-                                    return groupedResources.map(({ res, idx, sharedCreds, isFirstInGroup, groupSize }) => (
+                                    return groupedResources.map(({ res, idx, sharedCreds, isFirstInGroup, groupSize, isChild }) => (
                                         <tr key={idx} style={{ minHeight: '30px' }}>
                                             <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>{idx + 1}</td>
                                             <td style={{ border: '1px solid #000', padding: '6px 8px', textAlign: 'left', verticalAlign: 'top' }}>
-                                                <div style={{ fontWeight: 'bold', color: '#000', marginBottom: 2 }}>{res.resource_name}</div>
-                                                <div style={{ fontSize: '9pt', color: '#444' }}>
+                                                <div style={{ 
+                                                    fontWeight: 'bold', 
+                                                    color: isChild ? '#444' : '#000', 
+                                                    marginBottom: 2,
+                                                    paddingLeft: isChild ? '20px' : '0',
+                                                    position: 'relative'
+                                                }}>
+                                                    {isChild && <span style={{ position: 'absolute', left: 4, top: 0, color: '#999' }}>└─</span>}
+                                                    {res.resource_name}
+                                                </div>
+                                                <div style={{ fontSize: '9pt', color: '#444', paddingLeft: isChild ? '20px' : '0' }}>
                                                     <DetailLine label="S/N" value={res.device_serial} />
                                                     <DetailLine label="Key" value={res.license_key} />
                                                 </div>
