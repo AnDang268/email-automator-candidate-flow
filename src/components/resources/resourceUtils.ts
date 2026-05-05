@@ -71,7 +71,7 @@ export const fetchHandoverData = async (
       resource_name: resource.resource_name,
       resource_type: resource.resource_type,
       username: resource.username || '',
-      email: (resource.details as any)?.email_address || '',
+      email: (resource.details as any)?.registered_email || (resource as any).registered_email || '',
       device_serial: assetSerial || (resource as any).device_serial || '',
       license_key: resource.license_key || '',
       version: (resource.details as any)?.version || '',

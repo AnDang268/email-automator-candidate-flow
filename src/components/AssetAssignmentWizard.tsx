@@ -231,7 +231,7 @@ export function AssetAssignmentWizard({
                 .from('assets')
                 .select('id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated, created_at')
                 // Remove strict positive status filter, instead exclude definitively unavailable items
-                .not('status', 'in', '("RETIRED", "DISPOSED", "DAMAGED", "LOST", "MAINTENANCE")')
+                .not('status', 'in', ['RETIRED', 'DISPOSED', 'DAMAGED', 'LOST', 'MAINTENANCE'])
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
@@ -494,7 +494,8 @@ export function AssetAssignmentWizard({
                     .from('assets')
                     .update({ 
                         employee_id: selectedEmployee.id,
-                        status: 'ALLOCATED' // Change from ACTIVE to ALLOCATED for hardware
+                        status: 'ALLOCATED',
+                        quantity_allocated: 1
                     })
                     .in('id', ids);
 

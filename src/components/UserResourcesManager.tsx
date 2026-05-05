@@ -792,7 +792,7 @@ export const UserResourcesManager = () => {
         .eq('status', 'APPROVED')
         .order('category');
 
-      // Filter only available assets (consistency with AssetAssignmentWizard)
+      // Filter only available assets (consistency with AssetAssignmentWizard and BasicAssetsManager)
       const availableAssets = (assetsData || []).filter(a => {
         const isSoftware = a.category?.toUpperCase() === 'SOFTWARE';
         const quantity = Number(a.quantity || 1);
@@ -800,16 +800,19 @@ export const UserResourcesManager = () => {
         const quantityAllocated = Number(a.quantity_allocated || 0);
         const employeeId = a.employee_id;
 
+        // For hardware, it's available if employee_id is null OR quantity_allocated is 0 (last owner hasn't been cleared yet)
         if (!isSoftware && quantity === 1) {
-          return !employeeId || employeeId === '';
+          return !employeeId || employeeId === '' || quantityAllocated === 0;
         }
 
+        // For bulk hardware
         if (!isSoftware && quantity > 1) {
           return quantityAllocated < quantity;
         }
 
+        // For software
         if (isSoftware) {
-          return seatCount === null || quantityAllocated < seatCount;
+          return seatCount === null || quantityAllocated < (seatCount || quantity);
         }
 
         return false;
@@ -1172,12 +1175,12 @@ export const UserResourcesManager = () => {
           purchase_price: formData.purchase_price || 0,
           software_license_id: formData.software_license_id || null,
           credential_vault_id: formData.credential_vault_id || null,
-          registered_email: registeredEmailOverride || formData.registered_email || null,
-          mfa_enabled: formData.mfa_enabled || false,
-          mfa_method: formData.mfa_method || null,
-          recovery_contact: formData.recovery_contact || null,
+          registered_email: detailsOverride?.registered_email || registeredEmailOverride || formData.registered_email || null,
+          mfa_enabled: detailsOverride?.mfa_enabled !== undefined ? detailsOverride.mfa_enabled : (formData.mfa_enabled || false),
+          mfa_method: detailsOverride?.mfa_method || formData.mfa_method || null,
+          recovery_contact: detailsOverride?.recovery_contact || formData.recovery_contact || null,
           invoice_ref: formData.invoice_ref || null,
-          vendor_name: formData.vendor_name || null,
+          vendor_name: detailsOverride?.vendor_name || formData.vendor_name || null,
           receiver_confirmed: formData.receiver_confirmed || false,
           installed_on_asset: formData.installed_on_asset || null,
           os_environment: formData.os_environment || null,
@@ -1433,7 +1436,8 @@ export const UserResourcesManager = () => {
               .from('assets')
               .update({
                 employee_id: res.employee_id || null, // Could be null if unassigned
-                status: res.status === 'ACTIVE' ? 'ALLOCATED' : asset.status
+                status: res.status === 'ACTIVE' ? 'ALLOCATED' : asset.status,
+                quantity_allocated: res.employee_id ? 1 : 0
               })
               .eq('id', res.related_asset_id);
           } else {
@@ -1503,10 +1507,14 @@ export const UserResourcesManager = () => {
           if (asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1) {
             await supabase
               .from('assets')
-              .update({ employee_id: null, status: 'ACTIVE' })
+              .update({ 
+                employee_id: null, 
+                status: 'ACTIVE',
+                quantity_allocated: 0 
+              })
               .eq('id', asset.id);
           } else {
-            // Decrement allocation count
+            // Sync for multi-item or software
             const { count } = await supabase
               .from('user_resources')
               .select('*', { count: 'exact', head: true })
@@ -1515,7 +1523,11 @@ export const UserResourcesManager = () => {
 
             await supabase
               .from('assets')
-              .update({ quantity_allocated: count || 0 })
+              .update({ 
+                quantity_allocated: count || 0,
+                employee_id: (count || 0) === 0 ? null : asset.employee_id,
+                status: (count || 0) === 0 ? 'ACTIVE' : asset.status
+              })
               .eq('id', asset.id);
           }
         }
@@ -1699,10 +1711,14 @@ export const UserResourcesManager = () => {
             if (assetInfo.category?.toUpperCase() !== 'SOFTWARE' && (assetInfo.quantity || 1) === 1) {
               await supabase
                 .from('assets')
-                .update({ employee_id: null, status: 'ACTIVE' })
+                .update({ 
+                  employee_id: null, 
+                  status: 'ACTIVE',
+                  quantity_allocated: 0 
+                })
                 .eq('id', assetInfo.id);
             } else {
-              // Decrement
+              // Decrement / Sync for multi-item or software
               const { count } = await supabase
                 .from('user_resources')
                 .select('*', { count: 'exact', head: true })
@@ -1711,7 +1727,11 @@ export const UserResourcesManager = () => {
 
               await supabase
                 .from('assets')
-                .update({ quantity_allocated: count || 0 })
+                .update({ 
+                  quantity_allocated: count || 0,
+                  employee_id: (count || 0) === 0 ? null : assetInfo.employee_id,
+                  status: (count || 0) === 0 ? 'ACTIVE' : assetInfo.status
+                })
                 .eq('id', assetInfo.id);
             }
           }

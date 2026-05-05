@@ -121,22 +121,214 @@ export const ResourceDynamicFields = ({
   };
 
   switch (formData.resource_type) {
-    case 'EMAIL_ACCOUNT':
+    case 'EMAIL_ACCOUNT': {
+      const items = formData.allocation_items?.length > 0 
+        ? formData.allocation_items 
+        : [{ 
+            id: 'default',
+            resource_name: formData.resource_name || '',
+            details: {
+              registered_email: formData.registered_email || '',
+              username: formData.username || '',
+              password: formData.password || '',
+              vendor_name: formData.vendor_name || '',
+              mfa_enabled: formData.mfa_enabled || false,
+              mfa_method: formData.mfa_method || 'TOTP',
+              recovery_contact: formData.recovery_contact || ''
+            }
+          }];
+
+      const updateItem = (index: number, field: string, value: any) => {
+        setFormData((prev: any) => {
+          const newItems = [...(prev.allocation_items?.length ? prev.allocation_items : [{ 
+            id: 'default',
+            resource_name: prev.resource_name || '',
+            details: {
+              registered_email: prev.registered_email || '',
+              username: prev.username || '',
+              password: prev.password || '',
+              vendor_name: prev.vendor_name || '',
+              mfa_enabled: prev.mfa_enabled || false,
+              mfa_method: prev.mfa_method || 'TOTP',
+              recovery_contact: prev.recovery_contact || ''
+            }
+          }])];
+          
+          if (field === 'resource_name') {
+            newItems[index] = { ...newItems[index], resource_name: value };
+          } else {
+            newItems[index] = {
+              ...newItems[index],
+              details: { ...newItems[index].details, [field]: value }
+            };
+          }
+          
+          if (index === 0) {
+             const updates: any = { allocation_items: newItems };
+             if (field === 'resource_name') updates.resource_name = value;
+             else if (field === 'registered_email') updates.registered_email = value;
+             else if (field === 'username') updates.username = value;
+             else if (field === 'password') updates.password = value;
+             else if (field === 'vendor_name') updates.vendor_name = value;
+             else if (field === 'mfa_enabled') updates.mfa_enabled = value;
+             else if (field === 'mfa_method') updates.mfa_method = value;
+             else if (field === 'recovery_contact') updates.recovery_contact = value;
+             
+             return { ...prev, ...updates };
+          }
+          
+          return { ...prev, allocation_items: newItems };
+        });
+      };
+
+      const addItem = () => {
+        setFormData((prev: any) => ({
+          ...prev,
+          allocation_items: [
+            ...(prev.allocation_items?.length ? prev.allocation_items : [{ 
+              id: 'default',
+              resource_name: prev.resource_name,
+              resource_type: prev.resource_type,
+              details: {
+                registered_email: prev.registered_email || '',
+                username: prev.username || '',
+                password: prev.password || '',
+                vendor_name: prev.vendor_name || '',
+                mfa_enabled: prev.mfa_enabled || false
+              }
+            }]),
+            { 
+              id: Math.random().toString(), 
+              resource_name: prev.resource_name,
+              resource_type: prev.resource_type,
+              details: { registered_email: '', username: '', password: '', vendor_name: '', mfa_enabled: false } 
+            }
+          ]
+        }));
+      };
+
+      const removeItem = (index: number) => {
+        setFormData((prev: any) => {
+          const newItems = [...(prev.allocation_items || [])];
+          newItems.splice(index, 1);
+          return { ...prev, allocation_items: newItems };
+        });
+      };
+
       return (
-        <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-blue-50/50 mt-4">
-          <div className="col-span-2 text-sm font-semibold text-blue-700 mb-1 flex items-center gap-2">
-            <span className="text-lg">📧</span> Thông tin Tài khoản Email
+        <div className="border p-3 rounded-md bg-blue-50/50 mt-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold text-blue-700 flex items-center gap-2">
+              <span className="text-lg">📧</span> Thông tin Tài khoản Email
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={addItem} className="h-7 text-xs flex items-center gap-1 border-blue-200 bg-white">
+              <Plus className="w-3 h-3" /> Thêm Tài khoản
+            </Button>
           </div>
-          <div>
-            <Label htmlFor="email_registered">Email đăng ký (nếu khác)</Label>
-            <Input
-              id="email_registered"
-              placeholder="it-admin@company.com"
-              value={formData.registered_email || ''}
-              onChange={(e) => setFormData((prev: any) => ({ ...prev, registered_email: e.target.value }))}
-            />
-          </div>
-          <div className="col-span-2">
+
+          {items.map((item: any, idx: number) => (
+            <div key={item.id || idx} className="grid grid-cols-2 gap-4 relative border border-blue-200/60 p-3 rounded-md bg-white">
+              {items.length > 1 && (
+                <Button 
+                  type="button" 
+                  variant="ghost" 
+                  size="icon" 
+                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-100 text-red-600 hover:bg-red-200"
+                  onClick={() => removeItem(idx)}
+                >
+                  <X className="w-3 h-3" />
+                </Button>
+              )}
+              
+              <div className="col-span-2">
+                <Label>Tiêu đề tài nguyên / Tài khoản {items.length > 1 ? `#${idx + 1}` : ''}</Label>
+                <Input
+                  placeholder="Gmail, Outlook, Email công ty..."
+                  value={item.resource_name || ''}
+                  onChange={(e) => updateItem(idx, 'resource_name', e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Email đăng ký (nếu khác)</Label>
+                <Input
+                  placeholder="it-admin@company.com"
+                  value={item.details?.registered_email || ''}
+                  onChange={(e) => updateItem(idx, 'registered_email', e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Nhà cung cấp</Label>
+                <Input
+                  value={item.details?.vendor_name || ''}
+                  placeholder="Google, Microsoft..."
+                  onChange={(e) => updateItem(idx, 'vendor_name', e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Username / Account</Label>
+                <Input
+                  placeholder="user@gmail.com"
+                  value={item.details?.username || ''}
+                  onChange={(e) => updateItem(idx, 'username', e.target.value)}
+                />
+              </div>
+              
+              <div>
+                <Label>Password</Label>
+                <Input
+                  type="text"
+                  value={item.details?.password || ''}
+                  onChange={(e) => updateItem(idx, 'password', e.target.value)}
+                />
+              </div>
+
+              <div className="col-span-2 border-t pt-2">
+                <div className="flex items-center space-x-2 mb-2">
+                  <input
+                    type="checkbox"
+                    id={`mfa_enabled_${idx}`}
+                    className="h-4 w-4 rounded border-gray-300 text-primary"
+                    checked={item.details?.mfa_enabled || false}
+                    onChange={(e) => updateItem(idx, 'mfa_enabled', e.target.checked)}
+                  />
+                  <Label htmlFor={`mfa_enabled_${idx}`} className="text-sm font-semibold">Bảo mật 2 lớp (2FA/MFA) đã bật</Label>
+                </div>
+                
+                {item.details?.mfa_enabled && (
+                  <div className="grid grid-cols-2 gap-3 pl-6">
+                    <div>
+                      <Label className="text-xs">Phương thức MFA</Label>
+                      <select
+                        title="MFA method"
+                        className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                        value={item.details?.mfa_method || 'TOTP'}
+                        onChange={(e) => updateItem(idx, 'mfa_method', e.target.value)}
+                      >
+                        <option value="TOTP">Authenticator App (TOTP)</option>
+                        <option value="SMS">SMS / Phone call</option>
+                        <option value="Hardware key">Hardware Key (Yubikey...)</option>
+                        <option value="Recovery codes">Mã khôi phục</option>
+                      </select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Email/SĐT khôi phục</Label>
+                      <Input
+                        className="h-8 text-xs font-mono"
+                        value={item.details?.recovery_contact || ''}
+                        onChange={(e) => updateItem(idx, 'recovery_contact', e.target.value)}
+                        placeholder="phone or email..."
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+          
+          <div className="col-span-2 pt-2">
             <Label className="flex items-center gap-2 mb-1.5 opacity-80 text-blue-800 font-semibold">Liên kết với Gói License (từ Kho)</Label>
             <AssetComboBox 
               selectedId={formData.related_asset_id}
@@ -144,65 +336,10 @@ export const ResourceDynamicFields = ({
               options={assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE')}
               placeholder="-- Cấp phát tự do (Không liên kết kho) --"
             />
-            <p className="text-[10px] text-blue-600 mt-1 italic">
-              * Ưu tiên chọn từ kho để tự động đồng bộ ngày hết hạn và chi phí.
-            </p>
-          </div>
-
-          <div>
-            <Label htmlFor="provider">Nhà cung cấp</Label>
-            <Input
-              id="provider"
-              value={formData.vendor_name || ''}
-              readOnly={!!formData.related_asset_id}
-              placeholder="Google, Microsoft..."
-              onChange={(e) => setFormData((prev: any) => ({ ...prev, vendor_name: e.target.value }))}
-              className={formData.related_asset_id ? "bg-slate-100" : ""}
-            />
-          </div>
-          
-          <div className="col-span-2 border-t pt-2 mt-2">
-            <div className="flex items-center space-x-2 mb-2">
-              <input
-                type="checkbox"
-                id="mfa_enabled"
-                className="h-4 w-4 rounded border-gray-300 text-primary"
-                checked={formData.mfa_enabled}
-                onChange={(e) => setFormData((prev: any) => ({ ...prev, mfa_enabled: e.target.checked }))}
-              />
-              <Label htmlFor="mfa_enabled" className="text-sm font-semibold">Bảo mật 2 lớp (2FA/MFA) đã bật</Label>
-            </div>
-            
-            {formData.mfa_enabled && (
-              <div className="grid grid-cols-2 gap-3 pl-6">
-                <div>
-                  <Label className="text-xs">Phương thức MFA</Label>
-                  <select
-                    title="MFA method"
-                    className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
-                    value={formData.mfa_method || 'TOTP'}
-                    onChange={(e) => setFormData((prev: any) => ({ ...prev, mfa_method: e.target.value }))}
-                  >
-                    <option value="TOTP">Authenticator App (TOTP)</option>
-                    <option value="SMS">SMS / Phone call</option>
-                    <option value="Hardware key">Hardware Key (Yubikey...)</option>
-                    <option value="Recovery codes">Mã khôi phục</option>
-                  </select>
-                </div>
-                <div>
-                  <Label className="text-xs">Email/SĐT khôi phục</Label>
-                  <Input
-                    className="h-8 text-xs font-mono"
-                    value={formData.recovery_contact || ''}
-                    onChange={(e) => setFormData((prev: any) => ({ ...prev, recovery_contact: e.target.value }))}
-                    placeholder="phone or email..."
-                  />
-                </div>
-              </div>
-            )}
           </div>
         </div>
       );
+    }
 
     case 'VPN_ACCESS':
       return (
@@ -389,8 +526,18 @@ export const ResourceDynamicFields = ({
                   <X className="w-3 h-3" />
                 </Button>
               )}
+              
               <div className="col-span-2">
-                <Label>Link truy cập (URL) {items.length > 1 ? `#${idx + 1}` : ''}</Label>
+                <Label>Tiêu đề tài nguyên / Tài khoản {items.length > 1 ? `#${idx + 1}` : ''}</Label>
+                <Input
+                  placeholder="Gmail, Outlook, Email công ty..."
+                  value={item.resource_name || ''}
+                  onChange={(e) => updateItem(idx, 'resource_name', e.target.value)}
+                />
+              </div>
+
+              <div className="col-span-2">
+                <Label>Link truy cập (URL)</Label>
                 <Input
                   placeholder="https://..."
                   value={item.details?.access_url || ''}
