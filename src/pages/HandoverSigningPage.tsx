@@ -502,41 +502,98 @@ export default function HandoverSigningPage() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {resources.length > 0 ? (
-                                            resources.map((item: any, index: number) => (
-                                                <tr key={index} style={{ minHeight: '30px' }}>
-                                                    <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>{index + 1}</td>
+                                        {(() => {
+                                            const items = resources || [];
+                                            const groupedResources: Array<{ 
+                                                res: any, 
+                                                idx: number, 
+                                                sharedCreds?: boolean,
+                                                isFirstInGroup?: boolean,
+                                                groupSize?: number
+                                            }> = [];
+
+                                            items.forEach((res, idx) => {
+                                                const credKey = (res.username || '') + (res.password || '') + (res.access_url || '');
+                                                const isMultiModule = credKey !== '' && items.filter(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey).length > 1;
+
+                                                if (isMultiModule) {
+                                                    const firstIdx = items.findIndex(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey);
+                                                    groupedResources.push({
+                                                        res,
+                                                        idx,
+                                                        sharedCreds: true,
+                                                        isFirstInGroup: firstIdx === idx,
+                                                        groupSize: items.filter(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey).length
+                                                    });
+                                                } else {
+                                                    groupedResources.push({ res, idx });
+                                                }
+                                            });
+
+                                            if (groupedResources.length === 0) {
+                                                return (
+                                                    <tr>
+                                                        <td colSpan={5} style={{ border: '1px solid #000', padding: 20, textAlign: 'center', fontStyle: 'italic' }}>Không có dữ liệu tài sản</td>
+                                                    </tr>
+                                                );
+                                            }
+
+                                            return groupedResources.map(({ res, idx, sharedCreds, isFirstInGroup, groupSize }) => (
+                                                <tr key={idx} style={{ minHeight: '30px' }}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>{idx + 1}</td>
                                                     <td style={{ border: '1px solid #000', padding: '6px 8px', textAlign: 'left', verticalAlign: 'top' }}>
-                                                        <div style={{ fontWeight: 'bold', color: '#000', marginBottom: 2 }}>{item.resource_name}</div>
+                                                        <div style={{ fontWeight: 'bold', color: '#000', marginBottom: 2 }}>{res.resource_name}</div>
                                                         <div style={{ fontSize: '9pt', color: '#444' }}>
-                                                            {item.email && <div>• Email: {item.email}</div>}
-                                                            {item.username && <div>• User: {item.username}</div>}
-                                                            {item.device_serial && <div>• S/N: {item.device_serial}</div>}
-                                                            {item.license_key && <div>• Key: {item.license_key}</div>}
-                                                            {item.version && <div>• Phiên bản: {item.version}</div>}
+                                                            {res.device_serial && <div>• S/N: {res.device_serial}</div>}
+                                                            {res.license_key && <div>• Key: {res.license_key}</div>}
+                                                            {res.version && <div>• Phiên bản: {res.version}</div>}
+                                                            {res.access_url && <div className="truncate text-blue-600">• URL: {res.access_url}</div>}
                                                         </div>
                                                     </td>
                                                     <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top', fontSize: '10pt' }}>
-                                                        {item.condition || 'Tốt'}
+                                                        {res.condition || 'Tốt'}
                                                     </td>
                                                     <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>
-                                                        {item.quantity ? String(item.quantity).padStart(2, '0') : '01'}
+                                                        {res.quantity ? String(res.quantity).padStart(2, '0') : '01'}
                                                     </td>
-                                                    <td style={{ border: '1px solid #000', padding: '6px 8px', textAlign: 'left', verticalAlign: 'top', fontSize: '10pt', color: '#555' }}>
-                                                        {item.notes ? item.notes.split(/\\n|\n/).map((line: string, i: number) => (
+                                                    <td style={{ 
+                                                        border: '1px solid #000', 
+                                                        padding: '6px 8px', 
+                                                        textAlign: 'left', 
+                                                        verticalAlign: 'top', 
+                                                        fontSize: '10pt', 
+                                                        color: '#555',
+                                                        ...(sharedCreds && !isFirstInGroup ? { backgroundColor: '#fafafa', borderTop: 'none' } : {})
+                                                    }}>
+                                                        {/* Account/Login Block */}
+                                                        {(res.username || res.password || res.email) && (
+                                                            <div style={{ 
+                                                                marginBottom: 4, 
+                                                                paddingBottom: 4, 
+                                                                borderBottom: '1px dashed #eee',
+                                                                ...(sharedCreds && !isFirstInGroup ? { opacity: 0.4 } : {})
+                                                            }}>
+                                                                <div style={{ marginBottom: 2 }}>
+                                                                    <strong>Tài khoản:</strong> {res.username || res.email || '---'}
+                                                                </div>
+                                                                {res.password && (
+                                                                    <div>
+                                                                        <strong>Mật khẩu:</strong> {res.password}
+                                                                        {sharedCreds && isFirstInGroup && <span style={{ marginLeft: 8, fontSize: '8pt', color: '#2563eb', fontStyle: 'italic' }}>(Chung cho nhóm {groupSize})</span>}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                        {res.notes ? res.notes.split(/\\n|\n/).map((line: string, i: number) => (
                                                             <React.Fragment key={i}>
                                                                 {line}
-                                                                {i < item.notes.split(/\\n|\n/).length - 1 && <br />}
+                                                                {i < res.notes.split(/\\n|\n/).length - 1 && <br />}
                                                             </React.Fragment>
                                                         )) : ''}
                                                     </td>
                                                 </tr>
-                                            ))
-                                        ) : (
-                                            <tr>
-                                                <td colSpan={5} style={{ border: '1px solid #000', padding: 20, textAlign: 'center', fontStyle: 'italic' }}>Không có dữ liệu tài sản</td>
-                                            </tr>
-                                        )}
+                                            ));
+                                        })()}
                                     </tbody>
                                 </table>
 
@@ -552,7 +609,7 @@ export default function HandoverSigningPage() {
                                         : "Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty."}
                                 </div>
 
-                                {/* ═══ SIGNATURES (Audit Clean Style) ═══ */}
+                                {/* ═══ SIGNATURES ═══ */}
                                 <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 10 }}>
                                     <tbody>
                                         <tr>
@@ -564,7 +621,7 @@ export default function HandoverSigningPage() {
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
+                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 140, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
                                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
                                                     <div style={{ fontSize: '9pt', color: '#666', fontStyle: 'italic', marginBottom: 'auto', paddingTop: 10 }}>
                                                         (Xác nhận bởi hệ thống)
@@ -572,7 +629,7 @@ export default function HandoverSigningPage() {
                                                     <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 10 }}>{handoverData.resources?.itName || ''}</div>
                                                 </div>
                                             </td>
-                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
+                                            <td style={{ border: '1px solid #000', borderTop: 'none', height: 140, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
                                                 {handoverData.status === 'SIGNED' ? (
                                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
                                                         {handoverData.signature_url ? (
@@ -580,7 +637,7 @@ export default function HandoverSigningPage() {
                                                                 <img 
                                                                     src={handoverData.signature_url} 
                                                                     alt="Signature" 
-                                                                    style={{ height: 70, maxWidth: '90%', objectFit: 'contain', marginBottom: 5 }} 
+                                                                    style={{ height: 80, maxWidth: '90%', objectFit: 'contain', marginBottom: 5 }} 
                                                                 />
                                                                 <div style={{ fontSize: '8pt', color: '#16a34a', fontWeight: 'bold' }}>
                                                                     ✓ ĐÃ KÝ DIGITAL {handoverData.signed_at ? new Date(handoverData.signed_at).toLocaleDateString('vi-VN') : ''}
@@ -588,32 +645,31 @@ export default function HandoverSigningPage() {
                                                                 <div className="text-[10px] text-emerald-600/70 mt-1 font-medium">
                                                                     {handoverData.metadata?.ip && `IP: ${handoverData.metadata.ip}`}
                                                                     {handoverData.metadata?.deviceType && ` | ${handoverData.metadata.deviceType}`}
-                                                                    {handoverData.metadata?.model && ` (${handoverData.metadata.model})`}
                                                                     {handoverData.metadata?.platform && ` | ${handoverData.metadata.platform}`}
                                                                 </div>
                                                             </>
                                                         ) : (
-                                                            <div style={{ height: 70 }} className="flex items-center justify-center text-gray-400 italic text-xs">Không tìm thấy chữ ký</div>
+                                                            <div style={{ height: 80 }} className="flex items-center justify-center text-gray-400 italic text-xs">Không tìm thấy chữ ký</div>
                                                         )}
                                                         <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 'auto' }}>{displayReceiverName}</div>
                                                     </div>
                                                 ) : (
                                                     <div className="flex flex-col items-center justify-center">
                                                         <div className="print:hidden w-full">
-                                                            <div className="border border-dashed border-gray-300 rounded mb-2 bg-gray-50 flex flex-col items-center p-1">
+                                                            <div className="border border-dashed border-gray-300 rounded mb-2 bg-gray-50 flex flex-col items-center p-2">
                                                                 <div className={isConfirming ? 'hidden' : 'block'}>
                                                                     <SignatureCanvas
-                                          ref={sigCanvas}
-                                          penColor="blue"
-                                          velocityFilterWeight={0.7}
-                                          minWidth={0.5}
-                                          maxWidth={1.4}
-                                          canvasProps={{ width: 300, height: 120, className: 'sigCanvas border bg-white rounded' }}
-                                      />
+                                                                        ref={sigCanvas}
+                                                                        penColor="blue"
+                                                                        velocityFilterWeight={0.7}
+                                                                        minWidth={0.5}
+                                                                        maxWidth={1.4}
+                                                                        canvasProps={{ width: 320, height: 140, className: 'sigCanvas border bg-white rounded' }}
+                                                                    />
                                                                 </div>
                                                                 
                                                                 {isConfirming && (
-                                                                    <div className="flex flex-col items-center justify-center h-[120px] bg-blue-50 w-full rounded border border-blue-200 px-4 text-center">
+                                                                    <div className="flex flex-col items-center justify-center h-[140px] bg-blue-50 w-full rounded border border-blue-200 px-4 text-center">
                                                                         <p className="text-blue-800 font-bold text-sm mb-2">Xác nhận gửi biên bản này?</p>
                                                                         <p className="text-[10px] text-blue-600 mb-3">Sau khi xác nhận bạn sẽ không thể chỉnh sửa.</p>
                                                                         <div className="flex gap-2">
@@ -624,7 +680,7 @@ export default function HandoverSigningPage() {
                                                                         </div>
                                                                     </div>
                                                                 )}
-                            
+                                            
                                                                 {!isConfirming && (
                                                                     <div className="flex gap-2 mt-2">
                                                                         <Button variant="ghost" size="sm" onClick={clearSignature} className="h-7 text-xs">Ký lại</Button>
