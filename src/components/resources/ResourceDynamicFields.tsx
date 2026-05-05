@@ -676,6 +676,37 @@ export const ResourceDynamicFields = ({
               className="bg-white border-teal-100"
             />
           </div>
+
+          <div className="col-span-2 border-t border-teal-100 pt-3 mt-1">
+            <Label className="text-teal-800 font-bold flex items-center gap-2 mb-2">
+              <span className="text-xs">🔑</span> Tài khoản đăng nhập máy (Windows/Mac)
+            </Label>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="hw_username">Username / Account</Label>
+                <Input
+                  id="hw_username"
+                  placeholder="admin / user..."
+                  value={formData.username || ''}
+                  onChange={(e) => setFormData((prev: any) => ({ ...prev, username: e.target.value }))}
+                  className="bg-white border-teal-100"
+                />
+              </div>
+              <div>
+                <Label htmlFor="hw_password">Password</Label>
+                <Input
+                  id="hw_password"
+                  placeholder="Mật khẩu khởi tạo..."
+                  value={formData.password || ''}
+                  onChange={(e) => setFormData((prev: any) => ({ ...prev, password: e.target.value }))}
+                  className="bg-white border-teal-100"
+                />
+              </div>
+            </div>
+            <p className="text-[10px] text-teal-600 mt-2 italic">
+              * Thông tin này sẽ được in ra biên bản bàn giao để nhân viên sử dụng.
+            </p>
+          </div>
         </div>
       );
 

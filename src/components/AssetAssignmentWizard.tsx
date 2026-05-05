@@ -175,6 +175,8 @@ export function AssetAssignmentWizard({
     const [assetEmails, setAssetEmails] = useState<Record<string, string>>({}); // ✅ instanceId -> email mapping
     const [assignmentDate, setAssignmentDate] = useState<Date>(new Date());
     const [note, setNote] = useState('');
+    const [assetUsernames, setAssetUsernames] = useState<Record<string, string>>({});
+    const [assetPasswords, setAssetPasswords] = useState<Record<string, string>>({});
 
     const [receiptData, setReceiptData] = useState<ResourceHandoverData | null>(null);
 
@@ -278,9 +280,10 @@ export function AssetAssignmentWizard({
         if (open) {
             setStep(1);
             setSelectedEmployee(null);
-            setSelectedAssets([]);
-            setAssignmentDate(new Date());
             setNote('');
+            setAssetEmails({});
+            setAssetUsernames({});
+            setAssetPasswords({});
             setShowPrint(false);
             // Reset filters to ensure new assets are visible
             setSearchAsset('');
@@ -418,6 +421,16 @@ export function AssetAssignmentWizard({
             delete next[instanceId];
             return next;
         });
+        setAssetUsernames(prev => {
+            const next = { ...prev };
+            delete next[instanceId];
+            return next;
+        });
+        setAssetPasswords(prev => {
+            const next = { ...prev };
+            delete next[instanceId];
+            return next;
+        });
     };
 
     const handleAssign = async () => {
@@ -467,6 +480,8 @@ export function AssetAssignmentWizard({
                     status: 'ACTIVE',
                     handover_status: 'COMPLETED',
                     registered_email: assetEmails[instanceId] || null,
+                    username: assetUsernames[instanceId] || null,
+                    password: assetPasswords[instanceId] || null,
                     batch_id: finalBatchId,
                     details: {
                          device_serial: isSoftware ? null : asset.asset_code,
@@ -540,8 +555,9 @@ export function AssetAssignmentWizard({
                 resources: selectedAssets.map(({ asset: a, instanceId: iid }) => ({
                     resource_name: a.asset_name,
                     resource_type: a.category === 'SOFTWARE' ? 'SOFTWARE_LICENSE' : 'HARDWARE_DEVICE',
-                    username: '',
+                    username: assetUsernames[iid] || '',
                     email: assetEmails[iid] || '', 
+                    password: assetPasswords[iid] || '',
                     license_key: a.software_license_id,
                     device_serial: a.category === 'SOFTWARE' ? '' : a.asset_code,
                     allocated_date: format(assignmentDate, 'dd/MM/yyyy'),
@@ -953,6 +969,25 @@ export function AssetAssignmentWizard({
                                                                 onChange={(e) => setAssetEmails(prev => ({ ...prev, [instanceId]: e.target.value }))}
                                                                 className="h-8 text-[11px] bg-white border-zinc-200 focus:ring-zinc-900/5 rounded-lg"
                                                             />
+                                                        </div>
+                                                    )}
+
+                                                    {asset.category !== 'SOFTWARE' && (asset.quantity || 1) === 1 && (
+                                                        <div className="pl-11 pr-1 space-y-2 mt-1">
+                                                            <div className="flex gap-2">
+                                                                <Input
+                                                                    placeholder="User đăng nhập máy..."
+                                                                    value={assetUsernames[instanceId] || ''}
+                                                                    onChange={(e) => setAssetUsernames(prev => ({ ...prev, [instanceId]: e.target.value }))}
+                                                                    className="h-7 text-[10px] bg-white border-zinc-100 rounded-lg"
+                                                                />
+                                                                <Input
+                                                                    placeholder="Password login..."
+                                                                    value={assetPasswords[instanceId] || ''}
+                                                                    onChange={(e) => setAssetPasswords(prev => ({ ...prev, [instanceId]: e.target.value }))}
+                                                                    className="h-7 text-[10px] bg-white border-zinc-100 rounded-lg"
+                                                                />
+                                                            </div>
                                                         </div>
                                                     )}
                                                 </div>
