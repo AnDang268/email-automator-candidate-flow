@@ -15,7 +15,7 @@ import {
   PopoverContent, 
   PopoverTrigger 
 } from "@/components/ui/popover";
-import { ChevronsUpDown, Check, Monitor } from "lucide-react";
+import { ChevronsUpDown, Check, Monitor, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ResourceDynamicFieldsProps {
@@ -271,49 +271,160 @@ export const ResourceDynamicFields = ({
 
     case 'SYSTEM_ACCESS':
     case 'CLOUD_SERVICE':
-    case 'DATABASE_ACCESS':
+    case 'DATABASE_ACCESS': {
+      const items = formData.allocation_items?.length > 0 
+        ? formData.allocation_items 
+        : [{ 
+            id: 'default',
+            details: {
+              access_url: formData.access_url || '',
+              username: formData.username || '',
+              password: formData.password || '',
+              role: formData.details?.role || ''
+            }
+          }];
+
+      const updateItem = (index: number, field: string, value: string) => {
+        setFormData((prev: any) => {
+          const newItems = [...(prev.allocation_items?.length ? prev.allocation_items : [{ 
+            id: 'default',
+            details: {
+              access_url: prev.access_url || '',
+              username: prev.username || '',
+              password: prev.password || '',
+              role: prev.details?.role || ''
+            }
+          }])];
+          
+          newItems[index] = {
+            ...newItems[index],
+            resource_name: prev.resource_name,
+            resource_type: prev.resource_type,
+            details: { ...newItems[index].details, [field]: value }
+          };
+          
+          // Keep formData in sync for the first item
+          if (index === 0) {
+             return {
+               ...prev,
+               allocation_items: newItems,
+               access_url: field === 'access_url' ? value : prev.access_url,
+               username: field === 'username' ? value : prev.username,
+               password: field === 'password' ? value : prev.password,
+               details: { ...prev.details, role: field === 'role' ? value : prev.details?.role }
+             };
+          }
+          
+          return { ...prev, allocation_items: newItems };
+        });
+      };
+
+      const addItem = () => {
+        setFormData((prev: any) => ({
+          ...prev,
+          allocation_items: [
+            ...(prev.allocation_items?.length ? prev.allocation_items : [{ 
+              id: 'default',
+              resource_name: prev.resource_name,
+              resource_type: prev.resource_type,
+              details: {
+                access_url: prev.access_url || '',
+                username: prev.username || '',
+                password: prev.password || '',
+                role: prev.details?.role || ''
+              }
+            }]),
+            { 
+              id: Math.random().toString(), 
+              resource_name: prev.resource_name,
+              resource_type: prev.resource_type,
+              details: { access_url: '', username: '', password: '', role: '' } 
+            }
+          ]
+        }));
+      };
+
+      const removeItem = (index: number) => {
+        setFormData((prev: any) => {
+          const newItems = [...(prev.allocation_items || [])];
+          newItems.splice(index, 1);
+          
+          // If we remove the first item, sync the new first item to the main form
+          if (index === 0 && newItems.length > 0) {
+            return {
+               ...prev,
+               allocation_items: newItems,
+               access_url: newItems[0].details.access_url,
+               username: newItems[0].details.username,
+               password: newItems[0].details.password,
+               details: { ...prev.details, role: newItems[0].details.role }
+             };
+          }
+          
+          return { ...prev, allocation_items: newItems };
+        });
+      };
+
       return (
-        <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-orange-50/50 mt-4">
-          <div className="col-span-2 text-sm font-semibold text-orange-700 mb-1">
-            Thông tin Truy cập Hệ thống
+        <div className="border p-3 rounded-md bg-orange-50/50 mt-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold text-orange-700">
+              Thông tin Truy cập Hệ thống
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={addItem} className="h-7 text-xs flex items-center gap-1">
+              <Plus className="w-3 h-3" /> Thêm Link
+            </Button>
           </div>
-          <div className="col-span-2">
-            <Label htmlFor="access_url_sys">Link truy cập (URL)</Label>
-            <Input
-              id="access_url_sys"
-              placeholder="https://..."
-              value={formData.access_url || ''}
-              onChange={(e) => setFormData((prev: any) => ({ ...prev, access_url: e.target.value }))}
-            />
-          </div>
-          <div>
-            <Label htmlFor="sys_username">Username / Account</Label>
-            <Input
-              id="sys_username"
-              value={formData.username || ''}
-              onChange={(e) => setFormData((prev: any) => ({ ...prev, username: e.target.value }))}
-            />
-          </div>
-          <div>
-            <Label htmlFor="password_sys">Password</Label>
-            <Input
-              id="password_sys"
-              type="text"
-              value={formData.password || ''}
-              onChange={(e) => setFormData((prev: any) => ({ ...prev, password: e.target.value }))}
-            />
-          </div>
-          <div className="col-span-2">
-            <Label htmlFor="permissions_sys">Quyền hạn (Role)</Label>
-            <Input
-              id="permissions_sys"
-              placeholder="Admin, Editor, Viewer..."
-              value={formData.details?.role || ''}
-              onChange={(e) => setFormData((prev: any) => ({ ...prev, details: { ...prev.details, role: e.target.value } }))}
-            />
-          </div>
+          
+          {items.map((item: any, idx: number) => (
+            <div key={item.id || idx} className="grid grid-cols-2 gap-4 relative border border-orange-200/60 p-3 rounded-md bg-white">
+              {items.length > 1 && (
+                <Button 
+                  type="button" 
+                  variant="ghost" 
+                  size="icon" 
+                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-100 text-red-600 hover:bg-red-200"
+                  onClick={() => removeItem(idx)}
+                >
+                  <X className="w-3 h-3" />
+                </Button>
+              )}
+              <div className="col-span-2">
+                <Label>Link truy cập (URL) {items.length > 1 ? `#${idx + 1}` : ''}</Label>
+                <Input
+                  placeholder="https://..."
+                  value={item.details?.access_url || ''}
+                  onChange={(e) => updateItem(idx, 'access_url', e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Username / Account</Label>
+                <Input
+                  value={item.details?.username || ''}
+                  onChange={(e) => updateItem(idx, 'username', e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Password</Label>
+                <Input
+                  type="text"
+                  value={item.details?.password || ''}
+                  onChange={(e) => updateItem(idx, 'password', e.target.value)}
+                />
+              </div>
+              <div className="col-span-2">
+                <Label>Quyền hạn (Role)</Label>
+                <Input
+                  placeholder="Admin, Editor, Viewer..."
+                  value={item.details?.role || ''}
+                  onChange={(e) => updateItem(idx, 'role', e.target.value)}
+                />
+              </div>
+            </div>
+          ))}
         </div>
       );
+    }
 
     case 'SOFTWARE_LICENSE':
     case 'APPLICATION_ACCESS':

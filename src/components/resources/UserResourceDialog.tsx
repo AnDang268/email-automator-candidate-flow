@@ -170,7 +170,7 @@ export const UserResourceDialog = ({
                                   setFormData((prev: any) => ({ 
                                     ...prev, 
                                     employee_id: emp.id,
-                                    user_id: emp.id,
+                                    user_id: emp.user_id || null,
                                     department: emp?.department || '',
                                     location: emp?.location || ''
                                   }));

@@ -1228,7 +1228,7 @@ export const UserResourcesManager = () => {
           related_asset_id: assetId || formData.related_asset_id || null,
           related_network_device_id: formData.related_network_device_id || null,
           related_contract_id: formData.related_contract_id || null,
-          access_url: formData.access_url?.trim() || null,
+          access_url: detailsOverride?.access_url || formData.access_url?.trim() || null,
           details: {
             ...mergedDetails,
             _source_id: selectedId,
@@ -1243,8 +1243,8 @@ export const UserResourcesManager = () => {
           resource_type: type,
           resource_name: name.trim(),
           resource_description: formData.resource_description?.trim() || null,
-          username: formData.username?.trim() || null,
-          password: formData.password?.trim() || null,
+          username: detailsOverride?.username || formData.username?.trim() || null,
+          password: detailsOverride?.password || formData.password?.trim() || null,
 
           license_key: formData.license_key?.trim() || null,
           allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
@@ -1348,7 +1348,7 @@ export const UserResourcesManager = () => {
           }
 
           finalPayload.push(constructResourceData(
-            item.resource_name,
+            item.resource_name || formData.resource_name,
             item.resource_type || formData.resource_type,
             item.quantity,
             assetId,
