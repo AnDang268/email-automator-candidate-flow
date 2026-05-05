@@ -634,93 +634,213 @@ export const ResourceDynamicFields = ({
         </div>
       );
 
-    case 'HARDWARE_DEVICE':
-      return (
-        <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-teal-50/50 mt-4">
-          <div className="col-span-2 text-sm font-semibold text-teal-700 mb-1 flex items-center gap-2">
-            <span className="text-lg">💻</span> Cấu hình & Vị trí thực tế
-          </div>
+    case 'HARDWARE_DEVICE': {
+      const items = formData.allocation_items?.length > 0 
+        ? formData.allocation_items 
+        : [{ 
+            id: 'default',
+            resource_name: formData.resource_name || '',
+            asset_id: formData.related_asset_id || '',
+            details: {
+              os_environment: formData.os_environment || '',
+              physical_location: formData.physical_location || '',
+              username: formData.username || '',
+              password: formData.password || '',
+              accessories: formData.accessories || ''
+            }
+          }];
+
+      const updateItem = (index: number, field: string, value: any) => {
+        setFormData((prev: any) => {
+          const newItems = [...(prev.allocation_items?.length ? prev.allocation_items : [{ 
+            id: 'default',
+            resource_name: prev.resource_name || '',
+            asset_id: prev.related_asset_id || '',
+            details: {
+              os_environment: prev.os_environment || '',
+              physical_location: prev.physical_location || '',
+              username: prev.username || '',
+              password: prev.password || '',
+              accessories: prev.accessories || ''
+            }
+          }])];
           
-          <div className="col-span-2">
-            <Label className="text-blue-700 font-bold flex items-center gap-2 mb-1.5 line-clamp-1">
-              <Monitor className="w-4 h-4" /> Liên kết với Thiết bị trong Kho (Asset)
-            </Label>
-            <AssetComboBox 
-              selectedId={formData.related_asset_id}
-              onSelect={handleAssetSelect}
-              options={assets.filter(a => a.category?.toUpperCase() !== 'SOFTWARE')}
-              placeholder="-- Không liên kết kho (Thiết bị ngoài/Cũ) --"
-            />
-            <p className="text-[10px] text-blue-600 mt-1 italic">
-              * Chọn từ kho để tự động điền Tên thiết bị, Nhà cung cấp và Giá mua.
-            </p>
+          if (field === 'resource_name') {
+            newItems[index] = { ...newItems[index], resource_name: value };
+          } else if (field === 'asset_id') {
+             const asset = assets.find(a => a.id === value);
+             newItems[index] = { 
+               ...newItems[index], 
+               asset_id: value,
+               resource_name: asset ? asset.asset_name : newItems[index].resource_name,
+               details: {
+                 ...newItems[index].details,
+                 accessories: asset ? (asset.notes || '') : newItems[index].details?.accessories,
+                 vendor_name: asset ? (asset.supplier || '') : newItems[index].details?.vendor_name
+               }
+             };
+          } else {
+            newItems[index] = {
+              ...newItems[index],
+              details: { ...newItems[index].details, [field]: value }
+            };
+          }
+          
+          if (index === 0) {
+             const updates: any = { allocation_items: newItems };
+             if (field === 'resource_name') updates.resource_name = value;
+             else if (field === 'asset_id') {
+                const asset = assets.find(a => a.id === value);
+                updates.related_asset_id = value;
+                if (asset) {
+                   updates.resource_name = asset.asset_name;
+                   updates.accessories = asset.notes || '';
+                }
+             }
+             else if (field === 'os_environment') updates.os_environment = value;
+             else if (field === 'physical_location') updates.physical_location = value;
+             else if (field === 'username') updates.username = value;
+             else if (field === 'password') updates.password = value;
+             else if (field === 'accessories') updates.accessories = value;
+             
+             return { ...prev, ...updates };
+          }
+          
+          return { ...prev, allocation_items: newItems };
+        });
+      };
+
+      const addItem = () => {
+        setFormData((prev: any) => ({
+          ...prev,
+          allocation_items: [
+            ...(prev.allocation_items?.length ? prev.allocation_items : [{ 
+              id: 'default',
+              resource_name: prev.resource_name,
+              asset_id: prev.related_asset_id,
+              details: {
+                os_environment: prev.os_environment || '',
+                physical_location: prev.physical_location || '',
+                username: prev.username || '',
+                password: prev.password || '',
+                accessories: prev.accessories || ''
+              }
+            }]),
+            { 
+              id: Math.random().toString(), 
+              resource_name: '',
+              asset_id: '',
+              details: { os_environment: '', physical_location: prev.physical_location || '', username: '', password: '', accessories: '' } 
+            }
+          ]
+        }));
+      };
+
+      const removeItem = (index: number) => {
+        setFormData((prev: any) => {
+          const newItems = [...(prev.allocation_items || [])];
+          newItems.splice(index, 1);
+          return { ...prev, allocation_items: newItems };
+        });
+      };
+
+      return (
+        <div className="border p-3 rounded-md bg-teal-50/50 mt-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold text-teal-700 flex items-center gap-2">
+              <span className="text-lg">💻</span> Cấu hình & Thiết bị phần cứng
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={addItem} className="h-7 text-xs flex items-center gap-1 border-teal-200 bg-white">
+              <Plus className="w-3 h-3" /> Thêm thiết bị/Phụ kiện
+            </Button>
           </div>
 
-          <div>
-            <Label htmlFor="os_environment">Thông số cấu hình / OS</Label>
-            <Input
-              id="os_environment"
-              placeholder="Windows 11, Core i5, hoặc N/A..."
-              value={formData.os_environment || ''}
-              onChange={(e) => setFormData((prev: any) => ({ ...prev, os_environment: e.target.value, details: { ...prev.details, os_environment: e.target.value } }))}
-              className="bg-white border-teal-100"
-            />
-          </div>
-          <div>
-            <Label htmlFor="physical_location">Vị trí bàn giao / Chỗ làm việc</Label>
+          {items.map((item: any, idx: number) => (
+            <div key={item.id || idx} className="grid grid-cols-2 gap-4 relative border border-teal-200/60 p-3 rounded-md bg-white">
+              {items.length > 1 && (
+                <Button 
+                  type="button" 
+                  variant="ghost" 
+                  size="icon" 
+                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-100 text-red-600 hover:bg-red-200"
+                  onClick={() => removeItem(idx)}
+                >
+                  <X className="w-3 h-3" />
+                </Button>
+              )}
+
+              <div className="col-span-2">
+                <Label className="text-blue-700 font-bold flex items-center gap-2 mb-1.5 line-clamp-1">
+                  <Monitor className="w-4 h-4" /> Liên kết với Thiết bị {items.length > 1 ? `#${idx + 1}` : ''} trong Kho
+                </Label>
+                <AssetComboBox 
+                  selectedId={item.asset_id || (idx === 0 ? formData.related_asset_id : '')}
+                  onSelect={(val) => updateItem(idx, 'asset_id', val)}
+                  options={assets.filter(a => a.category?.toUpperCase() !== 'SOFTWARE')}
+                  placeholder="-- Chọn thiết bị từ kho (Laptop, Chuột, Túi...) --"
+                />
+              </div>
+
+              <div className="col-span-2">
+                <Label>Tên hiển thị trên biên bản</Label>
+                <Input
+                  placeholder="VD: Laptop Dell, Chuột Logitech..."
+                  value={item.resource_name || ''}
+                  onChange={(e) => updateItem(idx, 'resource_name', e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Cấu hình / OS</Label>
+                <Input
+                  placeholder="Windows 11, Core i5..."
+                  value={item.details?.os_environment || ''}
+                  onChange={(e) => updateItem(idx, 'os_environment', e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Phụ kiện (Ghi chú thêm)</Label>
+                <Input
+                  placeholder="Sạc, Cáp, Túi..."
+                  value={item.details?.accessories || ''}
+                  onChange={(e) => updateItem(idx, 'accessories', e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Username Account</Label>
+                <Input
+                  placeholder="admin / user..."
+                  value={item.details?.username || ''}
+                  onChange={(e) => updateItem(idx, 'username', e.target.value)}
+                />
+              </div>
+
+              <div>
+                <Label>Password</Label>
+                <Input
+                  placeholder="Mật khẩu khởi tạo..."
+                  value={item.details?.password || ''}
+                  onChange={(e) => updateItem(idx, 'password', e.target.value)}
+                />
+              </div>
+            </div>
+          ))}
+
+          <div className="col-span-2">
+            <Label htmlFor="physical_location">Vị trí bàn giao / Chỗ làm việc (Chung)</Label>
             <Input
               id="physical_location"
-              placeholder="Văn phòng HCM, Phòng họp, Bàn làm việc số..."
+              placeholder="Văn phòng HCM, Phòng họp..."
               value={formData.physical_location || ''}
               onChange={(e) => setFormData((prev: any) => ({ ...prev, physical_location: e.target.value }))}
               className="bg-white border-teal-100"
             />
           </div>
-
-          <div className="col-span-2">
-            <Label htmlFor="accessories" className="text-teal-700 font-semibold">Phụ kiện đi kèm</Label>
-            <Input
-              id="accessories"
-              placeholder="Chuột, Túi chống sốc, Bàn phím rời..."
-              value={formData.accessories || ''}
-              onChange={(e) => setFormData((prev: any) => ({ ...prev, accessories: e.target.value, details: { ...prev.details, accessories: e.target.value } }))}
-              className="bg-white border-teal-100"
-            />
-            <p className="text-[10px] text-teal-600 mt-1 italic">* Các phụ kiện nhỏ đi kèm theo thiết bị chính.</p>
-          </div>
-
-          <div className="col-span-2 border-t border-teal-100 pt-3 mt-1">
-            <Label className="text-teal-800 font-bold flex items-center gap-2 mb-2">
-              <span className="text-xs">🔑</span> Tài khoản đăng nhập máy (Windows/Mac)
-            </Label>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="hw_username">Username / Account</Label>
-                <Input
-                  id="hw_username"
-                  placeholder="admin / user..."
-                  value={formData.username || ''}
-                  onChange={(e) => setFormData((prev: any) => ({ ...prev, username: e.target.value }))}
-                  className="bg-white border-teal-100"
-                />
-              </div>
-              <div>
-                <Label htmlFor="hw_password">Password</Label>
-                <Input
-                  id="hw_password"
-                  placeholder="Mật khẩu khởi tạo..."
-                  value={formData.password || ''}
-                  onChange={(e) => setFormData((prev: any) => ({ ...prev, password: e.target.value }))}
-                  className="bg-white border-teal-100"
-                />
-              </div>
-            </div>
-            <p className="text-[10px] text-teal-600 mt-2 italic">
-              * Thông tin này sẽ được in ra biên bản bàn giao để nhân viên sử dụng.
-            </p>
-          </div>
         </div>
       );
+    }
 
     default:
       return null;

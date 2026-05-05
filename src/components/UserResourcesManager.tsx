@@ -1185,8 +1185,8 @@ export const UserResourcesManager = () => {
           vendor_name: detailsOverride?.vendor_name || formData.vendor_name || null,
           receiver_confirmed: formData.receiver_confirmed || false,
           installed_on_asset: formData.installed_on_asset || null,
-          os_environment: formData.os_environment || null,
-          physical_location: formData.physical_location || null,
+          os_environment: detailsOverride?.os_environment || formData.os_environment || null,
+          physical_location: detailsOverride?.physical_location || formData.physical_location || null,
           it_support_contact: formData.it_support_contact || null,
           backup_contact: formData.backup_contact || null,
           documentation_url: formData.documentation_url || null,
@@ -1195,7 +1195,7 @@ export const UserResourcesManager = () => {
           installation_date: formData.installation_date || null,
           budget_item_id: formData.budget_item_id || null,
           sub_modules: formData.sub_modules || null,
-          accessories: formData.accessories || detailsOverride?.accessories || formData.details?.accessories || null,
+          accessories: detailsOverride?.accessories || formData.accessories || formData.details?.accessories || null,
 
           // Store denormalized info in details since columns were dropped
           _employee_name: undefined as string | undefined,
