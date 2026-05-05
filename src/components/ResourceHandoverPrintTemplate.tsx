@@ -398,8 +398,13 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                             </div>
                                                         )}
                                                         {res.access_url && (
-                                                            <div style={{ fontSize: '10px', color: '#2563eb', marginTop: 2, wordBreak: 'break-all' }}>
-                                                                <strong>Link:</strong> {res.access_url}
+                                                            <div style={{ fontSize: '10px', color: '#4b5563', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                                <strong>URL:</strong> {res.access_url}
+                                                            </div>
+                                                        )}
+                                                        {res.accessories && (
+                                                            <div style={{ fontSize: '10px', color: '#047857', marginTop: 2, fontWeight: 'bold' }}>
+                                                                + Phụ kiện: {res.accessories}
                                                             </div>
                                                         )}
                                                     </div>

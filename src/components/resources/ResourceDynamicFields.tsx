@@ -662,7 +662,7 @@ export const ResourceDynamicFields = ({
               id="os_environment"
               placeholder="Windows 11, Core i5, hoặc N/A..."
               value={formData.os_environment || ''}
-              onChange={(e) => setFormData((prev: any) => ({ ...prev, details: { ...prev.details, os_environment: e.target.value } }))}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, os_environment: e.target.value, details: { ...prev.details, os_environment: e.target.value } }))}
               className="bg-white border-teal-100"
             />
           </div>
@@ -675,6 +675,18 @@ export const ResourceDynamicFields = ({
               onChange={(e) => setFormData((prev: any) => ({ ...prev, physical_location: e.target.value }))}
               className="bg-white border-teal-100"
             />
+          </div>
+
+          <div className="col-span-2">
+            <Label htmlFor="accessories" className="text-teal-700 font-semibold">Phụ kiện đi kèm</Label>
+            <Input
+              id="accessories"
+              placeholder="Chuột, Túi chống sốc, Bàn phím rời..."
+              value={formData.accessories || ''}
+              onChange={(e) => setFormData((prev: any) => ({ ...prev, accessories: e.target.value, details: { ...prev.details, accessories: e.target.value } }))}
+              className="bg-white border-teal-100"
+            />
+            <p className="text-[10px] text-teal-600 mt-1 italic">* Các phụ kiện nhỏ đi kèm theo thiết bị chính.</p>
           </div>
 
           <div className="col-span-2 border-t border-teal-100 pt-3 mt-1">

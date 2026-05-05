@@ -582,6 +582,11 @@ export default function HandoverSigningPage() {
                                                                         {sharedCreds && isFirstInGroup && <span style={{ marginLeft: 8, fontSize: '8pt', color: '#2563eb', fontStyle: 'italic' }}>(Chung cho nhóm {groupSize})</span>}
                                                                     </div>
                                                                 )}
+                                                                {res.accessories && (
+                                                                    <div style={{ fontSize: '10px', color: '#047857', marginTop: 2, fontWeight: 'bold' }}>
+                                                                        + Phụ kiện: {res.accessories}
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         )}
                                                         {res.notes ? res.notes.split(/\\n|\n/).map((line: string, i: number) => (

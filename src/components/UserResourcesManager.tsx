@@ -217,6 +217,7 @@ const defaultFormData: any = {
   installed_on_asset: '',
   os_environment: '',
   physical_location: '',
+  accessories: '',
 };
 
 const resourceTypeOptions = [
@@ -310,8 +311,9 @@ interface FormData {
   vendor_name: string;
   receiver_confirmed: boolean;
   installed_on_asset: string;
-  os_environment: string;
-  physical_location: string;
+  os_environment?: string;
+  physical_location?: string;
+  accessories?: string;
 
   // Batch assignment fields
   batch_id?: string;
@@ -1193,6 +1195,7 @@ export const UserResourcesManager = () => {
           installation_date: formData.installation_date || null,
           budget_item_id: formData.budget_item_id || null,
           sub_modules: formData.sub_modules || null,
+          accessories: formData.accessories || detailsOverride?.accessories || formData.details?.accessories || null,
 
           // Store denormalized info in details since columns were dropped
           _employee_name: undefined as string | undefined,
@@ -1603,8 +1606,9 @@ export const UserResourcesManager = () => {
         vendor_name: resource.vendor_name || '',
         receiver_confirmed: resource.receiver_confirmed || false,
         installed_on_asset: resource.installed_on_asset || '',
-        os_environment: resource.os_environment || '',
+        os_environment: resource.os_environment || (resource.details as any)?.os_environment || '',
         sub_modules: resource.details?.sub_modules || (resource as any).sub_modules || '',
+        accessories: (resource.details as any)?.accessories || '',
 
         // Access & Technical from resource or details
         it_support_contact: resource.it_support_contact || (resource.details as any)?.it_support_contact || '',

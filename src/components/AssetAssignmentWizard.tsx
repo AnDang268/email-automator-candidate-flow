@@ -177,6 +177,7 @@ export function AssetAssignmentWizard({
     const [note, setNote] = useState('');
     const [assetUsernames, setAssetUsernames] = useState<Record<string, string>>({});
     const [assetPasswords, setAssetPasswords] = useState<Record<string, string>>({});
+    const [assetAccessories, setAssetAccessories] = useState<Record<string, string>>({});
 
     const [receiptData, setReceiptData] = useState<ResourceHandoverData | null>(null);
 
@@ -284,6 +285,7 @@ export function AssetAssignmentWizard({
             setAssetEmails({});
             setAssetUsernames({});
             setAssetPasswords({});
+            setAssetAccessories({});
             setShowPrint(false);
             // Reset filters to ensure new assets are visible
             setSearchAsset('');
@@ -431,6 +433,11 @@ export function AssetAssignmentWizard({
             delete next[instanceId];
             return next;
         });
+        setAssetAccessories(prev => {
+            const next = { ...prev };
+            delete next[instanceId];
+            return next;
+        });
     };
 
     const handleAssign = async () => {
@@ -486,6 +493,7 @@ export function AssetAssignmentWizard({
                     details: {
                          device_serial: isSoftware ? null : asset.asset_code,
                          condition: (asset as any).condition || 'Tốt',
+                         accessories: assetAccessories[instanceId] || null,
                          _source_id: selectedEmployee.id,
                          _employee_name: selectedEmployee.name,
                          _employee_dept: selectedEmployee.department,
@@ -558,6 +566,7 @@ export function AssetAssignmentWizard({
                     username: assetUsernames[iid] || '',
                     email: assetEmails[iid] || '', 
                     password: assetPasswords[iid] || '',
+                    accessories: assetAccessories[iid] || '',
                     license_key: a.software_license_id,
                     device_serial: a.category === 'SOFTWARE' ? '' : a.asset_code,
                     allocated_date: format(assignmentDate, 'dd/MM/yyyy'),
@@ -988,6 +997,12 @@ export function AssetAssignmentWizard({
                                                                     className="h-7 text-[10px] bg-white border-zinc-100 rounded-lg"
                                                                 />
                                                             </div>
+                                                            <Input
+                                                                placeholder="Phụ kiện đi kèm (Chuột, Túi...)"
+                                                                value={assetAccessories[instanceId] || ''}
+                                                                onChange={(e) => setAssetAccessories(prev => ({ ...prev, [instanceId]: e.target.value }))}
+                                                                className="h-7 text-[10px] bg-white border-zinc-100 rounded-lg"
+                                                            />
                                                         </div>
                                                     )}
                                                 </div>
