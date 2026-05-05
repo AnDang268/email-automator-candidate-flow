@@ -89,7 +89,8 @@ export const UserResourceDialog = ({
         quantity: 1,
         unit_monthly_cost: asset.purchase_price || 0,
         monthly_cost: asset.purchase_price || 0,
-        billing_cycle: 'one_time'
+        billing_cycle: 'one_time',
+        accessories: asset.notes || ''
       }));
     }
   };

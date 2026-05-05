@@ -232,7 +232,7 @@ export function AssetAssignmentWizard({
             setLoading(true);
             const { data, error } = await supabase
                 .from('assets')
-                .select('id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, seat_count, quantity, quantity_allocated, created_at')
+                .select('id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, notes, seat_count, quantity, quantity_allocated, created_at')
                 // Remove strict positive status filter, instead exclude definitively unavailable items
                 .not('status', 'in', ['RETIRED', 'DISPOSED', 'DAMAGED', 'LOST', 'MAINTENANCE'])
                 .order('created_at', { ascending: false });
@@ -410,7 +410,12 @@ export function AssetAssignmentWizard({
                 if (exists) {
                     return prev.filter(a => a.asset.id !== asset.id);
                 } else {
-                    return [...prev, { asset, instanceId: asset.id }];
+                    const instanceId = asset.id;
+                    setAssetAccessories(prev => ({
+                        ...prev,
+                        [instanceId]: (asset as any).notes || ''
+                    }));
+                    return [...prev, { asset, instanceId }];
                 }
             }
         });
