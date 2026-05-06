@@ -18,6 +18,31 @@ import {
 import { ChevronsUpDown, Check, Monitor, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+const EditableTitle = ({ 
+  value, 
+  onChange, 
+  defaultText, 
+  className 
+}: { 
+  value?: string, 
+  onChange: (val: string) => void, 
+  defaultText: string,
+  className?: string 
+}) => {
+  return (
+    <input
+      type="text"
+      className={cn(
+        "bg-transparent border-none p-0 h-auto focus-visible:ring-0 hover:bg-slate-200/30 transition-colors rounded px-1 -ml-1 w-full",
+        className
+      )}
+      value={value || defaultText}
+      onChange={(e) => onChange(e.target.value)}
+      title="Nhấp để sửa tiêu đề"
+    />
+  );
+};
+
 interface ResourceDynamicFieldsProps {
   formData: any;
   setFormData: (fn: (prev: any) => any) => void;
@@ -218,8 +243,14 @@ export const ResourceDynamicFields = ({
       return (
         <div className="border p-3 rounded-md bg-blue-50/50 mt-4 space-y-4">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-semibold text-blue-700 flex items-center gap-2">
-              <span className="text-lg">📧</span> Thông tin Tài khoản Email
+            <div className="text-sm font-semibold text-blue-700 flex items-center gap-2 flex-1 mr-4">
+              <span className="text-lg">📧</span>
+              <EditableTitle 
+                value={formData.details?.section_title}
+                onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
+                defaultText="Thông tin Tài khoản Email"
+                className="text-blue-700"
+              />
             </div>
             <Button type="button" variant="outline" size="sm" onClick={addItem} className="h-7 text-xs flex items-center gap-1 border-blue-200 bg-white">
               <Plus className="w-3 h-3" /> Thêm Tài khoản
@@ -241,7 +272,14 @@ export const ResourceDynamicFields = ({
               )}
               
               <div className="col-span-2">
-                <Label>Tiêu đề tài nguyên / Tài khoản {items.length > 1 ? `#${idx + 1}` : ''}</Label>
+                <div className="mb-1">
+                  <EditableTitle 
+                    value={item.details?.item_label}
+                    onChange={(val) => updateItem(idx, 'item_label', val)}
+                    defaultText={`Tiêu đề tài nguyên / Tài khoản ${items.length > 1 ? `#${idx + 1}` : ''}`}
+                    className="text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                  />
+                </div>
                 <Input
                   placeholder="Gmail, Outlook, Email công ty..."
                   value={item.resource_name || ''}
@@ -345,7 +383,13 @@ export const ResourceDynamicFields = ({
       return (
         <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-orange-50/50 mt-4">
           <div className="col-span-2 text-sm font-semibold text-orange-700 mb-1 flex items-center gap-2">
-            <span className="text-lg">🔒</span> Thông tin Truy cập VPN
+            <span className="text-lg">🔒</span>
+            <EditableTitle 
+              value={formData.details?.section_title}
+              onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
+              defaultText="Thông tin Truy cập VPN"
+              className="text-orange-700"
+            />
           </div>
           <div className="col-span-2">
             <Label htmlFor="vpn_host">Server / Host IP</Label>
@@ -505,8 +549,13 @@ export const ResourceDynamicFields = ({
       return (
         <div className="border p-3 rounded-md bg-orange-50/50 mt-4 space-y-4">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-semibold text-orange-700">
-              Thông tin Truy cập Hệ thống
+            <div className="text-sm font-semibold text-orange-700 flex-1 mr-4">
+              <EditableTitle 
+                value={formData.details?.section_title}
+                onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
+                defaultText="Thông tin Truy cập Hệ thống"
+                className="text-orange-700"
+              />
             </div>
             <Button type="button" variant="outline" size="sm" onClick={addItem} className="h-7 text-xs flex items-center gap-1">
               <Plus className="w-3 h-3" /> Thêm Link
@@ -528,7 +577,14 @@ export const ResourceDynamicFields = ({
               )}
               
               <div className="col-span-2">
-                <Label>Tiêu đề tài nguyên / Tài khoản {items.length > 1 ? `#${idx + 1}` : ''}</Label>
+                <div className="mb-1">
+                  <EditableTitle 
+                    value={item.details?.item_label}
+                    onChange={(val) => updateItem(idx, 'item_label', val)}
+                    defaultText={`Tiêu đề tài nguyên / Tài khoản ${items.length > 1 ? `#${idx + 1}` : ''}`}
+                    className="text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                  />
+                </div>
                 <Input
                   placeholder="Gmail, Outlook, Email công ty..."
                   value={item.resource_name || ''}
@@ -578,7 +634,13 @@ export const ResourceDynamicFields = ({
       return (
         <div className="grid grid-cols-2 gap-4 border p-3 rounded-md bg-green-50/50 mt-4">
           <div className="col-span-2 text-sm font-semibold text-green-700 mb-1 flex items-center gap-2">
-            <span className="text-lg">🔑</span> Thông tin License / App
+            <span className="text-lg">🔑</span>
+            <EditableTitle 
+              value={formData.details?.section_title}
+              onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
+              defaultText="Thông tin License / App"
+              className="text-green-700"
+            />
           </div>
           <div className="col-span-2">
             <Label className="flex items-center gap-2 mb-1.5 opacity-80 text-green-800 font-semibold">Liên kết với Bản quyền Phần mềm (từ Kho)</Label>
@@ -747,8 +809,14 @@ export const ResourceDynamicFields = ({
       return (
         <div className="border p-3 rounded-md bg-teal-50/50 mt-4 space-y-4">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-semibold text-teal-700 flex items-center gap-2">
-              <span className="text-lg">💻</span> Cấu hình & Thiết bị phần cứng
+            <div className="text-sm font-semibold text-teal-700 flex items-center gap-2 flex-1 mr-4">
+              <span className="text-lg">💻</span>
+              <EditableTitle 
+                value={formData.details?.section_title}
+                onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
+                defaultText="Cấu hình & Thiết bị phần cứng"
+                className="text-teal-700"
+              />
             </div>
             <Button type="button" variant="outline" size="sm" onClick={addItem} className="h-7 text-xs flex items-center gap-1 border-teal-200 bg-white">
               <Plus className="w-3 h-3" /> Thêm thiết bị/Phụ kiện
@@ -770,9 +838,15 @@ export const ResourceDynamicFields = ({
               )}
 
               <div className="col-span-2">
-                <Label className="text-blue-700 font-bold flex items-center gap-2 mb-1.5 line-clamp-1">
-                  <Monitor className="w-4 h-4" /> Liên kết với Thiết bị {items.length > 1 ? `#${idx + 1}` : ''} trong Kho
-                </Label>
+                <div className="mb-1.5 flex items-center gap-2">
+                  <Monitor className="w-4 h-4 text-blue-700" />
+                  <EditableTitle 
+                    value={item.details?.item_label}
+                    onChange={(val) => updateItem(idx, 'item_label', val)}
+                    defaultText={`Liên kết với Thiết bị ${items.length > 1 ? `#${idx + 1}` : ''} trong Kho`}
+                    className="text-sm font-bold text-blue-700"
+                  />
+                </div>
                 <AssetComboBox 
                   selectedId={item.asset_id || (idx === 0 ? formData.related_asset_id : '')}
                   onSelect={(val) => updateItem(idx, 'asset_id', val)}
