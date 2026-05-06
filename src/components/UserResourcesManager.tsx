@@ -213,6 +213,7 @@ const defaultFormData: any = {
   recovery_contact: '',
   invoice_ref: '',
   vendor_name: '',
+  apply_to_batch: false,
   receiver_confirmed: false,
   installed_on_asset: '',
   os_environment: '',
@@ -984,6 +985,43 @@ export const UserResourcesManager = () => {
 
 
 
+  const handleBulkStatusUpdate = async (newStatus: string) => {
+    if (selectedIds.size === 0) return;
+    setLoading(true);
+    try {
+      const ids = Array.from(selectedIds);
+      const updateData: any = {
+        handover_status: newStatus,
+        updated_at: new Date().toISOString(),
+        updated_by: user?.id
+      };
+
+      if (newStatus === 'COMPLETED') {
+        updateData.handover_date = new Date().toISOString().split('T')[0];
+        updateData.receiver_confirmed = true;
+      }
+
+      const { error } = await supabase
+        .from('user_resources')
+        .update(updateData)
+        .in('id', ids);
+
+      if (error) throw error;
+
+      toast({
+        title: "Cập nhật hàng loạt thành công",
+        description: `Đã cập nhật ${ids.length} tài nguyên thành ${newStatus === 'COMPLETED' ? 'Hoàn thành' : 'Đang thực hiện'}.`
+      });
+
+      await loadResources();
+      setSelectedIds(new Set());
+    } catch (err: any) {
+      toast({ title: "Lỗi cập nhật", description: err.message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
 
@@ -1424,6 +1462,28 @@ export const UserResourcesManager = () => {
             : "Thông tin tài nguyên đã được cập nhật" 
         });
 
+        // ─── BATCH UPDATE (If requested) ───
+        if (formData.apply_to_batch && formData.batch_id) {
+          const batchUpdateData: any = {
+            handover_status: formData.handover_status,
+            handover_date: formData.handover_date,
+            receiver_confirmed: formData.receiver_confirmed,
+            updated_at: new Date().toISOString(),
+            updated_by: user?.id
+          };
+
+          const { error: batchError } = await supabase
+            .from('user_resources')
+            .update(batchUpdateData)
+            .eq('batch_id', formData.batch_id);
+          
+          if (batchError) {
+            console.error("Batch update error:", batchError);
+          } else {
+            console.log(`Sync completed for batch ${formData.batch_id}`);
+          }
+        }
+
       } else {
         // CREATE SINGLE (Legacy/Fallback)
         const batchId = formData.batch_id || await generateNextBatchId();
@@ -1512,6 +1572,45 @@ export const UserResourcesManager = () => {
       setSaving(false);
     }
   };
+
+  const handleUpdateBatchStatus = useCallback(async (batchId: string, newStatus: string) => {
+    try {
+      setLoading(true);
+      const updateData: any = {
+        handover_status: newStatus,
+        updated_at: new Date().toISOString(),
+        updated_by: user?.id
+      };
+
+      if (newStatus === 'COMPLETED') {
+        updateData.handover_date = new Date().toISOString().split('T')[0];
+        updateData.receiver_confirmed = true;
+      }
+
+      const { error } = await supabase
+        .from('user_resources')
+        .update(updateData)
+        .eq('batch_id', batchId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Cập nhật thành công",
+        description: `Đã cập nhật trạng thái đợt ${batchId} thành ${newStatus === 'COMPLETED' ? 'Hoàn thành' : 'Đang thực hiện'}.`
+      });
+
+      await loadResources();
+    } catch (error) {
+      console.error('Error updating batch status:', error);
+      toast({
+        title: "Lỗi cập nhật",
+        description: "Không thể cập nhật trạng thái đợt bàn giao",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [user, supabase, loadResources, toast]);
 
   // Handle delete
   const handleDelete = useCallback(async (resourceId: string) => {
@@ -2621,6 +2720,23 @@ export const UserResourcesManager = () => {
                   <Button size="sm" variant="outline" className="h-7 text-[10px] border-blue-200 bg-white" onClick={() => handleBulkPrintHandover()}>
                     <Printer className="w-3 h-3 mr-1" /> In gộp biên bản
                   </Button>
+                  
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" variant="outline" className="h-7 text-[10px] border-blue-200 bg-white">
+                        <Check className="w-3 h-3 mr-1" /> Cập nhật trạng thái
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuLabel className="text-[10px] uppercase text-slate-400">Chọn trạng thái mới</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('NOT_STARTED')}>Chờ bàn giao</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('IN_PROGRESS')}>Đang thực hiện</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('COMPLETED')}>Hoàn thành & Ký</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('NA')}>N/A (Không áp dụng)</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
                   <Button size="sm" variant="destructive" className="h-7 text-[10px]" onClick={() => setShowBulkDeleteDialog(true)}>
                     <Trash2 className="w-3 h-3 mr-1" /> Xóa hàng loạt
                   </Button>
@@ -2685,6 +2801,7 @@ export const UserResourcesManager = () => {
                       onPrintFromTemplate={handlePrintFromTemplate}
                       onPrintBatchFromTemplate={handlePrintBatchFromTemplate}
                       onRecallBatch={handleBatchRecall}
+                      onUpdateBatchStatus={handleUpdateBatchStatus}
                       canEdit={can.editUserResource()}
                       canDelete={can.deleteUserResource()}
                     />

@@ -2,6 +2,7 @@ import { TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { User, Calendar, Edit, Printer, Trash2, Key, Globe, Layout, ShieldCheck, Mail, Database, Link as LinkIcon, RefreshCw } from "lucide-react";
+import { InternalHandoverBadge } from "../ResourceHelpers";
 
 interface UserResourceTableRowProps {
   resource: any;
@@ -111,10 +112,9 @@ export const UserResourceTableRow = ({
             <Calendar className="h-3.5 w-3.5 text-slate-400" />
             {resource.handover_date ? new Date(resource.handover_date).toLocaleDateString('vi-VN') : '---'}
           </div>
-          <div className="flex items-center gap-1">
-            <Badge variant={resource.receiver_confirmed ? "success" : "secondary"} className="text-[9px] px-1 py-0 h-4 border-none uppercase font-black tracking-tighter">
-              {resource.receiver_confirmed ? 'SIGNED' : 'PENDING'}
-            </Badge>
+          <div className="flex items-center gap-1.5 mt-1">
+            <InternalHandoverBadge status={resource.handover_status || 'NOT_STARTED'} />
+          </div>
             {resource.batch_id && (
               <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 font-mono border-blue-100 text-blue-600 bg-blue-50">
                 B{resource.batch_id.padStart(3, '0')}

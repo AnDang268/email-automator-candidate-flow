@@ -259,7 +259,18 @@ export const UserResourceDialog = ({
                     id="handover_status"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={formData.handover_status}
-                    onChange={(e) => setFormData((prev: any) => ({ ...prev, handover_status: e.target.value as any }))}
+                    onChange={(e) => {
+                      const newStatus = e.target.value;
+                      setFormData((prev: any) => ({ 
+                        ...prev, 
+                        handover_status: newStatus as any,
+                        // Sync: If COMPLETED, auto-check SIGNED and set date
+                        receiver_confirmed: newStatus === 'COMPLETED' ? true : prev.receiver_confirmed,
+                        handover_date: (newStatus === 'COMPLETED' && !prev.handover_date) 
+                          ? new Date().toISOString().split('T')[0] 
+                          : prev.handover_date
+                      }));
+                    }}
                   >
                     {handoverStatusOptions.map(option => (
                       <option key={option.value} value={option.value}>
@@ -279,18 +290,36 @@ export const UserResourceDialog = ({
                   />
                 </div>
 
-                <div className="md:col-span-2 flex items-center gap-6 p-3 bg-slate-50 border rounded-md">
-                  <div className="flex-1">
-                    <Label className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Đợt bàn giao (Batch)</Label>
-                    <div className="text-sm font-mono font-bold text-slate-700 mt-0.5">
-                      {formData.batch_id ? (
-                        <span className="text-blue-600">BBBG-{formData.batch_id.padStart(5, '0')}</span>
-                      ) : (
-                        <span className="text-slate-400 italic">Tài nguyên lẻ (Không thuộc đợt)</span>
-                      )}
+                <div className="md:col-span-2 flex items-center justify-between p-3 bg-slate-50 border rounded-md gap-4">
+                  <div className="flex items-center gap-6">
+                    <div className="min-w-[150px]">
+                      <Label className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Đợt bàn giao (Batch)</Label>
+                      <div className="text-sm font-mono font-bold text-slate-700 mt-0.5">
+                        {formData.batch_id ? (
+                          <span className="text-blue-600">BBBG-{formData.batch_id.padStart(5, '0')}</span>
+                        ) : (
+                          <span className="text-slate-400 italic">Tài nguyên lẻ</span>
+                        )}
+                      </div>
                     </div>
+                    
+                    {formData.batch_id && (
+                      <div className="flex items-center gap-2 pl-4 border-l border-slate-200">
+                        <input 
+                          type="checkbox" 
+                          id="apply_to_batch"
+                          className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          checked={formData.apply_to_batch || false}
+                          onChange={(e) => setFormData((prev: any) => ({ ...prev, apply_to_batch: e.target.checked }))}
+                        />
+                        <Label htmlFor="apply_to_batch" className="text-xs font-bold text-blue-700 cursor-pointer">
+                          Áp dụng cho toàn bộ đợt này
+                        </Label>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2">
+
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-white border rounded shadow-sm">
                     <input 
                       type="checkbox" 
                       id="receiver_confirmed"
@@ -298,7 +327,7 @@ export const UserResourceDialog = ({
                       checked={formData.receiver_confirmed}
                       onChange={(e) => setFormData((prev: any) => ({ ...prev, receiver_confirmed: e.target.checked }))}
                     />
-                    <Label htmlFor="receiver_confirmed" className="text-sm font-semibold cursor-pointer">Người nhận đã ký xác nhận (Bên B)</Label>
+                    <Label htmlFor="receiver_confirmed" className="text-sm font-semibold cursor-pointer whitespace-nowrap">Đã ký xác nhận (Bên B)</Label>
                   </div>
                 </div>
 

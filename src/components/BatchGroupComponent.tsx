@@ -2,7 +2,7 @@ import React, { memo } from "react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { 
-  Printer, RefreshCw, Plus, Wrench, Link as LinkIcon, ChevronsUpDown 
+  Printer, RefreshCw, Plus, Wrench, Link as LinkIcon, ChevronsUpDown, CheckCircle2 
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { 
@@ -10,6 +10,14 @@ import {
 } from "./ResourceHelpers";
 import { UserResource } from "@/types/user-resource";
 import { ResourceRow } from "./ResourceRow";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "./ui/dropdown-menu";
 
 interface BatchGroupProps {
   batchId: string;
@@ -21,6 +29,7 @@ interface BatchGroupProps {
   onPrintBatch: (batchId: string) => void;
   onSignBatch: (batchId: string) => void;
   onAddToBatch: (batchId: string, resources: UserResource[]) => void;
+  onUpdateBatchStatus?: (batchId: string, status: string) => void;
   onRecall: (item: UserResource) => void; 
   onEdit: (item: UserResource) => void;
   onDelete: (id: string) => void;
@@ -43,6 +52,7 @@ export const BatchGroupComponent = memo(({
   onPrintBatch,
   onSignBatch,
   onAddToBatch,
+  onUpdateBatchStatus,
   onRecall, 
   onEdit,
   onDelete,
@@ -110,7 +120,37 @@ export const BatchGroupComponent = memo(({
           <Badge variant="outline" className="text-[10px] h-5 bg-slate-50 border-slate-200 text-slate-500 font-medium">
             {resources.length} tài nguyên
           </Badge>
-          <InternalHandoverBadge status={batchStatus} />
+          
+          {onUpdateBatchStatus ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                <div className="cursor-pointer group flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-slate-100 transition-all border border-transparent hover:border-slate-200">
+                  <InternalHandoverBadge status={batchStatus} />
+                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter opacity-0 group-hover:opacity-100 transition-opacity">Cập nhật</span>
+                  <ChevronsUpDown className="w-3 h-3 text-slate-300 group-hover:text-slate-500 transition-colors" />
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuLabel className="text-[10px] uppercase text-slate-400">Cập nhật trạng thái đợt</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUpdateBatchStatus(batchId, 'NOT_STARTED'); }}>
+                  <div className="w-2 h-2 rounded-full bg-blue-500 mr-2" /> Chờ bàn giao
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUpdateBatchStatus(batchId, 'IN_PROGRESS'); }}>
+                  <div className="w-2 h-2 rounded-full bg-yellow-500 mr-2" /> Đang thực hiện
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUpdateBatchStatus(batchId, 'COMPLETED'); }}>
+                  <div className="w-2 h-2 rounded-full bg-green-500 mr-2" /> Hoàn thành tất cả
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUpdateBatchStatus(batchId, 'NA'); }}>
+                  <div className="w-2 h-2 rounded-full bg-slate-300 mr-2" /> Không áp dụng (N/A)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <InternalHandoverBadge status={batchStatus} />
+          )}
         </div>
         
         <div className="ml-auto flex items-center gap-4">
