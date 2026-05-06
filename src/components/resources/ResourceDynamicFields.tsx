@@ -29,15 +29,40 @@ const EditableTitle = ({
   defaultText: string,
   className?: string 
 }) => {
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [localValue, setLocalValue] = React.useState(value || "");
+
+  React.useEffect(() => {
+    setLocalValue(value || "");
+  }, [value]);
+
+  const handleBlur = () => {
+    setIsEditing(false);
+    if (localValue !== value) {
+      onChange(localValue);
+    }
+  };
+
+  const displayValue = isEditing ? localValue : (value || defaultText);
+
   return (
     <input
       type="text"
       className={cn(
-        "bg-transparent border-none p-0 h-auto focus-visible:ring-0 hover:bg-slate-200/30 transition-colors rounded px-1 -ml-1 w-full",
+        "bg-transparent border-none p-0 h-auto focus-visible:ring-0 transition-colors rounded px-1 -ml-1 w-full outline-none",
+        !isEditing && "cursor-pointer hover:bg-slate-200/40",
+        isEditing && "bg-white ring-1 ring-blue-400 shadow-sm",
         className
       )}
-      value={value || defaultText}
-      onChange={(e) => onChange(e.target.value)}
+      value={displayValue}
+      onChange={(e) => setLocalValue(e.target.value)}
+      onFocus={() => setIsEditing(true)}
+      onBlur={handleBlur}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur();
+        }
+      }}
       title="Nhấp để sửa tiêu đề"
     />
   );
@@ -189,7 +214,10 @@ export const ResourceDynamicFields = ({
           }
           
           if (index === 0) {
-             const updates: any = { allocation_items: newItems };
+             const updates: any = { 
+               allocation_items: newItems,
+               details: { ...prev.details, [field]: value }
+             };
              if (field === 'resource_name') updates.resource_name = value;
              else if (field === 'registered_email') updates.registered_email = value;
              else if (field === 'username') updates.username = value;
@@ -477,23 +505,26 @@ export const ResourceDynamicFields = ({
             }
           }])];
           
-          newItems[index] = {
-            ...newItems[index],
-            resource_name: prev.resource_name,
-            resource_type: prev.resource_type,
-            details: { ...newItems[index].details, [field]: value }
-          };
+          if (field === 'resource_name') {
+            newItems[index] = { ...newItems[index], resource_name: value };
+          } else {
+            newItems[index] = {
+              ...newItems[index],
+              details: { ...newItems[index].details, [field]: value }
+            };
+          }
           
           // Keep formData in sync for the first item
           if (index === 0) {
-             return {
-               ...prev,
+             const updates: any = { 
                allocation_items: newItems,
                access_url: field === 'access_url' ? value : prev.access_url,
                username: field === 'username' ? value : prev.username,
                password: field === 'password' ? value : prev.password,
-               details: { ...prev.details, role: field === 'role' ? value : prev.details?.role }
+               details: { ...prev.details, [field]: value }
              };
+             if (field === 'resource_name') updates.resource_name = value;
+             return { ...prev, ...updates };
           }
           
           return { ...prev, allocation_items: newItems };
@@ -749,7 +780,10 @@ export const ResourceDynamicFields = ({
           }
           
           if (index === 0) {
-             const updates: any = { allocation_items: newItems };
+             const updates: any = { 
+               allocation_items: newItems,
+               details: { ...prev.details, [field]: value }
+             };
              if (field === 'resource_name') updates.resource_name = value;
              else if (field === 'asset_id') {
                 const asset = assets.find(a => a.id === value);
