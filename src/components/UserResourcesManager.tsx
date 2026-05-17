@@ -1024,7 +1024,8 @@ export const UserResourcesManager = () => {
       const { error } = await supabase
         .from('user_resources')
         .update(updateData)
-        .in('id', ids);
+        .in('id', ids)
+        .neq('status', 'REVOKED');
 
       if (error) throw error;
 
@@ -1033,7 +1034,8 @@ export const UserResourcesManager = () => {
         const { data: updatedResources } = await supabase
           .from('user_resources')
           .select('id, related_asset_id, employee_id, status')
-          .in('id', ids);
+          .in('id', ids)
+          .neq('status', 'REVOKED');
 
         if (updatedResources && updatedResources.length > 0) {
           for (const res of updatedResources) {
@@ -1081,6 +1083,7 @@ export const UserResourcesManager = () => {
       });
 
       await loadResources();
+      await loadDropdownOptions();
       setSelectedIds(new Set());
     } catch (err: any) {
       toast({ title: "Lỗi cập nhật", description: err.message, variant: "destructive" });
@@ -1102,17 +1105,18 @@ export const UserResourcesManager = () => {
         for (const res of resourcesToDelete) {
           if (!res || !res.related_asset_id) continue;
 
-          const asset = assets.find(a => a.id === res.related_asset_id);
+          const { data: asset } = await supabase
+            .from('assets')
+            .select('id, category, quantity, status')
+            .eq('id', res.related_asset_id)
+            .single();
+
           if (asset) {
             if (asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1) {
               await supabase
                 .from('assets')
                 .update({ employee_id: null, status: 'ACTIVE' })
                 .eq('id', asset.id);
-            } else {
-              // Recalculate remaining allocations excluding this one (and all deleted ones)
-              // This is a bit complex for bulk, but since we are deleting anyway, 
-              // we can just re-count after deletion. 
             }
           }
         }
@@ -1174,6 +1178,7 @@ export const UserResourcesManager = () => {
       setSelectedIds(new Set());
       setShowBulkDeleteDialog(false);
       await loadResources();
+      await loadDropdownOptions();
     } catch (error) {
       console.error('Bulk delete error:', error);
       toast({
@@ -1581,7 +1586,12 @@ export const UserResourcesManager = () => {
           if (!res || !res.related_asset_id) continue;
 
           // Find asset info
-          const asset = assets.find(a => a.id === res.related_asset_id);
+          const { data: asset } = await supabase
+            .from('assets')
+            .select('id, category, quantity, quantity_allocated, status')
+            .eq('id', res.related_asset_id)
+            .single();
+
           if (!asset) continue;
 
           const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
@@ -1617,6 +1627,7 @@ export const UserResourcesManager = () => {
       }
 
       await loadResources();
+      await loadDropdownOptions();
 
       // If print was requested, trigger it before closing dialog
       if (shouldPrint && savedResources.length > 0) {
@@ -1658,7 +1669,8 @@ export const UserResourcesManager = () => {
       const { error } = await supabase
         .from('user_resources')
         .update(updateData)
-        .eq('batch_id', batchId);
+        .eq('batch_id', batchId)
+        .neq('status', 'REVOKED');
 
       if (error) throw error;
 
@@ -1667,7 +1679,8 @@ export const UserResourcesManager = () => {
         const { data: batchResources } = await supabase
           .from('user_resources')
           .select('id, related_asset_id, employee_id, status')
-          .eq('batch_id', batchId);
+          .eq('batch_id', batchId)
+          .neq('status', 'REVOKED');
 
         if (batchResources && batchResources.length > 0) {
           for (const res of batchResources) {
@@ -1715,6 +1728,7 @@ export const UserResourcesManager = () => {
       });
 
       await loadResources();
+      await loadDropdownOptions();
     } catch (error) {
       console.error('Error updating batch status:', error);
       toast({
@@ -1746,7 +1760,12 @@ export const UserResourcesManager = () => {
 
       // Release asset
       if (resource?.related_asset_id) {
-        const asset = assets.find(a => a.id === resource.related_asset_id);
+        const { data: asset } = await supabase
+          .from('assets')
+          .select('id, category, quantity, quantity_allocated, employee_id, status')
+          .eq('id', resource.related_asset_id)
+          .single();
+
         if (asset) {
           if (asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1) {
             await supabase
@@ -1783,6 +1802,7 @@ export const UserResourcesManager = () => {
       });
 
       await loadResources();
+      await loadDropdownOptions();
     } catch (error) {
       console.error('Error deleting user resource:', error);
       toast({
@@ -1966,7 +1986,12 @@ export const UserResourcesManager = () => {
 
         // ─── RELEASE ASSET ───
         if (resource.related_asset_id) {
-          const assetInfo = assets.find(a => a.id === resource.related_asset_id);
+          const { data: assetInfo } = await supabase
+            .from('assets')
+            .select('id, category, quantity, quantity_allocated, employee_id, status')
+            .eq('id', resource.related_asset_id)
+            .single();
+
           if (assetInfo) {
             if (assetInfo.category?.toUpperCase() !== 'SOFTWARE' && (assetInfo.quantity || 1) === 1) {
               await supabase
@@ -2008,6 +2033,7 @@ export const UserResourcesManager = () => {
       });
 
       await loadResources();
+      await loadDropdownOptions();
 
       // Print handling for the first one or consolidated?
       // For now, let's keep existing print logic for single/multiple
@@ -2066,7 +2092,12 @@ export const UserResourcesManager = () => {
 
         // ─── RELEASE ASSET ───
         if (resource.related_asset_id) {
-          const assetInfo = assets.find(a => a.id === resource.related_asset_id);
+          const { data: assetInfo } = await supabase
+            .from('assets')
+            .select('id, category, quantity, quantity_allocated, employee_id, status')
+            .eq('id', resource.related_asset_id)
+            .single();
+
           if (assetInfo) {
             if (assetInfo.category?.toUpperCase() !== 'SOFTWARE' && (assetInfo.quantity || 1) === 1) {
               await supabase
@@ -2095,6 +2126,10 @@ export const UserResourcesManager = () => {
           }
         }
       }
+
+      // Reload resources and dropdown state to reflect release instantly
+      await loadResources();
+      await loadDropdownOptions();
 
       // 2. Prepare data for Signing
       const recalledDataList = recallingResources.map(r => ({ ...r, status: 'REVOKED' } as UserResource));
