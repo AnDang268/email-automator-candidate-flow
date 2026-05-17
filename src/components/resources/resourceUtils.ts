@@ -133,6 +133,12 @@ export const fetchHandoverData = async (
     ? firstResource.batch_id 
     : (firstResource.batch_id || `BBBG-F-${(firstResource.id || crypto.randomUUID()).substring(0, 8)}`);
   
+  // Dynamically detect recall status and details from database records
+  const revokedResources = resources.filter(r => r.status === 'REVOKED');
+  const isRecall = revokedResources.length > 0;
+  const recallReason = revokedResources.map(r => (r as any).recall_reason).filter(Boolean)[0] || '';
+  const recallDate = revokedResources.map(r => (r as any).recall_date).filter(Boolean)[0] || '';
+
   return {
     id: displayBatchId,
     created_at: (firstResource as any).handover_date || (firstResource as any).assigned_at || (firstResource as any).allocated_date || new Date().toISOString(),
@@ -146,7 +152,10 @@ export const fetchHandoverData = async (
     senderDept: dbSenderRep?.department || (firstResource as any).sender_dept || '',
     itName: dbItRep?.full_name || (firstResource as any).it_name || '',
     itDept: dbItRep?.department || (firstResource as any).it_dept || '',
-    resources: handoverResources
+    resources: handoverResources,
+    isRecall,
+    recallReason,
+    recallDate
   } as ResourceHandoverData;
 };
 

@@ -45,6 +45,10 @@ export interface ResourceHandoverData {
         related_asset_id?: string;
         installed_on_asset?: string;
     }[];
+
+    isRecall?: boolean;
+    recallReason?: string;
+    recallDate?: string;
 }
 
 interface Props {

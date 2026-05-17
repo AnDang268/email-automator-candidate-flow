@@ -1,7 +1,7 @@
 import { TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Calendar, Edit, Printer, Trash2, Key, Globe, Layout, ShieldCheck, Mail, Database, Link as LinkIcon, RefreshCw } from "lucide-react";
+import { User, Calendar, Edit, Printer, Trash2, Key, Globe, Layout, ShieldCheck, Mail, Database, Link as LinkIcon, RefreshCw, Copy } from "lucide-react";
 import { InternalHandoverBadge } from "../ResourceHelpers";
 
 interface UserResourceTableRowProps {
@@ -14,6 +14,7 @@ interface UserResourceTableRowProps {
   onRecall?: (resource: any) => void;
   onSign?: (resource: any) => void;
   onPrintFromTemplate?: (resource: any) => void;
+  onClone?: (resource: any) => void;
   canEdit?: boolean;
   canDelete?: boolean;
 }
@@ -28,6 +29,7 @@ export const UserResourceTableRow = ({
   onRecall,
   onSign,
   onPrintFromTemplate,
+  onClone,
   canEdit = true,
   canDelete = true
 }: UserResourceTableRowProps) => {
@@ -121,8 +123,7 @@ export const UserResourceTableRow = ({
               </Badge>
             )}
           </div>
-        </div>
-      </TableCell>
+        </TableCell>
       <TableCell>
         <div className="flex flex-col">
           <span className="font-bold text-slate-700 text-sm">
@@ -166,6 +167,17 @@ export const UserResourceTableRow = ({
               title="In từ template"
             >
               <Printer className="h-4 w-4" />
+            </Button>
+          )}
+          {onClone && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onClone(resource)}
+              className="h-8 w-8 p-0 text-slate-400 hover:text-amber-600 hover:bg-amber-50"
+              title="Nhân bản tài nguyên"
+            >
+              <Copy className="h-4 w-4" />
             </Button>
           )}
           <Button

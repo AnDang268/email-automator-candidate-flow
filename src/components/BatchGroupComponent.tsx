@@ -2,7 +2,7 @@ import React, { memo } from "react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { 
-  Printer, RefreshCw, Plus, Wrench, Link as LinkIcon, ChevronsUpDown, CheckCircle2 
+  Printer, RefreshCw, Plus, Wrench, Link as LinkIcon, ChevronsUpDown, CheckCircle2, Copy 
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { 
@@ -38,6 +38,7 @@ interface BatchGroupProps {
   onPrintFromTemplate: (item: UserResource) => void;
   onPrintBatchFromTemplate: (batchId: string, resources: UserResource[]) => void;
   onRecallBatch: (resources: UserResource[]) => void;
+  onCloneBatch: (batchId: string, resources: UserResource[]) => void;
   canEdit: boolean;
   canDelete: boolean;
 }
@@ -61,6 +62,7 @@ export const BatchGroupComponent = memo(({
   onPrintFromTemplate,
   onPrintBatchFromTemplate,
   onRecallBatch,
+  onCloneBatch,
   canEdit,
   canDelete
 }: BatchGroupProps) => {
@@ -181,6 +183,9 @@ export const BatchGroupComponent = memo(({
             </Button>
             <Button variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-tighter gap-1 px-3 border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatchFromTemplate(batchId, resources); }}>
               <Wrench className="h-4 w-4" /> In từ mẫu
+            </Button>
+            <Button variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-tighter gap-1 px-3 border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onCloneBatch(batchId, resources); }} title="Nhân bản phiếu bàn giao">
+              <Copy className="h-4 w-4" /> Nhân bản
             </Button>
             <Button variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-tighter gap-1 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onSignBatch(batchId); }}>
               <LinkIcon className="h-4 w-4" /> Ký online

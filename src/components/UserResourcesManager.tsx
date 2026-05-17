@@ -99,7 +99,8 @@ import {
   ArrowUpDown,
   RefreshCw,
   FileText,
-  ChevronsUpDown
+  ChevronsUpDown,
+  Copy
 } from "lucide-react";
 import TemplateSelectorDialog from "./TemplateSelectorDialog";
 import { cn } from "../lib/utils";
@@ -403,6 +404,16 @@ export const UserResourcesManager = () => {
   const [recallDate, setRecallDate] = useState(new Date().toISOString().split('T')[0]);
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
   const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
+
+  // Clone Batch State
+  const [showCloneDialog, setShowCloneDialog] = useState(false);
+  const [cloningBatchId, setCloningBatchId] = useState<string | null>(null);
+  const [cloningResources, setCloningResources] = useState<UserResource[]>([]);
+  const [cloneNewRecipientId, setCloneNewRecipientId] = useState('');
+  const [cloneItDelivererId, setCloneItDelivererId] = useState('');
+  const [cloneHrDelivererId, setCloneHrDelivererId] = useState('');
+  const [cloneHandoverDate, setCloneHandoverDate] = useState(new Date().toISOString().split('T')[0]);
+  const [openCloneRecipientCombobox, setOpenCloneRecipientCombobox] = useState(false);
 
   // Dropdown options state - MOVED TO TOP to fix ReferenceError
   const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
@@ -999,6 +1010,7 @@ export const UserResourcesManager = () => {
       if (newStatus === 'COMPLETED') {
         updateData.handover_date = new Date().toISOString().split('T')[0];
         updateData.receiver_confirmed = true;
+        updateData.status = 'ACTIVE';
       }
 
       const { error } = await supabase
@@ -1007,6 +1019,53 @@ export const UserResourcesManager = () => {
         .in('id', ids);
 
       if (error) throw error;
+
+      // Sync related assets if the resources are marked as COMPLETED
+      if (newStatus === 'COMPLETED') {
+        const { data: updatedResources } = await supabase
+          .from('user_resources')
+          .select('id, related_asset_id, employee_id, status')
+          .in('id', ids);
+
+        if (updatedResources && updatedResources.length > 0) {
+          for (const res of updatedResources) {
+            if (res.related_asset_id) {
+              const { data: asset } = await supabase
+                .from('assets')
+                .select('id, category, quantity, status')
+                .eq('id', res.related_asset_id)
+                .single();
+
+              if (asset) {
+                const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
+                const quantity = Number(asset.quantity || 1);
+
+                if (!isSoftware && quantity === 1) {
+                  await supabase
+                    .from('assets')
+                    .update({
+                      employee_id: res.employee_id || null,
+                      status: 'ALLOCATED',
+                      quantity_allocated: res.employee_id ? 1 : 0
+                    })
+                    .eq('id', res.related_asset_id);
+                } else {
+                  const { count } = await supabase
+                    .from('user_resources')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('related_asset_id', res.related_asset_id)
+                    .not('status', 'eq', 'REVOKED');
+
+                  await supabase
+                    .from('assets')
+                    .update({ quantity_allocated: count || 0 })
+                    .eq('id', res.related_asset_id);
+                }
+              }
+            }
+          }
+        }
+      }
 
       toast({
         title: "Cập nhật hàng loạt thành công",
@@ -1585,6 +1644,7 @@ export const UserResourcesManager = () => {
       if (newStatus === 'COMPLETED') {
         updateData.handover_date = new Date().toISOString().split('T')[0];
         updateData.receiver_confirmed = true;
+        updateData.status = 'ACTIVE';
       }
 
       const { error } = await supabase
@@ -1593,6 +1653,53 @@ export const UserResourcesManager = () => {
         .eq('batch_id', batchId);
 
       if (error) throw error;
+
+      // Sync related assets if the batch is marked as COMPLETED
+      if (newStatus === 'COMPLETED') {
+        const { data: batchResources } = await supabase
+          .from('user_resources')
+          .select('id, related_asset_id, employee_id, status')
+          .eq('batch_id', batchId);
+
+        if (batchResources && batchResources.length > 0) {
+          for (const res of batchResources) {
+            if (res.related_asset_id) {
+              const { data: asset } = await supabase
+                .from('assets')
+                .select('id, category, quantity, status')
+                .eq('id', res.related_asset_id)
+                .single();
+
+              if (asset) {
+                const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
+                const quantity = Number(asset.quantity || 1);
+
+                if (!isSoftware && quantity === 1) {
+                  await supabase
+                    .from('assets')
+                    .update({
+                      employee_id: res.employee_id || null,
+                      status: 'ALLOCATED',
+                      quantity_allocated: res.employee_id ? 1 : 0
+                    })
+                    .eq('id', res.related_asset_id);
+                } else {
+                  const { count } = await supabase
+                    .from('user_resources')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('related_asset_id', res.related_asset_id)
+                    .not('status', 'eq', 'REVOKED');
+
+                  await supabase
+                    .from('assets')
+                    .update({ quantity_allocated: count || 0 })
+                    .eq('id', res.related_asset_id);
+                }
+              }
+            }
+          }
+        }
+      }
 
       toast({
         title: "Cập nhật thành công",
@@ -2017,6 +2124,159 @@ export const UserResourcesManager = () => {
     } catch (error: any) {
       console.error('Error creating recall signing link:', error);
       toast({ title: "Lỗi", description: "Không thể tạo link ký online.", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+
+  // ==========================================
+  // HANDOVER DUPLICATION & CLONING HANDLERS
+  // ==========================================
+  const handleOpenCloneDialog = useCallback((batchId: string | null, resources: UserResource[]) => {
+    setCloningBatchId(batchId);
+    setCloningResources(resources);
+    
+    const firstItem = resources[0];
+    setCloneNewRecipientId(''); // Must choose a new recipient
+    
+    // Default deliverers to original values if present, otherwise fallback to itRep/hrRep
+    setCloneItDelivererId(firstItem?.it_user_id || itRep?.id || '');
+    setCloneHrDelivererId(firstItem?.sender_user_id || hrRep?.id || '');
+    setCloneHandoverDate(new Date().toISOString().split('T')[0]);
+    setShowCloneDialog(true);
+  }, [itRep, hrRep]);
+
+  const handleConfirmCloneBatch = async () => {
+    if (!cloneNewRecipientId) {
+      toast({
+        title: "Thiếu thông tin",
+        description: "Vui lòng chọn nhân viên nhận bàn giao mới.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // Find selected employee
+      const newRecipient = employeesList.find(e => e.id === cloneNewRecipientId);
+      if (!newRecipient) {
+        toast({
+          title: "Lỗi dữ liệu",
+          description: "Không tìm thấy thông tin nhân viên nhận.",
+          variant: "destructive"
+        });
+        setSaving(false);
+        return;
+      }
+
+      const itDeliverer = employeesList.find(e => e.id === cloneItDelivererId);
+      const hrDeliverer = employeesList.find(e => e.id === cloneHrDelivererId);
+
+      // Generate new batch ID
+      const newBatchId = await generateNextBatchId();
+
+      // Prepare list of new resources to insert
+      const newResourcesToInsert = cloningResources.map(original => {
+        const originalDetails = original.details || {};
+        const mergedDetails = {
+          ...originalDetails,
+          condition: originalDetails.condition || 'Tốt',
+          _employee_name: newRecipient.full_name,
+          _employee_dept: newRecipient.department,
+          _employee_pos: newRecipient.position || null,
+          _source_id: cloneNewRecipientId,
+          _selected_from: 'employees',
+        };
+
+        const clonedResource: any = {
+          employee_id: cloneNewRecipientId,
+          user_id: (newRecipient as any).user_id || null,
+
+          resource_type: original.resource_type,
+          resource_name: original.resource_name,
+          resource_description: original.resource_description || null,
+          username: original.username || null,
+          password: original.password || null,
+          license_key: original.license_key || null,
+          quantity: original.quantity || 1,
+          details: mergedDetails,
+
+          related_asset_id: original.related_asset_id || null,
+          related_network_device_id: original.related_network_device_id || null,
+          related_contract_id: original.related_contract_id || null,
+          access_url: original.access_url || null,
+
+          batch_id: newBatchId,
+          allocated_date: cloneHandoverDate,
+          handover_date: cloneHandoverDate,
+          
+          status: 'ACTIVE',
+          handover_status: 'COMPLETED',
+          receiver_confirmed: false,
+          signature_url: null,
+
+          it_user_id: cloneItDelivererId || null,
+          it_name: itDeliverer?.full_name || '',
+          it_dept: itDeliverer?.department || 'IT',
+
+          sender_user_id: cloneHrDelivererId || null,
+          sender_name: hrDeliverer?.full_name || '',
+          sender_dept: hrDeliverer?.department || 'Nhân sự',
+
+          recall_date: null,
+          recall_reason: null,
+          
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+
+        return clonedResource;
+      });
+
+      // Insert into database
+      const { error: insertError } = await supabase
+        .from('user_resources')
+        .insert(newResourcesToInsert);
+
+      if (insertError) throw insertError;
+
+      // Update related assets if physical
+      const hardwareAssetsToUpdate = cloningResources
+        .filter(r => r.resource_type === 'HARDWARE_DEVICE' && r.related_asset_id);
+      
+      if (hardwareAssetsToUpdate.length > 0) {
+        const assetIds = hardwareAssetsToUpdate.map(r => r.related_asset_id as string);
+        const { error: updateAssetsError } = await supabase
+          .from('assets')
+          .update({
+            employee_id: cloneNewRecipientId,
+            status: 'ALLOCATED',
+            quantity_allocated: 1
+          })
+          .in('id', assetIds);
+
+        if (updateAssetsError) {
+          console.warn("Failed to update related assets during cloning:", updateAssetsError);
+        }
+      }
+
+      toast({
+        title: "Nhân bản thành công",
+        description: `Đã tạo đợt bàn giao mới ${newBatchId} cho ${newRecipient.full_name} với ${newResourcesToInsert.length} tài nguyên.`
+      });
+
+      setShowCloneDialog(false);
+      await loadResources();
+
+    } catch (error: any) {
+      console.error('Error cloning batch:', error);
+      toast({
+        title: "Lỗi nhân bản",
+        description: error.message || "Không thể nhân bản đợt bàn giao này.",
+        variant: "destructive"
+      });
     } finally {
       setSaving(false);
     }
@@ -2802,6 +3062,7 @@ export const UserResourcesManager = () => {
                       onPrintBatchFromTemplate={handlePrintBatchFromTemplate}
                       onRecallBatch={handleBatchRecall}
                       onUpdateBatchStatus={handleUpdateBatchStatus}
+                      onCloneBatch={handleOpenCloneDialog}
                       canEdit={can.editUserResource()}
                       canDelete={can.deleteUserResource()}
                     />
@@ -2824,6 +3085,7 @@ export const UserResourcesManager = () => {
                         onPrint={handlePrintHandoverForm}
                         onSign={handleCreateSigningLink}
                         onPrintFromTemplate={handlePrintFromTemplate}
+                        onClone={(res) => handleOpenCloneDialog(null, [res])}
                         canEdit={can.editUserResource()}
                         canDelete={can.deleteUserResource()}
                       />
@@ -3094,6 +3356,173 @@ export const UserResourcesManager = () => {
           />
 
 
+
+          {/* Clone Batch Dialog */}
+          <Dialog open={showCloneDialog} onOpenChange={setShowCloneDialog}>
+            <DialogContent className="max-w-[500px] border-none shadow-2xl p-0 overflow-hidden rounded-xl">
+              <DialogHeader className="p-6 pb-4 bg-gradient-to-b from-slate-50 to-white border-b border-slate-100">
+                <DialogTitle className="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                  <Copy className="w-5 h-5 text-amber-500" />
+                  Nhân bản phiếu bàn giao
+                </DialogTitle>
+                <DialogDescription className="text-slate-500 font-medium">
+                  Tạo đợt bàn giao mới dựa trên tài nguyên của đợt <span className="font-bold text-slate-700 font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">{cloningBatchId || "tài nguyên lẻ"}</span>.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="p-6 space-y-4">
+                {/* 1. New Recipient Selection */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="cloneNewRecipient" className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+                    <Users className="w-4 h-4 text-slate-400" /> Người nhận bàn giao mới
+                  </Label>
+                  <Popover open={openCloneRecipientCombobox} onOpenChange={setOpenCloneRecipientCombobox}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={openCloneRecipientCombobox}
+                        className="w-full justify-between font-medium border-slate-200 h-10 bg-white hover:bg-slate-50 text-slate-700 shadow-sm"
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          {cloneNewRecipientId ? (
+                            <span className="truncate">
+                              {employeesList.find((emp) => emp.id === cloneNewRecipientId)?.full_name || "Nhân viên đã chọn"}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">-- Chọn nhân viên mới --</span>
+                          )}
+                        </div>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[450px] p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Tìm kiếm tên hoặc mã nhân viên..." className="h-9" />
+                        <CommandList>
+                          <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                          <CommandGroup>
+                            {employeesList.map((emp) => (
+                              <CommandItem
+                                key={emp.id}
+                                value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
+                                onSelect={() => {
+                                  setCloneNewRecipientId(emp.id);
+                                  setOpenCloneRecipientCombobox(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4 text-amber-500",
+                                    cloneNewRecipientId === emp.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <div className="flex flex-col">
+                                  <span className="text-sm font-semibold text-slate-700">{emp.full_name}</span>
+                                  <span className="text-[10px] text-slate-400">{emp.employee_code || "N/A"} - {emp.department || "N/A"}</span>
+                                </div>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {/* 2. New Handover Date */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="cloneHandoverDate" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                    Ngày bàn giao mới
+                  </Label>
+                  <Input
+                    id="cloneHandoverDate"
+                    type="date"
+                    value={cloneHandoverDate}
+                    onChange={(e) => setCloneHandoverDate(e.target.value)}
+                    className="h-10 border-slate-200 focus:ring-amber-500 bg-white"
+                  />
+                </div>
+
+                {/* 3. Deliverer HR / Deliverer IT */}
+                <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cloneHrDeliverer" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      Người bàn giao (HR)
+                    </Label>
+                    <select
+                      id="cloneHrDeliverer"
+                      title="Sender HR representative"
+                      value={cloneHrDelivererId}
+                      onChange={(e) => setCloneHrDelivererId(e.target.value)}
+                      className="w-full h-10 px-3 border border-slate-200 rounded-md bg-white text-sm text-slate-700 font-medium shadow-sm focus:border-amber-500 focus:outline-none"
+                    >
+                      <option value="">Chọn người bàn giao HR...</option>
+                      {employeesList.map(emp => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.full_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cloneItDeliverer" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      Người bàn giao (IT)
+                    </Label>
+                    <select
+                      id="cloneItDeliverer"
+                      title="Sender IT representative"
+                      value={cloneItDelivererId}
+                      onChange={(e) => setCloneItDelivererId(e.target.value)}
+                      className="w-full h-10 px-3 border border-slate-200 rounded-md bg-white text-sm text-slate-700 font-medium shadow-sm focus:border-amber-500 focus:outline-none"
+                    >
+                      <option value="">Chọn người bàn giao IT...</option>
+                      {employeesList.map(emp => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.full_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* 4. Cloned Items Preview Badge List */}
+                <div className="pt-2">
+                  <Label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    Tài nguyên sẽ nhân bản ({cloningResources.length})
+                  </Label>
+                  <div className="mt-1.5 max-h-[100px] overflow-y-auto border border-slate-100 bg-slate-50/50 rounded-lg p-2.5 space-y-1">
+                    {cloningResources.map((item, idx) => (
+                      <div key={item.id || idx} className="flex justify-between items-center text-xs font-medium text-slate-600 bg-white px-2 py-1 border border-slate-100 rounded shadow-sm">
+                        <span className="truncate max-w-[280px] font-bold text-slate-700">{item.resource_name}</span>
+                        <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded font-mono uppercase">{RESOURCE_TYPE_LABELS[item.resource_type] || item.resource_type}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <DialogFooter className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-between sm:justify-between w-full">
+                <Button type="button" variant="outline" onClick={() => setShowCloneDialog(false)} disabled={saving} className="border-slate-200">
+                  Hủy bỏ
+                </Button>
+                <Button 
+                  type="button" 
+                  onClick={handleConfirmCloneBatch} 
+                  disabled={saving || !cloneNewRecipientId}
+                  className="bg-amber-600 hover:bg-amber-700 text-white font-semibold shadow-md shadow-amber-600/10"
+                >
+                  {saving ? (
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Copy className="h-4 w-4 mr-2" />
+                  )}
+                  Xác nhận nhân bản
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
           {/* New Template Selector Dialog */}
           {showTemplateSelector && templateSelectorContext && (
