@@ -84,6 +84,14 @@ import {
   DialogTitle,
   DialogFooter,
 } from "./ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "./ui/dropdown-menu";
 // Tabs removed (unused)
 import {
   Search,
