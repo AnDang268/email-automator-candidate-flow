@@ -2223,7 +2223,6 @@ export const UserResourcesManager = () => {
           status: 'ACTIVE',
           handover_status: 'COMPLETED',
           receiver_confirmed: false,
-          signature_url: null,
 
           it_user_id: cloneItDelivererId || null,
           it_name: itDeliverer?.full_name || '',
