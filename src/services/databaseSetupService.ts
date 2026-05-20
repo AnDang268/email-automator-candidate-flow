@@ -7,7 +7,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
-import { safeSupabaseRpc, safeDatabaseSetup } from '@/utils/supabaseRpcWrapper';
+import { safeSupabaseRpc } from '@/utils/supabaseRpcWrapper';
 
 export interface SetupResult {
   success: boolean;
@@ -93,7 +93,7 @@ export class DatabaseSetupService {
       END $$;
 
       CREATE OR REPLACE FUNCTION public.update_assets_updated_at_column()
-      RETURNS TRIGGER AS $$ BEGIN NEW.updated_at = NOW(); RETURN NEW; END; $$ language 'plpgsql';
+      RETURNS TRIGGER AS $$ BEGIN NEW.updated_at = NOW(); RETURN NEW; END; $$ language 'plpgsql' SET search_path = public, pg_temp;
 
       DROP TRIGGER IF EXISTS update_assets_updated_at ON public.assets;
       CREATE TRIGGER update_assets_updated_at BEFORE UPDATE ON public.assets FOR EACH ROW EXECUTE FUNCTION public.update_assets_updated_at_column();
@@ -123,7 +123,7 @@ export class DatabaseSetupService {
 
       -- 1. Create exec_sql helper function
       CREATE OR REPLACE FUNCTION public.exec_sql(sql_query text)
-      RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$
+      RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
       BEGIN EXECUTE sql_query; END; $$;
 
       GRANT EXECUTE ON FUNCTION public.exec_sql(text) TO authenticated;
@@ -150,7 +150,7 @@ export class DatabaseSetupService {
 
       return true;
     } catch (error) {
-      logger.error('Error checking assets table:', error);
+      logger.error('Error checking assets table:', error instanceof Error ? error.message : String(error));
       return false;
     }
   }
@@ -174,7 +174,8 @@ export class DatabaseSetupService {
 
       return true;
     } catch (error) {
-      logger.error('Error checking app_config table:', error);
+      logger.error('Error checking app_config table:', error instanceof Error ? error.message : String(error));
+      return false;
     }
   }
 
@@ -284,10 +285,10 @@ export class DatabaseSetupService {
       return { success: true };
 
     } catch (error) {
-      logger.error('❌ Failed to create app_config table:', error);
+      logger.error('❌ Failed to create app_config table:', error instanceof Error ? error.message : String(error));
       return { 
         success: false, 
-        error: error.message 
+        error: error instanceof Error ? error.message : String(error) 
       };
     }
   }
@@ -363,10 +364,10 @@ export class DatabaseSetupService {
       return { success: true };
 
     } catch (error) {
-      logger.error('❌ Failed to fix app_config policies:', error);
+      logger.error('❌ Failed to fix app_config policies:', error instanceof Error ? error.message : String(error));
       return { 
         success: false, 
-        error: error.message 
+        error: error instanceof Error ? error.message : String(error) 
       };
     }
   }
@@ -386,6 +387,7 @@ export class DatabaseSetupService {
         CREATE OR REPLACE FUNCTION public.switch_ai_provider(new_provider TEXT)
         RETURNS BOOLEAN
         SECURITY DEFINER  
+        SET search_path = public, pg_temp
         AS $$
         DECLARE
           provider_exists BOOLEAN := FALSE;
@@ -433,6 +435,7 @@ export class DatabaseSetupService {
           enabled BOOLEAN
         )
         SECURITY DEFINER
+        SET search_path = public, pg_temp
         AS $$
         DECLARE
           active_provider TEXT;
@@ -480,10 +483,10 @@ export class DatabaseSetupService {
       return { success: true };
 
     } catch (error) {
-      logger.error('❌ Failed to create AI provider functions:', error);
+      logger.error('❌ Failed to create AI provider functions:', error instanceof Error ? error.message : String(error));
       return { 
         success: false, 
-        error: error.message 
+        error: error instanceof Error ? error.message : String(error) 
       };
     }
   }
@@ -684,10 +687,10 @@ export class DatabaseSetupService {
       return { success: true };
 
     } catch (error) {
-      logger.error('❌ Failed to create assets table:', error);
+      logger.error('❌ Failed to create assets table:', error instanceof Error ? error.message : String(error));
       return { 
         success: false, 
-        error: error.message 
+        error: error instanceof Error ? error.message : String(error) 
       };
     }
   }
@@ -748,7 +751,7 @@ export class DatabaseSetupService {
           NEW.updated_at = NOW();
           RETURN NEW;
         END;
-        $$ language 'plpgsql';
+        $$ language 'plpgsql' SET search_path = public, pg_temp;
 
         DROP TRIGGER IF EXISTS update_label_templates_updated_at ON public.label_templates;
         CREATE TRIGGER update_label_templates_updated_at
@@ -772,10 +775,10 @@ export class DatabaseSetupService {
       return { success: true };
 
     } catch (error) {
-      logger.error('❌ Failed to create label_templates table:', error);
+      logger.error('❌ Failed to create label_templates table:', error instanceof Error ? error.message : String(error));
       return { 
         success: false, 
-        error: error.message 
+        error: error instanceof Error ? error.message : String(error) 
       };
     }
   }
@@ -940,11 +943,11 @@ export class DatabaseSetupService {
       };
 
     } catch (error) {
-      logger.error('Fatal error during database setup:', error);
+      logger.error('Fatal error during database setup:', error instanceof Error ? error.message : String(error));
       return {
         success: false,
         results: {},
-        errors: [`Fatal error: ${error.message}`]
+        errors: [`Fatal error: ${error instanceof Error ? error.message : String(error)}`]
       };
     }
   }
@@ -1023,11 +1026,11 @@ export class DatabaseSetupService {
       };
 
     } catch (error) {
-      logger.error('Error inserting sample assets:', error);
+      logger.error('Error inserting sample assets:', error instanceof Error ? error.message : String(error));
       return {
         success: false,
         inserted: 0,
-        error: error.message
+        error: error instanceof Error ? error.message : String(error)
       };
     }
   }

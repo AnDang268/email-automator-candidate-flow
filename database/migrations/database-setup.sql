@@ -155,7 +155,7 @@ BEGIN
   NEW.updated_at = now();
   RETURN NEW;
 END;
-$$ language 'plpgsql';
+$$ language 'plpgsql' SET search_path = public, pg_temp;
 
 -- Add triggers for updated_at
 DROP TRIGGER IF EXISTS update_candidates_updated_at ON candidates;
@@ -182,6 +182,7 @@ CREATE OR REPLACE FUNCTION exec_sql(sql_query text)
 RETURNS json
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   EXECUTE sql_query;
