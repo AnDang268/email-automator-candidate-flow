@@ -334,6 +334,7 @@ interface FormData {
   sender_name?: string;
   sender_dept?: string;
   sender_user_id?: string;
+  apply_to_batch?: boolean;
 
   // Budget integration
   budget_item_id?: string;
