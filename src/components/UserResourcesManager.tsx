@@ -529,16 +529,20 @@ export const UserResourcesManager = () => {
     setShowTemplateSelector(true);
   }, [employeesList, profiles]);
 
-  const handlePrintBatchFromTemplate = useCallback((batchId: string, resources: UserResource[]) => {
-    const firstItem = resources[0];
-    const itemsText = resources.map(r => {
+  const handlePrintBatchFromTemplate = useCallback((batchId: string, batchResources: UserResource[]) => {
+    const selectedBatchResources = batchResources.filter(r => selectedIds.has(r.id));
+    const targetResources = selectedBatchResources.length > 0 ? selectedBatchResources : batchResources;
+    if (targetResources.length === 0) return;
+
+    const firstItem = targetResources[0];
+    const itemsText = targetResources.map(r => {
       const notes = formatResourceNotes(r);
       return `- ${r.resource_name} (${r.quantity || 1})${notes ? `\n  [Ghi chú: ${notes.replace(/\n/g, '; ')}]` : ''}`;
     }).join('\n');
 
     setTemplateSelectorContext({
       employeeId: firstItem.employee_id || firstItem.user_id || '',
-      resourceIds: resources.map(r => r.id),
+      resourceIds: targetResources.map(r => r.id),
       initialData: {
         ho_ten: firstItem.profiles?.full_name || '',
         ma_nv: firstItem.profiles?.employee_code || '',
@@ -547,11 +551,11 @@ export const UserResourcesManager = () => {
         danh_sach_tai_san: itemsText,
         ngay_ban_giao: fmtDate(firstItem.allocated_date),
         ma_bien_ban: batchId,
-        ghi_chu: `Tổng hợp ${resources.length} tài nguyên.`,
+        ghi_chu: `Tổng hợp ${targetResources.length} tài nguyên.`,
       }
     });
     setShowTemplateSelector(true);
-  }, []);
+  }, [selectedIds]);
 
   const toggleBatch = useCallback((id: string) => {
     setExpandedBatches(prev => {
@@ -1952,12 +1956,14 @@ export const UserResourcesManager = () => {
     setShowRecallDialog(true);
   }, []);
 
-  const handleBatchRecall = useCallback((resources: UserResource[]) => {
-    setRecallingResources(resources);
+  const handleBatchRecall = useCallback((batchResources: UserResource[]) => {
+    const selectedBatchResources = batchResources.filter(r => selectedIds.has(r.id));
+    const targetResources = selectedBatchResources.length > 0 ? selectedBatchResources : batchResources;
+    setRecallingResources(targetResources);
     setRecallReason('Nhân viên nghỉ việc');
     setRecallDate(new Date().toISOString().split('T')[0]);
     setShowRecallDialog(true);
-  }, []);
+  }, [selectedIds]);
 
   const handleConfirmRecall = async () => {
     if (recallingResources.length === 0) return;
@@ -2567,10 +2573,13 @@ export const UserResourcesManager = () => {
         return;
       }
 
-      const data = await prepareHandoverData(batchResourcesList);
+      const selectedBatchResources = batchResourcesList.filter(r => selectedIds.has(r.id));
+      const targetResources = selectedBatchResources.length > 0 ? selectedBatchResources : batchResourcesList;
+
+      const data = await prepareHandoverData(targetResources);
       if (!data) return;
 
-      const employeeId = batchResourcesList[0].employee_id;
+      const employeeId = targetResources[0].employee_id;
       if (!employeeId) {
         toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
         return;
@@ -2612,7 +2621,7 @@ export const UserResourcesManager = () => {
       console.error("Create Batch Link Error", error);
       toast({ title: "Lỗi tạo link ký", description: error.message, variant: "destructive" });
     }
-  }, [resources, prepareHandoverData, toast, companies]);
+  }, [resources, prepareHandoverData, toast, companies, selectedIds]);
 
   const handlePrintBatchHandover = useCallback(async (batchId: string) => {
     try {
@@ -2628,7 +2637,13 @@ export const UserResourcesManager = () => {
       if (error) throw error;
       if (!batchRes || batchRes.length === 0) return;
 
-      const data = await prepareHandoverData(batchRes as UserResource[]);
+      let targetResources = batchRes as UserResource[];
+      const selectedBatchResources = targetResources.filter(r => selectedIds.has(r.id));
+      if (selectedBatchResources.length > 0) {
+        targetResources = selectedBatchResources;
+      }
+
+      const data = await prepareHandoverData(targetResources);
       if (data) {
         setPrintData(data);
         setShowPrintDialog(true);
@@ -2637,7 +2652,7 @@ export const UserResourcesManager = () => {
       console.error("Print Batch Error", error);
       toast({ title: "Lỗi in ấn", description: error.message, variant: "destructive" });
     }
-  }, [prepareHandoverData, toast]);
+  }, [prepareHandoverData, toast, selectedIds]);
 
   const handlePrintHandoverForm = useCallback(async (resource: UserResource) => {
     if (resource.batch_id) {
