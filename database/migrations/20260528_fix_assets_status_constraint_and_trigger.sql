@@ -51,16 +51,6 @@ WHERE a.id = sub.related_asset_id
 
 
 -- Step 4: Create the trigger function for future sync
-CREATE OR REPLACE FUNCTION public.sync_user_resources_to_assets()
-RETURNS TRIGGER AS $$
-DECLARE
-  v_related_asset_id UUID;
-  v_is_software BOOLEAN;
-  v_quantity INTEGER;
-  v_active_count INTEGER;
-  v_employee_id UUID;
-END;
-$$;
 
 CREATE OR REPLACE FUNCTION public.sync_user_resources_to_assets()
 RETURNS TRIGGER AS $$
