@@ -802,7 +802,7 @@ export const UserResourcesManager = () => {
       // Load assets with comprehensive fields and availability filters
       const { data: assetsData } = await supabase
         .from('assets')
-        .select('id, asset_name, asset_code, label_asset_code, status, category, asset_class, quantity, quantity_allocated, notes, supplier, purchase_price, purchase_date, employee_id, seat_count')
+        .select('id, asset_name, asset_code, label_asset_code, status, category, asset_class, quantity, quantity_allocated, notes, supplier, purchase_price, purchase_date, employee_id, seat_count, condition')
         .in('status', ['ACTIVE', 'Active', 'IN_STOCK', 'In Stock', 'RESERVED', 'Reserved', 'AVAILABLE', 'Available', 'READY', 'Ready'])
         .order('asset_name');
 
@@ -1065,15 +1065,17 @@ export const UserResourcesManager = () => {
                     })
                     .eq('id', res.related_asset_id);
                 } else {
-                  const { count } = await supabase
+                  const { data: allocations } = await supabase
                     .from('user_resources')
-                    .select('*', { count: 'exact', head: true })
+                    .select('quantity')
                     .eq('related_asset_id', res.related_asset_id)
                     .not('status', 'eq', 'REVOKED');
 
+                  const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+
                   await supabase
                     .from('assets')
-                    .update({ quantity_allocated: count || 0 })
+                    .update({ quantity_allocated: totalAllocated })
                     .eq('id', res.related_asset_id);
                 }
               }
@@ -1150,15 +1152,17 @@ export const UserResourcesManager = () => {
           resources.filter(r => selectedIds.has(r.id) && r.related_asset_id).map(r => r.related_asset_id)
         );
         for (const assetId of uniqueMultiAssetIds) {
-          const { count } = await supabase
+          const { data: allocations } = await supabase
             .from('user_resources')
-            .select('*', { count: 'exact', head: true })
+            .select('quantity')
             .eq('related_asset_id', assetId)
             .not('status', 'eq', 'REVOKED');
 
+          const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+
           await supabase
             .from('assets')
-            .update({ quantity_allocated: count || 0 })
+            .update({ quantity_allocated: totalAllocated })
             .eq('id', assetId);
         }
       } catch (finalSyncErr) {
@@ -1614,16 +1618,18 @@ export const UserResourcesManager = () => {
               .eq('id', res.related_asset_id);
           } else {
             // Multi-item / Software: Update quantity_allocated
-            // Fetch fresh count from user_resources to be safe
-            const { count } = await supabase
+            // Fetch fresh allocations from user_resources to sum quantities
+            const { data: allocations } = await supabase
               .from('user_resources')
-              .select('*', { count: 'exact', head: true })
+              .select('quantity')
               .eq('related_asset_id', res.related_asset_id)
               .not('status', 'eq', 'REVOKED'); // Only count active allocations
 
+            const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+
             await supabase
               .from('assets')
-              .update({ quantity_allocated: count || 0 })
+              .update({ quantity_allocated: totalAllocated })
               .eq('id', res.related_asset_id);
           }
         }
@@ -1710,15 +1716,17 @@ export const UserResourcesManager = () => {
                     })
                     .eq('id', res.related_asset_id);
                 } else {
-                  const { count } = await supabase
+                  const { data: allocations } = await supabase
                     .from('user_resources')
-                    .select('*', { count: 'exact', head: true })
+                    .select('quantity')
                     .eq('related_asset_id', res.related_asset_id)
                     .not('status', 'eq', 'REVOKED');
 
+                  const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+
                   await supabase
                     .from('assets')
-                    .update({ quantity_allocated: count || 0 })
+                    .update({ quantity_allocated: totalAllocated })
                     .eq('id', res.related_asset_id);
                 }
               }
@@ -1781,20 +1789,21 @@ export const UserResourcesManager = () => {
                 quantity_allocated: 0 
               })
               .eq('id', asset.id);
-          } else {
             // Sync for multi-item or software
-            const { count } = await supabase
+            const { data: allocations } = await supabase
               .from('user_resources')
-              .select('*', { count: 'exact', head: true })
+              .select('quantity')
               .eq('related_asset_id', asset.id)
               .not('status', 'eq', 'REVOKED');
+
+            const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
 
             await supabase
               .from('assets')
               .update({ 
-                quantity_allocated: count || 0,
-                employee_id: (count || 0) === 0 ? null : asset.employee_id,
-                status: (count || 0) === 0 ? 'ACTIVE' : asset.status
+                quantity_allocated: totalAllocated,
+                employee_id: totalAllocated === 0 ? null : asset.employee_id,
+                status: totalAllocated === 0 ? 'ACTIVE' : asset.status
               })
               .eq('id', asset.id);
           }
@@ -2011,18 +2020,20 @@ export const UserResourcesManager = () => {
                 .eq('id', assetInfo.id);
             } else {
               // Decrement / Sync for multi-item or software
-              const { count } = await supabase
+              const { data: allocations } = await supabase
                 .from('user_resources')
-                .select('*', { count: 'exact', head: true })
+                .select('quantity')
                 .eq('related_asset_id', assetInfo.id)
                 .not('status', 'eq', 'REVOKED');
+
+              const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
 
               await supabase
                 .from('assets')
                 .update({ 
-                  quantity_allocated: count || 0,
-                  employee_id: (count || 0) === 0 ? null : assetInfo.employee_id,
-                  status: (count || 0) === 0 ? 'ACTIVE' : assetInfo.status
+                  quantity_allocated: totalAllocated,
+                  employee_id: totalAllocated === 0 ? null : assetInfo.employee_id,
+                  status: totalAllocated === 0 ? 'ACTIVE' : assetInfo.status
                 })
                 .eq('id', assetInfo.id);
             }
@@ -2113,13 +2124,13 @@ export const UserResourcesManager = () => {
                 .eq('id', assetInfo.id);
             } else {
               // Decrement quantity_allocated
-              const { count } = await supabase
+              const { data: allocations } = await supabase
                 .from('user_resources')
-                .select('*', { count: 'exact', head: true })
+                .select('quantity')
                 .eq('related_asset_id', assetInfo.id)
                 .not('status', 'eq', 'REVOKED');
 
-              const remainingCount = Math.max(0, (count || 0));
+              const remainingCount = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
               
               await supabase
                 .from('assets')

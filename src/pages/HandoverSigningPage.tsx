@@ -10,6 +10,27 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { CheckCircle2 } from 'lucide-react';
 
+const formatCondition = (condition?: string): string => {
+    if (!condition) return 'Tốt';
+    const condUpper = condition.toUpperCase();
+    switch (condUpper) {
+        case 'NEW':
+            return 'Mới';
+        case 'GOOD':
+        case 'EXCELLENT':
+            return 'Tốt';
+        case 'FAIR':
+            return 'Khá/Trung bình';
+        case 'POOR':
+            return 'Kém';
+        case 'BROKEN':
+        case 'DAMAGED':
+            return 'Hỏng';
+        default:
+            return condition;
+    }
+};
+
 export default function HandoverSigningPage() {
     const { token } = useParams<{ token: string }>();
     const [handoverData, setHandoverData] = useState<any>(null);
@@ -527,7 +548,7 @@ export default function HandoverSigningPage() {
                                                         </div>
                                                     </td>
                                                     <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top', fontSize: '10pt' }}>
-                                                        {res.condition || 'Tốt'}
+                                                        {formatCondition(res.condition)}
                                                     </td>
                                                     <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>
                                                         {res.quantity ? String(res.quantity).padStart(2, '0') : '01'}

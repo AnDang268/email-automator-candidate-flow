@@ -90,7 +90,12 @@ export const UserResourceDialog = ({
         unit_monthly_cost: asset.purchase_price || 0,
         monthly_cost: asset.purchase_price || 0,
         billing_cycle: 'one_time',
-        accessories: asset.notes || ''
+        accessories: asset.notes || '',
+        condition: asset.condition || 'Tốt',
+        details: {
+          ...(prev.details || {}),
+          condition: asset.condition || 'Tốt'
+        }
       }));
     }
   };
