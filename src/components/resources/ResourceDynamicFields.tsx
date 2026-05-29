@@ -766,10 +766,12 @@ export const ResourceDynamicFields = ({
                ...newItems[index], 
                asset_id: value,
                resource_name: asset ? asset.asset_name : newItems[index].resource_name,
+               condition: asset ? (asset.condition || 'Tốt') : newItems[index].condition,
                details: {
                  ...newItems[index].details,
                  accessories: asset ? (asset.notes || '') : newItems[index].details?.accessories,
-                 vendor_name: asset ? (asset.supplier || '') : newItems[index].details?.vendor_name
+                 vendor_name: asset ? (asset.supplier || '') : newItems[index].details?.vendor_name,
+                 condition: asset ? (asset.condition || 'Tốt') : newItems[index].details?.condition
                }
              };
           } else {
@@ -791,6 +793,11 @@ export const ResourceDynamicFields = ({
                 if (asset) {
                    updates.resource_name = asset.asset_name;
                    updates.accessories = asset.notes || '';
+                   updates.condition = asset.condition || 'Tốt';
+                   updates.details = {
+                     ...prev.details,
+                     condition: asset.condition || 'Tốt'
+                   };
                 }
              }
              else if (field === 'os_environment') updates.os_environment = value;

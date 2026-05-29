@@ -802,7 +802,7 @@ export const UserResourcesManager = () => {
       // Load assets with comprehensive fields and availability filters
       const { data: assetsData } = await supabase
         .from('assets')
-        .select('id, asset_name, asset_code, label_asset_code, status, category, asset_class, quantity, quantity_allocated, notes, supplier, purchase_price, purchase_date, employee_id, seat_count')
+        .select('id, asset_name, asset_code, label_asset_code, status, category, asset_class, quantity, quantity_allocated, notes, supplier, purchase_price, purchase_date, employee_id, seat_count, condition')
         .in('status', ['ACTIVE', 'Active', 'IN_STOCK', 'In Stock', 'RESERVED', 'Reserved', 'AVAILABLE', 'Available', 'READY', 'Ready'])
         .order('asset_name');
 

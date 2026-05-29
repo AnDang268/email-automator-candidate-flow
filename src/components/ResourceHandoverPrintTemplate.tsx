@@ -73,6 +73,27 @@ const DetailLine = ({ label, value }: { label: string; value?: string }) => {
     );
 };
 
+const formatCondition = (condition?: string): string => {
+    if (!condition) return 'Tốt';
+    const condUpper = condition.toUpperCase();
+    switch (condUpper) {
+        case 'NEW':
+            return 'Mới';
+        case 'GOOD':
+        case 'EXCELLENT':
+            return 'Tốt';
+        case 'FAIR':
+            return 'Khá/Trung bình';
+        case 'POOR':
+            return 'Kém';
+        case 'BROKEN':
+        case 'DAMAGED':
+            return 'Hỏng';
+        default:
+            return condition;
+    }
+};
+
 // ────────────────────────────────────────────────────────────
 // Component
 // ────────────────────────────────────────────────────────────
@@ -381,7 +402,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                                 </div>
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top', fontSize: '10pt' }}>
-                                                {res.condition || 'Tốt'}
+                                                {formatCondition(res.condition)}
                                             </td>
                                             <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top' }}>
                                                 {res.quantity ? String(res.quantity).padStart(2, '0') : '01'}
