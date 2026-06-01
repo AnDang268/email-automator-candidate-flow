@@ -544,7 +544,7 @@ export default function HandoverSigningPage() {
                                                             {res.device_serial && <div>• S/N: {res.device_serial}</div>}
                                                             {res.license_key && <div>• Key: {res.license_key}</div>}
                                                             {res.version && <div>• Phiên bản: {res.version}</div>}
-                                                            {res.access_url && <div className="truncate text-blue-600">• URL: {res.access_url}</div>}
+                                                            {res.access_url && <div className="text-blue-600" style={{ wordBreak: 'break-all', whiteSpace: 'pre-wrap', lineHeight: '1.3' }}>• URL: {res.access_url}</div>}
                                                         </div>
                                                     </td>
                                                     <td style={{ border: '1px solid #000', padding: '6px 4px', textAlign: 'center', verticalAlign: 'top', fontSize: '10pt' }}>

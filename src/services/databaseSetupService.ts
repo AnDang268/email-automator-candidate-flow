@@ -136,7 +136,7 @@ export class DatabaseSetupService {
    */
   static async checkAssetsTableExists(): Promise<boolean> {
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('assets')
         .select('id')
         .limit(1);
@@ -160,7 +160,7 @@ export class DatabaseSetupService {
    */
   static async checkAppConfigTableExists(): Promise<boolean> {
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('app_config')
         .select('id')
         .limit(1);
@@ -252,7 +252,7 @@ export class DatabaseSetupService {
         
         // Fallback: Check if table exists and create basic structure
         try {
-          const { data, error: checkError } = await supabase
+          const { error: checkError } = await supabase
             .from('app_config')
             .select('id')
             .limit(1);
@@ -341,7 +341,7 @@ export class DatabaseSetupService {
         // Fallback: Try direct policy creation via client (may not work but try)
         try {
           // Just ensure basic table access for now
-          const { data: testData, error: testError } = await supabase
+          const { error: testError } = await supabase
             .from('app_config')
             .select('id')
             .limit(1);
