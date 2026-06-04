@@ -50,7 +50,8 @@ export const AssetRotationHistoryDialog = ({
         .from('user_resources')
         .select(`
           *,
-          profiles:user_id (id, full_name, department, employee_code)
+          profiles:user_id (id, full_name, department, employee_code),
+          employees:employee_id (id, full_name, department, employee_code)
         `)
         .eq('related_asset_id', assetId)
         .order('allocated_date', { ascending: false });
@@ -121,10 +122,10 @@ export const AssetRotationHistoryDialog = ({
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-semibold text-sm text-slate-700">
-                            {record.profiles?.full_name || "N/A"}
+                            {record.employees?.full_name || record.profiles?.full_name || "N/A"}
                           </span>
                           <span className="text-[10px] text-slate-400 font-medium italic">
-                            {record.profiles?.department || "N/A"}
+                            {record.employees?.department || record.profiles?.department || "N/A"}
                           </span>
                         </div>
                       </TableCell>
