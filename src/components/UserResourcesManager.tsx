@@ -2369,9 +2369,9 @@ export const UserResourcesManager = () => {
       if (empId !== currentEmployeeId) {
         currentEmployeeId = empId;
         groupHeader = `
-          <tr style="background-color: #f1f5f9; font-weight: bold;">
-            <td colspan="8" style="padding: 10px 8px; border-bottom: 2px solid #cbd5e1;">
-              👤 Nhân viên: ${empName} (${empId}) - Phòng ban: ${dept}
+          <tr style="background-color: #f8fafc; font-weight: bold;">
+            <td colspan="8" style="padding: 8px 10px; border: 1px solid #1e293b; text-align: left;">
+              Nhân viên: ${empName} (${empId}) - Phòng ban: ${dept}
             </td>
           </tr>
         `;
@@ -2433,71 +2433,78 @@ export const UserResourcesManager = () => {
           <style>
             @page {
               size: landscape;
-              margin: 15mm 15mm 15mm 15mm;
+              margin: 10mm 15mm 15mm 15mm;
             }
             body { 
               font-family: 'Times New Roman', Times, serif; 
-              color: #333; 
+              color: #0f172a; 
               margin: 0; 
               padding: 0; 
               font-size: 11pt;
+              line-height: 1.3;
             }
             /* Header */
             .header {
               display: flex;
               justify-content: space-between;
-              align-items: center;
-              border-bottom: 2px solid #333;
-              padding-bottom: 10px;
-              margin-bottom: 20px;
+              align-items: flex-end;
+              border-bottom: 1.5px solid #1e293b;
+              padding-bottom: 5px;
+              margin-bottom: 15px;
             }
             .header-company {
               font-weight: bold;
-              font-size: 14pt;
+              font-size: 12pt;
               text-transform: uppercase;
+              letter-spacing: 0.5px;
             }
             .header-doc {
               text-align: right;
-              font-size: 10pt;
-              color: #666;
+              font-size: 9pt;
+              color: #475569;
+              font-style: italic;
             }
             
             h1 { 
               text-align: center; 
-              font-size: 18pt; 
-              margin: 20px 0;
+              font-size: 16pt; 
+              margin: 15px 0 10px 0;
               text-transform: uppercase;
+              font-weight: bold;
+              letter-spacing: 0.5px;
             }
             
             .meta-info {
               display: flex;
               justify-content: space-between;
-              margin-bottom: 15px;
-              font-style: italic;
+              margin-bottom: 12px;
               font-size: 10pt;
+              font-style: italic;
+              color: #334155;
             }
             
             /* Table */
             table { 
               width: 100%; 
               border-collapse: collapse; 
-              table-layout: fixed; /* Ensures the table fits the width */
+              table-layout: fixed; 
+              border: 1px solid #1e293b;
             }
             th, td { 
-              border: 1px solid #000; 
+              border: 1px solid #1e293b; 
               padding: 6px 8px; 
               text-align: left; 
-              word-wrap: break-word; /* Prevents long text from overflowing */
+              word-wrap: break-word; 
               vertical-align: middle;
             }
             th { 
-              background-color: #f2f2f2; 
+              background-color: #f1f5f9; 
               font-weight: bold; 
               text-align: center;
-              font-size: 11pt;
+              font-size: 10.5pt;
             }
             td {
-              font-size: 10pt;
+              font-size: 9.5pt;
             }
             
             /* Status Badges */
@@ -2514,11 +2521,12 @@ export const UserResourcesManager = () => {
             .footer {
               margin-top: 30px;
               text-align: center;
-              font-size: 10pt;
+              font-size: 9pt;
               font-style: italic;
               position: fixed;
               bottom: 0;
               width: 100%;
+              color: #475569;
             }
             
             /* Print Specifics */
@@ -2550,10 +2558,10 @@ export const UserResourcesManager = () => {
                 <th style="width: 15%;">Tên nhân viên</th>
                 <th style="width: 15%;">Phòng ban</th>
                 <th style="width: 12%;">Loại tài nguyên</th>
-                <th style="width: 25%;">Tên tài nguyên</th>
-                <th style="width: 10%;">Trạng thái</th>
-                <th style="width: 10%;">Ngày cấp</th>
-                <th style="width: 10%;">Ngày hết hạn</th>
+                <th style="width: 24%;">Tên tài nguyên</th>
+                <th style="width: 8%;">Trạng thái</th>
+                <th style="width: 9%;">Ngày cấp</th>
+                <th style="width: 9%;">Ngày hết hạn</th>
               </tr>
             </thead>
             <tbody>
