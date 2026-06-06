@@ -138,55 +138,45 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
     </style>
 </head>
 <body>
-    <!-- Header Box (Optimized for MS Word layout - Rowspan-free outer grid) -->
+    <!-- Header Box (Optimized for MS Word layout - Rowspan structure matching web print layout) -->
     <table style="width: 700px; border-collapse: collapse; border: 1px solid #000000; margin-bottom: 20px;" cellspacing="0" cellpadding="0" width="700">
-        <tr>
-            <!-- Column 1: Logo & Company Name -->
-            <td width="150" style="width: 150px; border: 1px solid #000000; text-align: center; padding: 8px; vertical-align: middle;">
-                <img src="${formattedLogoUrl}" width="120" height="55" style="width: 90pt; height: 40pt; object-fit: contain; display: block; margin: 0 auto;" />
-                <div style="font-size: 8.5pt; font-weight: bold; color: #e11d48; margin-top: 4px; text-align: center;">
-                    ${data.company_info?.company_name || "CTY TNHH KIÊN THÀNH TÍN"}
-                </div>
-            </td>
-            
-            <!-- Column 2: Company Full Name & Title -->
-            <td width="320" style="width: 320px; border: 1px solid #000000; padding: 0; vertical-align: top;">
-                <table style="width: 100%; border-collapse: collapse; border: none;" cellspacing="0" cellpadding="8" width="100%">
-                    <tr>
-                        <td style="border-bottom: 1px solid #000000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: 11pt; height: 35pt; vertical-align: middle;">
-                            ${data.company_info?.company_full_name || "CTY TNHH KIÊN THÀNH TÍN"}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td style="font-weight: bold; text-align: center; text-transform: uppercase; font-size: 12pt; height: 35pt; vertical-align: middle;">
-                            ${title}
-                        </td>
-                    </tr>
-                </table>
-            </td>
-            
-            <!-- Column 3: Document Metadata -->
-            <td width="230" style="width: 230px; border: 1px solid #000000; padding: 0; vertical-align: top;">
-                <table style="width: 100%; border-collapse: collapse; border: none;" cellspacing="0" cellpadding="4" width="100%">
-                    <tr>
-                        <td width="100" style="font-size: 8.5pt; border-bottom: 1px solid #000000; border-right: 1px solid #000000; width: 100px; padding: 4px;">Mã số Tài liệu:</td>
-                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px;">${data.company_info?.doc_prefix || "KTT-P.NSHC-QT01-F06"}</td>
-                    </tr>
-                    <tr>
-                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px;">Phiên bản:</td>
-                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; padding: 4px;">01</td>
-                    </tr>
-                    <tr>
-                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px;">Ngày hiệu lực:</td>
-                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px;">26/12/2025</td>
-                    </tr>
-                    <tr>
-                        <td style="font-size: 8.5pt; border-right: 1px solid #000000; padding: 4px;">Số trang:</td>
-                        <td style="font-size: 8.5pt; font-weight: bold; padding: 4px;">01/01</td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
+        <tbody>
+            <tr>
+                <!-- Column 1: Logo & Company Name -->
+                <td rowspan="4" width="150" style="width: 150px; border: 1px solid #000000; border-right: 1px solid #000000; text-align: center; padding: 8px; vertical-align: middle;">
+                    <img src="${formattedLogoUrl}" width="120" height="55" style="width: 90pt; height: 40pt; object-fit: contain; display: block; margin: 0 auto;" />
+                    <div style="font-size: 8.5pt; font-weight: bold; color: #e11d48; margin-top: 4px; text-align: center;">
+                        ${data.company_info?.company_full_name || "CTY TNHH KIÊN THÀNH TÍN"}
+                    </div>
+                </td>
+                <!-- Column 2: Company Full Name -->
+                <td rowspan="2" width="320" style="width: 320px; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: 11pt; padding: 8px; vertical-align: middle;">
+                    ${data.company_info?.company_full_name || "CTY TNHH KIÊN THÀNH TÍN"}
+                </td>
+                <!-- Column 3 & 4: Metadata Row 1 -->
+                <td width="110" style="width: 110px; font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Mã số Tài liệu:</td>
+                <td width="120" style="width: 120px; font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px; vertical-align: middle;">${data.company_info?.doc_prefix || "KTT-P.NSHC-QT01-F06"}</td>
+            </tr>
+            <tr>
+                <!-- Column 3 & 4: Metadata Row 2 -->
+                <td style="font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Phiên bản:</td>
+                <td style="font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; padding: 4px; vertical-align: middle;">01</td>
+            </tr>
+            <tr>
+                <!-- Column 2: Document Title -->
+                <td rowspan="2" style="border: 1px solid #000000; border-right: 1px solid #000000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: 12pt; padding: 8px; vertical-align: middle;">
+                    ${title}
+                </td>
+                <!-- Column 3 & 4: Metadata Row 3 -->
+                <td style="font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Ngày hiệu lực:</td>
+                <td style="font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px; vertical-align: middle;">26/12/2025</td>
+            </tr>
+            <tr>
+                <!-- Column 3 & 4: Metadata Row 4 -->
+                <td style="font-size: 8.5pt; border: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Số trang:</td>
+                <td style="font-size: 8.5pt; border: 1px solid #000000; font-weight: bold; padding: 4px; vertical-align: middle;">01/01</td>
+            </tr>
+        </tbody>
     </table>
 
     <!-- I/ PARTICIPANTS -->
