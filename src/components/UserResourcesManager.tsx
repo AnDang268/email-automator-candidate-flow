@@ -2895,7 +2895,7 @@ export const UserResourcesManager = () => {
 
             <div className="flex items-center gap-2">
               {can.addUserResource() && (
-                <Button onClick={() => handleOpenDialog()} className="bg-red-600 hover:bg-red-700 text-white border-none h-8 text-xs gap-1.5 px-4 font-bold shadow-lg shadow-red-200 transition-all active:scale-[0.98]">
+                <Button onClick={() => handleOpenDialog()} variant="outline" className="h-8 text-xs gap-1.5 px-4 font-bold shadow-lg shadow-red-200 transition-all active:scale-[0.98]">
                   <Plus className="w-3.5 h-3.5" /> Cấp phát tài nguyên
                 </Button>
               )}
