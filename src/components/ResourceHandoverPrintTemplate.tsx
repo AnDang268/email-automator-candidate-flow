@@ -134,6 +134,11 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
             });
     }, [open, data]);
 
+    const senderName = data?.senderName || 'Trần Thúy Ngọc';
+    const senderDept = data?.senderDept || 'Nhân sự';
+    const itName     = data?.itName     || 'Đặng Hoàng Ân';
+    const itDept     = data?.itDept     || 'IT';
+
     const templateConfig = selectedTemplate === 'TFLEX'
         ? { 
             logoSrc: (data?.company_info?.company_logo_url && data.company_info.company_logo_url !== 'null') 
@@ -156,28 +161,130 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
         onAfterPrint: () => onOpenChange(false),
     });
 
+    const activeDateStr = isRecall && recallDate ? recallDate : data?.created_at;
+    const dateObj = new Date(activeDateStr || new Date());
+    const dateStr = `${String(dateObj.getDate()).padStart(2,'0')}/${String(dateObj.getMonth()+1).padStart(2,'0')}/${dateObj.getFullYear()}`;
+
     const handleDownloadWord = () => {
-        if (!componentRef.current || !data) return;
+        if (!data) return;
 
         try {
-            const content = componentRef.current.innerHTML;
-            
-            // Clean up print-only styles or hide elements like banners/buttons from the export
-            const cleanedContent = content
-                .replace(/class="[^"]*print:hidden[^"]*"/g, 'style="display:none;"')
-                .replace(/<style>[\s\S]*?<\/style>/g, ''); // Remove print styles
+            const formattedLogoUrl = templateConfig.logoSrc.startsWith('http') 
+                ? templateConfig.logoSrc 
+                : window.location.origin + templateConfig.logoSrc;
+
+            const delivererSig = delivererSignatureUrl 
+                ? `<img src="${delivererSignatureUrl}" height="60" style="height: 45pt; max-width: 150px; object-fit: contain;" />` 
+                : `<div style="font-style: italic; font-size: 9pt; color: #888; text-align: center;">(Xác nhận bởi hệ thống)</div>`;
+
+            const receiverSig = data.status === 'SIGNED' && data.signature_url
+                ? `<img src="${data.signature_url}" height="60" style="height: 45pt; max-width: 150px; object-fit: contain;" />`
+                : `<div style="color: #ccc; text-align: center;">................................</div>`;
+
+            const digitalSignInfo = data.status === 'SIGNED'
+                ? `<div style="font-size: 8.5pt; color: #16a34a; font-weight: bold; margin-top: 4px; text-align: center;">✓ ĐÃ KÝ DIGITAL ${dateStr}</div>`
+                : '';
+
+            const resources = data.resources || [];
+            const groupedResources: Array<{ 
+                res: any, 
+                idx: number, 
+                sharedCreds?: boolean,
+                isFirstInGroup?: boolean,
+                groupSize?: number,
+                isChild?: boolean
+            }> = [];
+
+            resources.forEach((res, idx) => {
+                const credKey = (res.username || '') + (res.password || '') + (res.access_url || '');
+                const isMultiModule = credKey !== '' && resources.filter(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey).length > 1;
+                
+                const isChild = res.installed_on_asset && resources.some(r => r.related_asset_id === res.installed_on_asset);
+
+                if (isMultiModule) {
+                    const firstIdx = resources.findIndex(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey);
+                    groupedResources.push({
+                        res,
+                        idx,
+                        sharedCreds: true,
+                        isFirstInGroup: firstIdx === idx,
+                        isChild: !!isChild,
+                        groupSize: resources.filter(r => (r.username || '') + (r.password || '') + (r.access_url || '') === credKey).length
+                    });
+                } else {
+                    groupedResources.push({ res, idx, isChild: !!isChild });
+                }
+            });
+
+            const rowsHtml = groupedResources.map(({ res, idx, sharedCreds, isFirstInGroup, groupSize, isChild }) => {
+                const details = [];
+                if (res.device_serial) details.push(`S/N: ${res.device_serial}`);
+                if (res.license_key) details.push(`Key: ${res.license_key}`);
+                
+                let notesHtml = '';
+                if (res.username || res.password || res.email) {
+                    notesHtml += '<div style="margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px dashed #eee;">';
+                    notesHtml += `<div><strong>Tài khoản:</strong> ${res.username || res.email || '---'}</div>`;
+                    if (res.password) {
+                        notesHtml += `<div><strong>Mật khẩu:</strong> ${res.password}`;
+                        if (sharedCreds && isFirstInGroup) {
+                            notesHtml += ` <span style="font-size: 8pt; color: #2563eb; font-style: italic;">(Chung cho nhóm ${groupSize})</span>`;
+                        }
+                        notesHtml += '</div>';
+                    }
+                    if (res.sub_modules) {
+                        notesHtml += `<div style="font-size: 8.5pt; color: #555;"><strong>Modules:</strong> ${res.sub_modules}</div>`;
+                    }
+                    if (res.access_url) {
+                        notesHtml += `<div style="font-size: 8.5pt; color: #555;"><strong>URL:</strong> ${res.access_url}</div>`;
+                    }
+                    if (res.accessories) {
+                        notesHtml += `<div style="font-size: 8.5pt; color: #047857; font-weight: bold;">+ Phụ kiện: ${res.accessories}</div>`;
+                    }
+                    notesHtml += '</div>';
+                }
+                
+                if (res.notes) {
+                    notesHtml += `<div>${res.notes.split(/\n/).join('<br/>')}</div>`;
+                } else if (res.expiry_date && res.expiry_date !== 'Không có') {
+                    notesHtml += `<div style="font-size: 9pt;">📅 Hạn: ${res.expiry_date}</div>`;
+                }
+
+                return `
+                <tr>
+                    <td style="border: 1px solid #000000; padding: 5px; text-align: center; vertical-align: top;">${idx + 1}</td>
+                    <td style="border: 1px solid #000000; padding: 5px; vertical-align: top;">
+                        <div style="font-weight: bold; font-size: 10.5pt; margin-bottom: 2px; ${isChild ? 'padding-left: 15px;' : ''}">
+                            ${isChild ? '<span style="color: #999;">└─ </span>' : ''}${res.resource_name}
+                        </div>
+                        ${details.length > 0 ? `<div style="font-size: 8.5pt; color: #444; ${isChild ? 'padding-left: 15px;' : ''}">${details.join('<br/>')}</div>` : ''}
+                    </td>
+                    <td style="border: 1px solid #000000; padding: 5px; text-align: center; vertical-align: top;">
+                        ${formatCondition(res.condition)}
+                    </td>
+                    <td style="border: 1px solid #000000; padding: 5px; text-align: center; vertical-align: top;">
+                        ${res.quantity ? String(res.quantity).padStart(2, '0') : '01'}
+                    </td>
+                    <td style="border: 1px solid #000000; padding: 5px; vertical-align: top; ${sharedCreds && !isFirstInGroup ? 'background-color: #fafafa;' : ''}">
+                        ${notesHtml}
+                    </td>
+                </tr>
+                `;
+            }).join('');
 
             const title = isRecall ? 'BIÊN BẢN THU HỒI TÀI SẢN' : 'BIÊN BẢN BÀN GIAO TÀI SẢN';
+            const prefix = isRecall ? 'BBTH' : 'BBBG';
 
-            const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            const headerHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head>
     <meta charset='utf-8'>
     <title>${title}</title>
     <style>
         body {
             font-family: 'Times New Roman', Times, serif;
-            font-size: 11pt;
+            font-size: 11.5pt;
             line-height: 1.3;
+            color: #000000;
         }
         table {
             border-collapse: collapse;
@@ -188,19 +295,147 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
             padding: 5px;
             vertical-align: middle;
         }
-        .text-center { text-align: center; }
-        .font-bold { font-weight: bold; }
-        .underline { text-decoration: underline; }
-        .uppercase { text-transform: uppercase; }
-        .italic { font-style: italic; }
     </style>
 </head>
 <body>
-    ${cleanedContent}
+    <!-- Header Box (Optimized for MS Word layout - Rowspan-free outer grid) -->
+    <table style="width: 700px; border-collapse: collapse; border: 1px solid #000000; margin-bottom: 20px;" cellspacing="0" cellpadding="0" width="700">
+        <tr>
+            <!-- Column 1: Logo & Company Name -->
+            <td width="150" style="width: 150px; border: 1px solid #000000; text-align: center; padding: 8px; vertical-align: middle;">
+                <img src="${formattedLogoUrl}" height="55" style="height: 40pt; max-width: 120px; object-fit: contain; display: block; margin: 0 auto;" />
+                <div style="font-size: 8.5pt; font-weight: bold; color: ${selectedTemplate === 'TFLEX' ? '#1e40af' : '#e11d48'}; margin-top: 4px; text-align: center;">
+                    ${templateConfig.companyName}
+                </div>
+            </td>
+            
+            <!-- Column 2: Company Full Name & Title -->
+            <td width="320" style="width: 320px; border: 1px solid #000000; padding: 0; vertical-align: top;">
+                <table style="width: 100%; border-collapse: collapse; border: none;" cellspacing="0" cellpadding="8" width="100%">
+                    <tr>
+                        <td style="border-bottom: 1px solid #000000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: 11pt; height: 35pt; vertical-align: middle;">
+                            ${templateConfig.companyName}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold; text-align: center; text-transform: uppercase; font-size: 12pt; height: 35pt; vertical-align: middle;">
+                            ${title}
+                        </td>
+                    </tr>
+                </table>
+            </td>
+            
+            <!-- Column 3: Document Metadata -->
+            <td width="230" style="width: 230px; border: 1px solid #000000; padding: 0; vertical-align: top;">
+                <table style="width: 100%; border-collapse: collapse; border: none;" cellspacing="0" cellpadding="4" width="100%">
+                    <tr>
+                        <td width="100" style="font-size: 8.5pt; border-bottom: 1px solid #000000; border-right: 1px solid #000000; width: 100px; padding: 4px;">Mã số Tài liệu:</td>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px;">${templateConfig.docCode}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px;">Phiên bản:</td>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; padding: 4px;">01</td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px;">Ngày hiệu lực:</td>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px;">${dateStr}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 8.5pt; border-right: 1px solid #000000; padding: 4px;">Số trang:</td>
+                        <td style="font-size: 8.5pt; font-weight: bold; padding: 4px;">01/01</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <!-- I/ PARTICIPANTS -->
+    <div style="margin-top: 15px; margin-bottom: 5px;">
+        <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 8px;">I/ THÀNH PHẦN THAM DỰ:</div>
+        <table style="width: 100%; border: none;" border="0" cellspacing="0" cellpadding="3">
+            <tr>
+                <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người bàn giao: <b>${senderName}</b></td>
+                <td style="border: none; width: 250px; vertical-align: top;">Bộ phận: ${senderDept}</td>
+            </tr>
+            <tr>
+                <td style="border: none; vertical-align: top;"></td>
+                <td style="border: none; vertical-align: top;">- Người bàn giao: <b>${itName}</b></td>
+                <td style="border: none; vertical-align: top;">Bộ phận: ${itDept}</td>
+            </tr>
+            <tr>
+                <td style="border: none; font-weight: bold; vertical-align: top;">2/</td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên B</span> - Người nhận: <b>${data.employee_name} (${data.employee_code || 'N/A'})</b></td>
+                <td style="border: none; vertical-align: top;">Bộ phận: ${data.department || ''}</td>
+            </tr>
+            <tr>
+                <td style="border: none; font-weight: bold; vertical-align: top;">3/</td>
+                <td style="border: none; vertical-align: top;" colspan="2"><span style="text-decoration: underline; font-weight: bold;">Ngày bàn giao</span>: <b>${dateStr}</b> ${data.id && (data.id.startsWith('BBBG') || data.id.length > 5) ? ` &nbsp;&nbsp;&nbsp;&nbsp; BBBG số: <b>${data.id}</b>` : ''}</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- II/ CONTENT -->
+    <div style="margin-top: 20px; margin-bottom: 15px;">
+        <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 5px;">II/ NỘI DUNG BÀN GIAO:</div>
+        <div style="font-size: 9.5pt; font-style: italic; margin-bottom: 8px;">
+            ${isRecall 
+              ? (recallReason ? `Lý do thu hồi: ${recallReason}` : 'Bên B tiến hành bàn giao/hoàn trả tài sản cho Bên A như sau:')
+              : 'Bên A tiến hành bàn giao tài sản cho Bên B như sau:'}
+        </div>
+        
+        <table style="width: 700px; border-collapse: collapse; border: 1px solid #000000; font-size: 9.5pt;" width="700">
+            <thead>
+                <tr style="background-color: #f3f4f6; font-weight: bold;">
+                    <th style="border: 1px solid #000000; padding: 6px; width: 40px; text-align: center;">STT</th>
+                    <th style="border: 1px solid #000000; padding: 6px; text-align: left;">Tên tài sản / Chi tiết</th>
+                    <th style="border: 1px solid #000000; padding: 6px; width: 80px; text-align: center;">Hiện trạng</th>
+                    <th style="border: 1px solid #000000; padding: 6px; width: 50px; text-align: center;">SL</th>
+                    <th style="border: 1px solid #000000; padding: 6px; width: 220px; text-align: center;">Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rowsHtml}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Terms & Notes -->
+    <div style="margin-top: 15px; margin-bottom: 25px; font-size: 10pt; text-align: justify; line-height: 1.4;">
+        <p style="margin: 0 0 4px 0;">
+            ${isRecall
+               ? 'Bên A xác nhận đã nhận lại tài sản với hiện trạng như trên. Mọi trách nhiệm quản lý tài sản của Bên B đối với các mục trên chính thức chấm dứt.'
+               : 'Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc.'}
+        </p>
+        <p style="margin: 0; font-weight: bold; font-style: italic;">
+            Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.
+        </p>
+    </div>
+
+    <!-- Signatures -->
+    <table style="width: 700px; border-collapse: collapse; border: none; margin-top: 25px;" border="0" cellspacing="0" cellpadding="0" width="700">
+        <tr>
+            <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
+                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">BÊN GIAO (Bên A)</div>
+                <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
+                    ${delivererSig}
+                </div>
+                <div style="font-weight: bold; font-size: 11pt; margin-top: 10px; text-align: center;">${itName}</div>
+            </td>
+            <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
+                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">BÊN NHẬN (Bên B)</div>
+                <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
+                    ${receiverSig}
+                </div>
+                <div style="font-weight: bold; font-size: 11pt; margin-top: 10px; text-align: center;">${data.employee_name}</div>
+                ${digitalSignInfo}
+            </td>
+        </tr>
+    </table>
 </body>
 </html>`;
 
-            const blob = new Blob(['\ufeff' + header], {
+            const blob = new Blob(['\ufeff' + headerHtml], {
                 type: 'application/msword'
             });
 
@@ -209,11 +444,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
             a.href = url;
             
             const rName = data.employee_name || 'Nguoi_Nhan';
-            const activeDateStr = isRecall && recallDate ? recallDate : data.created_at;
-            const dateObj = new Date(activeDateStr || new Date());
-            const dateStr = `${String(dateObj.getDate()).padStart(2, '0')}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${dateObj.getFullYear()}`;
-            const prefix = isRecall ? 'BBTH' : 'BBBG';
-            const fileName = `${prefix}_${rName.replace(/\s+/g, '_')}_${dateStr}.doc`;
+            const fileName = `${prefix}_${rName.replace(/\s+/g, '_')}_${dateStr.replace(/\//g, '-')}.doc`;
 
             a.download = fileName;
             document.body.appendChild(a);
@@ -229,17 +460,6 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 
     if (!open || !data) return null;
 
-    // Defaults match the reference file
-    const senderName = data.senderName || 'Trần Thúy Ngọc';
-    const senderDept = data.senderDept || 'Nhân sự';
-    const itName     = data.itName     || 'Đặng Hoàng Ân';
-    const itDept     = data.itDept     || 'IT';
-
-    // Date
-    const activeDateStr = isRecall && recallDate ? recallDate : data.created_at;
-    const dateObj = new Date(activeDateStr || new Date());
-    const dateStr = `${String(dateObj.getDate()).padStart(2,'0')}/${String(dateObj.getMonth()+1).padStart(2,'0')}/${dateObj.getFullYear()}`;
-
     // Shared cell style
     const cell = (extra: React.CSSProperties = {}): React.CSSProperties => ({
         border: '1px solid #000',
@@ -250,7 +470,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 
     return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.8)' }}>
-            <div style={{ background: '#fff', padding: 16, borderRadius: 8, width: '100%', maxWidth: 960, maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ background: '#fff', padding: 16, borderRadius: 8, width: '100%', maxWidth: 960, height: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 8 }}>
 
                 {/* ─── Toolbar ─── */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, position: 'sticky', top: 0, background: '#fff', padding: 8, borderBottom: '1px solid #e5e7eb', zIndex: 10 }}>
@@ -296,7 +516,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                 </div>
 
                 {/* ─── Print Preview ─── */}
-                <div style={{ display: 'flex', justifyContent: 'center', background: '#f3f4f6', padding: 32, overflowX: 'auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', background: '#f3f4f6', padding: 32, overflow: 'auto', flex: 1 }}>
                     <div
                         ref={componentRef}
                         style={{
@@ -559,7 +779,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                         </div>
 
                         {/* ═══ SIGNATURES (Audit Clean Style) ═══ */}
-                        <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 10 }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 10, pageBreakInside: 'avoid', breakInside: 'avoid' }}>
                             <tbody>
                                 <tr>
                                     <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', width: '50%', background: '#f9f9f9' }}>
@@ -570,40 +790,42 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
-                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                    <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'middle', textAlign: 'center' }}>
+                                        <div style={{ minHeight: 70, display: 'block', margin: '0 auto 5px auto', textAlign: 'center' }}>
                                             {delivererSignatureUrl ? (
                                                 <img
                                                     src={delivererSignatureUrl}
                                                     alt="Chữ ký người bàn giao"
-                                                    style={{ height: 70, maxWidth: '90%', objectFit: 'contain', marginBottom: 5 }}
+                                                    height="70"
+                                                    style={{ height: '70px', maxWidth: '180px', objectFit: 'contain', display: 'block', margin: '0 auto' }}
                                                 />
                                             ) : (
-                                                <div style={{ fontSize: '9pt', color: '#666', fontStyle: 'italic', marginBottom: 'auto', paddingTop: 10 }}>
+                                                <div style={{ fontSize: '9pt', color: '#666', fontStyle: 'italic', paddingTop: 20 }}>
                                                     (Xác nhận bởi hệ thống)
                                                 </div>
                                             )}
-                                            <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 'auto' }}>{itName}</div>
                                         </div>
+                                        <div style={{ fontSize: '11pt', fontWeight: 'bold' }}>{itName}</div>
                                     </td>
-                                    <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'bottom', textAlign: 'center' }}>
-                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                    <td style={{ border: '1px solid #000', borderTop: 'none', height: 120, padding: 10, verticalAlign: 'middle', textAlign: 'center' }}>
+                                        <div style={{ minHeight: 70, display: 'block', margin: '0 auto 5px auto', textAlign: 'center' }}>
                                             {data.status === 'SIGNED' && data.signature_url ? (
                                                 <>
                                                     <img 
                                                         src={data.signature_url} 
                                                         alt="Signature" 
-                                                        style={{ height: 70, maxWidth: '90%', objectFit: 'contain', marginBottom: 5 }} 
+                                                        height="70"
+                                                        style={{ height: '70px', maxWidth: '180px', objectFit: 'contain', display: 'block', margin: '0 auto' }} 
                                                     />
-                                                    <div style={{ fontSize: '8pt', color: '#16a34a', fontWeight: 'bold', marginBottom: 'auto' }}>
+                                                    <div style={{ fontSize: '8pt', color: '#16a34a', fontWeight: 'bold', marginTop: 4 }}>
                                                         ✓ ĐÃ KÝ DIGITAL {dateStr}
                                                     </div>
                                                 </>
                                             ) : (
-                                                <div style={{ height: 70 }}></div>
+                                                <div style={{ height: 70, color: '#ccc', paddingTop: 30 }}>................................</div>
                                             )}
-                                            <div style={{ fontSize: '11pt', fontWeight: 'bold', marginTop: 'auto' }}>{data.employee_name}</div>
                                         </div>
+                                        <div style={{ fontSize: '11pt', fontWeight: 'bold' }}>{data.employee_name}</div>
                                     </td>
                                 </tr>
                             </tbody>

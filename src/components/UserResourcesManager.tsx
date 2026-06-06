@@ -2519,20 +2519,18 @@ export const UserResourcesManager = () => {
             
             /* Footer */
             .footer {
-              margin-top: 30px;
+              margin-top: 25px;
               text-align: center;
               font-size: 9pt;
               font-style: italic;
-              position: fixed;
-              bottom: 0;
-              width: 100%;
               color: #475569;
+              border-top: 1px dashed #cbd5e1;
+              padding-top: 6px;
             }
             
             /* Print Specifics */
             @media print {
               body { margin: 0; }
-              .footer { position: fixed; bottom: 0; }
               thead { display: table-header-group; }
               tr { page-break-inside: avoid; }
             }

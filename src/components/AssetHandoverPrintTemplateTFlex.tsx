@@ -65,16 +65,61 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
     const isReturn = data.type === 'RETURN';
     const title = isReturn ? "BIÊN BẢN THU HỒI TÀI SẢN" : "BIÊN BẢN BÀN GIAO TÀI SẢN";
 
+    const partyAName = isReturn ? data.receiver_name : data.deliverer_name;
+    const partyADept = isReturn ? data.receiver_department : data.deliverer_department;
+
+    const partyBName = isReturn ? data.deliverer_name : data.receiver_name;
+    const partyBDept = isReturn ? data.deliverer_department : data.receiver_department;
+
     const handleDownloadWord = () => {
-        if (!componentRef.current || !data) return;
+        if (!data) return;
 
         try {
-            const content = componentRef.current.innerHTML;
-            
-            // Clean up print-only styles or hide elements like banners/buttons from the export
-            const cleanedContent = content
-                .replace(/class="[^"]*print:hidden[^"]*"/g, 'style="display:none;"')
-                .replace(/<style>[\s\S]*?<\/style>/g, ''); // Remove media queries style
+            const logoUrl = data.company_info?.company_logo_url || "/logo-tflex.png";
+            const formattedLogoUrl = logoUrl.startsWith('http') ? logoUrl : window.location.origin + logoUrl;
+
+            const delivererSig = data.deliverer_signature_url 
+                ? `<img src="${data.deliverer_signature_url}" height="60" style="height: 45pt; max-width: 150px; object-fit: contain;" />` 
+                : `<div style="font-style: italic; font-size: 9pt; color: #888; text-align: center;">(Xác nhận bởi hệ thống)</div>`;
+
+            const receiverSig = data.status === 'SIGNED' && data.signature_url
+                ? `<img src="${data.signature_url}" height="60" style="height: 45pt; max-width: 150px; object-fit: contain;" />`
+                : `<div style="color: #ccc; text-align: center;">................................</div>`;
+
+            const digitalSignInfo = data.status === 'SIGNED'
+                ? `<div style="font-size: 8pt; color: #16a34a; font-weight: bold; margin-top: 4px; text-align: center;">✓ ĐÃ KÝ DIGITAL ${day}/${month}/${year}</div>`
+                : '';
+
+            const rowsHtml = data.resources && data.resources.length > 0
+                ? data.resources.map((res: any, index: number) => {
+                    const details = [];
+                    if (res.email) details.push(`- Email: ${res.email}`);
+                    if (res.username) details.push(`- User: ${res.username}`);
+                    if (res.password) details.push(`- Pass: ${res.password}`);
+                    if (res.device_serial) details.push(`- S/N: ${res.device_serial}`);
+                    if (res.license_key) details.push(`- Key: ${res.license_key}`);
+                    if (res.version) details.push(`- Ver: ${res.version}`);
+                    
+                    return `
+                    <tr>
+                        <td style="border: 1px solid #000000; padding: 5px; text-align: center; vertical-align: middle;">${index + 1}</td>
+                        <td style="border: 1px solid #000000; padding: 5px; vertical-align: middle;">
+                            <div style="font-weight: bold; font-size: 10.5pt; margin-bottom: 2px;">${res.resource_name}</div>
+                            ${details.length > 0 ? `<div style="font-size: 8.5pt; color: #444;">${details.join('<br/>')}</div>` : ''}
+                        </td>
+                        <td style="border: 1px solid #000000; padding: 5px; text-align: center; vertical-align: middle;">
+                            ${res.status === 'ACTIVE' || res.status === 'USED' ? 'Used' : 'New'}
+                        </td>
+                        <td style="border: 1px solid #000000; padding: 5px; text-align: center; vertical-align: middle;">
+                            ${String(res.quantity || 1).padStart(2, '0')}
+                        </td>
+                        <td style="border: 1px solid #000000; padding: 5px; vertical-align: middle;">
+                            ${res.notes || ''}
+                        </td>
+                    </tr>
+                    `;
+                }).join('')
+                : `<tr><td colspan="5" style="border: 1px solid #000000; padding: 10px; text-align: center;">Không có dữ liệu</td></tr>`;
 
             const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head>
@@ -83,8 +128,9 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
     <style>
         body {
             font-family: 'Times New Roman', Times, serif;
-            font-size: 11pt;
+            font-size: 11.5pt;
             line-height: 1.3;
+            color: #000000;
         }
         table {
             border-collapse: collapse;
@@ -95,15 +141,140 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
             padding: 5px;
             vertical-align: middle;
         }
-        .text-center { text-align: center; }
-        .font-bold { font-weight: bold; }
-        .underline { text-decoration: underline; }
-        .uppercase { text-transform: uppercase; }
-        .italic { font-style: italic; }
     </style>
 </head>
 <body>
-    ${cleanedContent}
+    <!-- Header Box (Optimized for MS Word layout - Rowspan-free outer grid) -->
+    <table style="width: 700px; border-collapse: collapse; border: 1px solid #000000; margin-bottom: 20px;" cellspacing="0" cellpadding="0" width="700">
+        <tr>
+            <!-- Column 1: Logo & Company Name -->
+            <td width="150" style="width: 150px; border: 1px solid #000000; text-align: center; padding: 8px; vertical-align: middle;">
+                <img src="${formattedLogoUrl}" height="55" style="height: 40pt; max-width: 120px; object-fit: contain; display: block; margin: 0 auto;" />
+                <div style="font-size: 8.5pt; font-weight: bold; color: #1e40af; margin-top: 4px; text-align: center;">
+                    ${data.company_info?.company_name || "TFLEXVN"}
+                </div>
+            </td>
+            
+            <!-- Column 2: Company Full Name & Title -->
+            <td width="320" style="width: 320px; border: 1px solid #000000; padding: 0; vertical-align: top;">
+                <table style="width: 100%; border-collapse: collapse; border: none;" cellspacing="0" cellpadding="8" width="100%">
+                    <tr>
+                        <td style="border-bottom: 1px solid #000000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: 11pt; height: 35pt; vertical-align: middle;">
+                            ${data.company_info?.company_full_name || "T-FLEX ENGINEERING CO. LTD"}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold; text-align: center; text-transform: uppercase; font-size: 12pt; height: 35pt; vertical-align: middle;">
+                            ${title}
+                        </td>
+                    </tr>
+                </table>
+            </td>
+            
+            <!-- Column 3: Document Metadata -->
+            <td width="230" style="width: 230px; border: 1px solid #000000; padding: 0; vertical-align: top;">
+                <table style="width: 100%; border-collapse: collapse; border: none;" cellspacing="0" cellpadding="4" width="100%">
+                    <tr>
+                        <td width="100" style="font-size: 8.5pt; border-bottom: 1px solid #000000; border-right: 1px solid #000000; width: 100px; padding: 4px;">Mã số Tài liệu:</td>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px;">${data.company_info?.doc_prefix || "TFX-P.NSHC-QT01-F06"}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px;">Phiên bản:</td>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; padding: 4px;">01</td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px;">Ngày hiệu lực:</td>
+                        <td style="font-size: 8.5pt; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px;">26/12/2025</td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 8.5pt; border-right: 1px solid #000000; padding: 4px;">Số trang:</td>
+                        <td style="font-size: 8.5pt; font-weight: bold; padding: 4px;">01/01</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <!-- I/ PARTICIPANTS -->
+    <div style="margin-top: 15px; margin-bottom: 5px;">
+        <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 8px;">I/ THÀNH PHẦN THAM DỰ:</div>
+        <table style="width: 100%; border: none;" border="0" cellspacing="0" cellpadding="3">
+            <tr>
+                <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người bàn giao: <b>${partyAName}</b></td>
+                <td style="border: none; width: 220px; vertical-align: top;">Bộ phận: ${partyADept || ''}</td>
+            </tr>
+            <tr>
+                <td style="border: none; vertical-align: top;"></td>
+                <td style="border: none; vertical-align: top;">- Người bàn giao: ________________________</td>
+                <td style="border: none; vertical-align: top;">Bộ phận: ....................</td>
+            </tr>
+            <tr>
+                <td style="border: none; font-weight: bold; vertical-align: top;">2/</td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên B</span> - Người nhận bàn giao: <b>${partyBName}</b></td>
+                <td style="border: none; vertical-align: top;">Bộ phận: ${partyBDept || ''}</td>
+            </tr>
+            <tr>
+                <td style="border: none; font-weight: bold; vertical-align: top;">3/</td>
+                <td style="border: none; vertical-align: top;" colspan="2"><span style="text-decoration: underline; font-weight: bold;">Ngày bàn giao</span>: <b>${day}/${month}/${year}</b></td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- II/ CONTENT -->
+    <div style="margin-top: 20px; margin-bottom: 15px;">
+        <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 5px;">II/ NỘI DUNG BÀN GIAO:</div>
+        <div style="font-size: 9.5pt; font-style: italic; margin-bottom: 8px;">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</div>
+        
+        <table style="width: 700px; border-collapse: collapse; border: 1px solid #000000; font-size: 9.5pt;" width="700">
+            <thead>
+                <tr style="background-color: #f3f4f6; font-weight: bold;">
+                    <th style="border: 1px solid #000000; padding: 6px; width: 40px; text-align: center;">STT</th>
+                    <th style="border: 1px solid #000000; padding: 6px; text-align: left;">Tên tài sản / Thông tin chi tiết</th>
+                    <th style="border: 1px solid #000000; padding: 6px; width: 80px; text-align: center;">Hiện trạng</th>
+                    <th style="border: 1px solid #000000; padding: 6px; width: 70px; text-align: center;">Số lượng</th>
+                    <th style="border: 1px solid #000000; padding: 6px; width: 150px; text-align: center;">Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rowsHtml}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Footer Notes -->
+    <div style="margin-top: 15px; margin-bottom: 25px; font-size: 10pt; text-align: justify; line-height: 1.4;">
+        <p style="margin: 0 0 4px 0;">
+            ${isReturn
+                ? "Bên B xác nhận đã nhận lại đầy đủ các tài sản. Bên A cam kết đã xóa dữ liệu cá nhân."
+                : "Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc."
+            }
+        </p>
+        <p style="margin: 0; font-weight: bold;">
+            Các lưu ý và hướng dẫn sử dụng sẽ được hướng dẫn theo chính sách công ty.
+        </p>
+    </div>
+
+    <!-- Signatures (Optimized for MS Word layout - flex-free table cells) -->
+    <table style="width: 700px; border-collapse: collapse; border: none; margin-top: 25px;" border="0" cellspacing="0" cellpadding="0" width="700">
+        <tr>
+            <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
+                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">BÊN GIAO (Bên A)</div>
+                <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
+                    ${delivererSig}
+                </div>
+                <div style="font-weight: bold; font-size: 11pt; margin-top: 10px; text-align: center;">${partyAName}</div>
+            </td>
+            <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
+                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">BÊN NHẬN (Bên B)</div>
+                <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
+                    ${receiverSig}
+                </div>
+                <div style="font-weight: bold; font-size: 11pt; margin-top: 10px; text-align: center;">${partyBName}</div>
+                ${digitalSignInfo}
+            </td>
+        </tr>
+    </table>
 </body>
 </html>`;
 
@@ -116,8 +287,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
             a.href = url;
             
             const rName = data.receiver_name || 'Nguoi_Nhan';
-            const dateObj = new Date(data.created_at);
-            const dateStr = `${String(dateObj.getDate()).padStart(2, '0')}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${dateObj.getFullYear()}`;
+            const dateStr = `${String(day).padStart(2, '0')}-${String(month).padStart(2, '0')}-${year}`;
             const prefix = isReturn ? 'BBTH' : 'BBBG';
             const fileName = `${prefix}_${rName.replace(/\s+/g, '_')}_${dateStr}.doc`;
 
@@ -133,15 +303,9 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
         }
     };
 
-    const partyAName = isReturn ? data.receiver_name : data.deliverer_name;
-    const partyADept = isReturn ? data.receiver_department : data.deliverer_department;
-
-    const partyBName = isReturn ? data.deliverer_name : data.receiver_name;
-    const partyBDept = isReturn ? data.deliverer_department : data.receiver_department;
-
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
-            <div className="bg-white p-4 rounded-lg w-full max-w-4xl max-h-[90vh] overflow-auto flex flex-col gap-4">
+            <div className="bg-white p-4 rounded-lg w-full max-w-4xl h-[90vh] overflow-hidden flex flex-col gap-4">
                 <div className="flex justify-end gap-2 sticky top-0 bg-white p-2 border-b">
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Đóng</Button>
                     <Button onClick={handleDownloadWord} className="bg-emerald-600 hover:bg-emerald-700 text-white">
@@ -155,7 +319,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<AssetHandoverPrintTemplat
                 </div>
 
                 {/* Printable Content Area */}
-                <div className="flex justify-center bg-gray-100 p-8 overflow-auto">
+                <div className="flex justify-center bg-gray-100 p-8 overflow-auto flex-1">
                     <div
                         ref={componentRef}
                         className="bg-white p-6 box-border relative"
