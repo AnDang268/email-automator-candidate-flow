@@ -73,11 +73,11 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
             const formattedLogoUrl = logoUrl.startsWith('http') ? logoUrl : window.location.origin + logoUrl;
 
             const delivererSig = data.deliverer_signature_url 
-                ? `<img src="${data.deliverer_signature_url}" height="60" style="height: 45pt; max-width: 150px; object-fit: contain;" />` 
+                ? `<img src="${data.deliverer_signature_url}" width="120" height="60" style="width: 90pt; height: 45pt; object-fit: contain;" />` 
                 : `<div style="font-style: italic; font-size: 9pt; color: #888; text-align: center;">(Xác nhận bởi hệ thống)</div>`;
 
             const receiverSig = data.status === 'SIGNED' && data.signature_url
-                ? `<img src="${data.signature_url}" height="60" style="height: 45pt; max-width: 150px; object-fit: contain;" />`
+                ? `<img src="${data.signature_url}" width="120" height="60" style="width: 90pt; height: 45pt; object-fit: contain;" />`
                 : `<div style="color: #ccc; text-align: center;">................................</div>`;
 
             const digitalSignInfo = data.status === 'SIGNED'
@@ -143,7 +143,7 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
         <tr>
             <!-- Column 1: Logo & Company Name -->
             <td width="150" style="width: 150px; border: 1px solid #000000; text-align: center; padding: 8px; vertical-align: middle;">
-                <img src="${formattedLogoUrl}" height="55" style="height: 40pt; max-width: 120px; object-fit: contain; display: block; margin: 0 auto;" />
+                <img src="${formattedLogoUrl}" width="120" height="55" style="width: 90pt; height: 40pt; object-fit: contain; display: block; margin: 0 auto;" />
                 <div style="font-size: 8.5pt; font-weight: bold; color: #e11d48; margin-top: 4px; text-align: center;">
                     ${data.company_info?.company_name || "CTY TNHH KIÊN THÀNH TÍN"}
                 </div>

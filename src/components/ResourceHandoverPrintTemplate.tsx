@@ -174,11 +174,11 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                 : window.location.origin + templateConfig.logoSrc;
 
             const delivererSig = delivererSignatureUrl 
-                ? `<img src="${delivererSignatureUrl}" height="60" style="height: 45pt; max-width: 150px; object-fit: contain;" />` 
+                ? `<img src="${delivererSignatureUrl}" width="120" height="60" style="width: 90pt; height: 45pt; object-fit: contain;" />` 
                 : `<div style="font-style: italic; font-size: 9pt; color: #888; text-align: center;">(Xác nhận bởi hệ thống)</div>`;
 
             const receiverSig = data.status === 'SIGNED' && data.signature_url
-                ? `<img src="${data.signature_url}" height="60" style="height: 45pt; max-width: 150px; object-fit: contain;" />`
+                ? `<img src="${data.signature_url}" width="120" height="60" style="width: 90pt; height: 45pt; object-fit: contain;" />`
                 : `<div style="color: #ccc; text-align: center;">................................</div>`;
 
             const digitalSignInfo = data.status === 'SIGNED'
@@ -303,7 +303,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
         <tr>
             <!-- Column 1: Logo & Company Name -->
             <td width="150" style="width: 150px; border: 1px solid #000000; text-align: center; padding: 8px; vertical-align: middle;">
-                <img src="${formattedLogoUrl}" height="55" style="height: 40pt; max-width: 120px; object-fit: contain; display: block; margin: 0 auto;" />
+                <img src="${formattedLogoUrl}" width="120" height="55" style="width: 90pt; height: 40pt; object-fit: contain; display: block; margin: 0 auto;" />
                 <div style="font-size: 8.5pt; font-weight: bold; color: ${selectedTemplate === 'TFLEX' ? '#1e40af' : '#e11d48'}; margin-top: 4px; text-align: center;">
                     ${templateConfig.companyName}
                 </div>
