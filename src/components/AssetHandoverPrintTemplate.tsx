@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { Button } from "@/components/ui/button";
-import { Printer, CheckCircle2 } from "lucide-react";
+import { Printer, CheckCircle2, Download } from "lucide-react";
+import { toast } from 'sonner';
 
 interface HandoverResource {
     resource_name: string;
@@ -64,6 +65,74 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
     const isReturn = data.type === 'RETURN';
     const title = isReturn ? "BIÊN BẢN THU HỒI TÀI SẢN" : "BIÊN BẢN BÀN GIAO TÀI SẢN";
 
+    const handleDownloadWord = () => {
+        if (!componentRef.current || !data) return;
+
+        try {
+            const content = componentRef.current.innerHTML;
+            
+            // Clean up print-only styles or hide elements like banners/buttons from the export
+            const cleanedContent = content
+                .replace(/class="[^"]*print:hidden[^"]*"/g, 'style="display:none;"')
+                .replace(/<style>[\s\S]*?<\/style>/g, ''); // Remove media queries style
+
+            const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+    <meta charset='utf-8'>
+    <title>${title}</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 11pt;
+            line-height: 1.3;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        th, td {
+            border: 1px solid #000000;
+            padding: 5px;
+            vertical-align: middle;
+        }
+        .text-center { text-align: center; }
+        .font-bold { font-weight: bold; }
+        .underline { text-decoration: underline; }
+        .uppercase { text-transform: uppercase; }
+        .italic { font-style: italic; }
+    </style>
+</head>
+<body>
+    ${cleanedContent}
+</body>
+</html>`;
+
+            const blob = new Blob(['\ufeff' + header], {
+                type: 'application/msword'
+            });
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            
+            const rName = data.receiver_name || 'Nguoi_Nhan';
+            const dateObj = new Date(data.created_at);
+            const dateStr = `${String(dateObj.getDate()).padStart(2, '0')}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${dateObj.getFullYear()}`;
+            const prefix = isReturn ? 'BBTH' : 'BBBG';
+            const fileName = `${prefix}_${rName.replace(/\s+/g, '_')}_${dateStr}.doc`;
+
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            toast.success("Đã tải xuống file Word!");
+        } catch (error) {
+            console.error("Word generation failed:", error);
+            toast.error("Lỗi khi tạo file Word.");
+        }
+    };
+
     // In Return mode:
     // Party A (Giao) is the Employee (User) -> returning back to company
     // Party B (Nhan) is the Company Rep (IT/Admin) -> receiving back
@@ -93,6 +162,10 @@ export const AssetHandoverPrintTemplate: React.FC<AssetHandoverPrintTemplateProp
             <div className="bg-white p-4 rounded-lg w-full max-w-4xl max-h-[90vh] overflow-auto flex flex-col gap-4">
                 <div className="flex justify-end gap-2 sticky top-0 bg-white p-2 border-b">
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Đóng</Button>
+                    <Button onClick={handleDownloadWord} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                        <Download className="w-4 h-4 mr-2" />
+                        Tải Word
+                    </Button>
                     <Button onClick={handlePrint} className="bg-blue-600 hover:bg-blue-700">
                         <Printer className="w-4 h-4 mr-2" />
                         In Biên Bản

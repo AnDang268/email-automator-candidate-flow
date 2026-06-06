@@ -1,9 +1,9 @@
-
 import React, { useRef, useState, useEffect } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { Button } from "@/components/ui/button";
-import { Printer, CheckCircle2, FileText } from "lucide-react";
+import { Printer, CheckCircle2, FileText, Download } from "lucide-react";
 import { supabase } from '../integrations/supabase/client';
+import { toast } from 'sonner';
 
 export interface ResourceHandoverData {
     id: string;
@@ -156,6 +156,77 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
         onAfterPrint: () => onOpenChange(false),
     });
 
+    const handleDownloadWord = () => {
+        if (!componentRef.current || !data) return;
+
+        try {
+            const content = componentRef.current.innerHTML;
+            
+            // Clean up print-only styles or hide elements like banners/buttons from the export
+            const cleanedContent = content
+                .replace(/class="[^"]*print:hidden[^"]*"/g, 'style="display:none;"')
+                .replace(/<style>[\s\S]*?<\/style>/g, ''); // Remove print styles
+
+            const title = isRecall ? 'BIÊN BẢN THU HỒI TÀI SẢN' : 'BIÊN BẢN BÀN GIAO TÀI SẢN';
+
+            const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+    <meta charset='utf-8'>
+    <title>${title}</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 11pt;
+            line-height: 1.3;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        th, td {
+            border: 1px solid #000000;
+            padding: 5px;
+            vertical-align: middle;
+        }
+        .text-center { text-align: center; }
+        .font-bold { font-weight: bold; }
+        .underline { text-decoration: underline; }
+        .uppercase { text-transform: uppercase; }
+        .italic { font-style: italic; }
+    </style>
+</head>
+<body>
+    ${cleanedContent}
+</body>
+</html>`;
+
+            const blob = new Blob(['\ufeff' + header], {
+                type: 'application/msword'
+            });
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            
+            const rName = data.employee_name || 'Nguoi_Nhan';
+            const activeDateStr = isRecall && recallDate ? recallDate : data.created_at;
+            const dateObj = new Date(activeDateStr || new Date());
+            const dateStr = `${String(dateObj.getDate()).padStart(2, '0')}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${dateObj.getFullYear()}`;
+            const prefix = isRecall ? 'BBTH' : 'BBBG';
+            const fileName = `${prefix}_${rName.replace(/\s+/g, '_')}_${dateStr}.doc`;
+
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            toast.success("Đã tải xuống file Word!");
+        } catch (error) {
+            console.error("Word generation failed:", error);
+            toast.error("Lỗi khi tạo file Word.");
+        }
+    };
+
     if (!open || !data) return null;
 
     // Defaults match the reference file
@@ -213,7 +284,11 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                         <Button variant="outline" onClick={() => onOpenChange(false)}>Đóng</Button>
-                        <Button onClick={handlePrint} style={{ background: '#2563eb', color: '#fff', border: 'none' }}>
+                        <Button onClick={handleDownloadWord} style={{ background: '#10b981', color: '#fff', border: 'none', display: 'flex', alignItems: 'center' }}>
+                            <Download style={{ width: 16, height: 16, marginRight: 6 }} />
+                            Tải Word
+                        </Button>
+                        <Button onClick={handlePrint} style={{ background: '#2563eb', color: '#fff', border: 'none', display: 'flex', alignItems: 'center' }}>
                             <Printer style={{ width: 16, height: 16, marginRight: 6 }} />
                             In Biên Bản
                         </Button>
