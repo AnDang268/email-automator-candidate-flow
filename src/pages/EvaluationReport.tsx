@@ -756,12 +756,12 @@ export default function EvaluationReport() {
           actions={
             <div className="flex items-center gap-2">
               {activeTab === 'detail' && (
-                <Button onClick={() => setActiveTab('overview')} variant="outline" size="sm" className="bg-white/10 text-white hover:bg-white/20">
+                <Button onClick={() => setActiveTab('overview')} variant="outline" size="sm" className="header-action-button transition-all">
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   {t('analytics.backBtn')}
                 </Button>
               )}
-              <Button onClick={fetchEvaluations} variant="outline" size="sm" disabled={isLoading} className="bg-white/10 text-white hover:bg-white/20">
+              <Button onClick={fetchEvaluations} variant="outline" size="sm" disabled={isLoading} className="header-action-button transition-all">
                 <Filter className="h-4 w-4 mr-2" />
                 {t('evaluationReport.filterData')}
               </Button>
@@ -772,7 +772,7 @@ export default function EvaluationReport() {
                 </Button>
               )}
               {can.exportEvaluation() && (
-                <Button onClick={exportToCSV} variant="outline" size="sm" className="bg-white/10 text-white hover:bg-white/20">
+                <Button onClick={exportToCSV} variant="outline" size="sm" className="header-action-button transition-all">
                   <Download className="h-4 w-4 mr-2" />
                   {t('evaluationReport.csvExport')}
                 </Button>

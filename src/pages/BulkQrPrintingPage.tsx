@@ -635,11 +635,11 @@ export default function BulkQrPrintingPage() {
                         onBackClick={() => navigate('/')}
                         actions={
                             <div className="flex gap-2">
-                                <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><SettingsIcon className="w-4 h-4 mr-1" /> {t('printing.settings')}</Button>
-                                <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Key className="w-4 h-4 mr-1" /> {t('printing.auth')}</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="header-action-button transition-all active:scale-95"><SettingsIcon className="w-4 h-4 mr-1" /> {t('printing.settings')}</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="header-action-button transition-all active:scale-95"><Key className="w-4 h-4 mr-1" /> {t('printing.auth')}</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowMisaPicker(true)} className="bg-[#1A6B3C] text-white hover:bg-[#155730] border-none shadow-md font-bold transition-all active:scale-95"><Box className="w-4 h-4 mr-1" /> {t('printing.misa')}</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="header-action-button transition-all active:scale-95"><Upload className="w-4 h-4 mr-1" /> {t('printing.import')}</Button>
-                                <Button variant="outline" size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Plus className="w-4 h-4 mr-1" /> {t('printing.add')}</Button>
+                                <Button variant="outline" size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="header-action-button transition-all active:scale-95"><Plus className="w-4 h-4 mr-1" /> {t('printing.add')}</Button>
                             </div>
                         }
                     />

@@ -506,8 +506,8 @@ export default function ITSummaryReport() {
                     ]}
                     actions={
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={fetchData} className="bg-white/10 hover:bg-white/20 text-white border-white/30 transition-colors">
-                                <RefreshCw className="mr-2 h-4 w-4" /> {t('common.loading')}
+                            <Button variant="outline" size="sm" onClick={fetchData} className="header-action-button transition-all">
+                                <RefreshCw className="mr-2 h-4 w-4" /> {t('common.refresh')}
                             </Button>
                             {activeTab !== 'overview' && (
                                 <Button variant="outline" size="sm" onClick={() => exportToExcel(activeTab as any)} className="header-action-button">
@@ -695,10 +695,12 @@ export default function ITSummaryReport() {
                                     <div className="flex justify-between items-center">
                                         <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
                                             <ClipboardList className="w-5 h-5 text-red-600" />
-                                            Giao dịch gần đây (Bàn giao & Cấp phát) - Năm {selectedYear}
+                                            {i18n.language === 'vi' 
+                                                ? `Giao dịch gần đây (Bàn giao & Cấp phát) - Năm ${selectedYear}` 
+                                                : `Recent Transactions (Handover & Allocation) - Year ${selectedYear}`}
                                         </CardTitle>
                                         <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-none">
-                                            {recentTransactions.length} Giao dịch
+                                            {i18n.language === 'vi' ? `${recentTransactions.length} Giao dịch` : `${recentTransactions.length} Transactions`}
                                         </Badge>
                                     </div>
                                 </CardHeader>
@@ -706,21 +708,23 @@ export default function ITSummaryReport() {
                                     <Table>
                                         <TableHeader className="bg-slate-50/30">
                                             <TableRow>
-                                                <TableHead className="w-12 text-center">STT</TableHead>
-                                                <TableHead>Ngày</TableHead>
-                                                <TableHead>Danh mục</TableHead>
-                                                <TableHead>Tên tài sản / Nội dung</TableHead>
-                                                <TableHead>Mã TS/Mã YC</TableHead>
-                                                <TableHead className="text-center">Số lượng</TableHead>
-                                                <TableHead className="text-right">Giá trị (VND)</TableHead>
-                                                <TableHead className="text-center">Trạng thái</TableHead>
+                                                <TableHead className="w-12 text-center">{i18n.language === 'vi' ? 'STT' : 'No.'}</TableHead>
+                                                <TableHead>{t('common.date')}</TableHead>
+                                                <TableHead>{t('assets.columns.category')}</TableHead>
+                                                <TableHead>{i18n.language === 'vi' ? 'Tên tài sản / Nội dung' : 'Asset Name / Content'}</TableHead>
+                                                <TableHead>{i18n.language === 'vi' ? 'Mã TS/Mã YC' : 'Asset Code / PR Code'}</TableHead>
+                                                <TableHead className="text-center">{t('assets.columns.quantity')}</TableHead>
+                                                <TableHead className="text-right">{t('reports.value')}</TableHead>
+                                                <TableHead className="text-center">{t('common.status')}</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
                                             {recentTransactions.length === 0 ? (
                                                 <TableRow>
                                                     <TableCell colSpan={8} className="h-32 text-center text-slate-400 italic">
-                                                        Không có giao dịch nào được ghi nhận trong năm {selectedYear}
+                                                        {i18n.language === 'vi' 
+                                                            ? `Không có giao dịch nào được ghi nhận trong năm ${selectedYear}` 
+                                                            : `No transactions recorded in year ${selectedYear}`}
                                                     </TableCell>
                                                 </TableRow>
                                             ) : (
@@ -753,7 +757,9 @@ export default function ITSummaryReport() {
                                                                 "text-[10px] font-bold px-2 py-0.5",
                                                                 tr.value > 0 ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : "bg-slate-100 text-slate-600 hover:bg-slate-100"
                                                             )}>
-                                                                {tr.value > 0 ? "Mua mới" : "Thu hồi/Tái cấp"}
+                                                                {tr.value > 0 
+                                                                    ? (i18n.language === 'vi' ? "Mua mới" : "New Purchase") 
+                                                                    : (i18n.language === 'vi' ? "Thu hồi/Tái cấp" : "Recall / Reallocate")}
                                                             </Badge>
                                                         </TableCell>
                                                     </TableRow>
@@ -770,27 +776,27 @@ export default function ITSummaryReport() {
                              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border shadow-sm">
                                 <div className="flex items-center gap-4">
                                     <div className="space-y-1">
-                                        <Label className="text-xs font-bold uppercase text-slate-500">Năm lựa chọn</Label>
+                                        <Label className="text-xs font-bold uppercase text-slate-500">{i18n.language === 'vi' ? 'Năm lựa chọn' : 'Selected Year'}</Label>
                                         <Select value={selectedYear} onValueChange={setSelectedYear}>
                                             <SelectTrigger className="w-[180px] h-10 border-slate-200 bg-slate-50/50">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="ALL">Tất cả thời gian</SelectItem>
-                                                {[2026, 2025, 2024, 2023, 2022].map(y => <SelectItem key={y} value={y.toString()}>Năm {y}</SelectItem>)}
+                                                <SelectItem value="ALL">{i18n.language === 'vi' ? 'Tất cả thời gian' : 'All Time'}</SelectItem>
+                                                {[2026, 2025, 2024, 2023, 2022].map(y => <SelectItem key={y} value={y.toString()}>{i18n.language === 'vi' ? `Năm ${y}` : `Year ${y}`}</SelectItem>)}
                                             </SelectContent>
                                         </Select>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs font-bold uppercase text-slate-500">Nhóm theo</Label>
+                                        <Label className="text-xs font-bold uppercase text-slate-500">{i18n.language === 'vi' ? 'Nhóm theo' : 'Group By'}</Label>
                                         <Select value={inventoryGroupBy} onValueChange={(val: any) => setInventoryGroupBy(val)}>
                                             <SelectTrigger className="w-[180px] h-10 border-slate-200 bg-slate-50/50">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="category">Danh mục</SelectItem>
-                                                <SelectItem value="department">Phòng ban</SelectItem>
-                                                <SelectItem value="status">Trạng thái</SelectItem>
+                                                <SelectItem value="category">{t('assets.columns.category')}</SelectItem>
+                                                <SelectItem value="department">{t('assets.columns.department')}</SelectItem>
+                                                <SelectItem value="status">{t('assets.columns.status')}</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>

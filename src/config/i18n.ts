@@ -1310,8 +1310,43 @@ const resources = {
       "assets": {
         "title": "IT Assets Management",
         "description": "Manage company IT hardware assets, allocations, and requests",
-        "searchPlaceholder": "Search assets...",
+        "searchPlaceholder": "Search assets (name, code, department)...",
         "addBtn": "Add Asset",
+        "allocateBtn": "Allocate",
+        "printReport": "Print Report",
+        "reportsTitle": "Reports",
+        "reportsSystem": "Reporting System",
+        "allCategories": "All Categories",
+        "allYears": "All Years",
+        "allDepartments": "All Departments",
+        "allEmployees": "All Employees",
+        "countSummary": "{{count}} ASSETS",
+        "pageOf": "Page {{current}} of {{total}}",
+        "noAssetsFound": "No assets found",
+        "bulkDeleteConfirmTitle": "Confirm Bulk Delete",
+        "bulkDeleteConfirmDesc": "Are you sure you want to delete {{count}} selected assets? This action cannot be undone.",
+        "deleteSelectedCount": "Delete {{count}} assets",
+        "disposal": {
+          "reportTitle": "Asset Disposal Report",
+          "reportDesc": "Export disposal report for {{count}} selected assets"
+        },
+        "recall": {
+          "confirmTitle": "Confirm Recall",
+          "confirmDesc": "Return this asset to reserve stock",
+          "warning": "The system will recall asset <strong>{{name}}</strong>. This will also update the associated User Resource status and automatically generate a recall receipt.",
+          "reason": "Recall Reason",
+          "reasonPlaceholder": "Enter reason...",
+          "date": "Recall Date",
+          "confirmBtn": "Confirm Recall"
+        },
+        "reports": {
+          "inventoryReport": "Inventory Report",
+          "inventoryReportDesc": "Asset quantity & value",
+          "maintenanceHistory": "Maintenance History",
+          "maintenanceHistoryDesc": "Costs & repair logs",
+          "itSummary": "IT Summary",
+          "itSummaryDesc": "Device infrastructure summary"
+        },
         "tabs": {
           "list": "Asset List",
           "designer": "Label Designer (Layout A)",
@@ -1328,7 +1363,11 @@ const resources = {
           "actions": "Actions",
           "category": "Category",
           "department": "Department",
-          "price": "Price"
+          "price": "Price",
+          "labelCode": "Label Code",
+          "printQty": "Print Qty",
+          "condition": "Condition",
+          "quantity": "Quantity"
         },
         "status": {
           "inUse": "In Use",
@@ -1343,7 +1382,8 @@ const resources = {
           "LOST": "Lost",
           "DAMAGED": "Damaged",
           "RESERVED": "Reserved",
-          "TRANSFERRED": "Transferred"
+          "TRANSFERRED": "Transferred",
+          "UNASSIGNED": "Unassigned"
         },
         "categories": {
           "IT": "IT Equipment",
@@ -1398,6 +1438,51 @@ const resources = {
       "budget": {
         "title": "IT Budget",
         "description": "Manage and track IT budgets",
+        "titleDetail": "IT Budget",
+        "subTitleDetail": "KTT · Tflexvn",
+        "connected": "Connected",
+        "realtime": "Realtime",
+        "addCategoryBtn": "Add Item",
+        "importFileBtn": "Import File",
+        "costGroupBtn": "Cost Group",
+        "yearSingle": "Single Year",
+        "yearRange": "Year Range",
+        "yearTo": "to",
+        "loadingBudgetData": "Loading budget data...",
+        "budgetDetails": "Budget details {{year}}",
+        "fastSearch": "Fast search...",
+        "statusApproved": "Approved",
+        "statusPending": "Pending",
+        "statusRejected": "Rejected",
+        "tabs": {
+          "overview": "Overview",
+          "edit": "Edit",
+          "reports": "Reports",
+          "compare": "Compare & Analyze",
+          "print": "Signoff"
+        },
+        "kpis": {
+          "approvedBudget": "Approved Budget",
+          "approvedBudgetSub": "{{count}} items",
+          "projectItems": "Project Items",
+          "projectItemsSub": "Not in approved budget",
+          "actualSpent": "Actual Spent",
+          "actualSpentSub": "{{percent}}% of approved",
+          "remaining": "Remaining",
+          "remainingSub": "{{percent}}% unused",
+          "pendingApproval": "Pending Approval",
+          "pendingApprovalSub": "{{count}} items pending"
+        },
+        "columnsDetail": {
+          "parentGroup": "Parent Group",
+          "itemName": "Item Name",
+          "department": "Department",
+          "classification": "Classification",
+          "status": "Status",
+          "planned": "Planned",
+          "actual": "Actual",
+          "notes": "Notes"
+        },
         "categories": {
           "INVESTMENT": "Investment",
           "FIXED": "Fixed Cost",
@@ -3266,8 +3351,43 @@ const resources = {
       "assets": {
         "title": "Quản lý tài sản IT",
         "description": "Quản lý thiết bị phần cứng, cấp phát và thu hồi tài sản",
-        "searchPlaceholder": "Tìm kiếm thiết bị...",
+        "searchPlaceholder": "Tìm kiếm tài sản (tên, mã, bộ phận)...",
         "addBtn": "Thêm tài sản",
+        "allocateBtn": "Cấp phát",
+        "printReport": "Xuất bản in",
+        "reportsTitle": "Báo cáo",
+        "reportsSystem": "Hệ thống báo cáo",
+        "allCategories": "Tất cả danh mục",
+        "allYears": "Tất cả các năm",
+        "allDepartments": "Tất cả bộ phận",
+        "allEmployees": "Tất cả nhân viên",
+        "countSummary": "{{count}} TÀI SẢN",
+        "pageOf": "Trang {{current}} trên {{total}}",
+        "noAssetsFound": "Không tìm thấy tài sản nào",
+        "bulkDeleteConfirmTitle": "Xác nhận xóa hàng loạt",
+        "bulkDeleteConfirmDesc": "Bạn có chắc chắn muốn xóa {{count}} tài sản đã chọn? Hành động này không thể hoàn tác.",
+        "deleteSelectedCount": "Xóa {{count}} tài sản",
+        "disposal": {
+          "reportTitle": "Biên bản thanh lý tài sản",
+          "reportDesc": "Xuất biên bản thanh lý cho {{count}} tài sản đã chọn"
+        },
+        "recall": {
+          "confirmTitle": "Xác nhận thu hồi",
+          "confirmDesc": "Hoàn trả tài sản này về kho dữ trữ",
+          "warning": "Hệ thống sẽ thực hiện thu hồi tài sản <strong>{{name}}</strong>. Đồng thời cập nhật trạng thái Resource liên quan và tự động tạo biên bản thu hồi bên Quản lý tài nguyên.",
+          "reason": "Lý do thu hồi",
+          "reasonPlaceholder": "Nhập lý do...",
+          "date": "Ngày thu hồi",
+          "confirmBtn": "Xác nhận thu hồi"
+        },
+        "reports": {
+          "inventoryReport": "Báo cáo tồn kho",
+          "inventoryReportDesc": "Số lượng & giá trị tài sản",
+          "maintenanceHistory": "Lịch sử bảo trì",
+          "maintenanceHistoryDesc": "Chi phí & nhật ký sửa chữa",
+          "itSummary": "Tổng hợp IT",
+          "itSummaryDesc": "Tóm tắt hạ tầng thiết bị"
+        },
         "tabs": {
           "list": "Danh sách tài sản",
           "designer": "Thiết lập Tem nhãn (Layout A)",
@@ -3284,7 +3404,11 @@ const resources = {
           "actions": "Thao tác",
           "category": "Danh mục",
           "department": "Bộ phận",
-          "price": "Giá mua"
+          "price": "Giá mua",
+          "labelCode": "Mã in tem",
+          "printQty": "Số bản in",
+          "condition": "Tình trạng",
+          "quantity": "Số lượng"
         },
         "status": {
           "inUse": "Đang sử dụng",
@@ -3299,7 +3423,8 @@ const resources = {
           "LOST": "Thất lạc",
           "DAMAGED": "Hư hỏng",
           "RESERVED": "Dự phòng",
-          "TRANSFERRED": "Đã điều chuyển"
+          "TRANSFERRED": "Đã điều chuyển",
+          "UNASSIGNED": "Chưa cấp phát"
         },
         "categories": {
           "IT": "Thiết bị IT",
@@ -3354,6 +3479,51 @@ const resources = {
       "budget": {
         "title": "Ngân sách IT",
         "description": "Quản lý và theo dõi ngân sách IT",
+        "titleDetail": "Ngân Sách IT",
+        "subTitleDetail": "KTT · Tflexvn",
+        "connected": "Đã kết nối",
+        "realtime": "Realtime",
+        "addCategoryBtn": "Thêm hạng mục",
+        "importFileBtn": "Nhập file",
+        "costGroupBtn": "Nhóm chi phí",
+        "yearSingle": "Năm đơn",
+        "yearRange": "Dải năm",
+        "yearTo": "đến",
+        "loadingBudgetData": "Đang tải dữ liệu ngân sách...",
+        "budgetDetails": "Chi tiết ngân sách {{year}}",
+        "fastSearch": "Tìm kiếm nhanh...",
+        "statusApproved": "Đã duyệt",
+        "statusPending": "Chờ duyệt",
+        "statusRejected": "Từ chối",
+        "tabs": {
+          "overview": "Tổng quan",
+          "edit": "✏ Chỉnh sửa",
+          "reports": "Báo cáo",
+          "compare": "So sánh & Phân tích",
+          "print": "Trình ký"
+        },
+        "kpis": {
+          "approvedBudget": "NS cố định đã duyệt",
+          "approvedBudgetSub": "{{count}} hạng mục",
+          "projectItems": "Hạng mục Dự án",
+          "projectItemsSub": "Chưa tính vào NS cố định",
+          "actualSpent": "Đã thực chi",
+          "actualSpentSub": "{{percent}}% NS đã duyệt",
+          "remaining": "Còn lại",
+          "remainingSub": "{{percent}}% chưa dùng",
+          "pendingApproval": "Chờ duyệt",
+          "pendingApprovalSub": "{{count}} hạng mục chờ"
+        },
+        "columnsDetail": {
+          "parentGroup": "Nhóm cha",
+          "itemName": "Tên hạng mục",
+          "department": "Bộ phận",
+          "classification": "Phân loại",
+          "status": "Trạng thái",
+          "planned": "Dự toán",
+          "actual": "Thực chi",
+          "notes": "Ghi chú"
+        },
         "categories": {
           "INVESTMENT": "Đầu tư",
           "FIXED": "Định phí",

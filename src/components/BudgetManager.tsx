@@ -966,27 +966,27 @@ export function BudgetManager() {
       <Tabs value={activeTab} onValueChange={(v: string) => setActiveTab(v as TabType)} className="space-y-6">
         {/* Full Header Navigation */}
         <div className="bg-white border-b -mx-6 -mt-6 px-6 pt-4 space-y-4 no-print">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between border-b pb-4 mb-4">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-[#1A6B3C]/10 rounded-lg">
                 <BarChart3 className="w-6 h-6 text-[#1A6B3C]" />
               </div>
-              <h1 className="text-xl font-bold">Ngân Sách IT <small className="text-[#BBB] font-normal text-xs ml-1">KTT · Tflexvn</small></h1>
+              <h1 className="text-xl font-bold">{t('budget.titleDetail')} <small className="text-[#BBB] font-normal text-xs ml-1">{t('budget.subTitleDetail')}</small></h1>
             </div>
             <div className="flex items-center gap-4 text-xs text-[#999]">
-               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50] animate-pulse" />Realtime</div>
-               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50]" />Đã kết nối</div>
+               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50] animate-pulse" />{t('budget.realtime')}</div>
+               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50]" />{t('budget.connected')}</div>
             </div>
           </div>
 
           <div className="flex items-center justify-between">
             <TabsList className="bg-transparent border-b h-auto p-0 rounded-none gap-8">
               {[
-                { id: 'overview', label: 'Tổng quan', icon: FileText },
-                { id: 'edit', label: '✏ Chỉnh sửa', icon: Edit },
-                { id: 'reports', label: 'Báo cáo', icon: PieChart },
-                { id: 'compare', label: 'So sánh & Phân tích', icon: BarChart3 },
-                { id: 'print', label: 'Trình ký', icon: Printer },
+                { id: 'overview', label: t('budget.tabs.overview'), icon: FileText },
+                { id: 'edit', label: t('budget.tabs.edit'), icon: Edit },
+                { id: 'reports', label: t('budget.tabs.reports'), icon: PieChart },
+                { id: 'compare', label: t('budget.tabs.compare'), icon: BarChart3 },
+                { id: 'print', label: t('budget.tabs.print'), icon: Printer },
               ].map(tab => (
                 <TabsTrigger 
                   key={tab.id} 
@@ -999,11 +999,11 @@ export function BudgetManager() {
             </TabsList>
 
             <div className="flex items-center gap-2 pb-2">
-              <Button variant="outline" size="sm" className="h-9 text-xs font-bold text-[#1A6B3C] border-[#1A6B3C]/30 bg-[#1A6B3C]/5" onClick={handleExportExcel}><Download className="w-3.5 h-3.5 mr-1" /> Tải Excel</Button>
-              <Button size="sm" className="h-9 bg-[#1A6B3C] hover:bg-[#155730] text-xs font-bold shadow-md shadow-[#1A6B3C]/20" onClick={() => { setEditingItem(null); setName(''); setShowDialog(true); }}><Plus className="w-3.5 h-3.5 mr-1" /> Thêm hạng mục</Button>
+              <Button variant="outline" size="sm" className="h-9 text-xs font-bold text-[#1A6B3C] border-[#1A6B3C]/30 bg-[#1A6B3C]/5" onClick={handleExportExcel}><Download className="w-3.5 h-3.5 mr-1" /> {t('common.export')}</Button>
+              <Button size="sm" className="h-9 bg-[#1A6B3C] hover:bg-[#155730] text-xs font-bold shadow-md shadow-[#1A6B3C]/20" onClick={() => { setEditingItem(null); setName(''); setShowDialog(true); }}><Plus className="w-3.5 h-3.5 mr-1" /> {t('budget.addCategoryBtn')}</Button>
               <div className="w-px h-6 bg-zinc-200 mx-1" />
-              <Button variant="ghost" size="sm" className="h-9 text-xs font-semibold" onClick={() => fileInputRef.current?.click()}><Upload className="w-3.5 h-3.5 mr-1" /> Nhập file</Button>
-              <Button variant="ghost" size="sm" className="h-9 text-xs font-semibold" onClick={() => setShowGroupDialog(true)}><Layers className="w-3.5 h-3.5 mr-1" /> Nhóm chi phí</Button>
+              <Button variant="ghost" size="sm" className="h-9 text-xs font-semibold" onClick={() => fileInputRef.current?.click()}><Upload className="w-3.5 h-3.5 mr-1" /> {t('budget.importFileBtn')}</Button>
+              <Button variant="ghost" size="sm" className="h-9 text-xs font-semibold" onClick={() => setShowGroupDialog(true)}><Layers className="w-3.5 h-3.5 mr-1" /> {t('budget.costGroupBtn')}</Button>
             </div>
           </div>
         </div>
@@ -1012,8 +1012,8 @@ export function BudgetManager() {
         <div className="flex items-center justify-between no-print">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 bg-zinc-50 p-1 rounded-lg border">
-              <button type="button" onClick={() => setIsRangeMode(false)} className={cn("px-3 py-1 rounded-md text-[11px] font-bold transition-all", !isRangeMode ? "bg-white shadow-sm text-[#1A6B3C]" : "text-zinc-500 hover:text-zinc-700")}>Năm đơn</button>
-              <button type="button" onClick={() => setIsRangeMode(true)} className={cn("px-3 py-1 rounded-md text-[11px] font-bold transition-all", isRangeMode ? "bg-white shadow-sm text-[#1A6B3C]" : "text-zinc-500 hover:text-zinc-700")}>Dải năm</button>
+              <button type="button" onClick={() => setIsRangeMode(false)} className={cn("px-3 py-1 rounded-md text-[11px] font-bold transition-all", !isRangeMode ? "bg-white shadow-sm text-[#1A6B3C]" : "text-zinc-500 hover:text-zinc-700")}>{t('budget.yearSingle')}</button>
+              <button type="button" onClick={() => setIsRangeMode(true)} className={cn("px-3 py-1 rounded-md text-[11px] font-bold transition-all", isRangeMode ? "bg-white shadow-sm text-[#1A6B3C]" : "text-zinc-500 hover:text-zinc-700")}>{t('budget.yearRange')}</button>
             </div>
             <div className="flex items-center gap-2">
               <Select value={selectedYear} onValueChange={setSelectedYear}>
@@ -1022,7 +1022,7 @@ export function BudgetManager() {
               </Select>
               {isRangeMode && (
                 <>
-                  <span className="text-zinc-400 text-xs">đến</span>
+                  <span className="text-zinc-400 text-xs">{t('budget.yearTo')}</span>
                   <Select value={selectedYearEnd} onValueChange={setSelectedYearEnd}>
                     <SelectTrigger className="h-8 w-[80px] text-xs font-bold"><SelectValue /></SelectTrigger>
                     <SelectContent>{['2024', '2025', '2026', '2027', '2028'].filter(y => parseInt(y) >= parseInt(selectedYear)).map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent>
@@ -1041,18 +1041,18 @@ export function BudgetManager() {
                 <RefreshCw className="h-6 w-6 text-zinc-400" />
               </div>
             </div>
-            <p className="mt-4 text-sm font-medium text-zinc-500 animate-pulse">Đang tải dữ liệu ngân sách...</p>
+            <p className="mt-4 text-sm font-medium text-zinc-500 animate-pulse">{t('budget.loadingBudgetData')}</p>
           </div>
         ) : (
           <>
             <TabsContent value="overview" className="space-y-6 mt-0 border-none p-0 focus-visible:ring-0">
               <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
               {[
-                { label: 'NS cố định đã duyệt', value: stats.totalApproved, sub: `${items.filter(i => i.status === 'APPROVED').length} hạng mục`, color: 'blue' },
-                { label: 'Hạng mục Dự án', value: stats.totalProject, sub: 'Chưa tính vào NS cố định', color: 'amber' },
-                { label: 'Đã thực chi', value: stats.totalSpent, sub: `${stats.spentPercent.toFixed(0)}% NS đã duyệt`, color: 'green' },
-                { label: 'Còn lại', value: stats.remaining, sub: `${(100 - stats.spentPercent).toFixed(0)}% chưa dùng`, color: 'gray' },
-                { label: 'Chờ duyệt', value: 0, sub: `${stats.pendingCount} hạng mục chờ`, color: 'orange' },
+                { label: t('budget.kpis.approvedBudget'), value: stats.totalApproved, sub: t('budget.kpis.approvedBudgetSub', { count: items.filter(i => i.status === 'APPROVED').length }), color: 'blue' },
+                { label: t('budget.kpis.projectItems'), value: stats.totalProject, sub: t('budget.kpis.projectItemsSub'), color: 'amber' },
+                { label: t('budget.kpis.actualSpent'), value: stats.totalSpent, sub: t('budget.kpis.actualSpentSub', { percent: stats.spentPercent.toFixed(0) }), color: 'green' },
+                { label: t('budget.kpis.remaining'), value: stats.remaining, sub: t('budget.kpis.remainingSub', { percent: (100 - stats.spentPercent).toFixed(0) }), color: 'gray' },
+                { label: t('budget.kpis.pendingApproval'), value: 0, sub: t('budget.kpis.pendingApprovalSub', { count: stats.pendingCount }), color: 'orange' },
               ].map((kpi, idx) => (
                 <div key={idx} className={cn("bg-white border p-3.5 rounded-xl border-l-4 shadow-sm", kpi.color === 'blue' ? "border-l-[#1565C0]" : kpi.color === 'amber' ? "border-l-[#D68910]" : kpi.color === 'green' ? "border-l-[#1A6B3C]" : kpi.color === 'orange' ? "border-l-[#E67E22]" : "border-l-[#BBB]")}>
                   <div className="text-[10px] text-[#BBB] font-bold uppercase mb-1">{kpi.label}</div>
@@ -1064,11 +1064,11 @@ export function BudgetManager() {
 
             <Card className="border shadow-sm rounded-xl overflow-hidden">
                <div className="bg-[#FAFBF9] border-b px-4 py-3 flex items-center justify-between">
-                  <h3 className="text-sm font-bold">Chi tiết ngân sách {selectedYear}</h3>
+                  <h3 className="text-sm font-bold">{t('budget.budgetDetails', { year: selectedYear })}</h3>
                   <div className="flex gap-2">
                      <div className="relative w-64">
                         <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-[#BBB]" />
-                        <Input placeholder="Tìm kiếm nhanh..." className="h-7 pl-8 text-xs bg-white" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+                        <Input placeholder={t('budget.fastSearch')} className="h-7 pl-8 text-xs bg-white" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
                      </div>
                   </div>
                </div>
@@ -1076,14 +1076,14 @@ export function BudgetManager() {
                   <Table className="text-[12.5px]">
                      <TableHeader className="bg-[#FAFBF9]">
                         <TableRow>
-                          <TableHead>Nhóm cha</TableHead>
-                          <TableHead>Tên hạng mục</TableHead>
-                          <TableHead>Bộ phận</TableHead>
-                          <TableHead>Phân loại</TableHead>
-                          <TableHead>Trạng thái</TableHead>
-                          <TableHead className="text-right">Dự toán</TableHead>
-                          <TableHead className="text-right">Thực chi</TableHead>
-                          <TableHead>Ghi chú</TableHead>
+                          <TableHead>{t('budget.columnsDetail.parentGroup')}</TableHead>
+                          <TableHead>{t('budget.columnsDetail.itemName')}</TableHead>
+                          <TableHead>{t('budget.columnsDetail.department')}</TableHead>
+                          <TableHead>{t('budget.columnsDetail.classification')}</TableHead>
+                          <TableHead>{t('budget.columnsDetail.status')}</TableHead>
+                          <TableHead className="text-right">{t('budget.columnsDetail.planned')}</TableHead>
+                          <TableHead className="text-right">{t('budget.columnsDetail.actual')}</TableHead>
+                          <TableHead>{t('budget.columnsDetail.notes')}</TableHead>
                         </TableRow>
                      </TableHeader>
                      <TableBody>
@@ -1096,7 +1096,7 @@ export function BudgetManager() {
                               <TableCell><Badge variant="outline" className="text-[10px]">{item.category}</Badge></TableCell>
                               <TableCell>
                                  <Badge className={cn("text-[10px] shadow-none", item.status === 'APPROVED' ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700")}>
-                                    {item.status === 'APPROVED' ? 'Đã duyệt' : 'Chờ duyệt'}
+                                    {item.status === 'APPROVED' ? t('budget.statusApproved') : t('budget.statusPending')}
                                  </Badge>
                               </TableCell>
                               <TableCell key={item.id}>

@@ -1406,9 +1406,9 @@ export const BasicAssetsManager = () => {
   };
 
   const filterOptions: FilterOption[] = [
-    { value: 'all', label: 'Tất cả', count: totalCount },
+    { value: 'all', label: t('common.all'), count: totalCount },
     { value: 'ACTIVE', label: t('assets.status.ACTIVE') },
-    { value: 'UNASSIGNED', label: 'Chưa cấp phát' },
+    { value: 'UNASSIGNED', label: t('assets.status.UNASSIGNED') },
     { value: 'MAINTENANCE', label: t('assets.status.MAINTENANCE') },
     { value: 'RETIRED', label: t('assets.status.RETIRED') },
   ];
@@ -1428,14 +1428,14 @@ export const BasicAssetsManager = () => {
                   <Package className="h-7 w-7" />
                 </div>
                 <div>
-                  <h1 className="text-3xl font-black tracking-tight text-zinc-900 leading-none mb-1.5 font-geist">Cửa hàng Tài sản</h1>
-                  <p className="text-zinc-500 font-medium tracking-tight">Hệ thống quản lý trang thiết bị doanh nghiệp</p>
+                  <h1 className="text-3xl font-black tracking-tight text-zinc-900 leading-none mb-1.5 font-geist">{t('assets.title')}</h1>
+                  <p className="text-zinc-500 font-medium tracking-tight">{t('assets.description')}</p>
                 </div>
               </div>
 
               <HeaderActionButtonGroup className="bg-zinc-100/50 p-1.5 rounded-2xl border border-zinc-100/50">
                 <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
-                  Làm mới
+                  {t('common.refresh')}
                 </HeaderActionButton>
                 <HeaderActionButton icon={Upload} onClick={() => setShowImportDialog(true)}>
                   Import
@@ -1457,31 +1457,31 @@ export const BasicAssetsManager = () => {
                       icon={ClipboardList} 
                       className="bg-white text-red-600 hover:bg-red-50 border-red-200 shadow-sm"
                     >
-                      Báo cáo
+                      {t('assets.reportsTitle')}
                     </HeaderActionButton>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56 rounded-xl shadow-xl border-zinc-100 p-2">
-                    <DropdownMenuLabel className="text-zinc-500 font-bold text-[10px] uppercase tracking-widest px-2 py-1.5">Hệ thống báo cáo</DropdownMenuLabel>
+                    <DropdownMenuLabel className="text-zinc-500 font-bold text-[10px] uppercase tracking-widest px-2 py-1.5">{t('assets.reportsSystem')}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => navigate('/reports/inventory')} className="rounded-lg gap-2 cursor-pointer py-2.5">
                       <BarChart3 className="h-4 w-4 text-blue-500" />
                       <div className="flex flex-col">
-                        <span className="font-semibold text-sm">Báo cáo tồn kho</span>
-                        <span className="text-[10px] text-zinc-400">Số lượng & giá trị tài sản</span>
+                        <span className="font-semibold text-sm">{t('assets.reports.inventoryReport')}</span>
+                        <span className="text-[10px] text-zinc-400">{t('assets.reports.inventoryReportDesc')}</span>
                       </div>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate('/reports/maintenance')} className="rounded-lg gap-2 cursor-pointer py-2.5">
                       <History className="h-4 w-4 text-orange-500" />
                       <div className="flex flex-col">
-                        <span className="font-semibold text-sm">Lịch sử bảo trì</span>
-                        <span className="text-[10px] text-zinc-400">Chi phí & nhật ký sửa chữa</span>
+                        <span className="font-semibold text-sm">{t('assets.reports.maintenanceHistory')}</span>
+                        <span className="text-[10px] text-zinc-400">{t('assets.reports.maintenanceHistoryDesc')}</span>
                       </div>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate('/reports')} className="rounded-lg gap-2 cursor-pointer py-2.5">
                       <FileText className="h-4 w-4 text-green-500" />
                       <div className="flex flex-col">
-                        <span className="font-semibold text-sm">Tổng hợp IT</span>
-                        <span className="text-[10px] text-zinc-400">Tóm tắt hạ tầng thiết bị</span>
+                        <span className="font-semibold text-sm">{t('assets.reports.itSummary')}</span>
+                        <span className="text-[10px] text-zinc-400">{t('assets.reports.itSummaryDesc')}</span>
                       </div>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -1492,7 +1492,7 @@ export const BasicAssetsManager = () => {
                   onClick={handleExportExcel}
                   className="bg-white text-blue-600 hover:bg-blue-50 border-blue-200 shadow-sm font-bold"
                 >
-                  Tải Excel
+                  {t('common.export')}
                 </HeaderActionButton>
 
                 <HeaderActionButton 
@@ -1500,7 +1500,7 @@ export const BasicAssetsManager = () => {
                   onClick={() => window.print()}
                   className="bg-white text-[#1A6B3C] hover:bg-[#1A6B3C]/5 border-[#1A6B3C]/20 shadow-sm font-bold"
                 >
-                  Xuất bản in
+                  {t('assets.printReport')}
                 </HeaderActionButton>
 
                 {can.addAsset() && (
@@ -1509,7 +1509,7 @@ export const BasicAssetsManager = () => {
                     onClick={() => setShowAssignmentWizard(true)}
                     className="bg-red-600 text-white hover:bg-red-700 border-transparent shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
                   >
-                    Cấp phát
+                    {t('assets.allocateBtn')}
                   </HeaderActionButton>
                 )}
                 {can.addAsset() && (
@@ -1518,7 +1518,7 @@ export const BasicAssetsManager = () => {
                     onClick={() => handleOpenDialog()}
                     className="bg-zinc-900 text-white hover:bg-zinc-800 border-transparent shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
                   >
-                    Thêm mới
+                    {t('assets.addBtn')}
                   </HeaderActionButton>
                 )}
               </HeaderActionButtonGroup>
@@ -1531,7 +1531,7 @@ export const BasicAssetsManager = () => {
                 <AssetTableHeader
                   searchValue={searchTerm}
                   onSearchChange={setSearchTerm}
-                  searchPlaceholder="Tìm kiếm tài sản (tên, mã, bộ phận)..."
+                  searchPlaceholder={t('assets.searchPlaceholder')}
                   filters={filterOptions}
                   activeFilter={statusFilter}
                   onFilterChange={setStatusFilter}
@@ -1550,8 +1550,8 @@ export const BasicAssetsManager = () => {
                         <div className="flex items-center gap-2 truncate">
                           <span className="truncate">
                             {categoryFilter === 'all' 
-                              ? t('assets.report.allCategories') 
-                              : (categoryOptions.find(opt => opt.value === categoryFilter)?.label || "Danh mục...")}
+                              ? t('assets.allCategories') 
+                              : (categoryOptions.find(opt => opt.value === categoryFilter)?.label || t('assets.columns.category') + "...")}
                           </span>
                         </div>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -1559,9 +1559,9 @@ export const BasicAssetsManager = () => {
                     </PopoverTrigger>
                     <PopoverContent className="w-[200px] p-0 rounded-xl shadow-xl border-zinc-100" align="start">
                       <Command>
-                        <CommandInput placeholder="Tìm danh mục..." className="h-9" />
+                        <CommandInput placeholder={t('common.search')} className="h-9" />
                         <CommandList>
-                          <CommandEmpty>Không thấy.</CommandEmpty>
+                          <CommandEmpty>{t('common.none')}</CommandEmpty>
                           <CommandGroup>
                             <CommandItem
                               value="all"
@@ -1569,7 +1569,7 @@ export const BasicAssetsManager = () => {
                               className="cursor-pointer"
                             >
                               <Check className={cn("mr-2 h-4 w-4", categoryFilter === 'all' ? "opacity-100" : "opacity-0")} />
-                              Tất cả danh mục
+                              {t('assets.allCategories')}
                             </CommandItem>
                             {categoryOptions.map((opt) => (
                               <CommandItem
@@ -1599,7 +1599,7 @@ export const BasicAssetsManager = () => {
                       >
                         <div className="flex items-center gap-2 truncate">
                           <span className="truncate">
-                            {purchaseYearFilter === 'all' ? "Tất cả các năm" : purchaseYearFilter}
+                            {purchaseYearFilter === 'all' ? t('assets.allYears') : purchaseYearFilter}
                           </span>
                         </div>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -1607,9 +1607,9 @@ export const BasicAssetsManager = () => {
                     </PopoverTrigger>
                     <PopoverContent className="w-[150px] p-0 rounded-xl shadow-xl border-zinc-100" align="start">
                       <Command>
-                        <CommandInput placeholder="Tìm năm..." className="h-9" />
+                        <CommandInput placeholder={t('common.search')} className="h-9" />
                         <CommandList>
-                          <CommandEmpty>Không thấy.</CommandEmpty>
+                          <CommandEmpty>{t('common.none')}</CommandEmpty>
                           <CommandGroup>
                             <CommandItem
                               value="all"
@@ -1617,7 +1617,7 @@ export const BasicAssetsManager = () => {
                               className="cursor-pointer"
                             >
                               <Check className={cn("mr-2 h-4 w-4", purchaseYearFilter === 'all' ? "opacity-100" : "opacity-0")} />
-                              Tất cả các năm
+                              {t('assets.allYears')}
                             </CommandItem>
                             {yearOptions.map((year) => (
                               <CommandItem
@@ -1647,7 +1647,7 @@ export const BasicAssetsManager = () => {
                       >
                         <div className="flex items-center gap-2 truncate">
                           <span className="truncate">
-                            {departmentFilter === 'all' ? "Tất cả bộ phận" : departmentFilter}
+                            {departmentFilter === 'all' ? t('assets.allDepartments') : departmentFilter}
                           </span>
                         </div>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -1655,9 +1655,9 @@ export const BasicAssetsManager = () => {
                     </PopoverTrigger>
                     <PopoverContent className="w-[200px] p-0 rounded-xl shadow-xl border-zinc-100" align="start">
                       <Command>
-                        <CommandInput placeholder="Tìm bộ phận..." className="h-9" />
+                        <CommandInput placeholder={t('common.search')} className="h-9" />
                         <CommandList>
-                          <CommandEmpty>Không thấy.</CommandEmpty>
+                          <CommandEmpty>{t('common.none')}</CommandEmpty>
                           <CommandGroup>
                             <CommandItem
                               value="all"
@@ -1665,7 +1665,7 @@ export const BasicAssetsManager = () => {
                               className="cursor-pointer"
                             >
                               <Check className={cn("mr-2 h-4 w-4", departmentFilter === 'all' ? "opacity-100" : "opacity-0")} />
-                              Tất cả bộ phận
+                              {t('assets.allDepartments')}
                             </CommandItem>
                             {departments.map((dept) => (
                               <CommandItem
@@ -1699,8 +1699,8 @@ export const BasicAssetsManager = () => {
                           <User className="h-4 w-4 shrink-0 opacity-50" />
                           <span className="truncate">
                             {employeeFilter === 'all' 
-                              ? "Tất cả nhân viên" 
-                              : (employees.find(e => e.id === employeeFilter)?.full_name || "Nhân viên...")}
+                              ? t('assets.allEmployees') 
+                              : (employees.find(e => e.id === employeeFilter)?.full_name || t('sidebar.menu.Nhân viên') + "...")}
                           </span>
                         </div>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -1708,9 +1708,9 @@ export const BasicAssetsManager = () => {
                     </PopoverTrigger>
                     <PopoverContent className="w-[200px] p-0 rounded-xl shadow-xl border-zinc-100">
                       <Command>
-                        <CommandInput placeholder="Tìm nhân viên..." className="h-9" />
+                        <CommandInput placeholder={t('common.search')} className="h-9" />
                         <CommandList>
-                          <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                          <CommandEmpty>{t('common.none')}</CommandEmpty>
                           <CommandGroup>
                             <CommandItem
                               value="all"
@@ -1721,7 +1721,7 @@ export const BasicAssetsManager = () => {
                               className="flex items-center gap-2"
                             >
                               <Check className={cn("h-4 w-4", employeeFilter === 'all' ? "opacity-100" : "opacity-0")} />
-                              Tất cả nhân viên
+                              {t('assets.allEmployees')}
                             </CommandItem>
                             {employees.map((emp) => (
                               <CommandItem
@@ -1752,10 +1752,10 @@ export const BasicAssetsManager = () => {
             <div className="flex items-center justify-between pt-2">
               <div className="flex items-center gap-3">
                 <Badge variant="secondary" className="bg-zinc-100 text-zinc-600 border-none rounded-lg px-3 py-1 font-bold">
-                  {totalCount} TÀI SẢN
+                  {t('assets.countSummary', { count: totalCount })}
                 </Badge>
                 <span className="text-zinc-400 text-sm font-medium">
-                  Trang {currentPage} trên {totalPages}
+                  {t('assets.pageOf', { current: currentPage, total: totalPages })}
                 </span>
               </div>
             </div>
@@ -1770,7 +1770,7 @@ export const BasicAssetsManager = () => {
                 onSelectAll={handleSelectAll}
                 onBulkDelete={() => setShowBulkDeleteDialog(true)}
                 onPrint={() => handlePrintLabels(Array.from(selectedAssets.values()))}
-                itemName="tài sản"
+                itemName={t('assets.unit').toLowerCase()}
                 actions={
                   <Button
                     onClick={() => handlePrintDisposalReport(Array.from(selectedAssets.values()))}
@@ -1779,7 +1779,7 @@ export const BasicAssetsManager = () => {
                     className="min-h-[44px] md:min-h-[40px] font-bold border-red-200 text-red-600 hover:bg-red-50"
                   >
                     <FileText className="h-4 w-4 mr-2" />
-                    In thanh lý ({selectedAssets.size})
+                    {t('assets.disposal.reportTitle')} ({selectedAssets.size})
                   </Button>
                 }
               />
@@ -1804,7 +1804,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'asset_code'}
                     >
-                      Mã tài sản
+                      {t('assets.columns.code')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="label_asset_code"
@@ -1813,9 +1813,9 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'label_asset_code'}
                     >
-                      Mã in tem
+                      {t('assets.columns.labelCode')}
                     </ResizableTableHead>
-                    <TableHead className="w-[80px] font-bold text-blue-600">Số bản in</TableHead>
+                    <TableHead className="w-[80px] font-bold text-blue-600">{t('assets.columns.printQty')}</TableHead>
                     <ResizableTableHead
                       columnKey="asset_name"
                       width={columnWidths.asset_name}
@@ -1823,7 +1823,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'asset_name'}
                     >
-                      Tên tài sản
+                      {t('assets.columns.name')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="category"
@@ -1832,7 +1832,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'category'}
                     >
-                      Danh mục
+                      {t('assets.columns.category')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="department"
@@ -1841,7 +1841,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'department'}
                     >
-                      Bộ phận
+                      {t('assets.columns.department')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="status"
@@ -1850,7 +1850,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'status'}
                     >
-                      Trạng thái
+                      {t('assets.columns.status')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="condition"
@@ -1859,7 +1859,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'condition'}
                     >
-                      Tình trạng
+                      {t('assets.columns.condition')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="quantity"
@@ -1868,7 +1868,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'quantity'}
                     >
-                      Số lượng
+                      {t('assets.columns.quantity')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="price"
@@ -1877,7 +1877,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'price'}
                     >
-                      Giá mua
+                      {t('assets.columns.price')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="actions"
@@ -1886,7 +1886,7 @@ export const BasicAssetsManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'actions'}
                     >
-                      Thao tác
+                      {t('common.actions')}
                     </ResizableTableHead>
                   </TableRow>
                 </TableHeader>
@@ -1903,7 +1903,7 @@ export const BasicAssetsManager = () => {
                     <TableRow>
                       <TableCell colSpan={11} className="text-center py-8">
                         <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                        <p className="text-muted-foreground">Không tìm thấy tài sản nào</p>
+                        <p className="text-muted-foreground">{t('assets.noAssetsFound')}</p>
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -1943,7 +1943,7 @@ export const BasicAssetsManager = () => {
                 onPageChange={setCurrentPage}
                 totalItems={totalCount}
                 itemsPerPage={pageSize}
-                label="tài sản"
+                label={t('assets.unit').toLowerCase()}
               />
             )}
           </CardContent>
@@ -1952,16 +1952,15 @@ export const BasicAssetsManager = () => {
       <AlertDialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Xác nhận xóa hàng loạt</AlertDialogTitle>
+            <AlertDialogTitle>{t('assets.bulkDeleteConfirmTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa {selectedAssets.size} tài sản đã chọn?
-              Hành động này không thể hoàn tác.
+              {t('assets.bulkDeleteConfirmDesc', { count: selectedAssets.size })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Xóa {selectedAssets.size} tài sản
+              {t('assets.deleteSelectedCount', { count: selectedAssets.size })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -2044,33 +2043,33 @@ export const BasicAssetsManager = () => {
                 <History className="w-6 h-6 text-white rotate-180" />
               </div>
               <div>
-                <h3 className="text-xl font-black tracking-tight leading-none mb-1 uppercase">Xác nhận thu hồi</h3>
-                <p className="text-amber-100 text-xs font-medium opacity-90">Hoàn trả tài sản này về kho dữ trữ</p>
+                <h3 className="text-xl font-black tracking-tight leading-none mb-1 uppercase">{t('assets.recall.confirmTitle')}</h3>
+                <p className="text-amber-100 text-xs font-medium opacity-90">{t('assets.recall.confirmDesc')}</p>
               </div>
             </div>
           </div>
           
           <div className="p-6 space-y-6 bg-white">
             <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100">
-              <p className="text-xs text-amber-800 font-medium leading-relaxed">
-                Hệ thống sẽ thực hiện thu hồi tài sản <strong>{assetToRecall?.asset_name}</strong>. 
-                Đồng thời cập nhật trạng thái Resource liên quan và <strong>tự động tạo biên bản thu hồi</strong> bên Quản lý tài nguyên.
-              </p>
+              <p 
+                className="text-xs text-amber-800 font-medium leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: t('assets.recall.warning', { name: assetToRecall?.asset_name || '' }) }}
+              />
             </div>
 
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider ml-1">Lý do thu hồi</label>
+                <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider ml-1">{t('assets.recall.reason')}</label>
                 <Input 
                   value={recallReason} 
                   onChange={(e) => setRecallReason(e.target.value)}
-                  placeholder="Nhập lý do..."
+                  placeholder={t('assets.recall.reasonPlaceholder')}
                   className="rounded-xl border-zinc-100 focus:ring-amber-500"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider ml-1">Ngày thu hồi</label>
+                <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider ml-1">{t('assets.recall.date')}</label>
                 <Input 
                   type="date"
                   value={recallDate} 
@@ -2086,14 +2085,14 @@ export const BasicAssetsManager = () => {
                 className="flex-1 rounded-xl font-bold py-6 border-zinc-100 text-zinc-500"
                 onClick={() => setShowRecallDialog(false)}
               >
-                Hủy bỏ
+                {t('common.cancel')}
               </Button>
               <Button 
                 className="flex-1 rounded-xl font-bold py-6 bg-amber-600 hover:bg-amber-700 text-white"
                 onClick={confirmRecallAsset}
                 disabled={saving}
               >
-                {saving ? "Đang xử lý..." : "Xác nhận thu hồi"}
+                {saving ? t('common.saving') : t('assets.recall.confirmBtn')}
               </Button>
             </div>
           </div>
