@@ -764,7 +764,7 @@ export default function EvaluationReport() {
                 Lọc dữ liệu
               </Button>
               {can.exportEvaluation() && (
-                <Button onClick={exportToExcel} size="sm" className="bg-white text-green-700 hover:bg-white/90 font-bold border-none shadow-sm">
+                <Button variant="outline" onClick={exportToExcel} size="sm" className="bg-white text-green-700 hover:bg-white/90 font-bold border-none shadow-sm">
                   <Download className="h-4 w-4 mr-2" />
                   Excel
                 </Button>

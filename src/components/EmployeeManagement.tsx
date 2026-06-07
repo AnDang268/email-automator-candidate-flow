@@ -540,6 +540,7 @@ export function EmployeeManagement() {
               </Button>
               <CreateEmployeeFromCandidateDialog onEmployeeCreated={loadEmployees} />
               <Button 
+                variant="outline"
                 size="sm" 
                 onClick={openNewDialog}
                 className="bg-white text-red-600 hover:bg-white/90 border-none shadow-md font-bold"

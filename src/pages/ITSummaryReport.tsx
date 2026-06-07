@@ -508,7 +508,7 @@ export default function ITSummaryReport() {
                                 <RefreshCw className="mr-2 h-4 w-4" /> Làm mới
                             </Button>
                             {activeTab !== 'overview' && (
-                                <Button size="sm" onClick={() => exportToExcel(activeTab as any)} className="bg-white text-red-600 hover:bg-white/90 border-transparent shadow-sm font-semibold">
+                                <Button variant="outline" size="sm" onClick={() => exportToExcel(activeTab as any)} className="bg-white text-red-600 hover:bg-white/90 border-transparent shadow-sm font-semibold">
                                     <Download className="mr-2 h-4 w-4" /> Xuất Excel
                                 </Button>
                             )}
