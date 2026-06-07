@@ -237,14 +237,7 @@ const defaultCategoryOptions = [
   { value: 'OTHER', label: 'Other', icon: '📦' },
 ];
 
-const statusOptions = [
-  { value: 'ACTIVE', label: t('assets.status.ACTIVE'), color: 'bg-green-100 text-green-800', icon: '✅' },
-  { value: 'MAINTENANCE', label: t('assets.status.MAINTENANCE'), color: 'bg-yellow-100 text-yellow-800', icon: '⚠️' },
-  { value: 'RETIRED', label: t('assets.status.RETIRED'), color: 'bg-red-100 text-red-800', icon: '📴' },
-  { value: 'DISPOSED', label: t('assets.status.DISPOSED'), color: 'bg-slate-100 text-slate-800', icon: '🗑️' },
-  { value: 'LOST', label: t('assets.status.LOST'), color: 'bg-zinc-800 text-white', icon: '❓' },
-  { value: 'DAMAGED', label: t('assets.status.DAMAGED'), color: 'bg-orange-100 text-orange-800', icon: '💥' },
-];
+
 
 const conditionOptions = [
   { value: 'NEW', label: 'New', color: 'bg-green-100 text-green-800', icon: '✨' },
@@ -385,6 +378,15 @@ export const BasicAssetsManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { can } = usePermissions();
+
+  const statusOptions = [
+    { value: 'ACTIVE', label: t('assets.status.ACTIVE'), color: 'bg-green-100 text-green-800', icon: '✅' },
+    { value: 'MAINTENANCE', label: t('assets.status.MAINTENANCE'), color: 'bg-yellow-100 text-yellow-800', icon: '⚠️' },
+    { value: 'RETIRED', label: t('assets.status.RETIRED'), color: 'bg-red-100 text-red-800', icon: '📴' },
+    { value: 'DISPOSED', label: t('assets.status.DISPOSED'), color: 'bg-slate-100 text-slate-800', icon: '🗑️' },
+    { value: 'LOST', label: t('assets.status.LOST'), color: 'bg-zinc-800 text-white', icon: '❓' },
+    { value: 'DAMAGED', label: t('assets.status.DAMAGED'), color: 'bg-orange-100 text-orange-800', icon: '💥' },
+  ];
 
   // Resizable columns hook
   const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
