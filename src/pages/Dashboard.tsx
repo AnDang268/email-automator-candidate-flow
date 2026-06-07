@@ -197,7 +197,10 @@ const Dashboard = () => {
                       {profile?.full_name || user?.email?.split('@')[0]}
                     </p>
                     <p className="text-xs text-slate-500 mt-1 uppercase tracking-wide">
-                      {profile?.role || 'User'}
+                      {profile?.role_code === 'super_admin' ? '👑 Super Admin' :
+                        profile?.role_code === 'hr_admin' ? '🛡️ HR Admin' :
+                          profile?.role_code === 'hr_manager' ? '👨‍💼 HR Manager' :
+                            profile?.role_code === 'hr_staff' ? '👥 HR Staff' : '👀 Viewer'}
                     </p>
                   </div>
                   <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold border border-blue-200">
@@ -265,7 +268,7 @@ const Dashboard = () => {
 
       {/* Footer */}
       <footer className="py-8 text-center text-slate-400 text-sm">
-        <p>&copy; {new Date().getFullYear()} Email Automator System. All rights reserved.</p>
+        <p>{t('common.copyright', { year: new Date().getFullYear() })}</p>
       </footer>
     </div>
   );

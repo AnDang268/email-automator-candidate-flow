@@ -533,7 +533,7 @@ export function OperaStyleSidebar({
             )}
           </div>
           <p className="text-xs text-gray-500 truncate">
-            {item.description}
+            {t(`sidebar.description.${item.title}`, item.description)}
           </p>
         </div>
       ) : (

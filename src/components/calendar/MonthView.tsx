@@ -14,6 +14,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Clock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface MonthViewProps {
   currentDate: Date;
@@ -28,6 +29,7 @@ export default function MonthView({
   onEventClick,
   onDateClick,
 }: MonthViewProps) {
+  const { t, i18n } = useTranslation();
   const [openPopoverId, setOpenPopoverId] = useState<string | null>(null);
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -100,7 +102,9 @@ export default function MonthView({
     return date.getMonth() === month;
   };
 
-  const weekDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  const weekDays = i18n.language === 'en'
+    ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
   return (
     <Card className="p-4">
@@ -168,20 +172,20 @@ export default function MonthView({
                         className="text-xs text-blue-600 hover:text-blue-800 font-medium cursor-pointer hover:underline"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        +{dayEvents.length - 2} sự kiện khác
+                        {t('calendar.moreEvents', { count: dayEvents.length - 2 })}
                       </div>
                     </PopoverTrigger>
                     <PopoverContent className="w-80 p-0" align="start">
                       <div className="p-3 border-b bg-muted/50">
                         <h4 className="font-semibold text-sm">
-                          {date.toLocaleDateString('vi-VN', {
+                          {date.toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', {
                             weekday: 'long',
                             day: 'numeric',
                             month: 'long'
                           })}
                         </h4>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          {dayEvents.length} sự kiện
+                          {t('calendar.eventsCount', { count: dayEvents.length })}
                         </p>
                       </div>
                       <div className="max-h-[400px] overflow-y-auto">
@@ -208,7 +212,7 @@ export default function MonthView({
                                 <div className="flex items-center gap-1 mt-1.5 text-xs text-muted-foreground">
                                   <Clock className="w-3 h-3" />
                                   {event.all_day ? (
-                                    'Cả ngày'
+                                    t('calendar.allDay')
                                   ) : (
                                     `${event.start_time} - ${event.end_time}`
                                   )}

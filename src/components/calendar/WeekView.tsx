@@ -7,6 +7,7 @@
 import { CalendarEvent } from '@/services/calendarEventService';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useTranslation } from 'react-i18next';
 
 interface WeekViewProps {
   currentDate: Date;
@@ -21,6 +22,7 @@ export default function WeekView({
   onEventClick,
   onDateClick,
 }: WeekViewProps) {
+  const { t, i18n } = useTranslation();
   // Get week days (Monday to Sunday)
   const getWeekDays = (): Date[] => {
     const days: Date[] = [];
@@ -80,12 +82,12 @@ export default function WeekView({
                 ${isTodayDate ? 'border-blue-500 border-2 bg-blue-50' : ''}
               `}
               onClick={() => onDateClick?.(date)}
-              title="Click để tạo sự kiện"
+              title={t('calendar.clickToCreate')}
             >
               {/* Date header */}
               <div className="text-center mb-3">
                 <div className="text-xs text-muted-foreground">
-                  {date.toLocaleDateString('vi-VN', { weekday: 'short' })}
+                  {date.toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', { weekday: 'short' })}
                 </div>
                 <div
                   className={`
@@ -114,7 +116,7 @@ export default function WeekView({
                 ))}
                 {dayEvents.length === 0 && (
                   <div className="text-xs text-muted-foreground text-center py-4">
-                    Không có sự kiện
+                    {t('calendar.noEvents')}
                   </div>
                 )}
               </div>

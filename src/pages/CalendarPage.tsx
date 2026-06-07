@@ -11,6 +11,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Filter, RefreshCw, Settings, Share2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from 'react-i18next';
 import {
   Card,
   CardDescription,
@@ -41,6 +42,8 @@ import { PageHeader } from "@/components/ui/responsive-layout";
 export default function CalendarPage() {
   const { toast } = useToast();
   const { can } = usePermissions();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
 
   // State
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -86,8 +89,8 @@ export default function CalendarPage() {
     } catch (error) {
       console.error('Error loading calendar data:', error);
       toast({
-        title: 'Lỗi',
-        description: 'Không thể tải dữ liệu lịch',
+        title: t('calendar.errorLoading'),
+        description: t('calendar.errorLoadingDesc'),
         variant: 'destructive',
       });
     } finally {
@@ -207,8 +210,8 @@ export default function CalendarPage() {
     // Reload events from database to ensure we have the latest data
     await loadEvents();
     toast({
-      title: 'Thành công',
-      description: 'Sự kiện đã được tạo',
+      title: t('common.success'),
+      description: t('calendar.eventCreated'),
     });
   };
 
@@ -219,8 +222,8 @@ export default function CalendarPage() {
     // Reload events from database to ensure we have the latest data
     await loadEvents();
     toast({
-      title: 'Thành công',
-      description: 'Sự kiện đã được cập nhật',
+      title: t('common.success'),
+      description: t('calendar.eventUpdated'),
     });
   };
 
@@ -231,8 +234,8 @@ export default function CalendarPage() {
     // Reload events from database to ensure we have the latest data
     await loadEvents();
     toast({
-      title: 'Thành công',
-      description: 'Sự kiện đã được xóa',
+      title: t('common.success'),
+      description: t('calendar.eventDeleted'),
     });
   };
 
@@ -301,30 +304,30 @@ export default function CalendarPage() {
 
       if (result.synced > 0) {
         toast({
-          title: '✅ Đồng bộ thành công',
-          description: `Đã thêm ${result.synced} lịch phỏng vấn từ đánh giá vào calendar`,
+          title: `✅ ${t('calendar.syncSuccess')}`,
+          description: t('calendar.syncSuccessDesc', { count: result.synced }),
         });
         // Reload events to show new ones
         await loadEvents();
       } else if (result.synced === 0 && result.failed === 0) {
         toast({
-          title: 'ℹ️ Không có gì để đồng bộ',
-          description: 'Tất cả đánh giá đã có lịch phỏng vấn trong calendar',
+          title: `ℹ️ ${t('calendar.syncNoNew')}`,
+          description: t('calendar.syncNoNewDesc'),
         });
       }
 
       if (result.failed > 0) {
         toast({
-          title: '⚠️ Một số lỗi xảy ra',
-          description: `${result.failed} đánh giá không thể đồng bộ`,
+          title: `⚠️ ${t('calendar.syncSomeFailed')}`,
+          description: t('calendar.syncSomeFailedDesc', { count: result.failed }),
           variant: 'destructive',
         });
       }
     } catch (error) {
       console.error('Error syncing evaluations:', error);
       toast({
-        title: '❌ Lỗi đồng bộ',
-        description: 'Không thể đồng bộ đánh giá vào calendar',
+        title: `❌ ${t('calendar.syncFailed')}`,
+        description: t('calendar.syncFailedDesc'),
         variant: 'destructive',
       });
     } finally {
@@ -336,11 +339,11 @@ export default function CalendarPage() {
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
-          title="Quản lý Lịch"
-          description="Quản lý tất cả sự kiện, cuộc họp và lịch phỏng vấn"
+          title={t('calendar.title')}
+          description={t('calendar.titleDesc')}
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
-            { label: "Lịch", href: "/calendar" }
+            { label: t('sidebar.menu.Dashboard', 'Dashboard'), href: "/" },
+            { label: t('calendar.title', 'Lịch'), href: "/calendar" }
           ]}
           actions={
             <div className="flex items-center gap-2">
@@ -355,7 +358,7 @@ export default function CalendarPage() {
                 ) : (
                   <RefreshCw className="w-4 h-4 mr-2" />
                 )}
-                Sync từ đánh giá
+                {t('calendar.syncBtn')}
               </Button>
 
               <Button
@@ -364,7 +367,7 @@ export default function CalendarPage() {
                 onClick={() => setSharingDialogOpen(true)}
               >
                 <Share2 className="w-4 h-4 mr-2" />
-                Chia sẻ
+                {t('calendar.shareBtn')}
               </Button>
 
               <Button
@@ -373,13 +376,13 @@ export default function CalendarPage() {
                 onClick={() => setSettingsDialogOpen(true)}
               >
                 <Settings className="w-4 h-4 mr-2" />
-                Google Calendar
+                {t('calendar.googleBtn')}
               </Button>
 
               {can.addCalendarEvent() && (
                 <Button onClick={() => setCreateDialogOpen(true)}>
                   <Plus className="w-4 h-4 mr-2" />
-                  Tạo sự kiện
+                  {t('calendar.createBtn')}
                 </Button>
               )}
             </div>
@@ -395,7 +398,7 @@ export default function CalendarPage() {
               <CardHeader className="py-3">
                 <CardDescription className="flex items-center gap-2">
                   <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                  Đã kết nối với Google Calendar - Sự kiện sẽ tự động đồng bộ
+                  {t('calendar.connectedGoogle')}
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -411,7 +414,7 @@ export default function CalendarPage() {
                 ←
               </Button>
               <Button variant="outline" size="sm" onClick={goToToday}>
-                Hôm nay
+                {t('calendar.todayBtn')}
               </Button>
               <Button variant="outline" size="sm" onClick={goToNext}>
                 →
@@ -419,20 +422,23 @@ export default function CalendarPage() {
 
               <div className="ml-4 font-semibold">
                 {view === 'month' &&
-                  currentDate.toLocaleDateString('vi-VN', {
+                  currentDate.toLocaleDateString(locale, {
                     month: 'long',
                     year: 'numeric',
                   })}
                 {view === 'week' &&
-                  `Tuần ${Math.ceil(currentDate.getDate() / 7)}, ${currentDate.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}`}
+                  (i18n.language === 'en' 
+                    ? `Week ${Math.ceil(currentDate.getDate() / 7)}, ${currentDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}`
+                    : `Tuần ${Math.ceil(currentDate.getDate() / 7)}, ${currentDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}`
+                  )}
                 {view === 'day' &&
-                  currentDate.toLocaleDateString('vi-VN', {
+                  currentDate.toLocaleDateString(locale, {
                     weekday: 'long',
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
                   })}
-                {view === 'list' && 'Sự kiện sắp tới'}
+                {view === 'list' && t('calendar.upcomingEvents')}
               </div>
             </div>
 
@@ -444,10 +450,10 @@ export default function CalendarPage() {
               >
                 <SelectTrigger className="w-[200px]">
                   <Filter className="w-4 h-4 mr-2" />
-                  <SelectValue placeholder="Loại sự kiện" />
+                  <SelectValue placeholder={t('calendar.eventType')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tất cả</SelectItem>
+                  <SelectItem value="all">{t('calendar.all')}</SelectItem>
                   {eventTypes.map((type) => (
                     <SelectItem key={type.id} value={type.code}>
                       {type.icon} {type.name}
@@ -474,10 +480,10 @@ export default function CalendarPage() {
       {/* Calendar Views */}
       <Tabs value={view} onValueChange={(v) => setView(v as any)}>
         <TabsList className="grid w-full max-w-md grid-cols-4">
-          <TabsTrigger value="month">Tháng</TabsTrigger>
-          <TabsTrigger value="week">Tuần</TabsTrigger>
-          <TabsTrigger value="day">Ngày</TabsTrigger>
-          <TabsTrigger value="list">Danh sách</TabsTrigger>
+          <TabsTrigger value="month">{t('calendar.viewMonth')}</TabsTrigger>
+          <TabsTrigger value="week">{t('calendar.viewWeek')}</TabsTrigger>
+          <TabsTrigger value="day">{t('calendar.viewDay')}</TabsTrigger>
+          <TabsTrigger value="list">{t('calendar.viewList')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="month" className="mt-6">

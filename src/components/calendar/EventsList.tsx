@@ -7,6 +7,7 @@
 
 import { useState, useMemo } from 'react';
 import { CalendarEvent } from '@/services/calendarEventService';
+import { useTranslation } from 'react-i18next';
 import {
   Table,
   TableBody,
@@ -59,6 +60,7 @@ export default function EventsList({
   onEventDeleted,
   onEventEdit,
 }: EventsListProps) {
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const [filterType, setFilterType] = useState<FilterType>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -70,7 +72,7 @@ export default function EventsList({
 
   // Helper functions
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('vi-VN', {
+    return new Date(date).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', {
       weekday: 'short',
       year: 'numeric',
       month: 'short',
@@ -185,13 +187,13 @@ export default function EventsList({
     if (result.success) {
       onEventDeleted(eventId);
       toast({
-        title: 'Thành công',
-        description: 'Đã xóa sự kiện',
+        title: t('common.success'),
+        description: t('calendar.eventDeleted'),
       });
     } else {
       toast({
-        title: 'Lỗi',
-        description: result.error || 'Không thể xóa sự kiện',
+        title: t('common.error'),
+        description: result.error || t('calendar.errorLoadingDesc'),
         variant: 'destructive',
       });
     }
@@ -221,14 +223,14 @@ export default function EventsList({
 
     if (successCount > 0) {
       toast({
-        title: 'Thành công',
-        description: `Đã xóa ${successCount} sự kiện`,
+        title: t('common.success'),
+        description: t('calendar.eventDeleted'),
       });
     }
     if (errorCount > 0) {
       toast({
-        title: 'Cảnh báo',
-        description: `Lỗi khi xóa ${errorCount} sự kiện`,
+        title: t('common.error'),
+        description: t('calendar.errorLoadingDesc'),
         variant: 'destructive',
       });
     }
@@ -258,8 +260,8 @@ export default function EventsList({
       <Card className="p-8">
         <div className="text-center">
           <Calendar className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold mb-2">Không có sự kiện nào</h3>
-          <p className="text-muted-foreground">Tạo sự kiện đầu tiên bằng cách click vào lịch</p>
+          <h3 className="text-lg font-semibold mb-2">{t('calendar.noEvents')}</h3>
+          <p className="text-muted-foreground">{t('calendar.clickToCreate')}</p>
         </div>
       </Card>
     );
@@ -273,10 +275,10 @@ export default function EventsList({
           <div className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
               <div>
-                <CardTitle>Danh sách sự kiện</CardTitle>
+                <CardTitle>{t('calendar.viewList')}</CardTitle>
                 <CardDescription>
-                  Trang {currentPage} / {totalPages} - Hiển thị {paginatedEvents.length} / {filteredEvents.length} sự kiện
-                  {hasActiveFilters && ' (có lọc)'}
+                  {t('interviewer.pageText')} {currentPage} / {totalPages} - {t('hr.showingResults', { start: startIndex + 1, end: Math.min(startIndex + pageSize, filteredEvents.length), total: filteredEvents.length })}
+                  {hasActiveFilters && ` (${t('common.settings')})`}
                 </CardDescription>
               </div>
 
@@ -288,7 +290,7 @@ export default function EventsList({
                   onClick={() => handleFilterChange('all')}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  Tất cả ({totalCount})
+                  {t('calendar.all')} ({totalCount})
                 </Button>
                 <Button
                   variant={filterType === 'upcoming' ? 'default' : 'outline'}
@@ -296,7 +298,7 @@ export default function EventsList({
                   onClick={() => handleFilterChange('upcoming')}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  Sắp tới ({upcomingCount})
+                  {t('calendar.upcomingEvents')} ({upcomingCount})
                 </Button>
                 <Button
                   variant={filterType === 'past' ? 'default' : 'outline'}
@@ -304,7 +306,7 @@ export default function EventsList({
                   onClick={() => handleFilterChange('past')}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  Đã qua ({pastCount})
+                  {i18n.language === 'en' ? 'Past' : 'Đã qua'} ({pastCount})
                 </Button>
               </div>
             </div>
@@ -314,12 +316,12 @@ export default function EventsList({
               {/* Search Input */}
               <div className="flex-1 w-full">
                 <label className="text-sm font-medium text-muted-foreground mb-1.5 block">
-                  Tìm kiếm
+                  {t('hr.searchPlaceholder').split(' ')[0]}
                 </label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Tìm theo tên, mô tả, địa điểm..."
+                    placeholder={t('interviewer.searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -341,7 +343,7 @@ export default function EventsList({
               {/* Event Type Filter */}
               <div className="w-full sm:w-[220px]">
                 <label className="text-sm font-medium text-muted-foreground mb-1.5 block">
-                  Loại sự kiện
+                  {t('calendar.eventType')}
                 </label>
                 <Select
                   value={eventTypeFilter}
@@ -352,10 +354,10 @@ export default function EventsList({
                 >
                   <SelectTrigger className="min-h-[44px] md:min-h-[40px]">
                     <Filter className="w-4 h-4 mr-2" />
-                    <SelectValue placeholder="Chọn loại" />
+                    <SelectValue placeholder={t('calendar.eventType')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Tất cả loại</SelectItem>
+                    <SelectItem value="all">{t('calendar.all')}</SelectItem>
                     {uniqueEventTypes.map((type) => (
                       <SelectItem key={type} value={type}>
                         {type}
@@ -374,7 +376,7 @@ export default function EventsList({
                   className="min-h-[44px] md:min-h-[40px] whitespace-nowrap"
                 >
                   <X className="w-4 h-4 mr-2" />
-                  Xóa bộ lọc
+                  {t('mobileTicket.clearFilters')}
                 </Button>
               )}
             </div>
@@ -388,12 +390,12 @@ export default function EventsList({
                 <Checkbox
                   checked={selectedIds.size === paginatedEvents.length && paginatedEvents.length > 0}
                   onCheckedChange={handleSelectAll}
-                  aria-label="Chọn tất cả"
+                  aria-label={t('hr.selectAll')}
                 />
                 <span className="text-sm">
                   {selectedIds.size > 0
-                    ? `Đã chọn ${selectedIds.size} / ${paginatedEvents.length}`
-                    : 'Chọn tất cả'}
+                    ? `${t('hr.showingResults', { start: selectedIds.size, end: paginatedEvents.length, total: paginatedEvents.length }).split('-')[0].trim()}`
+                    : t('hr.selectAll')}
                 </span>
               </div>
 
@@ -407,7 +409,7 @@ export default function EventsList({
                     className="min-h-[44px] md:min-h-[40px]"
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
-                    Xóa {selectedIds.size} mục
+                    {t('hr.bulkDeleteBtn')} ({selectedIds.size})
                   </Button>
                 </div>
               )}
@@ -421,11 +423,11 @@ export default function EventsList({
         <Card className="p-8">
           <div className="text-center">
             <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Không có sự kiện nào</h3>
+            <h3 className="text-lg font-semibold mb-2">{t('calendar.noEvents')}</h3>
             <p className="text-muted-foreground mb-4">
               {filterType === 'all' 
-                ? 'Chưa có sự kiện nào được tạo'
-                : `Không có sự kiện nào ở trạng thái ${filterType === 'upcoming' ? 'sắp tới' : 'đã qua'}`
+                ? t('calendar.noEvents')
+                : `${t('calendar.noEvents')} (${filterType})`
               }
             </p>
           </div>
@@ -438,12 +440,12 @@ export default function EventsList({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[50px]"></TableHead>
-                    <TableHead>Tiêu đề</TableHead>
-                    <TableHead>Loại</TableHead>
-                    <TableHead>Ngày</TableHead>
-                    <TableHead>Thời gian</TableHead>
-                    <TableHead>Địa điểm</TableHead>
-                    <TableHead className="text-right">Thao tác</TableHead>
+                    <TableHead>{t('calendar.details.description').split(' ')[0]}</TableHead>
+                    <TableHead>{t('calendar.details.type')}</TableHead>
+                    <TableHead>{t('mobileTicket.auditDate').split(' ')[0]}</TableHead>
+                    <TableHead>{t('calendar.details.time')}</TableHead>
+                    <TableHead>{t('calendar.details.location')}</TableHead>
+                    <TableHead className="text-right">{t('profile.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -470,7 +472,7 @@ export default function EventsList({
                             {event.title}
                             {isEventProtected(event) && (
                               <Badge variant="outline" className="text-xs">
-                                Được bảo vệ
+                                {t('calendar.details.confirmDeleteTitle').split(' ')[0]}
                               </Badge>
                             )}
                           </div>
@@ -497,7 +499,7 @@ export default function EventsList({
 
                       <TableCell>
                         {event.all_day ? (
-                          <Badge variant="outline">Cả ngày</Badge>
+                          <Badge variant="outline">{t('calendar.allDay')}</Badge>
                         ) : (
                           <div className="flex items-center gap-2">
                             <Clock className="w-4 h-4 text-muted-foreground" />
@@ -524,7 +526,7 @@ export default function EventsList({
                                 className="text-blue-600 hover:underline"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                Link meeting
+                                {t('calendar.details.meetingLink')}
                               </a>
                             </div>
                           )}
@@ -562,18 +564,18 @@ export default function EventsList({
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
-                                <AlertDialogTitle>Xóa sự kiện</AlertDialogTitle>
+                                <AlertDialogTitle>{t('calendar.details.confirmDeleteTitle')}</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  Bạn có chắc muốn xóa sự kiện "{event.title}"? Hành động này không thể hoàn tác.
+                                  {t('calendar.details.confirmDeleteDesc', { title: event.title })}
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
-                                <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                <AlertDialogCancel>{t('mobileTicket.cancel')}</AlertDialogCancel>
                                 <AlertDialogAction
                                   onClick={() => event.id && handleDelete(event.id)}
                                   className="bg-red-600 hover:bg-red-700"
                                 >
-                                  Xóa
+                                  {t('mobileTicket.delete')}
                                 </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
@@ -595,10 +597,7 @@ export default function EventsList({
           <CardContent className="p-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="text-sm text-muted-foreground">
-                Hiển thị {startIndex + 1}-{Math.min(startIndex + pageSize, filteredEvents.length)} của {filteredEvents.length} sự kiện
-                {totalPages === 1 && filteredEvents.length < pageSize && (
-                  <span className="ml-2 text-xs opacity-70">(tất cả trên 1 trang)</span>
-                )}
+                {t('hr.showingResults', { start: startIndex + 1, end: Math.min(startIndex + pageSize, filteredEvents.length), total: filteredEvents.length })}
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -608,10 +607,10 @@ export default function EventsList({
                   disabled={currentPage === 1}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  Trước
+                  {t('calendar.previous')}
                 </Button>
                 <span className="text-sm px-3 py-2 bg-muted rounded">
-                  Trang {currentPage} / {totalPages}
+                  {t('interviewer.pageText')} {currentPage} / {totalPages}
                 </span>
                 <Button
                   variant="outline"
@@ -620,7 +619,7 @@ export default function EventsList({
                   disabled={currentPage === totalPages}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  Tiếp
+                  {t('calendar.next')}
                 </Button>
               </div>
             </div>
@@ -632,26 +631,18 @@ export default function EventsList({
       <AlertDialog open={bulkDeleteDialogOpen} onOpenChange={setBulkDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Xóa nhiều sự kiện</AlertDialogTitle>
+            <AlertDialogTitle>{t('calendar.details.confirmDeleteTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc muốn xóa {selectedIds.size} sự kiện đã chọn? Hành động này không thể hoàn tác.
-              {Array.from(selectedIds).some(id => {
-                const event = events.find(e => e.id === id);
-                return event && isEventProtected(event);
-              }) && (
-                <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-sm">
-                  <strong>Cảnh báo:</strong> Một số sự kiện được bảo vệ sẽ không thể xóa.
-                </div>
-              )}
+              {t('mobileTicket.confirmBulkDeleteDesc', { count: selectedIds.size })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel>{t('mobileTicket.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleBulkDelete}
               className="bg-red-600 hover:bg-red-700"
             >
-              Xóa {selectedIds.size} sự kiện
+              {t('mobileTicket.delete')} {selectedIds.size} {t('calendar.details.description').split(' ')[0].toLowerCase()}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

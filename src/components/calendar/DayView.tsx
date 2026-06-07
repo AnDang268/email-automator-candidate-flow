@@ -8,6 +8,7 @@ import { CalendarEvent } from '@/services/calendarEventService';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Clock, MapPin, Video } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface DayViewProps {
   currentDate: Date;
@@ -22,6 +23,7 @@ export default function DayView({
   onEventClick,
   onTimeSlotClick,
 }: DayViewProps) {
+  const { t, i18n } = useTranslation();
   // Helper function to format date as YYYY-MM-DD without timezone issues
   const formatDateLocal = (date: Date): string => {
     const year = date.getFullYear();
@@ -61,7 +63,7 @@ export default function DayView({
       {/* Date Header */}
       <div className="mb-6 pb-4 border-b">
         <h2 className="text-2xl font-bold">
-          {currentDate.toLocaleDateString('vi-VN', {
+          {currentDate.toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', {
             weekday: 'long',
             year: 'numeric',
             month: 'long',
@@ -69,7 +71,7 @@ export default function DayView({
           })}
         </h2>
         <p className="text-muted-foreground">
-          {dayEvents.length} sự kiện hôm nay
+          {t('calendar.eventsCount', { count: dayEvents.length })}
         </p>
       </div>
 
@@ -77,7 +79,7 @@ export default function DayView({
       {dayEvents.filter((e) => e.all_day).length > 0 && (
         <div className="mb-6">
           <div className="text-sm font-semibold text-muted-foreground mb-2">
-            Sự kiện cả ngày
+            {t('calendar.allDay')}
           </div>
           <div className="space-y-2">
             {dayEvents
@@ -116,7 +118,7 @@ export default function DayView({
               <div
                 className="flex-1 min-h-[50px] cursor-pointer hover:bg-muted/30 rounded-lg p-2 transition-colors"
                 onClick={() => onTimeSlotClick?.(currentDate, time)}
-                title="Click để tạo sự kiện"
+                title={t('calendar.clickToCreate')}
               >
                 {slotEvents.length > 0 ? (
                   <div className="grid gap-2" style={{
@@ -158,15 +160,15 @@ export default function DayView({
                             {event.meeting_link && (
                               <div className="flex items-center gap-1">
                                 <Video className="w-3 h-3" />
-                                <a
-                                  href={event.meeting_link}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-blue-600 hover:underline"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  Link meeting
-                                </a>
+                                  <a
+                                    href={event.meeting_link}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-blue-600 hover:underline"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    {t('calendar.details.meetingLink')}
+                                  </a>
                               </div>
                             )}
                           </div>
@@ -189,7 +191,7 @@ export default function DayView({
       {/* No events message */}
       {dayEvents.filter((e) => !e.all_day).length === 0 && (
         <div className="text-center py-12 text-muted-foreground">
-          Không có sự kiện nào trong ngày
+          {t('calendar.noEvents')}
         </div>
       )}
     </Card>
