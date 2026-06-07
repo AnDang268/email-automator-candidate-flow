@@ -16,6 +16,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useTranslation } from 'react-i18next';
+import { vi as viLocale, enUS } from 'date-fns/locale';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -110,6 +112,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
 };
 
 export default function InterviewerDashboard() {
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const { user, profile } = useAuth();
 
@@ -207,8 +210,8 @@ export default function InterviewerDashboard() {
     } catch (error) {
       console.error('❌ [InterviewerDashboard] Error:', error);
       toast({
-        title: "Lỗi tải dữ liệu",
-        description: "Không thể tải danh sách phỏng vấn",
+        title: t('interviewer.loadError'),
+        description: t('interviewer.loadErrorDesc'),
         variant: "destructive"
       });
     } finally {
@@ -516,8 +519,8 @@ export default function InterviewerDashboard() {
         await loadInterviewsByEmail(user.email);
       }
       toast({
-        title: "Đã làm mới",
-        description: "Danh sách phỏng vấn đã được cập nhật"
+        title: t('interviewer.refreshSuccess'),
+        description: t('interviewer.refreshSuccessDesc')
       });
     } catch (error) {
       toast({
@@ -555,8 +558,8 @@ export default function InterviewerDashboard() {
   const confirmCancelInterview = async () => {
     if (!interviewToCancel || !cancelReason.trim()) {
       toast({
-        title: "Lỗi",
-        description: "Vui lòng nhập lý do hủy lịch",
+        title: t('common.error'),
+        description: t('interviewer.cancelReasonRequired'),
         variant: "destructive"
       });
       return;
@@ -571,8 +574,8 @@ export default function InterviewerDashboard() {
 
       if (result.success) {
         toast({
-          title: "Đã hủy lịch phỏng vấn",
-          description: `Lịch phỏng vấn với ${interviewToCancel.candidates?.full_name} đã được hủy`
+          title: t('interviewer.cancelSuccess'),
+          description: t('interviewer.cancelSuccessDesc', { name: interviewToCancel.candidates?.full_name })
         });
         setShowCancelDialog(false);
         setInterviewToCancel(null);
@@ -584,8 +587,8 @@ export default function InterviewerDashboard() {
     } catch (error) {
       console.error('Error canceling interview:', error);
       toast({
-        title: "Lỗi hủy lịch",
-        description: error instanceof Error ? error.message : "Không thể hủy lịch phỏng vấn",
+        title: t('interviewer.cancelError'),
+        description: error instanceof Error ? error.message : t('interviewer.cancelError'),
         variant: "destructive"
       });
     } finally {
@@ -607,7 +610,7 @@ export default function InterviewerDashboard() {
       );
 
       if (result.success) {
-        sonnerToast.success('Email đã được gửi lại thành công!', {
+        sonnerToast.success(t('interviewer.resendEmailSuccess'), {
           description: result.message
         });
       } else {
@@ -615,8 +618,8 @@ export default function InterviewerDashboard() {
       }
     } catch (error) {
       console.error('❌ Error resending email:', error);
-      sonnerToast.error('Không thể gửi lại email', {
-        description: error instanceof Error ? error.message : 'Lỗi không xác định'
+      sonnerToast.error(t('interviewer.resendEmailError'), {
+        description: error instanceof Error ? error.message : t('interviewer.unknownError')
       });
     } finally {
       setResendingEmail(null);
@@ -625,7 +628,9 @@ export default function InterviewerDashboard() {
 
   const formatInterviewTime = (date: string, time: string) => {
     const dateObj = new Date(`${date}T${time}`);
-    return format(dateObj, "EEEE, dd/MM/yyyy 'lúc' HH:mm", { locale: vi });
+    return format(dateObj, i18n.language === 'vi' ? "EEEE, dd/MM/yyyy 'lúc' HH:mm" : "EEEE, dd/MM/yyyy 'at' HH:mm", {
+      locale: i18n.language === 'vi' ? viLocale : enUS
+    });
   };
 
   // Filter interviews by search term
@@ -693,24 +698,24 @@ export default function InterviewerDashboard() {
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
                 <span className="text-white font-medium text-base">
-                  {candidate.full_name.charAt(0).toUpperCase()}
+                  {(candidate.full_name === 'Không tìm thấy' ? t('interviewer.notFound') : candidate.full_name).charAt(0).toUpperCase()}
                 </span>
               </div>
               <div className="min-w-0">
                 <CardTitle className="text-base font-medium truncate">
-                  {candidate.full_name}
+                  {candidate.full_name === 'Không tìm thấy' ? t('interviewer.notFound') : candidate.full_name}
                 </CardTitle>
                 <CardDescription className="truncate">
-                  {candidate.position || 'Chưa xác định vị trí'}
+                  {candidate.position || (i18n.language === 'vi' ? 'Chưa xác định vị trí' : 'Position not specified')}
                 </CardDescription>
               </div>
             </div>
             <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
               <Badge variant={interview.status === 'completed' ? 'secondary' : 'default'}>
-                {statusConfig.label}
+                {t(`interviewer.statuses.${interview.status}`, { defaultValue: statusConfig.label })}
               </Badge>
               <span className="text-xs text-muted-foreground">
-                {roundLabel}
+                {t(`interviewer.rounds.${interview.interview_round}`, { defaultValue: roundLabel })}
               </span>
             </div>
           </div>
@@ -722,18 +727,18 @@ export default function InterviewerDashboard() {
             <div className="flex items-center gap-2 text-sm bg-blue-50 border border-blue-200 rounded px-3 py-2">
               <Award className="h-4 w-4 text-blue-600" />
               <span className="text-blue-900">
-                <span className="font-medium">Người phỏng vấn:</span> {interview.interviewer_name}
+                <span className="font-medium">{t('masterData.tabs.interviewers')}:</span> {interview.interviewer_name}
               </span>
             </div>
           )}
 
           {/* Contact Information */}
           <div>
-            <p className="text-sm font-medium mb-2">Liên hệ</p>
+            <p className="text-sm font-medium mb-2">{t('interviewer.candidateInfo')}</p>
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-sm">
                 <Mail className="h-4 w-4 text-muted-foreground" />
-                <span className="truncate">{candidate.email || 'Không có email'}</span>
+                <span className="truncate">{candidate.email || (i18n.language === 'vi' ? 'Không có email' : 'No email')}</span>
               </div>
               {candidate.phone && (
                 <div className="flex items-center gap-2 text-sm">
@@ -746,7 +751,7 @@ export default function InterviewerDashboard() {
 
           {/* Schedule Information */}
           <div>
-            <p className="text-sm font-medium mb-2">Lịch phỏng vấn</p>
+            <p className="text-sm font-medium mb-2">{t('interviewer.time')}</p>
             <div className="bg-muted/50 rounded p-3 space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Calendar className="h-4 w-4 text-muted-foreground" />
@@ -754,7 +759,7 @@ export default function InterviewerDashboard() {
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Clock className="h-4 w-4" />
-                {interview.duration_minutes} phút
+                {interview.duration_minutes} {i18n.language === 'vi' ? 'phút' : 'mins'}
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 {interview.location_type === 'google_meet' || interview.location_type === 'zoom' || interview.location_type === 'microsoft_teams' ? (
@@ -771,7 +776,7 @@ export default function InterviewerDashboard() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
                 >
-                  Tham gia meeting →
+                  {t('interviewer.meetingLink')}
                 </a>
               )}
             </div>
@@ -794,7 +799,7 @@ export default function InterviewerDashboard() {
                   className="flex-1 min-h-[40px]"
                 >
                   <Star className="h-4 w-4 mr-2" />
-                  Đánh giá
+                  {t('interviewer.evaluateBtn')}
                 </Button>
               )}
               <Button
@@ -804,7 +809,7 @@ export default function InterviewerDashboard() {
                 className={`${isPending ? 'flex-1' : 'w-full'} min-h-[40px]`}
               >
                 <History className="h-4 w-4 mr-2" />
-                Lịch sử
+                {t('common.history')}
               </Button>
             </div>
             {isPending && (
@@ -815,14 +820,14 @@ export default function InterviewerDashboard() {
                   onClick={() => handleResendEmail(interview)}
                   disabled={resendingEmail === interview.id}
                   className="flex-1 min-h-[40px]"
-                  title="Gửi lại email thông báo phỏng vấn"
+                  title={i18n.language === 'vi' ? "Gửi lại email thông báo phỏng vấn" : "Resend interview notification email"}
                 >
                   {resendingEmail === interview.id ? (
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   ) : (
                     <Send className="h-4 w-4 mr-2" />
                   )}
-                  Gửi lại
+                  {t('interviewer.resendEmailBtn')}
                 </Button>
                 <Button
                   size="sm"
@@ -831,7 +836,7 @@ export default function InterviewerDashboard() {
                   className="flex-1 min-h-[40px]"
                 >
                   <XCircle className="h-4 w-4 mr-2" />
-                  Hủy lịch
+                  {t('interviewer.cancelBtn')}
                 </Button>
               </div>
             )}
@@ -872,7 +877,7 @@ export default function InterviewerDashboard() {
     return (
       <div className="flex items-center justify-between pt-4 border-t">
         <p className="text-sm text-muted-foreground">
-          Hiển thị {itemCount} kết quả
+          {i18n.language === 'vi' ? `Hiển thị ${itemCount} kết quả` : `Showing ${itemCount} results`}
         </p>
         <div className="flex items-center gap-2">
           <Button
@@ -919,7 +924,7 @@ export default function InterviewerDashboard() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-4">
           <Loader2 className="h-12 w-12 animate-spin text-blue-600 mx-auto" />
-          <p className="text-muted-foreground">Đang tải danh sách phỏng vấn...</p>
+          <p className="text-muted-foreground">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -929,8 +934,8 @@ export default function InterviewerDashboard() {
     <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50/50">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
-          title="Phỏng vấn của tôi"
-          description={`Xin chào, ${profile?.full_name || user?.email}`}
+          title={t('interviewer.title')}
+          description={t('dashboard.welcome', { name: profile?.full_name || user?.email })}
           actions={
             <Button
               variant="outline"
@@ -944,7 +949,7 @@ export default function InterviewerDashboard() {
               ) : (
                 <RefreshCw className="h-4 w-4 mr-2" />
               )}
-              Làm mới
+              {t('interviewer.refreshBtn')}
             </Button>
           }
         />
@@ -957,7 +962,7 @@ export default function InterviewerDashboard() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Tìm kiếm theo tên ứng viên, email, vị trí..."
+                placeholder={t('interviewer.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
@@ -967,19 +972,20 @@ export default function InterviewerDashboard() {
               value={pageSize.toString()}
               onValueChange={(value) => {
                 setPageSize(Number(value));
+                setPage(1);
                 setPendingPage(1);
                 setCompletedPage(1);
               }}
             >
               <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Số lượng/trang" />
+                <SelectValue placeholder={t('interviewer.itemsPerPage')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="6">6 / trang</SelectItem>
-                <SelectItem value="9">9 / trang</SelectItem>
-                <SelectItem value="12">12 / trang</SelectItem>
-                <SelectItem value="18">18 / trang</SelectItem>
-                <SelectItem value="24">24 / trang</SelectItem>
+                <SelectItem value="6">6 / {t('interviewer.pageText')}</SelectItem>
+                <SelectItem value="9">9 / {t('interviewer.pageText')}</SelectItem>
+                <SelectItem value="12">12 / {t('interviewer.pageText')}</SelectItem>
+                <SelectItem value="18">18 / {t('interviewer.pageText')}</SelectItem>
+                <SelectItem value="24">24 / {t('interviewer.pageText')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -987,22 +993,22 @@ export default function InterviewerDashboard() {
           {/* Stats Cards - Using StatsCard component */}
           <ResponsiveGrid cols={{ base: 1, sm: 2, lg: 3 }} className="mb-6">
             <StatsCard
-              title="Chờ đánh giá"
+              title={t('interviewer.statsPending')}
               value={stats.pending}
               icon={<AlertCircle className="h-5 w-5" />}
-              description="Số buổi phỏng vấn đang chờ"
+              description={t('interviewer.pendingInterviewsDesc')}
             />
             <StatsCard
-              title="Hoàn thành"
+              title={t('interviewer.statsCompleted')}
               value={stats.completed}
               icon={<CheckCircle2 className="h-5 w-5" />}
-              description="Số buổi đã đánh giá"
+              description={t('interviewer.completedInterviewsDesc')}
             />
             <StatsCard
-              title="Tổng cộng"
+              title={t('interviewer.statsTotal')}
               value={stats.total}
               icon={<Star className="h-5 w-5" />}
-              description="Tổng số buổi phỏng vấn"
+              description={t('interviewer.totalInterviewsDesc')}
             />
           </ResponsiveGrid>
 
@@ -1010,7 +1016,7 @@ export default function InterviewerDashboard() {
           <Tabs defaultValue="pending" className="space-y-6">
             <TabsList>
               <TabsTrigger value="pending">
-                Chờ đánh giá
+                {t('interviewer.statsPending')}
                 {stats.pending > 0 && (
                   <Badge variant="default" className="ml-2">
                     {stats.pending}
@@ -1018,7 +1024,7 @@ export default function InterviewerDashboard() {
                 )}
               </TabsTrigger>
               <TabsTrigger value="completed">
-                Đã hoàn thành
+                {t('interviewer.statsCompleted')}
               </TabsTrigger>
             </TabsList>
 
@@ -1029,12 +1035,12 @@ export default function InterviewerDashboard() {
                     <CheckCircle2 className="h-6 w-6 text-muted-foreground" />
                   </div>
                   <h3 className="text-base font-medium mb-1">
-                    {searchTerm ? 'Không tìm thấy kết quả' : 'Không có phỏng vấn nào'}
+                    {searchTerm ? t('interviewer.resultsNotFound') : t('interviewer.emptyInterviews')}
                   </h3>
                   <p className="text-sm text-muted-foreground">
                     {searchTerm
-                      ? 'Thử thay đổi từ khóa tìm kiếm'
-                      : 'Bạn không có lịch phỏng vấn nào sắp tới'}
+                      ? t('dashboard.tryDifferentKeyword')
+                      : t('interviewer.noUpcomingInterviews')}
                   </p>
                 </Card>
               ) : (
@@ -1059,12 +1065,12 @@ export default function InterviewerDashboard() {
                     <History className="h-6 w-6 text-muted-foreground" />
                   </div>
                   <h3 className="text-base font-medium mb-1">
-                    {searchTerm ? 'Không tìm thấy kết quả' : 'Chưa có lịch sử'}
+                    {searchTerm ? t('interviewer.resultsNotFound') : t('interviewer.noHistoryYet')}
                   </h3>
                   <p className="text-sm text-muted-foreground">
                     {searchTerm
-                      ? 'Thử thay đổi từ khóa tìm kiếm'
-                      : 'Bạn chưa hoàn thành phỏng vấn nào'}
+                      ? t('dashboard.tryDifferentKeyword')
+                      : t('interviewer.noCompletedInterviews')}
                   </p>
                 </Card>
               ) : (
@@ -1106,7 +1112,7 @@ export default function InterviewerDashboard() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <History className="h-5 w-5" />
-                Lịch sử đánh giá
+                {i18n.language === 'vi' ? 'Lịch sử đánh giá' : 'Evaluation History'}
               </DialogTitle>
             </DialogHeader>
             {selectedInterview && selectedInterview.candidates && (
@@ -1124,23 +1130,19 @@ export default function InterviewerDashboard() {
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
                 <XCircle className="h-5 w-5 text-destructive" />
-                Xác nhận hủy lịch phỏng vấn
+                {t('interviewer.cancelConfirmTitle')}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                Bạn có chắc muốn hủy lịch phỏng vấn với{' '}
-                <span className="font-semibold">
-                  {interviewToCancel?.candidates?.full_name}
-                </span>
-                ?
+                {t('interviewer.cancelConfirmDesc', { name: interviewToCancel?.candidates?.full_name })}
               </AlertDialogDescription>
             </AlertDialogHeader>
 
             <div className="py-4">
               <label className="text-sm font-medium mb-2 block">
-                Lý do hủy <span className="text-destructive">*</span>
+                {t('interviewer.cancelReasonLabel')} <span className="text-destructive">*</span>
               </label>
               <Input
-                placeholder="Nhập lý do hủy lịch phỏng vấn..."
+                placeholder={t('interviewer.cancelReasonPlaceholder')}
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 className="w-full"
@@ -1149,7 +1151,7 @@ export default function InterviewerDashboard() {
 
             <AlertDialogFooter>
               <AlertDialogCancel disabled={cancelling}>
-                Không
+                {t('interviewer.no')}
               </AlertDialogCancel>
               <Button
                 variant="destructive"
@@ -1159,12 +1161,12 @@ export default function InterviewerDashboard() {
                 {cancelling ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Đang hủy...
+                    {t('interviewer.cancelling')}
                   </>
                 ) : (
                   <>
                     <XCircle className="h-4 w-4 mr-2" />
-                    Xác nhận hủy
+                    {t('interviewer.cancelBtn')}
                   </>
                 )}
               </Button>

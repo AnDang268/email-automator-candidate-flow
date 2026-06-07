@@ -2,12 +2,14 @@ import React, { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, Shield } from "lucide-react";
 import { PageHeader } from "@/components/ui/responsive-layout";
+import { useTranslation } from "react-i18next";
 
 // Import existing components
 import UserManagement from "./UserManagement";
 import EnhancedPermissionManagement from "@/components/EnhancedPermissionManagement";
 
 const IntegratedUserManagement: React.FC = () => {
+  const { t } = useTranslation();
   // Read tab from URL params (e.g., ?tab=roles)
   const getInitialTab = () => {
     const params = new URLSearchParams(window.location.search);
@@ -29,11 +31,11 @@ const IntegratedUserManagement: React.FC = () => {
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
-          title="Quản lý người dùng & Phân quyền"
-          description="Quản lý tài khoản, phân quyền và roles trong hệ thống"
+          title={t('users.title')}
+          description={t('users.description')}
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
-            { label: "Người dùng", href: "/users" }
+            { label: t('sidebar.menu.Dashboard'), href: "/" },
+            { label: t('common.user'), href: "/users" }
           ]}
         />
       </div>
@@ -44,11 +46,11 @@ const IntegratedUserManagement: React.FC = () => {
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="users" className="flex items-center gap-2">
                 <Users className="w-4 h-4" />
-                Danh sách người dùng
+                {t('users.tabs.usersList')}
               </TabsTrigger>
               <TabsTrigger value="roles" className="flex items-center gap-2">
                 <Shield className="w-4 h-4" />
-                Quản lý phân quyền
+                {t('users.tabs.rolesPermissions')}
               </TabsTrigger>
             </TabsList>
 

@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSearchParams } from "react-router-dom";
 import { CandidateService } from "@/services/candidateService";
+import { useTranslation } from "react-i18next";
 
 import { positionsService } from "@/services/positionsService";
 import { CandidateWithApplication } from "@/types/database";
@@ -52,6 +53,7 @@ import { TableActionButtons } from "@/components/ui/table-action-buttons";
 import { formatters } from "@/utils/tableExport";
 
 const HRDashboard = () => {
+  const { t, i18n } = useTranslation();
   const { can } = usePermissions();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -99,13 +101,13 @@ const HRDashboard = () => {
   const candidatesExport = useTableExport({
     filename: 'danh-sach-ung-vien',
     columns: [
-      { key: 'full_name', label: 'Họ tên' },
-      { key: 'email', label: 'Email' },
-      { key: 'phone', label: 'Số điện thoại' },
-      { key: 'position', label: 'Vị trí ứng tuyển' },
-      { key: 'source', label: 'Nguồn' },
-      { key: 'status', label: 'Trạng thái' },
-      { key: 'created_at', label: 'Ngày tạo', format: formatters.datetime },
+      { key: 'full_name', label: t('auth.fullName') },
+      { key: 'email', label: t('auth.email') },
+      { key: 'phone', label: i18n.language === 'vi' ? 'Số điện thoại' : 'Phone Number' },
+      { key: 'position', label: t('hr.filterPosition').replace(':', '') },
+      { key: 'source', label: t('masterData.tabs.sources') },
+      { key: 'status', label: i18n.language === 'vi' ? 'Trạng thái' : 'Status' },
+      { key: 'created_at', label: i18n.language === 'vi' ? 'Ngày tạo' : 'Created At', format: formatters.datetime },
     ]
   });
 
@@ -113,12 +115,12 @@ const HRDashboard = () => {
   const talentPoolExport = useTableExport({
     filename: 'talent-pool',
     columns: [
-      { key: 'full_name', label: 'Họ tên' },
-      { key: 'email', label: 'Email' },
-      { key: 'phone', label: 'Số điện thoại' },
-      { key: 'position', label: 'Vị trí' },
-      { key: 'source', label: 'Nguồn' },
-      { key: 'created_at', label: 'Ngày thêm', format: formatters.datetime },
+      { key: 'full_name', label: t('auth.fullName') },
+      { key: 'email', label: t('auth.email') },
+      { key: 'phone', label: i18n.language === 'vi' ? 'Số điện thoại' : 'Phone Number' },
+      { key: 'position', label: t('hr.filterPosition').replace(':', '') },
+      { key: 'source', label: t('masterData.tabs.sources') },
+      { key: 'created_at', label: i18n.language === 'vi' ? 'Ngày thêm' : 'Added At', format: formatters.datetime },
     ]
   });
 
@@ -197,8 +199,8 @@ const HRDashboard = () => {
       console.error('❌ Dashboard: Error loading data:', error);
 
       toast({
-        title: "Lỗi tải dữ liệu",
-        description: "Không thể tải danh sách ứng viên. Vui lòng thử lại.",
+        title: t('hr.errorLoadingData'),
+        description: t('hr.errorLoadingDataDesc'),
         variant: "destructive",
       });
     } finally {
@@ -344,8 +346,8 @@ const HRDashboard = () => {
       await Promise.all(deletePromises);
 
       toast({
-        title: "Xóa thành công",
-        description: `Đã xóa ${selectedCandidates.length} ứng viên`,
+        title: t('hr.deleteSuccessTitle'),
+        description: t('hr.deleteSuccessDesc', { count: selectedCandidates.length }),
       });
 
       setSelectedCandidates([]);
@@ -354,8 +356,8 @@ const HRDashboard = () => {
     } catch (error) {
       console.error("Error deleting candidates:", error);
       toast({
-        title: "Lỗi",
-        description: "Không thể xóa ứng viên. Vui lòng thử lại.",
+        title: t('common.error'),
+        description: t('hr.deleteErrorDesc'),
         variant: "destructive",
       });
     } finally {
@@ -375,10 +377,10 @@ const HRDashboard = () => {
   const renderCandidateItem = (candidate: CandidateWithApplication) => {
     const application = candidate.application;
     const statusConfig = {
-      'PENDING': { label: 'Chờ xử lý', variant: 'secondary' as const },
-      'INTERVIEW': { label: 'Phỏng vấn', variant: 'default' as const },
-      'ACCEPT': { label: 'Chấp nhận', variant: 'default' as const },
-      'REJECT': { label: 'Từ chối', variant: 'destructive' as const }
+      'PENDING': { label: t('hr.statsPending'), variant: 'secondary' as const },
+      'INTERVIEW': { label: t('hr.statsInterview'), variant: 'default' as const },
+      'ACCEPT': { label: t('hr.statsAccepted'), variant: 'default' as const },
+      'REJECT': { label: t('hr.statsRejected'), variant: 'destructive' as const }
     };
 
     const status = application?.status && statusConfig[application.status as keyof typeof statusConfig] ? statusConfig[application.status as keyof typeof statusConfig] : null;
@@ -401,9 +403,9 @@ const HRDashboard = () => {
             subtitle={candidate.email}
             status={status ? { label: status.label, variant: status.variant } : undefined}
             metadata={[
-              { label: "Nguồn", value: candidate.source || "N/A" },
-              { label: "Vị trí", value: application?.position || "N/A" },
-              { label: "Ngày tạo", value: new Date(candidate.created_at).toLocaleDateString('vi-VN') }
+              { label: t('masterData.tabs.sources'), value: candidate.source || "N/A" },
+              { label: t('hr.filterPosition').replace(':', ''), value: application?.position || "N/A" },
+              { label: i18n.language === 'vi' ? "Ngày tạo" : "Created At", value: new Date(candidate.created_at).toLocaleDateString(i18n.language === 'vi' ? 'vi-VN' : 'en-US') }
             ]}
             actions={
               <div className="flex gap-1">
@@ -414,32 +416,32 @@ const HRDashboard = () => {
                   size="sm"
                   variant="outline"
                   onClick={() => setApplicationCandidate(candidate)}
-                  title="Cập nhật trạng thái & Gửi Email"
+                  title={t('hr.actions.updateStatusAndEmail')}
                   className="text-blue-600 hover:text-blue-800"
                 >
                   <Star className="h-4 w-4 mr-1" />
-                  Trạng thái
+                  {t('hr.actions.status')}
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setEmailCandidate(candidate)}
-                  title="Gửi Email ngay"
+                  title={t('hr.actions.sendEmailNow')}
                   className="text-green-600 hover:text-green-800"
                 >
                   <Mail className="h-4 w-4 mr-1" />
-                  Email
+                  {t('hr.actions.email')}
                 </Button>
                 {can.addEmailAutomation() && (
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => setScheduledEmailCandidate(candidate)}
-                    title="Đặt lịch gửi email"
+                    title={t('hr.actions.scheduleEmail')}
                     className="text-orange-600 hover:text-orange-800"
                   >
                     <Calendar className="h-4 w-4 mr-1" />
-                    Đặt lịch
+                    {t('hr.actions.schedule')}
                   </Button>
                 )}
                 <Button
@@ -449,11 +451,11 @@ const HRDashboard = () => {
                     setEvaluationCandidate(candidate);
                     setShowEvaluationDialog(true);
                   }}
-                  title="Đánh giá ứng viên"
+                  title={t('hr.actions.evaluateCandidate')}
                   className="text-purple-600 hover:text-purple-800"
                 >
                   <Award className="h-4 w-4 mr-1" />
-                  Đánh giá
+                  {t('hr.actions.evaluate')}
                 </Button>
                 {can.editCandidate() && (
                   <Button size="sm" variant="ghost" onClick={() => handleEditCandidate(candidate)}>
@@ -466,7 +468,7 @@ const HRDashboard = () => {
                     variant="ghost"
                     onClick={() => handleDeleteCandidate(candidate)}
                     className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                    title="Xóa ứng viên"
+                    title={t('hr.deleteCandidate')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -485,13 +487,13 @@ const HRDashboard = () => {
       <AssetTableHeader
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
-        searchPlaceholder="Tìm kiếm ứng viên theo tên, email..."
+        searchPlaceholder={t('hr.searchPlaceholder')}
         filters={[
-          { value: 'all', label: 'Tất cả' },
-          { value: 'PENDING', label: 'Chờ xử lý' },
-          { value: 'INTERVIEW', label: 'Phỏng vấn' },
-          { value: 'ACCEPT', label: 'Chấp nhận' },
-          { value: 'REJECT', label: 'Từ chối' },
+          { value: 'all', label: i18n.language === 'vi' ? 'Tất cả' : 'All' },
+          { value: 'PENDING', label: t('hr.statsPending') },
+          { value: 'INTERVIEW', label: t('hr.statsInterview') },
+          { value: 'ACCEPT', label: t('hr.statsAccepted') },
+          { value: 'REJECT', label: t('hr.statsRejected') },
         ]}
         activeFilter={statusFilter}
         onFilterChange={(value) => {
@@ -502,16 +504,16 @@ const HRDashboard = () => {
 
       <div className="flex flex-wrap items-center gap-3 justify-end bg-slate-50 p-2 rounded-md border">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium whitespace-nowrap">Vị trí:</span>
+          <span className="text-sm font-medium whitespace-nowrap">{t('hr.filterPosition')}</span>
           <Select value={positionFilter} onValueChange={(value) => {
             setPositionFilter(value);
             setPage(1);
           }}>
             <SelectTrigger className="w-48 bg-white">
-              <SelectValue placeholder="Tất cả vị trí" />
+              <SelectValue placeholder={t('hr.filterAllPositions')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả vị trí</SelectItem>
+              <SelectItem value="all">{t('hr.filterAllPositions')}</SelectItem>
               {positions.map((position: any) => (
                 <SelectItem key={position.id} value={position.name}>
                   {position.name}
@@ -525,7 +527,7 @@ const HRDashboard = () => {
 
         <Button variant="outline" size="sm" onClick={clearFilters} className="bg-white hover:bg-slate-100">
           <RefreshCw className="h-4 w-4 mr-2" />
-          Làm mới
+          {t('hr.refreshBtn')}
         </Button>
 
         <TableActionButtons
@@ -544,21 +546,21 @@ const HRDashboard = () => {
       <AssetTableHeader
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
-        searchPlaceholder="Tìm kiếm Talent Pool (tên, email)..."
+        searchPlaceholder={t('hr.searchPlaceholder')}
       />
 
       <div className="flex flex-wrap items-center gap-3 justify-end bg-slate-50 p-2 rounded-md border">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium whitespace-nowrap">Vị trí:</span>
+          <span className="text-sm font-medium whitespace-nowrap">{t('hr.filterPosition')}</span>
           <Select value={positionFilter} onValueChange={(value) => {
             setPositionFilter(value);
             setPage(1);
           }}>
             <SelectTrigger className="w-48 bg-white">
-              <SelectValue placeholder="Tất cả vị trí" />
+              <SelectValue placeholder={t('hr.filterAllPositions')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả vị trí</SelectItem>
+              <SelectItem value="all">{t('hr.filterAllPositions')}</SelectItem>
               {positions.map((position: any) => (
                 <SelectItem key={position.id} value={position.name}>
                   {position.name}
@@ -572,7 +574,7 @@ const HRDashboard = () => {
 
         <Button variant="outline" size="sm" onClick={clearFilters} className="bg-white hover:bg-slate-100">
           <RefreshCw className="h-4 w-4 mr-2" />
-          Làm mới
+          {t('hr.refreshBtn')}
         </Button>
 
         <TableActionButtons
@@ -590,10 +592,10 @@ const HRDashboard = () => {
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
         <PageHeader
-          title="📊 HR Management"
-          description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
+          title={t('hr.title')}
+          description={t('hr.description')}
           breadcrumbs={[
-            { label: "HR Management", href: "/" }
+            { label: t('hr.title'), href: "/" }
           ]}
           actions={
             <HeaderActionButtonGroup>
@@ -603,7 +605,7 @@ const HRDashboard = () => {
                   icon={UserPlus}
                   onClick={() => setShowAddDialog(true)}
                 >
-                  Thêm ứng viên
+                  {t('hr.addCandidate')}
                 </HeaderActionButton>
               )}
               {/* Import CV button - shown based on permissions */}
@@ -612,7 +614,7 @@ const HRDashboard = () => {
                   icon={Upload}
                   onClick={() => setShowImportDialog(true)}
                 >
-                  Import CV
+                  {t('hr.importCv')}
                 </HeaderActionButton>
               )}
               <HeaderActionButton
@@ -620,14 +622,14 @@ const HRDashboard = () => {
                 onClick={() => setShowExportDialog(true)}
                 variant="outline"
               >
-                Xuất file
+                {t('hr.exportFile')}
               </HeaderActionButton>
               {selectedCandidates.length > 0 && (
                 <HeaderActionButton
                   icon={Mail}
                   onClick={() => setShowBulkEmailDialog(true)}
                 >
-                  Gửi email ({selectedCandidates.length})
+                  {t('hr.actions.email')} ({selectedCandidates.length})
                 </HeaderActionButton>
               )}
             </HeaderActionButtonGroup>
@@ -642,7 +644,7 @@ const HRDashboard = () => {
             {/* Statistics Cards */}
             <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 5 }}>
               <StatsCard
-                title="Tổng ứng viên"
+                title={t('hr.statsTotal')}
                 value={stats.total}
                 icon={<Users className="h-4 w-4" />}
                 trend="up"
@@ -650,33 +652,33 @@ const HRDashboard = () => {
                 loading={loading}
               />
               <StatsCard
-                title="Chờ xử lý"
+                title={t('hr.statsPending')}
                 value={stats.pending}
-                description="Cần xem xét"
+                description={t('hr.statsPendingDesc')}
                 icon={<Clock className="h-4 w-4" />}
                 onClick={() => handleStatClick('pending')}
                 loading={loading}
               />
               <StatsCard
-                title="Phỏng vấn"
+                title={t('hr.statsInterview')}
                 value={stats.interview}
-                description="Đang phỏng vấn"
+                description={t('hr.statsInterviewDesc')}
                 icon={<Users className="h-4 w-4" />}
                 onClick={() => handleStatClick('interview')}
                 loading={loading}
               />
               <StatsCard
-                title="Chấp nhận"
+                title={t('hr.statsAccepted')}
                 value={stats.accepted}
-                description="Đã tuyển"
+                description={t('hr.statsAcceptedDesc')}
                 icon={<CheckCircle2 className="h-4 w-4" />}
                 onClick={() => handleStatClick('accept')}
                 loading={loading}
               />
               <StatsCard
-                title="Từ chối"
+                title={t('hr.statsRejected')}
                 value={stats.rejected}
-                description="Không phù hợp"
+                description={t('hr.statsRejectedDesc')}
                 icon={<UserX className="h-4 w-4" />}
                 onClick={() => handleStatClick('reject')}
                 loading={loading}
@@ -700,10 +702,10 @@ const HRDashboard = () => {
               className="w-full"
             >
               <TabsList className={`grid w-fit h-8 ${can.viewEmailAutomation() ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                <TabsTrigger value="candidates" className="text-sm px-3 py-1">Ứng viên ({candidates?.length || 0})</TabsTrigger>
-                <TabsTrigger value="talent-pool" className="text-sm px-3 py-1">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
+                <TabsTrigger value="candidates" className="text-sm px-3 py-1">{t('hr.candidatesTab')} ({candidates?.length || 0})</TabsTrigger>
+                <TabsTrigger value="talent-pool" className="text-sm px-3 py-1">{t('hr.talentPoolTab')} ({talentPoolCandidates?.length || 0})</TabsTrigger>
                 {can.viewEmailAutomation() && (
-                  <TabsTrigger value="scheduled-emails" className="text-sm px-3 py-1">Email đã đặt lịch</TabsTrigger>
+                  <TabsTrigger value="scheduled-emails" className="text-sm px-3 py-1">{t('hr.scheduledEmailsTab')}</TabsTrigger>
                 )}
               </TabsList>
 
@@ -718,7 +720,7 @@ const HRDashboard = () => {
                           onCheckedChange={handleSelectAll}
                         />
                         <span className="text-sm font-medium">
-                          📧 Chọn tất cả ({selectedCandidates.length}/{filteredCandidates.length})
+                          📧 {t('hr.selectAll')} ({selectedCandidates.length}/{filteredCandidates.length})
                         </span>
                       </div>
 
@@ -729,7 +731,7 @@ const HRDashboard = () => {
                             className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
                           >
                             <Mail className="mr-2 h-4 w-4" />
-                            📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
+                            📧 {t('hr.bulkEmailBtn')} ({selectedCandidates.length})
                           </Button>
 
                           {can.deleteCandidate() && (
@@ -739,7 +741,7 @@ const HRDashboard = () => {
                               className="text-destructive hover:text-destructive hover:bg-destructive/10"
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
-                              🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
+                              🗑️ {t('hr.bulkDeleteBtn')} ({selectedCandidates.length})
                             </Button>
                           )}
                         </>
@@ -752,15 +754,15 @@ const HRDashboard = () => {
                         size="sm"
                         onClick={() => setSelectedCandidates([])}
                       >
-                        Bỏ chọn tất cả
+                        {t('hr.deselectAll')}
                       </Button>
                     )}
                   </div>
                 )}
 
                 <ListView
-                  title="Danh sách ứng viên"
-                  description="Quản lý tất cả ứng viên trong hệ thống"
+                  title={t('hr.candidatesTab')}
+                  description={t('hr.description')}
                   items={filteredCandidates}
                   renderItem={(candidate: unknown) => renderCandidateItem(candidate as CandidateWithApplication)}
                   filters={filterControls}
@@ -768,14 +770,14 @@ const HRDashboard = () => {
                   emptyState={
                     <div className="text-center py-12">
                       <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                      <h3 className="text-lg font-semibold">Chưa có ứng viên nào</h3>
+                      <h3 className="text-lg font-semibold">{t('hr.emptyCandidates')}</h3>
                       <p className="text-muted-foreground mb-4">
-                        Bắt đầu bằng cách thêm ứng viên mới hoặc import CV
+                        {t('hr.emptyCandidatesDesc')}
                       </p>
                       {can.addCandidate() && (
                         <Button onClick={() => setShowAddDialog(true)}>
                           <UserPlus className="mr-2 h-4 w-4" />
-                          Thêm ứng viên đầu tiên
+                          {t('hr.addFirstCandidate')}
                         </Button>
                       )}
                     </div>
@@ -787,7 +789,7 @@ const HRDashboard = () => {
                   <div className="flex flex-col sm:flex-row items-center justify-between mt-6 gap-4">
                     {/* Left: Result count */}
                     <div className="text-sm text-muted-foreground">
-                      Hiển thị {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, totalCount)} trong tổng số {totalCount} kết quả
+                      {t('hr.showingResults', { start: ((page - 1) * pageSize) + 1, end: Math.min(page * pageSize, totalCount), total: totalCount })}
                     </div>
 
                     {/* Center: Page navigation */}
@@ -836,10 +838,10 @@ const HRDashboard = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="10">10 / trang</SelectItem>
-                        <SelectItem value="20">20 / trang</SelectItem>
-                        <SelectItem value="50">50 / trang</SelectItem>
-                        <SelectItem value="100">100 / trang</SelectItem>
+                        <SelectItem value="10">10 / {i18n.language === 'vi' ? 'trang' : 'page'}</SelectItem>
+                        <SelectItem value="20">20 / {i18n.language === 'vi' ? 'trang' : 'page'}</SelectItem>
+                        <SelectItem value="50">50 / {i18n.language === 'vi' ? 'trang' : 'page'}</SelectItem>
+                        <SelectItem value="100">100 / {i18n.language === 'vi' ? 'trang' : 'page'}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -856,7 +858,7 @@ const HRDashboard = () => {
                         onCheckedChange={handleSelectAll}
                       />
                       <span className="text-sm font-medium">
-                        📧 Chọn tất cả ({selectedCandidates.length}/{talentPoolCandidates.length})
+                        📧 {t('hr.selectAll')} ({selectedCandidates.length}/{talentPoolCandidates.length})
                       </span>
                     </div>
 
@@ -867,7 +869,7 @@ const HRDashboard = () => {
                           className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
                         >
                           <Mail className="mr-2 h-4 w-4" />
-                          📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
+                          📧 {t('hr.bulkEmailBtn')} ({selectedCandidates.length})
                         </Button>
 
                         {can.deleteCandidate() && (
@@ -877,7 +879,7 @@ const HRDashboard = () => {
                             className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           >
                             <Trash2 className="mr-2 h-4 w-4" />
-                            🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
+                            🗑️ {t('hr.bulkDeleteBtn')} ({selectedCandidates.length})
                           </Button>
                         )}
                       </>
@@ -890,14 +892,14 @@ const HRDashboard = () => {
                       size="sm"
                       onClick={() => setSelectedCandidates([])}
                     >
-                      Bỏ chọn tất cả
+                      {t('hr.deselectAll')}
                     </Button>
                   )}
                 </div>
 
                 <ListView
-                  title="Talent Pool"
-                  description="Quản lý ứng viên tiềm năng trong kho tài năng"
+                  title={t('hr.talentPoolTab')}
+                  description={t('hr.description')}
                   items={talentPoolCandidates}
                   renderItem={(candidate: unknown) => renderCandidateItem(candidate as CandidateWithApplication)}
                   filters={talentPoolFilterControls}
@@ -905,14 +907,14 @@ const HRDashboard = () => {
                   emptyState={
                     <div className="text-center py-12">
                       <Target className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                      <h3 className="text-lg font-semibold">Talent Pool trống</h3>
+                      <h3 className="text-lg font-semibold">{t('hr.talentPoolTab')} {i18n.language === 'vi' ? 'trống' : 'is empty'}</h3>
                       <p className="text-muted-foreground mb-4">
-                        Chưa có ứng viên tiềm năng nào trong kho tài năng
+                        {i18n.language === 'vi' ? 'Chưa có ứng viên tiềm năng nào trong kho tài năng' : 'No potential candidates in the talent pool yet'}
                       </p>
                       {can.addCandidate() && (
                         <Button onClick={() => setShowAddDialog(true)}>
                           <UserPlus className="mr-2 h-4 w-4" />
-                          Thêm ứng viên vào Talent Pool
+                          {t('hr.addCandidate')} ({t('hr.talentPoolTab')})
                         </Button>
                       )}
                     </div>
@@ -974,8 +976,8 @@ const HRDashboard = () => {
             try {
               await CandidateService.deleteCandidate(candidateToDelete.id);
               toast({
-                title: "Đã xóa ứng viên",
-                description: `Ứng viên ${candidateToDelete.full_name} đã được xóa thành công.`,
+                title: t('hr.deleteSuccess'),
+                description: t('hr.deleteSuccessDescSingle', { name: candidateToDelete.full_name }),
               });
               setCandidateToDelete(null);
 
@@ -988,8 +990,8 @@ const HRDashboard = () => {
               fetchCandidates();
             } catch (error) {
               toast({
-                title: "Lỗi xóa ứng viên",
-                description: error instanceof Error ? error.message : "Không thể xóa ứng viên. Vui lòng thử lại.",
+                title: t('hr.deleteErrorTitle'),
+                description: error instanceof Error ? error.message : t('hr.deleteErrorDesc'),
                 variant: "destructive",
               });
             }

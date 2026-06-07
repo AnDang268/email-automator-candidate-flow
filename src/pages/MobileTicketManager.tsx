@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useTranslation } from "react-i18next";
 import { PageLoading } from "@/components/ui/loading-states";
 import {
     Dialog,
@@ -55,6 +56,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 
 export default function MobileTicketManager() {
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const { toast } = useToast();
     const { profile } = useAuth();
@@ -131,7 +133,7 @@ export default function MobileTicketManager() {
         setLoading(true);
         try {
             if (!can.check("mobile_scanner.delete")) {
-                throw new Error("Bạn không có quyền xóa phiếu.");
+                throw new Error(t('mobileTicket.permissionDeleteError'));
             }
 
             const { error } = await supabase
@@ -141,25 +143,18 @@ export default function MobileTicketManager() {
 
             if (error) throw error;
 
-            toast({ title: "Đã xóa thành công", description: `Đã xóa ${selectedTickets.size} phiếu.` });
+            toast({ title: t('mobileTicket.deleteSuccessTitle'), description: t('mobileTicket.deleteSuccessDesc', { count: selectedTickets.size }) });
             setSelectedTickets(new Set());
             setIsBulkDeleteOpen(false);
 
             // Reload data
             setPage(0);
             setTickets([]);
-            // setHasMore(true); // Will be handled by useEffect
-            // Trigger reload
-            const { data } = await supabase
-                .from('inventory_tickets')
-                .select('*')
-                .limit(PAGE_SIZE)
-                .order('created_at', { ascending: false });
-            if (data) setTickets(data);
+            fetchTickets(0);
 
         } catch (error: any) {
             console.error("Delete error", error);
-            toast({ title: "Lỗi", description: error.message, variant: "destructive" });
+            toast({ title: t('mobileTicket.errorTitle'), description: error.message, variant: "destructive" });
         } finally {
             setLoading(false);
         }
@@ -198,7 +193,7 @@ export default function MobileTicketManager() {
             setLoading(true);
         }
 
-        const currentPage = isLoadMore ? page + 1 : 0;
+        const currentPage = typeof isLoadMore === 'number' ? isLoadMore : (isLoadMore ? page + 1 : 0);
         const from = currentPage * PAGE_SIZE;
         const to = from + PAGE_SIZE - 1;
 
@@ -243,18 +238,17 @@ export default function MobileTicketManager() {
         }
 
         if (result.error) {
-            toast({ title: "Lỗi tải phiếu", description: result.error.message, variant: "destructive" });
+            toast({ title: t('mobileTicket.loadError'), description: result.error.message, variant: "destructive" });
         } else {
             const data = (result.data || []) as any[];
             const count = result.count;
 
-            if (isLoadMore) {
+            if (currentPage > 0) {
                 setTickets(prev => [...prev, ...data]);
-                setPage(currentPage);
             } else {
                 setTickets(data);
-                setPage(0);
             }
+            setPage(currentPage);
 
             // Check if there are more items
             if (count !== null) {
@@ -300,9 +294,6 @@ export default function MobileTicketManager() {
             setFilters(prev => ({ ...prev, creator: profile.id }));
             setIsInitialized(true);
         } else if (!isInitialized && profile?.id) {
-            // Also try to set if map is not ready but we want to fail-safe?
-            // Actually, better wait for map if we want precise filter logic, 
-            // but for "Creator" filter, it works with user_id too.
             setFilters(prev => ({ ...prev, creator: profile.id }));
             setIsInitialized(true);
         }
@@ -311,18 +302,12 @@ export default function MobileTicketManager() {
     // NEW: Auto-select Current User as Checker when Open Create Dialog
     useEffect(() => {
         if (isOpen && !newTicket.checker_id && profile?.id) {
-            // 1. Try to find employee linked to this user
             const myEmployeeId = userIdToEmployeeId[profile.id];
-
             if (myEmployeeId) {
-                console.log("Auto-selecting checker (linked employee):", myEmployeeId);
                 setNewTicket(prev => ({ ...prev, checker_id: myEmployeeId }));
             } else {
-                // 2. Fallback: If no link map yet, try to find in checkers list by user_id
-                // This is a safety check in case userIdToEmployeeId isn't fully ready or structure differs
                 const foundChecker = checkers.find(c => c.user_id === profile.id);
                 if (foundChecker) {
-                    console.log("Auto-selecting checker (found in list):", foundChecker.id);
                     setNewTicket(prev => ({ ...prev, checker_id: foundChecker.id }));
                 }
             }
@@ -332,7 +317,7 @@ export default function MobileTicketManager() {
     // Fetch Tickets when filters change
     useEffect(() => {
         fetchTickets();
-    }, [filters, page]); // Page dependency if we support paging triggers
+    }, [filters]); 
 
     const handleCreateTicket = async () => {
         if (!profile) return;
@@ -349,13 +334,14 @@ export default function MobileTicketManager() {
 
             if (error) throw error;
 
-            toast({ title: "Đã tạo phiếu", description: "Bắt đầu quét ngay!" });
+            toast({ title: t('mobileTicket.createSuccessTitle'), description: t('mobileTicket.createSuccessDesc') });
             setIsOpen(false);
-            // Navigate to detail immediately
-            navigate(`/mobile-ticket/${data.id}`);
+            setPage(0);
+            setTickets([]);
+            fetchTickets(0);
 
         } catch (e: any) {
-            toast({ title: "Lỗi tạo phiếu", description: e.message, variant: "destructive" });
+            toast({ title: t('mobileTicket.createErrorTitle'), description: e.message, variant: "destructive" });
         }
     };
 
@@ -387,13 +373,15 @@ export default function MobileTicketManager() {
 
             if (error) throw error;
 
-            toast({ title: "Thành công", description: "Đã cập nhật phiếu kiểm." });
+            toast({ title: t('common.success') || t('mobileTicket.deleteSuccessTitle'), description: t('mobileTicket.updateSuccessDesc') });
             setIsEditOpen(false);
             setEditingTicket(null);
-            fetchTickets();
+            setPage(0);
+            setTickets([]);
+            fetchTickets(0);
 
         } catch (e: any) {
-            toast({ title: "Lỗi", description: e.message, variant: "destructive" });
+            toast({ title: t('mobileTicket.errorTitle'), description: e.message, variant: "destructive" });
         }
     };
 
@@ -413,13 +401,15 @@ export default function MobileTicketManager() {
 
             if (error) throw error;
 
-            toast({ title: "Đã xóa", description: "Phiếu kiểm kê đã được xóa." });
+            toast({ title: t('mobileTicket.deleteSuccessTitle'), description: t('mobileTicket.deleteSuccessDescSingle') });
             setDeleteConfirmOpen(false);
             setTicketToDelete(null);
-            fetchTickets();
+            setPage(0);
+            setTickets([]);
+            fetchTickets(0);
 
-        } catch (e: any) {
-            toast({ title: "Lỗi xóa", description: "Không thể xóa phiếu này (có thể đã có dữ liệu quét).", variant: "destructive" });
+        } catch (error) {
+            toast({ title: t('mobileTicket.errorTitle'), description: t('mobileTicket.deleteErrorDescSingle'), variant: "destructive" });
         }
     };
 
@@ -434,7 +424,7 @@ export default function MobileTicketManager() {
                         <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
                             <ArrowLeft className="text-zinc-600" />
                         </Button>
-                        <h1 className="text-lg font-bold text-zinc-800">Phiếu Kiểm Kê</h1>
+                        <h1 className="text-lg font-bold text-zinc-800">{t('mobileTicket.title')}</h1>
                     </div>
                     <div className="flex gap-2">
                         <Button
@@ -446,21 +436,20 @@ export default function MobileTicketManager() {
                             <Filter className="w-5 h-5" />
                         </Button>
 
-                        {/* TEMPORARY: Allow all users to create ticket until permission sync is fixed */}
                         {(true || can.check("mobile_scanner.add")) && (
                             <Dialog open={isOpen} onOpenChange={setIsOpen}>
                                 <DialogTrigger asChild>
                                     <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-4">
-                                        <Plus className="w-4 h-4 mr-1" /> Tạo Mới
+                                        <Plus className="w-4 h-4 mr-1" /> {t('mobileTicket.createBtn')}
                                     </Button>
                                 </DialogTrigger>
                                 <ScrollableDialogContent className="max-w-xs rounded-xl">
                                     <DialogHeader>
-                                        <DialogTitle>Tạo Phiếu Kiểm Mới</DialogTitle>
+                                        <DialogTitle>{t('mobileTicket.createNew')}</DialogTitle>
                                     </DialogHeader>
                                     <div className="space-y-4 py-4">
                                         <div className="space-y-2">
-                                            <Label>Ngày kiểm kê</Label>
+                                            <Label>{t('mobileTicket.auditDate')}</Label>
                                             <Input
                                                 type="date"
                                                 value={newTicket.check_date}
@@ -468,13 +457,13 @@ export default function MobileTicketManager() {
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label>Kho kiểm kê</Label>
+                                            <Label>{t('mobileTicket.filters.warehouse')}</Label>
                                             <Select
                                                 value={newTicket.warehouse}
                                                 onValueChange={(v) => setNewTicket({ ...newTicket, warehouse: v })}
                                             >
                                                 <SelectTrigger>
-                                                    <SelectValue placeholder="Chọn kho..." />
+                                                    <SelectValue placeholder={t('mobileTicket.selectWarehouse')} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {warehouses.map(w => (
@@ -484,7 +473,7 @@ export default function MobileTicketManager() {
                                             </Select>
                                         </div>
                                         <div className="space-y-2">
-                                            <Label>Người kiểm kho</Label>
+                                            <Label>{t('mobileTicket.checker')}</Label>
                                             <Popover>
                                                 <PopoverTrigger asChild>
                                                     <Button
@@ -497,7 +486,7 @@ export default function MobileTicketManager() {
                                                     >
                                                         {newTicket.checker_id
                                                             ? checkers.find((u) => u.id === newTicket.checker_id)?.full_name
-                                                            : "Chọn người kiểm..."}
+                                                            : t('mobileTicket.selectChecker')}
                                                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                                     </Button>
                                                 </PopoverTrigger>
@@ -512,9 +501,9 @@ export default function MobileTicketManager() {
                                                             item.email?.toLowerCase().includes(searchLower)
                                                         ) ? 1 : 0;
                                                     }}>
-                                                        <CommandInput placeholder="Tìm tên, mã nv..." />
+                                                        <CommandInput placeholder={t('mobileTicket.findEmployee')} />
                                                         <CommandList>
-                                                            <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                                                            <CommandEmpty>{t('mobileTicket.employeeNotFound')}</CommandEmpty>
                                                             <CommandGroup>
                                                                 {checkers.map((u) => (
                                                                     <CommandItem
@@ -543,16 +532,16 @@ export default function MobileTicketManager() {
                                             </Popover>
                                         </div>
                                         <div className="space-y-2">
-                                            <Label>Ghi chú</Label>
+                                            <Label>{i18n.language === 'vi' ? 'Ghi chú' : 'Notes'}</Label>
                                             <Input
-                                                placeholder="Ghi chú..."
+                                                placeholder={i18n.language === 'vi' ? 'Ghi chú...' : 'Notes...'}
                                                 value={newTicket.note}
                                                 onChange={(e) => setNewTicket({ ...newTicket, note: e.target.value })}
                                             />
                                         </div>
                                     </div>
                                     <DialogFooter>
-                                        <Button onClick={handleCreateTicket} className="w-full bg-blue-600">Tạo & Bắt đầu</Button>
+                                        <Button onClick={handleCreateTicket} className="w-full bg-blue-600">{i18n.language === 'vi' ? 'Tạo & Bắt đầu' : 'Create & Start'}</Button>
                                     </DialogFooter>
                                 </ScrollableDialogContent>
                             </Dialog>
@@ -564,16 +553,16 @@ export default function MobileTicketManager() {
                 {showFilters && (
                     <div className="px-4 py-3 bg-zinc-50 border-t border-zinc-100 grid grid-cols-1 md:grid-cols-3 gap-3 animate-in fade-in slide-in-from-top-2">
                         <div className="space-y-1">
-                            <Label className="text-xs text-zinc-500">Kho</Label>
+                            <Label className="text-xs text-zinc-500">{t('mobileTicket.filters.warehouse')}</Label>
                             <Select
                                 value={filters.warehouse}
                                 onValueChange={(v) => setFilters(prev => ({ ...prev, warehouse: v }))}
                             >
                                 <SelectTrigger className="h-9 bg-white">
-                                    <SelectValue placeholder="Tất cả" />
+                                    <SelectValue placeholder={i18n.language === 'vi' ? 'Tất cả' : 'All'} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">Tất cả</SelectItem>
+                                    <SelectItem value="all">{i18n.language === 'vi' ? 'Tất cả' : 'All'}</SelectItem>
                                     {warehouses.map(w => (
                                         <SelectItem key={w.code} value={w.code}>{w.name}</SelectItem>
                                     ))}
@@ -581,16 +570,16 @@ export default function MobileTicketManager() {
                             </Select>
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs text-zinc-500">Người tạo / Kiểm kê</Label>
+                            <Label className="text-xs text-zinc-500">{t('mobileTicket.filters.creator')}</Label>
                             <Select
                                 value={filters.creator}
                                 onValueChange={(v) => setFilters(prev => ({ ...prev, creator: v }))}
                             >
                                 <SelectTrigger className="h-9 bg-white">
-                                    <SelectValue placeholder="Tất cả" />
+                                    <SelectValue placeholder={i18n.language === 'vi' ? 'Tất cả' : 'All'} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">Tất cả</SelectItem>
+                                    <SelectItem value="all">{i18n.language === 'vi' ? 'Tất cả' : 'All'}</SelectItem>
                                     {creators.map(c => (
                                         <SelectItem key={c.id} value={c.id}>{c.full_name}</SelectItem>
                                     ))}
@@ -598,18 +587,18 @@ export default function MobileTicketManager() {
                             </Select>
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-xs text-zinc-500">Trạng thái</Label>
+                            <Label className="text-xs text-zinc-500">{t('mobileTicket.filters.status')}</Label>
                             <Select
                                 value={filters.status}
                                 onValueChange={(v) => setFilters(prev => ({ ...prev, status: v }))}
                             >
                                 <SelectTrigger className="h-9 bg-white">
-                                    <SelectValue placeholder="Tất cả" />
+                                    <SelectValue placeholder={i18n.language === 'vi' ? 'Tất cả' : 'All'} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">Tất cả</SelectItem>
-                                    <SelectItem value="open">Đang kiểm</SelectItem>
-                                    <SelectItem value="completed">Đã xong</SelectItem>
+                                    <SelectItem value="all">{i18n.language === 'vi' ? 'Tất cả' : 'All'}</SelectItem>
+                                    <SelectItem value="open">{t('mobileTicket.statusOpen')}</SelectItem>
+                                    <SelectItem value="completed">{t('mobileTicket.statusCompleted')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -624,7 +613,7 @@ export default function MobileTicketManager() {
                         checked={tickets.length > 0 && selectedTickets.size === tickets.length}
                         onCheckedChange={(c) => toggleSelectAll(!!c)}
                     />
-                    <span className="text-sm text-zinc-600">Chọn tất cả</span>
+                    <span className="text-sm text-zinc-600">{t('hr.selectAll')}</span>
                 </div>
                 {selectedTickets.size > 0 && can.check("mobile_scanner.delete") && (
                     <Button
@@ -632,9 +621,9 @@ export default function MobileTicketManager() {
                         size="sm"
                         className="text-red-600 hover:text-red-700 hover:bg-red-50"
                         onClick={() => setIsBulkDeleteOpen(true)}
-                    >
+                      >
                         <Trash2 className="w-4 h-4 mr-1" />
-                        Xóa ({selectedTickets.size})
+                        {t('mobileTicket.delete')} ({selectedTickets.size})
                     </Button>
                 )}
             </div>
@@ -643,8 +632,8 @@ export default function MobileTicketManager() {
             <div className="p-4 space-y-4">
                 {tickets.length === 0 ? (
                     <div className="text-center py-10 text-zinc-500">
-                        <p>Không tìm thấy phiếu nào.</p>
-                        <Button variant="link" onClick={() => setFilters({ warehouse: 'all', status: 'all', creator: 'all' })}>Xóa bộ lọc</Button>
+                        <p>{t('mobileTicket.emptyTickets')}</p>
+                        <Button variant="link" onClick={() => setFilters({ warehouse: 'all', status: 'all', creator: 'all' })}>{t('mobileTicket.clearFilters')}</Button>
                     </div>
                 ) : (
                     tickets.map(ticket => (
@@ -661,7 +650,7 @@ export default function MobileTicketManager() {
                                             "font-normal",
                                             ticket.status === 'completed' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-700 border-blue-200'
                                         )}>
-                                            {ticket.status === 'open' ? 'Đang kiểm' : 'Hoàn thành'}
+                                            {ticket.status === 'open' ? t('mobileTicket.statusOpen') : t('mobileTicket.statusCompleted')}
                                         </Badge>
                                         <span className="text-zinc-400 text-[10px] flex items-center">
                                             <Calendar className="w-3 h-3 mr-1" />
@@ -715,12 +704,12 @@ export default function MobileTicketManager() {
             <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
                 <ScrollableDialogContent className="max-w-xs rounded-xl">
                     <DialogHeader>
-                        <DialogTitle>Sửa Phiếu Kiểm</DialogTitle>
+                        <DialogTitle>{t('mobileTicket.editTicketTitle')}</DialogTitle>
                     </DialogHeader>
                     {editingTicket && (
                         <div className="space-y-4 py-4">
                             <div className="space-y-2">
-                                <Label>Ngày kiểm kê</Label>
+                                <Label>{t('mobileTicket.auditDate')}</Label>
                                 <Input
                                     type="date"
                                     value={editingTicket.check_date}
@@ -728,13 +717,13 @@ export default function MobileTicketManager() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>Kho kiểm kê</Label>
+                                <Label>{t('mobileTicket.auditWarehouse')}</Label>
                                 <Select
                                     value={editingTicket.warehouse}
                                     onValueChange={(v) => setEditingTicket({ ...editingTicket, warehouse: v })}
                                 >
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Chọn kho..." />
+                                        <SelectValue placeholder={t('mobileTicket.selectWarehouse')} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {warehouses.map(w => (
@@ -744,7 +733,7 @@ export default function MobileTicketManager() {
                                 </Select>
                             </div>
                             <div className="space-y-2">
-                                <Label>Người kiểm kho</Label>
+                                <Label>{t('mobileTicket.checker')}</Label>
                                 <Popover>
                                     <PopoverTrigger asChild>
                                         <Button
@@ -757,7 +746,7 @@ export default function MobileTicketManager() {
                                         >
                                             {editingTicket.checker_id
                                                 ? checkers.find((u) => u.id === editingTicket.checker_id)?.full_name
-                                                : "Chọn người kiểm..."}
+                                                : t('mobileTicket.selectChecker')}
                                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                         </Button>
                                     </PopoverTrigger>
@@ -771,9 +760,9 @@ export default function MobileTicketManager() {
                                                 item.employee_code?.toLowerCase().includes(searchLower)
                                             ) ? 1 : 0;
                                         }}>
-                                            <CommandInput placeholder="Tìm tên..." />
+                                            <CommandInput placeholder={t('mobileTicket.findEmployee')} />
                                             <CommandList>
-                                                <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                                                <CommandEmpty>{t('mobileTicket.employeeNotFound')}</CommandEmpty>
                                                 <CommandGroup>
                                                     {checkers.map((u) => (
                                                         <CommandItem
@@ -802,9 +791,9 @@ export default function MobileTicketManager() {
                                 </Popover>
                             </div>
                             <div className="space-y-2">
-                                <Label>Ghi chú</Label>
+                                <Label>{t('interviewer.notes')}</Label>
                                 <Input
-                                    placeholder="Ghi chú..."
+                                    placeholder={t('interviewer.notes') + '...'}
                                     value={editingTicket.note}
                                     onChange={(e) => setEditingTicket({ ...editingTicket, note: e.target.value })}
                                 />
@@ -812,7 +801,7 @@ export default function MobileTicketManager() {
                         </div>
                     )}
                     <DialogFooter>
-                        <Button onClick={saveEditedTicket} className="w-full bg-blue-600">Lưu Thay Đổi</Button>
+                        <Button onClick={saveEditedTicket} className="w-full bg-blue-600">{t('mobileTicket.saveChanges')}</Button>
                     </DialogFooter>
                 </ScrollableDialogContent>
             </Dialog>
@@ -820,26 +809,26 @@ export default function MobileTicketManager() {
             <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
                 <AlertDialogContent className="max-w-xs rounded-xl">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-                        <AlertDialogDescription>Bạn có chắc muốn xóa phiếu này?</AlertDialogDescription>
+                        <AlertDialogTitle>{t('mobileTicket.confirmDeleteTitle')}</AlertDialogTitle>
+                        <AlertDialogDescription>{t('mobileTicket.confirmDeleteDesc')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Hủy</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteTicket} className="bg-red-600">Xóa</AlertDialogAction>
+                        <AlertDialogCancel>{t('mobileTicket.cancel')}</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteTicket} className="bg-red-600">{t('mobileTicket.delete')}</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-            <AlertDialog open={isBulkDeleteOpen} onOpenChange={setIsBulkDeleteOpen}>
+            <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
                 <AlertDialogContent className="max-w-xs rounded-xl">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Xác nhận xóa hàng loạt</AlertDialogTitle>
+                        <AlertDialogTitle>{t('mobileTicket.confirmBulkDeleteTitle')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Bạn có chắc muốn xóa {selectedTickets.size} phiếu đã chọn?
+                            {t('mobileTicket.confirmBulkDeleteDesc', { count: selectedTickets.size })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Hủy</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleBulkDelete} className="bg-red-600 hover:bg-red-700">Xóa</AlertDialogAction>
+                        <AlertDialogCancel>{t('mobileTicket.cancel')}</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleBulkDelete} className="bg-red-600 hover:bg-red-700">{t('mobileTicket.delete')}</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

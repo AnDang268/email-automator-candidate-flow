@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
 import EnhancedAppConfigManager from "@/components/EnhancedAppConfigManager";
 import { Card, CardContent } from "@/components/ui/card";
@@ -109,6 +110,7 @@ interface LocationOption {
 
 
 const ImprovedMasterDataManagement = () => {
+  const { t, i18n } = useTranslation();
   const { profile } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
@@ -2265,12 +2267,12 @@ const ImprovedMasterDataManagement = () => {
     >
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-md border-b flex-shrink-0">
         <PageHeader
-          title="System Master Data"
-          description="Manage system master data and email configurations"
+          title={t('masterData.title')}
+          description={t('masterData.description')}
           badge="ADMIN"
           breadcrumbs={[
             { label: "Dashboard", href: "/" },
-            { label: "Master Data", href: "/master-data" }
+            { label: t('masterData.title'), href: "/master-data" }
           ]}
         >
           <div className="flex items-center gap-3 mt-2">
@@ -2280,25 +2282,25 @@ const ImprovedMasterDataManagement = () => {
               size="sm" 
               className="bg-white/20 border-white/40 text-white hover:bg-white/30 transition-all font-medium py-2 px-4"
             >
-              <RefreshCw className="h-4 w-4 mr-2" /> Refresh Data
+              <RefreshCw className="h-4 w-4 mr-2" /> {t('hr.refreshBtn')}
             </Button>
             <div className="h-4 w-[1px] bg-white/20 mx-1" />
             <Badge variant="outline" className="text-white/90 border-white/30 bg-white/5">
-              {candidateSources.length} Sources
+              {candidateSources.length} {i18n.language === 'vi' ? 'Nguồn' : 'Sources'}
             </Badge>
           </div>
         </PageHeader>
         
         <div className="bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60 border-t border-gray-100">
           <TabsList className="flex w-full overflow-x-auto scrollbar-hide bg-transparent p-0 justify-start items-center border-none rounded-none h-auto">
-            <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👤 Sources</TabsTrigger>
-            <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👔 Positions</TabsTrigger>
-            <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏢 Departments</TabsTrigger>
-            <TabsTrigger value="warehouses" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏭 Warehouses</TabsTrigger>
-            <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👨‍💼 Interviewers</TabsTrigger>
-            <TabsTrigger value="company" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏢 Company</TabsTrigger>
-            <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">📧 Email</TabsTrigger>
-            <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">⚙️ Config</TabsTrigger>
+            <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👤 {t('masterData.tabs.sources')}</TabsTrigger>
+            <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👔 {t('masterData.tabs.positions')}</TabsTrigger>
+            <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏢 {t('masterData.tabs.departments')}</TabsTrigger>
+            <TabsTrigger value="warehouses" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏭 {t('masterData.tabs.warehouses')}</TabsTrigger>
+            <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👨‍💼 {t('masterData.tabs.interviewers')}</TabsTrigger>
+            <TabsTrigger value="company" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏢 {t('masterData.tabs.company')}</TabsTrigger>
+            <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">📧 {t('masterData.tabs.templates')}</TabsTrigger>
+            <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">⚙️ {t('masterData.tabs.configs')}</TabsTrigger>
           </TabsList>
         </div>
       </div>
@@ -3486,7 +3488,7 @@ const ImprovedMasterDataManagement = () => {
 
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="source-code">Mã nguồn *</Label>
+              <Label htmlFor="source-code">{i18n.language === 'vi' ? 'Mã nguồn *' : 'Source Code *'}</Label>
               <Input
                 id="source-code"
                 value={sourceFormData.code || ""}
@@ -4001,9 +4003,9 @@ const ImprovedMasterDataManagement = () => {
       < Dialog open={isCandidateSelectorOpen} onOpenChange={setIsCandidateSelectorOpen} >
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Select Candidate from Hired List</DialogTitle>
+            <DialogTitle>{i18n.language === 'vi' ? 'Chọn ứng viên từ danh sách trúng tuyển' : 'Select Candidate from Hired List'}</DialogTitle>
             <DialogDescription>
-              Select an accepted candidate to auto-fill the personnel form
+              {i18n.language === 'vi' ? 'Chọn ứng viên đã trúng tuyển để tự động điền thông tin' : 'Select an accepted candidate to auto-fill the personnel form'}
             </DialogDescription>
           </DialogHeader>
 
@@ -4012,7 +4014,7 @@ const ImprovedMasterDataManagement = () => {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
-                placeholder="Search by name, email, phone..."
+                placeholder={i18n.language === 'vi' ? 'Tìm theo tên, email, sđt...' : 'Search by name, email, phone...'}
                 value={candidateSelectorSearch}
                 onChange={(e) => setCandidateSelectorSearch(e.target.value)}
                 className="pl-10"
@@ -4044,7 +4046,7 @@ const ImprovedMasterDataManagement = () => {
                         <div className="flex items-center gap-2">
                           <h4 className="font-medium text-gray-900">{candidate.full_name}</h4>
                           <Badge variant="outline" className="bg-green-50 text-green-700">
-                            ✅ Accepted
+                            ✅ {i18n.language === 'vi' ? 'Trúng tuyển' : 'Accepted'}
                           </Badge>
                         </div>
                         <div className="mt-2 space-y-1 text-sm text-gray-600">
@@ -4063,7 +4065,7 @@ const ImprovedMasterDataManagement = () => {
                           {candidate.position && (
                             <div className="flex items-center gap-2">
                               <Building className="h-4 w-4" />
-                              Vị trí: {candidate.position}
+                              {i18n.language === 'vi' ? 'Vị trí:' : 'Position:'} {candidate.position}
                             </div>
                           )}
                           {candidate.location && (
@@ -4074,13 +4076,13 @@ const ImprovedMasterDataManagement = () => {
                           )}
                           {candidate.experience_years && (
                             <div className="text-xs text-gray-500">
-                              Kinh nghiệm: {candidate.experience_years} năm
+                              {i18n.language === 'vi' ? 'Kinh nghiệm:' : 'Experience:'} {candidate.experience_years} {i18n.language === 'vi' ? 'năm' : 'years'}
                             </div>
                           )}
                         </div>
                       </div>
                       <Button variant="ghost" size="sm">
-                        Select →
+                        {i18n.language === 'vi' ? 'Chọn →' : 'Select →'}
                       </Button>
                     </div>
                   </CardContent>
@@ -4098,9 +4100,11 @@ const ImprovedMasterDataManagement = () => {
             }).length === 0 && (
                 <div className="text-center py-8 text-gray-500">
                   <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                  <p>No candidates found</p>
+                  <p>{i18n.language === 'vi' ? 'Không tìm thấy ứng viên' : 'No candidates found'}</p>
                   <p className="text-sm mt-1">
-                    {candidateSelectorSearch ? 'Try searching with a different keyword' : 'No candidates have been accepted yet'}
+                    {candidateSelectorSearch 
+                      ? (i18n.language === 'vi' ? 'Thử tìm kiếm bằng từ khóa khác' : 'Try searching with a different keyword') 
+                      : (i18n.language === 'vi' ? 'Chưa có ứng viên nào trúng tuyển' : 'No candidates have been accepted yet')}
                   </p>
                 </div>
               )}
@@ -4109,7 +4113,7 @@ const ImprovedMasterDataManagement = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCandidateSelectorOpen(false)}>
               <X className="h-4 w-4 mr-2" />
-              Close
+              {i18n.language === 'vi' ? 'Đóng' : 'Close'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -4119,9 +4123,9 @@ const ImprovedMasterDataManagement = () => {
       < Dialog open={isEmployeeSelectorOpen} onOpenChange={setIsEmployeeSelectorOpen} >
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Choose from existing employees</DialogTitle>
+            <DialogTitle>{i18n.language === 'vi' ? 'Chọn từ nhân viên hiện tại' : 'Choose from existing employees'}</DialogTitle>
             <DialogDescription>
-              Select an employee to auto-fill the interviewer form
+              {i18n.language === 'vi' ? 'Chọn nhân viên để tự động điền thông tin người phỏng vấn' : 'Select an employee to auto-fill the interviewer form'}
             </DialogDescription>
           </DialogHeader>
 
@@ -4130,7 +4134,7 @@ const ImprovedMasterDataManagement = () => {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
-                placeholder="Search by name, email, employee code..."
+                placeholder={i18n.language === 'vi' ? 'Tìm theo tên, email, mã nhân viên...' : 'Search by name, email, employee code...'}
                 value={employeeSelectorSearch}
                 onChange={(e) => setEmployeeSelectorSearch(e.target.value)}
                 className="pl-10"
@@ -4184,13 +4188,13 @@ const ImprovedMasterDataManagement = () => {
                           {employee.position && (
                             <div className="flex items-center gap-2">
                               <Building className="h-4 w-4" />
-                              Chức vụ: {employee.position}
+                              {i18n.language === 'vi' ? 'Chức vụ:' : 'Position:'} {employee.position}
                             </div>
                           )}
                           {employee.department && (
                             <div className="flex items-center gap-2">
                               <Building className="h-4 w-4" />
-                              Bộ phận: {employee.department}
+                              {i18n.language === 'vi' ? 'Bộ phận:' : 'Department:'} {employee.department}
                             </div>
                           )}
                           {employee.team && (
@@ -4207,7 +4211,7 @@ const ImprovedMasterDataManagement = () => {
                         </div>
                       </div>
                       <Button variant="ghost" size="sm">
-                        Select →
+                        {i18n.language === 'vi' ? 'Chọn →' : 'Select →'}
                       </Button>
                     </div>
                   </CardContent>
@@ -4226,9 +4230,11 @@ const ImprovedMasterDataManagement = () => {
             }).length === 0 && (
                 <div className="text-center py-8 text-gray-500">
                   <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                  <p>No employees found</p>
+                  <p>{i18n.language === 'vi' ? 'Không tìm thấy nhân viên' : 'No employees found'}</p>
                   <p className="text-sm mt-1">
-                    {employeeSelectorSearch ? 'Try searching with a different keyword' : 'No employees in the system'}
+                    {employeeSelectorSearch 
+                      ? (i18n.language === 'vi' ? 'Thử tìm kiếm bằng từ khóa khác' : 'Try searching with a different keyword') 
+                      : (i18n.language === 'vi' ? 'Không có nhân viên nào trong hệ thống' : 'No employees in the system')}
                   </p>
                 </div>
               )}
@@ -4237,7 +4243,7 @@ const ImprovedMasterDataManagement = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEmployeeSelectorOpen(false)}>
               <X className="h-4 w-4 mr-2" />
-              Close
+              {i18n.language === 'vi' ? 'Đóng' : 'Close'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -4247,16 +4253,15 @@ const ImprovedMasterDataManagement = () => {
       < AlertDialog open={!!itemToDelete} onOpenChange={() => setItemToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Delete</AlertDialogTitle>
+            <AlertDialogTitle>{i18n.language === 'vi' ? 'Xác nhận xóa' : 'Confirm Delete'}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this item?
-              This action cannot be undone.
+              {i18n.language === 'vi' ? 'Bạn có chắc chắn muốn xóa mục này? Hành động này không thể hoàn tác.' : 'Are you sure you want to delete this item? This action cannot be undone.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{i18n.language === 'vi' ? 'Hủy' : 'Cancel'}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
-              Delete
+              {i18n.language === 'vi' ? 'Xóa' : 'Delete'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

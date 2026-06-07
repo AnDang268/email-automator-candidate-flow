@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
+import { useTranslation } from "react-i18next";
 
 const PortalCard = ({
   icon: Icon,
@@ -66,13 +67,14 @@ const Dashboard = () => {
   const { can } = usePermissions();
   const { user, profile, signOut } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
+  const { t } = useTranslation();
 
   // Define available apps with updated colors and descriptions
   const apps = [
     {
       id: 'hr',
-      label: 'Nhân sự (HR)',
-      description: 'Quản lý hồ sơ, tuyển dụng và đánh giá nhân sự',
+      label: t('dashboard.apps.hr'),
+      description: t('dashboard.apps.hrDesc'),
       icon: Users,
       colorClass: 'bg-blue-500', // Will be used as bg-opacity-10 and text-color
       path: '/hr',
@@ -80,8 +82,8 @@ const Dashboard = () => {
     },
     {
       id: 'warehouse',
-      label: 'Kho hàng',
-      description: 'Quản lý xuất nhập kho, kiểm kê và báo cáo',
+      label: t('dashboard.apps.warehouse'),
+      description: t('dashboard.apps.warehouseDesc'),
       icon: Box,
       colorClass: 'bg-indigo-500',
       path: '/mobile-ticket',
@@ -89,8 +91,8 @@ const Dashboard = () => {
     },
     {
       id: 'wiki',
-      label: 'Tri thức (Wiki)',
-      description: 'Tài liệu, quy trình và hướng dẫn nội bộ',
+      label: t('dashboard.apps.wiki'),
+      description: t('dashboard.apps.wikiDesc'),
       icon: Book,
       colorClass: 'bg-orange-500',
       path: '/wiki',
@@ -98,8 +100,8 @@ const Dashboard = () => {
     },
     {
       id: 'voting',
-      label: 'Bình chọn',
-      description: 'Hệ thống bình chọn và đánh giá trực tuyến',
+      label: t('dashboard.apps.voting'),
+      description: t('dashboard.apps.votingDesc'),
       icon: Vote,
       colorClass: 'bg-purple-500',
       path: '/voting',
@@ -107,8 +109,8 @@ const Dashboard = () => {
     },
     {
       id: 'calendar',
-      label: 'Lịch biểu',
-      description: 'Lịch làm việc, sự kiện và phòng họp',
+      label: t('dashboard.apps.calendar'),
+      description: t('dashboard.apps.calendarDesc'),
       icon: Calendar,
       colorClass: 'bg-green-500',
       path: '/calendar',
@@ -116,8 +118,8 @@ const Dashboard = () => {
     },
     {
       id: 'print',
-      label: 'In QR',
-      description: 'In tem nhãn QR code cho sản phẩm',
+      label: t('dashboard.apps.print'),
+      description: t('dashboard.apps.printDesc'),
       icon: Printer,
       colorClass: 'bg-cyan-500',
       path: '/bulk-printing',
@@ -125,8 +127,8 @@ const Dashboard = () => {
     },
     {
       id: 'assets',
-      label: 'Tài sản',
-      description: 'Quản lý tài sản, thiết bị và cấp phát',
+      label: t('dashboard.apps.assets'),
+      description: t('dashboard.apps.assetsDesc'),
       icon: Monitor,
       colorClass: 'bg-slate-500',
       path: '/assets',
@@ -134,8 +136,8 @@ const Dashboard = () => {
     },
     {
       id: 'report',
-      label: 'Báo cáo kho',
-      description: 'Tổng hợp báo cáo tồn kho và biến động',
+      label: t('dashboard.apps.report'),
+      description: t('dashboard.apps.reportDesc'),
       icon: FileText,
       colorClass: 'bg-teal-500',
       path: '/warehouse-check-report',
@@ -143,8 +145,8 @@ const Dashboard = () => {
     },
     {
       id: 'admin',
-      label: 'Hệ thống',
-      description: 'Cấu hình hệ thống và phân quyền người dùng',
+      label: t('dashboard.apps.admin'),
+      description: t('dashboard.apps.adminDesc'),
       icon: Settings,
       colorClass: 'bg-slate-700',
       path: '/system-admin',
@@ -174,7 +176,7 @@ const Dashboard = () => {
             <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input
-                placeholder="Tìm kiếm chức năng..."
+                placeholder={t('dashboard.searchPlaceholder')}
                 className="w-full bg-slate-100 border-transparent focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 pl-9 transition-all text-sm rounded-lg"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -204,20 +206,20 @@ const Dashboard = () => {
                 </div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>Tài khoản của tôi</DropdownMenuLabel>
+                <DropdownMenuLabel>{t('dashboard.myAccount')}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate('/profile')}>
                   <User className="mr-2 h-4 w-4" />
-                  <span>Hồ sơ cá nhân</span>
+                  <span>{t('common.profile')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/settings')}>
                   <Settings className="mr-2 h-4 w-4" />
-                  <span>Cài đặt</span>
+                  <span>{t('common.settings')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => signOut()} className="text-red-600 focus:text-red-600 focus:bg-red-50">
                   <LogOut className="mr-2 h-4 w-4" />
-                  <span>Đăng xuất</span>
+                  <span>{t('common.logout')}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -230,10 +232,10 @@ const Dashboard = () => {
         <div className="max-w-6xl mx-auto">
           <div className="mb-10">
             <h1 className="text-3xl font-bold text-slate-900 mb-3 tracking-tight">
-              Xin chào, {profile?.full_name || 'User'}! 👋
+              {t('dashboard.welcome', { name: profile?.full_name || 'User' })}
             </h1>
             <p className="text-slate-500 text-lg">
-              Chào mừng trở lại. Chọn ứng dụng để bắt đầu làm việc hôm nay.
+              {t('dashboard.welcomeDesc')}
             </p>
           </div>
 
@@ -253,8 +255,8 @@ const Dashboard = () => {
                 <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Search className="w-8 h-8 text-slate-400" />
                 </div>
-                <h3 className="text-lg font-medium text-slate-900">Không tìm thấy ứng dụng</h3>
-                <p className="text-slate-500">Thử tìm kiếm với từ khóa khác</p>
+                <h3 className="text-lg font-medium text-slate-900">{t('dashboard.noAppFound')}</h3>
+                <p className="text-slate-500">{t('dashboard.tryDifferentKeyword')}</p>
               </div>
             )}
           </div>

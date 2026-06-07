@@ -8,8 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { User, Mail, Shield, Briefcase, Calendar, LogOut, ArrowLeft, Key } from "lucide-react";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
+import { useTranslation } from "react-i18next";
 
 export default function ProfilePage() {
+    const { t, i18n } = useTranslation();
     const { user, profile, signOut } = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
@@ -50,9 +52,9 @@ export default function ProfilePage() {
                         onClick={() => navigate('/')}
                     >
                         <ArrowLeft className="w-5 h-5 mr-2" />
-                        Quay lại Dashboard
+                        {t('profile.backToDashboard')}
                     </Button>
-                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Hồ sơ cá nhân</h1>
+                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t('profile.title')}</h1>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -69,7 +71,7 @@ export default function ProfilePage() {
                                     </Avatar>
                                     <div>
                                         <CardTitle className="text-xl font-bold text-slate-900">
-                                            {profile?.full_name || 'Người dùng'}
+                                            {profile?.full_name || t('profile.defaultUser')}
                                         </CardTitle>
                                         <CardDescription className="flex items-center mt-1 text-slate-500">
                                             <Mail className="w-3.5 h-3.5 mr-1.5" />
@@ -81,7 +83,7 @@ export default function ProfilePage() {
                                             </Badge>
                                             {profile?.is_active && (
                                                 <Badge variant="outline" className="text-green-600 border-green-600 bg-green-50">
-                                                    Đang hoạt động
+                                                    {t('profile.active')}
                                                 </Badge>
                                             )}
                                         </div>
@@ -93,20 +95,20 @@ export default function ProfilePage() {
                         <CardContent className="pt-6 space-y-4">
                             <h3 className="font-semibold text-slate-900 flex items-center gap-2">
                                 <User className="w-4 h-4 text-blue-500" />
-                                Thông tin chi tiết
+                                {t('profile.detailedInfo')}
                             </h3>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                    <p className="text-slate-500 text-xs mb-1">Mã nhân viên</p>
+                                    <p className="text-slate-500 text-xs mb-1">{t('profile.employeeCode')}</p>
                                     <p className="font-medium text-slate-900 flex items-center gap-2">
                                         <Briefcase className="w-3.5 h-3.5 text-slate-400" />
-                                        {profile?.employee_id || 'Chưa cập nhật'}
+                                        {profile?.employee_id || t('profile.notUpdated')}
                                     </p>
                                 </div>
 
                                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                    <p className="text-slate-500 text-xs mb-1">Ngày tham gia</p>
+                                    <p className="text-slate-500 text-xs mb-1">{t('profile.joinDate')}</p>
                                     <p className="font-medium text-slate-900 flex items-center gap-2">
                                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
                                         {formatDate(profile?.created_at)}
@@ -114,7 +116,7 @@ export default function ProfilePage() {
                                 </div>
 
                                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                                    <p className="text-slate-500 text-xs mb-1">Vai trò hệ thống</p>
+                                    <p className="text-slate-500 text-xs mb-1">{t('profile.role')}</p>
                                     <p className="font-medium text-slate-900 flex items-center gap-2">
                                         <Shield className="w-3.5 h-3.5 text-slate-400" />
                                         {profile?.role_code || 'user'}
@@ -127,7 +129,7 @@ export default function ProfilePage() {
                     {/* Actions Card */}
                     <Card className="shadow-sm border-slate-200 h-fit">
                         <CardHeader>
-                            <CardTitle className="text-lg font-semibold text-slate-900">Tác vụ</CardTitle>
+                            <CardTitle className="text-lg font-semibold text-slate-900">{t('profile.actions')}</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <ChangePasswordDialog
@@ -143,7 +145,7 @@ export default function ProfilePage() {
                                         onClick={() => setIsPasswordDialogOpen(true)}
                                     >
                                         <Key className="w-4 h-4 mr-2" />
-                                        Đổi mật khẩu
+                                        {t('profile.changePasswordBtn')}
                                     </Button>
                                 }
                             />
@@ -153,7 +155,7 @@ export default function ProfilePage() {
                                 onClick={() => signOut()}
                             >
                                 <LogOut className="w-4 h-4 mr-2" />
-                                Đăng xuất
+                                {t('profile.logoutBtn')}
                             </Button>
                         </CardContent>
                     </Card>

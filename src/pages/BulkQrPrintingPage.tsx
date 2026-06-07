@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useTranslation } from "react-i18next";
 
 // UI Components
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ import { MisaProductPickerDialog } from "@/components/printing/MisaProductPicker
 
 
 export default function BulkQrPrintingPage() {
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const { toast } = useToast();
     const { user } = useAuth();
@@ -88,7 +90,7 @@ export default function BulkQrPrintingPage() {
     const handlePortalLogout = () => {
         setIsAuthorized(false);
         sessionStorage.removeItem('print_portal_authorized');
-        toast({ title: "Đã đăng xuất kho" });
+        toast({ title: t('printing.logoutWarehouse') });
     };
 
     const handleVerifyPortal = async () => {
@@ -104,12 +106,12 @@ export default function BulkQrPrintingPage() {
             if (data === true) {
                 setIsAuthorized(true);
                 sessionStorage.setItem('print_portal_authorized', 'true');
-                toast({ title: "Xác thực thành công" });
+                toast({ title: t('printing.authSuccess') });
             } else {
-                toast({ title: "Mã xác thực không đúng", variant: "destructive" });
+                toast({ title: t('printing.authFailed'), variant: "destructive" });
             }
         } catch (err: any) {
-            toast({ title: "Lỗi xác thực", description: err.message, variant: "destructive" });
+            toast({ title: t('printing.authError'), description: err.message, variant: "destructive" });
         } finally {
             setVerifyingCode(false);
         }
@@ -318,13 +320,13 @@ export default function BulkQrPrintingPage() {
 
             if (res.error) throw res.error;
 
-            toast({ title: isUpdate ? "Đã cập nhật mẫu" : "Đã lưu mẫu mới" });
+            toast({ title: isUpdate ? t('printing.templateUpdated') : t('printing.templateSavedNew') });
             fetchTemplates();
             setShowSaveAsDialog(false);
             setTemplateNameInput("");
             if (res.data && res.data[0]) setSelectedTemplateId(res.data[0].id);
         } catch (err: any) {
-            toast({ title: "Lỗi lưu mẫu", description: err.message, variant: "destructive" });
+            toast({ title: t('printing.templateSaveError'), description: err.message, variant: "destructive" });
         } finally {
             setIsSavingTemplate(false);
         }
@@ -333,18 +335,18 @@ export default function BulkQrPrintingPage() {
     const handleDeleteTemplate = async () => {
         if (selectedTemplateId === "custom") return;
         const template = templates.find(t => t.id === selectedTemplateId);
-        if (template?.is_system) return toast({ title: "Không thể xóa mẫu hệ thống", variant: "destructive" });
+        if (template?.is_system) return toast({ title: t('printing.cannotDeleteSystemTemplate'), variant: "destructive" });
 
-        if (!confirm(`Xóa mẫu "${template?.name}"?`)) return;
+        if (!confirm(t('printing.confirmDeleteTemplate', { name: template?.name }))) return;
 
         try {
             const { error } = await supabase.from('printing_templates').delete().eq('id', selectedTemplateId);
             if (error) throw error;
-            toast({ title: "Đã xóa mẫu" });
+            toast({ title: t('printing.templateDeleted') });
             setSelectedTemplateId("custom");
             fetchTemplates();
         } catch (err: any) {
-            toast({ title: "Lỗi xóa mẫu", description: err.message, variant: "destructive" });
+            toast({ title: t('printing.templateDeleteError'), description: err.message, variant: "destructive" });
         }
     };
 
@@ -587,13 +589,13 @@ export default function BulkQrPrintingPage() {
                         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-4">
                             <Key className="w-8 h-8 text-red-600" />
                         </div>
-                        <h2 className="text-2xl font-bold text-slate-900">Portal Authentication</h2>
-                        <p className="text-slate-500 mt-2">Please enter Portal code to continue</p>
+                        <h2 className="text-2xl font-bold text-slate-900">{i18n.language === 'vi' ? 'Xác thực Cổng thông tin' : 'Portal Authentication'}</h2>
+                        <p className="text-slate-500 mt-2">{i18n.language === 'vi' ? 'Vui lòng nhập mã bảo mật để tiếp tục' : 'Please enter security code to continue'}</p>
                     </div>
                     
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="portal-code">Security code</Label>
+                            <Label htmlFor="portal-code">{t('printing.securityCode')}</Label>
                             <Input 
                                 id="portal-code"
                                 type="password" 
@@ -610,12 +612,12 @@ export default function BulkQrPrintingPage() {
                             onClick={handleVerifyPortal}
                             disabled={verifyingCode || !portalCodeInput}
                         >
-                            {verifyingCode ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "Access Portal"}
+                            {verifyingCode ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : t('printing.verifyCodeBtn')}
                         </Button>
                     </div>
                     
                     <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-                        <p className="text-xs text-slate-400">Internal QR Printing Management System</p>
+                        <p className="text-xs text-slate-400">{i18n.language === 'vi' ? 'Hệ thống Quản lý In Tem QR Nội bộ' : 'Internal QR Printing Management System'}</p>
                     </div>
                 </div>
             </div>
@@ -627,24 +629,24 @@ export default function BulkQrPrintingPage() {
             <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); }} className="flex-1 flex flex-col h-full">
                 <div className="flex-shrink-0 z-[50] shadow-sm bg-white">
                     <PageHeader
-                        title="Bulk QR Code Printing"
-                        description="Efficient Label Management"
+                        title={t('printing.title')}
+                        description={t('printing.description')}
                         showBack={true}
                         onBackClick={() => navigate('/')}
                         actions={
                             <div className="flex gap-2">
-                                <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><SettingsIcon className="w-4 h-4 mr-1" /> Settings</Button>
-                                <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Key className="w-4 h-4 mr-1" /> Auth</Button>
-                                <Button variant="outline" size="sm" onClick={() => setShowMisaPicker(true)} className="bg-[#1A6B3C] text-white hover:bg-[#155730] border-none shadow-md font-bold transition-all active:scale-95"><Box className="w-4 h-4 mr-1" /> Select from MISA</Button>
-                                <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="header-action-button transition-all active:scale-95"><Upload className="w-4 h-4 mr-1" /> Import</Button>
-                                <Button variant="outline" size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Plus className="w-4 h-4 mr-1" /> Add</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><SettingsIcon className="w-4 h-4 mr-1" /> {t('printing.settings')}</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Key className="w-4 h-4 mr-1" /> {t('printing.auth')}</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowMisaPicker(true)} className="bg-[#1A6B3C] text-white hover:bg-[#155730] border-none shadow-md font-bold transition-all active:scale-95"><Box className="w-4 h-4 mr-1" /> {t('printing.misa')}</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="header-action-button transition-all active:scale-95"><Upload className="w-4 h-4 mr-1" /> {t('printing.import')}</Button>
+                                <Button variant="outline" size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Plus className="w-4 h-4 mr-1" /> {t('printing.add')}</Button>
                             </div>
                         }
                     />
                     <div className="px-6 border-b bg-white">
                         <TabsList className="h-14 bg-transparent border-none gap-8 p-0">
-                            <TabsTrigger value="pending" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Pending</TabsTrigger>
-                            <TabsTrigger value="printed" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">Printed</TabsTrigger>
+                            <TabsTrigger value="pending" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">{t('printing.tabs.pending')}</TabsTrigger>
+                            <TabsTrigger value="printed" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all">{t('printing.tabs.printed')}</TabsTrigger>
                         </TabsList>
                     </div>
                 </div>
@@ -706,16 +708,16 @@ export default function BulkQrPrintingPage() {
                     <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-4">
                         <div className="flex items-end gap-3">
                             <div className="flex-1 space-y-2">
-                                <Label className="text-xs font-bold uppercase text-slate-500">Mẫu in (Presets)</Label>
+                                <Label className="text-xs font-bold uppercase text-slate-500">{t('printing.printPreset')}</Label>
                                 <Select value={selectedTemplateId} onValueChange={handleApplyTemplate}>
                                     <SelectTrigger className="bg-white">
-                                        <SelectValue placeholder="Chọn mẫu..." />
+                                        <SelectValue placeholder={t('printing.selectTemplate')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="custom">Tùy chỉnh (Chưa lưu)</SelectItem>
-                                        {templates.map(t => (
-                                            <SelectItem key={t.id} value={t.id}>
-                                                {t.is_system ? `[Hệ thống] ${t.name}` : t.name}
+                                        <SelectItem value="custom">{t('printing.customTemplate')}</SelectItem>
+                                        {templates.map(tmpl => (
+                                            <SelectItem key={tmpl.id} value={tmpl.id}>
+                                                {tmpl.is_system ? `[${i18n.language === 'vi' ? 'Hệ thống' : 'System'}] ${tmpl.name}` : tmpl.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -724,16 +726,16 @@ export default function BulkQrPrintingPage() {
                             <div className="flex gap-2">
                                 {selectedTemplateId !== "custom" && !templates.find(t => t.id === selectedTemplateId)?.is_system && (
                                     <>
-                                        <Button variant="outline" size="icon" onClick={() => handleSaveTemplate(true)} disabled={isSavingTemplate} title="Cập nhật mẫu này">
+                                        <Button variant="outline" size="icon" onClick={() => handleSaveTemplate(true)} disabled={isSavingTemplate} title={t('printing.updateTemplate')}>
                                             <Upload className="w-4 h-4" />
                                         </Button>
-                                        <Button variant="outline" size="icon" onClick={handleDeleteTemplate} className="text-red-500 hover:text-red-600" title="Xóa mẫu này">
+                                        <Button variant="outline" size="icon" onClick={handleDeleteTemplate} className="text-red-500 hover:text-red-600" title={t('printing.deleteTemplate')}>
                                             <Trash2 className="w-4 h-4" />
                                         </Button>
                                     </>
                                 )}
                                 <Button variant="secondary" onClick={() => setShowSaveAsDialog(true)} className="whitespace-nowrap">
-                                    <Plus className="w-4 h-4 mr-1" /> Lưu mẫu mới
+                                    <Plus className="w-4 h-4 mr-1" /> {t('printing.saveNewTemplate')}
                                 </Button>
                             </div>
                         </div>

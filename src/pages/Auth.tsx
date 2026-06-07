@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { SecurityUtils } from "@/utils/securityUtils";
 import { AuthEmailService } from "@/services/authEmailService";
+import { useTranslation } from "react-i18next";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
@@ -29,6 +30,7 @@ const Auth = () => {
   const [message, setMessage] = useState("");
   const [resetSent, setResetSent] = useState(false);
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const location = useLocation();
   const { user, loading: authLoading } = useAuth();
 
@@ -51,7 +53,7 @@ const Auth = () => {
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p>Đang kiểm tra trạng thái đăng nhập...</p>
+          <p>{t('auth.checkingStatus')}</p>
         </div>
       </div>
     );
@@ -68,7 +70,7 @@ const Auth = () => {
       console.log('Using client-side password validation for better reliability');
       const isValidPassword = await SecurityUtils.validatePassword(password);
       if (!isValidPassword) {
-        setMessage("Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số");
+        setMessage(t('auth.emailPasswordRequired'));
         setLoading(false);
         return;
       }
@@ -76,23 +78,13 @@ const Auth = () => {
       console.warn('Password validation error:', validationError);
       // Basic fallback validation
       if (password.length < 8 || !/(?=.*[A-Za-z])(?=.*\d)/.test(password)) {
-        setMessage("Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số");
+        setMessage(t('auth.emailPasswordRequired'));
         setLoading(false);
         return;
       }
     }
 
     try {
-      // Commented out RPC-based checks to avoid 401 errors
-      /*
-      const { data: securityCheck, error: securityError } = await supabase
-        .rpc('check_password_security', {
-          password_input: password,
-          user_email: email
-        });
-
-      }
-      */
       // Check if email already exists in profiles table
       const { data: existingProfile } = await supabase
         .from("profiles")
@@ -102,7 +94,7 @@ const Auth = () => {
 
       if (existingProfile) {
         setMessage(
-          `Email này đã được đăng ký làm ${existingProfile.role === "admin" ? "Admin" : "User"}. Vui lòng đăng nhập hoặc sử dụng chức năng quên mật khẩu.`,
+          t('auth.emailExists', { role: existingProfile.role === "admin" ? "Admin" : "User" }),
         );
         setLoading(false);
         return;
@@ -117,7 +109,7 @@ const Auth = () => {
 
       if (existingCandidate) {
         setMessage(
-          `⚠️ Email này đã tồn tại trong hệ thống như một ứng viên (${existingCandidate.full_name}). Tài khoản người dùng sẽ được liên kết với hồ sơ ứng viên hiện có.`,
+          t('auth.linkedCandidate', { name: existingCandidate.full_name }),
         );
       }
 
@@ -136,18 +128,14 @@ const Auth = () => {
         setMessage(error.message);
       } else {
         if (existingCandidate) {
-          setMessage(
-            "✅ Đăng ký thành công! Tài khoản đã được liên kết với hồ sơ ứng viên. Vui lòng kiểm tra email để xác nhận tài khoản.",
-          );
+          setMessage(t('auth.signUpSuccessLinked'));
         } else {
-          setMessage(
-            "Đăng ký thành công! Vui lòng kiểm tra email để xác nhận tài khoản.",
-          );
+          setMessage(t('auth.signUpSuccess'));
         }
-        toast.success("Đăng ký thành công!");
+        toast.success(t('auth.signUpSuccessToast'));
       }
     } catch (error) {
-      setMessage("Có lỗi xảy ra khi đăng ký");
+      setMessage(t('auth.signUpError'));
     } finally {
       setLoading(false);
     }
@@ -166,12 +154,12 @@ const Auth = () => {
       });
 
       if (error) {
-        // Translate common errors to Vietnamese
+        // Translate common errors to Vietnamese/English dynamically
         const errorMessages: Record<string, string> = {
-          'Invalid login credentials': 'Email hoặc mật khẩu không đúng',
-          'Email not confirmed': '❌ Email chưa được xác nhận.\n\n📧 Vui lòng kiểm tra hộp thư (và thư mục spam) để xác nhận tài khoản trước khi đăng nhập.\n\nℹ️ Nếu không nhận được email, hãy sử dụng tab "Quên mật khẩu" để nhận link mới.',
-          'Too many requests': 'Quá nhiều lần thử. Vui lòng đợi một chút',
-          'User not found': 'Không tìm thấy tài khoản với email này'
+          'Invalid login credentials': t('auth.invalidCredentials'),
+          'Email not confirmed': t('auth.emailNotConfirmed'),
+          'Too many requests': t('auth.tooManyRequests'),
+          'User not found': t('auth.userNotFound')
         };
 
         const translatedError = errorMessages[error.message] || error.message;
@@ -179,7 +167,7 @@ const Auth = () => {
 
         // Show toast for email confirmation error
         if (error.message === 'Email not confirmed') {
-          toast.error('Email chưa được xác nhận! Vui lòng kiểm tra hộp thư.');
+          toast.error(t('auth.emailNotConfirmed').split('\n')[0]);
         }
       } else if (authData?.user) {
         // ✅ CHECK: User must be active to login
@@ -191,30 +179,30 @@ const Auth = () => {
 
         if (profileError) {
           console.error("Error checking user status:", profileError);
-          setMessage("Có lỗi khi kiểm tra trạng thái tài khoản");
+          setMessage(t('auth.checkUserStatusError'));
           // Sign out the user since we can't verify their status
           await supabase.auth.signOut();
         } else if (!profile) {
           console.error("Profile not found for user:", authData.user.id);
-          setMessage("Không tìm thấy thông tin tài khoản");
+          setMessage(t('auth.accountNotFound'));
           // Sign out the user since profile doesn't exist
           await supabase.auth.signOut();
         } else if (!profile.is_active) {
           // User is inactive - prevent login
           console.warn(`Inactive user attempted login: ${email}`);
-          setMessage("❌ Tài khoản của bạn đã bị vô hiệu hóa.\n\n🚫 Bạn không thể đăng nhập vào hệ thống.\n\n📞 Vui lòng liên hệ quản trị viên để được hỗ trợ.");
-          toast.error("Tài khoản đã bị vô hiệu hóa!");
+          setMessage(t('auth.accountDisabled'));
+          toast.error(t('auth.accountDisabledToast'));
           // Sign out the user immediately
           await supabase.auth.signOut();
         } else {
           // User is active - allow login
-          toast.success("Đăng nhập thành công!");
+          toast.success(t('auth.signInSuccessToast'));
           navigate(from);
         }
       }
     } catch (error) {
       console.error('Sign in error:', error);
-      setMessage("Có lỗi xảy ra khi đăng nhập");
+      setMessage(t('auth.signInError'));
     } finally {
       setLoading(false);
     }
@@ -231,16 +219,13 @@ const Auth = () => {
 
       if (success) {
         setResetSent(true);
-        setMessage(
-          "✅ Link đặt lại mật khẩu đã được gửi đến email của bạn!"
-        );
-        // Success toast is handled inside AuthEmailService
+        setMessage(t('auth.resetLinkSent'));
       } else {
-        setMessage("❌ Không thể gửi email. Vui lòng kiểm tra lại địa chỉ email.");
+        setMessage(t('auth.resetLinkError'));
       }
     } catch (error) {
       console.error("Password reset error:", error);
-      setMessage("Có lỗi xảy ra khi gửi email đặt lại mật khẩu");
+      setMessage(t('auth.resetError'));
     } finally {
       setLoading(false);
     }
@@ -277,25 +262,25 @@ const Auth = () => {
 
               <div className="space-y-4">
                 <h1 className="text-4xl font-bold leading-tight text-red-700">
-                  Hệ thống quản lý<br />ứng viên hiện đại
+                  {t('auth.systemTitle')}
                 </h1>
                 <p className="text-xl text-gray-600 max-w-md">
-                  Tối ưu hóa quy trình tuyển dụng với công nghệ AI và automation
+                  {t('auth.systemDesc')}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-4 text-left max-w-sm">
                 <div className="flex items-center space-x-3">
                   <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                  <span className="text-gray-700">Quản lý ứng viên thông minh</span>
+                  <span className="text-gray-700">{t('auth.featureSmart')}</span>
                 </div>
                 <div className="flex items-center space-x-3">
                   <div className="w-2 h-2 bg-red-400 rounded-full"></div>
-                  <span className="text-gray-700">Email automation với AI</span>
+                  <span className="text-gray-700">{t('auth.featureAI')}</span>
                 </div>
                 <div className="flex items-center space-x-3">
                   <div className="w-2 h-2 bg-red-600 rounded-full"></div>
-                  <span className="text-gray-700">Dashboard analytics real-time</span>
+                  <span className="text-gray-700">{t('auth.featureAnalytics')}</span>
                 </div>
               </div>
             </div>
@@ -321,29 +306,29 @@ const Auth = () => {
                   KIÊN THÀNH TÍN
                 </div>
               </div>
-              <h1 className="text-2xl font-bold text-gray-900">Hệ thống quản lý ứng viên</h1>
+              <h1 className="text-2xl font-bold text-gray-900">{t('auth.systemTitle')}</h1>
             </div>
 
             <Tabs defaultValue="signin" className="w-full">
               <TabsList className="grid w-full grid-cols-3 mb-8">
-                <TabsTrigger value="signin" className="text-sm">Đăng nhập</TabsTrigger>
-                <TabsTrigger value="signup" className="text-sm">Đăng ký</TabsTrigger>
-                <TabsTrigger value="reset" className="text-sm">Quên mật khẩu</TabsTrigger>
+                <TabsTrigger value="signin" className="text-sm">{t('auth.loginBtn')}</TabsTrigger>
+                <TabsTrigger value="signup" className="text-sm">{t('auth.signUpBtn')}</TabsTrigger>
+                <TabsTrigger value="reset" className="text-sm">{t('auth.forgotTitle')}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="signin">
                 <Card className="border-0 shadow-2xl">
                   <CardHeader className="space-y-1 pb-8">
-                    <CardTitle className="text-2xl font-bold text-center">Chào mừng trở lại</CardTitle>
+                    <CardTitle className="text-2xl font-bold text-center">{t('auth.loginTitle')}</CardTitle>
                     <CardDescription className="text-center text-gray-600">
-                      Đăng nhập để truy cập hệ thống
+                      {t('auth.loginDesc')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6 pb-8">
                     <form onSubmit={handleSignIn} className="space-y-6">
                       <div className="space-y-4">
                         <div className="space-y-2">
-                          <Label htmlFor="signin-email" className="text-sm font-medium">Email</Label>
+                          <Label htmlFor="signin-email" className="text-sm font-medium">{t('auth.email')}</Label>
                           <Input
                             id="signin-email"
                             type="email"
@@ -356,7 +341,7 @@ const Auth = () => {
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="signin-password" className="text-sm font-medium">Mật khẩu</Label>
+                          <Label htmlFor="signin-password" className="text-sm font-medium">{t('auth.password')}</Label>
                           <div className="relative">
                             <Input
                               id="signin-password"
@@ -391,7 +376,7 @@ const Auth = () => {
                           borderColor: '#dc2626'
                         }}
                       >
-                        {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+                        {loading ? t('auth.loggingInBtn') : t('auth.loginBtn')}
                       </Button>
                     </form>
                   </CardContent>
@@ -401,16 +386,16 @@ const Auth = () => {
               <TabsContent value="signup">
                 <Card className="border-0 shadow-2xl">
                   <CardHeader className="space-y-1 pb-8">
-                    <CardTitle className="text-2xl font-bold text-center">Tạo tài khoản mới</CardTitle>
+                    <CardTitle className="text-2xl font-bold text-center">{t('auth.signUpTitle')}</CardTitle>
                     <CardDescription className="text-center text-gray-600">
-                      Đăng ký để sử dụng hệ thống
+                      {t('auth.signUpDesc')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6 pb-8">
                     <form onSubmit={handleSignUp} className="space-y-6">
                       <div className="space-y-4">
                         <div className="space-y-2">
-                          <Label htmlFor="signup-name" className="text-sm font-medium">Họ tên</Label>
+                          <Label htmlFor="signup-name" className="text-sm font-medium">{t('auth.fullName')}</Label>
                           <Input
                             id="signup-name"
                             type="text"
@@ -423,7 +408,7 @@ const Auth = () => {
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
+                          <Label htmlFor="signup-email" className="text-sm font-medium">{t('auth.email')}</Label>
                           <Input
                             id="signup-email"
                             type="email"
@@ -437,7 +422,7 @@ const Auth = () => {
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="signup-password" className="text-sm font-medium">
-                            Mật khẩu (tối thiểu 8 ký tự)
+                            {t('auth.passwordMin')}
                           </Label>
                           <div className="relative">
                             <Input
@@ -449,7 +434,7 @@ const Auth = () => {
                               required
                               minLength={8}
                               pattern="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$"
-                              title="Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số"
+                              title={t('auth.emailPasswordRequired')}
                               className="h-12 text-base pr-10"
                               placeholder="••••••••"
                             />
@@ -466,12 +451,12 @@ const Auth = () => {
                             </button>
                           </div>
                           <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
-                            <p className="font-medium mb-2">Yêu cầu mật khẩu mạnh:</p>
+                            <p className="font-medium mb-2">{t('auth.strongPasswordTitle')}</p>
                             <ul className="space-y-1">
-                              <li>• Ít nhất 8 ký tự</li>
-                              <li>• Chứa chữ hoa và chữ thường</li>
-                              <li>• Chứa số và ký tự đặc biệt</li>
-                              <li>• Không sử dụng mật khẩu phổ biến</li>
+                              <li>{t('auth.strongPasswordLen')}</li>
+                              <li>{t('auth.strongPasswordCase')}</li>
+                              <li>{t('auth.strongPasswordNum')}</li>
+                              <li>{t('auth.strongPasswordCommon')}</li>
                             </ul>
                           </div>
                         </div>
@@ -485,7 +470,7 @@ const Auth = () => {
                           borderColor: '#ef4444'
                         }}
                       >
-                        {loading ? "Đang đăng ký..." : "Tạo tài khoản"}
+                        {loading ? t('auth.signingUpBtn') : t('auth.signUpBtn')}
                       </Button>
                     </form>
                   </CardContent>
@@ -495,16 +480,16 @@ const Auth = () => {
               <TabsContent value="reset">
                 <Card className="border-0 shadow-2xl">
                   <CardHeader className="space-y-1 pb-8">
-                    <CardTitle className="text-2xl font-bold text-center">Khôi phục mật khẩu</CardTitle>
+                    <CardTitle className="text-2xl font-bold text-center">{t('auth.forgotTitle')}</CardTitle>
                     <CardDescription className="text-center text-gray-600">
-                      Nhập email để nhận link đặt lại mật khẩu
+                      {t('auth.forgotDesc')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6 pb-8">
                     {!resetSent ? (
                       <form onSubmit={handleResetPassword} className="space-y-6">
                         <div className="space-y-2">
-                          <Label htmlFor="reset-email" className="text-sm font-medium">Email</Label>
+                          <Label htmlFor="reset-email" className="text-sm font-medium">{t('auth.email')}</Label>
                           <Input
                             id="reset-email"
                             type="email"
@@ -524,7 +509,7 @@ const Auth = () => {
                             borderColor: '#ef4444'
                           }}
                         >
-                          {loading ? "Đang gửi..." : "Gửi link khôi phục"}
+                          {loading ? t('auth.sendingResetBtn') : t('auth.sendResetBtn')}
                         </Button>
                       </form>
                     ) : (
@@ -535,9 +520,9 @@ const Auth = () => {
                           </svg>
                         </div>
                         <div className="space-y-2">
-                          <h3 className="text-lg font-semibold">Email đã được gửi</h3>
+                          <h3 className="text-lg font-semibold">{t('auth.emailSentTitle')}</h3>
                           <p className="text-gray-600">
-                            Link đặt lại mật khẩu đã được gửi đến email của bạn.
+                            {t('auth.emailSentDesc')}
                           </p>
                         </div>
                         <Button
@@ -545,7 +530,7 @@ const Auth = () => {
                           onClick={() => setResetSent(false)}
                           className="w-full h-12"
                         >
-                          Gửi lại
+                          {t('auth.sendAgain')}
                         </Button>
                       </div>
                     )}
