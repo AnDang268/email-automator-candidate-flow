@@ -251,7 +251,7 @@ const RootRoute = () => {
   // If no user, check if we should show emergency checker or auth page
   if (!user) {
     // DEV BYPASS: Allow rendering the route without auth to inspect styling
-    // return <Navigate to="/auth" replace />;
+    return <Navigate to="/auth" replace />;
   }
 
   // If user exists, render the dashboard with layout

@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent } from "@/components/ui/card";
@@ -48,7 +48,7 @@ const ProtectedRoute = ({
   requirePermissionPath,
 }: ProtectedRouteProps) => {
   // location hook for potential future redirects
-  useLocation();
+  const location = useLocation();
   const { user, profile, loading } = useAuth();
   const { can, permissions, loading: permissionsLoading } = usePermissions();
 
@@ -66,7 +66,7 @@ const ProtectedRoute = ({
 
   if (!user) {
     // Pass current location so Auth page knows where to redirect after login
-    // return <Navigate to="/auth" state={{ from: location }} replace />;
+    return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
   if (adminOnly && !can.accessAdminFeatures()) {
