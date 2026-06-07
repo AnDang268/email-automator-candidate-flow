@@ -636,7 +636,7 @@ export default function BulkQrPrintingPage() {
                                 <Button variant="outline" size="sm" onClick={() => setShowQrSettings(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><SettingsIcon className="w-4 h-4 mr-1" /> Settings</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowPasswordChange(true)} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Key className="w-4 h-4 mr-1" /> Auth</Button>
                                 <Button variant="outline" size="sm" onClick={() => setShowMisaPicker(true)} className="bg-[#1A6B3C] text-white hover:bg-[#155730] border-none shadow-md font-bold transition-all active:scale-95"><Box className="w-4 h-4 mr-1" /> Select from MISA</Button>
-                                <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="bg-white/90 text-red-600 hover:bg-white hover:text-red-700 border-none shadow-md font-bold transition-all active:scale-95"><Upload className="w-4 h-4 mr-1" /> Import</Button>
+                                <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="header-action-button transition-all active:scale-95"><Upload className="w-4 h-4 mr-1" /> Import</Button>
                                 <Button variant="outline" size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true); }} className="bg-white/10 text-white hover:bg-white/20 border-white/30 transition-colors"><Plus className="w-4 h-4 mr-1" /> Add</Button>
                             </div>
                         }
