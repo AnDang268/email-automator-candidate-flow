@@ -46,6 +46,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useTranslation } from "react-i18next";
 
 
 
@@ -68,6 +69,7 @@ const AdvancedColumnFilter = ({
     placeholder: string,
     options: string[]
 }) => {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [listSearch, setListSearch] = useState("");
 
@@ -105,9 +107,9 @@ const AdvancedColumnFilter = ({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="contains">Chứa</SelectItem>
-                                <SelectItem value="in">Trong DS</SelectItem>
-                                <SelectItem value="not_in">Không trong DS</SelectItem>
+                                <SelectItem value="contains">{t('warehouseReport.filterMode.contains', 'Chứa')}</SelectItem>
+                                <SelectItem value="in">{t('warehouseReport.filterMode.inList', 'Trong DS')}</SelectItem>
+                                <SelectItem value="not_in">{t('warehouseReport.filterMode.notInList', 'Không trong DS')}</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -117,7 +119,7 @@ const AdvancedColumnFilter = ({
                             <Input
                                 autoFocus
                                 className="h-8 text-xs"
-                                placeholder={`Tìm ${placeholder}...`}
+                                placeholder={`${t('common.search', 'Tìm kiếm')}...`}
                                 value={value.keyword}
                                 onChange={e => onChange({ ...value, keyword: e.target.value })}
                             />
@@ -132,13 +134,13 @@ const AdvancedColumnFilter = ({
                             <div className="flex gap-2">
                                 <Input
                                     className="h-7 text-xs"
-                                    placeholder="Tìm trong danh sách..."
+                                    placeholder={t('warehouseReport.filterMode.searchList', 'Tìm trong danh sách...')}
                                     value={listSearch}
                                     onChange={(e) => setListSearch(e.target.value)}
                                 />
                                 <div className="flex gap-1">
-                                    <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={selectAll}>All</Button>
-                                    <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={clearAll}>None</Button>
+                                    <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={selectAll}>{t('common.all')}</Button>
+                                    <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={clearAll}>{t('common.none')}</Button>
                                 </div>
                             </div>
                             <div className="max-h-[200px] overflow-y-auto border rounded-md p-1 space-y-1">
@@ -166,6 +168,7 @@ const AdvancedColumnFilter = ({
 import { usePermissions } from "@/hooks/usePermissions";
 
 export default function WarehouseCheckReport() {
+    const { t } = useTranslation();
     const { toast } = useToast();
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
     const { can } = usePermissions();
@@ -529,7 +532,7 @@ export default function WarehouseCheckReport() {
         try {
             // Check permission again just in case (though UI should hide it)
             if (!can.check("mobile_scanner.delete")) {
-                throw new Error("Bạn không có quyền xóa phiếu kiểm kê.");
+                throw new Error(t('mobileTicket.permissionDeleteError', 'Bạn không có quyền xóa phiếu kiểm kê.'));
             }
 
             const { error } = await supabase
@@ -539,13 +542,13 @@ export default function WarehouseCheckReport() {
 
             if (error) throw error;
 
-            toast({ title: "Đã xóa thành công", description: `Đã xóa ${selectedIds.size} phiếu.` });
+            toast({ title: t('warehouseReport.deleteConfirmTitle', 'Đã xóa thành công'), description: t('mobileTicket.deleteSuccessDesc', { count: selectedIds.size }) });
             setSelectedIds(new Set());
             setIsDeleteDialogOpen(false);
             fetchData(); // Reload data
         } catch (error: any) {
             console.error("Delete error", error);
-            toast({ title: "Lỗi", description: error.message, variant: "destructive" });
+            toast({ title: t('common.error'), description: error.message, variant: "destructive" });
         } finally {
             setLoading(false);
         }
@@ -555,11 +558,11 @@ export default function WarehouseCheckReport() {
         <div className="page-container flex flex-col h-screen overflow-hidden">
             <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
                 <PageHeader
-                    title="Báo cáo kiểm kê kho"
-                    description="Tổng hợp số liệu từ các phiếu kiểm kê mobile"
+                    title={t('warehouseReport.title')}
+                    description={t('warehouseReport.description')}
                     breadcrumbs={[
-                        { label: "Trang chủ", href: "/" },
-                        { label: "Báo cáo kiểm kê", href: "/warehouse/report" }
+                        { label: t('warehouseReport.breadcrumbs.home'), href: "/" },
+                        { label: t('warehouseReport.breadcrumbs.report'), href: "/warehouse/report" }
                     ]}
                     actions={
                         <div className="flex items-center gap-2">
@@ -569,7 +572,7 @@ export default function WarehouseCheckReport() {
                                     checked={isExportSummary}
                                     onCheckedChange={(checked) => setIsExportSummary(checked as boolean)}
                                 />
-                                <Label htmlFor="export-mode" className="text-sm cursor-pointer whitespace-nowrap">Xuất tổng hợp</Label>
+                                <Label htmlFor="export-mode" className="text-sm cursor-pointer whitespace-nowrap">{t('warehouseReport.exportSummary')}</Label>
                             </div>
 
                             {selectedIds.size > 0 && can.check("mobile_scanner.delete") && (
@@ -580,13 +583,13 @@ export default function WarehouseCheckReport() {
                                     className="gap-2"
                                 >
                                     <Trash2 className="w-4 h-4" />
-                                    <span className="hidden sm:inline">Xóa ({selectedIds.size})</span>
+                                    <span className="hidden sm:inline">{t('common.delete')} ({selectedIds.size})</span>
                                 </Button>
                             )}
 
                             <Button variant="outline" size="sm" onClick={fetchData} disabled={loading} className="gap-2">
                                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                                <span className="hidden sm:inline">Tải lại</span>
+                                <span className="hidden sm:inline">{t('warehouseReport.reloadBtn')}</span>
                             </Button>
                             <Button
                                 variant="default"
@@ -623,7 +626,7 @@ export default function WarehouseCheckReport() {
                                         }));
 
                                         exportToExcel(summaryExport, { filename: 'Bao_Cao_Tong_Hop_Theo_Ma' });
-                                        toast({ title: "Đã xuất file tổng hợp (SKU/Kho/Lot/Ngày)" });
+                                        toast({ title: t('warehouseReport.toastExportSummary') });
                                     } else {
                                         const detailExport = filteredScans.map((item, idx) => ({
                                             STT: idx + 1,
@@ -637,12 +640,12 @@ export default function WarehouseCheckReport() {
                                             'Ghi chú': item.note
                                         }));
                                         exportToExcel(detailExport, { filename: 'Bao_Cao_Chi_Tiet_Kiem_Ke' });
-                                        toast({ title: "Đã xuất file chi tiết" });
+                                        toast({ title: t('warehouseReport.toastExportDetail') });
                                     }
                                 }}
                             >
                                 <Download className="w-4 h-4" />
-                                <span className="hidden sm:inline">Xuất Excel</span>
+                                <span className="hidden sm:inline">{t('warehouseReport.exportExcel')}</span>
                             </Button>
                         </div>
                     }
@@ -656,7 +659,7 @@ export default function WarehouseCheckReport() {
                 <CardContent className="p-4 flex flex-wrap gap-4 items-center">
                     <div className="flex items-center gap-2">
                         <Filter className="w-4 h-4 text-blue-600" />
-                        <span className="text-sm font-medium text-blue-900">Bộ lọc:</span>
+                        <span className="text-sm font-medium text-blue-900">{t('warehouseReport.filterTitle')}</span>
                     </div>
 
                     {/* Warehouse Combobox */}
@@ -669,7 +672,7 @@ export default function WarehouseCheckReport() {
                                 className="w-[200px] justify-between bg-white border-blue-200"
                             >
                                 {selectedWarehouse === 'all'
-                                    ? "Tất cả kho"
+                                    ? t('warehouseReport.selectWarehouse')
                                     : warehouses.find((w) => w.code === selectedWarehouse)?.name || selectedWarehouse}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
@@ -693,7 +696,7 @@ export default function WarehouseCheckReport() {
                                                     selectedWarehouse === "all" ? "opacity-100" : "opacity-0"
                                                 )}
                                             />
-                                            Tất cả kho
+                                            {t('warehouseReport.selectWarehouse')}
                                         </CommandItem>
                                         {warehouses.map((w) => (
                                             <CommandItem
@@ -729,7 +732,7 @@ export default function WarehouseCheckReport() {
                                 className="w-[200px] justify-between bg-white border-blue-200"
                             >
                                 {selectedChecker === 'all'
-                                    ? "Tất cả nhân viên"
+                                    ? t('warehouseReport.selectChecker')
                                     : employees.find((e) => e.id === selectedChecker)?.full_name || "Nhân viên..."}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
@@ -753,7 +756,7 @@ export default function WarehouseCheckReport() {
                                                     selectedChecker === "all" ? "opacity-100" : "opacity-0"
                                                 )}
                                             />
-                                            Tất cả nhân viên
+                                            {t('warehouseReport.selectChecker')}
                                         </CommandItem>
                                         {employees.map((e) => (
                                             <CommandItem
@@ -790,7 +793,7 @@ export default function WarehouseCheckReport() {
                                     )}
                                 >
                                     <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {fromDate ? format(fromDate, "dd/MM/yyyy") : <span>Từ ngày</span>}
+                                    {fromDate ? format(fromDate, "dd/MM/yyyy") : <span>{t('warehouseReport.dateFrom')}</span>}
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0" align="start">
@@ -813,7 +816,7 @@ export default function WarehouseCheckReport() {
                                     )}
                                 >
                                     <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {toDate ? format(toDate, "dd/MM/yyyy") : <span>Đến ngày</span>}
+                                    {toDate ? format(toDate, "dd/MM/yyyy") : <span>{t('warehouseReport.dateTo')}</span>}
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0" align="start">
@@ -841,7 +844,7 @@ export default function WarehouseCheckReport() {
 
                     <div className="relative flex-1 min-w-[300px]">
                         <Input
-                            placeholder="Tìm kiếm theo Mã SP, Tên SP hoặc Lot No..."
+                            placeholder={t('warehouseReport.searchPlaceholder')}
                             className="bg-white border-blue-200 pl-9"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
@@ -854,10 +857,10 @@ export default function WarehouseCheckReport() {
             <Tabs defaultValue="summary" className="w-full">
                 <TabsList className="bg-gray-100 p-1">
                     <TabsTrigger value="summary" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                        Tổng hợp ({filteredSummaryData.length})
+                        {t('warehouseReport.tabs.summary', { count: filteredSummaryData.length })}
                     </TabsTrigger>
                     <TabsTrigger value="detail" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                        Chi tiết lượt quét ({filteredScans.length})
+                        {t('warehouseReport.tabs.detail', { count: filteredScans.length })}
                     </TabsTrigger>
                 </TabsList>
 
@@ -867,11 +870,11 @@ export default function WarehouseCheckReport() {
                             <Table>
                                 <TableHeader>
                                     <TableRow className="bg-gray-50/50">
-                                        <TableHead className="w-[50px] text-center">STT</TableHead>
-                                        <TableHead className="w-[100px]">Ngày</TableHead>
+                                        <TableHead className="w-[50px] text-center">{t('warehouseReport.columns.stt')}</TableHead>
+                                        <TableHead className="w-[100px]">{t('warehouseReport.columns.date')}</TableHead>
                                         <TableHead className="w-[180px]">
                                             <div className="flex items-center gap-1">
-                                                Kho hàng
+                                                {t('warehouseReport.columns.warehouse')}
                                                 <AdvancedColumnFilter
                                                     value={summaryFilters.warehouse}
                                                     onChange={v => setSummaryFilters(prev => ({ ...prev, warehouse: v }))}
@@ -882,7 +885,7 @@ export default function WarehouseCheckReport() {
                                         </TableHead>
                                         <TableHead className="w-[150px]">
                                             <div className="flex items-center gap-1">
-                                                Mã SKU
+                                                {t('warehouseReport.columns.sku')}
                                                 <AdvancedColumnFilter
                                                     value={summaryFilters.sku}
                                                     onChange={v => setSummaryFilters(prev => ({ ...prev, sku: v }))}
@@ -893,7 +896,7 @@ export default function WarehouseCheckReport() {
                                         </TableHead>
                                         <TableHead>
                                             <div className="flex items-center gap-1">
-                                                Tên sản phẩm
+                                                {t('warehouseReport.columns.product')}
                                                 <AdvancedColumnFilter
                                                     value={summaryFilters.product_name}
                                                     onChange={v => setSummaryFilters(prev => ({ ...prev, product_name: v }))}
@@ -904,7 +907,7 @@ export default function WarehouseCheckReport() {
                                         </TableHead>
                                         <TableHead className="w-[120px]">
                                             <div className="flex items-center gap-1">
-                                                Lot No
+                                                {t('warehouseReport.columns.lot')}
                                                 <AdvancedColumnFilter
                                                     value={summaryFilters.lot_no}
                                                     onChange={v => setSummaryFilters(prev => ({ ...prev, lot_no: v }))}
@@ -913,8 +916,8 @@ export default function WarehouseCheckReport() {
                                                 />
                                             </div>
                                         </TableHead>
-                                        <TableHead className="text-right w-[120px]">Tổng SL</TableHead>
-                                        <TableHead className="text-right w-[100px]">Số lần quét</TableHead>
+                                        <TableHead className="text-right w-[120px]">{t('warehouseReport.columns.totalQty')}</TableHead>
+                                        <TableHead className="text-right w-[100px]">{t('warehouseReport.columns.scanCount')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -922,7 +925,7 @@ export default function WarehouseCheckReport() {
                                         <TableRow>
                                             <TableCell colSpan={8} className="text-center py-12 text-gray-500">
                                                 <Box className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-                                                <p>Chưa có dữ liệu phù hợp</p>
+                                                <p>{t('warehouseReport.noData')}</p>
                                             </TableCell>
                                         </TableRow>
                                     ) : (
@@ -946,7 +949,7 @@ export default function WarehouseCheckReport() {
                                 </TableBody>
                                 <tfoot className="bg-zinc-100 font-bold text-zinc-700 border-t">
                                     <TableRow>
-                                        <TableCell colSpan={6} className="text-right pr-4 uppercase text-xs tracking-wider">Tổng cộng (Toàn bộ):</TableCell>
+                                        <TableCell colSpan={6} className="text-right pr-4 uppercase text-xs tracking-wider">{t('warehouseReport.totalAll')}</TableCell>
                                         <TableCell className="text-right text-blue-700 text-lg">
                                             {filteredSummaryData.reduce((sum: number, i: any) => sum + i.total_qty, 0).toLocaleString()}
                                         </TableCell>
@@ -965,7 +968,7 @@ export default function WarehouseCheckReport() {
                             totalPages={Math.ceil(filteredSummaryData.length / summaryPageSize)}
                             itemsPerPage={summaryPageSize}
                             totalItems={filteredSummaryData.length}
-                            label="dòng tổng hợp"
+                            label={t('common.records', { defaultValue: 'records' })}
                             onPageChange={setSummaryPage}
                         />
                     </div>
@@ -983,72 +986,72 @@ export default function WarehouseCheckReport() {
                                                 onCheckedChange={toggleSelectAll}
                                             />
                                         </TableHead>
-                                        <TableHead className="w-[50px] text-center">STT</TableHead>
-                                        <TableHead className="w-[120px]">Thời gian</TableHead>
+                                        <TableHead className="w-[50px] text-center">{t('warehouseReport.columns.stt')}</TableHead>
+                                        <TableHead className="w-[120px]">{t('warehouseReport.columns.time')}</TableHead>
                                         <TableHead className="w-[150px]">
                                             <div className="flex items-center gap-1">
-                                                Kho hàng
+                                                {t('warehouseReport.columns.warehouse')}
                                                 <AdvancedColumnFilter
                                                     value={detailFilters.warehouse}
                                                     onChange={v => setDetailFilters(prev => ({ ...prev, warehouse: v }))}
-                                                    placeholder="Lọc kho"
+                                                    placeholder={t('warehouseReport.filters.warehouse')}
                                                     options={getUniqueOptions('warehouse')}
                                                 />
                                             </div>
                                         </TableHead>
                                         <TableHead className="w-[150px]">
                                             <div className="flex items-center gap-1">
-                                                NV Kiểm kho
+                                                {t('warehouseReport.columns.checker')}
                                                 <AdvancedColumnFilter
                                                     value={detailFilters.checker}
                                                     onChange={v => setDetailFilters(prev => ({ ...prev, checker: v }))}
-                                                    placeholder="Lọc NV"
+                                                    placeholder={t('warehouseReport.filters.checker')}
                                                     options={getUniqueOptions('checker')}
                                                 />
                                             </div>
                                         </TableHead>
                                         <TableHead className="w-[140px]">
                                             <div className="flex items-center gap-1">
-                                                Mã SKU
+                                                {t('warehouseReport.columns.sku')}
                                                 <AdvancedColumnFilter
                                                     value={detailFilters.sku}
                                                     onChange={v => setDetailFilters(prev => ({ ...prev, sku: v }))}
-                                                    placeholder="Lọc SKU"
+                                                    placeholder={t('warehouseReport.filters.sku')}
                                                     options={getUniqueOptions('sku')}
                                                 />
                                             </div>
                                         </TableHead>
                                         <TableHead>
                                             <div className="flex items-center gap-1">
-                                                Tên sản phẩm
+                                                {t('warehouseReport.columns.product')}
                                                 <AdvancedColumnFilter
                                                     value={detailFilters.product_name}
                                                     onChange={v => setDetailFilters(prev => ({ ...prev, product_name: v }))}
-                                                    placeholder="Lọc tên"
+                                                    placeholder={t('warehouseReport.filters.product')}
                                                     options={getUniqueOptions('product_name')}
                                                 />
                                             </div>
                                         </TableHead>
                                         <TableHead className="w-[100px]">
                                             <div className="flex items-center gap-1">
-                                                Lot No
+                                                {t('warehouseReport.columns.lot')}
                                                 <AdvancedColumnFilter
                                                     value={detailFilters.lot_no}
                                                     onChange={v => setDetailFilters(prev => ({ ...prev, lot_no: v }))}
-                                                    placeholder="Lọc Lot"
+                                                    placeholder={t('warehouseReport.filters.lot')}
                                                     options={getUniqueOptions('lot_no')}
                                                 />
                                             </div>
                                         </TableHead>
-                                        <TableHead className="text-right w-[100px]">SL Quét</TableHead>
-                                        <TableHead className="w-[150px]">Ghi chú</TableHead>
+                                        <TableHead className="text-right w-[100px]">{t('warehouseReport.columns.scanQty')}</TableHead>
+                                        <TableHead className="w-[150px]">{t('warehouseReport.columns.note')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {paginatedDetails.length === 0 ? (
                                         <TableRow>
                                             <TableCell colSpan={9} className="text-center py-12 text-gray-500">
-                                                <p>Chưa có dữ liệu</p>
+                                                <p>{t('warehouseReport.noData')}</p>
                                             </TableCell>
                                         </TableRow>
                                     ) : (
@@ -1096,7 +1099,7 @@ export default function WarehouseCheckReport() {
                             totalPages={Math.ceil(filteredScans.length / detailPageSize)}
                             itemsPerPage={detailPageSize}
                             totalItems={filteredScans.length}
-                            label="lượt quét"
+                            label={t('warehouseReport.columns.scanCount')}
                             onPageChange={setDetailPage}
                         />
                     </div>
@@ -1106,16 +1109,15 @@ export default function WarehouseCheckReport() {
             <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                        <AlertDialogTitle>{t('warehouseReport.deleteConfirmTitle')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Bạn có chắc chắn muốn xóa {selectedIds.size} phiếu kiểm kê đã chọn?
-                            Hành động này không thể hoàn tác.
+                            {t('warehouseReport.deleteConfirmDesc', { count: selectedIds.size })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                         <AlertDialogAction onClick={handleBulkDelete} className="bg-red-600 hover:bg-red-700">
-                            Xóa
+                            {t('common.delete')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

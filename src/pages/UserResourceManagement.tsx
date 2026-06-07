@@ -8,17 +8,20 @@ import { UserResourcesManager } from '@/components/UserResourcesManager';
 import {
   PageHeader
 } from "@/components/ui/responsive-layout";
+import { useTranslation } from "react-i18next";
 
 export default function UserResourceManagement() {
+  const { t } = useTranslation();
+
   return (
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
-          title="👤 Quản Lý Tài Nguyên Người Dùng"
-          description="Quản lý cấp phát tài nguyên và bàn giao cho người dùng"
+          title={"👤 " + (t('sidebar.menu.User Resources') || "User Resource Management")}
+          description={t('sidebar.description.User Resources') || "Manage user resources and allocation"}
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
-            { label: "Tài nguyên người dùng", href: "/user-resources" }
+            { label: t('sidebar.menu.Dashboard') || "Dashboard", href: "/" },
+            { label: t('sidebar.menu.User Resources') || "User Resources", href: "/user-resources" }
           ]}
         />
       </div>

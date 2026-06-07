@@ -75,15 +75,15 @@ export const PageHeader = ({
   className?: string
   children?: React.ReactNode
 }) => (
-  <div className={cn('header-background-red text-white shadow-lg border-b border-red-700', className)}>
+  <div className={cn('bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm', className)}>
     <ResponsiveContainer>
-      <div className="py-6 lg:py-8">
+      <div className="py-3 lg:py-4">
         {breadcrumbs && (
-          <nav className="mb-4 text-sm text-white/80">
+          <nav className="mb-2 text-xs md:text-sm text-slate-400 dark:text-slate-500 font-medium">
             {breadcrumbs.map((crumb, index) => (
               <React.Fragment key={index}>
-                {index > 0 && <span className="mx-2">/</span>}
-                <span className={crumb.href ? 'hover:text-white cursor-pointer font-medium' : ''}>
+                {index > 0 && <span className="mx-2 text-slate-300 dark:text-slate-700">/</span>}
+                <span className={crumb.href ? 'hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer transition-colors duration-200' : ''}>
                   {crumb.label}
                 </span>
               </React.Fragment>
@@ -91,43 +91,43 @@ export const PageHeader = ({
           </nav>
         )}
 
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="flex-1 flex items-start gap-4 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex-1 flex items-center gap-3 min-w-0">
             {showBack && (
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={onBackClick}
-                className="mt-1 text-white hover:bg-white/20 -ml-2 shrink-0 h-10 w-10"
+                className="text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white -ml-2 shrink-0 h-8 w-8"
               >
-                <ArrowLeft className="h-6 w-6" />
+                <ArrowLeft className="h-4 w-4" />
               </Button>
             )}
-            <div className="space-y-2 flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white leading-tight">
+            <div className="space-y-1 flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
                   {title}
                 </h1>
                 {badge && (
-                  <Badge variant="secondary" className="bg-white/20 text-white border-white/30 hover:bg-white/30 whitespace-nowrap">
+                  <Badge variant="outline" className="border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-semibold whitespace-nowrap px-2 py-0.5">
                     {badge}
                   </Badge>
                 )}
               </div>
               {description && (
-                <p className="text-base lg:text-lg text-red-50 max-w-3xl leading-relaxed opacity-90 truncate-sm line-clamp-2">{description}</p>
+                <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed truncate-sm line-clamp-2 font-medium">{description}</p>
               )}
               {metadata && metadata.length > 0 && (
-                <div className="flex flex-wrap gap-4 text-sm text-red-100 mt-2">
+                <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {metadata.map((item, index) => (
-                    <div key={index} className="flex gap-2 items-center">
-                      <span className="font-semibold">{item.label}:</span>
-                      <span className="opacity-90">{item.value}</span>
+                    <div key={index} className="flex gap-1.5 items-center">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">{item.label}:</span>
+                      <span className="opacity-95">{item.value}</span>
                     </div>
                   ))}
                 </div>
               )}
-              {children && <div className="mt-4">{children}</div>}
+              {children && <div className="mt-2">{children}</div>}
             </div>
           </div>
 
@@ -238,8 +238,8 @@ export const ActionButtonGroup = ({
         className={cn(
           "whitespace-nowrap font-medium transition-all duration-200 min-h-[44px] md:min-h-[40px] action-button",
           size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm',
-          context === 'header' && action.variant === 'secondary' && 'bg-red-200 text-red-800 border-red-400 hover:bg-red-300 hover:text-red-900',
-          context === 'header' && action.variant === 'outline' && 'border-red-500 text-red-800 hover:bg-red-200 hover:text-red-900 bg-white'
+          context === 'header' && action.variant === 'secondary' && 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white',
+          context === 'header' && action.variant === 'outline' && 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900'
         )}
         data-short-label={action.label}
       >

@@ -34,6 +34,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -166,6 +167,7 @@ function parseTipTapContent(nodes: any[]): string {
 }
 
 export default function WikiDetail() {
+  const { t } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -279,7 +281,7 @@ export default function WikiDetail() {
         }
       }
     } else {
-      setError(result.error || 'Không tìm thấy tài liệu');
+      setError(result.error || t('wiki.docNotFound'));
     }
 
     setLoading(false);
@@ -290,8 +292,8 @@ export default function WikiDetail() {
 
     if (!isAuthenticated && (!clientIP || !deviceFingerprint)) {
       toast({
-        title: "Không thể xác nhận",
-        description: "Đang tải thông tin thiết bị. Vui lòng thử lại sau giây lát.",
+        title: t('wiki.ackErrorToast'),
+        description: t('wiki.deviceLoading'),
         variant: "destructive"
       });
       return;
@@ -318,13 +320,13 @@ export default function WikiDetail() {
       setHasAcknowledged(true);
       setExistingSignature(signatureData);
       toast({
-        title: "Đã xác nhận",
-        description: "Cảm ơn bạn đã xác nhận đã đọc tài liệu này",
+        title: t('wiki.acknowledged'),
+        description: t('wiki.confirmAcknowledgeDesc'),
       });
     } else {
       toast({
-        title: "Lỗi",
-        description: result.error || "Không thể xác nhận",
+        title: t('common.error'),
+        description: result.error || t('wiki.ackErrorToast'),
         variant: "destructive"
       });
     }
@@ -350,14 +352,14 @@ export default function WikiDetail() {
     } else {
       navigator.clipboard.writeText(shareUrl);
       toast({
-        title: "Đã sao chép",
-        description: "Link đã được sao chép vào clipboard",
+        title: t('wiki.shareSuccess'),
+        description: t('wiki.shareSuccess'),
       });
     }
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN', {
+    return new Date(dateString).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -416,7 +418,7 @@ export default function WikiDetail() {
       return (
         <div className="text-center py-12 text-gray-500">
           <AlertCircle className="h-12 w-12 mx-auto mb-4 text-yellow-500" />
-          <p>Nội dung trống hoặc chưa được nhập.</p>
+          <p>{t('wiki.noDocs')}</p>
         </div>
       );
     }
@@ -474,7 +476,7 @@ export default function WikiDetail() {
         setPdfError(null);
       } catch (error) {
         console.error('Error loading PDF:', error);
-        setPdfError('Không thể tải tài liệu. Vui lòng thử lại sau.');
+        setPdfError(t('wiki.pdfLoadError'));
       }
     };
 
@@ -559,8 +561,8 @@ export default function WikiDetail() {
     const preventCopy = (e: ClipboardEvent) => {
       e.preventDefault();
       toast({
-        title: "Không được phép",
-        description: "Nội dung này được bảo vệ, không thể sao chép",
+        title: t('wiki.notAllowed'),
+        description: t('wiki.contentProtected'),
         variant: "destructive"
       });
     };
@@ -574,8 +576,8 @@ export default function WikiDetail() {
       if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
         e.preventDefault();
         toast({
-          title: "Không được phép",
-          description: "Chức năng in bị vô hiệu hóa",
+          title: t('wiki.notAllowed'),
+          description: t('wiki.printDisabled'),
           variant: "destructive"
         });
         return false;
@@ -588,8 +590,8 @@ export default function WikiDetail() {
       ) {
         e.preventDefault();
         toast({
-          title: "Không được phép",
-          description: "Không thể chụp màn hình nội dung này",
+          title: t('wiki.notAllowed'),
+          description: t('wiki.screenshotDisabled'),
           variant: "destructive"
         });
       }
@@ -606,8 +608,8 @@ export default function WikiDetail() {
     window.addEventListener('beforeprint', (e) => {
       e.preventDefault();
       toast({
-        title: "Không được phép",
-        description: "Chức năng in bị vô hiệu hóa",
+        title: t('wiki.notAllowed'),
+        description: t('wiki.printDisabled'),
         variant: "destructive"
       });
       return false;
@@ -626,7 +628,7 @@ export default function WikiDetail() {
   // --- RENDER ---
 
   if (loading) {
-    return <PageLoading message="Đang tải tài liệu..." />;
+    return <PageLoading message={t('wiki.loadingConfigs', 'Đang tải tài liệu...')} />;
   }
 
   if (error || !post) {
@@ -635,11 +637,11 @@ export default function WikiDetail() {
         <Card className="max-w-md w-full">
           <CardContent className="py-12 text-center">
             <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Không tìm thấy tài liệu</h2>
+            <h2 className="text-xl font-semibold mb-2">{t('wiki.docNotFound')}</h2>
             <p className="text-gray-600 mb-6">{error}</p>
             <Button onClick={() => navigate('/wiki')}>
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Quay lại Wiki
+              {t('wiki.backToWiki')}
             </Button>
           </CardContent>
         </Card>
@@ -652,16 +654,16 @@ export default function WikiDetail() {
       <div className="page-header-wrapper sticky top-0 z-[50] bg-white border-b flex-shrink-0">
         <PageHeader
           title={post.title}
-          description={post.summary || "Chi tiết tài liệu"}
+          description={post.summary || t('wiki.detailsTitle')}
           breadcrumbs={[
-            { label: "Wiki", href: "/wiki" },
+            { label: t('sidebar.menu.Company Wiki Portal'), href: "/wiki" },
             { label: post.title }
           ]}
           actions={
             <div className="flex items-center gap-2">
               <Button variant="outline" onClick={handleShare} size="sm" className="bg-white hover:bg-gray-50 h-9">
                 <Share2 className="h-4 w-4 mr-2" />
-                Chia sẻ
+                {t('wiki.shareBtn')}
               </Button>
             </div>
           }
@@ -670,10 +672,10 @@ export default function WikiDetail() {
 
       <div
         className="page-body flex-1 overflow-y-auto p-4 md:p-8 lg:p-12"
-        onCopy={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể copy", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
-        onCut={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Không thể cut", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
+        onCopy={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ " + t('wiki.notAllowed'), description: t('wiki.contentProtected'), variant: "destructive" }); } : undefined}
+        onCut={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ " + t('wiki.notAllowed'), description: t('wiki.contentProtected'), variant: "destructive" }); } : undefined}
         onPaste={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
-        onContextMenu={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Right-click bị vô hiệu hóa", description: "Nội dung được bảo vệ", variant: "destructive" }); } : undefined}
+        onContextMenu={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); toast({ title: "⚠️ Right-click " + t('wiki.notAllowed'), description: t('wiki.contentProtected'), variant: "destructive" }); } : undefined}
         // @ts-ignore
         onSelectStart={!isAdmin && !permissionsLoading ? (e: any) => { e.preventDefault(); } : undefined}
         onDragStart={!isAdmin && !permissionsLoading ? (e) => { e.preventDefault(); } : undefined}
@@ -683,7 +685,7 @@ export default function WikiDetail() {
         <div className="flex justify-end mb-6">
           <Button variant="outline" onClick={handleShare} size="sm" className="bg-white hover:bg-gray-50">
             <Share2 className="h-4 w-4 mr-2" />
-            Chia sẻ
+            {t('wiki.shareBtn')}
           </Button>
         </div>
         {/* Admin Mode Badge */}
@@ -691,7 +693,7 @@ export default function WikiDetail() {
           <Alert className="mb-6 bg-green-50 border-green-200">
             <CheckCircle className="h-4 w-4 text-green-600" />
             <AlertDescription>
-              <strong>Chế độ Admin:</strong> Bạn có thể xem, sao chép và tải xuống tất cả nội dung
+              {t('wiki.adminMode')}
             </AlertDescription>
           </Alert>
         )}
@@ -704,12 +706,12 @@ export default function WikiDetail() {
                 <CheckCircle className="h-6 w-6 text-white" />
               </div>
               <div>
-                <p className="font-bold uppercase tracking-tight">Văn bản đã được phê duyệt</p>
-                <p className="text-xs text-blue-100 italic">BOD đã ký phê duyệt điện tử qua hệ thống DocSign</p>
+                <p className="font-bold uppercase tracking-tight">{t('wiki.approvedDoc')}</p>
+                <p className="text-xs text-blue-100 italic">{t('wiki.bodSigned')}</p>
               </div>
             </div>
             <Badge className="bg-white/20 hover:bg-white/30 text-white border-white/30 uppercase text-[10px] font-bold">
-              Verified by DocSign
+              {t('wiki.verifiedByDocsign')}
             </Badge>
           </div>
         )}
@@ -719,7 +721,7 @@ export default function WikiDetail() {
           <Alert variant="destructive" className="mb-6">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              <strong>Tài liệu quan trọng!</strong> Vui lòng đọc kỹ và xác nhận đã đọc ở cuối trang.
+              <strong>{t('wiki.important')}!</strong> {t('wiki.acknowledgePrompt')}
             </AlertDescription>
           </Alert>
         )}
@@ -736,10 +738,10 @@ export default function WikiDetail() {
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-4">
                     <Badge className={`${CATEGORY_COLORS[post.category]} border-none px-3 py-1 text-xs uppercase tracking-wide font-semibold`}>
-                      {CATEGORY_LABELS[post.category]}
+                      {t('wiki.categories.' + post.category)}
                     </Badge>
-                    {post.is_featured && <Badge variant="secondary" className="text-xs">⭐ Nổi bật</Badge>}
-                    {post.is_important && <Badge variant="destructive" className="text-xs">⚠️ Quan trọng</Badge>}
+                    {post.is_featured && <Badge variant="secondary" className="text-xs">⭐ {t('common.featured')}</Badge>}
+                    {post.is_important && <Badge variant="destructive" className="text-xs">⚠️ {t('wiki.important')}</Badge>}
                   </div>
 
                   <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 mb-4 leading-tight tracking-tight text-left">
@@ -765,7 +767,7 @@ export default function WikiDetail() {
                     </span>
                     <span className="flex items-center gap-1.5">
                       <Eye className="h-4 w-4 text-gray-400" />
-                      {post.view_count_public + post.view_count_internal} lượt xem
+                      {post.view_count_public + post.view_count_internal} {t('wiki.views')}
                     </span>
                   </div>
                 </div>
@@ -778,7 +780,7 @@ export default function WikiDetail() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <FileText className="h-5 w-5" />
-                Tài liệu PDF
+                {t('wiki.pdfDocument')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -839,7 +841,7 @@ export default function WikiDetail() {
                             </Button>
                           </div>
                         )}
-                        <p className="text-xs text-gray-400 mt-2">Chế độ xem bảo mật (Chống sao chép)</p>
+                        <p className="text-xs text-gray-400 mt-2">{t('wiki.secureView')}</p>
                       </>
                     )}
                   </div>
@@ -857,13 +859,13 @@ export default function WikiDetail() {
                     />
                     <div className="flex items-center justify-center h-full">
                       <div className="text-center">
-                        <p className="text-gray-600 mb-4">Không thể hiển thị PDF trong trình duyệt này</p>
+                        <p className="text-gray-600 mb-4">{t('wiki.pdfEmbedError')}</p>
                         {isAdmin && (
                           <Button
                             variant="outline"
                             onClick={() => window.open(pdfPublicUrl || post.pdf_url, '_blank')}
                           >
-                            Mở PDF trong tab mới
+                            {t('wiki.openPdfInNewTab')}
                           </Button>
                         )}
                       </div>
@@ -881,7 +883,7 @@ export default function WikiDetail() {
                     onClick={() => window.open(pdfPublicUrl || post.pdf_url, '_blank')}
                   >
                     <FileText className="h-4 w-4 mr-2" />
-                    Mở PDF trong tab mới
+                    {t('wiki.openPdfInNewTab')}
                   </Button>
                   <Button
                     variant="default"
@@ -894,16 +896,16 @@ export default function WikiDetail() {
                     }}
                   >
                     <FileText className="h-4 w-4 mr-2" />
-                    Tải xuống PDF
+                    {t('wiki.downloadPdf')}
                   </Button>
                 </div>
               ) : !permissionsLoading ? (
                 <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-md">
                   <p className="text-center text-sm text-blue-800 font-medium">
-                    📖 Bạn có thể xem và đọc PDF trực tuyến
+                    {t('wiki.viewPdfOnline')}
                   </p>
                   <p className="text-center text-xs text-blue-700 mt-1">
-                    Chức năng tải xuống chỉ dành cho quản trị viên
+                    {t('wiki.downloadOnlyForAdmin')}
                   </p>
                 </div>
               ) : null}
@@ -917,7 +919,7 @@ export default function WikiDetail() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <FileText className="h-5 w-5" />
-                File đính kèm
+                {t('wiki.attachments')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -949,7 +951,7 @@ export default function WikiDetail() {
                           <p className="font-medium text-gray-900 truncate">{fileName}</p>
                           <p className="text-sm text-gray-500 uppercase">{fileExt}</p>
                         </div>
-                        <Badge variant="outline" className="flex-shrink-0">Tải xuống</Badge>
+                        <Badge variant="outline" className="flex-shrink-0">{t('common.download')}</Badge>
                       </a>
                     );
                   } else {
@@ -958,7 +960,7 @@ export default function WikiDetail() {
                       <div
                         key={index}
                         className="flex items-center gap-3 p-3 border rounded-lg bg-gray-50 opacity-50 cursor-not-allowed"
-                        title="Download không khả dụng - Chỉ xem nội dung trên hệ thống"
+                        title={t('wiki.downloadUnavailableDesc')}
                       >
                         <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
                           {isExcel && <span className="text-2xl">📊</span>}
@@ -970,7 +972,7 @@ export default function WikiDetail() {
                           <p className="font-medium text-gray-400 truncate line-through">{fileName}</p>
                           <p className="text-sm text-gray-400 uppercase">{fileExt}</p>
                         </div>
-                        <Badge variant="outline" className="flex-shrink-0 opacity-50">Không khả dụng</Badge>
+                        <Badge variant="outline" className="flex-shrink-0 opacity-50">{t('common.unavailable')}</Badge>
                       </div>
                     );
                   }
@@ -1034,9 +1036,9 @@ export default function WikiDetail() {
         {post.require_acknowledge && (
           <Card className="mb-6">
             <CardHeader>
-              <CardTitle className="text-lg">Xác nhận đã đọc</CardTitle>
+              <CardTitle className="text-lg">{t('wiki.confirmAcknowledge')}</CardTitle>
               <CardDescription>
-                Tài liệu này yêu cầu xác nhận bằng chữ ký của bạn
+                {t('wiki.confirmAcknowledgeDesc')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -1044,14 +1046,14 @@ export default function WikiDetail() {
                 <Alert className="mb-4">
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
-                    Bạn đang xác nhận ẩn danh. Chúng tôi sẽ lưu chữ ký cùng địa chỉ IP và thông tin thiết bị.
+                    {t('wiki.anonymousAckWarning')}
                     <Link
                       to="/auth"
                       state={{ from: { pathname: `/wiki/${slug}` } }}
                       className="ml-1 font-semibold underline"
                     >
-                      Đăng nhập
-                    </Link> nếu bạn muốn liên kết với tài khoản.
+                      {t('common.login')}
+                    </Link> {t('wiki.loginToLinkAccount')}
                   </AlertDescription>
                 </Alert>
               )}
@@ -1066,9 +1068,9 @@ export default function WikiDetail() {
 
             {/* Footer */}
             <div className="text-center text-sm text-gray-500 mt-8 pt-4 border-t">
-              <p>Cập nhật lần cuối: {formatDate(post.updated_at)}</p>
+              <p>{t('wiki.lastUpdated')} {formatDate(post.updated_at)}</p>
               {post.effective_date && (
-                <p>Có hiệu lực từ: {formatDate(post.effective_date)}</p>
+                <p>{t('wiki.effectiveFrom')} {formatDate(post.effective_date)}</p>
               )}
             </div>
           </div>
@@ -1080,7 +1082,7 @@ export default function WikiDetail() {
                 <CardHeader className="pb-3 border-b">
                   <CardTitle className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
                     <PenTool className="h-4 w-4 text-blue-600" />
-                    Chữ ký phê duyệt
+                    {t('wiki.approvalSignatures')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-4 px-3">
@@ -1103,17 +1105,17 @@ export default function WikiDetail() {
                           <p className="text-[10px] text-gray-500 truncate">{s.signer_role}</p>
                           {s.signed_at && (
                             <p className="text-[9px] text-green-600 font-medium mt-0.5">
-                              Đã ký: {new Date(s.signed_at).toLocaleDateString('vi-VN')}
+                              {t('wiki.signedAt')} {new Date(s.signed_at).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')}
                             </p>
                           )}
                         </div>
                       </div>
                     ))}
                     <div className="pt-2 mt-2 border-t text-[10px] text-gray-400 italic leading-relaxed">
-                      Văn bản có giá trị pháp lý nội bộ, được xác thực bởi dấu thời gian và ID chữ ký điện tử.
+                      {t('wiki.docsignLegalNotice')}
                     </div>
                     <Button variant="outline" className="w-full text-[10px] h-8 gap-2 border-dashed border-blue-200 text-blue-600 hover:bg-blue-50">
-                      <Download className="h-3 w-3" /> Tải chứng thư ký
+                      <Download className="h-3 w-3" /> {t('wiki.downloadCertificate')}
                     </Button>
                   </div>
                 </CardContent>
@@ -1123,7 +1125,7 @@ export default function WikiDetail() {
                 <CardContent className="p-4 flex gap-3 text-amber-800 text-[11px] leading-relaxed">
                   <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
                   <div>
-                    <strong>Lưu ý:</strong> Nội dung này được trích xuất từ quy trình DocSign. Mọi chỉnh sửa trái phép sẽ làm mất giá trị xác thực của văn bản.
+                    <strong>{t('common.note')}</strong> {t('wiki.docsignWarning')}
                   </div>
                 </CardContent>
               </Card>

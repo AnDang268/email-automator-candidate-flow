@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { User, Calendar, Edit, Printer, Trash2, Key, Globe, Layout, ShieldCheck, Mail, Database, Link as LinkIcon, RefreshCw, Copy } from "lucide-react";
 import { InternalHandoverBadge } from "../ResourceHelpers";
+import { useTranslation } from "react-i18next";
 
 interface UserResourceTableRowProps {
   resource: any;
@@ -33,6 +34,8 @@ export const UserResourceTableRow = ({
   canEdit = true,
   canDelete = true
 }: UserResourceTableRowProps) => {
+  const { t } = useTranslation();
+
   const getTypeIcon = (type: string) => {
     switch (type) {
       case 'EMAIL_ACCOUNT': return <Mail className="h-4 w-4 text-blue-500" />;
@@ -45,10 +48,10 @@ export const UserResourceTableRow = ({
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'ACTIVE': return <Badge variant="success" className="text-[10px] uppercase font-bold tracking-tighter">Active</Badge>;
-      case 'EXPIRED': return <Badge variant="destructive" className="text-[10px] uppercase font-bold tracking-tighter">Expired</Badge>;
-      case 'REVOKED': return <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-tighter shadow-sm opacity-60">Revoked</Badge>;
-      default: return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tighter">{status}</Badge>;
+      case 'ACTIVE': return <Badge variant="success" className="text-[10px] uppercase font-bold tracking-tighter">{t('userResources.statuses.ACTIVE')}</Badge>;
+      case 'EXPIRED': return <Badge variant="destructive" className="text-[10px] uppercase font-bold tracking-tighter">{t('userResources.statuses.EXPIRED')}</Badge>;
+      case 'REVOKED': return <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-tighter shadow-sm opacity-60">{t('userResources.statuses.REVOKED')}</Badge>;
+      default: return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tighter">{t(`userResources.statuses.${status}`, { defaultValue: status })}</Badge>;
     }
   };
 
@@ -80,7 +83,7 @@ export const UserResourceTableRow = ({
             {resource.profiles?.full_name || resource.username || '---'}
           </div>
           <div className="text-[10px] text-muted-foreground flex items-center gap-1 pl-5">
-            {resource.department || 'No Dept'} 
+            {resource.department || t('userResources.noDept', 'No Dept')} 
             {resource.location && ` • ${resource.location}`}
           </div>
         </div>
@@ -100,7 +103,7 @@ export const UserResourceTableRow = ({
           )}
           {resource.mfa_enabled && (
              <div className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 uppercase tracking-tighter">
-               <ShieldCheck className="h-3 w-3" /> MFA ACTIVE
+               <ShieldCheck className="h-3 w-3" /> {t('userResources.mfaActive', 'MFA ACTIVE')}
              </div>
           )}
         </div>
@@ -142,7 +145,7 @@ export const UserResourceTableRow = ({
               variant="ghost"
               onClick={() => onRecall(resource)}
               className="h-8 w-8 p-0 text-slate-400 hover:text-amber-600 hover:bg-amber-50"
-              title="Thu hồi tài nguyên"
+              title={t('userResources.actionRecall')}
             >
               <RefreshCw className="h-4 w-4" />
             </Button>
@@ -153,7 +156,7 @@ export const UserResourceTableRow = ({
               variant="ghost"
               onClick={() => onSign(resource)}
               className="h-8 w-8 p-0 text-slate-400 hover:text-blue-600 hover:bg-blue-50"
-              title="Tạo link ký online"
+              title={t('userResources.actionSignLink')}
             >
               <LinkIcon className="h-4 w-4" />
             </Button>
@@ -164,7 +167,7 @@ export const UserResourceTableRow = ({
               variant="ghost"
               onClick={() => onPrintFromTemplate(resource)}
               className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"
-              title="In từ template"
+              title={t('userResources.actionPrintTemplate')}
             >
               <Printer className="h-4 w-4" />
             </Button>
@@ -175,7 +178,7 @@ export const UserResourceTableRow = ({
               variant="ghost"
               onClick={() => onClone(resource)}
               className="h-8 w-8 p-0 text-slate-400 hover:text-amber-600 hover:bg-amber-50"
-              title="Nhân bản tài nguyên"
+              title={t('userResources.actionClone')}
             >
               <Copy className="h-4 w-4" />
             </Button>
@@ -185,7 +188,7 @@ export const UserResourceTableRow = ({
             variant="ghost"
             onClick={() => onPrint(resource)}
             className="h-8 w-8 p-0 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50"
-            title="In phiếu bàn giao"
+            title={t('userResources.actionPrintHandover')}
           >
             <Printer className="h-4 w-4" />
           </Button>
@@ -195,7 +198,7 @@ export const UserResourceTableRow = ({
               variant="ghost"
               onClick={() => onEdit(resource)}
               className="h-8 w-8 p-0 text-slate-600 hover:text-blue-600 hover:bg-blue-50"
-              title="Sửa thông tin"
+              title={t('userResources.actionEdit')}
             >
               <Edit className="h-4 w-4" />
             </Button>
@@ -206,7 +209,7 @@ export const UserResourceTableRow = ({
               variant="ghost"
               onClick={() => onDelete(resource.id)}
               className="h-8 w-8 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50"
-              title="Thu hồi / Xóa"
+              title={t('userResources.actionDelete')}
             >
               <Trash2 className="h-4 w-4" />
             </Button>

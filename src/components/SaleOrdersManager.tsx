@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogTitle, FullScreenDialogContent } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from 'react-i18next';
 import { Search, Plus, Trash2, Edit, RefreshCw, Download, ArrowUpDown, ChevronLeft, ChevronRight, FilterX, FileSpreadsheet, ShieldOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -31,6 +32,7 @@ export interface SaleOrder {
 
 export function SaleOrdersManager() {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const { can } = usePermissions();
 
   // Permission shortcuts
@@ -77,7 +79,7 @@ export function SaleOrdersManager() {
       }));
       setOrders(formatted as SaleOrder[]);
     } catch (err: any) {
-      toast({ title: 'Lỗi tải dữ liệu', description: err.message, variant: 'destructive' });
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -89,23 +91,29 @@ export function SaleOrdersManager() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Bạn có chắc muốn xóa Đơn hàng này?')) return;
+    if (!window.confirm(t('saleOrders.confirmDelete'))) return;
     try {
       await supabase.from('sale_order_details').delete().eq('order_id', id);
       const { error } = await supabase.from('sale_orders').delete().eq('order_id', id);
       if (error) throw error;
-      toast({ title: 'Thành công', description: 'Đã xóa đơn hàng' });
+      toast({ title: t('common.success'), description: t('saleOrders.toastDeleted') });
       loadOrders();
     } catch (err: any) {
-      toast({ title: 'Lỗi', description: err.message, variant: 'destructive' });
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     }
   };
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
+    new Intl.NumberFormat(t('common.language') === 'vi' ? 'vi-VN' : 'en-US', { style: 'currency', currency: 'VND' }).format(amount || 0);
 
-  const statusLabel = (s: string) =>
-    s === 'DRAFT' ? 'Nháp' : s === 'CONFIRMED' ? 'Xác nhận' : s === 'DONE' ? 'Hoàn thành' : 'Đã hủy';
+  const statusLabel = (s: string) => {
+    switch (s) {
+      case 'DRAFT': return t('saleOrders.statusDraft');
+      case 'CONFIRMED': return t('saleOrders.statusConfirmed');
+      case 'DONE': return t('saleOrders.statusDone');
+      default: return t('saleOrders.statusCancelled');
+    }
+  };
 
   const processedOrders = useMemo(() => {
     let result = [...orders];
@@ -141,14 +149,14 @@ export function SaleOrdersManager() {
 
   // Export master only (current view)
   const handleExportMaster = () => {
-    if (processedOrders.length === 0) { toast({ title: 'Không có dữ liệu', variant: 'destructive' }); return; }
+    if (processedOrders.length === 0) { toast({ title: t('saleOrders.noDataToExport'), variant: 'destructive' }); return; }
     const exportData = processedOrders.map(o => ({
-      'Mã đơn': o.order_code,
-      'Ngày lập': format(new Date(o.order_date), 'dd/MM/yyyy'),
-      'Khách hàng': o.customer?.customer_name || 'Khách lẻ',
-      'Tổng tiền hàng': o.total_amount,
+      [t('saleOrders.columns.code')]: o.order_code,
+      [t('saleOrders.columns.date')]: format(new Date(o.order_date), 'dd/MM/yyyy'),
+      [t('saleOrders.columns.customer')]: o.customer?.customer_name || t('saleOrders.retailCustomer'),
+      [t('saleOrders.columns.total')]: o.total_amount,
       'Sau CK & Thuế': o.final_amount,
-      'Trạng thái': statusLabel(o.status),
+      [t('saleOrders.columns.status')]: statusLabel(o.status),
       'Ghi chú': o.notes
     }));
     const ws = XLSX.utils.json_to_sheet(exportData);
@@ -160,9 +168,9 @@ export function SaleOrdersManager() {
 
   // Export master + detail (with async DB fetch)
   const handleExportFull = async () => {
-    if (processedOrders.length === 0) { toast({ title: 'Không có dữ liệu', variant: 'destructive' }); return; }
+    if (processedOrders.length === 0) { toast({ title: t('saleOrders.noDataToExport'), variant: 'destructive' }); return; }
     setExportMenuOpen(false);
-    toast({ title: 'Đang xuất file...', description: 'Đang tải chi tiết đơn hàng, vui lòng chờ.' });
+    toast({ title: t('saleOrders.exportingFile'), description: t('saleOrders.exportingDesc') });
 
     try {
       const orderIds = processedOrders.map(o => o.order_id);
@@ -174,12 +182,12 @@ export function SaleOrdersManager() {
 
       // Build master sheet
       const masterData = processedOrders.map(o => ({
-        'Mã đơn': o.order_code,
-        'Ngày lập': format(new Date(o.order_date), 'dd/MM/yyyy'),
-        'Khách hàng': o.customer?.customer_name || 'Khách lẻ',
-        'Tổng tiền hàng': o.total_amount,
+        [t('saleOrders.columns.code')]: o.order_code,
+        [t('saleOrders.columns.date')]: format(new Date(o.order_date), 'dd/MM/yyyy'),
+        [t('saleOrders.columns.customer')]: o.customer?.customer_name || t('saleOrders.retailCustomer'),
+        [t('saleOrders.columns.total')]: o.total_amount,
         'Sau CK & Thuế': o.final_amount,
-        'Trạng thái': statusLabel(o.status),
+        [t('saleOrders.columns.status')]: statusLabel(o.status),
         'Ghi chú': o.notes
       }));
 
@@ -189,7 +197,7 @@ export function SaleOrdersManager() {
         const order = orderMap[d.order_id];
         const sku = Array.isArray(d.sku) ? d.sku[0] : d.sku;
         return {
-          'Mã đơn': order?.order_code || d.order_id,
+          [t('saleOrders.columns.code')]: order?.order_code || d.order_id,
           'Ngày lập': order ? format(new Date(order.order_date), 'dd/MM/yyyy') : '',
           'Khách hàng': order?.customer?.customer_name || '',
           'Mã SP': sku?.sku_code || '',
@@ -211,15 +219,15 @@ export function SaleOrdersManager() {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailData), 'Chi tiết');
       XLSX.writeFile(wb, `DonHangBan_Full_${format(new Date(), 'ddMMyyyy_HHmm')}.xlsx`);
     } catch (err: any) {
-      toast({ title: 'Lỗi xuất file', description: err.message, variant: 'destructive' });
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     }
   };
 
   // Export detail only
   const handleExportDetailOnly = async () => {
-    if (processedOrders.length === 0) { toast({ title: 'Không có dữ liệu', variant: 'destructive' }); return; }
+    if (processedOrders.length === 0) { toast({ title: t('saleOrders.noDataToExport'), variant: 'destructive' }); return; }
     setExportMenuOpen(false);
-    toast({ title: 'Đang xuất file...', description: 'Đang tải chi tiết đơn hàng...' });
+    toast({ title: t('saleOrders.exportingFile'), description: t('saleOrders.exportingFile') });
     try {
       const orderIds = processedOrders.map(o => o.order_id);
       const { data: details, error } = await supabase
@@ -233,7 +241,7 @@ export function SaleOrdersManager() {
         const order = orderMap[d.order_id];
         const sku = Array.isArray(d.sku) ? d.sku[0] : d.sku;
         return {
-          'Mã đơn': order?.order_code || d.order_id,
+          [t('saleOrders.columns.code')]: order?.order_code || d.order_id,
           'Mã SP': sku?.sku_code || '',
           'Tên SP': sku?.product_name || d.description || '',
           'SL': d.quantity,
@@ -252,7 +260,7 @@ export function SaleOrdersManager() {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailData), 'Chi tiết HH');
       XLSX.writeFile(wb, `ChiTietHH_${format(new Date(), 'ddMMyyyy_HHmm')}.xlsx`);
     } catch (err: any) {
-      toast({ title: 'Lỗi xuất file', description: err.message, variant: 'destructive' });
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     }
   };
 
@@ -262,8 +270,8 @@ export function SaleOrdersManager() {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-4 text-center">
         <ShieldOff className="h-12 w-12 text-muted-foreground opacity-40" />
-        <h2 className="text-xl font-semibold text-muted-foreground">Không có quyền truy cập</h2>
-        <p className="text-sm text-muted-foreground">Bạn không có quyền xem trang Đơn hàng bán. Liên hệ quản trị viên để cấp quyền <code>sale_orders.view</code>.</p>
+        <h2 className="text-xl font-semibold text-muted-foreground">{t('saleOrders.noAccessTitle')}</h2>
+        <p className="text-sm text-muted-foreground">{t('saleOrders.noAccessDesc', { permission: 'sale_orders.view' })}</p>
       </div>
     );
   }
@@ -275,36 +283,36 @@ export function SaleOrdersManager() {
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#1A1A1A]">Đơn hàng bán</h1>
-            <p className="text-sm text-[#888] mt-1">Quản lý danh sách đơn hàng và import từ Excel</p>
+            <h1 className="text-2xl font-bold tracking-tight text-[#1A1A1A]">{t('saleOrders.title')}</h1>
+            <p className="text-sm text-[#888] mt-1">{t('saleOrders.description')}</p>
           </div>
           <div className="flex items-center gap-3">
             {canExport && (
               <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="border-[#1A6B3C] text-[#1A6B3C] hover:bg-[#F0F7F3]">
-                    <Download className="w-4 h-4 mr-2" /> Xuất Excel
+                    <Download className="w-4 h-4 mr-2" /> {t('saleOrders.exportExcel')}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-52 p-1" align="end">
                   <button onClick={handleExportMaster} className="flex items-center w-full px-3 py-2 text-sm rounded-md hover:bg-[#F0F7F3] gap-2">
                     <FileSpreadsheet className="w-4 h-4 text-[#1A6B3C]" />
-                    Xuất đơn hàng (Master)
+                    {t('saleOrders.exportMaster')}
                   </button>
                   <button onClick={handleExportDetailOnly} className="flex items-center w-full px-3 py-2 text-sm rounded-md hover:bg-[#F0F7F3] gap-2">
                     <FileSpreadsheet className="w-4 h-4 text-orange-500" />
-                    Xuất chi tiết hàng hóa
+                    {t('saleOrders.exportDetail')}
                   </button>
                   <button onClick={handleExportFull} className="flex items-center w-full px-3 py-2 text-sm rounded-md hover:bg-[#F0F7F3] gap-2">
                     <FileSpreadsheet className="w-4 h-4 text-blue-500" />
-                    Xuất đầy đủ (Master + Chi tiết)
+                    {t('saleOrders.exportFull')}
                   </button>
                 </PopoverContent>
               </Popover>
             )}
             {canAdd && (
               <Button className="bg-[#1A6B3C] hover:bg-[#155730] text-white" onClick={() => { setEditingOrder(null); setShowDialog(true); }}>
-                <Plus className="w-4 h-4 mr-2" /> Thêm đơn hàng
+                <Plus className="w-4 h-4 mr-2" /> {t('saleOrders.addBtn')}
               </Button>
             )}
           </div>
@@ -315,28 +323,28 @@ export function SaleOrdersManager() {
           {/* Search */}
           <div className="relative w-56">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#888]" />
-            <Input placeholder="Tìm mã đơn, tên khách..." className="pl-9 bg-white border-[#E8E8E3] h-9 text-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+            <Input placeholder={t('saleOrders.searchPlaceholder')} className="pl-9 bg-white border-[#E8E8E3] h-9 text-sm" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
           </div>
 
           {/* Customer dropdown with search */}
           <div className="flex items-center gap-2 border-l pl-3 ml-1 border-[#E8E8E3]">
-            <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Khách hàng:</span>
+            <span className="text-xs font-semibold text-[#888] whitespace-nowrap">{t('saleOrders.filterCustomer')}</span>
             <Popover open={customerDropOpen} onOpenChange={setCustomerDropOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" role="combobox" className="h-9 min-w-[180px] max-w-[240px] font-normal text-sm justify-between truncate">
-                  <span className="truncate">{selectedCustomerName || 'Tất cả'}</span>
+                  <span className="truncate">{selectedCustomerName || t('common.all')}</span>
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-[280px] p-0" align="start">
                 <Command>
-                  <CommandInput placeholder="Tìm tên khách hàng..." />
+                  <CommandInput placeholder={t('saleOrders.searchCustomerPlaceholder')} />
                   <CommandList>
-                    <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                    <CommandEmpty>{t('saleOrders.noCustomerFound')}</CommandEmpty>
                     <CommandGroup>
                       <CommandItem value="ALL" onSelect={() => { setCustomerFilter('ALL'); setCustomerDropOpen(false); }}>
                         <Check className={cn("mr-2 h-4 w-4", customerFilter === 'ALL' ? "opacity-100" : "opacity-0")} />
-                        Tất cả khách hàng
+                        {t('saleOrders.allCustomers')}
                       </CommandItem>
                       {customers.map(c => (
                         <CommandItem key={c.customer_id} value={c.customer_name} onSelect={() => { setCustomerFilter(c.customer_id); setCustomerDropOpen(false); }}>
@@ -353,26 +361,26 @@ export function SaleOrdersManager() {
 
           {/* Status */}
           <div className="flex items-center gap-2 border-l pl-3 ml-1 border-[#E8E8E3]">
-            <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Trạng thái:</span>
+            <span className="text-xs font-semibold text-[#888] whitespace-nowrap">{t('saleOrders.filterStatus')}</span>
             <select className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C]" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-              <option value="ALL">Tất cả</option>
-              <option value="DRAFT">Nháp</option>
-              <option value="CONFIRMED">Xác nhận</option>
-              <option value="DONE">Hoàn thành</option>
-              <option value="CANCELLED">Đã hủy</option>
+              <option value="ALL">{t('common.all')}</option>
+              <option value="DRAFT">{t('saleOrders.statusDraft')}</option>
+              <option value="CONFIRMED">{t('saleOrders.statusConfirmed')}</option>
+              <option value="DONE">{t('saleOrders.statusDone')}</option>
+              <option value="CANCELLED">{t('saleOrders.statusCancelled')}</option>
             </select>
           </div>
 
           {/* Date range */}
           <div className="flex items-center gap-2 border-l pl-3 ml-1 border-[#E8E8E3]">
-            <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Từ ngày:</span>
+            <span className="text-xs font-semibold text-[#888] whitespace-nowrap">{t('saleOrders.filterDateFrom')}</span>
             <Input type="date" className="h-9 w-36 text-sm" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
-            <span className="text-xs font-semibold text-[#888] whitespace-nowrap">Đến:</span>
+            <span className="text-xs font-semibold text-[#888] whitespace-nowrap">{t('saleOrders.filterDateTo')}</span>
             <Input type="date" className="h-9 w-36 text-sm" value={dateTo} onChange={e => setDateTo(e.target.value)} />
           </div>
 
           <Button variant="ghost" size="sm" className="text-[#888] hover:text-[#1A1A1A] ml-auto h-9" onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setCustomerFilter('ALL'); setDateFrom(''); setDateTo(''); }}>
-            <FilterX className="w-4 h-4 mr-2" /> Xóa lọc
+            <FilterX className="w-4 h-4 mr-2" /> {t('saleOrders.clearFilters')}
           </Button>
         </div>
       </div>
@@ -382,34 +390,34 @@ export function SaleOrdersManager() {
           <TableHeader className="bg-[#FAFBF9]">
             <TableRow className="hover:bg-transparent">
               <TableHead className="font-bold text-[#888] uppercase text-xs w-[120px] cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleSort('order_code')}>
-                Mã đơn {sortConfig?.key === 'order_code' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                {t('saleOrders.columns.code')} {sortConfig?.key === 'order_code' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
               </TableHead>
               <TableHead className="font-bold text-[#888] uppercase text-xs cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleSort('order_date')}>
-                Ngày lập {sortConfig?.key === 'order_date' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                {t('saleOrders.columns.date')} {sortConfig?.key === 'order_date' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
               </TableHead>
               <TableHead className="font-bold text-[#888] uppercase text-xs cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleSort('customer_name')}>
-                Khách hàng {sortConfig?.key === 'customer_name' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                {t('saleOrders.columns.customer')} {sortConfig?.key === 'customer_name' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
               </TableHead>
               <TableHead className="font-bold text-[#888] uppercase text-xs text-right cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleSort('final_amount')}>
-                Tổng tiền {sortConfig?.key === 'final_amount' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                {t('saleOrders.columns.total')} {sortConfig?.key === 'final_amount' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
               </TableHead>
               <TableHead className="font-bold text-[#888] uppercase text-xs cursor-pointer hover:text-[#1A6B3C]" onClick={() => handleSort('status')}>
-                Trạng thái {sortConfig?.key === 'status' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
+                {t('saleOrders.columns.status')} {sortConfig?.key === 'status' && <ArrowUpDown className="inline w-3 h-3 ml-1" />}
               </TableHead>
-              <TableHead className="font-bold text-[#888] uppercase text-xs text-right">Thao tác</TableHead>
+              <TableHead className="font-bold text-[#888] uppercase text-xs text-right">{t('saleOrders.columns.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#BBB]"><RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 opacity-50" />Đang tải đơn hàng...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#BBB]"><RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 opacity-50" />{t('saleOrders.loadingOrders')}</TableCell></TableRow>
             ) : paginatedOrders.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#888] italic">Không có đơn hàng nào khớp với điều kiện lọc</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center py-12 text-[#888] italic">{t('saleOrders.noOrders')}</TableCell></TableRow>
             ) : (
               paginatedOrders.map(order => (
                 <TableRow key={order.order_id} className="hover:bg-[#FAFBF9] transition-colors">
                   <TableCell className="font-semibold text-[#1A6B3C]">{order.order_code}</TableCell>
                   <TableCell>{format(new Date(order.order_date), 'dd/MM/yyyy')}</TableCell>
-                  <TableCell className="font-medium text-[#333]">{order.customer?.customer_name || 'Khách lẻ'}</TableCell>
+                  <TableCell className="font-medium text-[#333]">{order.customer?.customer_name || t('saleOrders.retailCustomer')}</TableCell>
                   <TableCell className="text-right font-mono font-bold">{formatCurrency(order.final_amount)}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={cn("font-semibold text-[10px] border-none px-2 py-0.5",
@@ -442,7 +450,11 @@ export function SaleOrdersManager() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 bg-white border-t">
             <div className="text-xs text-[#888]">
-              Hiển thị <span className="font-semibold text-[#1A1A1A]">{((currentPage - 1) * pageSize) + 1}</span> đến <span className="font-semibold text-[#1A1A1A]">{Math.min(currentPage * pageSize, processedOrders.length)}</span> trong số <span className="font-semibold text-[#1A1A1A]">{processedOrders.length}</span> đơn hàng
+              {t('saleOrders.paginationText', {
+                start: ((currentPage - 1) * pageSize) + 1,
+                end: Math.min(currentPage * pageSize, processedOrders.length),
+                total: processedOrders.length
+              })}
             </div>
             <div className="flex gap-1">
               <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}><ChevronLeft className="w-4 h-4" /></Button>
@@ -457,9 +469,9 @@ export function SaleOrdersManager() {
         <FullScreenDialogContent>
           <div className="bg-[#1A6B3C] p-3 sm:p-4 text-white flex justify-between items-center shrink-0">
             <DialogTitle className="text-lg font-bold">
-              {editingOrder ? `Sửa đơn hàng ${editingOrder.order_code}` : 'Lập đơn hàng mới'}
+              {editingOrder ? t('saleOrders.editOrderTitle', { code: editingOrder.order_code }) : t('saleOrders.createOrderTitle')}
             </DialogTitle>
-            <button onClick={() => setShowDialog(false)} className="text-white/80 hover:text-white transition-colors p-1 rounded" aria-label="Đóng">✕</button>
+            <button onClick={() => setShowDialog(false)} className="text-white/80 hover:text-white transition-colors p-1 rounded" aria-label={t('purchaseRequests.close')}>✕</button>
           </div>
           <div className="p-0 flex-1 overflow-hidden bg-[#FAFBF9]">
             <SaleOrderForm

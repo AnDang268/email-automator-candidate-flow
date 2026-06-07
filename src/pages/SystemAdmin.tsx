@@ -19,6 +19,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 // Separator removed - unused
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useTranslation } from 'react-i18next';
 
 import {
   Settings,
@@ -67,6 +68,7 @@ import { Link2 } from 'lucide-react';
 // SystemStatus interface moved to service
 
 const SystemAdministration = () => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   
   // States
@@ -141,12 +143,12 @@ const SystemAdministration = () => {
       await EmailConfigService.switchActiveConfig(configId);
       await loadSystemStatus();
       toast({
-        title: "Cấu hình email đã chuyển",
-        description: "Cấu hình email active đã được cập nhật"
+        title: t('emailConfig.toastSwitched', 'Cấu hình email đã chuyển'),
+        description: t('emailConfig.toastSwitchedDesc', 'Cấu hình email active đã được cập nhật')
       });
     } catch (error) {
       toast({
-        title: "Lỗi chuyển cấu hình email",
+        title: t('emailConfig.switchError', 'Lỗi chuyển cấu hình email'),
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive"
       });
@@ -158,12 +160,12 @@ const SystemAdministration = () => {
       await EmailConfigService.deleteConfig(configId);
       await loadSystemStatus();
       toast({
-        title: "Đã xóa cấu hình email",
-        description: "Cấu hình email đã được xóa thành công"
+        title: t('emailConfig.toastDeleted', 'Đã xóa cấu hình email'),
+        description: t('emailConfig.toastDeletedDesc', 'Cấu hình email đã được xóa thành công')
       });
     } catch (error) {
       toast({
-        title: "Lỗi xóa cấu hình email",
+        title: t('emailConfig.deleteError', 'Lỗi xóa cấu hình email'),
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive"
       });
@@ -174,8 +176,8 @@ const SystemAdministration = () => {
     setEditingEmailConfig(null);
     loadSystemStatus();
     toast({
-      title: "Cấu hình email đã lưu",
-      description: "Cấu hình email đã được lưu thành công"
+      title: t('emailConfig.toastSaved', 'Cấu hình email đã lưu'),
+      description: t('emailConfig.toastSavedDesc', 'Cấu hình email đã được lưu thành công')
     });
   };
 
@@ -184,9 +186,9 @@ const SystemAdministration = () => {
   // Status badge helpers
   const getStatusBadge = (status: 'healthy' | 'warning' | 'error') => {
     const config = {
-      healthy: { variant: 'default' as const, icon: CheckCircle, text: 'Khỏe mạnh', color: 'text-green-600' },
-      warning: { variant: 'secondary' as const, icon: AlertCircle, text: 'Cảnh báo', color: 'text-yellow-600' },
-      error: { variant: 'destructive' as const, icon: XCircle, text: 'Lỗi', color: 'text-red-600' }
+      healthy: { variant: 'default' as const, icon: CheckCircle, text: t('systemAdmin.statusHealthy', 'Khỏe mạnh'), color: 'text-green-600' },
+      warning: { variant: 'secondary' as const, icon: AlertCircle, text: t('systemAdmin.statusWarning', 'Cảnh báo'), color: 'text-yellow-600' },
+      error: { variant: 'destructive' as const, icon: XCircle, text: t('systemAdmin.statusError', 'Lỗi'), color: 'text-red-600' }
     };
     
     const { variant, icon: Icon, text, color } = config[status];
@@ -209,7 +211,7 @@ const SystemAdministration = () => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
-          <p>Đang tải cấu hình hệ thống...</p>
+          <p>{t('common.loading', 'Đang tải cấu hình hệ thống...')}</p>
         </div>
       </div>
     );
@@ -221,13 +223,13 @@ const SystemAdministration = () => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center max-w-md">
           <AlertCircle className="h-8 w-8 mx-auto mb-4 text-red-600" />
-          <h2 className="text-xl font-semibold mb-2">Đã xảy ra lỗi</h2>
-          <p className="text-sm text-gray-600 mb-4">Không thể tải trạng thái hệ thống</p>
+          <h2 className="text-xl font-semibold mb-2">{t('common.error', 'Đã xảy ra lỗi')}</h2>
+          <p className="text-sm text-gray-600 mb-4">{t('systemAdmin.loadErrorDesc', 'Không thể tải trạng thái hệ thống')}</p>
           
           <div className="space-y-3">
             <Button onClick={loadSystemStatus} variant="outline" className="w-full">
               <RefreshCw className="h-4 w-4 mr-2" />
-              Thử lại
+              {t('systemAdmin.refreshBtn', 'Thử lại')}
             </Button>
           </div>
           
@@ -252,11 +254,11 @@ const SystemAdministration = () => {
       <div className="page-container flex flex-col h-screen overflow-hidden">
         <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
           <PageHeader
-            title="Quản Trị Hệ Thống"
-            description="Cấu hình và quản lý tất cả thành phần hệ thống"
+            title={t('systemAdmin.title')}
+            description={t('systemAdmin.description')}
             breadcrumbs={[
-              { label: "Trang chủ", href: "/" },
-              { label: "Hệ thống", href: "/admin/system" }
+              { label: t('warehouseReport.breadcrumbs.home', 'Trang chủ'), href: "/" },
+              { label: t('systemAdmin.title', 'Hệ thống'), href: "/admin/system" }
             ]}
             actions={
               <Button
@@ -266,7 +268,7 @@ const SystemAdministration = () => {
                 size="sm"
               >
                 <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-                Làm mới
+                {t('systemAdmin.refreshBtn')}
               </Button>
             }
           />
@@ -283,31 +285,31 @@ const SystemAdministration = () => {
               <TabsList className="grid w-full grid-cols-6 sticky top-0 z-[40] bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b pb-1">
                 <TabsTrigger value="overview" className="flex items-center gap-2">
                   <Activity className="h-4 w-4" />
-                  Tổng quan
+                  {t('systemAdmin.tabs.overview')}
                 </TabsTrigger>
                 <TabsTrigger value="email" className="flex items-center gap-2">
                   <Mail className="h-4 w-4" />
-                  Email
+                  {t('systemAdmin.tabs.email')}
                 </TabsTrigger>
                 <TabsTrigger value="ai" className="flex items-center gap-2">
                   <Brain className="h-4 w-4" />
-                  AI
+                  {t('systemAdmin.tabs.ai')}
                 </TabsTrigger>
                 <TabsTrigger value="ocr" className="flex items-center gap-2">
                   <FileText className="h-4 w-4" />
-                  OCR
+                  {t('systemAdmin.tabs.ocr')}
                 </TabsTrigger>
                 <TabsTrigger value="calendar" className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
-                  Calendar
+                  {t('systemAdmin.tabs.calendar')}
                 </TabsTrigger>
                 <TabsTrigger value="sharelink" className="flex items-center gap-2">
                   <Link2 className="h-4 w-4" />
-                  ShareLink
+                  {t('systemAdmin.tabs.sharelink')}
                 </TabsTrigger>
                 <TabsTrigger value="misa" className="flex items-center gap-2 text-[#1A6B3C]">
                   <Database className="h-4 w-4" />
-                  MISA
+                  {t('systemAdmin.tabs.misa')}
                 </TabsTrigger>
               </TabsList>
 
@@ -315,20 +317,20 @@ const SystemAdministration = () => {
               <TabsContent value="overview" className="space-y-4 pt-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Tổng quan hệ thống</CardTitle>
+                    <CardTitle>{t('systemAdmin.overviewTitle')}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <Alert>
                       <Activity className="h-4 w-4" />
                       <AlertDescription>
-                        Tất cả các cấu hình hệ thống được tập trung tại đây. Sử dụng các tab để quản lý từng thành phần.
+                        {t('systemAdmin.overviewDesc')}
                       </AlertDescription>
                     </Alert>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <Card>
                         <CardHeader>
-                          <CardTitle className="text-lg">Cấu hình nhanh</CardTitle>
+                          <CardTitle className="text-lg">{t('systemAdmin.quickConfig')}</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-2">
                           <Button
@@ -337,7 +339,7 @@ const SystemAdministration = () => {
                             onClick={() => setActiveTab('email')}
                           >
                             <Mail className="h-4 w-4 mr-2" />
-                            Cấu hình Email
+                            {t('systemAdmin.emailBtn')}
                           </Button>
                           <Button
                             className="w-full justify-start"
@@ -345,7 +347,7 @@ const SystemAdministration = () => {
                             onClick={() => setActiveTab('ai')}
                           >
                             <Brain className="h-4 w-4 mr-2" />
-                            Cấu hình AI
+                            {t('systemAdmin.aiBtn')}
                           </Button>
                           <Button
                             className="w-full justify-start"
@@ -353,7 +355,7 @@ const SystemAdministration = () => {
                             onClick={() => setActiveTab('ocr')}
                           >
                             <FileText className="h-4 w-4 mr-2" />
-                            Cấu hình OCR
+                            {t('systemAdmin.ocrBtn')}
                           </Button>
                         </CardContent>
                       </Card>
@@ -368,17 +370,17 @@ const SystemAdministration = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Mail className="h-5 w-5" />
-                      Cấu hình Email
+                      {t('emailConfig.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="flex justify-between items-center mb-4">
                       <p className="text-muted-foreground">
-                        Quản lý cấu hình SMTP và N8N webhook cho gửi email
+                        {t('emailConfig.description')}
                       </p>
                       <Button onClick={() => setEditingEmailConfig(null)}>
                         <Wrench className="h-4 w-4 mr-2" />
-                        Thêm cấu hình mới
+                        {t('systemAdmin.addNewConfig')}
                       </Button>
                     </div>
 
@@ -389,8 +391,7 @@ const SystemAdministration = () => {
                         <AlertDescription>
                           <div className="flex items-center justify-between">
                             <div>
-                              <strong>Active:</strong> {activeEmailConfig.config_name}
-                              ({getMethodBadge(activeEmailConfig.email_method)})
+                              <strong>Active:</strong> {t('emailConfig.activeConfig', { name: activeEmailConfig.config_name, method: activeEmailConfig.email_method })}
                             </div>
                             {getStatusBadge('healthy')}
                           </div>
@@ -437,7 +438,7 @@ const SystemAdministration = () => {
                                       variant="outline"
                                       onClick={() => handleSwitchEmailConfig(config.id)}
                                     >
-                                      Kích hoạt
+                                      {t('emailConfig.switchToThis', 'Kích hoạt')}
                                     </Button>
                                   )}
 
@@ -446,7 +447,7 @@ const SystemAdministration = () => {
                                     variant="outline"
                                     onClick={() => setEditingEmailConfig(config)}
                                   >
-                                    Sửa
+                                    {t('common.edit', 'Sửa')}
                                   </Button>
 
                                   <Button
@@ -468,7 +469,7 @@ const SystemAdministration = () => {
                                     onClick={() => handleDeleteEmailConfig(config.id)}
                                     disabled={config.is_active}
                                   >
-                                    Xóa
+                                    {t('common.delete', 'Xóa')}
                                   </Button>
                                 </div>
                               </div>
@@ -482,7 +483,7 @@ const SystemAdministration = () => {
                       <Alert>
                         <AlertCircle className="h-4 w-4" />
                         <AlertDescription>
-                          Chưa có cấu hình email nào. Thêm cấu hình đầu tiên để bắt đầu gửi email.
+                          {t('emailConfig.noConfigs')}
                         </AlertDescription>
                       </Alert>
                     )}
@@ -494,7 +495,7 @@ const SystemAdministration = () => {
                   <Card>
                     <CardHeader>
                       <CardTitle>
-                        {editingEmailConfig ? "Chỉnh sửa cấu hình email" : "Thêm cấu hình email mới"}
+                        {editingEmailConfig ? t('emailConfig.editConfig', 'Chỉnh sửa cấu hình email') : t('emailConfig.createTitle', 'Thêm cấu hình email mới')}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -520,36 +521,35 @@ const SystemAdministration = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Brain className="h-5 w-5 text-blue-600" />
-                      AI Provider Configuration
+                      {t('systemAdmin.aiProviderConfig')}
                     </CardTitle>
                     <CardDescription>
-                      Unified management for all AI providers. Supports Gemini 1.5/2.0, OpenAI, Claude with proper model distinction.
+                      {t('systemAdmin.aiProviderDesc')}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-4">
-                    {/* Current AI Status with Quick Actions */}
+                  <CardContent>
                     {aiSystemStatus && (
                       <div className="p-4 bg-muted rounded-lg">
                         <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-2">
-                              <h4 className="font-medium">Current Configuration</h4>
+                              <h4 className="font-medium">{t('systemAdmin.currentConfig')}</h4>
                               <Badge variant={aiSystemStatus.activeProvider ? "default" : "secondary"}>
-                                {aiSystemStatus.activeProvider ? "Active" : "No Active Provider"}
+                                {aiSystemStatus.activeProvider ? t('common.active') : t('common.inactive')}
                               </Badge>
                             </div>
                             <p className="text-sm text-muted-foreground">
-                              Active Provider: <span className="font-medium text-foreground">{aiSystemStatus.activeProvider || 'None'}</span>
+                              {t('systemAdmin.activeProvider', { name: aiSystemStatus.activeProvider || 'None' })}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                              Enabled Providers: <span className="font-medium text-foreground">{aiSystemStatus.enabledProviders?.length || 0}</span>
+                              {t('systemAdmin.enabledProviders', { count: aiSystemStatus.enabledProviders?.length || 0 })}
                             </p>
                           </div>
 
                           {/* Quick Configure Button */}
                           <Button variant="outline" size="sm" className="min-h-[44px] md:min-h-[40px] whitespace-nowrap">
                             <Settings className="h-4 w-4 mr-2" />
-                            Configure
+                            {t('systemAdmin.configureBtn')}
                           </Button>
                         </div>
                       </div>
@@ -568,10 +568,10 @@ const SystemAdministration = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Settings className="h-5 w-5 text-purple-600" />
-                      Advanced AI Settings
+                      {t('systemAdmin.advancedAiSettings')}
                     </CardTitle>
                     <CardDescription>
-                      Additional AI configuration options and prompt management
+                      {t('systemAdmin.advancedAiSettingsDesc', 'Additional AI configuration options and prompt management')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -581,9 +581,9 @@ const SystemAdministration = () => {
                         onClick={() => setAiPromptManagerOpen(true)}
                       >
                         <FileText className="h-4 w-4 mr-2" />
-                        Manage AI Prompts
+                        {t('systemAdmin.managePrompts')}
                       </Button>
-
+ 
                       <Button
                         variant="outline"
                         size="sm"
@@ -591,12 +591,12 @@ const SystemAdministration = () => {
                           try {
                             await loadSystemStatus();
                             toast({
-                              title: "Sync Successful",
-                              description: "AI configuration has been synchronized",
+                              title: t('systemAdmin.syncSuccess'),
+                              description: t('systemAdmin.syncSuccessDesc'),
                             });
                           } catch (error) {
                             toast({
-                              title: "Sync Error",
+                              title: t('common.error'),
                               description: "Unable to synchronize AI configuration",
                               variant: "destructive"
                             });
@@ -604,7 +604,7 @@ const SystemAdministration = () => {
                         }}
                       >
                         <RefreshCw className="h-4 w-4 mr-1" />
-                        Force Sync
+                        {t('systemAdmin.forceSync')}
                       </Button>
                     </div>
                   </CardContent>
@@ -640,10 +640,10 @@ const SystemAdministration = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Link2 className="h-5 w-5 text-purple-600" />
-                      ShareLink Document Processor
+                      {t('systemAdmin.sharelinkTitle')}
                     </CardTitle>
                     <CardDescription>
-                      Process AI conversations and documents into structured formats (PDF, DOCX, Excel)
+                      {t('systemAdmin.sharelinkDesc')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -652,8 +652,8 @@ const SystemAdministration = () => {
                         onDocumentGenerated={(result) => {
                           console.log('Document generated:', result);
                           toast({
-                            title: "Tài liệu đã tạo",
-                            description: "Tài liệu đã được xử lý thành công"
+                            title: t('common.success'),
+                            description: t('sharelink.successDesc', 'Tài liệu đã được xử lý thành công')
                           });
                         }}
                         maxFileSize={50 * 1024 * 1024}
@@ -666,7 +666,7 @@ const SystemAdministration = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Database className="h-5 w-5 text-gray-600" />
-                      Processing History
+                      {t('systemAdmin.processingHistory')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>

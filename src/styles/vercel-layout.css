@@ -412,10 +412,14 @@ textarea:focus:not(:focus-visible),
   }
 }
 
-/* Color tokens - Red Theme V2 */
 .header-background-red {
-  background: linear-gradient(135deg, #cc1111 0%, #aa0000 100%);
-  background-color: #bb0000;
+  background: white !important;
+  color: #0f172a !important;
+}
+
+.dark .header-background-red {
+  background: #0f172a !important;
+  color: #f8fafc !important;
 }
 
 /* ============================================================================

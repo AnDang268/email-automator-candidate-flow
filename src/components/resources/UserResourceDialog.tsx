@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ResourceDynamicFields } from "./ResourceDynamicFields";
 import { X, Save, RefreshCw, Printer, ChevronsUpDown, Check, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 import {
   Command,
   CommandEmpty,
@@ -63,6 +64,7 @@ export const UserResourceDialog = ({
   onSubmit,
   saving
 }: UserResourceDialogProps) => {
+  const { t } = useTranslation();
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = React.useState(false);
 
 
@@ -106,24 +108,24 @@ export const UserResourceDialog = ({
         <form onSubmit={(e) => onSubmit(e, false)}>
           <DialogHeader className="p-6 pb-2 bg-gradient-to-b from-slate-50 to-white">
             <DialogTitle className="text-xl font-bold">
-              {editingResource ? 'Cập nhật tài nguyên' : 'Cấp phát tài nguyên mới'}
+              {editingResource ? t('userResources.dialog.editTitle') : t('userResources.dialog.createTitle')}
             </DialogTitle>
             <DialogDescription>
-              {editingResource ? 'Chỉnh sửa thông tin cấp phát tài nguyên cho nhân sự' : 'Nhập thông tin để cấp phát tài khoản hoặc thiết bị mới'}
+              {editingResource ? t('userResources.dialog.editDesc') : t('userResources.dialog.createDesc')}
             </DialogDescription>
           </DialogHeader>
 
           <Tabs defaultValue="basic" className="px-6 pb-6">
             <TabsList className="grid w-full grid-cols-3 mb-4">
-              <TabsTrigger value="basic">Thông tin chính</TabsTrigger>
-              <TabsTrigger value="handover">Bàn giao</TabsTrigger>
-              <TabsTrigger value="cost">Chi phí & Budget</TabsTrigger>
+              <TabsTrigger value="basic">{t('userResources.dialog.tabBasic')}</TabsTrigger>
+              <TabsTrigger value="handover">{t('userResources.dialog.tabHandover')}</TabsTrigger>
+              <TabsTrigger value="cost">{t('userResources.dialog.tabCost')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="basic" className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="resource_type">Loại tài nguyên</Label>
+                  <Label htmlFor="resource_type">{t('userResources.dialog.resourceType')}</Label>
                   <select
                     id="resource_type"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -140,7 +142,7 @@ export const UserResourceDialog = ({
 
                 <div>
                   <Label htmlFor="employee_id" className="flex items-center gap-2 mb-1.5">
-                    <Users className="w-4 h-4 text-slate-400" /> Nhân viên thụ hưởng
+                    <Users className="w-4 h-4 text-slate-400" /> {t('userResources.dialog.beneficiary')}
                   </Label>
                   <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
                     <PopoverTrigger asChild>
@@ -153,10 +155,10 @@ export const UserResourceDialog = ({
                         <div className="flex items-center gap-2 truncate">
                           {formData.employee_id ? (
                             <span className="truncate">
-                              {employeesList.find((emp) => emp.id === formData.employee_id)?.full_name || "Nhân viên đã chọn"}
+                              {employeesList.find((emp) => emp.id === formData.employee_id)?.full_name || t('userResources.dialog.beneficiary')}
                             </span>
                           ) : (
-                            <span className="text-slate-400">-- Chọn nhân viên --</span>
+                            <span className="text-slate-400">{t('userResources.dialog.selectEmployee')}</span>
                           )}
                         </div>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -164,9 +166,9 @@ export const UserResourceDialog = ({
                     </PopoverTrigger>
                     <PopoverContent className="w-full min-w-[300px] p-0" align="start">
                       <Command>
-                        <CommandInput placeholder="Tìm tên hoặc mã nhân viên..." className="h-9" />
+                        <CommandInput placeholder={t('userResources.dialog.searchEmployeePlaceholder')} className="h-9" />
                         <CommandList>
-                          <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                          <CommandEmpty>{t('userResources.dialog.noEmployeeFound')}</CommandEmpty>
                           <CommandGroup>
                             {employeesList.map((emp) => (
                               <CommandItem
@@ -203,18 +205,18 @@ export const UserResourceDialog = ({
                 </div>
 
                 <div className="md:col-span-2">
-                  <Label htmlFor="resource_name">Tên tài nguyên / Tài khoản</Label>
+                  <Label htmlFor="resource_name">{t('userResources.dialog.resourceName')}</Label>
                   <Input
                     id="resource_name"
                     value={formData.resource_name}
                     onChange={(e) => setFormData((prev: any) => ({ ...prev, resource_name: e.target.value }))}
-                    placeholder="VD: Email abc@ktt.com, Laptop Dell XPS..."
+                    placeholder={t('userResources.dialog.resourceNamePlaceholder')}
                     required
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="status">Trạng thái cấp phát</Label>
+                  <Label htmlFor="status">{t('userResources.dialog.status')}</Label>
                   <select
                     id="status"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -230,7 +232,7 @@ export const UserResourceDialog = ({
                 </div>
 
                 <div>
-                  <Label htmlFor="quantity">Số lượng</Label>
+                  <Label htmlFor="quantity">{t('userResources.dialog.quantity')}</Label>
                   <Input
                     id="quantity"
                     type="number"
@@ -259,7 +261,7 @@ export const UserResourceDialog = ({
             <TabsContent value="handover" className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="handover_status">Trạng thái bàn giao</Label>
+                  <Label htmlFor="handover_status">{t('userResources.dialog.handoverStatus')}</Label>
                   <select
                     id="handover_status"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -286,7 +288,7 @@ export const UserResourceDialog = ({
                 </div>
 
                 <div>
-                  <Label htmlFor="handover_date">Ngày bàn giao</Label>
+                  <Label htmlFor="handover_date">{t('userResources.dialog.handoverDate')}</Label>
                   <Input
                     id="handover_date"
                     type="date"
@@ -298,12 +300,12 @@ export const UserResourceDialog = ({
                 <div className="md:col-span-2 flex items-center justify-between p-3 bg-slate-50 border rounded-md gap-4">
                   <div className="flex items-center gap-6">
                     <div className="min-w-[150px]">
-                      <Label className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Đợt bàn giao (Batch)</Label>
+                      <Label className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{t('userResources.dialog.handoverBatch')}</Label>
                       <div className="text-sm font-mono font-bold text-slate-700 mt-0.5">
                         {formData.batch_id ? (
                           <span className="text-blue-600">BBBG-{formData.batch_id.padStart(5, '0')}</span>
                         ) : (
-                          <span className="text-slate-400 italic">Tài nguyên lẻ</span>
+                          <span className="text-slate-400 italic">{t('userResources.dialog.individualResource')}</span>
                         )}
                       </div>
                     </div>
@@ -318,7 +320,7 @@ export const UserResourceDialog = ({
                           onChange={(e) => setFormData((prev: any) => ({ ...prev, apply_to_batch: e.target.checked }))}
                         />
                         <Label htmlFor="apply_to_batch" className="text-xs font-bold text-blue-700 cursor-pointer">
-                          Áp dụng cho toàn bộ đợt này
+                          {t('userResources.dialog.applyToBatch')}
                         </Label>
                       </div>
                     )}
@@ -332,17 +334,17 @@ export const UserResourceDialog = ({
                       checked={formData.receiver_confirmed}
                       onChange={(e) => setFormData((prev: any) => ({ ...prev, receiver_confirmed: e.target.checked }))}
                     />
-                    <Label htmlFor="receiver_confirmed" className="text-sm font-semibold cursor-pointer whitespace-nowrap">Đã ký xác nhận (Bên B)</Label>
+                    <Label htmlFor="receiver_confirmed" className="text-sm font-semibold cursor-pointer whitespace-nowrap">{t('userResources.dialog.receiverConfirmed')}</Label>
                   </div>
                 </div>
 
                 <div className="md:col-span-2 pt-2 border-t mt-2">
                   <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
-                    📋 Thành phần bàn giao (Bên A)
+                    {t('userResources.dialog.handoverParties')}
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="sender_user_id">Người bàn giao (HR/Sender)</Label>
+                      <Label htmlFor="sender_user_id">{t('userResources.dialog.delivererHr')}</Label>
                       <select
                         id="sender_user_id"
                         title="Sender HR representative"
@@ -359,7 +361,7 @@ export const UserResourceDialog = ({
                         }}
                         className="w-full p-2 border border-gray-300 rounded-md"
                       >
-                        <option value="">Chọn người bàn giao...</option>
+                        <option value="">{t('userResources.dialog.selectDeliverer')}</option>
                         {employeesList.map(emp => (
                           <option key={emp.id} value={emp.id}>
                             {emp.full_name} - {emp.department}
@@ -368,7 +370,7 @@ export const UserResourceDialog = ({
                       </select>
                     </div>
                     <div>
-                      <Label htmlFor="it_user_id">Người bàn giao (IT)</Label>
+                      <Label htmlFor="it_user_id">{t('userResources.dialog.delivererIt')}</Label>
                       <select
                         id="it_user_id"
                         title="Sender IT representative"
@@ -385,7 +387,7 @@ export const UserResourceDialog = ({
                         }}
                         className="w-full p-2 border border-gray-300 rounded-md"
                       >
-                        <option value="">Chọn người bàn giao IT...</option>
+                        <option value="">{t('userResources.dialog.selectDelivererIt')}</option>
                         {employeesList.map(emp => (
                           <option key={emp.id} value={emp.id}>
                             {emp.full_name} - {emp.department}
@@ -397,13 +399,13 @@ export const UserResourceDialog = ({
                 </div>
 
                 <div className="md:col-span-2">
-                  <Label htmlFor="handover_notes">Ghi chú bàn giao</Label>
+                  <Label htmlFor="handover_notes">{t('userResources.dialog.handoverNotes')}</Label>
                   <Textarea
                     id="handover_notes"
                     value={formData.handover_notes}
                     onChange={(e) => setFormData((prev: any) => ({ ...prev, handover_notes: e.target.value }))}
                     rows={4}
-                    placeholder="Thông tin chi tiết về quá trình bàn giao, tình trạng thiết bị, tài liệu kèm theo..."
+                    placeholder={t('userResources.dialog.handoverNotesPlaceholder')}
                   />
                 </div>
               </div>
@@ -411,7 +413,7 @@ export const UserResourceDialog = ({
 
             <TabsContent value="cost" className="space-y-4">
               <div className="p-3 bg-yellow-50 border border-yellow-100 rounded-md mb-4">
-                <Label htmlFor="budget_item_id" className="text-yellow-800 font-bold">🎯 Liên kết Ngân sách (IT Budget 2026)</Label>
+                <Label htmlFor="budget_item_id" className="text-yellow-800 font-bold">{t('userResources.dialog.budgetLink')}</Label>
                 <select
                   id="budget_item_id"
                   title="Related budget item"
@@ -419,7 +421,7 @@ export const UserResourceDialog = ({
                   value={formData.budget_item_id || ''}
                   onChange={(e) => setFormData((prev: any) => ({ ...prev, budget_item_id: e.target.value }))}
                 >
-                  <option value="">-- Chưa liên kết khoản mục ngân sách --</option>
+                  <option value="">{t('userResources.dialog.noBudgetLink')}</option>
                   {budgetItems.map(item => (
                     <option key={item.id} value={item.id}>
                       {item.category}: {item.name} ({item.year})
@@ -427,13 +429,13 @@ export const UserResourceDialog = ({
                   ))}
                 </select>
                 <p className="text-[10px] text-yellow-700 mt-1 italic">
-                  * Việc liên kết sẽ giúp hệ thống tự động tính toán "Chi phí thực tế" (Actual Spent) cho ngân sách IT.
+                  {t('userResources.dialog.budgetLinkDesc')}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="billing_cycle">Chu kỳ thanh toán</Label>
+                  <Label htmlFor="billing_cycle">{t('userResources.dialog.billingCycle')}</Label>
                   <select
                     id="billing_cycle"
                     title="Billing cycle"
@@ -441,15 +443,15 @@ export const UserResourceDialog = ({
                     value={formData.billing_cycle || 'na'}
                     onChange={(e) => setFormData((prev: any) => ({ ...prev, billing_cycle: e.target.value as any }))}
                   >
-                    <option value="monthly">Hàng tháng (Monthly)</option>
-                    <option value="yearly">Hàng năm (Yearly)</option>
-                    <option value="one_time">Một lần (One-time)</option>
-                    <option value="na">Không áp dụng</option>
+                    <option value="monthly">{t('userResources.billingCycleOptions.monthly', 'Hàng tháng (Monthly)')}</option>
+                    <option value="yearly">{t('userResources.billingCycleOptions.yearly', 'Hàng năm (Yearly)')}</option>
+                    <option value="one_time">{t('userResources.billingCycleOptions.one_time', 'Một lần (One-time)')}</option>
+                    <option value="na">{t('userResources.billingCycleOptions.na', 'Không áp dụng')}</option>
                   </select>
                 </div>
 
                 <div>
-                  <Label htmlFor="next_billing_date">Ngày gia hạn kế tiếp</Label>
+                  <Label htmlFor="next_billing_date">{t('userResources.dialog.nextBillingDate')}</Label>
                   <Input
                     id="next_billing_date"
                     type="date"
@@ -461,7 +463,7 @@ export const UserResourceDialog = ({
 
                 {formData.resource_type === 'HARDWARE_DEVICE' ? (
                   <div>
-                    <Label htmlFor="purchase_price">Giá mua (VND)</Label>
+                    <Label htmlFor="purchase_price">{t('userResources.dialog.purchasePrice')}</Label>
                     <Input
                       id="purchase_price"
                       type="number"
@@ -474,7 +476,7 @@ export const UserResourceDialog = ({
                   </div>
                 ) : (
                   <div>
-                    <Label htmlFor="unit_monthly_cost">Đơn giá (tháng) / Tài nguyên</Label>
+                    <Label htmlFor="unit_monthly_cost">{t('userResources.dialog.unitCost')}</Label>
                     <Input
                       id="unit_monthly_cost"
                       type="number"
@@ -491,12 +493,12 @@ export const UserResourceDialog = ({
                         }));
                       }}
                     />
-                    <p className="text-xs text-muted-foreground mt-1">Tính tự động theo SL: {formData.quantity}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{t('userResources.dialog.costCalculated', { quantity: formData.quantity })}</p>
                   </div>
                 )}
 
                 <div>
-                  <Label htmlFor="monthly_cost">Dự toán CP/Tháng (VND)</Label>
+                  <Label htmlFor="monthly_cost">{t('userResources.dialog.monthlyCostEstimated')}</Label>
                   <Input
                     id="monthly_cost"
                     type="number"
@@ -511,7 +513,7 @@ export const UserResourceDialog = ({
 
                 <div className="md:col-span-2 grid grid-cols-2 gap-4 border-t pt-4 mt-2">
                   <div>
-                    <Label htmlFor="vendor_name">Nhà cung cấp / Đơn vị bán</Label>
+                    <Label htmlFor="vendor_name">{t('userResources.dialog.vendor')}</Label>
                     <Input
                       id="vendor_name"
                       placeholder="Google, CellphoneS, Adobe..."
@@ -520,7 +522,7 @@ export const UserResourceDialog = ({
                     />
                   </div>
                   <div>
-                    <Label htmlFor="invoice_ref">Số hóa đơn (Invoice Ref)</Label>
+                    <Label htmlFor="invoice_ref">{t('userResources.dialog.invoiceRef')}</Label>
                     <Input
                       id="invoice_ref"
                       placeholder="1C26MDP-535787"
@@ -531,7 +533,7 @@ export const UserResourceDialog = ({
                 </div>
 
                 <div>
-                  <Label htmlFor="currency">Đơn vị tiền tệ</Label>
+                  <Label htmlFor="currency">{t('userResources.dialog.currency')}</Label>
                   <select
                     id="currency"
                     title="Currency"
@@ -546,7 +548,7 @@ export const UserResourceDialog = ({
                 </div>
 
                 <div>
-                  <Label htmlFor="cost_center">Trung tâm chi phí</Label>
+                  <Label htmlFor="cost_center">{t('userResources.dialog.costCenter')}</Label>
                   <Input
                     id="cost_center"
                     value={formData.cost_center}
@@ -556,13 +558,13 @@ export const UserResourceDialog = ({
                 </div>
 
                 <div className="md:col-span-2">
-                  <Label htmlFor="notes">Ghi chú chung</Label>
+                  <Label htmlFor="notes">{t('userResources.dialog.generalNotes')}</Label>
                   <Textarea
                     id="notes"
                     value={formData.notes}
                     onChange={(e) => setFormData((prev: any) => ({ ...prev, notes: e.target.value }))}
                     rows={4}
-                    placeholder="Các thông tin bổ sung, lưu ý đặc biệt..."
+                    placeholder={t('userResources.dialog.generalNotesPlaceholder')}
                   />
                 </div>
               </div>
@@ -572,7 +574,7 @@ export const UserResourceDialog = ({
           <DialogFooter className="px-6 py-4 bg-slate-50 border-t flex justify-between sm:justify-between w-full">
             <Button type="button" variant="outline" onClick={onClose}>
               <X className="h-4 w-4 mr-2" />
-              Hủy
+              {t('userResources.dialog.cancel')}
             </Button>
             <div className="flex gap-2">
               <Button 
@@ -587,7 +589,7 @@ export const UserResourceDialog = ({
                 ) : (
                   <Printer className="h-4 w-4 mr-2" />
                 )}
-                Xác nhận & In phiếu
+                {t('userResources.dialog.confirmPrint')}
               </Button>
               <Button type="submit" disabled={saving}>
                 {saving ? (
@@ -595,7 +597,7 @@ export const UserResourceDialog = ({
                 ) : (
                   <Save className="h-4 w-4 mr-2" />
                 )}
-                {editingResource ? 'Cập nhật' : 'Xác nhận'}
+                {editingResource ? t('userResources.dialog.update') : t('userResources.dialog.confirm')}
               </Button>
             </div>
           </DialogFooter>

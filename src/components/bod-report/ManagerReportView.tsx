@@ -4,19 +4,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 import { 
   Plus, 
-  Save, 
   Send, 
-  Trash2, 
   Edit, 
   CheckCircle2, 
   Clock,
-  AlertTriangle,
   FileText
 } from "lucide-react";
 import {
@@ -30,6 +27,7 @@ import { ReportEditor } from "@/components/bod-report/ReportEditor";
 
 export const ManagerReportView = () => {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingReportId, setEditingReportId] = useState<string | null>(null);
@@ -82,7 +80,7 @@ export const ManagerReportView = () => {
       const departmentId = departmentRecord?.id;
 
       if (!departmentId) {
-        throw new Error(`Không tìm thấy bộ phận "${departmentName}" trong hệ thống. Vui lòng liên hệ Admin.`);
+        throw new Error(t('bodReport.errorDeptNotFound', { name: departmentName }));
       }
 
       // Check if report already exists for this year/quarter/department
@@ -95,7 +93,7 @@ export const ManagerReportView = () => {
         .maybeSingle();
 
       if (existingReport) {
-        throw new Error(`Báo cáo cho Quý ${newReport.quarter}/${newReport.year} của bộ phận này đã tồn tại.`);
+        throw new Error(t('bodReport.errorReportExists', { quarter: newReport.quarter, year: newReport.year }));
       }
 
       const { data, error } = await supabase
@@ -115,33 +113,33 @@ export const ManagerReportView = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['manager-bod-reports'] });
       setIsCreateDialogOpen(false);
-      toast({ title: "Thành công", description: "Báo cáo mới đã được khởi tạo." });
+      toast({ title: t('common.success'), description: t('bodReport.successReportCreated') });
     },
     onError: (error: any) => {
       toast({ 
-        title: "Lỗi", 
-        description: error.message || "Không thể tạo báo cáo. Vui lòng kiểm tra lại.",
+        title: t('common.error'), 
+        description: error.message || t('common.error'),
         variant: "destructive"
       });
     }
   });
 
-  if (isLoading) return <div className="h-64 flex items-center justify-center animate-pulse bg-slate-50 rounded-xl">Đang tải báo cáo...</div>;
+  if (isLoading) return <div className="h-64 flex items-center justify-center animate-pulse bg-slate-50 rounded-xl">{t('common.loading')}</div>;
 
   return (
     <div className="space-y-6">
       <Card className="border-none shadow-sm bg-gradient-to-r from-purple-50 to-blue-50">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-xl text-purple-900">Quản lý Báo cáo Bộ phận</CardTitle>
-            <CardDescription className="text-purple-700/70">Tạo và cập nhật nội dung hoạt động hàng quý cho Ban Giám Đốc</CardDescription>
+            <CardTitle className="text-xl text-purple-900">{t('bodReport.manageDeptReports')}</CardTitle>
+            <CardDescription className="text-purple-700/70">{t('bodReport.manageDeptReportsDesc')}</CardDescription>
           </div>
           <Button 
             onClick={() => setIsCreateDialogOpen(true)}
             className="bg-purple-600 hover:bg-purple-700 shadow-md transition-all hover:scale-105"
           >
             <Plus className="h-4 w-4 mr-2" />
-            Báo cáo mới
+            {t('bodReport.newReport')}
           </Button>
         </CardHeader>
       </Card>
@@ -157,14 +155,14 @@ export const ManagerReportView = () => {
                       <FileText className="h-6 w-6" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-800 text-lg">Quý {report.quarter}, {report.year}</h4>
-                      <p className="text-sm text-slate-500 font-medium">{report.department?.name || 'Bộ phận chưa xác định'}</p>
+                      <h4 className="font-bold text-slate-800 text-lg">{t('bodReport.quarterLabel', { quarter: report.quarter, year: report.year })}</h4>
+                      <p className="text-sm text-slate-500 font-medium">{report.department?.name || t('bodReport.unknownDept')}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center space-x-3">
                     <div className="text-right hidden md:block">
-                      <p className="text-xs text-slate-400 font-medium">Trạng thái</p>
+                      <p className="text-xs text-slate-400 font-medium">{t('common.status')}</p>
                       <Badge variant={report.status === 'COMPLETED' ? 'default' : 'secondary'} className="mt-1">
                         {report.status}
                       </Badge>
@@ -176,11 +174,11 @@ export const ManagerReportView = () => {
                       onClick={() => setEditingReportId(report.id)}
                     >
                       <Edit className="h-4 w-4 mr-2" />
-                      Chi tiết
+                      {t('bodReport.details')}
                     </Button>
                     <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
                       <Send className="h-4 w-4 mr-2" />
-                      Gửi duyệt
+                      {t('bodReport.submitApproval')}
                     </Button>
                   </div>
                 </div>
@@ -190,14 +188,14 @@ export const ManagerReportView = () => {
                   <div className="p-3 rounded-lg bg-slate-50 flex items-center space-x-3">
                     <Clock className="h-4 w-4 text-slate-400" />
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Nhiệm vụ</p>
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">{t('bodReport.tasks')}</p>
                       <p className="text-sm font-bold text-slate-700">{report.tasks?.length || 0}</p>
                     </div>
                   </div>
                   <div className="p-3 rounded-lg bg-slate-50 flex items-center space-x-3">
                     <CheckCircle2 className="h-4 w-4 text-green-500" />
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Hoàn thành</p>
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">{t('bodReport.statusCompleted')}</p>
                       <p className="text-sm font-bold text-slate-700">{report.tasks?.filter((t: any) => t.status === 'COMPLETED').length || 0}</p>
                     </div>
                   </div>
@@ -209,9 +207,9 @@ export const ManagerReportView = () => {
       ) : (
         <div className="text-center py-20 bg-white border border-dashed border-slate-300 rounded-2xl">
           <FileText className="h-16 w-16 mx-auto mb-4 text-slate-200" />
-          <h3 className="text-xl font-bold text-slate-700">Bạn chưa có báo cáo nào</h3>
+          <h3 className="text-xl font-bold text-slate-700">{t('bodReport.noReportsYet')}</h3>
           <p className="text-slate-500 max-w-sm mx-auto mt-2">
-            Nhấn "Báo cáo mới" để bắt đầu thiết lập các mục tiêu và báo cáo cho quý này.
+            {t('bodReport.noReportsYetDesc')}
           </p>
         </div>
       )}
@@ -220,8 +218,8 @@ export const ManagerReportView = () => {
       <EnhancedDialog
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
-        title="Tạo Báo cáo Quý mới"
-        description="Khởi tạo báo cáo mới cho bộ phận của bạn."
+        title={t('bodReport.createNewReport')}
+        description={t('bodReport.createNewReportDesc')}
       >
         <FormContainer onSubmit={(e) => {
           e.preventDefault();
@@ -231,19 +229,19 @@ export const ManagerReportView = () => {
             quarter: parseInt(formData.get('quarter') as string),
           });
         }}>
-          <FormSection title="Thông tin cơ bản">
+          <FormSection title={t('bodReport.basicInfo')}>
             <div className="grid grid-cols-2 gap-4">
-              <FormField label="Năm">
+              <FormField label={t('bodReport.year')}>
                 <Input name="year" type="number" defaultValue={new Date().getFullYear()} required />
               </FormField>
-              <FormField label="Quý">
+              <FormField label={t('bodReport.quarter')}>
                 <Input name="quarter" type="number" min="1" max="4" defaultValue={Math.floor(new Date().getMonth() / 3) + 1} required />
               </FormField>
             </div>
           </FormSection>
           <div className="flex justify-end space-x-3 mt-6">
-            <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Hủy</Button>
-            <Button type="submit" disabled={createReportMutation.isPending}>Tạo báo cáo</Button>
+            <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>{t('common.cancel')}</Button>
+            <Button type="submit" disabled={createReportMutation.isPending}>{t('bodReport.createReport')}</Button>
           </div>
         </FormContainer>
       </EnhancedDialog>

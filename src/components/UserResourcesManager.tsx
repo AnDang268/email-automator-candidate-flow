@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   fetchHandoverData,
@@ -230,32 +231,7 @@ const defaultFormData: any = {
   accessories: '',
 };
 
-const resourceTypeOptions = [
-  { label: 'Hardware/Thiết bị', value: 'HARDWARE_DEVICE' },
-  { label: 'Email/Tài khoản', value: 'EMAIL_ACCOUNT' },
-  { label: 'System Access', value: 'SYSTEM_ACCESS' },
-  { label: 'Software License', value: 'SOFTWARE_LICENSE' },
-  { label: 'VPN Access', value: 'VPN_ACCESS' },
-  { label: 'Cloud Service', value: 'CLOUD_SERVICE' },
-  { label: 'Database Access', value: 'DATABASE_ACCESS' },
-  { label: 'Application Access', value: 'APPLICATION_ACCESS' },
-  { label: 'Khác', value: 'OTHER' },
-];
-
-const statusOptions = [
-  { label: 'Active', value: 'ACTIVE' },
-  { label: 'Inactive', value: 'INACTIVE' },
-  { label: 'Expired', value: 'EXPIRED' },
-  { label: 'Revoked', value: 'REVOKED' },
-  { label: 'Pending', value: 'PENDING' },
-];
-
-const handoverStatusOptions = [
-  { label: 'Chưa bắt đầu', value: 'NOT_STARTED' },
-  { label: 'Đang xử lý', value: 'IN_PROGRESS' },
-  { label: 'Hoàn thành', value: 'COMPLETED' },
-  { label: 'N/A', value: 'NA' },
-];
+// Options will be defined dynamically inside the component function
 
 
 
@@ -345,9 +321,37 @@ interface FormData {
 
 
 export const UserResourcesManager = () => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const { user } = useAuth();
   const { can } = usePermissions();
+
+  const resourceTypeOptions = useMemo(() => [
+    { label: t('userResources.types.HARDWARE_DEVICE', 'Thiết bị'), value: 'HARDWARE_DEVICE' },
+    { label: t('userResources.types.EMAIL_ACCOUNT', 'Tài khoản Email'), value: 'EMAIL_ACCOUNT' },
+    { label: t('userResources.types.SYSTEM_ACCESS', 'Truy cập Hệ thống'), value: 'SYSTEM_ACCESS' },
+    { label: t('userResources.types.SOFTWARE_LICENSE', 'License Phần mềm'), value: 'SOFTWARE_LICENSE' },
+    { label: t('userResources.types.VPN_ACCESS', 'Truy cập VPN'), value: 'VPN_ACCESS' },
+    { label: t('userResources.types.CLOUD_SERVICE', 'Dịch vụ Cloud'), value: 'CLOUD_SERVICE' },
+    { label: t('userResources.types.DATABASE_ACCESS', 'Truy cập Database'), value: 'DATABASE_ACCESS' },
+    { label: t('userResources.types.APPLICATION_ACCESS', 'Truy cập Ứng dụng'), value: 'APPLICATION_ACCESS' },
+    { label: t('userResources.types.OTHER', 'Khác'), value: 'OTHER' },
+  ], [t]);
+
+  const statusOptions = useMemo(() => [
+    { label: t('userResources.statuses.ACTIVE', 'Active'), value: 'ACTIVE' },
+    { label: t('userResources.statuses.INACTIVE', 'Inactive'), value: 'INACTIVE' },
+    { label: t('userResources.statuses.EXPIRED', 'Expired'), value: 'EXPIRED' },
+    { label: t('userResources.statuses.REVOKED', 'Revoked'), value: 'REVOKED' },
+    { label: t('userResources.statuses.PENDING', 'Pending'), value: 'PENDING' },
+  ], [t]);
+
+  const handoverStatusOptions = useMemo(() => [
+    { label: t('userResources.handovers.NOT_STARTED', 'Chưa bắt đầu'), value: 'NOT_STARTED' },
+    { label: t('userResources.handovers.IN_PROGRESS', 'Đang xử lý'), value: 'IN_PROGRESS' },
+    { label: t('userResources.handovers.COMPLETED', 'Hoàn thành'), value: 'COMPLETED' },
+    { label: t('userResources.handovers.NA', 'N/A'), value: 'NA' },
+  ], [t]);
 
   // State management
   const [resources, setResources] = useState<UserResource[]>([]);
@@ -2890,13 +2894,13 @@ export const UserResourcesManager = () => {
           {/* Top Header */}
           <div className="flex justify-between items-center mb-2 mt-4">
             <div className="flex items-center gap-3">
-              <h1 className="text-xl font-bold tracking-tight text-slate-800">Tài Nguyên Người Dùng</h1>
+              <h1 className="text-xl font-bold tracking-tight text-slate-800">{t('userResources.title')}</h1>
             </div>
 
             <div className="flex items-center gap-2">
               {can.addUserResource() && (
                 <Button onClick={() => handleOpenDialog()} variant="outline" className="h-8 text-xs gap-1.5 px-4 font-bold shadow-lg shadow-red-200 transition-all active:scale-[0.98]">
-                  <Plus className="w-3.5 h-3.5" /> Cấp phát tài nguyên
+                  <Plus className="w-3.5 h-3.5" /> {t('userResources.allocateBtn')}
                 </Button>
               )}
               <div className="flex items-center gap-1 bg-slate-100/50 p-1 rounded-lg border border-slate-200/60">
@@ -2909,7 +2913,7 @@ export const UserResourcesManager = () => {
                   importConfig={userResourcesImportConfig}
                 />
               </div>
-              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handlePrintList}><Printer className="w-3.5 h-3.5" /> In danh sách</Button>
+              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handlePrintList}><Printer className="w-3.5 h-3.5" /> {t('userResources.printList')}</Button>
               <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => loadResources()}><RefreshCw className="w-3.5 h-3.5" /></Button>
             </div>
           </div>
@@ -2917,24 +2921,24 @@ export const UserResourcesManager = () => {
           {/* Stats Grid */}
           <div className="stat-grid">
             <div className="stat-card">
-              <div className="stat-label">Tổng tài nguyên</div>
+              <div className="stat-label">{t('userResources.totalResources')}</div>
               <div className="stat-val">{stats.total}</div>
-              <div className="stat-sub">Đã được cấp phát</div>
+              <div className="stat-sub">{t('userResources.allocatedDesc')}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Đang hoạt động</div>
+              <div className="stat-label">{t('userResources.active')}</div>
               <div className="stat-val green">{stats.active}</div>
-              <div className="stat-sub">Sử dụng ổn định</div>
+              <div className="stat-sub">{t('userResources.activeStableDesc')}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Đợt bàn giao</div>
+              <div className="stat-label">{t('userResources.handoverBatches')}</div>
               <div className="stat-val amber">{stats.batches}</div>
-              <div className="stat-sub">Tổng số đợt cấp phát</div>
+              <div className="stat-sub">{t('userResources.totalHandoverBatchesDesc')}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Hết hạn / Sắp hết</div>
+              <div className="stat-label">{t('userResources.expiredOrExpiring')}</div>
               <div className="stat-val red">{stats.expired + stats.expiring}</div>
-              <div className="stat-sub">{stats.expired} đã hết, {stats.expiring} sắp hết</div>
+              <div className="stat-sub">{t('userResources.expiredCountDesc', { expired: stats.expired, expiring: stats.expiring })}</div>
             </div>
           </div>
 
@@ -2954,7 +2958,7 @@ export const UserResourcesManager = () => {
                     <span className="truncate">
                       {employeeFilter !== "all"
                         ? employeesList.find((emp) => emp.id === employeeFilter)?.full_name
-                        : "Mọi nhân viên"}
+                        : t('userResources.allEmployees')}
                     </span>
                   </div>
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -2962,9 +2966,9 @@ export const UserResourcesManager = () => {
               </PopoverTrigger>
               <PopoverContent className="w-[220px] p-0">
                 <Command>
-                  <CommandInput placeholder="Tìm nhân viên..." className="h-9" />
+                  <CommandInput placeholder={t('userResources.searchEmployees')} className="h-9" />
                   <CommandList className="max-h-[300px]">
-                    <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                    <CommandEmpty>{t('userResources.employeeNotFound')}</CommandEmpty>
                     <CommandGroup>
                       <CommandItem
                         value="all"
@@ -2979,7 +2983,7 @@ export const UserResourcesManager = () => {
                             employeeFilter === "all" ? "opacity-100" : "opacity-0"
                           )}
                         />
-                        Mọi nhân viên
+                        {t('userResources.allEmployees')}
                       </CommandItem>
                       {employeesList.map((emp) => (
                         <CommandItem
@@ -3010,7 +3014,7 @@ export const UserResourcesManager = () => {
 
             <div className="relative flex-1 min-w-[180px]">
               <Input
-                placeholder="Tìm tên tài nguyên, nội dung..."
+                placeholder={t('userResources.searchPlaceholder')}
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 className="h-9 text-xs pl-8 border-slate-200 shadow-none focus-visible:ring-0"
@@ -3019,63 +3023,63 @@ export const UserResourcesManager = () => {
             </div>
 
             <div className="seg-styled">
-              <button className={cn("seg-btn-styled", activeTab === 'all' && "on")} onClick={() => setActiveTab('all')}>Tất cả</button>
-              <button className={cn("seg-btn-styled", activeTab === 'active' && "on")} onClick={() => setActiveTab('active')}>Đang hoạt động</button>
-              <button className={cn("seg-btn-styled", activeTab === 'expiring' && "on")} onClick={() => setActiveTab('expiring')}>Sắp hết hạn</button>
-              <button className={cn("seg-btn-styled", activeTab === 'expired' && "on")} onClick={() => setActiveTab('expired')}>Hết hạn</button>
-              <button className={cn("seg-btn-styled", activeTab === 'handover' && "on")} onClick={() => setActiveTab('handover')}>Bàn giao</button>
+              <button className={cn("seg-btn-styled", activeTab === 'all' && "on")} onClick={() => setActiveTab('all')}>{t('userResources.tabAll')}</button>
+              <button className={cn("seg-btn-styled", activeTab === 'active' && "on")} onClick={() => setActiveTab('active')}>{t('userResources.tabActive')}</button>
+              <button className={cn("seg-btn-styled", activeTab === 'expiring' && "on")} onClick={() => setActiveTab('expiring')}>{t('userResources.tabExpiring')}</button>
+              <button className={cn("seg-btn-styled", activeTab === 'expired' && "on")} onClick={() => setActiveTab('expired')}>{t('userResources.tabExpired')}</button>
+              <button className={cn("seg-btn-styled", activeTab === 'handover' && "on")} onClick={() => setActiveTab('handover')}>{t('userResources.tabHandover')}</button>
             </div>
 
-            <select title="Phòng ban" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
-              <option value="all">Mọi phòng ban</option>
+            <select title={t('userResources.colDepartment')} className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
+              <option value="all">{t('userResources.allDepartments')}</option>
               {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(d => <option key={d} value={d}>{d}</option>)}
             </select>
 
             <select title="Loại" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
-              <option value="all">Mọi loại hình</option>
-              {Object.entries(RESOURCE_TYPE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              <option value="all">{t('userResources.allTypes')}</option>
+              {resourceTypeOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
             </select>
 
             <select title="Năm" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[100px]" value={allocationYearFilter} onChange={e => setAllocationYearFilter(e.target.value)}>
-              <option value="all">Mọi năm</option>
-              {[...Array(5)].map((_, i) => { const y = new Date().getFullYear() - i; return <option key={y} value={y.toString()}>Năm {y}</option>; })}
+              <option value="all">{t('userResources.allYears')}</option>
+              {[...Array(5)].map((_, i) => { const y = new Date().getFullYear() - i; return <option key={y} value={y.toString()}>{t('userResources.yearPrefix', { year: y })}</option>; })}
             </select>
 
             <Button variant="ghost" size="sm" className="h-9 text-xs text-slate-400 px-3" onClick={() => {
               setSearchTerm(''); setEmployeeFilter('all'); setDepartmentFilter('all'); setTypeFilter('all'); setAllocationYearFilter('all'); setExpiryFilter('all');
-            }}>Xóa lọc</Button>
+            }}>{t('userResources.clearFilters')}</Button>
           </div>
 
           {/* Main Resource List */}
           <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden flex flex-col">
             {selectedIds.size > 0 && (
               <div className="bg-blue-50/80 px-4 py-2 flex justify-between items-center border-b border-blue-100 animate-in fade-in slide-in-from-top-1">
-                <span className="text-xs font-semibold text-blue-700">Đã chọn {selectedIds.size} tài nguyên</span>
+                <span className="text-xs font-semibold text-blue-700">{t('userResources.selectedCount', { count: selectedIds.size })}</span>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" className="h-7 text-[10px] border-blue-200 bg-white" onClick={() => handleBulkPrintHandover()}>
-                    <Printer className="w-3 h-3 mr-1" /> In gộp biên bản
+                    <Printer className="w-3 h-3 mr-1" /> {t('userResources.printBulkHandover')}
                   </Button>
                   
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button size="sm" variant="outline" className="h-7 text-[10px] border-blue-200 bg-white">
-                        <Check className="w-3 h-3 mr-1" /> Cập nhật trạng thái
+                        <Check className="w-3 h-3 mr-1" /> {t('userResources.updateStatus')}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuLabel className="text-[10px] uppercase text-slate-400">Chọn trạng thái mới</DropdownMenuLabel>
+                      <DropdownMenuLabel className="text-[10px] uppercase text-slate-400">{t('userResources.selectNewStatus')}</DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('NOT_STARTED')}>Chờ bàn giao</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('IN_PROGRESS')}>Đang thực hiện</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('COMPLETED')}>Hoàn thành & Ký</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('NA')}>N/A (Không áp dụng)</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('NOT_STARTED')}>{t('userResources.pendingHandover')}</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('IN_PROGRESS')}>{t('userResources.inProgress')}</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('COMPLETED')}>{t('userResources.completedAndSigned')}</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('NA')}>{t('userResources.naStatus')}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
 
                   <Button size="sm" variant="destructive" className="h-7 text-[10px]" onClick={() => setShowBulkDeleteDialog(true)}>
-                    <Trash2 className="w-3 h-3 mr-1" /> Xóa hàng loạt
+                    <Trash2 className="w-3 h-3 mr-1" /> {t('userResources.bulkDelete')}
                   </Button>
-                  <Button size="sm" variant="ghost" className="h-7 text-[10px]" onClick={() => setSelectedIds(new Set())}>Hủy</Button>
+                  <Button size="sm" variant="ghost" className="h-7 text-[10px]" onClick={() => setSelectedIds(new Set())}>{t('userResources.cancel')}</Button>
                 </div>
               </div>
             )}
@@ -3086,25 +3090,25 @@ export const UserResourcesManager = () => {
                 <input type="checkbox" checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0} onChange={handleSelectAll} className="h-4 w-4 rounded border-gray-300 text-primary" />
               </div>
               <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('employee')}>
-                Mã NV / Nhân viên {sortField === 'employee' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                {t('userResources.colEmployee')} {sortField === 'employee' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
               </div>
               <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('department')}>
-                Phòng ban {sortField === 'department' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                {t('userResources.colDepartment')} {sortField === 'department' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
               </div>
               <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('resource_name')}>
-                Thông tin tài nguyên {sortField === 'resource_name' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                {t('userResources.colResourceInfo')} {sortField === 'resource_name' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
               </div>
               <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('status')}>
-                Trạng thái {sortField === 'status' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                {t('userResources.colStatus')} {sortField === 'status' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
               </div>
-              <div>Bàn giao</div>
+              <div>{t('userResources.colHandover')}</div>
               <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('allocated_date')}>
-                Ngày cấp {sortField === 'allocated_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                {t('userResources.colAllocatedDate')} {sortField === 'allocated_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
               </div>
               <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('expiry_date')}>
-                Hạn dùng / Thu hồi {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                {t('userResources.colExpiryDate')} {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
               </div>
-              <div className="text-right">Thao tác</div>
+              <div className="text-right">{t('userResources.colActions')}</div>
             </div>
 
             <div className="flex-1 overflow-y-auto max-h-[calc(100vh-380px)]">
@@ -3146,7 +3150,7 @@ export const UserResourcesManager = () => {
                   {/* No Batch Items */}
                   <div className="bg-slate-50/30">
                     <div className="px-5 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full bg-slate-300" /> Tài nguyên lẻ (Không thuộc đợt)
+                      <div className="w-1.5 h-1.5 rounded-full bg-slate-300" /> {t('userResources.individualResources')}
                     </div>
                     {groupedBatches.noBatch.map(item => (
                       <UserResourceTableRow
@@ -3170,22 +3174,24 @@ export const UserResourcesManager = () => {
               )}
             </div>
 
-
-
             {/* Pagination Controls */}
             {totalPages > 1 && (
               <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 sm:px-6">
                 <div className="flex flex-1 justify-between sm:hidden">
-                  <Button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} variant="outline" size="sm">Trước</Button>
-                  <Button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} variant="outline" size="sm">Sau</Button>
+                  <Button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} variant="outline" size="sm">{t('userResources.previous')}</Button>
+                  <Button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} variant="outline" size="sm">{t('userResources.next')}</Button>
                 </div>
                 <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
                   <div className="flex items-center gap-4">
                     <p className="text-sm text-slate-700">
-                      Hiển thị <span className="font-medium">{(currentPage - 1) * pageSize + 1}</span> đến <span className="font-medium">{Math.min(currentPage * pageSize, totalCount)}</span> trong số <span className="font-medium">{totalCount}</span> kết quả
+                      {t('userResources.showingResults', {
+                        start: (currentPage - 1) * pageSize + 1,
+                        end: Math.min(currentPage * pageSize, totalCount),
+                        total: totalCount
+                      })}
                     </p>
                     <div className="flex items-center gap-1.5 ml-4">
-                      <span className="text-xs text-slate-500">Số dòng:</span>
+                      <span className="text-xs text-slate-500">{t('userResources.pageSize')}</span>
                       <select
                         className="h-8 rounded border-slate-200 bg-white text-xs"
                         value={pageSize}
@@ -3223,18 +3229,17 @@ export const UserResourcesManager = () => {
           <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
+                <DialogTitle>{t('userResources.confirmBulkDelete')}</DialogTitle>
                 <DialogDescription>
-                  Bạn có chắc chắn muốn xóa {selectedIds.size} tài nguyên đã chọn?
-                  Hành động này không thể hoàn tác.
+                  {t('userResources.confirmBulkDeleteDesc', { count: selectedIds.size })}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
-                  Hủy
+                  {t('userResources.cancel')}
                 </Button>
                 <Button variant="destructive" onClick={handleBulkDelete}>
-                  Xóa {selectedIds.size} tài nguyên
+                  {t('userResources.deleteSelected', { count: selectedIds.size })}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -3269,27 +3274,33 @@ export const UserResourcesManager = () => {
           <Dialog open={showRecallDialog} onOpenChange={setShowRecallDialog}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle className="text-red-600">Xác nhận Thu hồi Tài nguyên</DialogTitle>
+                <DialogTitle className="text-red-600">{t('userResources.confirmRecall')}</DialogTitle>
                 <DialogDescription>
                   {recallingResources.length === 1 ? (
-                    <>Bạn chuẩn bị thu hồi tài nguyên <span className="font-bold text-slate-800">{recallingResources[0]?.resource_name}</span> từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.profiles?.full_name}</span>.</>
+                    <>{t('userResources.recallSingleDesc', 'Bạn chuẩn bị thu hồi tài nguyên {{name}} từ nhân viên {{employee}}.', {
+                      name: recallingResources[0]?.resource_name,
+                      employee: recallingResources[0]?.profiles?.full_name
+                    })}</>
                   ) : (
-                    <>Bạn chuẩn bị thu hồi <span className="font-bold text-slate-800 text-red-600">{recallingResources.length} tài nguyên</span> trong đợt này từ nhân viên <span className="font-bold text-slate-800">{recallingResources[0]?.profiles?.full_name}</span>.</>
+                    <>{t('userResources.recallMultipleDesc', 'Bạn chuẩn bị thu hồi {{count}} tài nguyên trong đợt này từ nhân viên {{employee}}.', {
+                      count: recallingResources.length,
+                      employee: recallingResources[0]?.profiles?.full_name
+                    })}</>
                   )}
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid items-center gap-2">
-                  <Label htmlFor="recallReason">Lý do thu hồi</Label>
+                  <Label htmlFor="recallReason">{t('userResources.recallReason', 'Lý do thu hồi')}</Label>
                   <Input
                     id="recallReason"
                     value={recallReason}
                     onChange={(e) => setRecallReason(e.target.value)}
-                    placeholder="VD: Nhân viên nghỉ việc, Đổi thiết bị mới..."
+                    placeholder={t('userResources.recallReasonPlaceholder', 'VD: Nhân viên nghỉ việc, Đổi thiết bị mới...')}
                   />
                 </div>
                 <div className="grid items-center gap-2">
-                  <Label htmlFor="recallDate">Ngày thu hồi</Label>
+                  <Label htmlFor="recallDate">{t('userResources.recallDate', 'Ngày thu hồi')}</Label>
                   <Input
                     id="recallDate"
                     type="date"
@@ -3300,7 +3311,7 @@ export const UserResourcesManager = () => {
               </div>
               <DialogFooter className="flex flex-col sm:flex-row gap-2">
                 <Button variant="outline" onClick={() => setShowRecallDialog(false)} className="sm:flex-1">
-                  Hủy
+                  {t('userResources.cancel')}
                 </Button>
                 <Button
                   variant="outline"
@@ -3309,10 +3320,10 @@ export const UserResourcesManager = () => {
                   disabled={saving || !recallReason.trim()}
                 >
                   {saving ? <RefreshCw className="h-4 w-4 mr-2 animate-spin" /> : <ExternalLink className="h-4 w-4 mr-2" />}
-                  Xác nhận & Tạo link ký online
+                  {t('userResources.confirmAndCreateSigningLink', 'Xác nhận & Tạo link ký online')}
                 </Button>
                 <Button variant="destructive" onClick={handleConfirmRecall} disabled={saving || !recallReason.trim()} className="sm:flex-1">
-                  {saving ? 'Đang xử lý...' : 'Xác nhận thu hồi & In'}
+                  {saving ? t('common.loading') : t('userResources.confirmRecallAndPrint', 'Xác nhận thu hồi & In')}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -3323,10 +3334,10 @@ export const UserResourcesManager = () => {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <LinkIcon className="h-5 w-5 text-blue-600" />
-                  Chọn Mẫu Ký Online
+                  {t('userResources.selectSignTemplate', 'Chọn Mẫu Ký Online')}
                 </DialogTitle>
                 <DialogDescription>
-                  Vui lòng chọn mẫu biên bản handover để tạo link ký online cho nhân viên.
+                  {t('userResources.selectSignTemplateDesc', 'Vui lòng chọn mẫu biên bản handover để tạo link ký online cho nhân viên.')}
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-3 py-4">
@@ -3370,7 +3381,7 @@ export const UserResourcesManager = () => {
               </div>
               <DialogFooter>
                 <Button variant="ghost" onClick={() => setShowSignTemplateSelect(false)} className="text-slate-500">
-                  Hủy
+                  {t('userResources.cancel')}
                 </Button>
                 <Button 
                   onClick={confirmCreateSigningLink} 
@@ -3382,7 +3393,7 @@ export const UserResourcesManager = () => {
                   ) : (
                     <ExternalLink className="h-4 w-4" />
                   )}
-                  Tạo link ký ngay
+                  {t('userResources.createSigningLinkBtn', 'Tạo link ký ngay')}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -3392,23 +3403,23 @@ export const UserResourcesManager = () => {
           <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>✅ Link Bàn giao đã tạo</DialogTitle>
+                <DialogTitle>✅ {t('userResources.handoverLinkCreated', 'Link Bàn giao đã tạo')}</DialogTitle>
                 <DialogDescription>
-                  Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.
+                  {t('userResources.sendLinkToEmployee', 'Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.')}
                 </DialogDescription>
               </DialogHeader>
               <div className="flex items-center space-x-2 mt-4">
                 <Input value={handoverLink} readOnly />
                 <Button onClick={() => {
                   navigator.clipboard.writeText(handoverLink);
-                  toast({ title: "Đã sao chép", description: "Link bàn giao đã được copy vào clipboard" });
+                  toast({ title: t('userResources.copied', 'Đã sao chép'), description: t('userResources.handoverLinkCopied', 'Link bàn giao đã được copy vào clipboard') });
                 }} size="icon">
                   <span className="sr-only">Copy</span>
                   📋
                 </Button>
               </div>
               <DialogFooter>
-                <Button onClick={() => setShowHandoverDialog(false)}>Đóng</Button>
+                <Button onClick={() => setShowHandoverDialog(false)}>{t('common.close', 'Đóng')}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -3438,10 +3449,10 @@ export const UserResourcesManager = () => {
               <DialogHeader className="p-6 pb-4 bg-gradient-to-b from-slate-50 to-white border-b border-slate-100">
                 <DialogTitle className="text-xl font-extrabold text-slate-800 flex items-center gap-2">
                   <Copy className="w-5 h-5 text-amber-500" />
-                  Nhân bản phiếu bàn giao
+                  {t('userResources.cloneBatchTitle')}
                 </DialogTitle>
                 <DialogDescription className="text-slate-500 font-medium">
-                  Tạo đợt bàn giao mới dựa trên tài nguyên của đợt <span className="font-bold text-slate-700 font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">{cloningBatchId || "tài nguyên lẻ"}</span>.
+                  {t('userResources.cloneBatchDesc', { batchId: cloningBatchId || t('userResources.individualResource') })}
                 </DialogDescription>
               </DialogHeader>
 
@@ -3449,7 +3460,7 @@ export const UserResourcesManager = () => {
                 {/* 1. New Recipient Selection */}
                 <div className="space-y-1.5">
                   <Label htmlFor="cloneNewRecipient" className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                    <Users className="w-4 h-4 text-slate-400" /> Người nhận bàn giao mới
+                    <Users className="w-4 h-4 text-slate-400" /> {t('userResources.newRecipient')}
                   </Label>
                   <Popover open={openCloneRecipientCombobox} onOpenChange={setOpenCloneRecipientCombobox}>
                     <PopoverTrigger asChild>
@@ -3462,10 +3473,10 @@ export const UserResourcesManager = () => {
                         <div className="flex items-center gap-2 truncate">
                           {cloneNewRecipientId ? (
                             <span className="truncate">
-                              {employeesList.find((emp) => emp.id === cloneNewRecipientId)?.full_name || "Nhân viên đã chọn"}
+                              {employeesList.find((emp) => emp.id === cloneNewRecipientId)?.full_name || t('userResources.dialog.beneficiary')}
                             </span>
                           ) : (
-                            <span className="text-slate-400">-- Chọn nhân viên mới --</span>
+                            <span className="text-slate-400">{t('userResources.selectNewRecipient')}</span>
                           )}
                         </div>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -3473,9 +3484,9 @@ export const UserResourcesManager = () => {
                     </PopoverTrigger>
                     <PopoverContent className="w-[450px] p-0" align="start">
                       <Command>
-                        <CommandInput placeholder="Tìm kiếm tên hoặc mã nhân viên..." className="h-9" />
+                        <CommandInput placeholder={t('userResources.searchEmployeePlaceholder')} className="h-9" />
                         <CommandList>
-                          <CommandEmpty>Không tìm thấy nhân viên.</CommandEmpty>
+                          <CommandEmpty>{t('userResources.dialog.noEmployeeFound')}</CommandEmpty>
                           <CommandGroup>
                             {employeesList.map((emp) => (
                               <CommandItem
@@ -3508,7 +3519,7 @@ export const UserResourcesManager = () => {
                 {/* 2. New Handover Date */}
                 <div className="space-y-1.5">
                   <Label htmlFor="cloneHandoverDate" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Ngày bàn giao mới
+                    {t('userResources.newHandoverDate')}
                   </Label>
                   <Input
                     id="cloneHandoverDate"
@@ -3523,7 +3534,7 @@ export const UserResourcesManager = () => {
                 <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100">
                   <div className="space-y-1.5">
                     <Label htmlFor="cloneHrDeliverer" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                      Người bàn giao (HR)
+                      {t('userResources.delivererHr')}
                     </Label>
                     <select
                       id="cloneHrDeliverer"
@@ -3532,7 +3543,7 @@ export const UserResourcesManager = () => {
                       onChange={(e) => setCloneHrDelivererId(e.target.value)}
                       className="w-full h-10 px-3 border border-slate-200 rounded-md bg-white text-sm text-slate-700 font-medium shadow-sm focus:border-amber-500 focus:outline-none"
                     >
-                      <option value="">Chọn người bàn giao HR...</option>
+                      <option value="">{t('userResources.selectHrDeliverer')}</option>
                       {employeesList.map(emp => (
                         <option key={emp.id} value={emp.id}>
                           {emp.full_name}
@@ -3543,7 +3554,7 @@ export const UserResourcesManager = () => {
 
                   <div className="space-y-1.5">
                     <Label htmlFor="cloneItDeliverer" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                      Người bàn giao (IT)
+                      {t('userResources.delivererIt')}
                     </Label>
                     <select
                       id="cloneItDeliverer"
@@ -3552,7 +3563,7 @@ export const UserResourcesManager = () => {
                       onChange={(e) => setCloneItDelivererId(e.target.value)}
                       className="w-full h-10 px-3 border border-slate-200 rounded-md bg-white text-sm text-slate-700 font-medium shadow-sm focus:border-amber-500 focus:outline-none"
                     >
-                      <option value="">Chọn người bàn giao IT...</option>
+                      <option value="">{t('userResources.selectItDeliverer')}</option>
                       {employeesList.map(emp => (
                         <option key={emp.id} value={emp.id}>
                           {emp.full_name}
@@ -3565,7 +3576,7 @@ export const UserResourcesManager = () => {
                 {/* 4. Cloned Items Preview Badge List */}
                 <div className="pt-2">
                   <Label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    Tài nguyên sẽ nhân bản ({cloningResources.length})
+                    {t('userResources.resourcesToClone', { count: cloningResources.length })}
                   </Label>
                   <div className="mt-1.5 max-h-[100px] overflow-y-auto border border-slate-100 bg-slate-50/50 rounded-lg p-2.5 space-y-1">
                     {cloningResources.map((item, idx) => (
@@ -3580,7 +3591,7 @@ export const UserResourcesManager = () => {
 
               <DialogFooter className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-between sm:justify-between w-full">
                 <Button type="button" variant="outline" onClick={() => setShowCloneDialog(false)} disabled={saving} className="border-slate-200">
-                  Hủy bỏ
+                  {t('userResources.cancelBtn')}
                 </Button>
                 <Button 
                   type="button" 
@@ -3593,7 +3604,7 @@ export const UserResourcesManager = () => {
                   ) : (
                     <Copy className="h-4 w-4 mr-2" />
                   )}
-                  Xác nhận nhân bản
+                  {t('userResources.confirmCloneBtn')}
                 </Button>
               </DialogFooter>
             </DialogContent>

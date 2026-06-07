@@ -176,8 +176,13 @@ html, body {
    LAYER 3 — SIDEBAR / EMPTY / RED
    ============================================ */
 .header-background-red {
-  background: linear-gradient(135deg, #be123c 0%, #9f1239 100%) !important;
-  color: white !important;
+  background: white !important;
+  color: #0f172a !important;
+}
+
+.dark .header-background-red {
+  background: #0f172a !important;
+  color: #f8fafc !important;
 }
 
 .empty-state {

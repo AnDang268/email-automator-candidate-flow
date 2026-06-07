@@ -9,6 +9,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Card,
   CardContent,
@@ -152,6 +153,7 @@ const tableColumns = [
 // No need for table creation code here
 
 export const NetworkDevicesManager = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { toast } = useToast();
   const { can } = usePermissions();
@@ -271,8 +273,8 @@ export const NetworkDevicesManager = () => {
       if (error) {
         console.error('Error loading network devices:', error);
         toast({
-          title: "Lỗi tải dữ liệu",
-          description: `Database error: ${error.message}`,
+          title: t('networkDevices.dataLoadError'),
+          description: t('networkDevices.dbLoadErrorDesc', { message: error.message }),
           variant: "destructive"
         });
         setDevices([]);
@@ -285,8 +287,8 @@ export const NetworkDevicesManager = () => {
     } catch (error) {
       console.error('Error loading network devices:', error);
       toast({
-        title: "Lỗi tải dữ liệu",
-        description: "Không thể tải danh sách thiết bị mạng",
+        title: t('networkDevices.dataLoadError'),
+        description: t('networkDevices.loadErrorDesc'),
         variant: "destructive"
       });
       setDevices([]);
@@ -346,15 +348,15 @@ export const NetworkDevicesManager = () => {
 
       if (successCount > 0) {
         toast({
-          title: "Xóa thành công",
-          description: `Đã xóa ${successCount} thiết bị${errorCount > 0 ? `, ${errorCount} lỗi` : ''}`,
+          title: t('networkDevices.deleteSuccess'),
+          description: t('networkDevices.deleteSuccessCount', { count: successCount }) + (errorCount > 0 ? `, ${errorCount} ${t('common.error')}` : ''),
         });
       }
 
       if (errorCount > 0 && successCount === 0) {
         toast({
-          title: "Xóa thất bại",
-          description: `Không thể xóa ${errorCount} thiết bị`,
+          title: t('networkDevices.deleteFailed'),
+          description: t('networkDevices.deleteFailedCount', { count: errorCount }),
           variant: "destructive"
         });
       }
@@ -365,8 +367,8 @@ export const NetworkDevicesManager = () => {
     } catch (error) {
       console.error('Bulk delete error:', error);
       toast({
-        title: "Lỗi xóa hàng loạt",
-        description: "Có lỗi xảy ra khi xóa thiết bị",
+        title: t('networkDevices.bulkDeleteError'),
+        description: t('networkDevices.bulkDeleteErrorDesc'),
         variant: "destructive"
       });
     }
@@ -399,8 +401,8 @@ export const NetworkDevicesManager = () => {
         }
 
         toast({
-          title: "Cập nhật thành công",
-          description: "Thông tin thiết bị mạng đã được cập nhật",
+          title: t('networkDevices.updateSuccess'),
+          description: t('networkDevices.updateSuccessDesc'),
         });
       } else {
         // Create new device in network_devices table
@@ -416,8 +418,8 @@ export const NetworkDevicesManager = () => {
         }
 
         toast({
-          title: "Tạo thành công",
-          description: "Thiết bị mạng mới đã được tạo",
+          title: t('networkDevices.createSuccess'),
+          description: t('networkDevices.createSuccessDesc'),
         });
       }
 
@@ -428,8 +430,8 @@ export const NetworkDevicesManager = () => {
     } catch (error) {
       console.error('Error saving network device:', error);
       toast({
-        title: "Lỗi lưu dữ liệu",
-        description: "Không thể lưu thông tin thiết bị mạng",
+        title: t('networkDevices.saveError'),
+        description: t('networkDevices.saveErrorDesc'),
         variant: "destructive"
       });
     } finally {
@@ -450,8 +452,8 @@ export const NetworkDevicesManager = () => {
       }
 
       toast({
-        title: "Xóa thành công",
-        description: "Thiết bị mạng đã được xóa",
+        title: t('networkDevices.deleteSuccess'),
+        description: t('networkDevices.deleteSingleSuccessDesc'),
       });
 
       // Reload devices from database
@@ -459,8 +461,8 @@ export const NetworkDevicesManager = () => {
     } catch (error) {
       console.error('Error deleting network device:', error);
       toast({
-        title: "Lỗi xóa dữ liệu",
-        description: "Không thể xóa thiết bị mạng",
+        title: t('networkDevices.deleteFailed'),
+        description: t('networkDevices.deleteSingleErrorDesc'),
         variant: "destructive"
       });
     }
@@ -502,8 +504,8 @@ export const NetworkDevicesManager = () => {
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     toast({
-      title: "Đã sao chép",
-      description: "Đã sao chép vào clipboard",
+      title: t('networkDevices.copied'),
+      description: t('networkDevices.copiedDesc'),
     });
   };
 
@@ -537,20 +539,20 @@ export const NetworkDevicesManager = () => {
               icon={Plus}
               onClick={() => handleOpenDialog()}
             >
-              Thêm Thiết Bị
+              {t('networkDevices.addBtn')}
             </HeaderActionButton>
           )}
           <HeaderActionButton
             icon={showPasswords ? EyeOff : Eye}
             onClick={() => setShowPasswords(!showPasswords)}
           >
-            {showPasswords ? 'Ẩn' : 'Hiện'} Passwords
+            {showPasswords ? t('networkDevices.hidePasswords') : t('networkDevices.showPasswords')}
           </HeaderActionButton>
           <HeaderActionButton
             icon={RefreshCw}
             onClick={() => loadDevices()}
           >
-            Làm mới
+            {t('networkDevices.refresh')}
           </HeaderActionButton>
           <TableActionButtons
             onExportCSV={() => exportCSV(devices)}
@@ -569,9 +571,9 @@ export const NetworkDevicesManager = () => {
             <AssetTableHeader
               searchValue={searchTerm}
               onSearchChange={setSearchTerm}
-              searchPlaceholder="Tìm kiếm thiết bị (vị trí, IP, WiFi)..."
+              searchPlaceholder={t('networkDevices.searchPlaceholder')}
               filters={[
-                { value: 'all', label: 'Tất cả trạng thái' },
+                { value: 'all', label: t('networkDevices.allStatuses') },
                 ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
               ]}
               activeFilter={statusFilter}
@@ -579,7 +581,7 @@ export const NetworkDevicesManager = () => {
             />
             {/* Additional type filter */}
             <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-md">
-              <Label htmlFor="type-filter" className="text-sm font-medium whitespace-nowrap">Loại thiết bị:</Label>
+              <Label htmlFor="type-filter" className="text-sm font-medium whitespace-nowrap">{t('networkDevices.deviceType')}</Label>
               <select
                 id="type-filter"
                 title="Device type"
@@ -587,7 +589,7 @@ export const NetworkDevicesManager = () => {
                 onChange={(e) => setTypeFilter(e.target.value)}
                 className="flex-1 p-2 border border-gray-300 rounded-md text-sm bg-white"
               >
-                <option value="all">Tất cả loại thiết bị</option>
+                <option value="all">{t('networkDevices.selectAllDeviceTypes')}</option>
                 {deviceTypeOptions.map(type => (
                   <option key={type.value} value={type.value}>
                     {type.label}
@@ -598,8 +600,8 @@ export const NetworkDevicesManager = () => {
           </div>
           <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
             <div className="flex items-center gap-2">
-              <span className="font-medium">Tổng: {totalCount} thiết bị</span>
-              <span>(Trang {currentPage} / {totalPages})</span>
+              <span className="font-medium">{t('networkDevices.totalDevices', { count: totalCount })}</span>
+              <span>({t('networkDevices.pageText', { current: currentPage, total: totalPages })})</span>
             </div>
           </div>
         </CardHeader>
@@ -611,7 +613,7 @@ export const NetworkDevicesManager = () => {
               allSelected={selectedIds.size === devices.length && devices.length > 0}
               onSelectAll={handleSelectAll}
               onBulkDelete={() => setShowBulkDeleteDialog(true)}
-              itemName="thiết bị"
+              itemName={t('networkDevices.deviceItem')}
             />
           </div>
           <div className="overflow-visible">
@@ -643,7 +645,7 @@ export const NetworkDevicesManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'location'}
                     >
-                      Vị trí
+                      {t('networkDevices.columns.location')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="ip_address"
@@ -652,7 +654,7 @@ export const NetworkDevicesManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'ip_address'}
                     >
-                      IP Address
+                      {t('networkDevices.columns.ipAddress')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="wifi"
@@ -661,7 +663,7 @@ export const NetworkDevicesManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'wifi'}
                     >
-                      WiFi Info
+                      {t('networkDevices.columns.wifiInfo')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="isp"
@@ -670,7 +672,7 @@ export const NetworkDevicesManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'isp'}
                     >
-                      ISP
+                      {t('networkDevices.columns.isp')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="device_type"
@@ -679,7 +681,7 @@ export const NetworkDevicesManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'device_type'}
                     >
-                      Loại thiết bị
+                      {t('networkDevices.columns.deviceType')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="status"
@@ -688,7 +690,7 @@ export const NetworkDevicesManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'status'}
                     >
-                      Trạng thái
+                      {t('networkDevices.columns.status')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="cost"
@@ -697,7 +699,7 @@ export const NetworkDevicesManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'cost'}
                     >
-                      Chi phí/tháng
+                      {t('networkDevices.columns.cost')}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="actions"
@@ -706,7 +708,7 @@ export const NetworkDevicesManager = () => {
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === 'actions'}
                     >
-                      Thao tác
+                      {t('networkDevices.columns.actions')}
                     </ResizableTableHead>
                   </TableRow>
                 </TableHeader>
@@ -714,7 +716,7 @@ export const NetworkDevicesManager = () => {
                   {devices.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                        Không có thiết bị nào được tìm thấy
+                        {t('networkDevices.noDevicesFound')}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -821,18 +823,17 @@ export const NetworkDevicesManager = () => {
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
                                     <AlertDialogHeader>
-                                      <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                                      <AlertDialogTitle>{t('networkDevices.confirmDelete')}</AlertDialogTitle>
                                       <AlertDialogDescription>
-                                        Bạn có chắc chắn muốn xóa thiết bị "{device.location}"?
-                                        Hành động này không thể hoàn tác.
+                                        {t('networkDevices.confirmDeleteDesc', { location: device.location })}
                                       </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
-                                      <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                      <AlertDialogCancel>{t('networkDevices.cancel')}</AlertDialogCancel>
                                       <AlertDialogAction
                                         onClick={() => handleDelete(device.id)}
                                       >
-                                        Xóa
+                                        {t('networkDevices.delete')}
                                       </AlertDialogAction>
                                     </AlertDialogFooter>
                                   </AlertDialogContent>
@@ -868,18 +869,17 @@ export const NetworkDevicesManager = () => {
       <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
+            <DialogTitle>{t('networkDevices.confirmBulkDelete')}</DialogTitle>
             <DialogDescription>
-              Bạn có chắc chắn muốn xóa {selectedIds.size} thiết bị đã chọn?
-              Hành động này không thể hoàn tác.
+              {t('networkDevices.confirmBulkDeleteDesc', { count: selectedIds.size })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
-              Hủy
+              {t('networkDevices.cancel')}
             </Button>
             <Button variant="destructive" onClick={handleBulkDelete}>
-              Xóa {selectedIds.size} thiết bị
+              {t('networkDevices.deleteSelectedDevices', { count: selectedIds.size })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -890,12 +890,12 @@ export const NetworkDevicesManager = () => {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingDevice ? 'Sửa Thiết Bị Mạng' : 'Thêm Thiết Bị Mạng'}
+              {editingDevice ? t('networkDevices.editDeviceTitle') : t('networkDevices.addDeviceTitle')}
             </DialogTitle>
             <DialogDescription>
               {editingDevice
-                ? 'Cập nhật thông tin thiết bị mạng'
-                : 'Thêm thiết bị mạng mới vào hệ thống'
+                ? t('networkDevices.updateDeviceDesc')
+                : t('networkDevices.addDeviceDesc')
               }
             </DialogDescription>
           </DialogHeader>
@@ -903,26 +903,26 @@ export const NetworkDevicesManager = () => {
           <form onSubmit={handleSubmit} className="space-y-6">
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
-                <TabsTrigger value="network">Cấu hình mạng</TabsTrigger>
-                <TabsTrigger value="billing">Thanh toán & Ghi chú</TabsTrigger>
+                <TabsTrigger value="basic">{t('networkDevices.tabBasic')}</TabsTrigger>
+                <TabsTrigger value="network">{t('networkDevices.tabNetwork')}</TabsTrigger>
+                <TabsTrigger value="billing">{t('networkDevices.tabBilling')}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="basic" className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="location">Vị trí *</Label>
+                    <Label htmlFor="location">{t('networkDevices.locationRequired')}</Label>
                     <Input
                       id="location"
                       value={formData.location}
                       onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
-                      placeholder="VD: Tầng 1 - Reception"
+                      placeholder={t('networkDevices.locationPlaceholder')}
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="device_type">Loại thiết bị *</Label>
+                    <Label htmlFor="device_type">{t('networkDevices.deviceTypeRequired')}</Label>
                     <select
                       id="device_type"
                       value={formData.device_type}
@@ -939,7 +939,7 @@ export const NetworkDevicesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="status">Trạng thái</Label>
+                    <Label htmlFor="status">{t('networkDevices.statusLabel')}</Label>
                     <select
                       id="status"
                       value={formData.status}
@@ -958,7 +958,7 @@ export const NetworkDevicesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="installation_date">Ngày lắp đặt</Label>
+                    <Label htmlFor="installation_date">{t('networkDevices.installationDate')}</Label>
                     <Input
                       id="installation_date"
                       type="date"
@@ -972,7 +972,7 @@ export const NetworkDevicesManager = () => {
               <TabsContent value="network" className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="ip_address">IP Address *</Label>
+                    <Label htmlFor="ip_address">{t('networkDevices.ipAddressRequired')}</Label>
                     <Input
                       id="ip_address"
                       value={formData.ip_address}
@@ -983,7 +983,7 @@ export const NetworkDevicesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="admin_username">Admin Username *</Label>
+                    <Label htmlFor="admin_username">{t('networkDevices.adminUsernameRequired')}</Label>
                     <Input
                       id="admin_username"
                       value={formData.admin_username}
@@ -994,7 +994,7 @@ export const NetworkDevicesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="admin_password">Admin Password *</Label>
+                    <Label htmlFor="admin_password">{t('networkDevices.adminPasswordRequired')}</Label>
                     <Input
                       id="admin_password"
                       type="password"
@@ -1006,7 +1006,7 @@ export const NetworkDevicesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="wifi_name">WiFi Name *</Label>
+                    <Label htmlFor="wifi_name">{t('networkDevices.wifiNameRequired')}</Label>
                     <Input
                       id="wifi_name"
                       value={formData.wifi_name}
@@ -1017,7 +1017,7 @@ export const NetworkDevicesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="wifi_password">WiFi Password *</Label>
+                    <Label htmlFor="wifi_password">{t('networkDevices.wifiPasswordRequired')}</Label>
                     <Input
                       id="wifi_password"
                       type="password"
@@ -1029,7 +1029,7 @@ export const NetworkDevicesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="isp_provider">Nhà mạng *</Label>
+                    <Label htmlFor="isp_provider">{t('networkDevices.ispRequired')}</Label>
                     <select
                       id="isp_provider"
                       value={formData.isp_provider}
@@ -1037,7 +1037,7 @@ export const NetworkDevicesManager = () => {
                       className="w-full px-3 py-2 border rounded-md"
                       required
                     >
-                      <option value="">Chọn nhà mạng...</option>
+                      <option value="">{t('networkDevices.selectIsp')}</option>
                       {ispProviders.map(isp => (
                         <option key={isp} value={isp}>
                           {isp}
@@ -1048,19 +1048,19 @@ export const NetworkDevicesManager = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="service_package">Gói dịch vụ</Label>
+                  <Label htmlFor="service_package">{t('networkDevices.servicePackage')}</Label>
                   <Input
                     id="service_package"
                     value={formData.service_package}
                     onChange={(e) => setFormData(prev => ({ ...prev, service_package: e.target.value }))}
-                    placeholder="VD: Fiber 500Mbps, Enterprise 1Gbps"
+                    placeholder={t('networkDevices.servicePackagePlaceholder')}
                   />
                 </div>
               </TabsContent>
 
               <TabsContent value="billing" className="space-y-4">
                 <div>
-                  <Label htmlFor="monthly_cost">Chi phí hàng tháng (VND)</Label>
+                  <Label htmlFor="monthly_cost">{t('networkDevices.monthlyCost')}</Label>
                   <Input
                     id="monthly_cost"
                     type="number"
@@ -1075,13 +1075,13 @@ export const NetworkDevicesManager = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="notes">Ghi chú</Label>
+                  <Label htmlFor="notes">{t('networkDevices.notes')}</Label>
                   <Textarea
                     id="notes"
                     value={formData.notes}
                     onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
                     rows={6}
-                    placeholder="Ghi chú về thiết bị, cấu hình, lịch sử sự cố..."
+                    placeholder={t('networkDevices.notesPlaceholder')}
                   />
                 </div>
               </TabsContent>
@@ -1090,7 +1090,7 @@ export const NetworkDevicesManager = () => {
             <DialogFooter>
               <Button type="button" variant="outline" onClick={handleCloseDialog}>
                 <X className="h-4 w-4 mr-2" />
-                Hủy
+                {t('networkDevices.cancel')}
               </Button>
               <Button type="submit" disabled={saving}>
                 {saving ? (
@@ -1098,7 +1098,7 @@ export const NetworkDevicesManager = () => {
                 ) : (
                   <Save className="h-4 w-4 mr-2" />
                 )}
-                {editingDevice ? 'Cập nhật' : 'Tạo mới'}
+                {editingDevice ? t('networkDevices.update') : t('networkDevices.createNew')}
               </Button>
             </DialogFooter>
           </form>

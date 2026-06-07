@@ -121,17 +121,17 @@ export const PageHeader = ({
   className?: string;
 }) => (
   <div className={cn(
-    'text-white shadow-lg border-b border-red-700',
+    'bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm',
     className
-  )} style={{background: 'linear-gradient(to right, #970707, #b91c1c, #970707)'}}>
+  )}>
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-      <div className="py-6 lg:py-8">
+      <div className="py-3 lg:py-4">
         {breadcrumbs && (
-          <nav className="mb-4 text-sm text-white/80">
+          <nav className="mb-2 text-xs md:text-sm text-slate-400 dark:text-slate-500 font-medium">
             {breadcrumbs.map((crumb, index) => (
               <React.Fragment key={index}>
-                {index > 0 && <span className="mx-2">/</span>}
-                <span className={crumb.href ? 'hover:text-white cursor-pointer font-medium' : ''}>
+                {index > 0 && <span className="mx-2 text-slate-300 dark:text-slate-700">/</span>}
+                <span className={crumb.href ? 'hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer transition-colors duration-200' : ''}>
                   {crumb.label}
                 </span>
               </React.Fragment>
@@ -140,19 +140,19 @@ export const PageHeader = ({
         )}
 
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <h1 className="page-header-title text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <h1 className="page-header-title text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                 {title}
               </h1>
               {badge && (
-                <span className="inline-flex px-3 py-1 text-xs font-medium bg-white/20 text-white border border-white/30 rounded-full">
+                <span className="inline-flex px-2 py-0.5 text-[10px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-full">
                   {badge}
                 </span>
               )}
             </div>
             {description && (
-              <p className="page-header-description text-lg text-white/90 max-w-2xl">
+              <p className="page-header-description text-xs md:text-sm text-slate-500 dark:text-slate-400 max-w-2xl font-medium">
                 {description}
               </p>
             )}
@@ -229,8 +229,8 @@ export const enhancedClasses = {
   statsDescription: "text-sm text-gray-600 mt-1",
 
   // Header styles
-  pageTitle: "text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight",
-  pageDescription: "text-lg text-gray-600 max-w-2xl",
+  pageTitle: "text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white",
+  pageDescription: "text-xs md:text-sm text-slate-500 dark:text-slate-400 max-w-2xl",
 
   // Card styles
   cardTitle: "text-lg font-semibold text-gray-900 leading-tight mb-2",
@@ -238,7 +238,7 @@ export const enhancedClasses = {
   // Section styles
   sectionHeader: "text-xl font-semibold text-gray-900 mb-4",
 
-  // Header button styles for better visibility - using brand color
-  headerButtonSecondary: "bg-red-100 border-red-300 hover:bg-red-200 bg-white",
-  headerButtonOutline: "border-red-400 hover:bg-red-100 bg-white"
+  // Header button styles for better visibility
+  headerButtonSecondary: "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900",
+  headerButtonOutline: "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900"
 };

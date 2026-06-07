@@ -5,6 +5,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Card,
   CardContent,
@@ -147,6 +148,7 @@ const defaultFormData: FormData = {
 // REMOVED: All hardcoded options - now loaded from database dynamically
 
 export const ContractsManager = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { toast } = useToast();
   const { can } = usePermissions();
@@ -227,20 +229,20 @@ export const ContractsManager = () => {
     } catch (error) {
       console.error('Error loading configurations:', error);
       toast({
-        title: "Lỗi tải cấu hình",
-        description: "Không thể tải cấu hình hệ thống. Sử dụng giá trị mặc định.",
+        title: t('contracts.configLoadError'),
+        description: t('contracts.configLoadErrorDesc'),
         variant: "destructive"
       });
 
       // Fallback to default options
       setContractTypeOptions([
-        { value: 'SERVICE', label: 'Dịch vụ', icon: '🔧', color: 'bg-green-100 text-green-800', active: true, sort_order: 1 }
+        { value: 'SERVICE', label: t('contracts.service', 'Dịch vụ'), icon: '🔧', color: 'bg-green-100 text-green-800', active: true, sort_order: 1 }
       ]);
       setStatusOptions([
-        { value: 'ACTIVE', label: 'Đang hiệu lực', color: 'bg-green-100 text-green-800', icon: '✅', active: true, sort_order: 1 }
+        { value: 'ACTIVE', label: t('contracts.statusActive', 'Đang hiệu lực'), color: 'bg-green-100 text-green-800', icon: '✅', active: true, sort_order: 1 }
       ]);
       setPaymentScheduleOptions([
-        { value: 'MONTHLY', label: 'Hàng tháng', icon: '📅', active: true, sort_order: 1 }
+        { value: 'MONTHLY', label: t('contracts.monthly'), icon: '📅', active: true, sort_order: 1 }
       ]);
       setDepartmentOptions([
         { code: 'IT', name: 'Information Technology', manager_email: '', active: true, sort_order: 1 }
@@ -289,10 +291,10 @@ export const ContractsManager = () => {
         if (error.message.includes('does not exist') || error.code === 'PGRST204') {
           console.warn('Contracts table does not exist yet. Please run database migrations.');
           toast({
-            title: "Database chưa được setup",
+            title: t('contracts.dbNotSetup'),
             description: (
               <div className="space-y-2">
-                <p>Bảng contracts chưa được tạo. Vui lòng setup database.</p>
+                <p>{t('contracts.dbNotSetupDesc')}</p>
                 <button
                   onClick={async () => {
                     try {
@@ -300,13 +302,13 @@ export const ContractsManager = () => {
                       const result = await DatabaseSetupService.setupRequiredTables();
                       if (result.success) {
                         toast({
-                          title: "Database setup thành công",
-                          description: "Đã tạo bảng contracts. Đang tải lại dữ liệu...",
+                          title: t('contracts.dbSetupSuccess'),
+                          description: t('contracts.dbSetupSuccessDesc'),
                         });
                         setTimeout(() => loadContracts(), 1000);
                       } else {
                         toast({
-                          title: "Setup thất bại",
+                          title: t('assets.setupDbBtn') + " failed",
                           description: result.errors.join(', '),
                           variant: "destructive"
                         });
@@ -314,15 +316,15 @@ export const ContractsManager = () => {
                     } catch (error: any) {
                       console.error('Database setup failed:', error);
                       toast({
-                        title: "Database Setup Error",
-                        description: error.message || "Không thể setup database. Vui lòng liên hệ admin.",
+                        title: t('assets.dbSetupErrorTitle'),
+                        description: error.message || t('assets.dbSetupErrorDesc'),
                         variant: "destructive"
                       });
                     }
                   }}
                   className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
                 >
-                  Setup Database
+                  {t('contracts.setupDbBtn')}
                 </button>
               </div>
             ),
@@ -333,8 +335,8 @@ export const ContractsManager = () => {
 
         console.error('Error loading contracts:', error);
         toast({
-          title: "Lỗi tải dữ liệu",
-          description: "Không thể tải danh sách hợp đồng từ database",
+          title: t('contracts.dataLoadError'),
+          description: t('contracts.dbLoadErrorDesc'),
           variant: "destructive"
         });
         return;
@@ -345,8 +347,8 @@ export const ContractsManager = () => {
     } catch (error) {
       console.error('Error loading contracts:', error);
       toast({
-        title: "Lỗi tải dữ liệu",
-        description: "Không thể tải danh sách hợp đồng",
+        title: t('contracts.dataLoadError'),
+        description: t('contracts.loadErrorDesc'),
         variant: "destructive"
       });
       setContracts([]);
@@ -416,15 +418,15 @@ export const ContractsManager = () => {
 
       if (successCount > 0) {
         toast({
-          title: "Xóa thành công",
-          description: `Đã xóa ${successCount} hợp đồng${errorCount > 0 ? `, ${errorCount} lỗi` : ''}`,
+          title: t('contracts.deleteSuccess'),
+          description: t('contracts.deleteSuccessCount', { count: successCount }) + (errorCount > 0 ? `, ${errorCount} ${t('common.error')}` : ''),
         });
       }
 
       if (errorCount > 0 && successCount === 0) {
         toast({
-          title: "Xóa thất bại",
-          description: `Không thể xóa ${errorCount} hợp đồng`,
+          title: t('contracts.deleteFailed'),
+          description: t('contracts.deleteFailedCount', { count: errorCount }),
           variant: "destructive"
         });
       }
@@ -435,8 +437,8 @@ export const ContractsManager = () => {
     } catch (error) {
       console.error('Bulk delete error:', error);
       toast({
-        title: "Lỗi xóa hàng loạt",
-        description: "Có lỗi xảy ra khi xóa hợp đồng",
+        title: t('contracts.bulkDeleteError'),
+        description: t('contracts.bulkDeleteErrorDesc'),
         variant: "destructive"
       });
     }
@@ -507,8 +509,8 @@ export const ContractsManager = () => {
         await saveContract(updatedContract, true);
 
         toast({
-          title: "Cập nhật thành công",
-          description: "Thông tin hợp đồng đã được cập nhật",
+          title: t('contracts.updateSuccess'),
+          description: t('contracts.updateSuccessDesc'),
         });
       } else {
         // Create new contract
@@ -521,8 +523,8 @@ export const ContractsManager = () => {
         await saveContract(newContract, false);
 
         toast({
-          title: "Tạo thành công",
-          description: "Hợp đồng mới đã được tạo",
+          title: t('contracts.createSuccess'),
+          description: t('contracts.createSuccessDesc'),
         });
       }
 
@@ -530,8 +532,8 @@ export const ContractsManager = () => {
     } catch (error) {
       console.error('Error saving contract:', error);
       toast({
-        title: "Lỗi lưu dữ liệu",
-        description: "Không thể lưu thông tin hợp đồng",
+        title: t('contracts.saveError'),
+        description: t('contracts.saveErrorDesc'),
         variant: "destructive"
       });
     } finally {
@@ -553,14 +555,14 @@ export const ContractsManager = () => {
       await loadContracts();
 
       toast({
-        title: "Xóa thành công",
-        description: "Hợp đồng đã được xóa",
+        title: t('contracts.deleteSuccess'),
+        description: t('contracts.deleteSingleSuccessDesc'),
       });
     } catch (error) {
       console.error('Error deleting contract:', error);
       toast({
-        title: "Lỗi xóa dữ liệu",
-        description: "Không thể xóa hợp đồng",
+        title: t('contracts.deleteFailed'),
+        description: t('contracts.deleteSingleErrorDesc'),
         variant: "destructive"
       });
     }
@@ -648,8 +650,8 @@ export const ContractsManager = () => {
     link.click();
 
     toast({
-      title: "Export thành công",
-      description: `Đã export ${contracts.length} hợp đồng`,
+      title: t('contracts.exportSuccess'),
+      description: t('contracts.exportSuccessDesc', { count: contracts.length }),
     });
   };
 
@@ -705,8 +707,8 @@ export const ContractsManager = () => {
     link.click();
 
     toast({
-      title: "Template tải xuống",
-      description: "Đã tải template CSV (chỉ format, không có data mẫu)",
+      title: t('contracts.templateDownloaded'),
+      description: t('contracts.templateDownloadedDesc'),
     });
   };
 
@@ -773,8 +775,8 @@ export const ContractsManager = () => {
     printWindow.print();
 
     toast({
-      title: "In danh sách",
-      description: "Đã mở cửa sổ in",
+      title: t('contracts.printList'),
+      description: t('contracts.printListDesc'),
     });
   };
 
@@ -795,15 +797,15 @@ export const ContractsManager = () => {
 
       if (result.success) {
         toast({
-          title: "Import thành công",
-          description: `Đã import ${result.imported} hợp đồng. ${result.errors.length > 0 ? `${result.errors.length} lỗi.` : ''}`,
+          title: t('contracts.importSuccess'),
+          description: t('contracts.importSuccessDesc', { imported: result.imported, errorCount: result.errors.length }),
         });
 
         // Reload contracts after successful import
         await loadContracts();
       } else {
         toast({
-          title: "Import thất bại",
+          title: t('contracts.importFailed'),
           description: result.errors.join(', '),
           variant: "destructive"
         });
@@ -811,8 +813,8 @@ export const ContractsManager = () => {
     } catch (error) {
       console.error('Import error:', error);
       toast({
-        title: "Lỗi import",
-        description: "Không thể đọc file hoặc import dữ liệu",
+        title: t('contracts.importError'),
+        description: t('contracts.importErrorDesc'),
         variant: "destructive"
       });
     } finally {
@@ -865,7 +867,7 @@ export const ContractsManager = () => {
               icon={Plus}
               onClick={() => handleOpenDialog()}
             >
-              Thêm Hợp Đồng
+              {t('contracts.addBtn')}
             </HeaderActionButton>
           )}
 
@@ -883,13 +885,13 @@ export const ContractsManager = () => {
             icon={Printer}
             onClick={handlePrint}
           >
-            In Báo Cáo
+            {t('contracts.printReport')}
           </HeaderActionButton>
           <HeaderActionButton
             icon={RefreshCw}
             onClick={() => loadContracts()}
           >
-            Làm mới
+            {t('contracts.refresh')}
           </HeaderActionButton>
           <HeaderActionButton
             icon={Download}
@@ -907,9 +909,9 @@ export const ContractsManager = () => {
             <AssetTableHeader
               searchValue={searchTerm}
               onSearchChange={setSearchTerm}
-              searchPlaceholder="Tìm kiếm hợp đồng (số HĐ, tiêu đề, đối tác)..."
+              searchPlaceholder={t('contracts.searchPlaceholder')}
               filters={[
-                { value: 'all', label: 'Tất cả trạng thái' },
+                { value: 'all', label: t('contracts.allStatuses') },
                 ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
               ]}
               activeFilter={statusFilter}
@@ -917,13 +919,13 @@ export const ContractsManager = () => {
             />
             {/* Additional type filter */}
             <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-md w-fit">
-              <Label className="text-sm font-medium whitespace-nowrap">Loại hợp đồng:</Label>
+              <Label className="text-sm font-medium whitespace-nowrap">{t('contracts.contractType')}</Label>
               <Select value={typeFilter} onValueChange={setTypeFilter}>
                 <SelectTrigger className="w-[200px] h-9 bg-white">
-                  <SelectValue placeholder="Chọn loại hợp đồng" />
+                  <SelectValue placeholder={t('contracts.selectContractType')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tất cả loại hợp đồng</SelectItem>
+                  <SelectItem value="all">{t('contracts.allContractTypes')}</SelectItem>
                   {contractTypeOptions.map(type => (
                     <SelectItem key={type.value} value={type.value}>
                       <div className="flex items-center gap-2">
@@ -938,8 +940,8 @@ export const ContractsManager = () => {
           </div>
           <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
             <div className="flex items-center gap-2">
-              <span className="font-medium">Tổng: {totalCount} hợp đồng</span>
-              <span>(Trang {currentPage} / {totalPages})</span>
+              <span className="font-medium">{t('contracts.totalContracts', { count: totalCount })}</span>
+              <span>({t('contracts.pageText', { current: currentPage, total: totalPages })})</span>
             </div>
           </div>
         </CardHeader>
@@ -952,7 +954,7 @@ export const ContractsManager = () => {
                 allSelected={selectedIds.size === contracts.length && contracts.length > 0}
                 onSelectAll={handleSelectAll}
                 onBulkDelete={() => setShowBulkDeleteDialog(true)}
-                itemName="hợp đồng"
+                itemName={t('contracts.contractItem')}
               />
             </div>
           )}
@@ -971,14 +973,14 @@ export const ContractsManager = () => {
                         aria-label="Select all contracts"
                       />
                     </TableHead>
-                    <TableHead>Số hợp đồng</TableHead>
-                    <TableHead>Tiêu đề</TableHead>
-                    <TableHead>Loại</TableHead>
-                    <TableHead>Đối tác</TableHead>
-                    <TableHead>Giá trị</TableHead>
-                    <TableHead>Thời hạn</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead>Thao tác</TableHead>
+                    <TableHead>{t('contracts.contractNumber')}</TableHead>
+                    <TableHead>{t('contracts.contractTitle')}</TableHead>
+                    <TableHead>{t('contracts.contractTypeLabel')}</TableHead>
+                    <TableHead>{t('contracts.partner')}</TableHead>
+                    <TableHead>{t('contracts.value')}</TableHead>
+                    <TableHead>{t('contracts.duration')}</TableHead>
+                    <TableHead>{t('contracts.status')}</TableHead>
+                    <TableHead>{t('contracts.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1031,9 +1033,9 @@ export const ContractsManager = () => {
                               {((contract.contract_value || 0) / 1000000).toFixed(0)}M {contract.currency || 'VND'}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {contract.payment_schedule === 'MONTHLY' && 'Hàng tháng'}
-                              {contract.payment_schedule === 'YEARLY' && 'Hàng năm'}
-                              {contract.payment_schedule === 'ONE_TIME' && 'Một lần'}
+                              {contract.payment_schedule === 'MONTHLY' && t('contracts.monthly')}
+                              {contract.payment_schedule === 'YEARLY' && t('contracts.yearly')}
+                              {contract.payment_schedule === 'ONE_TIME' && t('contracts.oneTime')}
                             </div>
                           </div>
                         </TableCell>
@@ -1047,7 +1049,7 @@ export const ContractsManager = () => {
                               {contract.end_date ? new Date(contract.end_date).toLocaleDateString('vi-VN') : '-'}
                               {contract.end_date && contract.status === 'ACTIVE' && daysUntilExpiry > 0 && (
                                 <div className={`text-xs ${daysUntilExpiry <= 30 ? 'text-red-600' : 'text-muted-foreground'}`}>
-                                  {daysUntilExpiry <= 30 ? '⚠️' : '📅'} {daysUntilExpiry} ngày
+                                  {daysUntilExpiry <= 30 ? '⚠️' : '📅'} {daysUntilExpiry} {t('contracts.days')}
                                 </div>
                               )}
                             </div>
@@ -1071,10 +1073,10 @@ export const ContractsManager = () => {
                                 variant="outline"
                                 onClick={() => handleOpenDialog(contract)}
                                 className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
-                                title="Chỉnh sửa hợp đồng"
+                                title={t('contracts.editContract')}
                               >
                                 <Edit className="h-4 w-4" />
-                                <span className="sr-only">Chỉnh sửa</span>
+                                <span className="sr-only">{t('common.edit')}</span>
                               </Button>
                             )}
                             {can.deleteContract() && (
@@ -1084,29 +1086,28 @@ export const ContractsManager = () => {
                                     size="sm"
                                     variant="outline"
                                     className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
-                                    title="Xóa hợp đồng"
+                                    title={t('contracts.deleteContract')}
                                   >
                                     <Trash2 className="h-4 w-4" />
-                                    <span className="sr-only">Xóa</span>
+                                    <span className="sr-only">{t('common.delete')}</span>
                                   </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
-                                    <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                                    <AlertDialogTitle>{t('contracts.confirmDelete')}</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      Bạn có chắc chắn muốn xóa hợp đồng "{contract.contract_title}"?
-                                      Hành động này không thể hoàn tác.
+                                      {t('contracts.confirmDeleteDesc', { title: contract.contract_title })}
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter className="flex-col sm:flex-row gap-2">
                                     <AlertDialogCancel className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
-                                      Hủy
+                                      {t('contracts.cancel')}
                                     </AlertDialogCancel>
                                     <AlertDialogAction
                                       onClick={() => handleDelete(contract.id)}
                                       className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
                                     >
-                                      Xóa
+                                      {t('contracts.delete')}
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
                                 </AlertDialogContent>
@@ -1123,7 +1124,7 @@ export const ContractsManager = () => {
               {contracts.length === 0 && (
                 <div className="text-center py-8">
                   <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                  <p className="text-muted-foreground">Không tìm thấy hợp đồng nào</p>
+                  <p className="text-muted-foreground">{t('contracts.noContractsFound')}</p>
                 </div>
               )}
             </div>
@@ -1148,18 +1149,17 @@ export const ContractsManager = () => {
       <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
+            <DialogTitle>{t('contracts.confirmBulkDelete')}</DialogTitle>
             <DialogDescription>
-              Bạn có chắc chắn muốn xóa {selectedIds.size} hợp đồng đã chọn?
-              Hành động này không thể hoàn tác.
+              {t('contracts.confirmBulkDeleteDesc', { count: selectedIds.size })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
-              Hủy
+              {t('contracts.cancel')}
             </Button>
             <Button variant="destructive" onClick={handleBulkDelete}>
-              Xóa {selectedIds.size} hợp đồng
+              {t('contracts.deleteSelectedContracts', { count: selectedIds.size })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1170,12 +1170,12 @@ export const ContractsManager = () => {
         <DialogContent className="max-w-[95vw] sm:max-w-3xl lg:max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingContract ? 'Sửa Hợp Đồng' : 'Thêm Hợp Đồng'}
+              {editingContract ? t('contracts.editContract') : t('contracts.addBtn')}
             </DialogTitle>
             <DialogDescription>
               {editingContract
-                ? 'Cập nhật thông tin hợp đồng'
-                : 'Tạo hợp đồng mới trong hệ thống'
+                ? t('contracts.updateContractInfo')
+                : t('contracts.createNewContract')
               }
             </DialogDescription>
           </DialogHeader>
@@ -1184,23 +1184,23 @@ export const ContractsManager = () => {
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1">
                 <TabsTrigger value="basic" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
-                  Thông tin cơ bản
+                  {t('contracts.tabBasic')}
                 </TabsTrigger>
                 <TabsTrigger value="financial" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
-                  Tài chính
+                  {t('contracts.tabFinancial')}
                 </TabsTrigger>
                 <TabsTrigger value="terms" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
-                  Điều khoản
+                  {t('contracts.tabTerms')}
                 </TabsTrigger>
                 <TabsTrigger value="assets" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
-                  Tài sản liên quan
+                  {t('contracts.tabAssets')}
                 </TabsTrigger>
               </TabsList>
 
               <TabsContent value="basic" className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="contract_number">Số hợp đồng *</Label>
+                    <Label htmlFor="contract_number">{t('contracts.contractNumberRequired')}</Label>
                     <Input
                       id="contract_number"
                       value={formData.contract_number}
@@ -1211,7 +1211,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="contract_type">Loại hợp đồng *</Label>
+                    <Label htmlFor="contract_type">{t('contracts.contractTypeRequired')}</Label>
                     <select
                       id="contract_type"
                       value={formData.contract_type}
@@ -1231,7 +1231,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div className="md:col-span-2">
-                    <Label htmlFor="contract_title">Tiêu đề hợp đồng *</Label>
+                    <Label htmlFor="contract_title">{t('contracts.contractTitleRequired')}</Label>
                     <Input
                       id="contract_title"
                       value={formData.contract_title}
@@ -1242,7 +1242,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="counterparty_name">Đối tác *</Label>
+                    <Label htmlFor="counterparty_name">{t('contracts.partnerRequired')}</Label>
                     <Input
                       id="counterparty_name"
                       value={formData.counterparty_name}
@@ -1253,7 +1253,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="counterparty_contact">Thông tin liên hệ</Label>
+                    <Label htmlFor="counterparty_contact">{t('contracts.contactInfo')}</Label>
                     <Input
                       id="counterparty_contact"
                       value={formData.counterparty_contact}
@@ -1263,7 +1263,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="department">Bộ phận phụ trách *</Label>
+                    <Label htmlFor="department">{t('contracts.managingDeptRequired')}</Label>
                     <select
                       id="department"
                       value={formData.department}
@@ -1280,7 +1280,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="status">Trạng thái</Label>
+                    <Label htmlFor="status">{t('contracts.status')}</Label>
                     <select
                       id="status"
                       value={formData.status}
@@ -1300,13 +1300,13 @@ export const ContractsManager = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="description">Mô tả hợp đồng</Label>
+                  <Label htmlFor="description">{t('contracts.contractDesc')}</Label>
                   <Textarea
                     id="description"
                     value={formData.description}
                     onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                     rows={3}
-                    placeholder="Mô tả chi tiết về hợp đồng..."
+                    placeholder={t('contracts.detailedDescPlaceholder')}
                   />
                 </div>
               </TabsContent>
@@ -1314,7 +1314,7 @@ export const ContractsManager = () => {
               <TabsContent value="financial" className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="md:col-span-2">
-                    <Label htmlFor="contract_value">Giá trị hợp đồng *</Label>
+                    <Label htmlFor="contract_value">{t('contracts.contractValueRequired')}</Label>
                     <Input
                       id="contract_value"
                       type="number"
@@ -1330,7 +1330,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="currency">Đơn vị tiền tệ</Label>
+                    <Label htmlFor="currency">{t('contracts.currency')}</Label>
                     <select
                       id="currency"
                       value={formData.currency}
@@ -1346,7 +1346,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="start_date">Ngày bắt đầu *</Label>
+                    <Label htmlFor="start_date">{t('contracts.startDateRequired')}</Label>
                     <Input
                       id="start_date"
                       type="date"
@@ -1357,7 +1357,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="end_date">Ngày kết thúc *</Label>
+                    <Label htmlFor="end_date">{t('contracts.endDateRequired')}</Label>
                     <Input
                       id="end_date"
                       type="date"
@@ -1368,7 +1368,7 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="payment_schedule">Lịch thanh toán</Label>
+                    <Label htmlFor="payment_schedule">{t('contracts.paymentSchedule')}</Label>
                     <select
                       id="payment_schedule"
                       value={formData.payment_schedule}
@@ -1388,13 +1388,13 @@ export const ContractsManager = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="payment_terms">Điều kiện thanh toán</Label>
+                  <Label htmlFor="payment_terms">{t('contracts.paymentTerms')}</Label>
                   <Textarea
                     id="payment_terms"
                     value={formData.payment_terms}
                     onChange={(e) => setFormData(prev => ({ ...prev, payment_terms: e.target.value }))}
                     rows={3}
-                    placeholder="VD: Thanh toán trong 30 ngày sau khi nhận hóa đơn..."
+                    placeholder={t('contracts.paymentTermsPlaceholder')}
                   />
                 </div>
 
@@ -1407,12 +1407,12 @@ export const ContractsManager = () => {
                       onChange={(e) => setFormData(prev => ({ ...prev, auto_renewal: e.target.checked }))}
                       className="h-4 w-4"
                     />
-                    <Label htmlFor="auto_renewal">Tự động gia hạn</Label>
+                    <Label htmlFor="auto_renewal">{t('contracts.autoRenewal')}</Label>
                   </div>
 
                   {formData.auto_renewal && (
                     <div>
-                      <Label htmlFor="renewal_period">Thời gian gia hạn (tháng)</Label>
+                      <Label htmlFor="renewal_period">{t('contracts.renewalPeriod')}</Label>
                       <Input
                         id="renewal_period"
                         type="number"
@@ -1432,20 +1432,20 @@ export const ContractsManager = () => {
 
               <TabsContent value="terms" className="space-y-4">
                 <div>
-                  <Label htmlFor="terms_conditions">Điều khoản & Điều kiện</Label>
+                  <Label htmlFor="terms_conditions">{t('contracts.termsAndConditions')}</Label>
                   <Textarea
                     id="terms_conditions"
                     value={formData.terms_conditions}
                     onChange={(e) => setFormData(prev => ({ ...prev, terms_conditions: e.target.value }))}
                     rows={8}
-                    placeholder="Chi tiết về các điều khoản, điều kiện, SLA, nghĩa vụ các bên..."
+                    placeholder={t('contracts.termsAndConditionsPlaceholder')}
                   />
                 </div>
               </TabsContent>
 
               <TabsContent value="assets" className="space-y-4">
                 <div>
-                  <Label htmlFor="related_assets">Tài sản liên quan</Label>
+                  <Label htmlFor="related_assets">{t('contracts.relatedAssets')}</Label>
                   <Textarea
                     id="related_assets"
                     value={Array.isArray(formData.related_assets) ? formData.related_assets.join(', ') : formData.related_assets}
@@ -1454,15 +1454,15 @@ export const ContractsManager = () => {
                       related_assets: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
                     }))}
                     rows={3}
-                    placeholder="Nhập mã tài sản phân cách bằng dấu phẩy: IT001, SERVER001, NETWORK001"
+                    placeholder={t('contracts.relatedAssetsPlaceholder')}
                   />
                   <div className="text-xs text-muted-foreground mt-1">
-                    Danh sách các tài sản được mua, bảo trì, hoặc liên quan đến hợp đồng này
+                    {t('contracts.relatedAssetsDesc')}
                   </div>
                 </div>
 
                 <div>
-                  <Label htmlFor="attachment_urls">File đính kèm (URLs)</Label>
+                  <Label htmlFor="attachment_urls">{t('contracts.attachments')}</Label>
                   <Textarea
                     id="attachment_urls"
                     value={Array.isArray(formData.attachment_urls) ? formData.attachment_urls.join('\n') : ''}
@@ -1471,10 +1471,10 @@ export const ContractsManager = () => {
                       attachment_urls: e.target.value.split('\n').filter(Boolean)
                     }))}
                     rows={4}
-                    placeholder="Nhập URLs của các file đính kèm, mỗi URL một dòng"
+                    placeholder={t('contracts.attachmentsPlaceholder')}
                   />
                   <div className="text-xs text-muted-foreground mt-1">
-                    Links đến hợp đồng gốc, phụ lục, tài liệu kỹ thuật, etc.
+                    {t('contracts.attachmentsDesc')}
                   </div>
                 </div>
               </TabsContent>
@@ -1488,7 +1488,7 @@ export const ContractsManager = () => {
                 className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
               >
                 <X className="h-4 w-4 mr-2" />
-                Hủy
+                {t('contracts.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -1500,7 +1500,7 @@ export const ContractsManager = () => {
                 ) : (
                   <Save className="h-4 w-4 mr-2" />
                 )}
-                {editingContract ? 'Cập nhật' : 'Tạo mới'}
+                {editingContract ? t('contracts.update') : t('contracts.createNew')}
               </Button>
             </DialogFooter>
           </form>
@@ -1511,9 +1511,9 @@ export const ContractsManager = () => {
       <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>📤 Import Hợp Đồng từ CSV</DialogTitle>
+            <DialogTitle>📤 {t('contracts.importContractsFromCsv')}</DialogTitle>
             <DialogDescription>
-              Upload file CSV chứa thông tin hợp đồng từ Google Sheets
+              {t('contracts.importContractsDesc')}
             </DialogDescription>
           </DialogHeader>
 
@@ -1521,7 +1521,7 @@ export const ContractsManager = () => {
             {!importStats && (
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="csv-file">Chọn file CSV</Label>
+                  <Label htmlFor="csv-file">{t('contracts.selectCsvFile')}</Label>
                   <Input
                     id="csv-file"
                     type="file"
@@ -1534,13 +1534,13 @@ export const ContractsManager = () => {
                     }}
                   />
                   <div className="text-xs text-muted-foreground mt-1">
-                    File CSV từ Google Sheets với cấu trúc: STT, Nội dung, Nhà cung cấp, Thời hạn, Trạng thái, Note
+                    {t('contracts.csvStructureDesc')}
                   </div>
                 </div>
 
                 {importFile && (
                   <div className="p-3 bg-muted rounded-lg">
-                    <div className="text-sm font-medium">File được chọn:</div>
+                    <div className="text-sm font-medium">{t('contracts.selectedFile')}</div>
                     <div className="text-sm text-muted-foreground">{importFile.name}</div>
                     <div className="text-xs text-muted-foreground">
                       {(importFile.size / 1024).toFixed(1)} KB
@@ -1554,16 +1554,16 @@ export const ContractsManager = () => {
               <div className="space-y-3">
                 <div className={`p-3 rounded-lg ${importStats.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border`}>
                   <div className="font-medium text-sm">
-                    {importStats.success ? '✅ Import thành công' : '❌ Import thất bại'}
+                    {importStats.success ? `✅ ${t('contracts.importSuccess')}` : `❌ ${t('contracts.importFailed')}`}
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    Đã import: {importStats.imported} hợp đồng
+                    {t('contracts.importSuccessDesc', { imported: importStats.imported, errorCount: importStats.errors.length })}
                   </div>
                 </div>
 
                 {importStats.errors.length > 0 && (
                   <div className="space-y-2">
-                    <div className="font-medium text-sm">Lỗi:</div>
+                    <div className="font-medium text-sm">{t('contracts.errorsLabel')}</div>
                     <div className="max-h-32 overflow-y-auto space-y-1">
                       {importStats.errors.map((error, index) => (
                         <div key={index} className="text-xs text-red-600 bg-red-50 p-2 rounded">
@@ -1579,7 +1579,7 @@ export const ContractsManager = () => {
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={handleCloseImportDialog}>
-              {importStats ? 'Đóng' : 'Hủy'}
+              {importStats ? t('contracts.close') : t('contracts.cancel')}
             </Button>
             {!importStats && importFile && (
               <Button
@@ -1589,12 +1589,12 @@ export const ContractsManager = () => {
                 {importing ? (
                   <>
                     <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                    Đang import...
+                    {t('contracts.importing')}
                   </>
                 ) : (
                   <>
                     <Upload className="h-4 w-4 mr-2" />
-                    Import
+                    {t('contracts.import')}
                   </>
                 )}
               </Button>

@@ -16,6 +16,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiNotificationReadService } from '@/services/wikiNotificationReadService';
 import { generateDeviceFingerprint } from '@/utils/deviceDetection';
@@ -80,6 +81,7 @@ const CATEGORY_COLORS: Record<WikiCategory, { bg: string; text: string; icon: st
 type SortOption = 'latest' | 'mostViewed' | 'alphabetical';
 
 export default function WikiList() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -244,8 +246,8 @@ export default function WikiList() {
     const preventCopy = (e: ClipboardEvent) => {
       e.preventDefault();
       toast({
-        title: "Không được phép",
-        description: "Nội dung này được bảo vệ, không thể sao chép",
+        title: t('wiki.notAllowed'),
+        description: t('wiki.contentProtected'),
         variant: "destructive"
       });
     };
@@ -264,7 +266,7 @@ export default function WikiList() {
       document.removeEventListener('cut', preventCopy);
       document.removeEventListener('contextmenu', preventRightClick);
     };
-  }, [toast]);
+  }, [toast, t]);
 
   const loadData = async () => {
     setLoading(true);
@@ -272,19 +274,11 @@ export default function WikiList() {
       const result = await wikiPortalService.getPublicPosts({}, 100);
       if (result.success && result.data) {
         setPosts(result.data);
-        console.log(`✅ Loaded ${result.data.length} posts`, result.data.map(p => ({
-          title: p.title.substring(0, 50),
-          is_public: p.is_public,
-          is_featured: p.is_featured,
-          is_important: p.is_important,
-          published_at: p.published_at,
-          expiry_date: p.expiry_date
-        })));
       } else {
         console.error('Failed to load posts:', result.error);
         toast({
-          title: "Lỗi tải dữ liệu",
-          description: result.error || "Không thể tải danh sách tài liệu",
+          title: t('common.error'),
+          description: result.error || t('wiki.noDocs'),
           variant: "destructive"
         });
       }
@@ -312,8 +306,8 @@ export default function WikiList() {
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
-        title: "Lỗi",
-        description: "Có lỗi xảy ra khi tải dữ liệu",
+        title: t('common.error'),
+        description: t('common.error'),
         variant: "destructive"
       });
     }
@@ -321,7 +315,7 @@ export default function WikiList() {
   };
 
   const handleClearHistory = async () => {
-    if (!confirm('Xóa toàn bộ lịch sử thông báo đã đọc? Tất cả bài viết sẽ hiển thị lại trong chuông.')) {
+    if (!confirm(t('wiki.clearHistoryConfirm'))) {
       return;
     }
 
@@ -334,13 +328,13 @@ export default function WikiList() {
       }
 
       toast({
-        title: "Đã xóa lịch sử",
-        description: `Đã xóa ${result.data || 0} thông báo đã đọc`
+        title: t('wiki.clearHistoryTitle', 'Đã xóa lịch sử'),
+        description: t('wiki.clearHistorySuccess', { count: result.data || 0 })
       });
     } else {
       toast({
-        title: "Lỗi",
-        description: result.error || "Không thể xóa lịch sử",
+        title: t('common.error'),
+        description: result.error || t('common.error'),
         variant: "destructive"
       });
     }
@@ -384,7 +378,7 @@ export default function WikiList() {
   );
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN', {
+    return new Date(dateString).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric'
@@ -392,7 +386,7 @@ export default function WikiList() {
   };
 
   if (loading) {
-    return <PageLoading message="Đang tải Wiki..." />;
+    return <PageLoading message={t('wiki.loadingConfigs', 'Đang tải Wiki...')} />;
   }
 
   return (
@@ -409,8 +403,8 @@ export default function WikiList() {
 
       <div className="page-header-wrapper sticky top-0 z-[50] bg-white border-b flex-shrink-0">
         <PageHeader
-          title="Wiki Thư Viện"
-          description="Kiến thức & Quy định công ty"
+          title={t('wiki.title')}
+          description={t('wiki.subtitle')}
           actions={
             <div className="flex items-center gap-2">
               <div className="hidden md:block relative w-64 lg:w-80">
@@ -418,7 +412,7 @@ export default function WikiList() {
                 <Input
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Tìm kiếm tài liệu..."
+                  placeholder={t('wiki.searchPlaceholder')}
                   className="pl-9 bg-slate-50 border-slate-200 focus:bg-white transition-all h-9"
                 />
               </div>
@@ -434,9 +428,9 @@ export default function WikiList() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-80 p-0 rounded-xl border-slate-200 shadow-xl">
                   <div className="px-4 py-3 border-b border-slate-100 bg-white rounded-t-xl flex justify-between items-center">
-                    <span className="font-semibold text-sm">Thông báo</span>
+                    <span className="font-semibold text-sm">{t('wiki.notifications')}</span>
                     {unreadNotificationIds.length > 0 && (
-                      <button onClick={handleClearHistory} className="text-xs text-red-600 hover:underline font-medium">Xóa đọc</button>
+                      <button onClick={handleClearHistory} className="text-xs text-red-600 hover:underline font-medium">{t('wiki.clearNotificationReads')}</button>
                     )}
                   </div>
                   <div className="max-h-[60vh] overflow-y-auto">
@@ -445,12 +439,12 @@ export default function WikiList() {
                       .slice(0, 5)
                       .map(post => (
                         <div
-                          key={post.id}
-                          className="px-4 py-3 hover:bg-slate-50 border-b border-slate-100 last:border-0 cursor-pointer"
-                          onClick={() => {
-                            navigate(`/wiki/${post.slug || post.id}`);
-                            setShowNotifications(false);
-                          }}
+                           key={post.id}
+                           className="px-4 py-3 hover:bg-slate-50 border-b border-slate-100 last:border-0 cursor-pointer"
+                           onClick={() => {
+                             navigate(`/wiki/${post.slug || post.id}`);
+                             setShowNotifications(false);
+                           }}
                         >
                           <div className="flex gap-3">
                             <div className="mt-1 text-lg">{post.icon_emoji || '📄'}</div>
@@ -462,12 +456,12 @@ export default function WikiList() {
                         </div>
                       ))}
                     {unreadCount === 0 && (
-                      <div className="p-8 text-center text-slate-400 text-sm">Không có thông báo mới</div>
+                      <div className="p-8 text-center text-slate-400 text-sm">{t('wiki.noNotifications')}</div>
                     )}
                   </div>
                   {!showAllNotifications && unreadCount > 0 && (
                     <div className="p-2 border-t border-slate-100">
-                      <Button variant="ghost" size="sm" className="w-full text-xs font-semibold" onClick={() => setShowAllNotifications(true)}>Xem tất cả</Button>
+                      <Button variant="ghost" size="sm" className="w-full text-xs font-semibold" onClick={() => setShowAllNotifications(true)}>{t('wiki.viewAll')}</Button>
                     </div>
                   )}
                 </DropdownMenuContent>
@@ -486,7 +480,7 @@ export default function WikiList() {
               <Input
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Tìm kiếm..."
+                placeholder={t('common.search')}
                 className="pl-9 bg-white border-slate-200 w-full"
               />
             </div>
@@ -496,7 +490,7 @@ export default function WikiList() {
           <div className="grid grid-cols-2 gap-4 mb-8">
             <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
               <div>
-                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Quan trọng</p>
+                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">{t('wiki.important')}</p>
                 <p className="text-2xl font-bold text-slate-900">{importantCount}</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-red-600">
@@ -505,7 +499,7 @@ export default function WikiList() {
             </div>
             <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
               <div>
-                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Chưa đọc</p>
+                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">{t('wiki.unread')}</p>
                 <p className="text-2xl font-bold text-slate-900">{unreadCount}</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
@@ -526,7 +520,7 @@ export default function WikiList() {
                 }
               `}
             >
-              📚 Tài liệu Wiki
+              {t('wiki.wikiDocs')}
             </button>
             <button
               onClick={() => setViewMode('templates')}
@@ -538,7 +532,7 @@ export default function WikiList() {
                 }
               `}
             >
-              📄 Thư viện Mẫu
+              {t('wiki.templatesGallery')}
             </button>
           </div>
 
@@ -549,7 +543,7 @@ export default function WikiList() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm tracking-tight uppercase">
                 <span className="w-1 h-4 bg-blue-600 rounded-full"></span>
-                Danh mục
+                {t('masterData.tabs.configs', 'Danh mục')}
               </h3>
             </div>
 
@@ -565,7 +559,7 @@ export default function WikiList() {
                   }
                 `}
               >
-                Tất cả <span className={`ml-1 text-[10px] ${selectedCategory === 'all' ? 'text-slate-400' : 'text-slate-400'}`}>
+                {t('wiki.categories.all')} <span className={`ml-1 text-[10px] ${selectedCategory === 'all' ? 'text-slate-400' : 'text-slate-400'}`}>
                   ({posts.length})
                 </span>
               </button>
@@ -583,7 +577,7 @@ export default function WikiList() {
                       }
                     `}
                   >
-                    {CATEGORY_LABELS[cat]}
+                    {t('wiki.categories.' + cat)}
                     <span className={`ml-1 text-[10px] text-slate-400`}>
                       ({categoryCounts[cat]})
                     </span>
@@ -596,16 +590,16 @@ export default function WikiList() {
           {/* Sort & Count */}
           <div className="flex items-center justify-between mb-4">
             <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">
-              {filteredPosts.length} tài liệu tìm thấy
+              {t('wiki.documentsFound', { count: filteredPosts.length })}
             </p>
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
               <SelectTrigger className="w-auto h-8 gap-2 border-0 bg-transparent hover:bg-slate-100 rounded-lg px-2 text-xs font-bold text-slate-600 focus:ring-0 uppercase tracking-tight">
-                <span className="mr-1 opacity-60">Sắp xếp:</span>
+                <span className="mr-1 opacity-60">{t('wiki.sortBy')}</span>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end" className="rounded-xl border-slate-200">
-                <SelectItem value="latest">Mới nhất</SelectItem>
-                <SelectItem value="alphabetical">Tên A-Z</SelectItem>
+                <SelectItem value="latest">{t('wiki.sortOptions.latest')}</SelectItem>
+                <SelectItem value="alphabetical">{t('wiki.sortOptions.alphabetical')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -642,7 +636,7 @@ export default function WikiList() {
                     {isUnread && (
                       <div className="absolute top-0 right-0 z-10">
                         <div className="bg-blue-600 text-white text-[9px] font-black px-2.5 py-1 rounded-bl-xl shadow-sm tracking-tighter">
-                          MỚI
+                          {t('wiki.newBadge')}
                         </div>
                       </div>
                     )}
@@ -663,11 +657,11 @@ export default function WikiList() {
                             text-[9px] font-black px-2 py-0.5 rounded-lg uppercase tracking-widest border
                             ${colors.bg} ${colors.text} border-slate-100 shadow-sm
                           `}>
-                            {CATEGORY_LABELS[post.category]}
+                            {t('wiki.categories.' + post.category)}
                           </span>
                           {post.is_important && (
                             <span className="text-[9px] font-black px-2 py-0.5 rounded-lg bg-red-50 text-red-600 border border-red-100 flex items-center gap-1 shadow-sm uppercase tracking-widest">
-                              <Flame className="h-3 w-3" /> Quan trọng
+                              <Flame className="h-3 w-3" /> {t('wiki.important')}
                             </span>
                           )}
                         </div>
@@ -694,7 +688,7 @@ export default function WikiList() {
                           {post.require_acknowledge && (
                             <span className="flex items-center gap-1 text-purple-600 bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-100 shadow-sm">
                               <CheckCircle className="h-2.5 w-2.5" />
-                              Cần ký
+                              {t('wiki.requireAcknowledge')}
                             </span>
                           )}
                         </div>
@@ -719,7 +713,7 @@ export default function WikiList() {
                 <ChevronLeft className="h-5 w-5" />
               </Button>
               <div className="bg-white px-4 py-2 rounded-xl border border-slate-100 shadow-sm font-bold text-xs text-slate-600">
-                <span className="opacity-50 font-normal">Trang</span> {currentPage} <span className="opacity-30 font-light mx-1">/</span> {totalPages}
+                <span className="opacity-50 font-normal">{t('wiki.pageText')}</span> {currentPage} <span className="opacity-30 font-light mx-1">/</span> {totalPages}
               </div>
               <Button
                 variant="outline"
@@ -752,7 +746,7 @@ export default function WikiList() {
           >
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-blue-600 rounded-b-full"></div>
             <Home className="h-6 w-6" />
-            <span className="text-[10px] font-black uppercase tracking-tighter">Trang chủ</span>
+            <span className="text-[10px] font-black uppercase tracking-tighter">{t('sidebar.menu.Trang chủ')}</span>
           </button>
 
           <button
@@ -762,7 +756,7 @@ export default function WikiList() {
             className="flex flex-col items-center justify-center gap-1 text-slate-400"
           >
             <ArrowLeft className="h-6 w-6" />
-            <span className="text-[10px] font-bold uppercase tracking-tighter">Quay lại</span>
+            <span className="text-[10px] font-bold uppercase tracking-tighter">{t('wiki.back')}</span>
           </button>
 
           <button
@@ -777,7 +771,7 @@ export default function WikiList() {
                 </span>
               )}
             </div>
-            <span className="text-[10px] font-bold uppercase tracking-tighter">Thông báo</span>
+            <span className="text-[10px] font-bold uppercase tracking-tighter">{t('wiki.notifications')}</span>
           </button>
         </div>
       </nav>

@@ -11,9 +11,9 @@ import { Separator } from "../../components/ui/separator";
 import { toast } from "sonner";
 import { Star, Save, RotateCcw, Eye, AlertTriangle } from "lucide-react";
 import { VoteJudgeService } from "../../services/voting/voteJudgeService";
-import { VoteActService } from "../../services/voting/voteActService";
 import { VoteScoringService } from "../../services/voting/voteScoringService";
-import { HeaderActionButton, HeaderActionButtonGroup } from "../../components/ui/header-action-button";
+import { VoteActService } from "../../services/voting/voteActService";
+import { PageHeader } from "../../components/ui/responsive-layout";
 import type { VoteAct, VoteScoringCriteria, VoteDetailedScoreWithCriteria } from "../../types/voting";
 
 const JudgeScoring: React.FC = () => {
@@ -197,32 +197,39 @@ const JudgeScoring: React.FC = () => {
   const judge = tokenData.judge;
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="bg-gradient-to-r from-white via-gray-50 to-red-50 border-b border-gray-100">
-        <div className="container mx-auto px-4 py-6 max-w-6xl">
-          <div className="rounded-2xl p-4 bg-white border border-gray-200 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold text-red-700">
-                  Chấm điểm tiết mục
-                </h1>
-                <p className="text-gray-600 text-sm mt-1">
-                  👨‍⚖️ Giám khảo: <strong>{judge.name}</strong>
-                </p>
-              </div>
-              <HeaderActionButtonGroup>
-                <HeaderActionButton icon={RotateCcw} onClick={() => window.location.reload()}>
-                  Làm mới
-                </HeaderActionButton>
-                <HeaderActionButton icon={Eye} onClick={() => window.open('/voting/results', '_blank')}>
-                  Xem kết quả
-                </HeaderActionButton>
-              </HeaderActionButtonGroup>
-            </div>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+      <PageHeader
+        title="Chấm điểm tiết mục"
+        description={`👨‍⚖️ Giám khảo: ${judge.name}`}
+        badge="SCORING"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/" },
+          { label: "Voting", href: "/voting" },
+          { label: "Chấm điểm", href: `/voting/judge/${token}` }
+        ]}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.location.reload()}
+              className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Làm mới
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.open('/voting/results', '_blank')}
+              className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <Eye className="h-4 w-4 mr-2" />
+              Xem kết quả
+            </Button>
+          </>
+        }
+      />
 
       <main className="container mx-auto px-4 py-8 space-y-8">
         {/* Act Selection */}

@@ -13,6 +13,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   BarChart3, TrendingUp, Users, AlertCircle, Target,
   ArrowLeft, RefreshCw, Download, Filter
@@ -67,6 +68,7 @@ interface SourceQuality {
 }
 
 const AnalyticsDashboard = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { can } = usePermissions();
@@ -173,12 +175,23 @@ const AnalyticsDashboard = () => {
     } catch (error) {
       console.error('❌ Error fetching analytics:', error);
       toast({
-        title: 'Lỗi tải dữ liệu',
-        description: 'Không thể tải dữ liệu phân tích. Vui lòng thử lại.',
+        title: t('common.error'),
+        description: t('hr.errorLoadingDataDesc'),
         variant: 'destructive'
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const getRoleLabel = (role: string) => {
+    const roleLower = role.toLowerCase();
+    switch (roleLower) {
+      case 'hr': return 'HR';
+      case 'interviewer': return 'Interviewer';
+      case 'manager': return 'Manager';
+      case 'director': return 'Director';
+      default: return role;
     }
   };
 
@@ -192,7 +205,7 @@ const AnalyticsDashboard = () => {
       return (
         <div className="text-center py-8 text-muted-foreground">
           <AlertCircle className="mx-auto h-12 w-12 mb-2 opacity-50" />
-          <p>Chưa có dữ liệu phễu tuyển dụng</p>
+          <p>{t('analytics.noFunnelData')}</p>
         </div>
       );
     }
@@ -202,9 +215,11 @@ const AnalyticsDashboard = () => {
         {funnelData.map((stage, index) => (
           <div key={stage.stage} className="space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium">{stage.stage}</span>
+              <span className="font-medium">
+                {t('interviewer.rounds.' + stage.stage, stage.stage)}
+              </span>
               <span className="text-muted-foreground">
-                {stage.total_evaluations} đánh giá
+                {t('analytics.funnelEvaluations', { count: stage.total_evaluations })}
               </span>
             </div>
             <div className="flex gap-1 h-8 rounded overflow-hidden">
@@ -213,7 +228,7 @@ const AnalyticsDashboard = () => {
                 <div
                   className="bg-green-500 flex items-center justify-center text-xs text-white"
                   style={{ width: `${(stage.accept_count / stage.total_evaluations) * 100}%` }}
-                  title={`Chấp nhận: ${stage.accept_count}`}
+                  title={`${t('evaluationReport.statistics.accept')}: ${stage.accept_count}`}
                 >
                   {stage.pass_rate.toFixed(0)}%
                 </div>
@@ -223,7 +238,7 @@ const AnalyticsDashboard = () => {
                 <div
                   className="bg-blue-500 flex items-center justify-center text-xs text-white"
                   style={{ width: `${(stage.forward_count / stage.total_evaluations) * 100}%` }}
-                  title={`Chuyển tiếp: ${stage.forward_count}`}
+                  title={`${t('evaluationReport.statistics.forward')}: ${stage.forward_count}`}
                 >
                   {((stage.forward_count / stage.total_evaluations) * 100).toFixed(0)}%
                 </div>
@@ -233,7 +248,7 @@ const AnalyticsDashboard = () => {
                 <div
                   className="bg-yellow-500 flex items-center justify-center text-xs text-white"
                   style={{ width: `${(stage.hold_count / stage.total_evaluations) * 100}%` }}
-                  title={`Giữ lại: ${stage.hold_count}`}
+                  title={`${t('evaluationReport.statistics.hold')}: ${stage.hold_count}`}
                 >
                   {((stage.hold_count / stage.total_evaluations) * 100).toFixed(0)}%
                 </div>
@@ -243,7 +258,7 @@ const AnalyticsDashboard = () => {
                 <div
                   className="bg-red-500 flex items-center justify-center text-xs text-white"
                   style={{ width: `${(stage.reject_count / stage.total_evaluations) * 100}%` }}
-                  title={`Từ chối: ${stage.reject_count}`}
+                  title={`${t('evaluationReport.statistics.reject')}: ${stage.reject_count}`}
                 >
                   {stage.reject_rate.toFixed(0)}%
                 </div>
@@ -261,7 +276,7 @@ const AnalyticsDashboard = () => {
       return (
         <div className="text-center py-8 text-muted-foreground">
           <Users className="mx-auto h-12 w-12 mb-2 opacity-50" />
-          <p>Chưa có dữ liệu so sánh người đánh giá</p>
+          <p>{t('analytics.noEvaluatorData')}</p>
         </div>
       );
     }
@@ -271,18 +286,18 @@ const AnalyticsDashboard = () => {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b">
-              <th className="text-left p-2 font-medium">Vai trò</th>
-              <th className="text-center p-2 font-medium">Số đánh giá</th>
-              <th className="text-center p-2 font-medium">Điểm TB</th>
-              <th className="text-center p-2 font-medium">Kỹ thuật</th>
-              <th className="text-center p-2 font-medium">Văn hóa</th>
-              <th className="text-center p-2 font-medium">Tỷ lệ chấp nhận</th>
+              <th className="text-left p-2 font-medium">{t('analytics.tableRole')}</th>
+              <th className="text-center p-2 font-medium">{t('analytics.tableEvaluations')}</th>
+              <th className="text-center p-2 font-medium">{t('analytics.tableAvgRating')}</th>
+              <th className="text-center p-2 font-medium">{t('analytics.tableTechnical')}</th>
+              <th className="text-center p-2 font-medium">{t('analytics.tableCultural')}</th>
+              <th className="text-center p-2 font-medium">{t('analytics.tableAcceptRate')}</th>
             </tr>
           </thead>
           <tbody>
             {evaluatorData.map((evaluator) => (
               <tr key={evaluator.evaluator_role} className="border-b hover:bg-muted/50">
-                <td className="p-2 font-medium">{evaluator.evaluator_role}</td>
+                <td className="p-2 font-medium">{getRoleLabel(evaluator.evaluator_role)}</td>
                 <td className="text-center p-2">{evaluator.total_evaluations}</td>
                 <td className="text-center p-2">
                   <span className="inline-flex items-center gap-1">
@@ -310,7 +325,7 @@ const AnalyticsDashboard = () => {
       return (
         <div className="text-center py-8 text-muted-foreground">
           <Target className="mx-auto h-12 w-12 mb-2 opacity-50" />
-          <p>Chưa có dữ liệu phân tích từ chối</p>
+          <p>{t('analytics.noRejectionData')}</p>
         </div>
       );
     }
@@ -320,7 +335,9 @@ const AnalyticsDashboard = () => {
         {rejectionData.slice(0, 10).map((reason) => (
           <div key={reason.decision_reason} className="flex items-center justify-between">
             <div className="flex-1">
-              <p className="text-sm font-medium">{reason.decision_reason || 'Không có lý do'}</p>
+              <p className="text-sm font-medium">
+                {reason.decision_reason || t('common.none')}
+              </p>
               <div className="flex items-center gap-2 mt-1">
                 <div className="w-full bg-muted rounded-full h-2 max-w-xs">
                   <div
@@ -332,9 +349,11 @@ const AnalyticsDashboard = () => {
               </div>
             </div>
             <div className="text-right ml-4">
-              <p className="text-sm font-medium">{reason.rejection_count} lần</p>
+              <p className="text-sm font-medium">
+                {t('analytics.rejectionCount', { count: reason.rejection_count })}
+              </p>
               <p className="text-xs text-muted-foreground">
-                Điểm TB: {reason.avg_overall_rating.toFixed(1)}
+                {t('analytics.rejectionAvgRating', { rating: reason.avg_overall_rating.toFixed(1) })}
               </p>
             </div>
           </div>
@@ -349,7 +368,7 @@ const AnalyticsDashboard = () => {
       return (
         <div className="text-center py-8 text-muted-foreground">
           <TrendingUp className="mx-auto h-12 w-12 mb-2 opacity-50" />
-          <p>Chưa có dữ liệu chất lượng theo nguồn</p>
+          <p>{t('analytics.noSourceData')}</p>
         </div>
       );
     }
@@ -359,11 +378,11 @@ const AnalyticsDashboard = () => {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b">
-              <th className="text-left p-2 font-medium">Nguồn tuyển dụng</th>
-              <th className="text-center p-2 font-medium">Số ứng viên</th>
-              <th className="text-center p-2 font-medium">Điểm TB</th>
-              <th className="text-center p-2 font-medium">Tỷ lệ chấp nhận</th>
-              <th className="text-center p-2 font-medium">Tỷ lệ từ chối</th>
+              <th className="text-left p-2 font-medium">{t('analytics.tableSource')}</th>
+              <th className="text-center p-2 font-medium">{t('analytics.tableCandidates')}</th>
+              <th className="text-center p-2 font-medium">{t('analytics.tableAvgRating')}</th>
+              <th className="text-center p-2 font-medium">{t('analytics.tableAcceptRate')}</th>
+              <th className="text-center p-2 font-medium">{t('analytics.tableRejectRate')}</th>
             </tr>
           </thead>
           <tbody>
@@ -398,21 +417,21 @@ const AnalyticsDashboard = () => {
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
         <PageHeader
-          title="📊 Analytics Dashboard"
-          description="Phân tích hiệu quả tuyển dụng và đánh giá ứng viên"
+          title={t('analytics.title')}
+          description={t('analytics.description')}
           breadcrumbs={[
-            { label: 'HR Management', href: '/' },
-            { label: 'Analytics', href: '/analytics' }
+            { label: t('sidebar.menu.Ứng viên'), href: '/' },
+            { label: t('sidebar.menu.Analytics'), href: '/analytics' }
           ]}
           actions={
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => navigate('/')}>
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Quay lại
+                {t('analytics.backBtn')}
               </Button>
               <Button onClick={fetchAnalytics} disabled={loading}>
                 <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                Làm mới
+                {t('analytics.refreshBtn')}
               </Button>
             </div>
           }
@@ -428,35 +447,35 @@ const AnalyticsDashboard = () => {
                 <div className="flex flex-col gap-4">
                   <div className="flex items-center gap-2">
                     <Filter className="h-5 w-5 text-muted-foreground" />
-                    <span className="font-medium text-sm">Bộ lọc phân tích</span>
+                    <span className="font-medium text-sm">{t('analytics.filterTitle')}</span>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {/* Date Range Filter */}
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Khoảng thời gian</label>
+                      <label className="text-sm font-medium mb-2 block">{t('analytics.dateRangeLabel')}</label>
                       <Select value={dateRange} onValueChange={setDateRange}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Chọn khoảng thời gian" />
+                          <SelectValue placeholder={t('analytics.dateRangeLabel')} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="last_7_days">7 ngày qua</SelectItem>
-                          <SelectItem value="last_30_days">30 ngày qua</SelectItem>
-                          <SelectItem value="last_90_days">90 ngày qua</SelectItem>
-                          <SelectItem value="all_time">Tất cả</SelectItem>
+                          <SelectItem value="last_7_days">{t('analytics.dateRanges.last7Days')}</SelectItem>
+                          <SelectItem value="last_30_days">{t('analytics.dateRanges.last30Days')}</SelectItem>
+                          <SelectItem value="last_90_days">{t('analytics.dateRanges.last90Days')}</SelectItem>
+                          <SelectItem value="all_time">{t('analytics.dateRanges.allTime')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     {/* Evaluator Role Filter */}
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Vai trò đánh giá</label>
+                      <label className="text-sm font-medium mb-2 block">{t('analytics.evaluatorRoleLabel')}</label>
                       <Select value={filterRole} onValueChange={setFilterRole}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Chọn vai trò" />
+                          <SelectValue placeholder={t('analytics.evaluatorRoleLabel')} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="all">Tất cả vai trò</SelectItem>
+                          <SelectItem value="all">{t('analytics.allRoles')}</SelectItem>
                           <SelectItem value="hr">HR</SelectItem>
                           <SelectItem value="interviewer">Interviewer</SelectItem>
                           <SelectItem value="manager">Manager</SelectItem>
@@ -467,34 +486,34 @@ const AnalyticsDashboard = () => {
 
                     {/* Evaluation Stage Filter */}
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Giai đoạn đánh giá</label>
+                      <label className="text-sm font-medium mb-2 block">{t('analytics.evaluationStageLabel')}</label>
                       <Select value={filterStage} onValueChange={setFilterStage}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Chọn giai đoạn" />
+                          <SelectValue placeholder={t('analytics.evaluationStageLabel')} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="all">Tất cả giai đoạn</SelectItem>
-                          <SelectItem value="screening">Sàng lọc CV</SelectItem>
-                          <SelectItem value="interview_r1">Phỏng vấn vòng 1</SelectItem>
-                          <SelectItem value="interview_r2">Phỏng vấn vòng 2</SelectItem>
-                          <SelectItem value="final_decision">Quyết định cuối</SelectItem>
+                          <SelectItem value="all">{t('analytics.allStages')}</SelectItem>
+                          <SelectItem value="screening">{t('interviewer.rounds.screening')}</SelectItem>
+                          <SelectItem value="interview_r1">{t('interviewer.rounds.interview_r1')}</SelectItem>
+                          <SelectItem value="interview_r2">{t('interviewer.rounds.interview_r2')}</SelectItem>
+                          <SelectItem value="final_decision">{t('interviewer.rounds.final_decision')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     {/* Evaluation Type Filter */}
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Loại quyết định</label>
+                      <label className="text-sm font-medium mb-2 block">{t('analytics.decisionTypeLabel')}</label>
                       <Select value={filterType} onValueChange={setFilterType}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Chọn loại" />
+                          <SelectValue placeholder={t('analytics.decisionTypeLabel')} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="all">Tất cả quyết định</SelectItem>
-                          <SelectItem value="accept">Chấp nhận</SelectItem>
-                          <SelectItem value="reject">Từ chối</SelectItem>
-                          <SelectItem value="hold">Giữ lại</SelectItem>
-                          <SelectItem value="forward">Chuyển tiếp</SelectItem>
+                          <SelectItem value="all">{t('analytics.allDecisions')}</SelectItem>
+                          <SelectItem value="accept">{t('evaluationReport.statistics.accept')}</SelectItem>
+                          <SelectItem value="reject">{t('evaluationReport.statistics.reject')}</SelectItem>
+                          <SelectItem value="hold">{t('evaluationReport.statistics.hold')}</SelectItem>
+                          <SelectItem value="forward">{t('evaluationReport.statistics.forward')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -503,20 +522,20 @@ const AnalyticsDashboard = () => {
                   {/* Filter Summary */}
                   {(filterRole !== 'all' || filterStage !== 'all' || filterType !== 'all') && (
                     <div className="flex items-center gap-2 text-sm">
-                      <span className="text-muted-foreground">Đang lọc:</span>
+                      <span className="text-muted-foreground">{t('analytics.filterSummary')}</span>
                       {filterRole !== 'all' && (
                         <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
-                          Vai trò: {filterRole}
+                          {t('analytics.evaluatorRoleLabel')}: {getRoleLabel(filterRole)}
                         </span>
                       )}
                       {filterStage !== 'all' && (
                         <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
-                          Giai đoạn: {filterStage}
+                          {t('analytics.evaluationStageLabel')}: {t('interviewer.rounds.' + filterStage, filterStage)}
                         </span>
                       )}
                       {filterType !== 'all' && (
                         <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
-                          Quyết định: {filterType}
+                          {t('analytics.decisionTypeLabel')}: {t('evaluationReport.statistics.' + filterType, filterType)}
                         </span>
                       )}
                       <Button
@@ -528,7 +547,7 @@ const AnalyticsDashboard = () => {
                           setFilterType('all');
                         }}
                       >
-                        Xóa bộ lọc
+                        {t('analytics.clearFilters')}
                       </Button>
                     </div>
                   )}
@@ -543,10 +562,10 @@ const AnalyticsDashboard = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <BarChart3 className="h-5 w-5" />
-                    Phễu tuyển dụng
+                    {t('analytics.funnelTitle')}
                   </CardTitle>
                   <CardDescription>
-                    Tỷ lệ pass/fail theo từng giai đoạn
+                    {t('analytics.funnelDesc')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -565,10 +584,10 @@ const AnalyticsDashboard = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Users className="h-5 w-5" />
-                    So sánh người đánh giá
+                    {t('analytics.evaluatorTitle')}
                   </CardTitle>
                   <CardDescription>
-                    Hiệu suất đánh giá theo vai trò
+                    {t('analytics.evaluatorDesc')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -587,10 +606,10 @@ const AnalyticsDashboard = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Target className="h-5 w-5" />
-                    Phân tích lý do từ chối
+                    {t('analytics.rejectionTitle')}
                   </CardTitle>
                   <CardDescription>
-                    Các lý do phổ biến ứng viên bị từ chối
+                    {t('analytics.rejectionDesc')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -609,10 +628,10 @@ const AnalyticsDashboard = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <TrendingUp className="h-5 w-5" />
-                    Chất lượng theo nguồn
+                    {t('analytics.sourceTitle')}
                   </CardTitle>
                   <CardDescription>
-                    ROI theo kênh tuyển dụng
+                    {t('analytics.sourceDesc')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>

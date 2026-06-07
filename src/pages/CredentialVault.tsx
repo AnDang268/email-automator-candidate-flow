@@ -19,6 +19,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { PageHeader } from '@/components/ui/responsive-layout';
+import { useTranslation } from 'react-i18next';
 import {
     Copy, Eye, EyeOff, RefreshCw, Plus, Trash2, Pencil,
     Shield, ChevronDown, ChevronRight, Search, X,
@@ -144,8 +145,8 @@ function calcStrength(pwd: string): number {
 function strengthColor(s: number) {
     return s >= 85 ? '#10B981' : s >= 65 ? '#F59E0B' : '#EF4444';
 }
-function strengthLabel(s: number) {
-    return s >= 85 ? 'Mạnh' : s >= 65 ? 'Trung bình' : 'Yếu';
+function strengthLabel(s: number, t: (key: string, def?: string) => string) {
+    return s >= 85 ? t('vault.strengthStrong', 'Mạnh') : s >= 65 ? t('vault.strengthMedium', 'Trung bình') : t('vault.strengthWeak', 'Yếu');
 }
 
 function genPassword(len = 16): string {
@@ -163,9 +164,9 @@ function isExpiringSoon(expiry?: string | null) {
     return diff > 0 && diff < 60 * 86400 * 1000;
 }
 
-function fmtDate(d?: string | null) {
+function fmtDate(d?: string | null, lang = 'vi') {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return new Date(d).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 function calcOverallStrength(fields: Omit<CredentialField, 'id'>[]): number {
@@ -179,6 +180,7 @@ function calcOverallStrength(fields: Omit<CredentialField, 'id'>[]): number {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function ExpandedFieldRow({ field }: { field: CredentialField }) {
+    const { t } = useTranslation();
     const [revealed, setRevealed] = useState(false);
     const [copied, setCopied] = useState(false);
 
@@ -190,7 +192,7 @@ function ExpandedFieldRow({ field }: { field: CredentialField }) {
 
     return (
         <div className="flex items-start gap-2 py-1.5 border-b border-border/40 last:border-0">
-            <span className="text-[10px] text-muted-foreground font-medium w-28 flex-shrink-0 pt-0.5">{field.label}</span>
+            <span className="text-[10px] text-muted-foreground font-medium w-28 flex-shrink-0 pt-0.5">{t('vault.fields.' + field.label, field.label)}</span>
             <div className="flex-1 min-w-0">
                 {field.secret && !revealed
                     ? <span className="tracking-widest text-muted-foreground/60 text-xs">{'●'.repeat(Math.min(field.value?.length || 8, 14))}</span>
@@ -224,6 +226,7 @@ function ExpandedFieldRow({ field }: { field: CredentialField }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function StrengthBar({ value, compact = false }: { value: number; compact?: boolean }) {
+    const { t } = useTranslation();
     const color = strengthColor(value);
     if (compact) {
         return (
@@ -237,11 +240,11 @@ function StrengthBar({ value, compact = false }: { value: number; compact?: bool
     }
     return (
         <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground min-w-[50px]">Độ mạnh</span>
+            <span className="text-xs text-muted-foreground min-w-[50px]">{t('vault.strengthLabel')}</span>
             <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
                 <div className="h-full rounded-full" style={{ width: `${value}%`, background: color }} />
             </div>
-            <span className="font-mono text-xs font-semibold" style={{ color }}>{value}% · {strengthLabel(value)}</span>
+            <span className="font-mono text-xs font-semibold" style={{ color }}>{value}% · {strengthLabel(value, t)}</span>
         </div>
     );
 }
@@ -260,6 +263,7 @@ interface CredFormModalProps {
 }
 
 function CredFormModal({ initial, onClose, onSave, currentUser }: CredFormModalProps) {
+    const { t } = useTranslation();
     const isEdit = !!initial;
     const [step, setStep] = useState(isEdit ? 2 : 1);
     const [catId, setCatId] = useState(initial?.category ?? '');
@@ -341,14 +345,14 @@ function CredFormModal({ initial, onClose, onSave, currentUser }: CredFormModalP
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Shield className="w-5 h-5 text-primary" />
-                        {isEdit ? 'Chỉnh sửa credential' : 'Thêm credential mới'}
+                        {isEdit ? t('vault.editTitle') : t('vault.createTitle')}
                     </DialogTitle>
                 </DialogHeader>
 
                 {/* Step 1 – category picker */}
                 {step === 1 && !isEdit && (
                     <div>
-                        <p className="text-sm text-muted-foreground mb-3">Chọn loại credential:</p>
+                        <p className="text-sm text-muted-foreground mb-3">{t('vault.selectType')}</p>
                         <div className="grid grid-cols-4 gap-2">
                             {CRED_CATS.map(cat => (
                                 <button
@@ -357,7 +361,7 @@ function CredFormModal({ initial, onClose, onSave, currentUser }: CredFormModalP
                                     className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all hover:border-primary/60 hover:bg-muted/60 ${catId === cat.id ? 'border-primary bg-primary/5' : 'border-border'}`}
                                 >
                                     <span className="text-2xl">{cat.emoji}</span>
-                                    <span className="text-[10px] font-semibold text-muted-foreground text-center leading-tight">{cat.label}</span>
+                                    <span className="text-[10px] font-semibold text-muted-foreground text-center leading-tight">{t('vault.categories.' + cat.id, cat.label)}</span>
                                 </button>
                             ))}
                         </div>
@@ -369,45 +373,45 @@ function CredFormModal({ initial, onClose, onSave, currentUser }: CredFormModalP
                     <div className="space-y-3">
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1">
-                                <Label>Tên <span className="text-destructive">*</span></Label>
-                                <Input value={name} onChange={e => setName(e.target.value)} placeholder="VD: Production Server #1" />
+                                <Label>{t('vault.nameLabel')} <span className="text-destructive">*</span></Label>
+                                <Input value={name} onChange={e => setName(e.target.value)} placeholder={t('vault.namePlaceholder')} />
                             </div>
                             <div className="space-y-1">
-                                <Label>Loại</Label>
+                                <Label>{t('vault.typeLabel')}</Label>
                                 <Select value={catId} onValueChange={applyTemplate}>
-                                    <SelectTrigger><SelectValue placeholder="Chọn loại..." /></SelectTrigger>
+                                    <SelectTrigger><SelectValue placeholder={t('vault.selectType')} /></SelectTrigger>
                                     <SelectContent>
-                                        {CRED_CATS.map(c => <SelectItem key={c.id} value={c.id}>{c.emoji} {c.label}</SelectItem>)}
+                                        {CRED_CATS.map(c => <SelectItem key={c.id} value={c.id}>{c.emoji} {t('vault.categories.' + c.id, c.label)}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
                         </div>
 
                         <div className="space-y-1">
-                            <Label>Mô tả</Label>
-                            <Input value={desc} onChange={e => setDesc(e.target.value)} placeholder="Mô tả ngắn..." />
+                            <Label>{t('vault.descLabel')}</Label>
+                            <Input value={desc} onChange={e => setDesc(e.target.value)} placeholder={t('vault.descPlaceholder')} />
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1">
-                                <Label>Tags (phân cách bởi dấu phẩy)</Label>
+                                <Label>{t('vault.tagsLabel')}</Label>
                                 <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="tag1, tag2, ..." />
                             </div>
                             <div className="space-y-1">
-                                <Label>Hết hạn</Label>
+                                <Label>{t('vault.expiryLabel')}</Label>
                                 <Input type="date" value={expiry} onChange={e => setExpiry(e.target.value)} />
                             </div>
                         </div>
 
                         <div className="border-t pt-3">
                             <div className="flex items-center justify-between mb-2">
-                                <p className="text-sm font-semibold">🔑 Thông tin đăng nhập</p>
+                                <p className="text-sm font-semibold">{t('vault.loginInfo')}</p>
                                 <div className="flex gap-1.5">
                                     <Button variant="outline" size="sm" onClick={() => setShowGen(s => !s)}>
-                                        <RefreshCw className="w-3 h-3 mr-1" /> Tạo pass
+                                        <RefreshCw className="w-3 h-3 mr-1" /> {t('vault.generatePass')}
                                     </Button>
                                     <Button variant="outline" size="sm" onClick={addField}>
-                                        <Plus className="w-3 h-3 mr-1" /> Field
+                                        <Plus className="w-3 h-3 mr-1" /> {t('vault.addField')}
                                     </Button>
                                 </div>
                             </div>
@@ -422,12 +426,12 @@ function CredFormModal({ initial, onClose, onSave, currentUser }: CredFormModalP
 
                             <div className="space-y-1.5">
                                 <div className="grid grid-cols-[1fr_1fr_90px_28px] gap-1.5 text-[9px] uppercase tracking-wider text-muted-foreground font-bold px-1">
-                                    <span>Nhãn</span><span>Giá trị</span><span>Kiểu</span><span />
+                                    <span>{t('vault.labelCol')}</span><span>{t('vault.valueCol')}</span><span>{t('vault.typeCol')}</span><span />
                                 </div>
                                 {fields.map(f => (
                                     <div key={f._id} className="grid grid-cols-[1fr_1fr_90px_28px] gap-1.5 items-center">
-                                        <Input className="h-7 text-xs" value={f.label} onChange={e => upField(f._id, 'label', e.target.value)} placeholder="Tên field" />
-                                        <Input className="h-7 text-xs font-mono" value={f.value} onChange={e => upField(f._id, 'value', e.target.value)} placeholder="Giá trị..." type={f.type === 'password' ? 'password' : 'text'} />
+                                        <Input className="h-7 text-xs" value={f.label} onChange={e => upField(f._id, 'label', e.target.value)} placeholder={t('vault.fieldNamePlaceholder')} />
+                                        <Input className="h-7 text-xs font-mono" value={f.value} onChange={e => upField(f._id, 'value', e.target.value)} placeholder={t('vault.fieldValuePlaceholder')} type={f.type === 'password' ? 'password' : 'text'} />
                                         <Select value={f.type} onValueChange={(v) => upField(f._id, 'type', v as DynField['type'])}>
                                             <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
                                             <SelectContent>
@@ -449,11 +453,11 @@ function CredFormModal({ initial, onClose, onSave, currentUser }: CredFormModalP
                 )}
 
                 <DialogFooter>
-                    {step === 2 && !isEdit && <Button variant="ghost" onClick={() => setStep(1)}>← Đổi loại</Button>}
-                    <Button variant="ghost" onClick={onClose}>Hủy</Button>
+                    {step === 2 && !isEdit && <Button variant="ghost" onClick={() => setStep(1)}>{t('vault.changeType')}</Button>}
+                    <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
                     {step === 2 && (
                         <Button disabled={!name || !catId || saving} onClick={handleSave}>
-                            {saving ? 'Đang lưu...' : isEdit ? '💾 Lưu' : '✅ Tạo'}
+                            {saving ? t('common.saving') : isEdit ? `💾 ${t('common.save')}` : `✅ ${t('common.add')}`}
                         </Button>
                     )}
                 </DialogFooter>
@@ -475,6 +479,7 @@ function ExpandedRow({
     onEdit: () => void;
     onDelete: () => void;
 }) {
+    const { t, i18n } = useTranslation();
     const cat = getCat(cred.category);
     const expD = isExpired(cred.expiry);
     const expW = isExpiringSoon(cred.expiry);
@@ -491,7 +496,7 @@ function ExpandedRow({
                             )}
                             <div className="divide-y divide-border/40">
                                 {cred.fields.length === 0
-                                    ? <p className="text-xs text-muted-foreground italic">Chưa có field nào</p>
+                                    ? <p className="text-xs text-muted-foreground italic">{t('vault.noFields')}</p>
                                     : cred.fields.map(f => <ExpandedFieldRow key={f.id} field={f} />)
                                 }
                             </div>
@@ -503,12 +508,12 @@ function ExpandedRow({
 
                             <div className="grid grid-cols-2 gap-1.5 text-[10px]">
                                 {[
-                                    { l: 'Tạo', v: fmtDate(cred.created_at) },
-                                    { l: 'Cập nhật', v: fmtDate(cred.updated_at) },
-                                    { l: 'Người tạo', v: cred.created_by || '—' },
+                                    { l: t('vault.created'), v: fmtDate(cred.created_at, i18n.language) },
+                                    { l: t('vault.updated'), v: fmtDate(cred.updated_at, i18n.language) },
+                                    { l: t('vault.creator'), v: cred.created_by || '—' },
                                     {
-                                        l: 'Hết hạn',
-                                        v: cred.expiry ? fmtDate(cred.expiry) : 'Không giới hạn',
+                                        l: t('vault.expiryLabel'),
+                                        v: cred.expiry ? fmtDate(cred.expiry, i18n.language) : t('vault.unlimited'),
                                         cls: expD ? 'text-destructive' : expW ? 'text-amber-600' : '',
                                     },
                                 ].map(({ l, v, cls }) => (
@@ -529,7 +534,7 @@ function ExpandedRow({
 
                             <div className="flex gap-2 pt-1">
                                 <Button variant="outline" size="sm" className="flex-1 h-7 text-xs" onClick={onEdit}>
-                                    <Pencil className="w-3 h-3 mr-1" />Sửa
+                                    <Pencil className="w-3 h-3 mr-1" />{t('common.edit')}
                                 </Button>
                                 <Button variant="outline" size="sm" className="h-7 text-xs text-destructive hover:text-destructive" onClick={onDelete}>
                                     <Trash2 className="w-3 h-3" />
@@ -548,6 +553,7 @@ function ExpandedRow({
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function CredentialVault() {
+    const { t, i18n } = useTranslation();
     const { profile } = useAuth();
     const { toast } = useToast();
 
@@ -570,7 +576,7 @@ export default function CredentialVault() {
             .order('created_at', { ascending: false });
 
         if (error) {
-            toast({ title: 'Lỗi tải dữ liệu', description: error.message, variant: 'destructive' });
+            toast({ title: t('employees.loadError', 'Lỗi tải dữ liệu'), description: error.message, variant: 'destructive' });
         } else {
             setCreds((data ?? []).map(row => ({
                 ...row,
@@ -579,7 +585,7 @@ export default function CredentialVault() {
             })));
         }
         setLoading(false);
-    }, [toast]);
+    }, [toast, t]);
 
     useEffect(() => { fetchCreds(); }, [fetchCreds]);
 
@@ -602,18 +608,18 @@ export default function CredentialVault() {
     const handleSave = (cred: Credential) => {
         setCreds(prev => editCred ? prev.map(c => c.id === cred.id ? cred : c) : [cred, ...prev]);
         setEditCred(null);
-        toast({ title: editCred ? '✅ Đã cập nhật' : '✅ Đã tạo mới', description: `"${cred.name}"` });
+        toast({ title: editCred ? t('vault.toastUpdated') : t('vault.toastCreated'), description: `"${cred.name}"` });
     };
 
     const handleDelete = async () => {
         if (!deleteTarget) return;
         const { error } = await supabase.from('credentials').delete().eq('id', deleteTarget.id);
         if (error) {
-            toast({ title: 'Xóa thất bại', description: error.message, variant: 'destructive' });
+            toast({ title: t('employees.deleteError', 'Xóa thất bại'), description: error.message, variant: 'destructive' });
         } else {
             setCreds(prev => prev.filter(c => c.id !== deleteTarget.id));
             if (expandedId === deleteTarget.id) setExpandedId(null);
-            toast({ title: '🗑 Đã xóa', description: `"${deleteTarget.name}"` });
+            toast({ title: t('vault.toastDeleted'), description: `"${deleteTarget.name}"` });
         }
         setDeleteTarget(null);
     };
@@ -624,8 +630,8 @@ export default function CredentialVault() {
         <div className="h-full flex flex-col">
             <div className="px-6 pt-6 pb-4">
                 <PageHeader
-                    title="🔐 Credential Vault"
-                    subtitle="Kho mật khẩu & thông tin đăng nhập bảo mật"
+                    title={t('vault.title')}
+                    subtitle={t('vault.subtitle')}
                     showBack={false}
                 />
             </div>
@@ -633,14 +639,14 @@ export default function CredentialVault() {
             <Tabs defaultValue="vault" className="flex-1 flex flex-col overflow-hidden px-6">
                 <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
                     <TabsList>
-                        <TabsTrigger value="vault">🔐 Kho lưu trữ ({creds.length})</TabsTrigger>
+                        <TabsTrigger value="vault">{t('vault.tabTitle', { count: creds.length })}</TabsTrigger>
                     </TabsList>
 
                     <div className="flex items-center gap-2 ml-auto">
                         <div className="relative">
                             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                             <Input
-                                placeholder="Tìm credential..."
+                                placeholder={t('vault.searchPlaceholder')}
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
                                 className="pl-8 h-8 w-52 text-sm"
@@ -650,7 +656,7 @@ export default function CredentialVault() {
                             )}
                         </div>
                         <Button size="sm" onClick={() => { setEditCred(null); setShowCreate(true); }}>
-                            <Plus className="w-3.5 h-3.5 mr-1" /> Thêm
+                            <Plus className="w-3.5 h-3.5 mr-1" /> {t('common.add')}
                         </Button>
                     </div>
                 </div>
@@ -661,7 +667,7 @@ export default function CredentialVault() {
                         onClick={() => setCatFilter('all')}
                         className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${catFilter === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary/50'}`}
                     >
-                        Tất cả {creds.length}
+                        {t('common.all')} {creds.length}
                     </button>
                     {CRED_CATS.filter(c => catCounts[c.id] > 0).map(cat => (
                         <button
@@ -669,7 +675,7 @@ export default function CredentialVault() {
                             onClick={() => setCatFilter(cat.id)}
                             className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${catFilter === cat.id ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary/50'}`}
                         >
-                            <span>{cat.emoji}</span> {cat.label} {catCounts[cat.id]}
+                            <span>{cat.emoji}</span> {t('vault.categories.' + cat.id, cat.label)} {catCounts[cat.id]}
                         </button>
                     ))}
                 </div>
@@ -680,11 +686,11 @@ export default function CredentialVault() {
                             <thead>
                                 <tr className="border-b border-border bg-muted/40">
                                     <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground w-6"></th>
-                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Tên</th>
-                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Loại</th>
-                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Độ mạnh</th>
-                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Tags</th>
-                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Hết hạn</th>
+                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t('vault.nameLabel')}</th>
+                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t('vault.typeLabel')}</th>
+                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t('vault.strengthLabel')}</th>
+                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t('vault.tagsLabel')}</th>
+                                    <th className="text-left py-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t('vault.expiryLabel')}</th>
                                     <th className="py-2.5 px-3 w-5"></th>
                                 </tr>
                             </thead>
@@ -694,14 +700,14 @@ export default function CredentialVault() {
                                         <td colSpan={7} className="py-16 text-center text-muted-foreground">
                                             <div className="flex items-center justify-center gap-2">
                                                 <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                                                Đang tải...
+                                                {t('common.loading')}
                                             </div>
                                         </td>
                                     </tr>
                                 ) : filtered.length === 0 ? (
                                     <tr>
                                         <td colSpan={7} className="py-16 text-center text-muted-foreground text-sm">
-                                            {search ? '🔍 Không có kết quả khớp' : '🔐 Chưa có credential nào'}
+                                            {search ? `🔍 ${t('common.noResults')}` : `🔐 ${t('vault.noFields')}`}
                                         </td>
                                     </tr>
                                 ) : filtered.map(cred => {
@@ -744,7 +750,7 @@ export default function CredentialVault() {
                                                 {/* Category */}
                                                 <td className="py-3 px-3">
                                                     <Badge variant="outline" className="text-[9px] font-semibold" style={{ color: cat.color, borderColor: `${cat.color}50` }}>
-                                                        {cat.emoji} {cat.label}
+                                                        {cat.emoji} {t('vault.categories.' + cat.id, cat.label)}
                                                     </Badge>
                                                 </td>
 
@@ -768,10 +774,10 @@ export default function CredentialVault() {
                                                 {/* Expiry */}
                                                 <td className="py-3 px-3">
                                                     {expD
-                                                        ? <span className="text-[9px] font-bold text-destructive">🔴 Hết hạn</span>
+                                                        ? <span className="text-[9px] font-bold text-destructive">{t('vault.expired')}</span>
                                                         : expW
-                                                            ? <span className="text-[9px] font-bold text-amber-500">⚠ {fmtDate(cred.expiry)}</span>
-                                                            : <span className="text-[10px] text-muted-foreground">{cred.expiry ? fmtDate(cred.expiry) : '—'}</span>
+                                                            ? <span className="text-[9px] font-bold text-amber-500">⚠ {fmtDate(cred.expiry, i18n.language)}</span>
+                                                            : <span className="text-[10px] text-muted-foreground">{cred.expiry ? fmtDate(cred.expiry, i18n.language) : '—'}</span>
                                                     }
                                                 </td>
 

@@ -57,6 +57,7 @@ import {
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
+import { PageHeader } from '@/components/ui/responsive-layout';
 
 export default function WikiAnalytics() {
   const { toast } = useToast();
@@ -249,43 +250,52 @@ export default function WikiAnalytics() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-            <BarChart3 className="h-8 w-8 text-blue-600" />
-            Wiki Analytics
-          </h1>
-          <p className="text-gray-600 mt-1">Thống kê chi tiết lượt xem, tương tác và xác nhận đọc hiểu</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={loadData} className="gap-2">
-            <RefreshCw className="h-4 w-4" />
-            Làm mới
-          </Button>
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+      <PageHeader
+        title="Wiki Analytics"
+        description="Thống kê chi tiết lượt xem, tương tác và xác nhận đọc hiểu"
+        badge="ANALYTICS"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/" },
+          { label: "Wiki", href: "/wiki" },
+          { label: "Analytics", href: "/wiki/analytics" }
+        ]}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadData}
+              className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Làm mới
+            </Button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button className="gap-2 bg-green-600 hover:bg-green-700">
-                <Download className="h-4 w-4" />
-                Export Data
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem onClick={exportViewsToCSV} className="cursor-pointer">
-                <FileSpreadsheet className="mr-2 h-4 w-4" />
-                <span>Export Lượt xem (Views)</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={exportAcknowledgmentsToCSV} className="cursor-pointer">
-                <FileSpreadsheet className="mr-2 h-4 w-4" />
-                <span>Export Xác nhận (Signatures)</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <Download className="h-4 w-4 mr-2" />
+                  Export Data
+                  <ChevronDown className="h-4 w-4 ml-1" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={exportViewsToCSV} className="cursor-pointer">
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                  <span>Export Lượt xem (Views)</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={exportAcknowledgmentsToCSV} className="cursor-pointer">
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                  <span>Export Xác nhận (Signatures)</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        }
+      />
+
+      <div className="container mx-auto px-4 py-8 max-w-7xl">
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -707,6 +717,7 @@ export default function WikiAnalytics() {
           </Card>
         </div>
       )}
+      </div>
     </div>
   );
 }

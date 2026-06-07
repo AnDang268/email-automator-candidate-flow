@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
     Dialog,
     DialogContent,
@@ -26,6 +27,7 @@ interface SendWikiEmailDialogProps {
 }
 
 export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailDialogProps) {
+    const { t } = useTranslation();
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
     const [targetType, setTargetType] = useState<'ALL' | 'CUSTOM'>('ALL');
@@ -43,9 +45,9 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
             // We set the post content (which might be JSON or HTML) as the initial value.
             // RichTextEditor will handle it and convert to HTML via onChange/onCreate.
             setIntroText(post.content || "");
-            setSubject(`Thông báo: ${post.title}`);
+            setSubject(t('wiki.emailSubjectDefault', { title: post.title }));
         }
-    }, [open, post]);
+    }, [open, post, t]);
 
     /* Previous Draft Logic - Commented out as user requested "Take from announcement"
     useEffect(() => {
@@ -55,8 +57,6 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
         }
     }, [open]); 
     */
-
-
 
     const handleSend = async () => {
         if (!post) return;
@@ -79,8 +79,8 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
             } else {
                 if (selectedRecipients.length === 0) {
                     toast({
-                        title: "Lỗi",
-                        description: "Vui lòng chọn ít nhất một người nhận",
+                        title: t('common.error'),
+                        description: t('wiki.selectRecipientsError'),
                         variant: "destructive",
                     });
                     setLoading(false);
@@ -100,8 +100,8 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
             if (rpcError) throw rpcError;
 
             toast({
-                title: "Đã gửi email",
-                description: `Email đang được gửi đến ${recipients.length} người nhận.`,
+                title: t('wiki.sendSuccess'),
+                description: t('wiki.sendSuccessDesc', { count: recipients.length }),
             });
 
             // Clear draft after successful send? 
@@ -118,8 +118,8 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
         } catch (error: any) {
             console.error("Error sending email:", error);
             toast({
-                title: "Gửi thất bại",
-                description: error.message || "Có lỗi xảy ra khi gửi email",
+                title: t('wiki.sendFailed'),
+                description: error.message || t('wiki.sendFailedDesc'),
                 variant: "destructive",
             });
         } finally {
@@ -133,30 +133,29 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
                 <DialogContent className="sm:max-w-[820px] max-h-[95vh] h-full sm:h-[850px] overflow-hidden flex flex-col">
                     <DialogHeader>
                         <DialogTitle className="flex justify-between items-center">
-                            <span>Gửi Email Thông Báo</span>
-
+                            <span>{t('wiki.sendEmailTitle')}</span>
                         </DialogTitle>
                         <DialogDescription>
-                            Gửi email thông báo cho bài viết: <b>{post?.title}</b>
+                            {t('wiki.sendEmailFor')} <b>{post?.title}</b>
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-6 py-4 flex-1 overflow-y-auto px-1">
                         {/* 1. Recipients */}
                         <div className="space-y-3">
-                            <Label className="text-base">Người nhận</Label>
+                            <Label className="text-base">{t('wiki.recipients')}</Label>
                             <RadioGroup value={targetType} onValueChange={(v: 'ALL' | 'CUSTOM') => setTargetType(v)}>
                                 <div className="flex items-center space-x-2 border p-3 rounded-md cursor-pointer hover:bg-slate-50">
                                     <RadioGroupItem value="ALL" id="r-all" />
                                     <Label htmlFor="r-all" className="flex-1 cursor-pointer font-normal flex items-center">
                                         <Users className="w-4 h-4 mr-2 text-blue-500" />
-                                        Tất cả nhân viên đang làm việc (Active)
+                                        {t('wiki.recipientsAllActive')}
                                     </Label>
                                 </div>
                                 <div className="flex items-center space-x-2 border p-3 rounded-md cursor-pointer hover:bg-slate-50">
                                     <RadioGroupItem value="CUSTOM" id="r-custom" />
                                     <Label htmlFor="r-custom" className="flex-1 cursor-pointer font-normal">
-                                        Chọn người nhận cụ thể
+                                        {t('wiki.recipientsCustom')}
                                     </Label>
                                     {targetType === 'CUSTOM' && (
                                         <Button
@@ -164,7 +163,7 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
                                             size="sm"
                                             onClick={() => setIsEmployeeDialogOpen(true)}
                                         >
-                                            {selectedRecipients.length > 0 ? `Đã chọn ${selectedRecipients.length}` : "Chọn danh sách"}
+                                            {selectedRecipients.length > 0 ? t('wiki.selectedCount', { count: selectedRecipients.length }) : t('wiki.selectList')}
                                         </Button>
                                     )}
                                 </div>
@@ -172,16 +171,16 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
 
                             {targetType === 'CUSTOM' && selectedRecipients.length > 0 && (
                                 <div className="text-sm text-green-600 flex items-center px-2">
-                                    <Check className="w-3 h-3 mr-1" /> Đã chọn {selectedRecipients.length} email
+                                    <Check className="w-3 h-3 mr-1" /> {t('wiki.selectedEmails', { count: selectedRecipients.length })}
                                 </div>
                             )}
                         </div>
 
                         {/* 2. Custom Subject */}
                         <div className="space-y-2">
-                            <Label>Tiêu đề Email (Tùy chọn)</Label>
+                            <Label>{t('wiki.emailSubjectLabel')}</Label>
                             <Input
-                                placeholder={`🔔 Thông báo mới: ${post?.title}`}
+                                placeholder={t('wiki.emailSubjectPlaceholder', { title: post?.title })}
                                 value={subject}
                                 onChange={(e) => setSubject(e.target.value)}
                             />
@@ -189,16 +188,16 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
 
                         {/* 3. Intro Text / Body */}
                         <div className="space-y-2">
-                            <Label>Lời dẫn / Nội dung thêm (Tùy chọn)</Label>
+                            <Label>{t('wiki.introTextLabel')}</Label>
                             <div className="text-xs text-gray-500 mb-1">
-                                Bạn có thể soạn thảo lời dẫn, chèn chữ ký, logo hoặc hình ảnh riêng tại đây. Nội dung này sẽ xuất hiện ở đầu email.
+                                {t('wiki.introTextDesc')}
                             </div>
                             {/* We use RichTextEditor here to allow full HTML signature */}
                             <div className="border rounded-md min-h-[250px]">
                                 <RichTextEditor
                                     content={introText}
                                     onChange={setIntroText}
-                                    placeholder="Nhập lời chào, lý do gửi hoặc chữ ký của bạn..."
+                                    placeholder={t('wiki.introTextPlaceholder')}
                                 />
                             </div>
                         </div>
@@ -206,11 +205,11 @@ export function SendWikiEmailDialog({ open, onOpenChange, post }: SendWikiEmailD
 
                     <DialogFooter className="mt-auto border-t pt-4">
                         <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
-                            Hủy
+                            {t('common.cancel')}
                         </Button>
                         <Button onClick={handleSend} disabled={loading}>
                             {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-                            Gửi ngay
+                            {t('wiki.sendNow')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

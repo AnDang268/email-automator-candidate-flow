@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/popover";
 import { ChevronsUpDown, Check, Monitor, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 const EditableTitle = ({ 
   value, 
@@ -29,6 +30,7 @@ const EditableTitle = ({
   defaultText: string,
   className?: string 
 }) => {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = React.useState(false);
   const [localValue, setLocalValue] = React.useState(value || "");
 
@@ -63,7 +65,7 @@ const EditableTitle = ({
           e.currentTarget.blur();
         }
       }}
-      title="Nhấp để sửa tiêu đề"
+      title={t('userResources.dynamicFields.editTitleTooltip', 'Nhấp để sửa tiêu đề')}
     />
   );
 };
@@ -81,12 +83,14 @@ export const ResourceDynamicFields = ({
   assets,
   handleAssetSelect
 }: ResourceDynamicFieldsProps) => {
+  const { t } = useTranslation();
+
   const AssetComboBox = ({ 
     selectedId, 
     onSelect, 
     options, 
-    placeholder = "-- Chọn tài sản từ kho --",
-    emptyText = "Không tìm thấy tài sản."
+    placeholder,
+    emptyText
   }: { 
     selectedId: string, 
     onSelect: (id: string) => void, 
@@ -96,6 +100,9 @@ export const ResourceDynamicFields = ({
   }) => {
     const [open, setOpen] = React.useState(false);
     const selectedAsset = options.find(a => a.id === selectedId);
+    
+    const displayPlaceholder = placeholder || t('userResources.dynamicFields.selectAssetPlaceholder', '-- Chọn tài sản từ kho --');
+    const displayEmptyText = emptyText || t('userResources.dynamicFields.noAssetFound', 'Không tìm thấy tài sản.');
 
     return (
       <Popover open={open} onOpenChange={setOpen}>
@@ -109,10 +116,10 @@ export const ResourceDynamicFields = ({
             <div className="flex items-center gap-2 truncate">
               {selectedAsset ? (
                 <span className="truncate">
-                  📦 {selectedAsset.asset_name} ({selectedAsset.asset_code})
+                  {t('userResources.dynamicFields.assetFormat', { name: selectedAsset.asset_name, code: selectedAsset.asset_code })}
                 </span>
               ) : (
-                <span className="text-slate-400">{placeholder}</span>
+                <span className="text-slate-400">{displayPlaceholder}</span>
               )}
             </div>
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -120,9 +127,9 @@ export const ResourceDynamicFields = ({
         </PopoverTrigger>
         <PopoverContent className="w-full min-w-[400px] p-0" align="start">
           <Command>
-            <CommandInput placeholder="Tìm theo tên hoặc mã tài sản..." className="h-9" />
+            <CommandInput placeholder={t('userResources.dynamicFields.selectAssetPlaceholder', '-- Chọn tài sản từ kho --')} className="h-9" />
             <CommandList>
-              <CommandEmpty>{emptyText}</CommandEmpty>
+              <CommandEmpty>{displayEmptyText}</CommandEmpty>
               <CommandGroup>
                 <CommandItem
                   value="none"
@@ -132,7 +139,7 @@ export const ResourceDynamicFields = ({
                   }}
                 >
                   <Check className={cn("mr-2 h-4 w-4", !selectedId ? "opacity-100" : "opacity-0")} />
-                  -- Không liên kết kho --
+                  {t('userResources.dynamicFields.noInventoryLink')}
                 </CommandItem>
                 {options.map((asset) => (
                   <CommandItem
@@ -154,9 +161,9 @@ export const ResourceDynamicFields = ({
                       <div className="flex items-center gap-2 text-[10px] text-slate-500">
                         <span className="font-mono">{asset.asset_code}</span>
                         {asset.category?.toUpperCase() === 'SOFTWARE' ? (
-                          <span>- Còn {(asset.quantity || 0) - (asset.quantity_allocated || 0)} seats</span>
+                          <span>{t('userResources.dynamicFields.seatsRemaining', { count: (asset.quantity || 0) - (asset.quantity_allocated || 0) })}</span>
                         ) : (
-                          <span>- Sẵn sàng</span>
+                          <span>{t('userResources.dynamicFields.ready')}</span>
                         )}
                       </div>
                     </div>
@@ -276,12 +283,12 @@ export const ResourceDynamicFields = ({
               <EditableTitle 
                 value={formData.details?.section_title}
                 onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
-                defaultText="Thông tin Tài khoản Email"
+                defaultText={t('userResources.dynamicFields.emailSectionTitle')}
                 className="text-blue-700"
               />
             </div>
             <Button type="button" variant="outline" size="sm" onClick={addItem} className="h-7 text-xs flex items-center gap-1 border-blue-200 bg-white">
-              <Plus className="w-3 h-3" /> Thêm Tài khoản
+              <Plus className="w-3 h-3" /> {t('userResources.dynamicFields.addEmailAccount')}
             </Button>
           </div>
 
@@ -304,46 +311,46 @@ export const ResourceDynamicFields = ({
                   <EditableTitle 
                     value={item.details?.item_label}
                     onChange={(val) => updateItem(idx, 'item_label', val)}
-                    defaultText={`Tiêu đề tài nguyên / Tài khoản ${items.length > 1 ? `#${idx + 1}` : ''}`}
+                    defaultText={t('userResources.dynamicFields.emailItemLabel', { index: items.length > 1 ? `#${idx + 1}` : '' })}
                     className="text-xs font-semibold text-slate-500 uppercase tracking-wider"
                   />
                 </div>
                 <Input
-                  placeholder="Gmail, Outlook, Email công ty..."
+                  placeholder={t('userResources.dynamicFields.emailNamePlaceholder')}
                   value={item.resource_name || ''}
                   onChange={(e) => updateItem(idx, 'resource_name', e.target.value)}
                 />
               </div>
 
               <div>
-                <Label>Email đăng ký (nếu khác)</Label>
+                <Label>{t('userResources.dynamicFields.registeredEmail')}</Label>
                 <Input
-                  placeholder="it-admin@company.com"
+                  placeholder={t('userResources.dynamicFields.registeredEmailPlaceholder')}
                   value={item.details?.registered_email || ''}
                   onChange={(e) => updateItem(idx, 'registered_email', e.target.value)}
                 />
               </div>
 
               <div>
-                <Label>Nhà cung cấp</Label>
+                <Label>{t('userResources.dynamicFields.vendor')}</Label>
                 <Input
                   value={item.details?.vendor_name || ''}
-                  placeholder="Google, Microsoft..."
+                  placeholder={t('userResources.dynamicFields.vendorPlaceholder')}
                   onChange={(e) => updateItem(idx, 'vendor_name', e.target.value)}
                 />
               </div>
 
               <div>
-                <Label>Username / Account</Label>
+                <Label>{t('userResources.dynamicFields.username')}</Label>
                 <Input
-                  placeholder="user@gmail.com"
+                  placeholder={t('userResources.dynamicFields.usernamePlaceholder')}
                   value={item.details?.username || ''}
                   onChange={(e) => updateItem(idx, 'username', e.target.value)}
                 />
               </div>
               
               <div>
-                <Label>Password</Label>
+                <Label>{t('userResources.dynamicFields.password')}</Label>
                 <Input
                   type="text"
                   value={item.details?.password || ''}
@@ -360,13 +367,13 @@ export const ResourceDynamicFields = ({
                     checked={item.details?.mfa_enabled || false}
                     onChange={(e) => updateItem(idx, 'mfa_enabled', e.target.checked)}
                   />
-                  <Label htmlFor={`mfa_enabled_${idx}`} className="text-sm font-semibold">Bảo mật 2 lớp (2FA/MFA) đã bật</Label>
+                  <Label htmlFor={`mfa_enabled_${idx}`} className="text-sm font-semibold">{t('userResources.dynamicFields.mfaEnabled')}</Label>
                 </div>
                 
                 {item.details?.mfa_enabled && (
                   <div className="grid grid-cols-2 gap-3 pl-6">
                     <div>
-                      <Label className="text-xs">Phương thức MFA</Label>
+                      <Label className="text-xs">{t('userResources.dynamicFields.mfaMethod')}</Label>
                       <select
                         title="MFA method"
                         className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
@@ -380,7 +387,7 @@ export const ResourceDynamicFields = ({
                       </select>
                     </div>
                     <div>
-                      <Label className="text-xs">Email/SĐT khôi phục</Label>
+                      <Label className="text-xs">{t('userResources.dynamicFields.recoveryContact')}</Label>
                       <Input
                         className="h-8 text-xs font-mono"
                         value={item.details?.recovery_contact || ''}
@@ -395,12 +402,12 @@ export const ResourceDynamicFields = ({
           ))}
           
           <div className="col-span-2 pt-2">
-            <Label className="flex items-center gap-2 mb-1.5 opacity-80 text-blue-800 font-semibold">Liên kết với Gói License (từ Kho)</Label>
+            <Label className="flex items-center gap-2 mb-1.5 opacity-80 text-blue-800 font-semibold">{t('userResources.dynamicFields.licenseLink')}</Label>
             <AssetComboBox 
               selectedId={formData.related_asset_id}
               onSelect={handleAssetSelect}
               options={assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE')}
-              placeholder="-- Cấp phát tự do (Không liên kết kho) --"
+              placeholder={t('userResources.dynamicFields.freeAllocation')}
             />
           </div>
         </div>
@@ -415,21 +422,21 @@ export const ResourceDynamicFields = ({
             <EditableTitle 
               value={formData.details?.section_title}
               onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
-              defaultText="Thông tin Truy cập VPN"
+              defaultText={t('userResources.dynamicFields.vpnSectionTitle')}
               className="text-orange-700"
             />
           </div>
           <div className="col-span-2">
-            <Label htmlFor="vpn_host">Server / Host IP</Label>
+            <Label htmlFor="vpn_host">{t('userResources.dynamicFields.vpnHost')}</Label>
             <Input
               id="vpn_host"
-              placeholder="vpn.company.com / 103.x.x.x"
+              placeholder={t('userResources.dynamicFields.vpnHostPlaceholder')}
               value={formData.access_url || ''}
               onChange={(e) => setFormData((prev: any) => ({ ...prev, access_url: e.target.value }))}
             />
           </div>
           <div>
-            <Label htmlFor="vpn_protocol">Giao thức (Protocol)</Label>
+            <Label htmlFor="vpn_protocol">{t('userResources.dynamicFields.vpnProtocol')}</Label>
             <select
               id="vpn_protocol"
               title="VPN protocol"
@@ -444,19 +451,19 @@ export const ResourceDynamicFields = ({
             </select>
           </div>
           <div>
-            <Label htmlFor="vpn_ip">IP Whitelist / Range</Label>
+            <Label htmlFor="vpn_ip">{t('userResources.dynamicFields.vpnIp')}</Label>
             <Input
               id="vpn_ip"
-              placeholder="192.168.1.0/24"
+              placeholder={t('userResources.dynamicFields.vpnIpPlaceholder')}
               value={formData.details?.ip_whitelist || ''}
               onChange={(e) => setFormData((prev: any) => ({ ...prev, details: { ...prev.details, ip_whitelist: e.target.value } }))}
             />
           </div>
           <div className="col-span-2">
-            <Label htmlFor="vpn_config">Đường dẫn File Cấu hình / Cert</Label>
+            <Label htmlFor="vpn_config">{t('userResources.dynamicFields.vpnConfig')}</Label>
             <Input
               id="vpn_config"
-              placeholder="config_it_admin.ovpn"
+              placeholder={t('userResources.dynamicFields.vpnConfigPlaceholder')}
               className="font-mono text-xs"
               value={formData.details?.config_path || ''}
               onChange={(e) => setFormData((prev: any) => ({ ...prev, details: { ...prev.details, config_path: e.target.value } }))}
@@ -472,7 +479,7 @@ export const ResourceDynamicFields = ({
                 checked={formData.mfa_enabled}
                 onChange={(e) => setFormData((prev: any) => ({ ...prev, mfa_enabled: e.target.checked }))}
               />
-              <Label htmlFor="mfa_vpn" className="text-sm font-semibold">Tài khoản có 2FA/MFA</Label>
+              <Label htmlFor="mfa_vpn" className="text-sm font-semibold">{t('userResources.dynamicFields.vpnMfa')}</Label>
             </div>
           </div>
         </div>
@@ -584,12 +591,12 @@ export const ResourceDynamicFields = ({
               <EditableTitle 
                 value={formData.details?.section_title}
                 onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
-                defaultText="Thông tin Truy cập Hệ thống"
+                defaultText={t('userResources.dynamicFields.systemSectionTitle')}
                 className="text-orange-700"
               />
             </div>
             <Button type="button" variant="outline" size="sm" onClick={addItem} className="h-7 text-xs flex items-center gap-1">
-              <Plus className="w-3 h-3" /> Thêm Link
+              <Plus className="w-3 h-3" /> {t('userResources.dynamicFields.addLink')}
             </Button>
           </div>
           
@@ -612,34 +619,34 @@ export const ResourceDynamicFields = ({
                   <EditableTitle 
                     value={item.details?.item_label}
                     onChange={(val) => updateItem(idx, 'item_label', val)}
-                    defaultText={`Tiêu đề tài nguyên / Tài khoản ${items.length > 1 ? `#${idx + 1}` : ''}`}
+                    defaultText={t('userResources.dynamicFields.systemItemLabel', { index: items.length > 1 ? `#${idx + 1}` : '' })}
                     className="text-xs font-semibold text-slate-500 uppercase tracking-wider"
                   />
                 </div>
                 <Input
-                  placeholder="Gmail, Outlook, Email công ty..."
+                  placeholder={t('userResources.dynamicFields.systemNamePlaceholder')}
                   value={item.resource_name || ''}
                   onChange={(e) => updateItem(idx, 'resource_name', e.target.value)}
                 />
               </div>
 
               <div className="col-span-2">
-                <Label>Link truy cập (URL)</Label>
+                <Label>{t('userResources.dynamicFields.accessUrl')}</Label>
                 <Input
-                  placeholder="https://..."
+                  placeholder={t('userResources.dynamicFields.accessUrlPlaceholder')}
                   value={item.details?.access_url || ''}
                   onChange={(e) => updateItem(idx, 'access_url', e.target.value)}
                 />
               </div>
               <div>
-                <Label>Username / Account</Label>
+                <Label>{t('userResources.dynamicFields.username')}</Label>
                 <Input
                   value={item.details?.username || ''}
                   onChange={(e) => updateItem(idx, 'username', e.target.value)}
                 />
               </div>
               <div>
-                <Label>Password</Label>
+                <Label>{t('userResources.dynamicFields.password')}</Label>
                 <Input
                   type="text"
                   value={item.details?.password || ''}
@@ -647,9 +654,9 @@ export const ResourceDynamicFields = ({
                 />
               </div>
               <div className="col-span-2">
-                <Label>Quyền hạn (Role)</Label>
+                <Label>{t('userResources.dynamicFields.systemRole')}</Label>
                 <Input
-                  placeholder="Admin, Editor, Viewer..."
+                  placeholder={t('userResources.dynamicFields.systemRolePlaceholder')}
                   value={item.details?.role || ''}
                   onChange={(e) => updateItem(idx, 'role', e.target.value)}
                 />
@@ -669,41 +676,42 @@ export const ResourceDynamicFields = ({
             <EditableTitle 
               value={formData.details?.section_title}
               onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
-              defaultText="Thông tin License / App"
+              defaultText={t('userResources.dynamicFields.licenseSectionTitle')}
               className="text-green-700"
             />
           </div>
           <div className="col-span-2">
-            <Label className="flex items-center gap-2 mb-1.5 opacity-80 text-green-800 font-semibold">Liên kết với Bản quyền Phần mềm (từ Kho)</Label>
+            <Label className="flex items-center gap-2 mb-1.5 opacity-80 text-green-800 font-semibold">{t('userResources.dynamicFields.licenseAssetLink')}</Label>
             <AssetComboBox 
               selectedId={formData.related_asset_id}
               onSelect={handleAssetSelect}
               options={assets.filter(a => a.category?.toUpperCase() === 'SOFTWARE')}
-              placeholder="-- Cấp phát tự do (Không liên kết kho) --"
+              placeholder={t('userResources.dynamicFields.freeAllocation')}
             />
           </div>
           
           <div className="col-span-2">
-            <Label htmlFor="license_key">License Key / Serial / Code</Label>
+            <Label htmlFor="license_key">{t('userResources.dynamicFields.licenseKey')}</Label>
             <Input
               id="license_key"
               className="font-mono bg-white"
-              placeholder="XXXX-XXXX-XXXX-XXXX"
+              placeholder={t('userResources.dynamicFields.licenseKeyPlaceholder')}
               value={formData.license_key || ''}
               onChange={(e) => setFormData((prev: any) => ({ ...prev, license_key: e.target.value }))}
             />
           </div>
           <div>
-            <Label htmlFor="sw_version">Phiên bản (Version)</Label>
+            <Label htmlFor="sw_version">{t('userResources.dynamicFields.softwareVersion')}</Label>
             <Input
               id="sw_version"
               className="bg-white"
+              placeholder={t('userResources.dynamicFields.softwareVersionPlaceholder')}
               value={formData.os_environment || ''}
               onChange={(e) => setFormData((prev: any) => ({ ...prev, os_environment: e.target.value }))}
             />
           </div>
           <div>
-            <Label htmlFor="registered_email_sw">Email đăng ký / Login</Label>
+            <Label htmlFor="registered_email_sw">{t('userResources.dynamicFields.registeredEmailSw')}</Label>
             <Input
               id="registered_email_sw"
               className="bg-white"
@@ -721,7 +729,7 @@ export const ResourceDynamicFields = ({
                 checked={formData.mfa_enabled}
                 onChange={(e) => setFormData((prev: any) => ({ ...prev, mfa_enabled: e.target.checked }))}
               />
-              <Label htmlFor="mfa_enabled_sw" className="text-sm font-semibold">Tài khoản này có 2FA/MFA</Label>
+              <Label htmlFor="mfa_enabled_sw" className="text-sm font-semibold">{t('userResources.dynamicFields.mfaEnabledSw')}</Label>
             </div>
           </div>
         </div>
@@ -855,12 +863,12 @@ export const ResourceDynamicFields = ({
               <EditableTitle 
                 value={formData.details?.section_title}
                 onChange={(val) => setFormData(prev => ({ ...prev, details: { ...prev.details, section_title: val } }))}
-                defaultText="Cấu hình & Thiết bị phần cứng"
+                defaultText={t('userResources.dynamicFields.hardwareSectionTitle')}
                 className="text-teal-700"
               />
             </div>
             <Button type="button" variant="outline" size="sm" onClick={addItem} className="h-7 text-xs flex items-center gap-1 border-teal-200 bg-white">
-              <Plus className="w-3 h-3" /> Thêm thiết bị/Phụ kiện
+              <Plus className="w-3 h-3" /> {t('userResources.dynamicFields.addHardwareItem')}
             </Button>
           </div>
 
@@ -884,7 +892,7 @@ export const ResourceDynamicFields = ({
                   <EditableTitle 
                     value={item.details?.item_label}
                     onChange={(val) => updateItem(idx, 'item_label', val)}
-                    defaultText={`Liên kết với Thiết bị ${items.length > 1 ? `#${idx + 1}` : ''} trong Kho`}
+                    defaultText={t('userResources.dynamicFields.hardwareItemLabel', { index: items.length > 1 ? `#${idx + 1}` : '' })}
                     className="text-sm font-bold text-blue-700"
                   />
                 </div>
@@ -892,50 +900,50 @@ export const ResourceDynamicFields = ({
                   selectedId={item.asset_id || (idx === 0 ? formData.related_asset_id : '')}
                   onSelect={(val) => updateItem(idx, 'asset_id', val)}
                   options={assets.filter(a => a.category?.toUpperCase() !== 'SOFTWARE')}
-                  placeholder="-- Chọn thiết bị từ kho (Laptop, Chuột, Túi...) --"
+                  placeholder={t('userResources.dynamicFields.hardwareAssetPlaceholder')}
                 />
               </div>
 
               <div className="col-span-2">
-                <Label>Tên hiển thị trên biên bản</Label>
+                <Label>{t('userResources.dynamicFields.hardwareNamePlaceholder', 'Tên hiển thị trên biên bản')}</Label>
                 <Input
-                  placeholder="VD: Laptop Dell, Chuột Logitech..."
+                  placeholder={t('userResources.dynamicFields.hardwareNamePlaceholder', 'VD: Laptop Dell, Chuột Logitech...')}
                   value={item.resource_name || ''}
                   onChange={(e) => updateItem(idx, 'resource_name', e.target.value)}
                 />
               </div>
 
               <div>
-                <Label>Cấu hình / OS</Label>
+                <Label>{t('userResources.dynamicFields.hardwareOs')}</Label>
                 <Input
-                  placeholder="Windows 11, Core i5..."
+                  placeholder={t('userResources.dynamicFields.hardwareOsPlaceholder')}
                   value={item.details?.os_environment || ''}
                   onChange={(e) => updateItem(idx, 'os_environment', e.target.value)}
                 />
               </div>
 
               <div>
-                <Label>Phụ kiện (Ghi chú thêm)</Label>
+                <Label>{t('userResources.dynamicFields.hardwareAccessories')}</Label>
                 <Input
-                  placeholder="Sạc, Cáp, Túi..."
+                  placeholder={t('userResources.dynamicFields.hardwareAccessoriesPlaceholder')}
                   value={item.details?.accessories || ''}
                   onChange={(e) => updateItem(idx, 'accessories', e.target.value)}
                 />
               </div>
 
               <div>
-                <Label>Username Account</Label>
+                <Label>{t('userResources.dynamicFields.hardwareUsername')}</Label>
                 <Input
-                  placeholder="admin / user..."
+                  placeholder={t('userResources.dynamicFields.hardwareUsernamePlaceholder')}
                   value={item.details?.username || ''}
                   onChange={(e) => updateItem(idx, 'username', e.target.value)}
                 />
               </div>
 
               <div>
-                <Label>Password</Label>
+                <Label>{t('userResources.dynamicFields.hardwarePassword')}</Label>
                 <Input
-                  placeholder="Mật khẩu khởi tạo..."
+                  placeholder={t('userResources.dynamicFields.hardwarePasswordPlaceholder')}
                   value={item.details?.password || ''}
                   onChange={(e) => updateItem(idx, 'password', e.target.value)}
                 />
@@ -944,10 +952,10 @@ export const ResourceDynamicFields = ({
           ))}
 
           <div className="col-span-2">
-            <Label htmlFor="physical_location">Vị trí bàn giao / Chỗ làm việc (Chung)</Label>
+            <Label htmlFor="physical_location">{t('userResources.dynamicFields.physicalLocation')}</Label>
             <Input
               id="physical_location"
-              placeholder="Văn phòng HCM, Phòng họp..."
+              placeholder={t('userResources.dynamicFields.physicalLocationPlaceholder')}
               value={formData.physical_location || ''}
               onChange={(e) => setFormData((prev: any) => ({ ...prev, physical_location: e.target.value }))}
               className="bg-white border-teal-100"

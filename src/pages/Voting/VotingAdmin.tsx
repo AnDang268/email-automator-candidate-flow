@@ -18,7 +18,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { usePermissions } from "../../hooks/usePermissions";
 import type { VoteAct, VoteJudge, VoteScoringCriteria } from "../../types/voting";
 import { VoteEmailService } from "../../services/voting/voteEmailService";
-import { HeaderActionButton, HeaderActionButtonGroup } from "../../components/ui/header-action-button";
+import { PageHeader } from "../../components/ui/responsive-layout";
 
 // Voting Admin page to manage master data: Judges & Acts  
 // - Integrated with HR Authentication system
@@ -587,32 +587,39 @@ const VotingAdmin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="bg-gradient-to-r from-white via-gray-50 to-red-50 border-b border-gray-100">
-        <div className="container mx-auto px-4 py-8 max-w-6xl">
-          <div className="rounded-2xl p-6 bg-white border border-gray-200 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-red-700">
-                  Quản lý hệ thống Voting
-                </h1>
-                <p className="text-gray-600 text-sm mt-1">
-                  Quản lý giám khảo, tiết mục, tiêu chí và gửi email mời chấm điểm
-                </p>
-              </div>
-              <HeaderActionButtonGroup>
-                <HeaderActionButton icon={RotateCcw} onClick={() => window.location.reload()}>
-                  Làm mới
-                </HeaderActionButton>
-                <HeaderActionButton icon={Settings} onClick={() => window.open('/voting/dashboard', '_self')}>
-                  Dashboard Voting
-                </HeaderActionButton>
-              </HeaderActionButtonGroup>
-            </div>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+      <PageHeader
+        title="Quản lý hệ thống Voting"
+        description="Quản lý giám khảo, tiết mục, tiêu chí và gửi email mời chấm điểm"
+        badge="ADMIN"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/" },
+          { label: "Voting", href: "/voting" },
+          { label: "Quản trị", href: "/voting/admin" }
+        ]}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.location.reload()}
+              className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Làm mới
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.open('/voting/dashboard', '_self')}
+              className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <Settings className="h-4 w-4 mr-2" />
+              Dashboard Voting
+            </Button>
+          </>
+        }
+      />
 
       <main className="container mx-auto px-4 pb-12 max-w-6xl">
         {!canWrite && (

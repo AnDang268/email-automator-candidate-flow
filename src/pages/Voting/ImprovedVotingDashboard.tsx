@@ -16,7 +16,7 @@ import { VoteScoringService } from "../../services/voting/voteScoringService";
 import { VotingPeriodStatus } from "../../components/voting/VotingPeriodStatus";
 import { VoteDataInitializer } from "../../services/voting/voteDataInitializer";
 import { useToast } from "../../hooks/use-toast";
-import { HeaderActionButton, HeaderActionButtonGroup } from "../../components/ui/header-action-button";
+import { PageHeader } from "../../components/ui/responsive-layout";
 import type { VoteActScoreSummary, VoteJudgeScoringProgress, VoteAct, VoteJudge } from "../../types/voting";
 
 const ImprovedVotingDashboard: React.FC = () => {
@@ -123,35 +123,49 @@ const ImprovedVotingDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50">
-      <header className="bg-gradient-to-r from-white via-gray-50 to-red-50 border-b border-gray-100">
-        <div className="container mx-auto px-4 py-8 max-w-6xl">
-          <div className="rounded-2xl p-6 bg-white border border-gray-200 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-xl flex items-center justify-center shadow-lg">
-                  <Trophy className="w-8 h-8 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-red-700">
-                    Improved Voting Dashboard
-                  </h1>
-                  <p className="text-gray-600 text-sm mt-1">
-                    Kết quả bình chọn và thống kê real-time
-                  </p>
-                </div>
-              </div>
-              <HeaderActionButtonGroup>
-                {isAdmin && (
-                  <HeaderActionButton icon={Settings} onClick={() => navigate("/voting/admin")}>Quản lý</HeaderActionButton>
-                )}
-                <HeaderActionButton icon={BarChart3} onClick={() => navigate("/dashboard")}>Về Dashboard chính</HeaderActionButton>
-                <HeaderActionButton icon={RefreshCw} onClick={handleRefresh}>Làm mới</HeaderActionButton>
-              </HeaderActionButtonGroup>
-            </div>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+      <PageHeader
+        title="Improved Voting Dashboard"
+        description="Kết quả bình chọn và thống kê real-time"
+        badge="VOTING"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/" },
+          { label: "Voting", href: "/voting" }
+        ]}
+        actions={
+          <>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate("/voting/admin")}
+                className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <Settings className="h-4 w-4 mr-2" />
+                Quản lý
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/dashboard")}
+              className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Về Dashboard chính
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRefresh}
+              className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Làm mới
+            </Button>
+          </>
+        }
+      />
 
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="space-y-8 py-8">

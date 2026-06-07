@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
 import { 
   FileText, 
@@ -81,6 +82,7 @@ interface AppCategory {
 
 export function BudgetManager() {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [items, setItems] = useState<BudgetItem[]>([]);
@@ -96,7 +98,7 @@ export function BudgetManager() {
   const [submitting, setSubmitting] = useState(false);
 
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('Đầu tư');
+  const [category, setCategory] = useState(t('budget.categories.INVESTMENT'));
   const [parentCategory, setParentCategory] = useState('');
   const [plannedAmount, setPlannedAmount] = useState('0');
   const [note, setNote] = useState('');
@@ -224,7 +226,7 @@ export function BudgetManager() {
         setTransactions(allTrans);
       }
     } catch (err: any) {
-      toast({ title: 'Lỗi tải dữ liệu', description: err.message, variant: 'destructive' });
+      toast({ title: t('purchaseRequests.loadError'), description: err.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -258,9 +260,9 @@ export function BudgetManager() {
       setShowDialog(false);
       setEditingCell(null);
       loadBudgetData();
-      toast({ title: 'Thành công', description: 'Dữ liệu đã được cập nhật' });
+      toast({ title: t('common.success'), description: t('budget.groupUpdated') });
     } catch (err: any) {
-      toast({ title: 'Lỗi', description: err.message, variant: 'destructive' });
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -268,7 +270,7 @@ export function BudgetManager() {
 
   const stats = useMemo(() => {
     const totalApproved = items.filter(i => i.status === 'APPROVED').reduce((sum, i) => sum + i.planned_amount, 0);
-    const totalProject = items.filter(i => i.category === 'Đầu tư' && i.status !== 'APPROVED').reduce((sum, i) => sum + i.planned_amount, 0);
+    const totalProject = items.filter(i => i.category === t('budget.categories.INVESTMENT') && i.status !== 'APPROVED').reduce((sum, i) => sum + i.planned_amount, 0);
     const totalSpent = items.reduce((sum, i) => sum + i.actual_spent, 0);
     return { 
       totalApproved, 
@@ -363,15 +365,15 @@ export function BudgetManager() {
   const collapseAll = () => setExpandedNodes(new Set());
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Xác nhận xóa hạng mục này?')) return;
+    if (!window.confirm(t('budget.confirmDelete'))) return;
     try {
       setLoading(true);
       const { error } = await supabase.from('budget_items').delete().eq('id', id);
       if (error) throw error;
-      toast({ title: 'Đã xóa', description: 'Hạng mục đã được gỡ bỏ' });
+      toast({ title: t('budget.deleted'), description: t('budget.itemRemoved') });
       loadBudgetData();
     } catch (err: any) {
-      toast({ title: 'Lỗi xóa', description: err.message, variant: 'destructive' });
+      toast({ title: t('budget.deleteError'), description: err.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -403,12 +405,12 @@ export function BudgetManager() {
           .eq('parent_category', oldName);
         if (updateItemsErr) throw updateItemsErr;
       }
-      toast({ title: 'Thành công', description: `Đã cập nhật nhóm chi phí` });
+      toast({ title: t('common.success'), description: t('budget.groupUpdated') });
       setEditingGroupName(null);
       loadBudgetData();
       loadCategories();
     } catch (err: any) {
-      toast({ title: 'Lỗi cập nhật', description: err.message, variant: 'destructive' });
+      toast({ title: t('budget.updateError'), description: err.message, variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -429,12 +431,12 @@ export function BudgetManager() {
           sort_order: dbGroups.length * 10 + 10
         }]);
       if (error) throw error;
-      toast({ title: 'Thành công', description: `Đã thêm nhóm "${newGroupName}"` });
+      toast({ title: t('common.success'), description: t('budget.groupAdded', { name: newGroupName }) });
       setNewGroupName('');
       setNewGroupParentId(null);
       loadCategories();
     } catch (err: any) {
-      toast({ title: 'Lỗi thêm nhóm', description: err.message, variant: 'destructive' });
+      toast({ title: t('budget.addGroupError'), description: err.message, variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -489,11 +491,11 @@ export function BudgetManager() {
       const { error: delErr } = await supabase.from('app_categories').delete().eq('id', group.id);
       if (delErr) throw delErr;
 
-      toast({ title: 'Đã xóa', description: `Đã xóa nhóm ${groupName}` });
+      toast({ title: t('budget.deleted'), description: t('budget.groupDeleted', { name: groupName }) });
       await Promise.all([loadBudgetData(), loadCategories()]);
       setGroupSearch('');
     } catch (err: any) {
-      toast({ title: 'Lỗi xóa nhóm', description: err.message, variant: 'destructive' });
+      toast({ title: t('budget.deleteGroupError'), description: err.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -515,7 +517,7 @@ export function BudgetManager() {
           if (!data[i][1]) continue;
           importedItems.push({
             name: data[i][1],
-            category: data[i][2] || 'Định phí',
+            category: data[i][2] || t('budget.categories.FIXED'),
             year: parseInt(selectedYear),
             planned_amount: parseFloat(String(data[i][5]).replace(/[^0-9]/g, '')) || 0,
             status: 'APPROVED',
@@ -524,10 +526,10 @@ export function BudgetManager() {
         }
         const { error } = await supabase.from('budget_items').insert(importedItems);
         if (error) throw error;
-        toast({ title: 'Nhập thành công', description: `Đã nhập ${importedItems.length} hạng mục` });
+        toast({ title: t('budget.importSuccess'), description: t('budget.importedCount', { count: importedItems.length }) });
         loadBudgetData();
       } catch (err: any) {
-        toast({ title: 'Lỗi Excel', description: err.message, variant: 'destructive' });
+        toast({ title: t('budget.excelError'), description: err.message, variant: 'destructive' });
       } finally {
         setLoading(false);
       }
@@ -549,13 +551,13 @@ export function BudgetManager() {
         
         // 1. Add Category/Group row
         rows.push({
-          'Hạng mục / Chi tiết': `${indent}${icon}${node.name.toUpperCase()}`,
-          'Ngày': '-',
-          'Dự toán (VNĐ)': node.planned,
-          'Thực chi (VNĐ)': node.actual,
-          'Còn lại (VNĐ)': node.planned - node.actual,
-          'Tỷ lệ (%)': node.planned > 0 ? ((node.actual / node.planned) * 100).toFixed(1) : '0',
-          'Ghi chú': ''
+          [t('budget.columns.itemDetail')]: `${indent}${icon}${node.name.toUpperCase()}`,
+          [t('common.date')]: '-',
+          [t('budget.columns.plannedAmount')]: node.planned,
+          [t('budget.columns.actualSpent')]: node.actual,
+          [t('budget.columns.remaining')]: node.planned - node.actual,
+          [t('budget.columns.ratio')]: node.planned > 0 ? ((node.actual / node.planned) * 100).toFixed(1) : '0',
+          [t('common.notes')]: ''
         });
 
         // 2. Add Budget Items (📄)
@@ -563,13 +565,13 @@ export function BudgetManager() {
           node.items.forEach((item: any) => {
             const itemIndent = "  ".repeat(depth + 1);
             rows.push({
-              'Hạng mục / Chi tiết': `${itemIndent}📄 ${item.name}`,
-              'Ngày': '-',
-              'Dự toán (VNĐ)': item.planned_amount,
-              'Thực chi (VNĐ)': item.actual_spent || 0,
-              'Còn lại (VNĐ)': item.planned_amount - (item.actual_spent || 0),
-              'Tỷ lệ (%)': item.planned_amount > 0 ? (((item.actual_spent || 0) / item.planned_amount) * 100).toFixed(1) : '0',
-              'Ghi chú': item.note || ''
+              [t('budget.columns.itemDetail')]: `${itemIndent}📄 ${item.name}`,
+              [t('common.date')]: '-',
+              [t('budget.columns.plannedAmount')]: item.planned_amount,
+              [t('budget.columns.actualSpent')]: item.actual_spent || 0,
+              [t('budget.columns.remaining')]: item.planned_amount - (item.actual_spent || 0),
+              [t('budget.columns.ratio')]: item.planned_amount > 0 ? (((item.actual_spent || 0) / item.planned_amount) * 100).toFixed(1) : '0',
+              [t('common.notes')]: item.note || ''
             });
 
             // 3. Add Transaction Details for this item (💸)
@@ -578,13 +580,13 @@ export function BudgetManager() {
               itemTransactions.forEach((t: any) => {
                 const transIndent = "  ".repeat(depth + 2);
                 rows.push({
-                  'Hạng mục / Chi tiết': `${transIndent}💸 [Chi tiết] ${t.title}`,
-                  'Ngày': new Date(t.created_at).toLocaleDateString('vi-VN'),
-                  'Dự toán (VNĐ)': 0,
-                  'Thực chi (VNĐ)': t.amount,
-                  'Còn lại (VNĐ)': -t.amount,
-                  'Tỷ lệ (%)': '-',
-                  'Ghi chú': t.note || ''
+                  [t('budget.columns.itemDetail')]: `${transIndent}💸 [Chi tiết] ${t.title}`,
+                  [t('common.date')]: new Date(t.created_at).toLocaleDateString('vi-VN'),
+                  [t('budget.columns.plannedAmount')]: 0,
+                  [t('budget.columns.actualSpent')]: t.amount,
+                  [t('budget.columns.remaining')]: -t.amount,
+                  [t('budget.columns.ratio')]: '-',
+                  [t('common.notes')]: t.note || ''
                 });
               });
             }

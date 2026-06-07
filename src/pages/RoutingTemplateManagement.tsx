@@ -11,6 +11,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -85,6 +86,7 @@ interface Department {
 import { PageHeader } from "@/components/ui/responsive-layout";
 
 export default function RoutingTemplateManagement() {
+  const { t } = useTranslation();
   const { can } = usePermissions();
   const [templates, setTemplates] = useState<TemplateWithStats[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -113,11 +115,11 @@ export default function RoutingTemplateManagement() {
   const { exportCSV, exportExcel } = useTableExport({
     filename: 'routing-templates',
     columns: [
-      { key: 'name', label: 'Tên Template' },
-      { key: 'department_name', label: 'Phòng ban' },
-      { key: 'rounds_count', label: 'Số vòng PV' },
-      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
-      { key: 'created_at', label: 'Ngày tạo', format: formatters.datetime },
+      { key: 'name', label: t('routingTemplates.columns.name') },
+      { key: 'department_name', label: t('routingTemplates.columns.dept') },
+      { key: 'rounds_count', label: t('routingTemplates.columns.rounds') },
+      { key: 'is_active', label: t('routingTemplates.columns.status'), format: formatters.boolean },
+      { key: 'created_at', label: t('routingTemplates.columns.createdAt'), format: formatters.datetime },
     ]
   });
 
@@ -222,7 +224,7 @@ export default function RoutingTemplateManagement() {
       console.log('✅ Loaded', templatesWithStats.length, 'routing templates');
     } catch (error) {
       console.error('❌ Error loading templates:', error);
-      toast.error('Không thể tải danh sách routing templates');
+      toast.error(t('hr.errorLoadingDataDesc'));
     } finally {
       setIsLoading(false);
     }
@@ -232,12 +234,12 @@ export default function RoutingTemplateManagement() {
     if (!templateToDelete) return;
 
     try {
-      console.log('🗑️ Deleting template:', templateToDelete.id);
+      console.log('🗑/ Deleting template:', templateToDelete.id);
 
       // Check if template is being used
       if (templateToDelete.candidates_count && templateToDelete.candidates_count > 0) {
         toast.error(
-          `Không thể xóa! Template này đang được sử dụng bởi ${templateToDelete.candidates_count} ứng viên.`,
+          t('routingTemplates.deleteConfirmUsedError', { count: templateToDelete.candidates_count }),
           { duration: 5000 }
         );
         setTemplateToDelete(null);
@@ -251,11 +253,11 @@ export default function RoutingTemplateManagement() {
 
       if (error) throw error;
 
-      toast.success('Đã xóa routing template');
+      toast.success(t('hr.deleteSuccess'));
       loadTemplates();
     } catch (error) {
       console.error('❌ Error deleting template:', error);
-      toast.error('Không thể xóa routing template');
+      toast.error(t('hr.deleteErrorDesc'));
     } finally {
       setTemplateToDelete(null);
     }
@@ -263,7 +265,7 @@ export default function RoutingTemplateManagement() {
 
   const handleBulkDelete = async () => {
     try {
-      console.log('🗑️ Bulk deleting templates:', selectedIds);
+      console.log('🗑/ Bulk deleting templates:', selectedIds);
 
       const result = await RoutingTemplateService.bulkDeleteTemplates(Array.from(selectedIds));
 
@@ -274,7 +276,9 @@ export default function RoutingTemplateManagement() {
       if (result.data && result.data.failed.length > 0) {
         toast.error(
           <div>
-            <div className="font-semibold">Không thể xóa một số templates:</div>
+            <div className="font-semibold">
+              {t('common.language') === 'vi' ? 'Không thể xóa một số templates:' : 'Could not delete some templates:'}
+            </div>
             <ul className="mt-2 space-y-1">
               {result.data.failed.map(f => (
                 <li key={f.id} className="text-sm">
@@ -286,7 +290,7 @@ export default function RoutingTemplateManagement() {
           { duration: 8000 }
         );
       } else {
-        toast.success(result.message || 'Đã xóa templates thành công');
+        toast.success(result.message || t('hr.deleteSuccess'));
       }
 
       setSelectedIds(new Set());
@@ -294,7 +298,7 @@ export default function RoutingTemplateManagement() {
       loadTemplates();
     } catch (error) {
       console.error('❌ Error bulk deleting templates:', error);
-      toast.error('Không thể xóa routing templates');
+      toast.error(t('hr.deleteErrorDesc'));
     }
   };
 
@@ -307,11 +311,11 @@ export default function RoutingTemplateManagement() {
 
       if (error) throw error;
 
-      toast.success(template.is_active ? 'Đã vô hiệu hóa template' : 'Đã kích hoạt template');
+      toast.success(template.is_active ? t('routingTemplates.toastDeactivated') : t('routingTemplates.toastActivated'));
       loadTemplates();
     } catch (error) {
       console.error('❌ Error updating template:', error);
-      toast.error('Không thể cập nhật trạng thái');
+      toast.error(t('common.error'));
     }
   };
 
@@ -365,7 +369,7 @@ export default function RoutingTemplateManagement() {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center space-y-2">
           <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
-          <p className="text-sm text-muted-foreground">Đang tải routing templates...</p>
+          <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -375,22 +379,22 @@ export default function RoutingTemplateManagement() {
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
-          title="Quản lý Routing Templates"
-          description="Cấu hình quy trình phỏng vấn cho từng phòng ban"
+          title={t('routingTemplates.title')}
+          description={t('routingTemplates.description')}
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
-            { label: "Routing Templates", href: "/routing-templates" }
+            { label: t('sidebar.menu.Dashboard'), href: "/" },
+            { label: t('sidebar.menu.Routing Templates'), href: "/routing-templates" }
           ]}
           actions={
             <div className="flex gap-2">
               <Button onClick={() => loadTemplates()} variant="outline" size="sm">
                 <RefreshCw className="h-4 w-4 mr-2" />
-                Refresh
+                {t('common.refresh')}
               </Button>
               {can.addRoutingTemplate() && (
                 <Button onClick={() => setIsCreating(true)} className="bg-blue-600 hover:bg-blue-700 font-medium">
                   <Plus className="h-4 w-4 mr-2" />
-                  Tạo Template Mới
+                  {t('routingTemplates.createBtn')}
                 </Button>
               )}
             </div>
@@ -407,9 +411,9 @@ export default function RoutingTemplateManagement() {
           <div className="flex items-center gap-3">
             <AlertTriangle className="h-5 w-5 text-yellow-600" />
             <div>
-              <h3 className="font-semibold text-yellow-800">Chưa có Template Mặc định</h3>
+              <h3 className="font-semibold text-yellow-800">{t('routingTemplates.noDefaultTemplateTitle')}</h3>
               <p className="text-sm text-yellow-700">
-                Hệ thống cần một routing template mặc định (không gắn với phòng ban nào) để xử lý các trường hợp fallback.
+                {t('routingTemplates.noDefaultTemplateDesc')}
               </p>
             </div>
           </div>
@@ -419,7 +423,7 @@ export default function RoutingTemplateManagement() {
             className="border-yellow-300 bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
             onClick={() => setIsCreating(true)}
           >
-            Tạo ngay
+            {t('routingTemplates.createNow')}
           </Button>
         </div>
       )}
@@ -429,7 +433,7 @@ export default function RoutingTemplateManagement() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Tổng Templates
+              {t('routingTemplates.stats.total')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -439,7 +443,7 @@ export default function RoutingTemplateManagement() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Templates Đang Hoạt Động
+              {t('routingTemplates.stats.active')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -449,7 +453,7 @@ export default function RoutingTemplateManagement() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Tổng Vòng Phỏng Vấn
+              {t('routingTemplates.stats.rounds')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -465,7 +469,7 @@ export default function RoutingTemplateManagement() {
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Tìm kiếm template (tên, mô tả)..."
+                placeholder={t('routingTemplates.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 className="pl-10"
@@ -477,10 +481,10 @@ export default function RoutingTemplateManagement() {
                 onValueChange={handleDepartmentFilterChange}
               >
                 <SelectTrigger className="w-[200px]">
-                  <SelectValue placeholder="Lọc theo phòng ban" />
+                  <SelectValue placeholder={t('routingTemplates.filterDept')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tất cả phòng ban</SelectItem>
+                  <SelectItem value="all">{t('routingTemplates.allDepts')}</SelectItem>
                   {departments.map(dept => (
                     <SelectItem key={dept.id} value={String(dept.id)}>
                       {dept.name}
@@ -494,12 +498,12 @@ export default function RoutingTemplateManagement() {
                 onValueChange={handleActiveFilterChange}
               >
                 <SelectTrigger className="w-[200px]">
-                  <SelectValue placeholder="Lọc theo trạng thái" />
+                  <SelectValue placeholder={t('routingTemplates.filterStatus')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                  <SelectItem value="active">Đang hoạt động</SelectItem>
-                  <SelectItem value="inactive">Vô hiệu hóa</SelectItem>
+                  <SelectItem value="all">{t('routingTemplates.allStatuses')}</SelectItem>
+                  <SelectItem value="active">{t('routingTemplates.activeStatus')}</SelectItem>
+                  <SelectItem value="inactive">{t('routingTemplates.inactiveStatus')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -522,14 +526,14 @@ export default function RoutingTemplateManagement() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <span className="font-medium">
-                  Đã chọn {selectedIds.size} template(s)
+                  {t('routingTemplates.selectedCount', { count: selectedIds.size })}
                 </span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setSelectedIds(new Set())}
                 >
-                  Bỏ chọn tất cả
+                  {t('routingTemplates.deselectBtn')}
                 </Button>
               </div>
               {can.deleteRoutingTemplate() && (
@@ -539,7 +543,7 @@ export default function RoutingTemplateManagement() {
                   onClick={() => setShowBulkDeleteDialog(true)}
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Xóa đã chọn
+                  {t('routingTemplates.deleteSelected')}
                 </Button>
               )}
             </div>
@@ -550,9 +554,9 @@ export default function RoutingTemplateManagement() {
       {/* Templates Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Danh Sách Templates</CardTitle>
+          <CardTitle>{t('routingTemplates.listTitle')}</CardTitle>
           <CardDescription>
-            Hiển thị {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, totalCount)} trong tổng số {totalCount} templates
+            {t('hr.showingResults', { start: ((page - 1) * pageSize) + 1, end: Math.min(page * pageSize, totalCount), total: totalCount })}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -566,13 +570,13 @@ export default function RoutingTemplateManagement() {
                       onCheckedChange={handleSelectAll}
                     />
                   </TableHead>
-                  <TableHead>Tên Template</TableHead>
-                  <TableHead>Phòng ban</TableHead>
-                  <TableHead>Số vòng</TableHead>
-                  <TableHead>Ứng viên</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Ngày tạo</TableHead>
-                  <TableHead>Thao tác</TableHead>
+                  <TableHead>{t('routingTemplates.columns.name')}</TableHead>
+                  <TableHead>{t('routingTemplates.columns.dept')}</TableHead>
+                  <TableHead>{t('routingTemplates.columns.rounds')}</TableHead>
+                  <TableHead>{t('routingTemplates.columns.candidates')}</TableHead>
+                  <TableHead>{t('routingTemplates.columns.status')}</TableHead>
+                  <TableHead>{t('routingTemplates.columns.createdAt')}</TableHead>
+                  <TableHead>{t('routingTemplates.columns.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -581,7 +585,7 @@ export default function RoutingTemplateManagement() {
                     <TableCell colSpan={8} className="text-center py-8">
                       <div className="flex flex-col items-center gap-2">
                         <List className="h-12 w-12 text-muted-foreground" />
-                        <p className="text-muted-foreground">Không tìm thấy routing template nào</p>
+                        <p className="text-muted-foreground">{t('routingTemplates.noTemplates')}</p>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -600,7 +604,7 @@ export default function RoutingTemplateManagement() {
                             <span className="font-medium">{template.name}</span>
                             {template.department_id === null && (
                               <Badge variant="secondary" className="text-xs border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
-                                Mặc định (Toàn công ty)
+                                {t('routingTemplates.defaultBadge')}
                               </Badge>
                             )}
                           </div>
@@ -629,25 +633,25 @@ export default function RoutingTemplateManagement() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <List className="h-4 w-4 text-muted-foreground" />
-                          <Badge>{template.rounds_count || 0} vòng</Badge>
+                          <Badge>{t('routingTemplates.roundsCount', { count: template.rounds_count || 0 })}</Badge>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Users className="h-4 w-4 text-muted-foreground" />
-                          <Badge variant="secondary">{template.candidates_count || 0}</Badge>
+                          <Badge variant="secondary">{t('routingTemplates.candidatesCount', { count: template.candidates_count || 0 })}</Badge>
                         </div>
                       </TableCell>
                       <TableCell>
                         {template.is_active ? (
-                          <Badge className="bg-green-100 text-green-800">Hoạt động</Badge>
+                          <Badge className="bg-green-100 text-green-800">{t('routingTemplates.activeStatus')}</Badge>
                         ) : (
-                          <Badge variant="secondary">Vô hiệu hóa</Badge>
+                          <Badge variant="secondary">{t('routingTemplates.inactiveStatus')}</Badge>
                         )}
                       </TableCell>
                       <TableCell>
                         <span className="text-sm text-muted-foreground">
-                          {new Date(template.created_at).toLocaleDateString('vi-VN')}
+                          {new Date(template.created_at).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -669,7 +673,7 @@ export default function RoutingTemplateManagement() {
                             size="sm"
                             onClick={() => handleDeactivate(template)}
                           >
-                            {template.is_active ? 'Vô hiệu' : 'Kích hoạt'}
+                            {template.is_active ? t('routingTemplates.deactivateBtn') : t('routingTemplates.activateBtn')}
                           </Button>
                           {can.deleteRoutingTemplate() && (
                             <Button
@@ -694,7 +698,7 @@ export default function RoutingTemplateManagement() {
               <div className="flex flex-col sm:flex-row items-center justify-between mt-6 gap-4 px-4">
                 {/* Left: Result count */}
                 <div className="text-sm text-muted-foreground">
-                  Hiển thị {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, totalCount)} trong tổng số {totalCount} templates
+                  {t('hr.showingResults', { start: ((page - 1) * pageSize) + 1, end: Math.min(page * pageSize, totalCount), total: totalCount })}
                 </div>
 
                 {/* Center: Page navigation */}
@@ -737,7 +741,7 @@ export default function RoutingTemplateManagement() {
 
                 {/* Right: Page size info */}
                 <div className="text-sm text-muted-foreground">
-                  {pageSize} / trang
+                  {pageSize} / {t('interviewer.pageText')}
                 </div>
               </div>
             )}
@@ -776,37 +780,36 @@ export default function RoutingTemplateManagement() {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-orange-500" />
-              Xác nhận xóa Routing Template
+              {t('routingTemplates.deleteConfirmTitle')}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc muốn xóa template "{templateToDelete?.name}"?
+              {t('routingTemplates.deleteConfirmDesc', { name: templateToDelete?.name })}
               {templateToDelete?.candidates_count && templateToDelete.candidates_count > 0 ? (
                 <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
                   <p className="text-red-700 font-semibold">
-                    ⚠️ Không thể xóa! Template này đang được sử dụng bởi {templateToDelete.candidates_count} ứng viên.
+                    ⚠️ {t('routingTemplates.deleteConfirmUsedError', { count: templateToDelete.candidates_count })}
                   </p>
                   <p className="text-red-600 text-sm mt-1">
-                    Vui lòng chuyển ứng viên sang template khác trước khi xóa.
+                    {t('routingTemplates.deleteConfirmUsedDetail')}
                   </p>
                 </div>
               ) : (
                 <div className="mt-3">
                   <p className="text-sm">
-                    Tất cả các vòng phỏng vấn trong template này cũng sẽ bị xóa.
-                    Hành động này không thể hoàn tác.
+                    {t('routingTemplates.deleteConfirmRoundsWarning')}
                   </p>
                 </div>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-red-600 hover:bg-red-700"
               disabled={Boolean(templateToDelete?.candidates_count && templateToDelete.candidates_count > 0)}
             >
-              Xóa
+              {t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -818,28 +821,28 @@ export default function RoutingTemplateManagement() {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-orange-500" />
-              Xác nhận xóa nhiều Templates
+              {t('common.language') === 'vi' ? 'Xác nhận xóa nhiều Templates' : 'Confirm Bulk Delete Templates'}
             </AlertDialogTitle>
             <AlertDialogDescription>
               <div className="space-y-2">
                 <p>
-                  Bạn có chắc muốn xóa {selectedIds.size} template(s) đã chọn?
+                  {t('common.language') === 'vi' ? `Bạn có chắc muốn xóa ${selectedIds.size} templates đã chọn?` : `Are you sure you want to delete ${selectedIds.size} selected templates?`}
                 </p>
                 <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                   <p className="text-yellow-800 text-sm">
-                    ⚠️ Lưu ý: Templates đang được sử dụng bởi ứng viên sẽ không thể xóa.
+                    {t('common.language') === 'vi' ? '⚠️ Lưu ý: Templates đang được sử dụng bởi ứng viên sẽ không thể xóa.' : '⚠️ Note: Templates currently used by candidates cannot be deleted.'}
                   </p>
                 </div>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleBulkDelete}
               className="bg-red-600 hover:bg-red-700"
             >
-              Xóa {selectedIds.size} template(s)
+              {t('common.delete')} {selectedIds.size} templates
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

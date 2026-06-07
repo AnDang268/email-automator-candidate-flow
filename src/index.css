@@ -129,21 +129,34 @@ All colors MUST be HSL.
      ======================================================================== */
 
   /* Header Action Buttons - White background with Red text */
+  /* Header Action Buttons - White background with Slate text (Enterprise SaaS Style) */
   .header-action-button {
     background-color: white !important;
-    color: #dc2626 !important; /* Red-600 */
-    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+    color: #334155 !important; /* Slate-700 */
+    border: 1px solid #e2e8f0 !important; /* Slate-200 */
     font-weight: 600 !important;
     text-shadow: none !important;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06) !important;
-    transition: all 0.2s ease-in-out !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+
+  .dark .header-action-button {
+    background-color: #1e293b !important; /* Slate-800 */
+    color: #cbd5e1 !important; /* Slate-300 */
+    border-color: #334155 !important; /* Slate-700 */
   }
 
   .header-action-button:hover:not(:disabled) {
-    background-color: #fef2f2 !important; /* Red-50 */
-    color: #b91c1c !important; /* Red-700 */
-    border-color: #fef2f2 !important;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+    background-color: #f8fafc !important; /* Slate-50 */
+    color: #0f172a !important; /* Slate-900 */
+    border-color: #cbd5e1 !important; /* Slate-300 */
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06) !important;
+  }
+
+  .dark .header-action-button:hover:not(:disabled) {
+    background-color: #334155 !important; /* Slate-700 */
+    color: #f8fafc !important; /* Slate-50 */
+    border-color: #475569 !important; /* Slate-600 */
   }
 
   .header-action-button:active:not(:disabled) {
@@ -155,20 +168,26 @@ All colors MUST be HSL.
     cursor: not-allowed !important;
   }
 
-  /* Ensure all text and icons inherit the red color */
+  /* Ensure all text and icons inherit the slate color */
   .header-action-button * {
     color: inherit !important;
   }
 
   /* Legacy support - map old classes to new standard */
 
-  /* Header Background - Consistent red gradient */
+  /* Header Background - Redefined to Enterprise SaaS clean background */
   .header-background-red {
-    background: linear-gradient(to right, #970707, #b91c1c, #970707) !important;
+    background: white !important;
+    color: #0f172a !important;
+  }
+
+  .dark .header-background-red {
+    background: #0f172a !important;
+    color: #f8fafc !important;
   }
 
   .text-voting-header {
-    color: #970707;
+    color: #475569;
   }
 
   .sidebar-logo {

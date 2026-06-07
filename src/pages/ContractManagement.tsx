@@ -8,18 +8,20 @@
 
 import { ContractsManager } from '@/components/ContractsManager';
 import { PageHeader } from "@/components/ui/responsive-layout";
-
+import { useTranslation } from "react-i18next";
 
 export default function ContractManagement() {
+  const { t } = useTranslation();
+
   return (
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
         <PageHeader
-          title="📄 Quản Lý Hợp Đồng & Dịch Vụ"
+          title={"📄 " + (t('sidebar.menu.Contracts') || "Contract Management")}
           showBack={false}
           breadcrumbs={[
-            { label: "Trang chủ", href: "/" },
-            { label: "Quản lý hợp đồng", href: "/contracts" }
+            { label: t('common.home') || "Home", href: "/" },
+            { label: t('sidebar.menu.Contracts') || "Contracts", href: "/contracts" }
           ]}
         />
       </div>

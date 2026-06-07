@@ -31,9 +31,11 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { EmailConfigService } from '@/services/emailConfigService';
 import type { EmailConfig, EmailConfigInsert } from '@/types/emailConfig';
 import { ScheduledEmailWorkerSettings } from '@/components/ScheduledEmailWorkerSettings';
+import { useTranslation } from 'react-i18next';
 // import { AuthDebugService } from '@/services/authDebugService'; // REMOVED DEBUG SERVICE
 
 const EmailConfigPage = () => {
+  const { t } = useTranslation();
   const { can } = usePermissions();
   const [configs, setConfigs] = useState<EmailConfig[]>([]);
   const [activeConfig, setActiveConfig] = useState<EmailConfig | null>(null);
@@ -69,7 +71,7 @@ const EmailConfigPage = () => {
       // const diagnostics = await AuthDebugService.runDiagnostics(); // REMOVED DEBUG SERVICE
 
       if (false) { // Disabled diagnostics check
-        setAuthError("Không thể kết nối đến database. Vui lòng kiểm tra kết nối mạng.");
+        setAuthError(t('emailConfig.dbConnectionError'));
         return;
       }
       
@@ -88,7 +90,7 @@ const EmailConfigPage = () => {
       
       // Enhanced error handling
       if (errorMessage.includes('JWT') || errorMessage.includes('401')) {
-        setAuthError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+        setAuthError(t('emailConfig.sessionExpired'));
         
         // Auto-fix attempt
         try {
@@ -106,20 +108,20 @@ const EmailConfigPage = () => {
           console.error('Auto-fix failed:', fixError);
         }
       } else if (errorMessage.includes('permission') || errorMessage.includes('403')) {
-        setAuthError("Bạn không có quyền truy cập trang này.");
+        setAuthError(t('emailConfig.noPermission'));
       } else {
-        setAuthError(`Lỗi tải cấu hình: ${errorMessage}`);
+        setAuthError(t('emailConfig.loadError', { error: errorMessage }));
       }
       
       toast({
-        title: "Error loading configurations",
+        title: t('emailConfig.loadErrorTitle'),
         description: errorMessage,
         variant: "destructive"
       });
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
   // Load configurations on mount
   useEffect(() => {
@@ -132,12 +134,12 @@ const EmailConfigPage = () => {
       await loadConfigs(); // Reload to get updated active config
       
       toast({
-        title: "Configuration switched",
-        description: "Email configuration updated successfully"
+        title: t('emailConfig.toastSwitched'),
+        description: t('emailConfig.toastSwitched')
       });
     } catch (error) {
       toast({
-        title: "Error switching configuration",
+        title: t('emailConfig.switchErrorTitle'),
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive"
       });
@@ -148,8 +150,8 @@ const EmailConfigPage = () => {
     try {
       if (!formData.config_name || !formData.email_method) {
         toast({
-          title: "Validation error",
-          description: "Please fill in required fields",
+          title: t('emailConfig.validationErrorTitle'),
+          description: t('emailConfig.validationErrorDesc'),
           variant: "destructive"
         });
         return;
@@ -175,12 +177,12 @@ const EmailConfigPage = () => {
       });
       
       toast({
-        title: "Configuration created",
-        description: "New email configuration added successfully"
+        title: t('emailConfig.toastCreated'),
+        description: t('emailConfig.toastCreated')
       });
     } catch (error) {
       toast({
-        title: "Error creating configuration",
+        title: t('emailConfig.createErrorTitle'),
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive"
       });
@@ -190,8 +192,8 @@ const EmailConfigPage = () => {
   const handleTestSmtp = async () => {
     if (formData.email_method !== 'DIRECT' || !formData.smtp_host) {
       toast({
-        title: "Cannot test",
-        description: "SMTP testing is only available for DIRECT method with host configured",
+        title: t('emailConfig.cannotTestTitle'),
+        description: t('emailConfig.cannotTestDesc'),
         variant: "destructive"
       });
       return;
@@ -212,13 +214,13 @@ const EmailConfigPage = () => {
       setTestResult(result);
       
       toast({
-        title: result.success ? "SMTP test successful" : "SMTP test failed",
-        description: result.message || "Test completed",
+        title: result.success ? t('emailConfig.toastTestSuccess') : t('emailConfig.toastTestFailed'),
+        description: result.message || t('emailConfig.testCompleted'),
         variant: result.success ? "default" : "destructive"
       });
     } catch (error) {
       toast({
-        title: "SMTP test failed",
+        title: t('emailConfig.toastTestFailed'),
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive"
       });
@@ -232,7 +234,7 @@ const EmailConfigPage = () => {
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
-          <p>Loading email configurations...</p>
+          <p>{t('emailConfig.loadingConfigs')}</p>
         </div>
       </div>
     );
@@ -242,17 +244,17 @@ const EmailConfigPage = () => {
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
-          title="Cấu hình Email"
-          description="Quản lý cấu hình gửi email tự động cho hệ thống"
+          title={t('emailConfig.title')}
+          description={t('emailConfig.description')}
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
-            { label: "Cấu hình Email", href: "/email-config" }
+            { label: t('sidebar.menu.Dashboard'), href: "/" },
+            { label: t('emailConfig.title'), href: "/email-config" }
           ]}
         >
           <div className="flex items-center gap-3">
             <Button onClick={loadConfigs} variant="outline" size="sm" className="bg-white/20 border-white/40 text-white hover:bg-white/30 transition-all font-medium">
               <Settings className="h-4 w-4 mr-2" />
-              Làm mới
+              {t('emailConfig.refreshBtn')}
             </Button>
             {activeConfig && (
               <Badge variant="outline" className="text-white/90 border-white/30 bg-white/5">
@@ -274,7 +276,7 @@ const EmailConfigPage = () => {
             <span>{authError}</span>
             <Button size="sm" variant="outline" onClick={loadConfigs}>
               <Settings className="h-4 w-4 mr-1" />
-              Retry
+              {t('emailConfig.retryBtn')}
             </Button>
           </AlertDescription>
         </Alert>
@@ -285,7 +287,7 @@ const EmailConfigPage = () => {
         <Alert>
           <CheckCircle className="h-4 w-4" />
           <AlertDescription>
-            <strong>Active Configuration:</strong> {activeConfig.config_name} ({activeConfig.email_method})
+            <strong>{t('emailConfig.activeConfig', { name: activeConfig.config_name, method: activeConfig.email_method })}</strong>
             {activeConfig.description && ` - ${activeConfig.description}`}
           </AlertDescription>
         </Alert>
@@ -293,10 +295,10 @@ const EmailConfigPage = () => {
 
       <Tabs defaultValue="current" className="space-y-6">
         <TabsList className={`grid w-full ${can.viewEmailAutomationWorker() ? 'grid-cols-3' : 'grid-cols-2'}`}>
-          <TabsTrigger value="current">Current Configurations</TabsTrigger>
-          <TabsTrigger value="create">Create New</TabsTrigger>
+          <TabsTrigger value="current">{t('emailConfig.tabs.current')}</TabsTrigger>
+          <TabsTrigger value="create">{t('emailConfig.tabs.create')}</TabsTrigger>
           {can.viewEmailAutomationWorker() && (
-            <TabsTrigger value="worker">Scheduled Email Worker</TabsTrigger>
+            <TabsTrigger value="worker">{t('emailConfig.tabs.worker')}</TabsTrigger>
           )}
         </TabsList>
 
@@ -304,12 +306,12 @@ const EmailConfigPage = () => {
         <TabsContent value="current" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Available Email Configurations</CardTitle>
+              <CardTitle>{t('emailConfig.availableConfigs')}</CardTitle>
             </CardHeader>
             <CardContent>
               {configs.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
-                  No email configurations found
+                  {t('emailConfig.noConfigs')}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -325,14 +327,14 @@ const EmailConfigPage = () => {
                           <div>
                             <p className="font-medium">{config.config_name}</p>
                             <p className="text-sm text-gray-500">
-                              Method: {config.email_method}
+                              {t('emailConfig.methodLabel', { method: config.email_method })}
                               {config.description && ` • ${config.description}`}
                             </p>
                           </div>
                         </div>
                         {config.is_active && (
                           <Badge variant="default" className="bg-green-100 text-green-800">
-                            Active
+                            {t('common.active')}
                           </Badge>
                         )}
                       </div>
@@ -343,7 +345,7 @@ const EmailConfigPage = () => {
                           variant="outline" 
                           size="sm"
                         >
-                          Switch To This
+                          {t('emailConfig.switchToThis')}
                         </Button>
                       )}
                     </div>
@@ -358,23 +360,23 @@ const EmailConfigPage = () => {
         <TabsContent value="create" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Create New Email Configuration</CardTitle>
+              <CardTitle>{t('emailConfig.createTitle')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Basic Settings */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="config_name">Configuration Name</Label>
+                  <Label htmlFor="config_name">{t('emailConfig.configNameLabel')}</Label>
                   <Input
                     id="config_name"
                     value={formData.config_name}
                     onChange={(e) => setFormData({...formData, config_name: e.target.value})}
-                    placeholder="e.g., Gmail SMTP Config"
+                    placeholder={t('emailConfig.configNamePlaceholder')}
                   />
                 </div>
                 
                 <div>
-                  <Label>Email Method</Label>
+                  <Label>{t('emailConfig.methodLabelSelect')}</Label>
                   <Select 
                     value={formData.email_method} 
                     onValueChange={(value: 'N8N' | 'DIRECT') => 
@@ -393,23 +395,23 @@ const EmailConfigPage = () => {
               </div>
 
               <div>
-                <Label htmlFor="description">Description (optional)</Label>
+                <Label htmlFor="description">{t('emailConfig.descLabel')}</Label>
                 <Input
                   id="description"
                   value={formData.description}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  placeholder="Brief description of this configuration"
+                  placeholder={t('emailConfig.descPlaceholder')}
                 />
               </div>
 
               {/* SMTP Settings - Only show for DIRECT method */}
               {formData.email_method === 'DIRECT' && (
                 <div className="space-y-4 p-4 border rounded-lg bg-gray-50">
-                  <h4 className="font-medium">SMTP Configuration</h4>
+                  <h4 className="font-medium">{t('emailConfig.smtpTitle')}</h4>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="smtp_host">SMTP Host</Label>
+                      <Label htmlFor="smtp_host">{t('emailConfig.hostLabel')}</Label>
                       <Input
                         id="smtp_host"
                         value={formData.smtp_host}
@@ -419,7 +421,7 @@ const EmailConfigPage = () => {
                     </div>
                     
                     <div>
-                      <Label htmlFor="smtp_port">SMTP Port</Label>
+                      <Label htmlFor="smtp_port">{t('emailConfig.portLabel')}</Label>
                       <Input
                         id="smtp_port"
                         type="number"
@@ -432,7 +434,7 @@ const EmailConfigPage = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="smtp_username">Username</Label>
+                      <Label htmlFor="smtp_username">{t('emailConfig.usernameLabel')}</Label>
                       <Input
                         id="smtp_username"
                         value={formData.smtp_username}
@@ -442,7 +444,7 @@ const EmailConfigPage = () => {
                     </div>
                     
                     <div>
-                      <Label htmlFor="smtp_password">Password</Label>
+                      <Label htmlFor="smtp_password">{t('emailConfig.passwordLabel')}</Label>
                       <Input
                         id="smtp_password"
                         type="password"
@@ -455,7 +457,7 @@ const EmailConfigPage = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="smtp_from_email">From Email</Label>
+                      <Label htmlFor="smtp_from_email">{t('emailConfig.fromEmailLabel')}</Label>
                       <Input
                         id="smtp_from_email"
                         value={formData.smtp_from_email}
@@ -465,7 +467,7 @@ const EmailConfigPage = () => {
                     </div>
                     
                     <div>
-                      <Label htmlFor="smtp_from_name">From Name</Label>
+                      <Label htmlFor="smtp_from_name">{t('emailConfig.fromNameLabel')}</Label>
                       <Input
                         id="smtp_from_name"
                         value={formData.smtp_from_name}
@@ -482,16 +484,16 @@ const EmailConfigPage = () => {
                         checked={formData.smtp_use_tls}
                         onCheckedChange={(checked) => setFormData({...formData, smtp_use_tls: checked})}
                       />
-                      <Label htmlFor="smtp_use_tls">Use TLS</Label>
+                      <Label htmlFor="smtp_use_tls">{t('emailConfig.useTls')}</Label>
                     </div>
                     
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-space-x-2">
                       <Switch
                         id="smtp_use_ssl"
                         checked={formData.smtp_use_ssl}
                         onCheckedChange={(checked) => setFormData({...formData, smtp_use_ssl: checked})}
                       />
-                      <Label htmlFor="smtp_use_ssl">Use SSL</Label>
+                      <Label htmlFor="smtp_use_ssl">{t('emailConfig.useSsl')}</Label>
                     </div>
                   </div>
 
@@ -506,12 +508,12 @@ const EmailConfigPage = () => {
                       {testingSmtp ? (
                         <>
                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Testing Connection...
+                          {t('emailConfig.testingBtn')}
                         </>
                       ) : (
                         <>
                           <TestTube className="h-4 w-4 mr-2" />
-                          Test SMTP Connection
+                          {t('emailConfig.testBtn')}
                         </>
                       )}
                     </Button>
@@ -520,7 +522,7 @@ const EmailConfigPage = () => {
                       <Alert className="mt-4" variant={testResult.success ? "default" : "destructive"}>
                         {testResult.success ? <CheckCircle className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
                         <AlertDescription>
-                          {testResult.message || 'Test completed'}
+                          {testResult.message || t('emailConfig.testCompleted')}
                         </AlertDescription>
                       </Alert>
                     )}
@@ -531,7 +533,7 @@ const EmailConfigPage = () => {
               {/* Submit Button */}
               <Button onClick={handleCreateConfig} className="w-full">
                 <Settings className="h-4 w-4 mr-2" />
-                Create Configuration
+                {t('emailConfig.createTitle')}
               </Button>
             </CardContent>
           </Card>
@@ -548,7 +550,7 @@ const EmailConfigPage = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Info className="h-5 w-5" />
-            How It Works
+            {t('emailConfig.howItWorksTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -558,7 +560,7 @@ const EmailConfigPage = () => {
               <div>
                 <p className="font-medium">N8N Method</p>
                 <p className="text-gray-600">
-                  Uses your existing N8N workflow for email sending. Recommended for current setup.
+                  {t('emailConfig.n8nMethodDesc')}
                 </p>
               </div>
             </div>
@@ -568,7 +570,7 @@ const EmailConfigPage = () => {
               <div>
                 <p className="font-medium">Direct SMTP Method</p>
                 <p className="text-gray-600">
-                  Sends emails directly via SMTP (Gmail, Outlook, etc.). Useful as backup or for testing.
+                  {t('emailConfig.smtpMethodDesc')}
                 </p>
               </div>
             </div>

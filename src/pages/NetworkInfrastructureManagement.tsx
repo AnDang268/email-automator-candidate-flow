@@ -9,18 +9,16 @@ import {
   PageHeader,
   ResponsiveContainer
 } from "@/components/ui/responsive-layout";
-import { useAuth } from '@/hooks/useAuth';
-import { usePermissions } from "@/hooks/usePermissions";
+import { useTranslation } from "react-i18next";
 
 export default function NetworkInfrastructureManagement() {
-  const { profile } = useAuth();
-  const { can } = usePermissions();
+  const { t } = useTranslation();
 
   return (
     <ResponsiveContainer className="page-background">
       <div className="space-y-6">
         <PageHeader
-          title="📡 Quản Lý Hạ Tầng Mạng"
+          title={"📡 " + (t('sidebar.menu.Network') || "Network Infrastructure")}
           showBack={false}
         />
 

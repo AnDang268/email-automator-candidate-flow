@@ -11,6 +11,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { SendWikiEmailDialog } from './SendWikiEmailDialog';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { wikiPortalService, WikiPost, WikiCategory, CreateWikiPostInput } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { docSignService } from '@/services/docSignService';
@@ -119,6 +120,7 @@ type SortField = 'created_at' | 'title' | 'category' | 'updated_at';
 type SortDirection = 'asc' | 'desc';
 
 export default function WikiAdmin() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -203,7 +205,7 @@ export default function WikiAdmin() {
     if (result.success && result.data) {
       setPosts(result.data);
     } else {
-      setError(result.error || 'Không thể tải danh sách tài liệu');
+      setError(result.error || t('wiki.admin.loadError'));
     }
 
     setLoading(false);
@@ -324,8 +326,8 @@ export default function WikiAdmin() {
   const handleBulkPublish = async (publish: boolean) => {
     if (selectedIds.size === 0) return;
 
-    const action = publish ? 'xuất bản' : 'gỡ xuất bản';
-    if (!confirm(`Bạn có chắc muốn ${action} ${selectedIds.size} tài liệu?`)) {
+    const action = publish ? t('wiki.admin.publishAction') : t('wiki.admin.unpublishAction');
+    if (!confirm(t('wiki.admin.bulkActionConfirm', { action, count: selectedIds.size }))) {
       return;
     }
 
@@ -355,14 +357,14 @@ export default function WikiAdmin() {
     if (successCount > 0) {
       sessionStorage.removeItem('wiki-cache');
       toast({
-        title: "Thành công",
-        description: `Đã ${action} ${successCount} tài liệu`
+        title: t('common.success'),
+        description: t('wiki.admin.bulkActionSuccess', { action, count: successCount })
       });
     }
     if (errorCount > 0) {
       toast({
-        title: "Lỗi",
-        description: `Lỗi khi ${action} ${errorCount} tài liệu`,
+        title: t('common.error'),
+        description: t('wiki.admin.bulkActionError', { action, count: errorCount }),
         variant: "destructive"
       });
     }
@@ -381,14 +383,14 @@ export default function WikiAdmin() {
 
     if (protectedCount > 0) {
       toast({
-        title: "Không thể xóa",
-        description: `${protectedCount} tài liệu được đánh dấu QUAN TRỌNG. Vui lòng tắt cờ "Quan trọng" trước khi xóa.`,
+        title: t('wiki.admin.cannotDelete'),
+        description: t('wiki.admin.bulkDeleteImportantError', { count: protectedCount }),
         variant: "destructive"
       });
       return;
     }
 
-    if (!confirm(`Bạn có CHẮC CHẮN muốn xóa ${selectedIds.size} tài liệu? Hành động này KHÔNG THỂ hoàn tác!`)) {
+    if (!confirm(t('wiki.admin.bulkDeleteConfirm', { count: selectedIds.size }))) {
       return;
     }
 
@@ -413,14 +415,14 @@ export default function WikiAdmin() {
     if (successCount > 0) {
       sessionStorage.removeItem('wiki-cache');
       toast({
-        title: "Đã xóa",
-        description: `Đã xóa ${successCount} tài liệu`
+        title: t('wiki.admin.deleteSuccessTitle'),
+        description: t('wiki.admin.bulkDeleteSuccess', { count: successCount })
       });
     }
     if (errorCount > 0) {
       toast({
-        title: "Lỗi",
-        description: `Lỗi khi xóa ${errorCount} tài liệu`,
+        title: t('common.error'),
+        description: t('wiki.admin.bulkDeleteError', { count: errorCount }),
         variant: "destructive"
       });
     }
@@ -484,8 +486,8 @@ export default function WikiAdmin() {
     // Validation
     if (!formData.title.trim()) {
       toast({
-        title: "Lỗi",
-        description: "Vui lòng nhập tiêu đề",
+        title: t('common.error'),
+        description: t('wiki.admin.titleRequired'),
         variant: "destructive"
       });
       return;
@@ -504,7 +506,7 @@ export default function WikiAdmin() {
           pdfUrl = uploadResult.data.url;
         } else {
           toast({
-            title: "Lỗi upload PDF",
+            title: t('wiki.admin.pdfUploadError'),
             description: uploadResult.error,
             variant: "destructive"
           });
@@ -523,7 +525,7 @@ export default function WikiAdmin() {
           coverImageUrl = uploadResult.data.url;
         } else {
           toast({
-            title: "Lỗi upload ảnh bìa",
+            title: t('wiki.admin.coverUploadError'),
             description: uploadResult.error,
             variant: "destructive"
           });
@@ -545,7 +547,7 @@ export default function WikiAdmin() {
           attachmentPaths = [...attachmentPaths, ...uploadResult.data.paths];
         } else {
           toast({
-            title: "Lỗi upload file đính kèm",
+            title: t('wiki.admin.attachmentUploadError'),
             description: uploadResult.error,
             variant: "destructive"
           });
@@ -593,22 +595,22 @@ export default function WikiAdmin() {
       if (result.success) {
         sessionStorage.removeItem('wiki-cache');
         toast({
-          title: "Thành công",
-          description: editingPost ? "Đã cập nhật tài liệu" : "Đã tạo tài liệu mới"
+          title: t('common.success'),
+          description: editingPost ? t('wiki.admin.saveSuccess.update') : t('wiki.admin.saveSuccess.create')
         });
         handleCloseDialog();
         loadPosts();
       } else {
         toast({
-          title: "Lỗi",
+          title: t('common.error'),
           description: result.error,
           variant: "destructive"
         });
       }
     } catch (error) {
       toast({
-        title: "Lỗi",
-        description: error instanceof Error ? error.message : "Có lỗi xảy ra",
+        title: t('common.error'),
+        description: error instanceof Error ? error.message : t('common.error'),
         variant: "destructive"
       });
     }
@@ -626,8 +628,8 @@ export default function WikiAdmin() {
       setViewHistoryData(result.data);
     } else {
       toast({
-        title: "Lỗi",
-        description: result.error || "Không thể tải lịch sử xem",
+        title: t('common.error'),
+        description: result.error || t('wiki.admin.loadHistoryError'),
         variant: "destructive"
       });
       setViewHistoryData([]);
@@ -645,15 +647,15 @@ export default function WikiAdmin() {
 
     if (result.success) {
       toast({
-        title: "Đã xóa",
-        description: "Tài liệu đã được xóa"
+        title: t('wiki.admin.deleteSuccessTitle'),
+        description: t('wiki.admin.deleteSuccess')
       });
       setDeleteDialogOpen(false);
       setPostToDelete(null);
       loadPosts();
     } else {
       toast({
-        title: "Lỗi",
+        title: t('common.error'),
         description: result.error,
         variant: "destructive"
       });
@@ -669,8 +671,8 @@ export default function WikiAdmin() {
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuidRegex.test(post.docsign_id)) {
       toast({
-        title: "Lỗi",
-        description: "ID trình ký không hợp lệ",
+        title: t('common.error'),
+        description: t('wiki.admin.invalidSignerId'),
         variant: "destructive"
       });
       return;
@@ -688,22 +690,22 @@ export default function WikiAdmin() {
         
         await navigator.clipboard.writeText(link);
         toast({
-          title: "Đã sao chép link trình ký",
-          description: `Link ký cho: ${pendingSigner.signer_name}`
+          title: t('wiki.admin.copiedSigningLink'),
+          description: t('wiki.admin.copiedSigningLinkDesc', { name: pendingSigner.signer_name })
         });
       } else {
         toast({
-          title: "Lỗi",
-          description: result.data?.signers?.length === 0 
-            ? "Tài liệu này hiện chưa có danh sách người ký. Hãy vào chỉnh sửa để thêm người ký."
-            : "Không tìm thấy danh sách người phê duyệt hoặc tài liệu không tồn tại",
+          title: t('common.error'),
+          description: result.data?.signers?.length === 0
+            ? t('wiki.admin.copiedSigningLinkError')
+            : t('wiki.admin.copiedSigningLinkFallback'),
           variant: "destructive"
         });
       }
     } catch (error) {
       toast({
-        title: "Lỗi",
-        description: "Có lỗi xảy ra khi lấy link trình ký",
+        title: t('common.error'),
+        description: t('wiki.admin.copiedSigningLinkFatalError'),
         variant: "destructive"
       });
     }
@@ -740,61 +742,53 @@ export default function WikiAdmin() {
   };
 
   const handleClearViewHistory = async () => {
-    if (!confirm('⚠️ Xóa lịch sử đã xem CÁ NHÂN?\n\nChức năng này chỉ xóa lịch sử "đã xem/chưa xem" của BẠN.\nKhông ảnh hưởng đến Analytics (view count toàn hệ thống).')) {
+    if (!confirm(t('wiki.admin.clearHistoryConfirm'))) {
       return;
     }
 
     const result = await wikiPostViewsService.clearViewHistory();
     if (result.success) {
       toast({
-        title: "Đã xóa lịch sử cá nhân",
-        description: "Bạn sẽ thấy tất cả bài viết là mới"
+        title: t('wiki.admin.clearHistoryTitle'),
+        description: t('wiki.admin.clearHistorySuccess')
       });
     } else {
       toast({
-        title: "Lỗi",
-        description: result.error || "Không thể xóa lịch sử",
+        title: t('common.error'),
+        description: result.error || t('wiki.admin.clearHistoryError'),
         variant: "destructive"
       });
     }
   };
 
   const handleClearAllAnalytics = async () => {
-    const confirmed = confirm(
-      '🚨 XÓA TOÀN BỘ ANALYTICS?\n\n' +
-      'CẢNH BÁO: Hành động này sẽ XÓA VĨNH VIỄN:\n' +
-      '- Tất cả view counts\n' +
-      '- Lịch sử người xem\n' +
-      '- Thống kê analytics\n' +
-      '- KHÔNG THỂ KHÔI PHỤC!\n\n' +
-      'Bạn có CHẮC CHẮN muốn tiếp tục?'
-    );
+    const confirmed = confirm(t('wiki.admin.clearAnalyticsConfirm1'));
 
     if (!confirmed) return;
 
     // Double confirm
-    const doubleConfirm = confirm('Xác nhận lần 2: BẠN THỰC SỰ MUỐN XÓA TOÀN BỘ ANALYTICS?');
+    const doubleConfirm = confirm(t('wiki.admin.clearAnalyticsConfirm2'));
     if (!doubleConfirm) return;
 
     const result = await wikiPostViewsService.clearAllAnalytics();
     if (result.success) {
       toast({
-        title: "✅ Đã xóa toàn bộ Analytics",
-        description: "Tất cả view counts đã được reset về 0"
+        title: t('wiki.admin.clearAnalyticsTitle'),
+        description: t('wiki.admin.clearAnalyticsSuccess')
       });
       // Reload page to refresh data
       window.location.reload();
     } else {
       toast({
-        title: "Lỗi",
-        description: result.error || "Không thể xóa analytics",
+        title: t('common.error'),
+        description: result.error || t('wiki.admin.clearAnalyticsError'),
         variant: "destructive"
       });
     }
   };
 
   if (loading) {
-    return <PageLoading message="Đang tải..." />;
+    return <PageLoading message={t('common.loading')} />;
   }
 
   const currentPosts = paginatedPosts();
@@ -813,42 +807,42 @@ export default function WikiAdmin() {
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
-          title="🔧 Quản lý Wiki Công ty"
-          description="Tạo và chỉnh sửa tài liệu, chính sách, quy định"
+          title={t('wiki.admin.title')}
+          description={t('wiki.admin.subtitle')}
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
+            { label: t('sidebar.menu.Dashboard'), href: "/" },
             { label: "Wiki Admin", href: "/wiki/admin" }
           ]}
           actions={
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => navigate('/wiki/analytics')}>
                 <BarChart3 className="h-4 w-4 mr-2" />
-                Analytics
+                {t('wiki.admin.analytics')}
               </Button>
               <Button variant="outline" size="sm" onClick={handleClearViewHistory}>
                 <Trash2 className="h-4 w-4 mr-2" />
-                Xóa lịch sử cá nhân
+                {t('wiki.admin.clearPersonalHistory')}
               </Button>
               <Button
                 variant="destructive"
                 size="sm"
                 onClick={handleClearAllAnalytics}
-                title="Xóa toàn bộ analytics - KHÔNG THỂ KHÔI PHỤC!"
+                title={t('wiki.admin.clearAnalyticsConfirm1')}
               >
                 <Trash2 className="h-4 w-4 mr-2" />
-                Xóa Analytics
+                {t('wiki.admin.clearAnalytics')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => navigate('/wiki/docsign/new')}>
                 <Send className="h-4 w-4 mr-2" />
-                Trình ký văn bản
+                {t('wiki.admin.signDocument')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => navigate('/wiki/templates/admin')}>
                 <Wrench className="h-4 w-4 mr-2" />
-                Quản lý Mẫu
+                {t('wiki.admin.manageTemplates')}
               </Button>
               <Button size="sm" onClick={() => handleOpenDialog()}>
                 <Plus className="h-4 w-4 mr-2" />
-                Tạo tài liệu mới
+                {t('wiki.admin.createNewDoc')}
               </Button>
             </div>
           }
@@ -874,7 +868,7 @@ export default function WikiAdmin() {
               size="sm"
               onClick={() => { setFilterType('all'); setCurrentPage(1); }}
             >
-              Tất cả ({posts.length})
+              {t('wiki.admin.all')} ({posts.length})
             </Button>
             <Button
               variant={filterType === 'public' ? 'default' : 'outline'}
@@ -882,7 +876,7 @@ export default function WikiAdmin() {
               onClick={() => { setFilterType('public'); setCurrentPage(1); }}
             >
               <Eye className="h-4 w-4 mr-1" />
-              Public ({publicCount})
+              {t('wiki.admin.public')} ({publicCount})
             </Button>
             <Button
               variant={filterType === 'draft' ? 'default' : 'outline'}
@@ -890,21 +884,21 @@ export default function WikiAdmin() {
               onClick={() => { setFilterType('draft'); setCurrentPage(1); }}
             >
               <EyeOff className="h-4 w-4 mr-1" />
-              Draft ({draftCount})
+              {t('wiki.admin.draft')} ({draftCount})
             </Button>
             <Button
               variant={filterType === 'featured' ? 'default' : 'outline'}
               size="sm"
               onClick={() => { setFilterType('featured'); setCurrentPage(1); }}
             >
-              ⭐ Nổi bật ({featuredCount})
+              ⭐ {t('wiki.admin.featured')} ({featuredCount})
             </Button>
             <Button
               variant={filterType === 'important' ? 'default' : 'outline'}
               size="sm"
               onClick={() => { setFilterType('important'); setCurrentPage(1); }}
             >
-              ⚠️ Quan trọng ({importantCount})
+              ⚠️ {t('wiki.admin.important')} ({importantCount})
             </Button>
           </div>
 
@@ -912,7 +906,7 @@ export default function WikiAdmin() {
           <div className="mb-6">
             <h3 className="font-medium text-gray-900 text-sm mb-3 flex items-center gap-2">
               <span className="w-1 h-4 bg-slate-800 rounded-full"></span>
-              Phân loại danh mục
+              {t('wiki.admin.categoriesFilter')}
             </h3>
             <div className="flex gap-2.5 overflow-x-auto pb-4 -mx-6 px-6 scrollbar-hide snap-x">
               <button
@@ -926,7 +920,7 @@ export default function WikiAdmin() {
                   }
                 `}
               >
-                Tất cả <span className={`ml-1.5 text-xs ${selectedCategory === 'all' ? 'opacity-70' : 'opacity-50'}`}>
+                {t('wiki.admin.all')} <span className={`ml-1.5 text-xs ${selectedCategory === 'all' ? 'opacity-70' : 'opacity-50'}`}>
                   {posts.length}
                 </span>
               </button>
@@ -944,7 +938,7 @@ export default function WikiAdmin() {
                       }
                     `}
                   >
-                    {CATEGORY_LABELS[cat]}
+                    {t('wiki.categories.' + cat)}
                     <span className={`ml-1.5 text-xs ${selectedCategory === cat ? 'opacity-70' : 'opacity-50'}`}>
                       {categoryCounts[cat]}
                     </span>
@@ -959,7 +953,7 @@ export default function WikiAdmin() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
-                placeholder="Tìm kiếm tiêu đề, tóm tắt..."
+                placeholder={t('wiki.admin.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                 className="pl-10 h-10 border-slate-200 focus:border-slate-400 focus:ring-slate-400"
@@ -968,10 +962,10 @@ export default function WikiAdmin() {
 
             <Select value={selectedTag} onValueChange={(v) => { setSelectedTag(v); setCurrentPage(1); }}>
               <SelectTrigger className="h-10 border-slate-200">
-                <SelectValue placeholder="Lọc theo tag" />
+                <SelectValue placeholder={t('wiki.admin.filterByTag')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Tất cả tags</SelectItem>
+                <SelectItem value="all">{t('wiki.admin.allTags')}</SelectItem>
                 {allTags.map(tag => (
                   <SelectItem key={tag} value={tag}>{tag}</SelectItem>
                 ))}
@@ -982,16 +976,16 @@ export default function WikiAdmin() {
           {/* Sort Controls */}
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-gray-500" />
-            <span className="text-sm text-gray-600">Sắp xếp:</span>
+            <span className="text-sm text-gray-600">{t('wiki.admin.sortBy')}</span>
             <Select value={sortField} onValueChange={(v) => setSortField(v as SortField)}>
               <SelectTrigger className="w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="created_at">Ngày tạo</SelectItem>
-                <SelectItem value="updated_at">Ngày cập nhật</SelectItem>
-                <SelectItem value="title">Tiêu đề</SelectItem>
-                <SelectItem value="category">Danh mục</SelectItem>
+                <SelectItem value="created_at">{t('wiki.admin.sortFields.created_at')}</SelectItem>
+                <SelectItem value="updated_at">{t('wiki.admin.sortFields.updated_at')}</SelectItem>
+                <SelectItem value="title">{t('wiki.admin.sortFields.title')}</SelectItem>
+                <SelectItem value="category">{t('wiki.admin.sortFields.category')}</SelectItem>
               </SelectContent>
             </Select>
             <Button
@@ -1000,7 +994,7 @@ export default function WikiAdmin() {
               onClick={() => setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')}
             >
               <ArrowUpDown className="h-4 w-4 mr-1" />
-              {sortDirection === 'asc' ? 'Tăng dần' : 'Giảm dần'}
+              {sortDirection === 'asc' ? t('wiki.admin.sortAsc') : t('wiki.admin.sortDesc')}
             </Button>
           </div>
         </CardContent>
@@ -1012,20 +1006,20 @@ export default function WikiAdmin() {
           <CardContent className="py-3">
             <div className="flex items-center justify-between">
               <span className="font-medium text-blue-900">
-                Đã chọn {selectedIds.size} / {currentPosts.length} tài liệu
+                {t('wiki.admin.selectedCountStatus', { selected: selectedIds.size, total: currentPosts.length })}
               </span>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => handleBulkPublish(true)} disabled={bulkDeleting}>
                   <CheckCircle className="h-4 w-4 mr-2" />
-                  Xuất bản
+                  {t('wiki.admin.publish')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => handleBulkPublish(false)} disabled={bulkDeleting}>
                   <XCircle className="h-4 w-4 mr-2" />
-                  Gỡ xuất bản
+                  {t('wiki.admin.unpublish')}
                 </Button>
                 <Button size="sm" variant="destructive" onClick={handleBulkDelete} disabled={bulkDeleting}>
                   <Trash2 className="h-4 w-4 mr-2" />
-                  {bulkDeleting ? 'Đang xóa...' : `Xóa ${selectedIds.size} mục`}
+                  {bulkDeleting ? t('common.deleting') : t('wiki.admin.deleteSelectedCount', { count: selectedIds.size })}
                 </Button>
               </div>
             </div>
@@ -1038,7 +1032,7 @@ export default function WikiAdmin() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>
-              Danh sách tài liệu ({totalFiltered} / {posts.length})
+              {t('wiki.admin.docsListTitle', { filtered: totalFiltered, total: posts.length })}
             </CardTitle>
 
             {/* Select All Checkbox */}
@@ -1048,10 +1042,10 @@ export default function WikiAdmin() {
                 checked={selectedIds.size === currentPosts.length && currentPosts.length > 0}
                 onChange={handleSelectAll}
                 className="h-4 w-4 rounded border-gray-300"
-                aria-label="Chọn tất cả"
+                aria-label={t('wiki.admin.selectAll')}
               />
               <span className="text-sm text-gray-600">
-                {selectedIds.size > 0 ? `Đã chọn ${selectedIds.size}` : 'Chọn tất cả'}
+                {selectedIds.size > 0 ? t('wiki.admin.selectedCountLabel', { count: selectedIds.size }) : t('wiki.admin.selectAll')}
               </span>
             </div>
           </div>
@@ -1096,15 +1090,15 @@ export default function WikiAdmin() {
                           Draft
                         </Badge>
                       )}
-                      {post.is_featured && <Badge variant="secondary">⭐ Nổi bật</Badge>}
-                      {post.is_important && <Badge variant="destructive">⚠️ Quan trọng</Badge>}
+                      {post.is_featured && <Badge variant="secondary">⭐ {t('wiki.admin.featured')}</Badge>}
+                      {post.is_important && <Badge variant="destructive">⚠️ {t('wiki.admin.important')}</Badge>}
                     </div>
-                    <p className="text-sm text-gray-600">{CATEGORY_LABELS[post.category]}</p>
+                    <p className="text-sm text-gray-600">{t('wiki.categories.' + post.category)}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => handleQuickView(post)} title="Xem nhanh">
+                  <Button variant="outline" size="sm" onClick={() => handleQuickView(post)} title={t('wiki.admin.quickView')}>
                     <Eye className="h-4 w-4 text-orange-500" />
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => handleOpenDialog(post)}>
@@ -1114,7 +1108,7 @@ export default function WikiAdmin() {
                     variant="outline"
                     size="sm"
                     onClick={() => handleOpenSendEmailDialog(post)}
-                    title="Gửi email thông báo"
+                    title={t('wiki.admin.sendEmailNotif')}
                   >
                     <Send className="h-4 w-4 text-green-600" />
                   </Button>
@@ -1122,7 +1116,7 @@ export default function WikiAdmin() {
                     variant="outline"
                     size="sm"
                     onClick={() => handleViewHistory(post)}
-                    title="Xem ai đã xem"
+                    title={t('wiki.admin.viewHistory')}
                   >
                     <Eye className="h-4 w-4 text-blue-600" />
                   </Button>
@@ -1141,7 +1135,7 @@ export default function WikiAdmin() {
                       variant="outline" 
                       size="sm" 
                       onClick={() => handleCopySigningLink(post)}
-                      title="Sao chép link trình ký online"
+                      title={t('wiki.admin.copySigningLink', 'Sao chép link trình ký online')}
                       className="bg-blue-50/50 hover:bg-blue-50 border-blue-200"
                     >
                       <Link className="h-4 w-4 text-blue-600" />
@@ -1156,8 +1150,8 @@ export default function WikiAdmin() {
                 <FileText className="h-12 w-12 mx-auto mb-3 text-gray-400" />
                 <p>
                   {totalFiltered === 0 && posts.length > 0
-                    ? 'Không tìm thấy tài liệu phù hợp'
-                    : 'Chưa có tài liệu nào'}
+                    ? t('wiki.admin.noDocsMatch')
+                    : t('wiki.admin.noDocs')}
                 </p>
               </div>
             )}
@@ -1166,7 +1160,7 @@ export default function WikiAdmin() {
           {/* Pagination Controls - Always visible */}
           <div className="flex flex-col md:flex-row items-center justify-between mt-6 pt-4 border-t gap-4">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm text-gray-600">Hiển thị:</span>
+              <span className="text-sm text-gray-600">{t('wiki.admin.showCount')}</span>
               <Select value={pageSize.toString()} onValueChange={(v) => { setPageSize(Number(v)); setCurrentPage(1); }}>
                 <SelectTrigger className="w-20">
                   <SelectValue />
@@ -1179,16 +1173,16 @@ export default function WikiAdmin() {
                 </SelectContent>
               </Select>
               <span className="text-sm text-gray-600">
-                / trang
+                / {t('wiki.admin.perPage')}
               </span>
               <span className="text-sm font-medium text-gray-700 ml-2">
-                ({((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, totalFiltered)} / {totalFiltered} records)
+                ({t('wiki.admin.recordsCount', { start: ((currentPage - 1) * pageSize) + 1, end: Math.min(currentPage * pageSize, totalFiltered), total: totalFiltered })})
               </span>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-600">
-                Trang {currentPage} / {totalPages || 1}
+                {t('wiki.admin.pageOf', { current: currentPage, total: totalPages || 1 })}
               </span>
               <Button
                 variant="outline"
@@ -1197,7 +1191,7 @@ export default function WikiAdmin() {
                 disabled={currentPage === 1}
               >
                 <ChevronLeft className="h-4 w-4" />
-                Trước
+                {t('wiki.admin.prev')}
               </Button>
               <Button
                 variant="outline"
@@ -1205,7 +1199,7 @@ export default function WikiAdmin() {
                 onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage === totalPages || totalPages === 0}
               >
-                Sau
+                {t('wiki.admin.next')}
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
@@ -1224,7 +1218,7 @@ export default function WikiAdmin() {
               <div>
                 <DialogTitle className="text-xl font-bold">{quickViewPost?.title}</DialogTitle>
                 <DialogDescription>
-                  {CATEGORY_LABELS[quickViewPost?.category || 'general']} • {new Date(quickViewPost?.created_at || '').toLocaleDateString('vi-VN')}
+                  {t('wiki.categories.' + (quickViewPost?.category || 'general'))} • {new Date(quickViewPost?.created_at || '').toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')}
                 </DialogDescription>
               </div>
             </div>
@@ -1247,8 +1241,8 @@ export default function WikiAdmin() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setQuickViewOpen(false)}>Đóng</Button>
-            <Button onClick={() => { setQuickViewOpen(false); handleOpenDialog(quickViewPost!); }}>Chỉnh sửa</Button>
+            <Button variant="outline" onClick={() => setQuickViewOpen(false)}>{t('common.close')}</Button>
+            <Button onClick={() => { setQuickViewOpen(false); handleOpenDialog(quickViewPost!); }}>{t('common.edit')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1258,10 +1252,10 @@ export default function WikiAdmin() {
         <DialogContent className="max-w-[95vw] w-[95vw] h-[95vh] max-h-[95vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingPost ? 'Chỉnh sửa tài liệu' : 'Tạo tài liệu mới'}
+              {editingPost ? t('wiki.admin.editDocTitle') : t('wiki.admin.createDocTitle')}
             </DialogTitle>
             <DialogDescription>
-              Điền thông tin tài liệu bên dưới
+              {t('wiki.admin.fillDocInfo')}
             </DialogDescription>
           </DialogHeader>
 
@@ -1269,7 +1263,7 @@ export default function WikiAdmin() {
             {/* Title & Icon */}
             <div className="grid grid-cols-[auto_1fr] gap-4">
               <div>
-                <Label>Icon</Label>
+                <Label>{t('wiki.admin.iconLabel', 'Icon')}</Label>
                 <div className="flex gap-2">
                   <Button
                     type="button"
@@ -1283,7 +1277,7 @@ export default function WikiAdmin() {
                     type="text"
                     value={formData.icon_emoji}
                     onChange={(e) => setFormData({ ...formData, icon_emoji: e.target.value || '📄' })}
-                    placeholder="Hoặc nhập emoji"
+                    placeholder={t('wiki.admin.orEnterEmoji')}
                     className="w-32 text-2xl text-center"
                     maxLength={2}
                   />
@@ -1291,31 +1285,31 @@ export default function WikiAdmin() {
               </div>
 
               <div>
-                <Label htmlFor="title">Tiêu đề *</Label>
+                <Label htmlFor="title">{t('wiki.admin.formTitleRequired')}</Label>
                 <Input
                   id="title"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder="Nhập tiêu đề tài liệu"
+                  placeholder={t('wiki.admin.enterTitlePlaceholder')}
                 />
               </div>
             </div>
 
             {/* Summary */}
             <div>
-              <Label htmlFor="summary">Tóm tắt</Label>
+              <Label htmlFor="summary">{t('wiki.admin.formSummary')}</Label>
               <Textarea
                 id="summary"
                 value={formData.summary}
                 onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
-                placeholder="Tóm tắt ngắn gọn về tài liệu"
+                placeholder={t('wiki.admin.enterSummaryPlaceholder')}
                 rows={2}
               />
             </div>
 
             {/* Category */}
             <div>
-              <Label htmlFor="category">Danh mục *</Label>
+              <Label htmlFor="category">{t('wiki.admin.formCategoryRequired')}</Label>
               <Select
                 value={formData.category}
                 onValueChange={(value: WikiCategory) => setFormData({ ...formData, category: value })}
@@ -1326,7 +1320,7 @@ export default function WikiAdmin() {
                 <SelectContent>
                   {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(category => (
                     <SelectItem key={category} value={category}>
-                      {CATEGORY_LABELS[category]}
+                      {t('wiki.categories.' + category)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1335,29 +1329,29 @@ export default function WikiAdmin() {
 
             {/* Content */}
             <div>
-              <Label htmlFor="content">Nội dung *</Label>
+              <Label htmlFor="content">{t('wiki.admin.formContentRequired')}</Label>
               <RichTextEditor
                 content={formData.content}
                 onChange={(html) => setFormData({ ...formData, content: html })}
-                placeholder="Nhập nội dung tài liệu..."
+                placeholder={t('wiki.admin.enterContentPlaceholder')}
                 minHeight="500px"
               />
               <p className="text-xs text-gray-500 mt-1">
-                Sử dụng thanh công cụ để định dạng văn bản, chèn hình ảnh, link. Click biểu tượng HTML để xem/chỉnh mã nguồn.
+                {t('wiki.admin.editorHelpText')}
               </p>
             </div>
 
             {/* Tags */}
             <div>
-              <Label>Tags</Label>
+              <Label>{t('wiki.admin.tagsLabel', 'Tags')}</Label>
               <div className="flex gap-2 mb-2">
                 <Input
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleAddTag()}
-                  placeholder="Nhập tag và Enter"
+                  placeholder={t('wiki.admin.enterTagPlaceholder')}
                 />
-                <Button type="button" onClick={handleAddTag}>Thêm</Button>
+                <Button type="button" onClick={handleAddTag}>{t('common.add')}</Button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {formData.tags.map(tag => (
@@ -1377,7 +1371,7 @@ export default function WikiAdmin() {
 
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="pdf">Tài liệu PDF</Label>
+                <Label htmlFor="pdf">{t('wiki.admin.pdfDocument')}</Label>
                 <Input
                   id="pdf"
                   type="file"
@@ -1396,7 +1390,7 @@ export default function WikiAdmin() {
                       size="sm"
                       onClick={() => setDeletePdf(true)}
                       className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                      title="Xóa PDF"
+                      title={t('wiki.admin.deletePdf')}
                     >
                       <X className="h-3 w-3" />
                     </Button>
@@ -1404,7 +1398,7 @@ export default function WikiAdmin() {
                 )}
                 {deletePdf && (
                   <div className="mt-2 flex items-center gap-2">
-                    <p className="text-xs text-red-600">PDF sẽ bị xóa khi lưu</p>
+                    <p className="text-xs text-red-600">{t('wiki.admin.pdfWillBeDeleted')}</p>
                     <Button
                       type="button"
                       variant="ghost"
@@ -1412,14 +1406,14 @@ export default function WikiAdmin() {
                       onClick={() => setDeletePdf(false)}
                       className="text-xs text-blue-600 hover:text-blue-700"
                     >
-                      Hoàn tác
+                      {t('common.undo')}
                     </Button>
                   </div>
                 )}
               </div>
 
               <div>
-                <Label htmlFor="coverImage">Ảnh bìa</Label>
+                <Label htmlFor="coverImage">{t('wiki.admin.coverImage')}</Label>
                 <Input
                   id="coverImage"
                   type="file"
@@ -1435,14 +1429,14 @@ export default function WikiAdmin() {
                       className="w-full h-32 object-cover rounded border"
                     />
                     <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                      <p className="text-xs text-gray-600">Ảnh bìa hiện tại</p>
+                      <p className="text-xs text-gray-600">{t('wiki.admin.currentCoverImage')}</p>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={() => setDeleteCoverImage(true)}
                         className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        title="Xóa ảnh bìa"
+                        title={t('wiki.admin.deleteCoverImage')}
                       >
                         <X className="h-3 w-3" />
                       </Button>
@@ -1451,7 +1445,7 @@ export default function WikiAdmin() {
                 )}
                 {deleteCoverImage && (
                   <div className="mt-2 flex items-center gap-2">
-                    <p className="text-xs text-red-600">Ảnh bìa sẽ bị xóa khi lưu</p>
+                    <p className="text-xs text-red-600">{t('wiki.admin.coverWillBeDeleted')}</p>
                     <Button
                       type="button"
                       variant="ghost"
@@ -1459,7 +1453,7 @@ export default function WikiAdmin() {
                       onClick={() => setDeleteCoverImage(false)}
                       className="text-xs text-blue-600 hover:text-blue-700"
                     >
-                      Hoàn tác
+                      {t('common.undo')}
                     </Button>
                   </div>
                 )}
@@ -1467,7 +1461,7 @@ export default function WikiAdmin() {
 
               {/* Attachments */}
               <div>
-                <Label htmlFor="attachments">File đính kèm (Excel, Word, v.v.)</Label>
+                <Label htmlFor="attachments">{t('wiki.admin.attachmentsLabel')}</Label>
                 <Input
                   id="attachments"
                   type="file"
@@ -1479,13 +1473,13 @@ export default function WikiAdmin() {
                   }}
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  Có thể chọn nhiều file (Excel, Word, PDF, ZIP, v.v.)
+                  {t('wiki.admin.attachmentsHelp')}
                 </p>
 
                 {/* New files to upload */}
                 {attachmentFiles.length > 0 && (
                   <div className="mt-2 space-y-1">
-                    <p className="text-xs font-medium text-gray-700">File mới sẽ upload:</p>
+                    <p className="text-xs font-medium text-gray-700">{t('wiki.admin.newFilesUpload')}</p>
                     {attachmentFiles.map((file, index) => (
                       <p key={index} className="text-xs text-green-600">
                         ✓ {file.name} ({(file.size / 1024).toFixed(1)} KB)
@@ -1497,7 +1491,7 @@ export default function WikiAdmin() {
                 {/* Existing files */}
                 {editingPost?.attachment_urls && editingPost.attachment_urls.length > 0 && (
                   <div className="mt-2 space-y-2">
-                    <p className="text-xs font-medium text-gray-700">File đính kèm hiện tại:</p>
+                    <p className="text-xs font-medium text-gray-700">{t('wiki.admin.currentAttachments')}</p>
                     {editingPost.attachment_urls
                       .filter(url => !attachmentsToDelete.includes(url))
                       .map((url, index) => (
@@ -1511,7 +1505,7 @@ export default function WikiAdmin() {
                             size="sm"
                             onClick={() => handleRemoveAttachment(url)}
                             className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                            title="Xóa file này"
+                            title={t('wiki.admin.deleteAttachment')}
                           >
                             <X className="h-3 w-3" />
                           </Button>
@@ -1520,7 +1514,7 @@ export default function WikiAdmin() {
                     {attachmentsToDelete.length > 0 && (
                       <div className="flex items-center gap-2">
                         <p className="text-xs text-red-600">
-                          {attachmentsToDelete.length} file sẽ bị xóa khi lưu
+                          {t('wiki.admin.attachmentsWillBeDeleted', { count: attachmentsToDelete.length })}
                         </p>
                         <Button
                           type="button"
@@ -1529,7 +1523,7 @@ export default function WikiAdmin() {
                           onClick={() => setAttachmentsToDelete([])}
                           className="text-xs text-blue-600 hover:text-blue-700"
                         >
-                          Hoàn tác tất cả
+                          {t('wiki.admin.undoAll', 'Hoàn tác tất cả')}
                         </Button>
                       </div>
                     )}
@@ -1541,7 +1535,7 @@ export default function WikiAdmin() {
             {/* Dates */}
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="effectiveDate">Ngày có hiệu lực</Label>
+                <Label htmlFor="effectiveDate">{t('wiki.admin.effectiveFrom')}</Label>
                 <Input
                   id="effectiveDate"
                   type="date"
@@ -1551,7 +1545,7 @@ export default function WikiAdmin() {
               </div>
 
               <div>
-                <Label htmlFor="expiryDate">Ngày hết hạn</Label>
+                <Label htmlFor="expiryDate">{t('wiki.admin.expiryDate')}</Label>
                 <Input
                   id="expiryDate"
                   type="date"
@@ -1566,7 +1560,7 @@ export default function WikiAdmin() {
 
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <Label htmlFor="isPublic">Công khai (hiển thị cho tất cả mọi người)</Label>
+                <Label htmlFor="isPublic">{t('wiki.admin.isPublicLabel')}</Label>
                 <Switch
                   id="isPublic"
                   checked={formData.is_public}
@@ -1575,7 +1569,7 @@ export default function WikiAdmin() {
               </div>
 
               <div className="flex items-center justify-between">
-                <Label htmlFor="isFeatured">Nổi bật (hiển thị ở đầu danh sách)</Label>
+                <Label htmlFor="isFeatured">{t('wiki.admin.isFeaturedLabel')}</Label>
                 <Switch
                   id="isFeatured"
                   checked={formData.is_featured}
@@ -1584,7 +1578,7 @@ export default function WikiAdmin() {
               </div>
 
               <div className="flex items-center justify-between">
-                <Label htmlFor="isImportant">Quan trọng (yêu cầu đọc kỹ)</Label>
+                <Label htmlFor="isImportant">{t('wiki.admin.isImportantLabel')}</Label>
                 <Switch
                   id="isImportant"
                   checked={formData.is_important}
@@ -1593,7 +1587,7 @@ export default function WikiAdmin() {
               </div>
 
               <div className="flex items-center justify-between">
-                <Label htmlFor="requiresAck">Yêu cầu xác nhận đã đọc</Label>
+                <Label htmlFor="requiresAck">{t('wiki.admin.requiresAckLabel')}</Label>
                 <Switch
                   id="requiresAck"
                   checked={formData.require_acknowledge}
@@ -1605,11 +1599,11 @@ export default function WikiAdmin() {
 
           <DialogFooter>
             <Button variant="outline" onClick={handleCloseDialog}>
-              Hủy
+              {t('common.cancel')}
             </Button>
             <Button onClick={handleSave} disabled={saving}>
               <Save className="h-4 w-4 mr-2" />
-              {saving ? 'Đang lưu...' : 'Lưu'}
+              {saving ? t('common.saving') : t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1619,18 +1613,18 @@ export default function WikiAdmin() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Xác nhận xóa</DialogTitle>
+            <DialogTitle>{t('wiki.admin.deleteConfirmTitle')}</DialogTitle>
             <DialogDescription>
-              Bạn có chắc chắn muốn xóa tài liệu <strong>{postToDelete?.title}</strong>?
-              Hành động này không thể hoàn tác.
+              {t('wiki.admin.deleteConfirmDesc', { title: postToDelete?.title })}
+              {t('wiki.admin.deleteConfirmUndoWarning')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
-              Hủy
+              {t('common.cancel')}
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-              {deleting ? 'Đang xóa...' : 'Xóa'}
+              {deleting ? t('common.deleting') : t('common.delete')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1640,9 +1634,9 @@ export default function WikiAdmin() {
       <Dialog open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Chọn Icon</DialogTitle>
+            <DialogTitle>{t('wiki.admin.selectIcon')}</DialogTitle>
             <DialogDescription>
-              Chọn emoji phù hợp cho tài liệu của bạn
+              {t('wiki.admin.selectEmojiDesc')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-8 gap-2 max-h-96 overflow-y-auto p-4">
@@ -1665,31 +1659,31 @@ export default function WikiAdmin() {
       <Dialog open={viewHistoryDialogOpen} onOpenChange={setViewHistoryDialogOpen}>
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Lịch sử xem - {viewHistoryPost?.title}</DialogTitle>
+            <DialogTitle>{t('wiki.admin.viewHistoryTitle', { title: viewHistoryPost?.title })}</DialogTitle>
             <DialogDescription>
-              Danh sách người đã xem tài liệu này
+              {t('wiki.admin.viewersListDesc')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
             {loadingViewHistory && (
               <div className="text-center py-8 text-gray-500">
-                Đang tải...
+                {t('common.loading')}
               </div>
             )}
 
             {!loadingViewHistory && viewHistoryData.length === 0 && (
               <div className="text-center py-8 text-gray-500">
                 <EyeOff className="h-12 w-12 mx-auto mb-3 text-gray-400" />
-                <p>Chưa có ai xem tài liệu này</p>
+                <p>{t('wiki.admin.noViewersYet')}</p>
               </div>
             )}
 
             {!loadingViewHistory && viewHistoryData.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-4 py-2 bg-gray-50 rounded font-medium text-sm">
-                  <span>Người xem</span>
-                  <span>Thời gian</span>
+                  <span>{t('wiki.admin.viewerHeader')}</span>
+                  <span>{t('wiki.admin.timeHeader')}</span>
                 </div>
                 {viewHistoryData.map((view, index) => (
                   <div
@@ -1697,17 +1691,17 @@ export default function WikiAdmin() {
                     className="flex items-center justify-between px-4 py-3 border rounded hover:bg-gray-50"
                   >
                     <div>
-                      <p className="font-medium">{view.full_name || 'Không rõ'}</p>
+                      <p className="font-medium">{view.full_name || t('wiki.admin.unknownViewer')}</p>
                       <p className="text-sm text-gray-500">{view.email || view.user_id}</p>
                     </div>
                     <p className="text-sm text-gray-600">
-                      {new Date(view.viewed_at).toLocaleString('vi-VN')}
+                      {new Date(view.viewed_at).toLocaleString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')}
                     </p>
                   </div>
                 ))}
                 <div className="mt-4 pt-4 border-t">
                   <p className="text-sm text-gray-600">
-                    Tổng số lượt xem: <span className="font-medium">{viewHistoryData.length}</span>
+                    {t('wiki.admin.totalViewsLabel')} <span className="font-medium">{viewHistoryData.length}</span>
                   </p>
                 </div>
               </div>
@@ -1716,7 +1710,7 @@ export default function WikiAdmin() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setViewHistoryDialogOpen(false)}>
-              Đóng
+              {t('common.close')}
             </Button>
           </DialogFooter>
         </DialogContent>

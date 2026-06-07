@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 import { 
   ChevronLeft, 
   Save, 
@@ -20,7 +21,8 @@ import {
   Clock,
   LayoutList,
   MessageSquare,
-  AlertTriangle
+  AlertTriangle,
+  FileText
 } from "lucide-react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
@@ -39,9 +41,9 @@ export const ReportEditor = (props: ReportEditorProps) => {
 
 const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [reportData, setReportData] = useState<any>(null);
-  const [isSaving, setIsSaving] = useState(false);
 
   // Fetch full report data including tasks
   const { data: report, isLoading } = useQuery({
@@ -89,12 +91,12 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
-      toast({ title: "Đã lưu", description: "Nội dung báo cáo đã được cập nhật." });
+      toast({ title: t('common.success'), description: t('bodReport.successReportSaved') });
     },
     onError: (error: any) => {
       toast({ 
-        title: "Lỗi lưu báo cáo", 
-        description: error.message || "Đã xảy ra lỗi khi lưu báo cáo.", 
+        title: t('bodReport.errorReportSaved'), 
+        description: error.message || t('bodReport.errorReportSaved'), 
         variant: "destructive" 
       });
     }
@@ -126,12 +128,12 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
-      toast({ title: "Đã xóa", description: "Nhiệm vụ đã được loại bỏ." });
+      toast({ title: t('common.success'), description: t('bodReport.successTaskDeleted') });
     },
     onError: (error: any) => {
       toast({ 
-        title: "Lỗi", 
-        description: `Không thể xóa nhiệm vụ: ${error.message}`, 
+        title: t('common.error'), 
+        description: t('bodReport.errorTaskDeleted', { message: error.message }), 
         variant: "destructive" 
       });
     }
@@ -150,28 +152,27 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     },
     onError: (error: any) => {
       toast({ 
-        title: "Lỗi cập nhật", 
+        title: t('common.error'), 
         description: error.message, 
         variant: "destructive" 
       });
     }
   });
 
-  if (isLoading) return <div className="h-64 flex items-center justify-center animate-pulse">Đang tải chi tiết báo cáo...</div>;
-  if (!report) return <div>Không tìm thấy báo cáo</div>;
+  if (isLoading) return <div className="h-64 flex items-center justify-center animate-pulse">{t('bodReport.loadingReportDetail')}</div>;
+  if (!report) return <div>{t('bodReport.reportNotFound')}</div>;
 
   const handleSave = () => {
     updateMutation.mutate(reportData);
   };
 
   const handleSubmit = () => {
-    // Determine the next status based on current status or just set to SUBMITTED
     updateMutation.mutate({ 
       ...reportData, 
       status: 'SUBMITTED', 
       submitted_at: new Date().toISOString() 
     });
-    toast({ title: "Đã gửi", description: "Báo cáo đã được gửi cho Ban Giám Đốc." });
+    toast({ title: t('common.success'), description: t('bodReport.successReportSubmitted') });
   };
 
   return (
@@ -184,20 +185,20 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
           </Button>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-2xl font-bold text-slate-900">Chi tiết Báo cáo</h2>
+              <h2 className="text-2xl font-bold text-slate-900">{t('bodReport.reportDetails')}</h2>
               <Badge variant="outline">{report.status}</Badge>
             </div>
-            <p className="text-slate-500 font-medium">Quý {report.quarter}, {report.year} • {report.department?.name}</p>
+            <p className="text-slate-500 font-medium">{t('bodReport.quarterLabel', { quarter: report.quarter, year: report.year })} • {report.department?.name}</p>
           </div>
         </div>
         <div className="flex items-center space-x-3">
           <Button variant="outline" onClick={handleSave} disabled={updateMutation.isPending}>
             <Save className="h-4 w-4 mr-2" />
-            Lưu nháp
+            {t('bodReport.saveDraft')}
           </Button>
           <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleSubmit} disabled={updateMutation.isPending}>
             <Send className="h-4 w-4 mr-2" />
-            Gửi Ban Giám Đốc
+            {t('bodReport.submitToBOD')}
           </Button>
         </div>
       </div>
@@ -209,15 +210,15 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
             <CardHeader className="bg-slate-50/50">
               <CardTitle className="text-lg flex items-center gap-2">
                 <FileText className="h-5 w-5 text-blue-600" />
-                Nội dung Báo cáo
+                {t('bodReport.reportContent')}
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="summary" className="font-bold text-slate-700">Tóm tắt hoạt động chính</Label>
+                <Label htmlFor="summary" className="font-bold text-slate-700">{t('bodReport.mainActivitySummary')}</Label>
                 <Textarea 
                   id="summary" 
-                  placeholder="Mô tả ngắn gọn các thành quả đạt được trong quý này..."
+                  placeholder={t('bodReport.mainActivitySummaryPlaceholder')}
                   className="min-h-[150px] resize-none focus:ring-blue-500"
                   value={reportData?.summary}
                   onChange={(e) => setReportData({...reportData, summary: e.target.value})}
@@ -226,20 +227,20 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="challenges" className="font-bold text-slate-700 text-orange-700">Khó khăn, vướng mắc</Label>
+                  <Label htmlFor="challenges" className="font-bold text-slate-700 text-orange-700">{t('bodReport.challenges')}</Label>
                   <Textarea 
                     id="challenges" 
-                    placeholder="Các vấn đề đang gặp phải..."
+                    placeholder={t('bodReport.challengesPlaceholder')}
                     className="min-h-[120px] resize-none border-orange-100 focus:ring-orange-500"
                     value={reportData?.challenges}
                     onChange={(e) => setReportData({...reportData, challenges: e.target.value})}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="solutions" className="font-bold text-slate-700 text-green-700">Giải pháp & Kiến nghị</Label>
+                  <Label htmlFor="solutions" className="font-bold text-slate-700 text-green-700">{t('bodReport.solutions')}</Label>
                   <Textarea 
                     id="solutions" 
-                    placeholder="Đề xuất hướng giải quyết..."
+                    placeholder={t('bodReport.solutionsPlaceholder')}
                     className="min-h-[120px] resize-none border-green-100 focus:ring-green-500"
                     value={reportData?.solutions}
                     onChange={(e) => setReportData({...reportData, solutions: e.target.value})}
@@ -254,19 +255,19 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
             <CardHeader className="bg-slate-50/50 flex flex-row items-center justify-between py-4">
               <CardTitle className="text-lg flex items-center gap-2">
                 <LayoutList className="h-5 w-5 text-purple-600" />
-                Nhiệm vụ trọng tâm ({report.tasks?.length || 0})
+                {t('bodReport.focusTasks', { count: report.tasks?.length || 0 })}
               </CardTitle>
               <Button 
                 size="sm" 
                 variant="outline" 
                 onClick={() => addTaskMutation.mutate({ 
-                  title: 'Nhiệm vụ mới', 
+                  title: t('bodReport.newTask'), 
                   progress: 0, 
                   status: 'TODO' 
                 })}
               >
                 <Plus className="h-4 w-4 mr-2" />
-                Thêm nhiệm vụ
+                {t('bodReport.addTask')}
               </Button>
             </CardHeader>
             <CardContent className="p-0">
@@ -297,7 +298,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                           <div className="flex items-center gap-4">
                             <div className="flex-1 max-w-[200px]">
                               <div className="flex justify-between text-[10px] text-slate-400 mb-1">
-                                <span>Tiến độ</span>
+                                <span>{t('bodReport.taskProgress')}</span>
                                 <span>{task.progress}%</span>
                               </div>
                               <Progress value={task.progress} className="h-1" />
@@ -319,7 +320,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                 </div>
               ) : (
                 <div className="py-12 text-center text-slate-400">
-                  Chưa có nhiệm vụ nào được thêm
+                  {t('bodReport.noTasksYet')}
                 </div>
               )}
             </CardContent>
@@ -332,7 +333,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <MessageSquare className="h-5 w-5 text-orange-600" />
-                Phản hồi từ BOD
+                {t('bodReport.feedbackFromBOD')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -341,14 +342,14 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                   {report.feedback.map((fb: any) => (
                     <div key={fb.id} className="p-3 rounded-lg bg-orange-50 border border-orange-100 text-sm">
                       <p className="text-orange-900 leading-relaxed">{fb.content}</p>
-                      <p className="text-[10px] text-orange-600 mt-2 font-medium">BOD Admin • {new Date(fb.created_at).toLocaleDateString()}</p>
+                      <p className="text-[10px] text-orange-600 mt-2 font-medium">BOD Admin • {new Date(fb.created_at).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')}</p>
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="flex flex-col items-center py-6 text-center text-slate-400">
                   <Clock className="h-8 w-8 mb-2 opacity-20" />
-                  <p className="text-xs">Chưa có phản hồi nào cho báo cáo này</p>
+                  <p className="text-xs">{t('bodReport.noFeedbackYet')}</p>
                 </div>
               )}
             </CardContent>
@@ -358,14 +359,14 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
             <CardHeader>
               <CardTitle className="text-white flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-yellow-400" />
-                Lưu ý quan trọng
+                {t('bodReport.importantNotes')}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-slate-300 text-sm leading-relaxed">
               <ul className="list-disc pl-4 space-y-2">
-                <li>Báo cáo sau khi gửi sẽ <strong>không thể chỉnh sửa</strong> trừ khi Ban Giám Đốc yêu cầu làm lại.</li>
-                <li>Mọi thông tin về khó khăn đều được BOD đánh giá cao tính trung thực.</li>
-                <li>Hạn cuối nộp báo cáo quý là ngày 10 của tháng kế tiếp.</li>
+                <li>{t('bodReport.note1')}</li>
+                <li>{t('bodReport.note2')}</li>
+                <li>{t('bodReport.note3')}</li>
               </ul>
             </CardContent>
           </Card>

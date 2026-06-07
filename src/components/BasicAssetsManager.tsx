@@ -98,6 +98,7 @@ import {
 } from "@/components/ui/command";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { DatabaseSetupService } from "@/services/databaseSetupService";
@@ -237,12 +238,12 @@ const defaultCategoryOptions = [
 ];
 
 const statusOptions = [
-  { value: 'ACTIVE', label: 'Hoạt động', color: 'bg-green-100 text-green-800', icon: '✅' },
-  { value: 'MAINTENANCE', label: 'Bảo trì', color: 'bg-yellow-100 text-yellow-800', icon: '⚠️' },
-  { value: 'RETIRED', label: 'Ngừng dùng', color: 'bg-red-100 text-red-800', icon: '📴' },
-  { value: 'DISPOSED', label: 'Đã thanh lý', color: 'bg-slate-100 text-slate-800', icon: '🗑️' },
-  { value: 'LOST', label: 'Thất lạc', color: 'bg-zinc-800 text-white', icon: '❓' },
-  { value: 'DAMAGED', label: 'Hư hỏng', color: 'bg-orange-100 text-orange-800', icon: '💥' },
+  { value: 'ACTIVE', label: t('assets.status.ACTIVE'), color: 'bg-green-100 text-green-800', icon: '✅' },
+  { value: 'MAINTENANCE', label: t('assets.status.MAINTENANCE'), color: 'bg-yellow-100 text-yellow-800', icon: '⚠️' },
+  { value: 'RETIRED', label: t('assets.status.RETIRED'), color: 'bg-red-100 text-red-800', icon: '📴' },
+  { value: 'DISPOSED', label: t('assets.status.DISPOSED'), color: 'bg-slate-100 text-slate-800', icon: '🗑️' },
+  { value: 'LOST', label: t('assets.status.LOST'), color: 'bg-zinc-800 text-white', icon: '❓' },
+  { value: 'DAMAGED', label: t('assets.status.DAMAGED'), color: 'bg-orange-100 text-orange-800', icon: '💥' },
 ];
 
 const conditionOptions = [
@@ -380,6 +381,7 @@ const ASSET_MANAGER_STYLE = `
 
 export const BasicAssetsManager = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { toast } = useToast();
   const { can } = usePermissions();
@@ -432,7 +434,7 @@ export const BasicAssetsManager = () => {
   const [showAssignmentWizard, setShowAssignmentWizard] = useState(false);
   const [showRecallDialog, setShowRecallDialog] = useState(false);
   const [assetToRecall, setAssetToRecall] = useState<BasicAsset | null>(null);
-  const [recallReason, setRecallReason] = useState('Thu hồi về kho / Thay đổi nhân sự');
+  const [recallReason, setRecallReason] = useState(t('assets.recallReasonDefault'));
   const [recallDate, setRecallDate] = useState(new Date().toISOString().split('T')[0]);
   // Calculate totalPages
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -499,7 +501,7 @@ export const BasicAssetsManager = () => {
         if (error.message.includes('does not exist') || error.code === 'PGRST204') {
           console.warn('assets table does not exist yet. Please run database migrations.');
           toast({
-            title: "Database chưa được setup",
+            title: t('assets.dbNotSetupTitle'),
             description: (
               <div className="space-y-2">
                 <p>Bảng assets chưa được tạo. Vui lòng setup database.</p>
@@ -509,13 +511,13 @@ export const BasicAssetsManager = () => {
                       const result = await DatabaseSetupService.setupRequiredTables();
                       if (result.success) {
                         toast({
-                          title: "Database setup thành công",
-                          description: "Đã tạo bảng assets. Đang tải lại dữ liệu...",
+                          title: t('assets.dbSetupSuccessTitle'),
+                          description: t('assets.dbSetupSuccessDesc'),
                         });
                         setTimeout(() => loadAssets(), 1000);
                       } else {
                         toast({
-                          title: "Setup thất bại",
+                          title: t('assets.dbSetupFailedTitle'),
                           description: result.errors.join(', '),
                           variant: "destructive"
                         });
@@ -524,7 +526,7 @@ export const BasicAssetsManager = () => {
                       console.error('Database setup failed:', error);
                       toast({
                         title: "Database Setup Error",
-                        description: "Không thể setup database. Vui lòng liên hệ admin.",
+                        description: t('assets.dbSetupErrorDesc'),
                         variant: "destructive"
                       });
                     }
@@ -558,14 +560,14 @@ export const BasicAssetsManager = () => {
         setShowManualMigrationDialog(true);
         
         toast({
-          title: "Lỗi cấu trúc dữ liệu",
-          description: "Cấu trúc bảng assets không khớp. Vui lòng thực hiện cập nhật thủ công.",
+          title: t('assets.schemaMismatchTitle'),
+          description: t('assets.schemaMismatchDesc'),
           variant: "destructive"
         });
       } else {
         toast({
-          title: "Lỗi tải dữ liệu",
-          description: "Không thể tải danh sách tài sản",
+          title: t('assets.loadErrorTitle'),
+          description: t('assets.loadErrorDesc'),
           variant: "destructive"
         });
       }
@@ -696,14 +698,14 @@ export const BasicAssetsManager = () => {
         {/* ZONE A — DOC HEADER */}
         <div className="flex justify-between items-start border-b-[3px] border-[#c8102e] pb-4 mb-6">
            <div className="zone-a-left">
-              <h1 className="text-xl font-bold text-zinc-900 leading-tight">Báo cáo Danh mục Tài sản IT</h1>
+              <h1 className="text-xl font-bold text-zinc-900 leading-tight">{t('assets.report.title')}</h1>
               <p className="text-[11px] text-zinc-500 mt-1 font-medium">
-                {categoryFilter === 'all' ? "Tất cả danh mục" : categoryFilter} · {departmentFilter === 'all' ? "Toàn công ty" : departmentFilter} · Năm {purchaseYearFilter === 'all' ? "Tất cả" : purchaseYearFilter}
+                {categoryFilter === 'all' ? t('assets.report.allCategories') : categoryFilter} · {departmentFilter === 'all' ? t('assets.report.allDepartments') : departmentFilter} · Năm {purchaseYearFilter === 'all' ? t('common.all') : purchaseYearFilter}
               </p>
            </div>
            <div className="zone-a-right text-right">
               <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">KTT/Tflexvn Asset Manager</div>
-              <div className="text-[10px] text-zinc-400 mt-1">Ngày in: {printDate}</div>
+              <div className="text-[10px] text-zinc-400 mt-1">{t('assets.report.printDate')}: {printDate}</div>
               <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eaf3de] text-[#27500a] text-[9px] font-black uppercase">
                 <div className="w-1.5 h-1.5 rounded-full bg-[#1A6B3C]" /> Verified Inventory
               </div>
@@ -713,20 +715,20 @@ export const BasicAssetsManager = () => {
         {/* ZONE B — SUMMARY BAR */}
         <div className="grid grid-cols-4 gap-3 mb-6 p-4 bg-zinc-50 border border-zinc-200 rounded-lg">
            <div className="bg-white p-3 rounded border border-zinc-200 shadow-sm">
-              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Tổng số lượng</div>
-              <div className="text-lg font-black text-zinc-900">{totalCount} <span className="text-[10px] text-zinc-400 font-normal">Tài sản</span></div>
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">{t('assets.report.totalQty')}</div>
+              <div className="text-lg font-black text-zinc-900">{totalCount} <span className="text-[10px] text-zinc-400 font-normal">{t('assets.report.unit')}</span></div>
            </div>
            <div className="bg-white p-3 rounded border border-zinc-200 shadow-sm">
-              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Đang hoạt động</div>
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">{t('assets.report.activeQty')}</div>
               <div className="text-lg font-black text-[#1A6B3C]">{activeCount} <span className="text-[10px] text-zinc-400 font-normal">({((activeCount/assets.length)*100).toFixed(0)}%)</span></div>
            </div>
            <div className="bg-white p-3 rounded border border-zinc-200 shadow-sm">
-              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Tổng nguyên giá</div>
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">{t('assets.report.totalPrice')}</div>
               <div className="text-lg font-black text-blue-600">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(totalValue)}</div>
            </div>
            <div className="bg-white p-3 rounded border border-zinc-200 shadow-sm">
-              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Cần bảo trì</div>
-              <div className="text-lg font-black text-amber-600">{assets.filter(a => a.status === 'MAINTENANCE').length} <span className="text-[10px] text-zinc-400 font-normal">máy</span></div>
+              <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mb-1">{t('assets.report.maintenanceQty')}</div>
+              <div className="text-lg font-black text-amber-600">{assets.filter(a => a.status === 'MAINTENANCE').length} <span className="text-[10px] text-zinc-400 font-normal">{t('assets.report.machineUnit')}</span></div>
            </div>
         </div>
 
@@ -735,13 +737,13 @@ export const BasicAssetsManager = () => {
            <table>
               <thead>
                  <tr>
-                    <th className="w-[100px]">Mã tài sản</th>
-                    <th>Tên tài sản / Model</th>
-                    <th className="w-[120px]">Danh mục</th>
-                    <th className="w-[100px]">Bộ phận</th>
-                    <th className="w-[100px]">Người dùng</th>
-                    <th className="w-[100px]">Trạng thái</th>
-                    <th className="w-[120px] text-right">Giá mua</th>
+                    <th className="w-[100px]">{t('assets.columns.code')}</th>
+                    <th>{t('assets.columns.name')}</th>
+                    <th className="w-[120px]">{t('assets.columns.category')}</th>
+                    <th className="w-[100px]">{t('assets.columns.department')}</th>
+                    <th className="w-[100px]">{t('assets.columns.user')}</th>
+                    <th className="w-[100px]">{t('assets.columns.status')}</th>
+                    <th className="w-[120px] text-right">{t('assets.columns.price')}</th>
                  </tr>
               </thead>
               <tbody>
@@ -779,15 +781,15 @@ export const BasicAssetsManager = () => {
         {/* SIGNATURES */}
         <div className="grid grid-cols-3 pt-12 pb-8 text-center bg-white border-t border-zinc-100 mt-6">
            <div className="space-y-12">
-              <div className="text-[10px] uppercase font-black text-zinc-400 tracking-widest">Người lập biểu</div>
+              <div className="text-[10px] uppercase font-black text-zinc-400 tracking-widest">{t('assets.report.creator')}</div>
               <div className="border-b-2 border-zinc-100 mx-10" />
            </div>
            <div className="space-y-12">
-              <div className="text-[10px] uppercase font-black text-zinc-400 tracking-widest">Bộ phận quản lý</div>
+              <div className="text-[10px] uppercase font-black text-zinc-400 tracking-widest">{t('assets.report.departmentSign')}</div>
               <div className="border-b-2 border-zinc-100 mx-10" />
            </div>
            <div className="space-y-12">
-              <div className="text-[10px] uppercase font-black text-zinc-900 tracking-widest">Ban giám đốc</div>
+              <div className="text-[10px] uppercase font-black text-zinc-900 tracking-widest">{t('assets.report.director')}</div>
               <div className="border-b-[3px] border-zinc-900 mx-10" />
            </div>
         </div>
@@ -904,7 +906,7 @@ export const BasicAssetsManager = () => {
             setShowManualMigrationDialog(true);
             
             toast({
-              title: "Lỗi cấu trúc dữ liệu",
+              title: t('assets.schemaMismatchTitle'),
               description: "Không thể tự động nâng cấp. Vui lòng thực hiện cập nhật thủ công.",
               variant: "destructive"
             });
@@ -1403,10 +1405,10 @@ export const BasicAssetsManager = () => {
 
   const filterOptions: FilterOption[] = [
     { value: 'all', label: 'Tất cả', count: totalCount },
-    { value: 'ACTIVE', label: 'Hoạt động' },
+    { value: 'ACTIVE', label: t('assets.status.ACTIVE') },
     { value: 'UNASSIGNED', label: 'Chưa cấp phát' },
-    { value: 'MAINTENANCE', label: 'Bảo trì' },
-    { value: 'RETIRED', label: 'Ngừng dùng' },
+    { value: 'MAINTENANCE', label: t('assets.status.MAINTENANCE') },
+    { value: 'RETIRED', label: t('assets.status.RETIRED') },
   ];
 
   const currentYear = new Date().getFullYear();
@@ -1546,7 +1548,7 @@ export const BasicAssetsManager = () => {
                         <div className="flex items-center gap-2 truncate">
                           <span className="truncate">
                             {categoryFilter === 'all' 
-                              ? "Tất cả danh mục" 
+                              ? t('assets.report.allCategories') 
                               : (categoryOptions.find(opt => opt.value === categoryFilter)?.label || "Danh mục...")}
                           </span>
                         </div>

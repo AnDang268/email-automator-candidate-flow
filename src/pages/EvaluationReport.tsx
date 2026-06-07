@@ -9,6 +9,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -122,6 +123,7 @@ const TYPE_LABELS = {
 };
 
 export default function EvaluationReport() {
+  const { t } = useTranslation();
   const { can } = usePermissions();
   const [evaluations, setEvaluations] = useState<EvaluationWithCandidate[]>([]);
   const [filteredEvaluations, setFilteredEvaluations] = useState<EvaluationWithCandidate[]>([]);
@@ -281,7 +283,7 @@ export default function EvaluationReport() {
       setEvaluations(transformed);
     } catch (error) {
       console.error('Error fetching evaluations:', error);
-      toast.error('Không thể tải dữ liệu đánh giá');
+      toast.error(t('hr.errorLoadingDataDesc'));
     } finally {
       setIsLoading(false);
     }
@@ -409,7 +411,7 @@ export default function EvaluationReport() {
       .sort((a, b) => new Date(b.evaluated_at).getTime() - new Date(a.evaluated_at).getTime());
 
     if (candidateEvals.length === 0) return '-';
-    return STAGE_LABELS[candidateEvals[0].evaluation_stage];
+    return t('interviewer.rounds.' + candidateEvals[0].evaluation_stage, candidateEvals[0].evaluation_stage);
   };
 
   const stats = calculateStatistics();
@@ -503,16 +505,16 @@ export default function EvaluationReport() {
       console.log('✅ [EvaluationReport] Delete result:', data);
 
       if (!data || data.length === 0) {
-        throw new Error('Không tìm thấy đánh giá để xóa hoặc không có quyền xóa');
+        throw new Error(t('hr.deleteErrorDesc') || 'Delete failed');
       }
 
-      toast.success('Đã xóa đánh giá');
+      toast.success(t('hr.deleteSuccessTitle'));
 
       // Refresh data and wait for it to complete
       await fetchEvaluations();
     } catch (error) {
       console.error('Delete evaluation error:', error);
-      toast.error(error instanceof Error ? error.message : 'Không thể xóa đánh giá');
+      toast.error(error instanceof Error ? error.message : t('hr.deleteErrorDesc'));
     } finally {
       setIsDeletingEvaluation(null);
     }
@@ -553,7 +555,7 @@ export default function EvaluationReport() {
       });
 
       if (duplicatesToDelete.length === 0) {
-        toast.info('Không tìm thấy đánh giá trùng lặp');
+        toast.info(t('evaluationReport.cleanNoDuplicates'));
         setIsCleaningDuplicates(false);
         return;
       }
@@ -582,12 +584,12 @@ export default function EvaluationReport() {
         console.log(`🗑️ [EvaluationReport] Batch deleted: ${actualDeleted}/${batch.length}`);
       }
 
-      toast.success(`Đã xóa ${deleted} đánh giá trùng lặp`);
+      toast.success(t('evaluationReport.cleanSuccess', { count: deleted }));
       await fetchEvaluations(); // Refresh data
 
     } catch (error) {
       console.error('Clean duplicates error:', error);
-      toast.error('Lỗi khi xóa đánh giá trùng lặp');
+      toast.error(t('common.error'));
     } finally {
       setIsCleaningDuplicates(false);
     }
@@ -674,12 +676,12 @@ export default function EvaluationReport() {
         totalDeleted += data?.length || 0;
       }
 
-      toast.success(`Đã xóa ${totalDeleted} đánh giá thành công`);
+      toast.success(t('hr.deleteSuccessDesc', { count: totalDeleted }));
       setSelectedIds(new Set());
       await fetchEvaluations();
     } catch (error) {
       console.error('Batch delete error:', error);
-      toast.error('Lỗi khi xóa đánh giá hàng loạt');
+      toast.error(t('hr.deleteErrorDesc'));
     } finally {
       setIsBatchDeleting(false);
       setIsBatchDeleteDialogOpen(false);
@@ -698,10 +700,10 @@ export default function EvaluationReport() {
           detailEvaluations
         );
       }
-      toast.success('Xuất file Excel thành công');
+      toast.success(t('evaluationReport.exportSuccess'));
     } catch (error) {
       console.error('Export error:', error);
-      toast.error('Xuất file Excel thất bại');
+      toast.error(t('evaluationReport.exportFailed'));
     }
   };
 
@@ -717,10 +719,10 @@ export default function EvaluationReport() {
           detailEvaluations
         );
       }
-      toast.success('Xuất file CSV thành công');
+      toast.success(t('evaluationReport.exportCsvSuccess'));
     } catch (error) {
       console.error('Export error:', error);
-      toast.error('Xuất file CSV thất bại');
+      toast.error(t('evaluationReport.exportCsvFailed'));
     }
   };
 
@@ -743,36 +745,36 @@ export default function EvaluationReport() {
     <div className="page-container flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
         <PageHeader
-          title="Báo cáo đánh giá ứng viên"
+          title={t('evaluationReport.title')}
           description={activeTab === 'overview'
-            ? 'Tổng hợp kết quả đánh giá theo tháng và tiêu chí'
-            : `Chi tiết đánh giá: ${selectedCandidate?.name || ''}`}
+            ? t('evaluationReport.descriptionOverview')
+            : t('evaluationReport.descriptionDetail', { name: selectedCandidate?.name || '' })}
           breadcrumbs={[
-            { label: "Trang chủ", href: "/" },
-            { label: "Báo cáo", href: "/reports/evaluation" }
+            { label: t('sidebar.menu.Trang chủ'), href: "/" },
+            { label: t('sidebar.menu.Evaluation'), href: "/reports/evaluation" }
           ]}
           actions={
             <div className="flex items-center gap-2">
               {activeTab === 'detail' && (
                 <Button onClick={() => setActiveTab('overview')} variant="outline" size="sm" className="bg-white/10 text-white hover:bg-white/20">
                   <ArrowLeft className="h-4 w-4 mr-2" />
-                  Quay lại
+                  {t('analytics.backBtn')}
                 </Button>
               )}
               <Button onClick={fetchEvaluations} variant="outline" size="sm" disabled={isLoading} className="bg-white/10 text-white hover:bg-white/20">
                 <Filter className="h-4 w-4 mr-2" />
-                Lọc dữ liệu
+                {t('evaluationReport.filterData')}
               </Button>
               {can.exportEvaluation() && (
                 <Button variant="outline" onClick={exportToExcel} size="sm" className="bg-white !text-green-700 hover:bg-white/90 font-bold border-none shadow-sm">
                   <Download className="h-4 w-4 mr-2" />
-                  Excel
+                  {t('evaluationReport.excelExport')}
                 </Button>
               )}
               {can.exportEvaluation() && (
                 <Button onClick={exportToCSV} variant="outline" size="sm" className="bg-white/10 text-white hover:bg-white/20">
                   <Download className="h-4 w-4 mr-2" />
-                  CSV
+                  {t('evaluationReport.csvExport')}
                 </Button>
               )}
             </div>
@@ -787,8 +789,12 @@ export default function EvaluationReport() {
           {activeTab === 'overview' && selectedIds.size > 0 && (
             <div className="flex items-center justify-between bg-white p-4 rounded-xl border border-red-100 shadow-sm animate-in slide-in-from-top-2">
               <div className="flex items-center gap-3">
-                <Badge className="bg-red-600 text-white px-3 py-1">Đã chọn: {selectedIds.size}</Badge>
-                <Button variant="ghost" size="sm" onClick={deselectAll} className="text-muted-foreground hover:text-red-600">Bỏ chọn</Button>
+                <Badge className="bg-red-600 text-white px-3 py-1">
+                  {t('evaluationReport.selectionSelected', { count: selectedIds.size })}
+                </Badge>
+                <Button variant="ghost" size="sm" onClick={deselectAll} className="text-muted-foreground hover:text-red-600">
+                  {t('evaluationReport.deselectBtn')}
+                </Button>
               </div>
               <div className="flex items-center gap-2">
                  <Button
@@ -796,12 +802,12 @@ export default function EvaluationReport() {
                   size="sm"
                   onClick={() => selectedIds.size === filteredEvaluations.length ? deselectAll() : selectAllFiltered()}
                 >
-                  {selectedIds.size === filteredEvaluations.length ? "Bỏ chọn tất cả" : "Chọn tất cả trang"}
+                  {selectedIds.size === filteredEvaluations.length ? t('evaluationReport.deselectBtn') : t('evaluationReport.selectAllPage')}
                 </Button>
                 {can.deleteEvaluation() && (
                   <Button variant="destructive" size="sm" onClick={() => setIsBatchDeleteDialogOpen(true)} disabled={isBatchDeleting}>
                     {isBatchDeleting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Trash2 className="h-4 w-4 mr-1" />}
-                    Xóa {selectedIds.size} đánh giá
+                    {t('common.delete')} {selectedIds.size} {t('sidebar.menu.Evaluation').toLowerCase()}
                   </Button>
                 )}
               </div>
@@ -815,22 +821,31 @@ export default function EvaluationReport() {
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-amber-100 rounded-lg"><AlertTriangle className="h-5 w-5 text-amber-600" /></div>
                   <div>
-                    <p className="text-sm font-bold text-amber-900">Phát hiện trùng lặp</p>
-                    <p className="text-xs text-amber-700">Tìm thấy {countDuplicates()} đánh giá trùng lặp cần được dọn dẹp.</p>
+                    <p className="text-sm font-bold text-amber-900">{t('analytics.rejectionTitle')}</p>
+                    <p className="text-xs text-amber-700">
+                      {t('evaluationReport.duplicatesFound', { count: countDuplicates() })}
+                    </p>
                   </div>
                 </div>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="outline" size="sm" className="border-amber-400 text-amber-700 hover:bg-amber-100" disabled={isCleaningDuplicates}>
-                       Xử lý ngay
+                       {t('evaluationReport.duplicateCleanupBtn')}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Dọn dẹp trùng lặp</AlertDialogTitle>
-                      <AlertDialogDescription>Giữ lại bản mới nhất và xóa {countDuplicates()} bản ghi cũ.</AlertDialogDescription>
+                      <AlertDialogTitle>{t('evaluationReport.duplicateCleanupBtn')}</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {t('evaluationReport.confirmBatchDeleteDesc', { count: countDuplicates() })}
+                      </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Hủy</AlertDialogCancel><AlertDialogAction onClick={cleanDuplicateEvaluations} className="bg-amber-600 hover:bg-amber-700">Dọn dẹp</AlertDialogAction></AlertDialogFooter>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                      <AlertDialogAction onClick={cleanDuplicateEvaluations} className="bg-amber-600 hover:bg-amber-700">
+                        {t('evaluationReport.duplicateCleanupBtn')}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
               </CardContent>
@@ -841,9 +856,9 @@ export default function EvaluationReport() {
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'overview' | 'detail')}>
         <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="overview">Tổng quan</TabsTrigger>
+          <TabsTrigger value="overview">{t('evaluationReport.tabs.overview')}</TabsTrigger>
           <TabsTrigger value="detail" disabled={!selectedCandidate}>
-            Chi tiết ứng viên
+            {t('evaluationReport.tabs.detail')}
           </TabsTrigger>
         </TabsList>
 
@@ -852,7 +867,7 @@ export default function EvaluationReport() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Tổng đánh giá</CardDescription>
+            <CardDescription>{t('evaluationReport.statistics.total')}</CardDescription>
             <CardTitle className="text-3xl">{stats.total}</CardTitle>
           </CardHeader>
         </Card>
@@ -861,7 +876,7 @@ export default function EvaluationReport() {
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1">
               <ThumbsUp className="h-3 w-3 text-green-600" />
-              Chấp nhận
+              {t('evaluationReport.statistics.accept')}
             </CardDescription>
             <CardTitle className="text-3xl text-green-600">{stats.accept}</CardTitle>
           </CardHeader>
@@ -871,7 +886,7 @@ export default function EvaluationReport() {
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1">
               <ThumbsDown className="h-3 w-3 text-red-600" />
-              Từ chối
+              {t('evaluationReport.statistics.reject')}
             </CardDescription>
             <CardTitle className="text-3xl text-red-600">{stats.reject}</CardTitle>
           </CardHeader>
@@ -881,7 +896,7 @@ export default function EvaluationReport() {
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1">
               <Clock className="h-3 w-3 text-orange-600" />
-              Tạm giữ
+              {t('evaluationReport.statistics.hold')}
             </CardDescription>
             <CardTitle className="text-3xl text-orange-600">{stats.hold}</CardTitle>
           </CardHeader>
@@ -891,7 +906,7 @@ export default function EvaluationReport() {
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1">
               <Send className="h-3 w-3 text-blue-600" />
-              Chuyển tiếp
+              {t('evaluationReport.statistics.forward')}
             </CardDescription>
             <CardTitle className="text-3xl text-blue-600">{stats.forward}</CardTitle>
           </CardHeader>
@@ -901,7 +916,7 @@ export default function EvaluationReport() {
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1">
               <Star className="h-3 w-3 text-yellow-600" />
-              Rating TB
+              {t('evaluationReport.statistics.avgRating')}
             </CardDescription>
             <CardTitle className="text-3xl text-yellow-600">{stats.avgOverallRating}/5</CardTitle>
           </CardHeader>
@@ -913,14 +928,14 @@ export default function EvaluationReport() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Filter className="h-5 w-5" />
-            Bộ lọc
+            {t('analytics.filterTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Month Picker */}
             <div className="space-y-2">
-              <Label htmlFor="month">Tháng</Label>
+              <Label htmlFor="month">{t('common.language') === 'vi' ? 'Tháng' : 'Month'}</Label>
               <Input
                 id="month"
                 type="month"
@@ -928,13 +943,13 @@ export default function EvaluationReport() {
                 onChange={(e) => handleMonthChange(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Tự động set từ ngày → đến ngày
+                {t('common.language') === 'vi' ? 'Tự động thiết lập từ ngày → đến ngày' : 'Auto set from date → to date'}
               </p>
             </div>
 
             {/* Date Range */}
             <div className="space-y-2">
-              <Label htmlFor="startDate">Từ ngày</Label>
+              <Label htmlFor="startDate">{t('warehouseReport.dateFrom')}</Label>
               <Input
                 id="startDate"
                 type="date"
@@ -942,12 +957,12 @@ export default function EvaluationReport() {
                 onChange={(e) => handleDateRangeChange('startDate', e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                {filters.month ? `(Từ tháng: ${filters.month})` : 'Tùy chỉnh'}
+                {filters.month ? `(${t('common.language') === 'vi' ? 'Từ tháng' : 'From month'}: ${filters.month})` : t('common.language') === 'vi' ? 'Tùy chỉnh' : 'Custom'}
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="endDate">Đến ngày</Label>
+              <Label htmlFor="endDate">{t('warehouseReport.dateTo')}</Label>
               <Input
                 id="endDate"
                 type="date"
@@ -955,19 +970,19 @@ export default function EvaluationReport() {
                 onChange={(e) => handleDateRangeChange('endDate', e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                {filters.month ? `(Từ tháng: ${filters.month})` : 'Tùy chỉnh'}
+                {filters.month ? `(${t('common.language') === 'vi' ? 'Từ tháng' : 'From month'}: ${filters.month})` : t('common.language') === 'vi' ? 'Tùy chỉnh' : 'Custom'}
               </p>
             </div>
 
             {/* Status Filter */}
             <div className="space-y-2">
-              <Label>Trạng thái ứng viên</Label>
+              <Label>{t('common.language') === 'vi' ? 'Trạng thái ứng viên' : 'Candidate Status'}</Label>
               <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tất cả</SelectItem>
+                  <SelectItem value="all">{t('common.all')}</SelectItem>
                   <SelectItem value="active">Active</SelectItem>
                   <SelectItem value="interviewing">Interviewing</SelectItem>
                   <SelectItem value="offered">Offered</SelectItem>
@@ -980,46 +995,46 @@ export default function EvaluationReport() {
 
             {/* Evaluation Stage Filter */}
             <div className="space-y-2">
-              <Label>Giai đoạn đánh giá</Label>
+              <Label>{t('analytics.evaluationStageLabel')}</Label>
               <Select value={filters.evaluationStage} onValueChange={(value) => setFilters({ ...filters, evaluationStage: value })}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tất cả</SelectItem>
-                  <SelectItem value="screening">Screening</SelectItem>
-                  <SelectItem value="interview_r1">Interview R1</SelectItem>
-                  <SelectItem value="interview_r2">Interview R2</SelectItem>
-                  <SelectItem value="final_decision">Final Decision</SelectItem>
+                  <SelectItem value="all">{t('common.all')}</SelectItem>
+                  <SelectItem value="screening">{t('interviewer.rounds.screening')}</SelectItem>
+                  <SelectItem value="interview_r1">{t('interviewer.rounds.interview_r1')}</SelectItem>
+                  <SelectItem value="interview_r2">{t('interviewer.rounds.interview_r2')}</SelectItem>
+                  <SelectItem value="final_decision">{t('interviewer.rounds.final_decision')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {/* Evaluation Type Filter */}
             <div className="space-y-2">
-              <Label>Kết quả đánh giá</Label>
+              <Label>{t('analytics.decisionTypeLabel')}</Label>
               <Select value={filters.evaluationType} onValueChange={(value) => setFilters({ ...filters, evaluationType: value })}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tất cả</SelectItem>
-                  <SelectItem value="accept">Chấp nhận</SelectItem>
-                  <SelectItem value="reject">Từ chối</SelectItem>
-                  <SelectItem value="hold">Tạm giữ</SelectItem>
-                  <SelectItem value="forward">Chuyển tiếp</SelectItem>
+                  <SelectItem value="all">{t('common.all')}</SelectItem>
+                  <SelectItem value="accept">{t('evaluationReport.statistics.accept')}</SelectItem>
+                  <SelectItem value="reject">{t('evaluationReport.statistics.reject')}</SelectItem>
+                  <SelectItem value="hold">{t('evaluationReport.statistics.hold')}</SelectItem>
+                  <SelectItem value="forward">{t('evaluationReport.statistics.forward')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {/* Search */}
             <div className="space-y-2 lg:col-span-2">
-              <Label htmlFor="search">Tìm kiếm (Tên/Email)</Label>
+              <Label htmlFor="search">{t('common.search')} (Name/Email)</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="search"
-                  placeholder="Nhập tên hoặc email..."
+                  placeholder={t('hr.searchPlaceholder')}
                   value={filters.search}
                   onChange={(e) => setFilters({ ...filters, search: e.target.value })}
                   className="pl-10 bg-gray-50 border-gray-200 focus:bg-white focus:border-gray-400 focus:ring-2 focus:ring-gray-200 transition-colors"
@@ -1035,10 +1050,10 @@ export default function EvaluationReport() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>
-              Kết quả ({filteredEvaluations.length} đánh giá)
+              {t('common.language') === 'vi' ? `Kết quả (${filteredEvaluations.length} đánh giá)` : `Results (${filteredEvaluations.length} evaluations)`}
             </CardTitle>
             <div className="flex items-center gap-2">
-              <Label className="text-sm text-muted-foreground">Hiển thị:</Label>
+              <Label className="text-sm text-muted-foreground">{t('common.language') === 'vi' ? 'Hiển thị:' : 'Show:'}</Label>
               <Select
                 value={pageSize.toString()}
                 onValueChange={(value) => {
@@ -1063,12 +1078,12 @@ export default function EvaluationReport() {
           {isLoading ? (
             <div className="text-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
-              <p className="text-sm text-muted-foreground">Đang tải dữ liệu...</p>
+              <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
             </div>
           ) : filteredEvaluations.length === 0 ? (
             <div className="text-center py-8">
               <BarChart3 className="h-12 w-12 text-gray-300 mx-auto mb-2" />
-              <p className="text-sm text-muted-foreground">Không tìm thấy đánh giá nào</p>
+              <p className="text-sm text-muted-foreground">{t('evaluationReport.noEvaluations')}</p>
             </div>
           ) : (
             <>
@@ -1087,19 +1102,19 @@ export default function EvaluationReport() {
                               selectAllOnPage();
                             }
                           }}
-                          aria-label="Chọn tất cả trên trang"
+                          aria-label={t('evaluationReport.selectAllPage')}
                         />
                       </TableHead>
-                      <TableHead className="w-[180px]">Ứng viên</TableHead>
-                      <TableHead className="w-[200px]">Email</TableHead>
-                      <TableHead className="w-[100px]">Số lần</TableHead>
+                      <TableHead className="w-[180px]">{t('evaluationReport.columns.candidate')}</TableHead>
+                      <TableHead className="w-[200px]">{t('common.email')}</TableHead>
+                      <TableHead className="w-[100px]">{t('analytics.tableEvaluations')}</TableHead>
                       <TableHead className="w-[120px]">Round</TableHead>
-                      <TableHead className="w-[120px]">Giai đoạn</TableHead>
-                      <TableHead className="w-[130px]">Quyết định</TableHead>
+                      <TableHead className="w-[120px]">{t('evaluationReport.columns.stage')}</TableHead>
+                      <TableHead className="w-[130px]">{t('evaluationReport.columns.decision')}</TableHead>
                       <TableHead className="w-[100px]">Rating</TableHead>
-                      <TableHead className="w-[150px]">Người đánh giá</TableHead>
-                      <TableHead className="w-[120px]">Ngày đánh giá</TableHead>
-                      <TableHead className="w-[80px]">Thao tác</TableHead>
+                      <TableHead className="w-[150px]">{t('evaluationReport.columns.evaluator')}</TableHead>
+                      <TableHead className="w-[120px]">{t('evaluationReport.columns.evaluatedAt')}</TableHead>
+                      <TableHead className="w-[80px]">{t('evaluationReport.columns.actions')}</TableHead>
                     </TableRow>
                     {/* Column-level filters */}
                     <TableRow className="bg-gray-50/50">
@@ -1108,7 +1123,7 @@ export default function EvaluationReport() {
                       </TableHead>
                       <TableHead className="py-2">
                         <Input
-                          placeholder="Lọc tên..."
+                          placeholder={`${t('common.search')}...`}
                           value={filters.nameFilter}
                           onChange={(e) => setFilters({ ...filters, nameFilter: e.target.value })}
                           className="h-8 text-xs"
@@ -1116,7 +1131,7 @@ export default function EvaluationReport() {
                       </TableHead>
                       <TableHead className="py-2">
                         <Input
-                          placeholder="Lọc email..."
+                          placeholder={`${t('common.search')}...`}
                           value={filters.emailFilter}
                           onChange={(e) => setFilters({ ...filters, emailFilter: e.target.value })}
                           className="h-8 text-xs"
@@ -1134,10 +1149,10 @@ export default function EvaluationReport() {
                           onValueChange={(value) => setFilters({ ...filters, stageFilter: value === "all" ? '' : value })}
                         >
                           <SelectTrigger className="h-8 text-xs">
-                            <SelectValue placeholder="Tất cả" />
+                            <SelectValue placeholder={t('common.all')} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">Tất cả</SelectItem>
+                            <SelectItem value="all">{t('common.all')}</SelectItem>
                             <SelectItem value="screening">Screening</SelectItem>
                             <SelectItem value="interview_r1">R1</SelectItem>
                             <SelectItem value="interview_r2">R2</SelectItem>
@@ -1151,14 +1166,14 @@ export default function EvaluationReport() {
                           onValueChange={(value) => setFilters({ ...filters, decisionFilter: value === "all" ? '' : value })}
                         >
                           <SelectTrigger className="h-8 text-xs">
-                            <SelectValue placeholder="Tất cả" />
+                            <SelectValue placeholder={t('common.all')} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">Tất cả</SelectItem>
-                            <SelectItem value="accept">Chấp nhận</SelectItem>
-                            <SelectItem value="reject">Từ chối</SelectItem>
-                            <SelectItem value="hold">Tạm giữ</SelectItem>
-                            <SelectItem value="forward">Chuyển tiếp</SelectItem>
+                            <SelectItem value="all">{t('common.all')}</SelectItem>
+                            <SelectItem value="accept">{t('evaluationReport.statistics.accept')}</SelectItem>
+                            <SelectItem value="reject">{t('evaluationReport.statistics.reject')}</SelectItem>
+                            <SelectItem value="hold">{t('evaluationReport.statistics.hold')}</SelectItem>
+                            <SelectItem value="forward">{t('evaluationReport.statistics.forward')}</SelectItem>
                           </SelectContent>
                         </Select>
                       </TableHead>
@@ -1176,7 +1191,7 @@ export default function EvaluationReport() {
                           })}
                           className="h-8 text-xs"
                         >
-                          Xóa lọc cột
+                          {t('misa.clearFilters')}
                         </Button>
                       </TableHead>
                     </TableRow>
@@ -1210,7 +1225,7 @@ export default function EvaluationReport() {
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline" className="bg-blue-50 text-blue-700">
-                              {evaluationCount} lần
+                              {t('analytics.rejectionCount', { count: evaluationCount })}
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -1220,13 +1235,13 @@ export default function EvaluationReport() {
                           </TableCell>
                           <TableCell>
                             <Badge variant="secondary">
-                              {STAGE_LABELS[evaluation.evaluation_stage]}
+                              {t('interviewer.rounds.' + evaluation.evaluation_stage, evaluation.evaluation_stage)}
                             </Badge>
                           </TableCell>
                           <TableCell>
                             <Badge className={typeConfig.color}>
                               <TypeIcon className="h-3 w-3 mr-1" />
-                              {typeConfig.label}
+                              {t('evaluationReport.statistics.' + evaluation.evaluation_type, typeConfig.label)}
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -1239,7 +1254,7 @@ export default function EvaluationReport() {
                             </span>
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
-                            {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
+                            {new Date(evaluation.evaluated_at).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')}
                           </TableCell>
                           <TableCell>
                             {can.deleteEvaluation() && (
@@ -1260,26 +1275,28 @@ export default function EvaluationReport() {
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
-                                    <AlertDialogTitle>Xóa đánh giá</AlertDialogTitle>
+                                    <AlertDialogTitle>{t('common.delete')} {t('sidebar.menu.Evaluation').toLowerCase()}</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      Bạn có chắc muốn xóa đánh giá này?
+                                      {t('common.language') === 'vi' ? 'Bạn có chắc muốn xóa đánh giá này?' : 'Are you sure you want to delete this evaluation?'}
                                       <br />
-                                      <strong>Ứng viên:</strong> {evaluation.candidate_name}
+                                      <strong>{t('evaluationReport.columns.candidate')}:</strong> {evaluation.candidate_name}
                                       <br />
-                                      <strong>Giai đoạn:</strong> {STAGE_LABELS[evaluation.evaluation_stage]}
+                                      <strong>{t('evaluationReport.columns.stage')}:</strong> {t('interviewer.rounds.' + evaluation.evaluation_stage, evaluation.evaluation_stage)}
                                       <br />
-                                      <strong>Ngày:</strong> {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
+                                      <strong>{t('common.date')}:</strong> {new Date(evaluation.evaluated_at).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')}
                                       <br /><br />
-                                      <span className="text-red-600">Thao tác này không thể hoàn tác!</span>
+                                      <span className="text-red-600">
+                                        {t('common.language') === 'vi' ? 'Thao tác này không thể hoàn tác!' : 'This action cannot be undone!'}
+                                      </span>
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
-                                    <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                                     <AlertDialogAction
                                       onClick={() => deleteEvaluation(evaluation.id)}
                                       className="bg-red-600 hover:bg-red-700"
                                     >
-                                      Xóa
+                                      {t('common.delete')}
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
                                 </AlertDialogContent>
@@ -1297,7 +1314,7 @@ export default function EvaluationReport() {
               {totalPages > 1 && (
                 <div className="flex items-center justify-between mt-4 pt-4 border-t">
                   <div className="text-sm text-muted-foreground">
-                    Hiển thị {startIndex + 1}-{Math.min(endIndex, filteredEvaluations.length)} trong tổng số {filteredEvaluations.length} đánh giá
+                    {t('hr.showingResults', { start: startIndex + 1, end: Math.min(endIndex, filteredEvaluations.length), total: filteredEvaluations.length })}
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
@@ -1317,7 +1334,7 @@ export default function EvaluationReport() {
                       <ChevronLeft className="h-4 w-4" />
                     </Button>
                     <div className="text-sm font-medium">
-                      Trang {currentPage} / {totalPages}
+                      {t('interviewer.pageText')} {currentPage} / {totalPages}
                     </div>
                     <Button
                       variant="outline"
@@ -1358,7 +1375,7 @@ export default function EvaluationReport() {
               <CardDescription>{selectedCandidate.email}</CardDescription>
               <div className="flex items-center gap-4 mt-2 text-sm">
                 <Badge variant="outline" className="bg-white">
-                  {detailEvaluations.length} đánh giá tổng cộng
+                  {t('analytics.funnelEvaluations', { count: detailEvaluations.length })}
                 </Badge>
                 <Badge variant="outline" className="bg-white">
                   {getLatestStageForCandidate(selectedCandidate.id)}
@@ -1372,23 +1389,23 @@ export default function EvaluationReport() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Filter className="h-5 w-5" />
-                Lọc và sắp xếp
+                {t('common.language') === 'vi' ? 'Lọc và sắp xếp' : 'Filter and Sort'}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                 {/* Stage Filter */}
                 <div className="space-y-2">
-                  <Label>Giai đoạn</Label>
+                  <Label>{t('evaluationReport.columns.stage')}</Label>
                   <Select
                     value={detailFilters.stageFilter || "all"}
                     onValueChange={(value) => setDetailFilters({ ...detailFilters, stageFilter: value === "all" ? '' : value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Tất cả" />
+                      <SelectValue placeholder={t('common.all')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Tất cả</SelectItem>
+                      <SelectItem value="all">{t('common.all')}</SelectItem>
                       <SelectItem value="screening">Screening</SelectItem>
                       <SelectItem value="interview_r1">Interview R1</SelectItem>
                       <SelectItem value="interview_r2">Interview R2</SelectItem>
@@ -1399,29 +1416,29 @@ export default function EvaluationReport() {
 
                 {/* Decision Filter */}
                 <div className="space-y-2">
-                  <Label>Quyết định</Label>
+                  <Label>{t('evaluationReport.columns.decision')}</Label>
                   <Select
                     value={detailFilters.decisionFilter || "all"}
                     onValueChange={(value) => setDetailFilters({ ...detailFilters, decisionFilter: value === "all" ? '' : value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Tất cả" />
+                      <SelectValue placeholder={t('common.all')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Tất cả</SelectItem>
-                      <SelectItem value="accept">Chấp nhận</SelectItem>
-                      <SelectItem value="reject">Từ chối</SelectItem>
-                      <SelectItem value="hold">Tạm giữ</SelectItem>
-                      <SelectItem value="forward">Chuyển tiếp</SelectItem>
+                      <SelectItem value="all">{t('common.all')}</SelectItem>
+                      <SelectItem value="accept">{t('evaluationReport.statistics.accept')}</SelectItem>
+                      <SelectItem value="reject">{t('evaluationReport.statistics.reject')}</SelectItem>
+                      <SelectItem value="hold">{t('evaluationReport.statistics.hold')}</SelectItem>
+                      <SelectItem value="forward">{t('evaluationReport.statistics.forward')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 {/* Evaluator Filter */}
                 <div className="space-y-2">
-                  <Label>Người đánh giá</Label>
+                  <Label>{t('evaluationReport.columns.evaluator')}</Label>
                   <Input
-                    placeholder="Tìm theo tên..."
+                    placeholder={`${t('common.search')}...`}
                     value={detailFilters.evaluatorFilter}
                     onChange={(e) => setDetailFilters({ ...detailFilters, evaluatorFilter: e.target.value })}
                   />
@@ -1429,7 +1446,7 @@ export default function EvaluationReport() {
 
                 {/* Sort Field */}
                 <div className="space-y-2">
-                  <Label>Sắp xếp theo</Label>
+                  <Label>{t('common.language') === 'vi' ? 'Sắp xếp theo' : 'Sort by'}</Label>
                   <Select
                     value={detailSortField}
                     onValueChange={(value) => setDetailSortField(value as 'date' | 'stage' | 'rating')}
@@ -1438,16 +1455,16 @@ export default function EvaluationReport() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="date">Ngày đánh giá</SelectItem>
-                      <SelectItem value="stage">Giai đoạn</SelectItem>
-                      <SelectItem value="rating">Rating</SelectItem>
+                      <SelectItem value="date">{t('evaluationReport.columns.evaluatedAt')}</SelectItem>
+                      <SelectItem value="stage">{t('evaluationReport.columns.stage')}</SelectItem>
+                      <SelectItem value="rating">{t('evaluationReport.columns.overall')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 {/* Sort Order */}
                 <div className="space-y-2">
-                  <Label>Thứ tự</Label>
+                  <Label>{t('common.language') === 'vi' ? 'Thứ tự' : 'Order'}</Label>
                   <Select
                     value={detailSortOrder}
                     onValueChange={(value) => setDetailSortOrder(value as 'asc' | 'desc')}
@@ -1456,8 +1473,8 @@ export default function EvaluationReport() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="asc">Tăng dần</SelectItem>
-                      <SelectItem value="desc">Giảm dần</SelectItem>
+                      <SelectItem value="asc">{t('common.language') === 'vi' ? 'Tăng dần' : 'Ascending'}</SelectItem>
+                      <SelectItem value="desc">{t('common.language') === 'vi' ? 'Giảm dần' : 'Descending'}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1470,10 +1487,10 @@ export default function EvaluationReport() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>
-                  Chi tiết đánh giá ({detailEvaluations.length} kết quả)
+                  {t('evaluationReport.tabs.detail')} ({detailEvaluations.length})
                 </CardTitle>
                 <div className="flex items-center gap-2">
-                  <Label className="text-sm text-muted-foreground">Hiển thị:</Label>
+                  <Label className="text-sm text-muted-foreground">{t('common.language') === 'vi' ? 'Hiển thị:' : 'Show:'}</Label>
                   <Select
                     value={detailPageSize.toString()}
                     onValueChange={(value) => {
@@ -1498,7 +1515,7 @@ export default function EvaluationReport() {
               {detailEvaluations.length === 0 ? (
                 <div className="text-center py-8">
                   <FileText className="h-12 w-12 text-gray-300 mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">Không tìm thấy đánh giá nào</p>
+                  <p className="text-sm text-muted-foreground">{t('evaluationReport.noEvaluations')}</p>
                 </div>
               ) : (
                 <>
@@ -1506,19 +1523,19 @@ export default function EvaluationReport() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Giai đoạn</TableHead>
-                          <TableHead>Quyết định</TableHead>
-                          <TableHead>Rating tổng thể</TableHead>
-                          <TableHead>Kỹ thuật</TableHead>
-                          <TableHead>Văn hóa</TableHead>
-                          <TableHead>Giao tiếp</TableHead>
-                          <TableHead>Điểm mạnh</TableHead>
-                          <TableHead>Điểm yếu</TableHead>
-                          <TableHead>Ghi chú</TableHead>
-                          <TableHead>Lý do quyết định</TableHead>
-                          <TableHead>Người đánh giá</TableHead>
-                          <TableHead>Ngày đánh giá</TableHead>
-                          <TableHead>PV tiếp theo</TableHead>
+                          <TableHead>{t('evaluationReport.columns.stage')}</TableHead>
+                          <TableHead>{t('evaluationReport.columns.decision')}</TableHead>
+                          <TableHead>{t('evaluationReport.columns.overall')}</TableHead>
+                          <TableHead>{t('evaluationReport.columns.technical')}</TableHead>
+                          <TableHead>{t('evaluationReport.columns.cultural')}</TableHead>
+                          <TableHead>{t('evaluationReport.columns.communication')}</TableHead>
+                          <TableHead>{t('common.language') === 'vi' ? 'Điểm mạnh' : 'Strengths'}</TableHead>
+                          <TableHead>{t('common.language') === 'vi' ? 'Điểm yếu' : 'Weaknesses'}</TableHead>
+                          <TableHead>{t('common.notes')}</TableHead>
+                          <TableHead>{t('common.language') === 'vi' ? 'Lý do quyết định' : 'Decision reason'}</TableHead>
+                          <TableHead>{t('evaluationReport.columns.evaluator')}</TableHead>
+                          <TableHead>{t('evaluationReport.columns.evaluatedAt')}</TableHead>
+                          <TableHead>{t('common.language') === 'vi' ? 'PV tiếp theo' : 'Next Interview'}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1530,13 +1547,13 @@ export default function EvaluationReport() {
                             <TableRow key={evaluation.id}>
                               <TableCell>
                                 <Badge variant="secondary">
-                                  {STAGE_LABELS[evaluation.evaluation_stage]}
+                                  {t('interviewer.rounds.' + evaluation.evaluation_stage, evaluation.evaluation_stage)}
                                 </Badge>
                               </TableCell>
                               <TableCell>
                                 <Badge className={typeConfig.color}>
                                   <TypeIcon className="h-3 w-3 mr-1" />
-                                  {typeConfig.label}
+                                  {t('evaluationReport.statistics.' + evaluation.evaluation_type, typeConfig.label)}
                                 </Badge>
                               </TableCell>
                               <TableCell>{renderStarRating(evaluation.overall_rating)}</TableCell>
@@ -1578,11 +1595,11 @@ export default function EvaluationReport() {
                                 </span>
                               </TableCell>
                               <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                                {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
+                                {new Date(evaluation.evaluated_at).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')}
                               </TableCell>
                               <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                                 {evaluation.next_interview_date
-                                  ? new Date(evaluation.next_interview_date).toLocaleDateString('vi-VN')
+                                  ? new Date(evaluation.next_interview_date).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')
                                   : <span className="text-gray-400">-</span>}
                               </TableCell>
                             </TableRow>
@@ -1596,7 +1613,7 @@ export default function EvaluationReport() {
                   {detailTotalPages > 1 && (
                     <div className="flex items-center justify-between mt-4 pt-4 border-t">
                       <div className="text-sm text-muted-foreground">
-                        Hiển thị {detailStartIndex + 1}-{Math.min(detailEndIndex, detailEvaluations.length)} trong tổng số {detailEvaluations.length} đánh giá
+                        {t('hr.showingResults', { start: detailStartIndex + 1, end: Math.min(detailEndIndex, detailEvaluations.length), total: detailEvaluations.length })}
                       </div>
                       <div className="flex items-center gap-2">
                         <Button
@@ -1616,7 +1633,7 @@ export default function EvaluationReport() {
                           <ChevronLeft className="h-4 w-4" />
                         </Button>
                         <div className="text-sm font-medium">
-                          Trang {detailPage} / {detailTotalPages}
+                          {t('interviewer.pageText')} {detailPage} / {detailTotalPages}
                         </div>
                         <Button
                           variant="outline"
@@ -1652,19 +1669,19 @@ export default function EvaluationReport() {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-red-600">
               <Trash2 className="h-5 w-5" />
-              Xác nhận xóa hàng loạt
+              {t('evaluationReport.confirmBatchDeleteTitle')}
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <p>
-                Bạn đang chuẩn bị xóa <strong className="text-red-600">{selectedIds.size}</strong> đánh giá.
+                {t('common.language') === 'vi' ? <>Bạn đang chuẩn bị xóa <strong className="text-red-600">{selectedIds.size}</strong> đánh giá.</> : <>You are about to delete <strong className="text-red-600">{selectedIds.size}</strong> evaluations.</>}
               </p>
               <p className="text-red-600 font-medium">
-                Hành động này không thể hoàn tác. Dữ liệu sẽ bị xóa vĩnh viễn.
+                {t('evaluationReport.confirmBatchDeleteDesc', { count: selectedIds.size })}
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isBatchDeleting}>Hủy bỏ</AlertDialogCancel>
+            <AlertDialogCancel disabled={isBatchDeleting}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleBatchDelete}
               disabled={isBatchDeleting}
@@ -1673,12 +1690,12 @@ export default function EvaluationReport() {
               {isBatchDeleting ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Đang xóa...
+                  {t('common.deleting')}
                 </>
               ) : (
                 <>
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Xóa {selectedIds.size} đánh giá
+                  {t('common.delete')} {selectedIds.size} {t('sidebar.menu.Evaluation').toLowerCase()}
                 </>
               )}
             </AlertDialogAction>

@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
+import { PageHeader } from "../../components/ui/responsive-layout";
 import type { VoteActScoreSummary } from "../../types/voting";
 
 const VotingResults: React.FC = () => {
@@ -142,84 +143,74 @@ const VotingResults: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="bg-gradient-to-r from-white via-gray-50 to-red-50 border-b border-gray-100">
-        <div className="container mx-auto px-4 py-8 max-w-6xl">
-          <div className="rounded-2xl p-6 bg-white border border-gray-200 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-xl flex items-center justify-center shadow-lg">
-                  <Trophy className="w-8 h-8 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-voting-header">
-                    Kết quả Voting
-                  </h1>
-                  <p className="text-gray-600 text-sm mt-1">
-                    Bảng xếp hạng chi tiết theo thời gian thực
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" disabled={isExporting} className="border-gray-300 text-gray-700 hover:bg-gray-100">
-                      {isExporting ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 mr-2"></div>
-                          Đang xuất...
-                        </>
-                      ) : (
-                        <>
-                          <Download className="w-4 h-4 mr-2" />
-                          Xuất dữ liệu
-                        </>
-                      )}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuLabel>Xuất kết quả</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => handleExport('csv')}>
-                      <FileSpreadsheet className="w-4 h-4 mr-2" />
-                      Kết quả CSV
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleExport('detailed')}>
-                      <FileText className="w-4 h-4 mr-2" />
-                      Bảng điểm chi tiết CSV
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleExport('progress')}>
-                      <TrendingUp className="w-4 h-4 mr-2" />
-                      Tiến độ giám khảo CSV
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => handleExport('comprehensive')}>
-                      <BarChart3 className="w-4 h-4 mr-2" />
-                      Báo cáo tổng hợp CSV
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleExport('json')}>
-                      <FileJson className="w-4 h-4 mr-2" />
-                      Dữ liệu JSON (API)
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button variant="outline" asChild className="border-gray-300 text-gray-700 hover:bg-gray-100">
-                  <Link to="/voting">
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    Về Dashboard
-                  </Link>
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+      <PageHeader
+        title="Kết quả Voting"
+        description="Bảng xếp hạng chi tiết theo thời gian thực"
+        badge="RESULTS"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/" },
+          { label: "Voting", href: "/voting" },
+          { label: "Kết quả", href: "/voting/results" }
+        ]}
+        actions={
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" disabled={isExporting} className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  {isExporting ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 mr-2"></div>
+                      Đang xuất...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4 mr-2" />
+                      Xuất dữ liệu
+                    </>
+                  )}
                 </Button>
-                {can.canManageVoteShow() && (
-                  <Button variant="outline" asChild className="border-gray-300 text-gray-700 hover:bg-gray-100">
-                    <Link to="/voting/admin">Quản lý</Link>
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>Xuất kết quả</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleExport('csv')} className="cursor-pointer">
+                  <FileSpreadsheet className="w-4 h-4 mr-2" />
+                  Kết quả CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport('detailed')} className="cursor-pointer">
+                  <FileText className="w-4 h-4 mr-2" />
+                  Bảng điểm chi tiết CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport('progress')} className="cursor-pointer">
+                  <TrendingUp className="w-4 h-4 mr-2" />
+                  Tiến độ giám khảo CSV
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleExport('comprehensive')} className="cursor-pointer">
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  Báo cáo tổng hợp CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport('json')} className="cursor-pointer">
+                  <FileJson className="w-4 h-4 mr-2" />
+                  Dữ liệu JSON (API)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="outline" asChild className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <Link to="/voting">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Về Dashboard
+              </Link>
+            </Button>
+            {can.canManageVoteShow() && (
+              <Button variant="outline" asChild className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <Link to="/voting/admin">Quản lý</Link>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <main className="container mx-auto px-4 py-8 space-y-8 max-w-6xl">
         {/* Statistics Overview */}

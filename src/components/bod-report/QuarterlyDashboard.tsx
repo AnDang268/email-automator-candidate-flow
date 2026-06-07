@@ -18,6 +18,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 
 const STATUS_COLORS = {
   'DRAFT': '#94a3b8',
@@ -38,6 +39,7 @@ export const QuarterlyDashboard = () => {
 
 const QuarterlyDashboardContent = () => {
   const { toast } = useToast();
+  const { t } = useTranslation();
   
   // Fetch reports data
   const { data: reports, isLoading, error: queryError } = useQuery({
@@ -74,12 +76,12 @@ const QuarterlyDashboardContent = () => {
   useEffect(() => {
     if (queryError) {
       toast({
-        title: "Lỗi tải dữ liệu",
-        description: "Không thể lấy thông tin báo cáo định kỳ. Vui lòng thử lại sau.",
+        title: t('bodReport.loadErrorTitle'),
+        description: t('bodReport.loadErrorDesc'),
         variant: "destructive"
       });
     }
-  }, [queryError, toast]);
+  }, [queryError, toast, t]);
 
   if (isLoading) {
     return (
@@ -106,17 +108,17 @@ const QuarterlyDashboardContent = () => {
       : 0;
     
     return {
-      name: r.department?.name || 'Unknown',
+      name: r.department?.name || t('bodReport.unknown'),
       progress: avgProgress,
       status: r.status
     };
   }) || [];
 
   const statusData = [
-    { name: 'Hoàn thành', value: completedCount },
-    { name: 'Đã nộp', value: submittedCount - completedCount },
-    { name: 'Đang soạn', value: (reports?.length || 0) - submittedCount },
-    { name: 'Chưa bắt đầu', value: Math.max(0, totalDepts - (reports?.length || 0)) }
+    { name: t('bodReport.statusCompleted'), value: completedCount },
+    { name: t('bodReport.statusSubmitted'), value: submittedCount - completedCount },
+    { name: t('bodReport.statusDraft'), value: (reports?.length || 0) - submittedCount },
+    { name: t('bodReport.statusNotStarted'), value: Math.max(0, totalDepts - (reports?.length || 0)) }
   ].filter(d => d.value > 0);
 
   return (
@@ -127,7 +129,7 @@ const QuarterlyDashboardContent = () => {
           <CardContent className="pt-6">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-blue-100 text-sm font-medium">Bộ phận đã nộp</p>
+                <p className="text-blue-100 text-sm font-medium">{t('bodReport.submittedDepts')}</p>
                 <h3 className="text-3xl font-bold mt-1">{submittedCount} / {totalDepts}</h3>
               </div>
               <div className="p-2 bg-white/20 rounded-lg">
@@ -136,7 +138,7 @@ const QuarterlyDashboardContent = () => {
             </div>
             <div className="mt-4 flex items-center text-xs text-blue-100">
               <TrendingUp className="h-3 w-3 mr-1" />
-              <span>Tăng 12% so với quý trước</span>
+              <span>{t('bodReport.increaseComparedToLastQuarter')}</span>
             </div>
           </CardContent>
         </Card>
@@ -145,7 +147,7 @@ const QuarterlyDashboardContent = () => {
           <CardContent className="pt-6">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-purple-100 text-sm font-medium">Báo cáo đã duyệt</p>
+                <p className="text-purple-100 text-sm font-medium">{t('bodReport.approvedReports')}</p>
                 <h3 className="text-3xl font-bold mt-1">{completedCount}</h3>
               </div>
               <div className="p-2 bg-white/20 rounded-lg">
@@ -154,7 +156,7 @@ const QuarterlyDashboardContent = () => {
             </div>
             <div className="mt-4 flex items-center text-xs text-purple-100">
               <Clock className="h-3 w-3 mr-1" />
-              <span>Cập nhật 5 phút trước</span>
+              <span>{t('bodReport.lastUpdatedMinutes')}</span>
             </div>
           </CardContent>
         </Card>
@@ -163,7 +165,7 @@ const QuarterlyDashboardContent = () => {
           <CardContent className="pt-6">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-slate-500 text-sm font-medium">Chưa hoàn thành</p>
+                <p className="text-slate-500 text-sm font-medium">{t('bodReport.incomplete')}</p>
                 <h3 className="text-3xl font-bold mt-1 text-slate-800">{totalDepts - completedCount}</h3>
               </div>
               <div className="p-2 bg-orange-100 text-orange-600 rounded-lg">
@@ -181,8 +183,8 @@ const QuarterlyDashboardContent = () => {
         {/* Progress Chart */}
         <Card className="lg:col-span-2 shadow-sm border-slate-200">
           <CardHeader>
-            <CardTitle className="text-lg">Tiến độ theo Bộ phận (%)</CardTitle>
-            <CardDescription>Hiệu suất thực hiện mục tiêu quý của các đơn vị</CardDescription>
+            <CardTitle className="text-lg">{t('bodReport.progressByDept')}</CardTitle>
+            <CardDescription>{t('bodReport.deptPerformanceDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-[350px] w-full">
@@ -214,8 +216,8 @@ const QuarterlyDashboardContent = () => {
         {/* Status Distribution */}
         <Card className="shadow-sm border-slate-200">
           <CardHeader>
-            <CardTitle className="text-lg">Tỷ lệ Trạng thái</CardTitle>
-            <CardDescription>Phân bổ trạng thái báo cáo</CardDescription>
+            <CardTitle className="text-lg">{t('bodReport.statusRatio')}</CardTitle>
+            <CardDescription>{t('bodReport.statusRatioDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center">
             <div className="h-[250px] w-full">
@@ -241,7 +243,7 @@ const QuarterlyDashboardContent = () => {
             </div>
             
             <div className="w-full mt-6 flex flex-col space-y-3">
-              <h4 className="text-sm font-semibold text-slate-700">Gần đây</h4>
+              <h4 className="text-sm font-semibold text-slate-700">{t('bodReport.recent')}</h4>
               {reports?.slice(0, 3).map((r, i) => (
                 <div key={i} className="flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer group">
                   <div className="flex items-center space-x-3">
@@ -251,7 +253,7 @@ const QuarterlyDashboardContent = () => {
                     <div>
                       <p className="text-sm font-medium text-slate-800">{r.department?.name}</p>
                       <p className="text-[10px] text-slate-500 flex items-center">
-                        <Clock className="h-3 w-3 mr-1" /> {new Date(r.updated_at).toLocaleDateString()}
+                        <Clock className="h-3 w-3 mr-1" /> {new Date(r.updated_at).toLocaleDateString(t('common.language') === 'vi' ? 'vi-VN' : 'en-US')}
                       </p>
                     </div>
                   </div>
