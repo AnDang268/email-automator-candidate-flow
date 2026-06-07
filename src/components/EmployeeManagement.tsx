@@ -543,7 +543,7 @@ export function EmployeeManagement() {
                 variant="outline"
                 size="sm" 
                 onClick={openNewDialog}
-                className="bg-white text-red-600 hover:bg-white/90 border-none shadow-md font-bold"
+                className="header-action-button"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Thêm nhân viên

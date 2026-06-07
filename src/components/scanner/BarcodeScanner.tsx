@@ -209,7 +209,7 @@ export const BarcodeScanner = ({ onScanSuccess, onError, qrbox = 280 }: BarcodeS
                     <AlertCircle className="w-16 h-16 text-red-500 mb-4" />
                     <h3 className="text-xl font-bold text-white mb-2">Lỗi Camera</h3>
                     <p className="text-zinc-400 mb-6 max-w-xs">{error}</p>
-                    <Button variant="outline" onClick={handleRetry} className="border-gray-200 bg-white text-black hover:bg-gray-200 hover:text-black min-w-[150px]">
+                    <Button variant="outline" onClick={handleRetry} className="border-gray-200 bg-white !text-black hover:bg-gray-200 hover:!text-black min-w-[150px]">
                         <RefreshCw className="mr-2 h-4 w-4" /> Thử lại
                     </Button>
                 </div>
