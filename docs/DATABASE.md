@@ -1,440 +1,291 @@
 # Database Documentation
 
-**Tài liệu toàn diện về Database Schema, Import/Export, Migration, và 16 CSV Templates**
+**Tài liệu Cơ sở Dữ liệu Toàn diện - Schema, Quan hệ thực thể & 16 CSV Templates**
+
+---
 
 ## 📑 Table of Contents
 
-1. [Schema Overview](#schema-overview)
-2. [3 Main Tables](#3-main-tables)
-3. [16 CSV Templates Mapping](#16-csv-templates-mapping)
-4. [Import/Export System](#import-export-system)
-5. [Migration Guide](#migration-guide)
-6. [Data Classification](#data-classification)
+1. [Schema Overview (Tổng quan Hệ thống Cơ sở dữ liệu)](#schema-overview)
+2. [Module Tables (Bảng dữ liệu theo Phân hệ)](#module-tables)
+   - [Tuyển dụng & Ứng viên (Recruitment & Candidates)](#1-tuyển-dụng--ứng-viên)
+   - [Quản lý Tài sản & Tài nguyên IT (Assets & User Resources)](#2-quản-lý-tài-sản--tài-nguyên-it)
+   - [Cổng Wiki & Ký số Quy định (Wiki & DocSign)](#3-cổng-wiki--ký-số-quy-định)
+   - [Quản lý Kho & In Tem (Warehouse & Label Printing)](#4-quản-lý-kho--in-tem)
+   - [Hệ thống Phân quyền (RBAC Permission System)](#5-hệ-thống-phân-quyền)
+   - [Hệ thống Bình chọn (Voting System)](#6-hệ-thống-bình-chọn)
+   - [Tiện ích & Nhật ký Kiểm toán (Utility & Security Audit)](#7-tiện-ích--nhật-ký-kiểm-toán)
+3. [16 CSV Templates Mapping (Ánh xạ 16 file CSV Import/Export)](#16-csv-templates-mapping)
+4. [Triggers & Stored Procedures (Hàm chạy ngầm & Triggers)](#triggers--stored-procedures)
 
 ---
 
 ## Schema Overview
 
-### Database Structure: 5 tables → 3 tables ✅
+Cơ sở dữ liệu của dự án được triển khai trên nền tảng **Supabase PostgreSQL**. Để tối ưu hóa hiệu năng và tránh nhiễu thông tin, cơ sở dữ liệu đã được tinh giản cấu trúc từ 5 bảng tài sản cũ thành 3 bảng tài sản cốt lõi và bổ sung các bảng quan hệ thực thể động cho phân quyền và tuyển dụng.
 
-**BEFORE Migration:**
-- ❌ `assets` (duplicate)
-- ❌ `basic_assets`
-- ❌ `network_devices`
-- ✅ `user_resources`
-- ✅ `contracts`
+### Sơ đồ Quan hệ thực thể (Tóm tắt các bảng chính)
 
-**AFTER Migration:**
-- ✅ `basic_assets` (consolidated - all physical assets)
-- ✅ `user_resources` (user-assigned resources)
-- ✅ `contracts` (service contracts)
-
-### Migration Status
-✅ Completed: `network_devices` + `assets` merged → `basic_assets`
-📦 Backups: `network_devices_backup_20251004`, `assets_backup_20251004`
-
----
-
-## 3 Main Tables
-
-### 1. **basic_assets** - Tài sản vật chất
-
-**Categories (8 types):**
-- `COMPUTER` - Laptops, PCs
-- `MOBILE` - Smartphones
-- `PRINTER` - Printers
-- `SERVER` - Servers
-- `CAMERA` - Camera systems
-- `MEETING_EQUIPMENT` - Meeting room equipment
-- `NETWORK_DEVICE` - Routers, Switches, APs (merged from network_devices)
-- `OTHER` - Purchase plans, misc
-
-**Key Fields:**
-- `asset_code` (PK, auto-generated: LAPTOP-001, RTR-001)
-- `asset_name`, `category`, `subcategory`
-- `manufacturer`, `model`, `serial_number`
-- `assigned_to`, `department`, `location`
-- `status` (ACTIVE, MAINTENANCE, RETIRED, etc.)
-- `condition` (NEW, EXCELLENT, GOOD, FAIR, POOR, BROKEN)
-- `purchase_date`, `purchase_price`
-- Hardware specs: `cpu`, `ram`, `storage`, `gpu`
-- Network: `ip_address`, `mac_address`, `hostname`
-- Security: `admin_password`, `pin_code`
-- Warranty: `warranty_start_date`, `warranty_end_date`
-- Financial: `monthly_cost`, `annual_cost`
-
-**Estimated: ~57 records**
+```mermaid
+erDiagram
+    candidates ||--|| candidate_profiles : "1-1 candidate_id"
+    candidates ||--o{ applications : "1-N candidate_id"
+    application_status_options ||--o{ applications : "defines status"
+    email_templates ||--o{ application_status_options : "assigns auto_email"
+    email_templates ||--o{ email_logs : "logs sent template"
+    applications ||--o{ email_logs : "contains email logs"
+    
+    basic_assets }o--o| profiles : "assigned_to"
+    user_resources }o--o| profiles : "allocated_to"
+    basic_assets ||--o{ asset_relationships : "parent asset"
+    user_resources ||--o{ asset_relationships : "child resource"
+    basic_assets ||--o{ asset_handovers : "hands over"
+    user_resources ||--o{ asset_handovers : "hands over"
+    
+    wiki_posts ||--o{ wiki_post_views : "views log"
+    docsign_templates ||--o{ signatures : "stores signatures"
+    wiki_posts ||--o{ acknowledgments : "stores read consent"
+    
+    roles ||--o{ role_permissions : "maps roles to perms"
+    permissions ||--o{ role_permissions : "maps perms to roles"
+    profiles ||--o{ user_roles : "grants roles to users"
+    
+    vote_acts ||--o{ vote_scores : "scores act"
+    vote_judges ||--o{ vote_scores : "gives score"
+```
 
 ---
 
-### 2. **user_resources** - Tài nguyên người dùng
+## Module Tables
 
-**Resource Types (3 types):**
-- `EMAIL_ACCOUNT` - Email accounts
-- `SIM_CARD` - SIM cards & mobile plans
-- `SOFTWARE_LICENSE` - Software licenses (MISA, Office, etc.)
+### 1. Tuyển dụng & Ứng viên
 
-**Key Fields:**
-- `id` (PK UUID)
-- `employee_id`, `employee_name`, `department`
-- `resource_type`, `resource_name`
-- `username`, `password`, `email_assigned`
-- `phone_number`, `imei`, `carrier` (for SIMs)
-- `license_key`, `software_version` (for licenses)
-- `allocated_date`, `expiry_date`
-- `status` (ACTIVE, INACTIVE, EXPIRED, REVOKED)
-- `monthly_cost`, `annual_cost`
+#### **candidates** - Thông tin cá nhân ứng viên
+*   `id` (UUID, Primary Key, Auto): Định danh ứng viên.
+*   `email` (VARCHAR, Unique, Required): Email liên hệ.
+*   `full_name` (VARCHAR, Required): Họ và tên ứng viên.
+*   `phone` (VARCHAR): Số điện thoại.
+*   `gender` (VARCHAR): Giới tính (liên kết với `gender_options`).
+*   `address` (TEXT): Địa chỉ thường trú.
+*   `linkedin_url` (TEXT): Đường dẫn hồ sơ LinkedIn.
+*   `cv_url` (TEXT): Đường dẫn tệp tin CV lưu trên Storage.
+*   `source` (VARCHAR): Nguồn ứng tuyển (liên kết với `candidate_sources`).
+*   `suggested_position` (TEXT): Vị trí đề xuất.
+*   `career_level` (TEXT): Cấp bậc nghề nghiệp.
+*   `department` (TEXT): Phòng ban đề xuất ứng tuyển.
+*   `ai_confidence_score` (NUMERIC): Điểm tin cậy của phân tích AI.
 
-**Estimated: ~84 records**
+#### **candidate_profiles** - Thông tin chuyên môn chi tiết (1-1 với candidates)
+*   `candidate_id` (UUID, Primary Key, Foreign Key -> `candidates.id`): Liên kết ứng viên.
+*   `birthday` (DATE): Ngày sinh.
+*   `marital_status` (VARCHAR): Tình trạng hôn nhân.
+*   `nationality` (VARCHAR): Quốc tịch.
+*   `salary_expectation_low` / `salary_expectation_high` (NUMERIC): Lương mong muốn tối thiểu/tối đa.
+*   `experience_years` (INTEGER): Số năm kinh nghiệm.
+*   `skills` (TEXT): Danh sách kỹ năng (chuỗi văn bản thô).
+*   `technical_skills` / `soft_skills` (JSONB): Mảng kỹ năng chuyên môn / kỹ năng mềm.
+*   `education` / `work_history` / `certs` (JSONB): Lịch sử học vấn, lịch sử làm việc, bằng cấp chứng chỉ (lưu dạng mảng cấu trúc JSON).
+*   `cv_summary` (TEXT): Tóm tắt nội dung CV do AI Gemini viết.
+
+#### **applications** - Hồ sơ ứng tuyển của ứng viên
+*   `id` (UUID, Primary Key): Định danh hồ sơ.
+*   `candidate_id` (UUID, Foreign Key -> `candidates.id`): Liên kết ứng viên.
+*   `position` (VARCHAR, Required): Vị trí ứng tuyển thực tế.
+*   `department` (VARCHAR): Phòng ban tuyển dụng.
+*   `status` (VARCHAR, default 'PENDING'): Trạng thái hồ sơ (PENDING, INTERVIEW, ACCEPT, REJECT, WITHDRAWN).
+*   `priority` (VARCHAR, default 'NORMAL'): Mức độ ưu tiên (LOW, NORMAL, HIGH).
+*   `hr_handler` (VARCHAR): Tên HR phụ trách.
+*   `applied_date` (TIMESTAMPTZ): Ngày nộp hồ sơ.
+*   `notes` (TEXT): Ghi chú của HR.
+
+#### **interview_schedules** - Lịch phỏng vấn ứng viên
+*   `id` (UUID, Primary Key): Định danh lịch.
+*   `application_id` (UUID, Foreign Key -> `applications.id`): Liên kết hồ sơ ứng tuyển.
+*   `interview_date` (TIMESTAMPTZ): Thời gian phỏng vấn.
+*   `interview_round` (INTEGER): Vòng phỏng vấn (1, 2, 3...).
+*   `interviewer_id` (UUID, Foreign Key -> `company_contacts.id`): Người phỏng vấn chính.
+*   `location` (TEXT): Địa điểm hoặc liên kết họp online.
+*   `google_event_id` / `outlook_event_id` (TEXT): ID đồng bộ lịch biểu ngoại vi.
 
 ---
 
-### 3. **contracts** - Hợp đồng dịch vụ
+### 2. Quản lý Tài sản & Tài nguyên IT
 
-**Contract Types (2 types):**
-- `SERVICE` - Software subscriptions (Microsoft, Zoom, etc.)
-- `DOMAIN` - Domain registrations
+#### **basic_assets** - Tài sản vật chất doanh nghiệp (Laptops, Printers, Routers...)
+*   `id` (UUID, Primary Key): Định danh tài sản.
+*   `asset_code` (VARCHAR, Unique, Required): Mã tài sản (vd: LAPTOP-001, RTR-005).
+*   `asset_name` (TEXT, Required): Tên tài sản.
+*   `category` (VARCHAR, Required): COMPUTER, SERVER, MOBILE, PRINTER, CAMERA, MEETING_EQUIPMENT, SIM_CARD, OTHER.
+*   `subcategory` (VARCHAR): Phân nhóm nhỏ (vd: Router, Switch, Access Point).
+*   `status` (VARCHAR, default 'ACTIVE'): Trạng thái (ACTIVE, MAINTENANCE, RETIRED, LOST, DAMAGED, IN_STOCK, PLANNED).
+*   `condition` (VARCHAR, default 'GOOD'): Tình trạng vật lý (NEW, EXCELLENT, GOOD, FAIR, POOR, BROKEN).
+*   `assigned_to` (VARCHAR): Tên người được bàn giao sử dụng.
+*   `assigned_date` (DATE): Ngày bàn giao sử dụng.
+*   `purchase_price` (NUMERIC) / `purchase_date` (DATE): Giá mua và ngày mua tài sản.
+*   *Hardware Specs (cpu, ram, storage, gpu, os)*: Cấu hình phần cứng đối với máy tính/máy chủ.
+*   *Network (ip_address, mac_address, hostname)*: Cấu hình mạng đối với thiết bị mạng, máy in, camera.
 
-**Key Fields:**
-- `id` (PK UUID)
-- `contract_number`, `contract_title`
-- `contract_type`, `counterparty_name`
-- `start_date`, `end_date`, `contract_value`
-- `payment_schedule` (MONTHLY, QUARTERLY, YEARLY)
-- `admin_url`, `admin_username`, `admin_password`
-- `dns_servers`, `nameservers` (for domains)
-- `status` (ACTIVE, EXPIRED, CANCELLED, PENDING_RENEWAL)
-- `auto_renewal`, `renewal_notice_days`
+#### **user_resources** - Tài nguyên cấp phát (Email, SIM, License phần mềm)
+*   `id` (UUID, Primary Key): Định danh tài nguyên.
+*   `employee_id` (VARCHAR, Required): Mã nhân viên sở hữu.
+*   `employee_name` (TEXT, Required): Họ tên nhân viên.
+*   `resource_type` (VARCHAR, Required): EMAIL_ACCOUNT, SOFTWARE_LICENSE, SIM_CARD, APPLICATION_ACCESS, DATABASE_ACCESS, SYSTEM_ACCESS, OTHER.
+*   `resource_name` (TEXT, Required): Tên tài nguyên (vd: MISA AMIS, SIM Viettel SME).
+*   `username` / `password` / `email_assigned` (TEXT): Thông tin đăng nhập tài nguyên cấp phát.
+*   `phone_number` / `imei` / `carrier` / `data_plan` (TEXT): Cấu hình SIM/Mobile Plan.
+*   `license_key` / `software_version` (TEXT): Cấu hình Key phần mềm.
+*   `status` (VARCHAR, default 'ACTIVE'): Trạng thái cấp phát (ACTIVE, INACTIVE, EXPIRED, REVOKED).
 
-**Estimated: ~16 records**
+#### **contracts** - Hợp đồng dịch vụ SaaS & Tên miền (SaaS, Domains)
+*   `id` (UUID, Primary Key): Định danh hợp đồng.
+*   `contract_number` (VARCHAR, Unique, Required): Số hợp đồng.
+*   `contract_title` (TEXT, Required): Tiêu đề hợp đồng.
+*   `contract_type` (VARCHAR, default 'SERVICE'): SERVICE (bản quyền SaaS), DOMAIN (tên miền), HOSTING, MAINTENANCE, LEASE.
+*   `counterparty_name` (TEXT, Required): Tên đối tác/nhà cung cấp.
+*   `status` (VARCHAR, default 'ACTIVE'): Trạng thái (DRAFT, ACTIVE, EXPIRED, CANCELLED, PENDING_RENEWAL).
+*   `contract_value` (NUMERIC) / `payment_schedule` (VARCHAR): Giá trị hợp đồng và kỳ hạn thanh toán (MONTHLY, QUARTERLY, YEARLY, ONE_TIME).
+*   `start_date` / `end_date` (DATE): Ngày hiệu lực và ngày hết hạn hợp đồng.
+*   `admin_url` / `admin_username` / `admin_password` (TEXT): Tài khoản quản trị dịch vụ.
+
+#### **asset_handovers** - Biên bản bàn giao tài sản
+*   `id` (UUID, Primary Key): Định danh biên bản.
+*   `handover_code` (VARCHAR, Unique): Mã biên bản bàn giao.
+*   `employee_id` (VARCHAR): Nhân viên ký nhận bàn giao.
+*   `employee_name` (TEXT): Tên nhân viên.
+*   `token` (VARCHAR, Unique): Mã bảo mật để nhân viên truy cập ký biên bản mà không cần login.
+*   `status` (VARCHAR, default 'PENDING'): Trạng thái ký (PENDING, SIGNED, REJECTED).
+*   `signature_url` (TEXT): File ảnh chữ ký lưu trên Storage.
+*   `signed_at` (TIMESTAMPTZ): Thời điểm ký nhận.
+*   `items` (JSONB): Danh sách các thiết bị/tài nguyên chi tiết được bàn giao.
+
+---
+
+### 3. Cổng Wiki & Ký số Quy định
+
+#### **wiki_posts** - Bài viết Wiki nội bộ
+*   `id` (UUID, Primary Key): Định danh bài viết.
+*   `title` (TEXT, Required): Tiêu đề bài viết.
+*   `slug` (TEXT, Unique): URL thân thiện.
+*   `content` (TEXT): Nội dung định dạng HTML/Markdown.
+*   `is_published` (BOOLEAN, default false): Trạng thái xuất bản.
+*   `require_signature` (BOOLEAN, default false): Đánh dấu bài viết yêu cầu nhân viên ký xác nhận (DocSign).
+
+#### **signatures** - Chữ ký xác nhận chính sách (DocSign)
+*   `id` (UUID, Primary Key): Định danh chữ ký.
+*   `wiki_post_id` (UUID, Foreign Key -> `wiki_posts.id`): Liên kết bài viết yêu cầu ký.
+*   `user_id` (UUID, Foreign Key -> `profiles.id`): Nhân viên thực hiện ký.
+*   `signature_data` (TEXT): Chữ ký dạng ảnh Base64 hoặc đường dẫn URL ảnh lưu trên Storage.
+*   `ip_address` (INET): Địa chỉ IP thực hiện ký nhận.
+*   `signed_at` (TIMESTAMPTZ): Thời điểm ký.
+
+---
+
+### 4. Quản lý Kho & In Tem
+
+#### **printing_products** - Sản phẩm/Tài sản cần in tem nhãn
+*   `id` (UUID, Primary Key): Định danh tem.
+*   `product_code` (VARCHAR, Required): Mã vạch/QR cần in.
+*   `product_name` (VARCHAR): Tên hiển thị trên tem nhãn.
+*   `status` (VARCHAR): Trạng thái in (PENDING, PRINTED).
+*   `print_qty` (INTEGER): Số lượng bản in cần thiết.
+*   `warehouse_id` (UUID, Foreign Key -> `inventory_warehouses.id`): Liên kết kho lưu trữ sản phẩm.
+
+#### **inventory_tickets** - Phiếu kiểm kho hàng tháng/quý
+*   `id` (UUID, Primary Key): Định danh phiếu kiểm kho.
+*   `ticket_code` (VARCHAR, Unique): Mã phiếu kiểm kho.
+*   `warehouse_id` (UUID, Foreign Key -> `inventory_warehouses.id`): Kho cần kiểm tra.
+*   `status` (VARCHAR, default 'DRAFT'): Trạng thái phiếu (DRAFT, IN_PROGRESS, COMPLETED).
+*   `created_by` (UUID, Foreign Key -> `profiles.id`): Thủ kho phụ trách.
+
+#### **scan_history** - Lịch sử quét mã vạch kiểm kho
+*   `id` (UUID, Primary Key): Định danh dòng quét.
+*   `ticket_id` (UUID, Foreign Key -> `inventory_tickets.id`): Liên kết phiếu kiểm kho tương ứng.
+*   `scanned_code` (VARCHAR, Required): Mã quét được.
+*   `scanned_by` (UUID, Foreign Key -> `profiles.id`): Người thực hiện quét.
+*   `scanned_at` (TIMESTAMPTZ): Thời gian quét.
+
+---
+
+### 5. Hệ thống Phân quyền
+
+Hệ thống sử dụng mô hình quan hệ phân quyền (RBAC) chặt chẽ:
+
+#### **permissions** - Danh mục các quyền chi tiết của hệ thống
+*   `id` (UUID, Primary Key): Định danh quyền.
+*   `code` (TEXT, Unique): Mã quyền dạng chuỗi (vd: `candidate.view`, `asset.delete`, `wiki.admin.view`).
+*   `name` (TEXT): Tên mô tả quyền.
+*   `module` (TEXT): Mô-đun chứa quyền (vd: `recruitment`, `it_assets`, `company_wiki`).
+
+#### **roles** - Vai trò hệ thống (Admin, Giám đốc, HR Staff, Thủ kho...)
+*   `id` (UUID, Primary Key): Định danh vai trò.
+*   `code` (TEXT, Unique): Mã vai trò (vd: `super_admin`, `hr_manager`, `it_staff`, `warehouse_keeper`).
+*   `name` (TEXT): Tên vai trò.
+
+#### **role_permissions** - Bảng liên kết vai trò và quyền (N-N)
+*   `id` (UUID, Primary Key).
+*   `role_id` (UUID, Foreign Key -> `roles.id`): Vai trò.
+*   `permission_id` (UUID, Foreign Key -> `permissions.id`): Quyền được gán cho vai trò này.
+
+#### **user_roles** - Gán vai trò cho tài khoản người dùng (N-N)
+*   `id` (UUID, Primary Key).
+*   `user_id` (UUID, Foreign Key -> `auth.users.id`): Tài khoản người dùng.
+*   `role_code` (TEXT, Foreign Key -> `roles.code`): Mã vai trò gán cho người dùng này.
+
+---
+
+### 6. Hệ thống Bình chọn (Voting)
+
+Phục vụ các cuộc thi tài năng hoặc bình chọn nội bộ của công ty:
+*   `vote_acts`: Lưu trữ danh sách tiết mục dự thi (tên tiết mục, mô tả, thể loại, người biểu diễn).
+*   `vote_judges`: Danh sách Ban giám khảo (Tên, Email, mã liên kết token `genlink` để truy cập trang chấm điểm bảo mật).
+*   `vote_scores`: Điểm số tổng hợp của từng giám khảo cho mỗi tiết mục.
+*   `vote_detailed_scores`: Điểm số chi tiết của giám khảo cho từng tiêu chí chấm điểm (`vote_scoring_criteria`).
+
+---
+
+### 7. Tiện ích & Nhật ký Kiểm toán
+
+*   `app_config`: Lưu các biến cấu hình động toàn hệ thống dạng key-value (vd: `ai_provider`, `smtp_port`).
+*   `company_info`: Thông tin metadata của doanh nghiệp (Địa chỉ, số điện thoại, tên Giám đốc nhân sự).
+*   `company_contacts`: Danh sách nhân sự nội bộ, phân loại ai có quyền phỏng vấn (`can_be_interviewer`), ai là HR Contact (`can_be_hr_contact`), ai được quyền gửi email (`can_send_emails`).
+*   `security_logs` / `security_audit_logs`: Nhật ký ghi lại các hành động nhạy cảm trong hệ thống (đăng nhập, thay đổi quyền, xem lương, xóa tài sản) kèm theo địa chỉ IP và User Agent để phục vụ kiểm toán an ninh.
 
 ---
 
 ## 16 CSV Templates Mapping
 
-### Templates → Database Tables
+Hệ thống hỗ trợ import và xuất dữ liệu thông qua 16 biểu mẫu file CSV chuẩn tương ứng với các bảng cơ sở dữ liệu. Tất cả file template mẫu được lưu tại thư mục [docs/google-sheet-templates/](google-sheet-templates/).
 
-| # | Template Name | Table | Type/Category | Records |
-|---|---------------|-------|---------------|---------|
-| 02 | Laptops | `basic_assets` | COMPUTER | 17 |
-| 03 | Mobiles | `basic_assets` | MOBILE | 11 |
-| 04 | Printers | `basic_assets` | PRINTER | 7 |
-| 05 | SIM Cards | `user_resources` | SIM_CARD | 15 |
-| 06 | Email Accounts | `user_resources` | EMAIL_ACCOUNT | 12 |
-| 07 | Software Licenses | `user_resources` | SOFTWARE_LICENSE | 32 |
-| 08 | Software Contracts | `contracts` | SERVICE | 14 |
-| 09 | Domain Contracts | `contracts` | DOMAIN | 2 |
-| 10 | Network Devices | `basic_assets` | NETWORK_DEVICE | 4 |
-| 11 | Email Tflexvn | `user_resources` | EMAIL_ACCOUNT | 5 |
-| 12 | Server | `basic_assets` | SERVER | 5 |
-| 13 | Email KTT | `user_resources` | EMAIL_ACCOUNT | 22 |
-| 14 | Meeting Room Equipment | `basic_assets` | MEETING_EQUIPMENT | 6 |
-| 15 | Camera System | `basic_assets` | CAMERA | 5 |
-| 16 | Purchase Plan | `basic_assets` | OTHER (status=PLANNED) | 5 |
-
-**Total: 15 templates → 157 records across 3 tables**
-
-### Template Details
-
-#### basic_assets Templates (8)
-
-**02_Laptops_Template.csv**
-- Fields: Asset Code, Name, Manufacturer, Model, Serial Number, CPU, RAM, Storage, Assigned To, Department, Purchase Date, Status
-- Example: LAPTOP-001, Lenovo Thinkpad T450, Lenovo, T450, SN123, i5-5300U, 8GB, 256GB SSD, Nguyễn Văn A, IT, 2020-01-15, ACTIVE
-
-**03_Mobiles_Template.csv**
-- Fields: Asset Code, Name, Manufacturer, Model, IMEI, Phone Number, Color, Assigned To, Status
-- Example: MOBILE-001, Vivo Y02T, Vivo, Y02T, 123456789012345, 0912345678, Black, Sales Team, ACTIVE
-
-**10_Network_Devices_Template.csv**
-- Fields: Asset Code, Device Type, Location, IP Address, WiFi Name, Admin User, Admin Password, ISP Provider, Monthly Cost
-- Example: RTR-001, ROUTER, Office Floor 1, 192.168.1.1, Office-WiFi, admin, Kh0iNguyenAn@, Viettel, 500000
-
-#### user_resources Templates (5)
-
-**05_SIM_Cards_Template.csv**
-- Fields: Phone Number, Carrier, Data Plan, Employee Name, Department, Monthly Cost, Status
-- Example: 0886861800, Vinaphone, SME149, Nguyễn Văn A, Sales, 149000, ACTIVE
-
-**06_Email_Accounts_Template.csv**
-- Fields: Email, Username, Password, Recovery Email, Department, Status
-- Example: user@company.com, user, Pass123, backup@company.com, IT, ACTIVE
-
-**07_Software_Licenses_Template.csv**
-- Fields: Software Name, License Key, Employee Name, Modules/Permissions, Department, Expiry Date
-- Example: MISA AMIS, KEY123, Nguyễn Văn A, "Kế toán, CRM", Accounting, 2025-12-31
-
-#### contracts Templates (2)
-
-**08_Software_Contracts_Template.csv**
-- Fields: Contract Number, Title, Vendor, Start Date, End Date, Value, Payment Schedule, Admin URL, Status
-- Example: SW-001, Microsoft 365 Business, Microsoft, 2024-01-01, 2025-01-01, 30000000, YEARLY, portal.office.com, ACTIVE
-
-**09_Domain_Contracts_Template.csv**
-- Fields: Contract Number, Domain Name, Registrar, Start Date, End Date, Value, Admin URL, DNS Servers
-- Example: DOM-001, kienthanhtin.com, GoDaddy, 2024-01-01, 2025-01-01, 500000, godaddy.com, ns1.godaddy.com;ns2.godaddy.com
+| ID | File Template | Bảng đích (DB Table) | Cột chính trong CSV |
+| :--- | :--- | :--- | :--- |
+| **02** | `02_Laptops_Template.csv` | `basic_assets` (COMPUTER) | Asset Code, Name, Manufacturer, Model, Serial Number, CPU, RAM, Storage |
+| **03** | `03_Mobiles_Template.csv` | `basic_assets` (MOBILE) | Asset Code, Name, Manufacturer, Model, IMEI, Phone Number, Color |
+| **04** | `04_Printers_Template.csv` | `basic_assets` (PRINTER) | Asset Code, Name, Location, IP Address, Toner Model, Serial Number |
+| **05** | `05_SIM_Cards_Template.csv` | `user_resources` (SIM_CARD) | Phone Number, Carrier, Data Plan, Employee Name, Department, Monthly Cost |
+| **06** | `06_Email_Accounts_Template.csv` | `user_resources` (EMAIL_ACCOUNT) | Email, Username, Password, Recovery Email, Department, Status |
+| **07** | `07_Software_Licenses_Template.csv` | `user_resources` (SOFTWARE_LICENSE) | Software Name, License Key, Employee Name, Department, Expiry Date |
+| **08** | `08_Software_Contracts_Template.csv` | `contracts` (SERVICE) | Contract Number, Title, Vendor, Start Date, End Date, Value, Payment Schedule |
+| **09** | `09_Domain_Contracts_Template.csv` | `contracts` (DOMAIN) | Contract Number, Domain Name, Registrar, Start Date, End Date, Value, Admin URL |
+| **10** | `10_Network_Devices_Template.csv` | `basic_assets` (NETWORK_DEVICE)| Asset Code, Device Type, Location, IP Address, WiFi Name, Admin User/Pass |
+| **11** | `11_Email_Tflexvn_Template.csv` | `user_resources` (EMAIL_ACCOUNT) | Email, Username, Password, Recovery Email, Status (Tflexvn domain) |
+| **12** | `12_Server_Template.csv` | `basic_assets` (SERVER) | Asset Code, Hostname, Server Model, OS, CPU Cores, RAM GB, IP Address |
+| **13** | `13_Email_KTT_Template.csv` | `user_resources` (EMAIL_ACCOUNT) | Email, Username, Password, Recovery Email, Status (KTT domain) |
+| **14** | `14_Meeting_Room_Equipment_Template.csv`| `basic_assets` (MEETING_EQUIPMENT) | Asset Code, Equipment Name, Location, Status, Serial Number |
+| **15** | `15_Camera_System_Template.csv` | `basic_assets` (CAMERA) | Asset Code, Camera Name, Location, IP Address, RTSP URL, Status |
+| **16** | `16_Purchase_Plan_Template.csv` | `basic_assets` (OTHER) | Asset Code, Name, Category, Planned Date, Estimated Cost, Status=PLANNED |
 
 ---
 
-## Import/Export System
+## Triggers & Stored Procedures
 
-### Features
+Một số hàm chức năng chạy trong hệ quản trị cơ sở dữ liệu PostgreSQL (Stored Procedures) hỗ trợ các tác vụ tự động hóa:
 
-✅ **CSV Import with Validation**
-- UTF-8 BOM support
-- Required field validation
-- Enum value validation
-- Date format conversion (DD/MM/YYYY → YYYY-MM-DD)
-- Phone number validation
-- Duplicate detection
-- Batch insert (100 records/chunk)
-- Error reporting by row & field
-
-✅ **CSV Export**
-- Export current data from tables
-- Download template files (pre-filled headers)
-- Supports all 16 template types
-
-✅ **Auto-Code Generation**
-- LAPTOP-001, LAPTOP-002, ...
-- MOBILE-001, MOBILE-002, ...
-- RTR-001 (Router), SWT-001 (Switch), ...
-
-### Import Configs
-
-**Location:** `src/config/importConfigs.ts`
-
-**Available Configs:**
-- `laptopImportConfig` (18 columns)
-- `mobileImportConfig` (15 columns)
-- `printerImportConfig` (13 columns)
-- `simCardImportConfig` (13 columns)
-- `emailAccountImportConfig` (10 columns)
-- `softwareLicenseImportConfig` (12 columns)
-- `softwareContractImportConfig` (15 columns)
-- `domainContractImportConfig` (13 columns)
-- `networkDeviceImportConfig` (14 columns)
-
-**Column Mapping Example:**
-```typescript
-{
-  csvHeader: "Manufacturer",
-  dbField: "manufacturer",
-  required: true,
-  type: "string"
-},
-{
-  csvHeader: "Status",
-  dbField: "status",
-  required: true,
-  type: "enum",
-  enumValues: ["ACTIVE", "MAINTENANCE", "RETIRED"]
-}
-```
-
-### Components
-
-**ImportButton.tsx** - CSV import dialog
-- File upload (drag & drop)
-- Validation preview
-- Progress tracking
-- Error display
-
-**ExportButton.tsx** - Export dropdown
-- Export Current Data
-- Download Import Template
-
-**csvUtils.ts** - Core utilities
-- `parseCSVFile()` - Parse with UTF-8 BOM
-- `validateAndTransformData()` - Validate & transform
-- `generateCSVTemplate()` - Generate template
-- `exportToCSV()` - Export data
-
-### Google Sheets Integration
-
-**Templates Location:** `docs/google-sheet-templates/`
-
-**Google Sheet URL:** https://docs.google.com/spreadsheets/d/1HbIT2XE1G0CqYowNwEmCvUjYLY-QK6wtweIu3-agWJM/edit
-
-**Tabs (16):**
-1. README
-2. Laptops (17 records)
-3. Mobiles (11 records)
-4. Printers (7 records)
-5. SIM Cards (15 records)
-6. Email Accounts (12 records)
-7. Software Licenses (32 MISA users)
-8. Software Contracts (14 contracts)
-9. Domain Contracts (2 domains)
-10. Network Devices (4 devices)
-11. Email Tflexvn (5 accounts)
-12. Server (5 servers)
-13. Email KTT (22 accounts)
-14. Meeting Room Equipment (6 items)
-15. Camera System (5 systems)
-16. Purchase Plan (5 items)
+1.  `fn_candidate_status_webhook()`: Trigger kích hoạt khi hồ sơ tuyển dụng (`applications`) cập nhật cột `status`. Hàm này tự động tạo một lệnh nhiệm vụ gửi email và ghi nhận vào bảng `webhook_queue`.
+2.  `handle_new_user()`: Tự động khởi tạo bản ghi hồ sơ cá nhân (`profiles`) cho tài khoản ngay khi đăng ký tài khoản mới thông qua Supabase Auth.
+3.  `get_permission_structure(user_id)`: Hàm RPC phân tích vai trò của người dùng (`user_roles`) và trả về cây cấu trúc phân quyền chi tiết của người dùng đó để hiển thị menu sidebar và phân quyền tương tác trên giao diện UI.
+4.  `broadcast_wiki_post(wiki_id)`: Hàm RPC tự động gửi bài viết Wiki mới đến hàng đợi thông báo của toàn bộ nhân sự công ty.
 
 ---
 
-## Migration Guide
-
-### ✅ Migration Completed (2025-10-04)
-
-**What was done:**
-1. ✅ Merged `network_devices` → `basic_assets` (category='NETWORK_DEVICE')
-2. ✅ Merged `assets` → `basic_assets`
-3. ✅ Dropped redundant tables
-4. ✅ Created backup tables
-
-### Quick Migration (If needed to re-run)
-
-**Method 1: Automated Script**
-```bash
-# Windows
-set DB_PASSWORD=your_password && npm run db:migrate:simple
-
-# Linux/Mac
-DB_PASSWORD="your_password" npm run db:migrate:simple
-```
-
-**Method 2: Via Supabase Client**
-```bash
-npx tsx scripts/migrate-via-supabase.ts
-```
-
-**Method 3: Manual via Dashboard**
-1. Go to https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf/sql/new
-2. Run scripts in order:
-   - `database/migrations/merge-network-devices-to-basic-assets.sql`
-   - `database/migrations/merge-assets-to-basic-assets.sql`
-3. Drop old tables:
-   ```sql
-   DROP TABLE network_devices CASCADE;
-   DROP TABLE assets CASCADE;
-   ```
-
-### Rollback (If needed)
-
-```bash
-DB_PASSWORD="your_password" npm run db:rollback
-```
-
-Or manually:
-```sql
--- Restore from backups
-DROP TABLE IF EXISTS network_devices CASCADE;
-CREATE TABLE network_devices AS SELECT * FROM network_devices_backup_20251004;
-
-DROP TABLE IF EXISTS assets CASCADE;
-CREATE TABLE assets AS SELECT * FROM assets_backup_20251004;
-
--- Clean up basic_assets
-DELETE FROM basic_assets WHERE category = 'NETWORK_DEVICE';
-```
-
-### Migration Scripts
-
-**check-database-data.sql** - Verify data distribution
-- Count records by category/type
-- Check overlapping data
-- Generate summary report
-
-**merge-network-devices-to-basic-assets.sql**
-- Add NETWORK_DEVICE category
-- Migrate network_devices → basic_assets
-- Auto-generate asset codes (RTR-001, SWT-001...)
-- Store WiFi credentials in notes
-- Create backup table
-
-**merge-assets-to-basic-assets.sql**
-- Merge duplicate assets table
-- Handle overlapping records
-- Update foreign key references
-- Create backup table
-
----
-
-## Data Classification
-
-### Asset Categories
-
-**COMPUTER**
-- Laptops, Desktops, Workstations
-- Fields: CPU, RAM, Storage, GPU, OS
-
-**MOBILE**
-- Smartphones, Tablets
-- Fields: IMEI, Phone Number, Color
-
-**PRINTER**
-- Network Printers, Local Printers
-- Fields: IP Address, Toner Model, Monthly Page Limit
-
-**SERVER**
-- Physical Servers, Virtual Machines
-- Fields: Hostname, IP, Admin Credentials
-
-**CAMERA**
-- Security Cameras, CCTV Systems
-- Fields: IP, RTSP URL, Recording Settings
-
-**MEETING_EQUIPMENT**
-- Projectors, TVs, Audio Systems
-- Fields: Location, Specifications
-
-**NETWORK_DEVICE**
-- Routers, Switches, Access Points, Modems, Firewalls
-- Fields: IP, MAC, WiFi Config, ISP Provider
-
-### Resource Types
-
-**EMAIL_ACCOUNT**
-- Corporate Emails, Team Emails
-- Fields: Email, Password, Recovery Email
-
-**SIM_CARD**
-- Mobile SIMs, Data Plans
-- Fields: Phone, Carrier, Data Plan, Monthly Cost
-
-**SOFTWARE_LICENSE**
-- MISA AMIS, Microsoft 365, Adobe, etc.
-- Fields: License Key, Modules, Expiry Date
-
-### Contract Types
-
-**SERVICE**
-- Software Subscriptions
-- Payment: MONTHLY, QUARTERLY, YEARLY
-
-**DOMAIN**
-- Domain Registrations
-- DNS Config, Nameservers
-
-### Status Values
-
-**Asset Status:**
-- ACTIVE, MAINTENANCE, RETIRED, LOST, DAMAGED, DISPOSED, TRANSFERRED, RESERVED, IN_STOCK, PLANNED
-
-**Asset Condition:**
-- NEW, EXCELLENT, GOOD, FAIR, POOR, BROKEN
-
-**Resource Status:**
-- ACTIVE, INACTIVE, EXPIRED, REVOKED, PENDING, SUSPENDED
-
-**Contract Status:**
-- DRAFT, ACTIVE, EXPIRED, CANCELLED, COMPLETED, PENDING_RENEWAL
-
----
-
-## Related Documentation
-
-- [Import/Export Guide](IMPORT_GUIDE.md) - Detailed import/export instructions
-- [API Reference](API.md) - Database API endpoints
-- [Architecture](ARCHITECTURE.md) - System architecture & data flow
-- [Security](SECURITY.md) - RLS policies & data protection
-
----
-
-**Last Updated:** 2025-10-04
-**Migration Status:** ✅ Completed
-**Total Records:** ~157 across 3 tables
+**Last Updated**: 2026-06-07  
+**Database version**: 3.0 (Tích hợp Toàn hệ thống)

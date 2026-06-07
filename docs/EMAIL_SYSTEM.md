@@ -325,10 +325,9 @@ function validateTemplate(template: EmailTemplate): string[] {
 
 ## Related Documentation
 
-- [HR Email Templates](HR_Email_Templates_KTT.md) - Full template content
-- [HR Email Rules](HR_Email_Rules_KTT.md) - Detailed business rules
-- [Email Processing](EMAIL_PROCESSING_CENTRALIZED.md) - Technical implementation
-- [Gmail Setup](GMAIL_SMTP_SETUP.md) - SMTP configuration
+- [docs/archive/HR_Email_Templates_KTT.md](archive/HR_Email_Templates_KTT.md) - Full template content (Archived)
+- [docs/archive/HR_Email_Rules_KTT.md](archive/HR_Email_Rules_KTT.md) - Detailed business rules (Archived)
+- [docs/SETUP.md](SETUP.md) - Gmail SMTP configuration guide
 
 ---
 
