@@ -23,6 +23,7 @@ import {
   MessageSquare,
   Users
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { QuarterlyDashboard } from "@/components/bod-report/QuarterlyDashboard";
 
@@ -32,6 +33,7 @@ export default function BODReport() {
   const { profile } = useAuth();
   const { can } = usePermissions();
   const [activeTab, setActiveTab] = useState("dashboard");
+  const { t } = useTranslation();
 
   // Determine available tabs based on permissions
   const showDashboard = can.viewBODReport() || can.manageBODFeedback();
@@ -41,8 +43,8 @@ export default function BODReport() {
     <ResponsiveContainer>
       <div className="flex flex-col space-y-6">
         <PageHeader 
-          title="Báo cáo Quý (BOD)" 
-          description="Hệ thống báo cáo kết quả và quản lý mục tiêu hàng quý dành cho Ban Giám đốc và Trưởng bộ phận."
+          title={t('reports.bodTitle')} 
+          description={t('reports.bodDesc')}
           icon={<BarChart3 className="h-8 w-8 text-purple-600" />}
         />
 
@@ -50,15 +52,15 @@ export default function BODReport() {
           <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
             <TabsTrigger value="dashboard" className="flex items-center gap-2">
               <LayoutDashboard className="h-4 w-4" />
-              Tổng quan
+              {t('reports.overview')}
             </TabsTrigger>
             <TabsTrigger value="manage" className="flex items-center gap-2">
               <ClipboardCheck className="h-4 w-4" />
-              Quản lý
+              {t('reports.manage')}
             </TabsTrigger>
             <TabsTrigger value="history" className="flex items-center gap-2">
               <History className="h-4 w-4" />
-              Lịch sử
+              {t('reports.history')}
             </TabsTrigger>
           </TabsList>
 
@@ -68,8 +70,8 @@ export default function BODReport() {
             ) : (
               <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
                 <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
-                <h3 className="text-xl font-semibold">Quyền truy cập hạn chế</h3>
-                <p className="text-muted-foreground mt-2">Bạn không có quyền xem bảng điều khiển tổng hợp của BOD.</p>
+                <h3 className="text-xl font-semibold">{t('reports.restrictedAccess')}</h3>
+                <p className="text-muted-foreground mt-2">{t('reports.restrictedBODDesc')}</p>
               </div>
             )}
           </TabsContent>
@@ -80,8 +82,8 @@ export default function BODReport() {
             ) : (
               <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
                 <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
-                <h3 className="text-xl font-semibold">Quyền truy cập hạn chế</h3>
-                <p className="text-muted-foreground mt-2">Tab này chỉ dành cho Trưởng bộ phận và Quản trị viên.</p>
+                <h3 className="text-xl font-semibold">{t('reports.restrictedAccess')}</h3>
+                <p className="text-muted-foreground mt-2">{t('reports.restrictedManagerDesc')}</p>
               </div>
             )}
           </TabsContent>
@@ -89,12 +91,12 @@ export default function BODReport() {
           <TabsContent value="history" className="mt-6">
             <Card>
               <CardHeader>
-                <CardTitle>Lịch sử báo cáo</CardTitle>
-                <CardDescription>Xem lại các báo cáo quý trong quá khứ</CardDescription>
+                <CardTitle>{t('reports.reportHistory')}</CardTitle>
+                <CardDescription>{t('reports.viewPastReports')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="text-center py-10 text-muted-foreground italic">
-                  Chưa có dữ liệu lịch sử
+                  {t('reports.noHistoryData')}
                 </div>
               </CardContent>
             </Card>

@@ -62,6 +62,7 @@ import {
 import { format } from 'date-fns';
 import * as XLSX from 'xlsx';
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 // --- Types ---
 interface AssetData {
@@ -156,6 +157,7 @@ export default function ITSummaryReport() {
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("overview");
+    const { t, i18n } = useTranslation();
 
     // Unified Data State
     const [assets, setAssets] = useState<AssetData[]>([]);
@@ -486,7 +488,7 @@ export default function ITSummaryReport() {
             <div className="flex items-center justify-center h-[80vh]">
                 <div className="flex flex-col items-center gap-4">
                     <Loader2 className="h-12 w-12 animate-spin text-red-600" />
-                    <span className="text-muted-foreground font-medium animate-pulse">Đang chuẩn bị báo cáo...</span>
+                    <span className="text-muted-foreground font-medium animate-pulse">{t('reports.preparingReport')}</span>
                 </div>
             </div>
         );
@@ -496,20 +498,20 @@ export default function ITSummaryReport() {
         <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50/50">
             <div className="page-header-wrapper sticky top-0 z-[50] shadow-sm border-b flex-shrink-0">
                 <PageHeader
-                    title="Báo cáo Tổng hợp & Chi tiết IT"
-                    description="Quản lý tập trung Tồn kho, Tài sản, Bảo trì và Ngân sắm"
+                    title={t('reports.itTitle')}
+                    description={t('reports.itDesc')}
                     breadcrumbs={[
-                        { label: "Dashboard", href: "/" },
-                        { label: "Báo cáo IT" }
+                        { label: t('sidebar.menu.Dashboard'), href: "/" },
+                        { label: t('reports.itTitle') }
                     ]}
                     actions={
                         <div className="flex items-center gap-2">
                             <Button variant="outline" size="sm" onClick={fetchData} className="bg-white/10 hover:bg-white/20 text-white border-white/30 transition-colors">
-                                <RefreshCw className="mr-2 h-4 w-4" /> Làm mới
+                                <RefreshCw className="mr-2 h-4 w-4" /> {t('common.loading')}
                             </Button>
                             {activeTab !== 'overview' && (
                                 <Button variant="outline" size="sm" onClick={() => exportToExcel(activeTab as any)} className="header-action-button">
-                                    <Download className="mr-2 h-4 w-4" /> Xuất Excel
+                                    <Download className="mr-2 h-4 w-4" /> Excel
                                 </Button>
                             )}
                         </div>
@@ -522,16 +524,16 @@ export default function ITSummaryReport() {
                     <div className="px-6 border-b bg-white">
                         <TabsList className="h-14 bg-transparent border-none gap-8 p-0">
                             <TabsTrigger value="overview" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
-                                <LayoutDashboard className="w-4 h-4" /> Báo cáo Tổng quan
+                                <LayoutDashboard className="w-4 h-4" /> {t('reports.overview')}
                             </TabsTrigger>
                             <TabsTrigger value="inventory" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
-                                <ClipboardList className="w-4 h-4" /> Chi tiết Tồn kho
+                                <ClipboardList className="w-4 h-4" /> {t('reports.deviceStructure')}
                             </TabsTrigger>
                             <TabsTrigger value="maintenance" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
-                                <History className="w-4 h-4" /> Lịch sử Bảo trì
+                                <History className="w-4 h-4" /> {t('reports.maintenanceCosts')}
                             </TabsTrigger>
                             <TabsTrigger value="budget" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
-                                <ShoppingCart className="w-4 h-4" /> Phân tích Ngân sách
+                                <ShoppingCart className="w-4 h-4" /> {t('reports.estimatedBudget')}
                             </TabsTrigger>
                         </TabsList>
                     </div>
@@ -542,24 +544,24 @@ export default function ITSummaryReport() {
                             <div className="flex justify-between items-center bg-white p-4 rounded-xl border shadow-sm">
                                 <div className="flex items-center gap-4">
                                     <div className="space-y-1">
-                                        <Label className="text-xs font-bold uppercase text-slate-500">Lọc dữ liệu theo năm</Label>
+                                        <Label className="text-xs font-bold uppercase text-slate-500">{t('reports.filterByYear')}</Label>
                                         <Select value={selectedYear} onValueChange={setSelectedYear}>
                                             <SelectTrigger className="w-[180px] h-10 border-slate-200 bg-slate-50/50">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="ALL">Tất cả thời gian</SelectItem>
-                                                {[2026, 2025, 2024, 2023, 2022].map(y => <SelectItem key={y} value={y.toString()}>Năm {y}</SelectItem>)}
+                                                <SelectItem value="ALL">{i18n.language === 'vi' ? 'Tất cả thời gian' : 'All Time'}</SelectItem>
+                                                {[2026, 2025, 2024, 2023, 2022].map(y => <SelectItem key={y} value={y.toString()}>{t('reports.year')} {y}</SelectItem>)}
                                             </SelectContent>
                                         </Select>
                                     </div>
                                     <div className="pt-5">
-                                        <p className="text-xs text-slate-400 italic">* Thống kê và danh sách giao dịch sẽ thay đổi theo năm đã chọn</p>
+                                        <p className="text-xs text-slate-400 italic">{t('reports.filterByYearDesc')}</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
                                     <Button variant="outline" size="sm" onClick={() => exportToExcel('inventory')} className="text-xs">
-                                        <Download className="w-3.5 h-3.5 mr-2" /> Xuất báo cáo năm {selectedYear}
+                                        <Download className="w-3.5 h-3.5 mr-2" /> {i18n.language === 'vi' ? `Xuất báo cáo năm ${selectedYear}` : `Export report year ${selectedYear}`}
                                     </Button>
                                 </div>
                             </div>
@@ -570,15 +572,15 @@ export default function ITSummaryReport() {
                                     <CardContent className="p-6">
                                         <div className="flex justify-between items-start">
                                             <div>
-                                                <p className="text-sm font-medium text-blue-600 uppercase tracking-wider mb-1">Thiết bị Hardware</p>
+                                                <p className="text-sm font-medium text-blue-600 uppercase tracking-wider mb-1">{t('reports.hardwareDevices')}</p>
                                                 <h3 className="text-3xl font-bold text-slate-900">{overviewStats.totalQuantity.toLocaleString()}</h3>
-                                                <p className="text-xs text-slate-500 mt-1 italic">Đã cấp phát: {overviewStats.totalAllocated}</p>
+                                                <p className="text-xs text-slate-500 mt-1 italic">{t('reports.allocated')}: {overviewStats.totalAllocated}</p>
                                             </div>
                                             <div className="p-3 bg-blue-50 rounded-lg"><Laptop className="w-6 h-6 text-blue-600" /></div>
                                         </div>
                                         <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-baseline">
-                                            <span className="text-xs font-semibold text-slate-400">Ước tính giá trị:</span>
-                                            <span className="text-lg font-bold text-slate-900">{overviewStats.totalValue.toLocaleString('vi-VN')} đ</span>
+                                            <span className="text-xs font-semibold text-slate-400">{t('reports.estimatedValue')}:</span>
+                                            <span className="text-lg font-bold text-slate-900">{overviewStats.totalValue.toLocaleString(i18n.language === 'vi' ? 'vi-VN' : 'en-US')} {i18n.language === 'vi' ? 'đ' : 'VND'}</span>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -587,14 +589,14 @@ export default function ITSummaryReport() {
                                     <CardContent className="p-6">
                                         <div className="flex justify-between items-start">
                                             <div>
-                                                <p className="text-sm font-medium text-purple-600 uppercase tracking-wider mb-1">Tài khoản & Phần mềm</p>
+                                                <p className="text-sm font-medium text-purple-600 uppercase tracking-wider mb-1">{t('reports.softwareAccounts')}</p>
                                                 <h3 className="text-3xl font-bold text-slate-900">{overviewStats.softwareTotal.toLocaleString()}</h3>
-                                                <p className="text-xs text-slate-500 mt-1 italic">Đang hoạt động: {overviewStats.softwareActive}</p>
+                                                <p className="text-xs text-slate-500 mt-1 italic">{t('reports.active')}: {overviewStats.softwareActive}</p>
                                             </div>
                                             <div className="p-3 bg-purple-50 rounded-lg"><Key className="w-6 h-6 text-purple-600" /></div>
                                         </div>
                                         <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-baseline">
-                                            <span className="text-xs font-semibold text-slate-400">Tỉ lệ sử dụng:</span>
+                                            <span className="text-xs font-semibold text-slate-400">{t('reports.usageRate')}:</span>
                                             <span className="text-lg font-bold text-purple-700">{overviewStats.softwareTotal > 0 ? ((overviewStats.softwareActive/overviewStats.softwareTotal)*100).toFixed(1) : 0}%</span>
                                         </div>
                                     </CardContent>
@@ -604,15 +606,15 @@ export default function ITSummaryReport() {
                                     <CardContent className="p-6">
                                         <div className="flex justify-between items-start">
                                             <div>
-                                                <p className="text-sm font-medium text-emerald-600 uppercase tracking-wider mb-1">Yêu cầu Mua sắm</p>
+                                                <p className="text-sm font-medium text-emerald-600 uppercase tracking-wider mb-1">{t('reports.purchaseRequests')}</p>
                                                 <h3 className="text-3xl font-bold text-slate-900">{overviewStats.prPending.toLocaleString()}</h3>
-                                                <p className="text-xs text-slate-500 mt-1 italic">Đang chờ duyệt</p>
+                                                <p className="text-xs text-slate-500 mt-1 italic">{t('reports.pendingApproval')}</p>
                                             </div>
                                             <div className="p-3 bg-emerald-50 rounded-lg"><ShoppingCart className="w-6 h-6 text-emerald-600" /></div>
                                         </div>
                                         <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-baseline">
-                                            <span className="text-xs font-semibold text-slate-400">Ngân sách dự kiến:</span>
-                                            <span className="text-lg font-bold text-slate-900">{overviewStats.prPendingValue.toLocaleString('vi-VN')} đ</span>
+                                            <span className="text-xs font-semibold text-slate-400">{t('reports.estimatedBudget')}:</span>
+                                            <span className="text-lg font-bold text-slate-900">{overviewStats.prPendingValue.toLocaleString(i18n.language === 'vi' ? 'vi-VN' : 'en-US')} {i18n.language === 'vi' ? 'đ' : 'VND'}</span>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -621,15 +623,15 @@ export default function ITSummaryReport() {
                                     <CardContent className="p-6">
                                         <div className="flex justify-between items-start">
                                             <div>
-                                                <p className="text-sm font-medium text-red-600 uppercase tracking-wider mb-1">Chi phí Bảo trì</p>
-                                                <h3 className="text-3xl font-bold text-slate-900">{overviewStats.totalMaintCostYear.toLocaleString('vi-VN')} đ</h3>
-                                                <p className="text-xs text-slate-500 mt-1 italic">Năm {selectedYear}</p>
+                                                <p className="text-sm font-medium text-red-600 uppercase tracking-wider mb-1">{t('reports.maintenanceCosts')}</p>
+                                                <h3 className="text-3xl font-bold text-slate-900">{overviewStats.totalMaintCostYear.toLocaleString(i18n.language === 'vi' ? 'vi-VN' : 'en-US')} {i18n.language === 'vi' ? 'đ' : 'VND'}</h3>
+                                                <p className="text-xs text-slate-500 mt-1 italic">{t('reports.year')} {selectedYear}</p>
                                             </div>
                                             <div className="p-3 bg-red-50 rounded-lg"><History className="w-6 h-6 text-red-600" /></div>
                                         </div>
                                         <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-baseline">
-                                            <span className="text-xs font-semibold text-slate-400">Xem chi tiết bên dưới</span>
-                                            <span className="text-xs font-bold text-red-600 tracking-tighter uppercase">Phát sinh</span>
+                                            <span className="text-xs font-semibold text-slate-400">{t('reports.viewDetailsBelow')}</span>
+                                            <span className="text-xs font-bold text-red-600 tracking-tighter uppercase">{t('reports.incurred')}</span>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -638,7 +640,7 @@ export default function ITSummaryReport() {
                             <div className="grid gap-6 lg:grid-cols-2">
                                 <Card className="shadow-sm border-slate-200">
                                     <CardHeader className="pb-2 border-b mb-6 bg-slate-50/50">
-                                        <CardTitle className="text-lg font-bold text-slate-800">Cơ cấu Thiết bị (Theo Danh mục)</CardTitle>
+                                        <CardTitle className="text-lg font-bold text-slate-800">{t('reports.deviceStructure')}</CardTitle>
                                     </CardHeader>
                                     <CardContent>
                                         <div className="h-[350px] w-full">
@@ -668,7 +670,7 @@ export default function ITSummaryReport() {
 
                                 <Card className="shadow-sm border-slate-200">
                                     <CardHeader className="pb-2 border-b mb-6 bg-slate-50/50">
-                                        <CardTitle className="text-lg font-bold text-slate-800">Tỉ lệ cấp phát nhóm tài sản</CardTitle>
+                                        <CardTitle className="text-lg font-bold text-slate-800">{t('reports.allocationRate')}</CardTitle>
                                     </CardHeader>
                                     <CardContent>
                                          <div className="h-[350px] w-full">

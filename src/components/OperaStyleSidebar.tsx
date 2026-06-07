@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSidebar } from "@/components/ui/sidebar";
+import { useTranslation } from "react-i18next";
 
 // Type for resource-based permission check
 type ResourcePermissionCheck = {
@@ -95,6 +96,7 @@ export function OperaStyleSidebar({
   isMobileMenuOpen = false,
   onMobileMenuToggle
 }: OperaStyleSidebarProps) {
+  const { t, i18n } = useTranslation();
   const { open: isExpanded, setOpen: setIsExpanded } = useSidebar();
   const [menuConfig, setMenuConfig] = useState<MenuGroup[]>([]);
   const [isLoadingMenu, setIsLoadingMenu] = useState(true);
@@ -104,6 +106,11 @@ export function OperaStyleSidebar({
   const { profile, signOut } = useAuth();
   const { can, permissions } = usePermissions();
   const { toast } = useToast();
+
+  const changeLanguage = (lng: string) => {
+    i18n.changeLanguage(lng);
+    localStorage.setItem('app-language', lng);
+  };
 
   const currentPath = location.pathname;
 
@@ -435,13 +442,13 @@ export function OperaStyleSidebar({
     try {
       await signOut();
       toast({
-        title: "Đăng xuất thành công",
-        description: "Bạn đã đăng xuất khỏi hệ thống",
+        title: t('common.logoutSuccess'),
+        description: t('common.logoutSuccessDesc'),
       });
     } catch (error) {
       toast({
-        title: "Lỗi đăng xuất",
-        description: "Không thể đăng xuất. Vui lòng thử lại.",
+        title: t('common.logoutError'),
+        description: t('common.logoutErrorDesc'),
         variant: "destructive",
       });
     }
@@ -517,7 +524,7 @@ export function OperaStyleSidebar({
       {(isExpanded || isMobileMenuOpen) ? (
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between">
-            <span className="truncate">{item.title}</span>
+            <span className="truncate">{t(`sidebar.menu.${item.title}`, item.title)}</span>
             {item.badge && (
               <Badge variant="secondary" className="ml-2 text-xs">
                 {item.badge}
@@ -530,7 +537,7 @@ export function OperaStyleSidebar({
         </div>
       ) : (
         <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-          {item.title}
+          {t(`sidebar.menu.${item.title}`, item.title)}
         </div>
       )}
     </NavLink>
@@ -557,7 +564,7 @@ export function OperaStyleSidebar({
             ) : (
               <ChevronDown className="h-3 w-3" />
             )}
-            <span>{subgroup.subgroup}</span>
+            <span>{t(`sidebar.menu.${subgroup.subgroup}`, subgroup.subgroup)}</span>
           </button>
         )}
 
@@ -674,7 +681,7 @@ export function OperaStyleSidebar({
         <div className="flex-1 overflow-y-auto py-2 min-h-0">
           {isLoadingMenu ? (
             <div className="flex items-center justify-center h-32">
-              <div className="animate-pulse text-gray-500 text-sm">Đang tải menu...</div>
+              <div className="animate-pulse text-gray-500 text-sm">{t('common.loadingMenu')}</div>
             </div>
           ) : (
             <>
@@ -706,7 +713,7 @@ export function OperaStyleSidebar({
                           ) : (
                             <ChevronDown className="h-3 w-3" />
                           )}
-                          <span>{group.group}</span>
+                          <span>{t(`sidebar.groups.${group.group}`, group.group)}</span>
                         </button>
                       ) : (
                         <>
@@ -714,7 +721,7 @@ export function OperaStyleSidebar({
                             "text-sm font-semibold text-gray-600 tracking-wide",
                             isExpanded || isMobileMenuOpen ? "block" : "sr-only"
                           )}>
-                            {group.group}
+                            {t(`sidebar.groups.${group.group}`, group.group)}
                           </h3>
                           {!isExpanded && !isMobileMenuOpen && (
                             <div className="w-full h-px bg-gray-200 my-2" />
@@ -787,11 +794,11 @@ export function OperaStyleSidebar({
               side={isMobileMenuOpen ? "top" : "right"}
               sideOffset={10}
             >
-              <DropdownMenuLabel>Tài khoản</DropdownMenuLabel>
+              <DropdownMenuLabel>{t('common.account')}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="cursor-pointer">
                 <CircleUser className="mr-2 h-4 w-4" />
-                <span>Hồ sơ cá nhân</span>
+                <span>{t('common.profile')}</span>
               </DropdownMenuItem>
               <ChangePasswordDialog
                 userId={profile?.id || ""}
@@ -800,13 +807,30 @@ export function OperaStyleSidebar({
                 trigger={
                   <DropdownMenuItem className="cursor-pointer" onSelect={(e) => e.preventDefault()}>
                     <Key className="mr-2 h-4 w-4" />
-                    <span>Đổi mật khẩu</span>
+                    <span>{t('common.changePassword')}</span>
                   </DropdownMenuItem>
                 }
               />
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{t('common.language')}</DropdownMenuLabel>
+              <DropdownMenuItem 
+                className={cn("cursor-pointer flex items-center justify-between", i18n.language === 'vi' && "bg-slate-50 font-bold")}
+                onClick={() => changeLanguage('vi')}
+              >
+                <span>🇻🇳 Tiếng Việt</span>
+                {i18n.language === 'vi' && <span className="text-xs text-blue-600">✓</span>}
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                className={cn("cursor-pointer flex items-center justify-between", i18n.language === 'en' && "bg-slate-50 font-bold")}
+                onClick={() => changeLanguage('en')}
+              >
+                <span>🇬🇧 English</span>
+                {i18n.language === 'en' && <span className="text-xs text-blue-600">✓</span>}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50" onClick={handleSignOut}>
                 <LogOut className="mr-2 h-4 w-4" />
-                <span>Đăng xuất</span>
+                <span>{t('common.logout')}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

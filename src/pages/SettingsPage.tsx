@@ -7,10 +7,18 @@ import { ArrowLeft, Bell, Lock, Moon, Shield } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
+import { useTranslation } from "react-i18next";
 
 export default function SettingsPage() {
     const navigate = useNavigate();
     const { user, profile } = useAuth();
+    const { t, i18n } = useTranslation();
+    const currentLanguage = i18n.language || 'vi';
+
+    const changeLanguage = (lng: string) => {
+        i18n.changeLanguage(lng);
+        localStorage.setItem('app-language', lng);
+    };
 
     return (
         <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans">
@@ -22,26 +30,67 @@ export default function SettingsPage() {
                         onClick={() => navigate('/')}
                     >
                         <ArrowLeft className="w-5 h-5 mr-2" />
-                        Quay lại Dashboard
+                        {t('common.backToDashboard')}
                     </Button>
-                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Cài đặt</h1>
+                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t('common.settings')}</h1>
                 </div>
 
                 <div className="space-y-6">
+                    {/* Language Settings */}
+                    <Card className="shadow-sm border-slate-200">
+                        <CardHeader>
+                            <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                                <span className="text-xl">🌐</span>
+                                {t('common.language')}
+                            </CardTitle>
+                            <CardDescription>{t('common.languageDesc')}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex items-center justify-between flex-wrap gap-4">
+                                <div className="space-y-0.5">
+                                    <Label className="text-base font-medium">
+                                        {currentLanguage === 'vi' ? 'Tiếng Việt' : 'English'}
+                                    </Label>
+                                    <p className="text-sm text-slate-500">
+                                        {currentLanguage === 'vi' 
+                                            ? 'Chọn ngôn ngữ hiển thị giao diện hệ thống' 
+                                            : 'Select the interface language for the system'}
+                                    </p>
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button 
+                                        variant={currentLanguage === 'vi' ? 'default' : 'outline'}
+                                        onClick={() => changeLanguage('vi')}
+                                        className="w-28 font-medium"
+                                    >
+                                        Tiếng Việt
+                                    </Button>
+                                    <Button 
+                                        variant={currentLanguage === 'en' ? 'default' : 'outline'}
+                                        onClick={() => changeLanguage('en')}
+                                        className="w-28 font-medium"
+                                    >
+                                        English
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
                     {/* Appearance Settings */}
                     <Card className="shadow-sm border-slate-200">
                         <CardHeader>
                             <CardTitle className="text-lg font-semibold flex items-center gap-2">
                                 <Moon className="w-5 h-5 text-purple-500" />
-                                Giao diện
+                                {t('common.appearance')}
                             </CardTitle>
-                            <CardDescription>Tùy chỉnh giao diện hiển thị của ứng dụng</CardDescription>
+                            <CardDescription>{t('common.appearanceDesc')}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="flex items-center justify-between">
                                 <div className="space-y-0.5">
-                                    <Label htmlFor="dark-mode" className="text-base font-medium">Chế độ tối (Dark Mode)</Label>
-                                    <p className="text-sm text-slate-500">Chuyển sang giao diện nền tối giúp bảo vệ mắt</p>
+                                    <Label htmlFor="dark-mode" className="text-base font-medium">{t('common.darkMode')}</Label>
+                                    <p className="text-sm text-slate-500">{t('common.darkModeDesc')}</p>
                                 </div>
                                 <Switch id="dark-mode" disabled />
                             </div>
@@ -53,23 +102,23 @@ export default function SettingsPage() {
                         <CardHeader>
                             <CardTitle className="text-lg font-semibold flex items-center gap-2">
                                 <Bell className="w-5 h-5 text-blue-500" />
-                                Thông báo
+                                {t('common.notifications')}
                             </CardTitle>
-                            <CardDescription>Quản lý cách nhận thông báo từ hệ thống</CardDescription>
+                            <CardDescription>{t('common.notificationsDesc')}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="flex items-center justify-between">
                                 <div className="space-y-0.5">
-                                    <Label htmlFor="email-notif" className="text-base font-medium">Thông báo qua Email</Label>
-                                    <p className="text-sm text-slate-500">Nhận email khi có công việc mới hoặc cập nhật quan trọng</p>
+                                    <Label htmlFor="email-notif" className="text-base font-medium">{t('common.emailNotif')}</Label>
+                                    <p className="text-sm text-slate-500">{t('common.emailNotifDesc')}</p>
                                 </div>
                                 <Switch id="email-notif" defaultChecked />
                             </div>
                             <Separator />
                             <div className="flex items-center justify-between">
                                 <div className="space-y-0.5">
-                                    <Label htmlFor="push-notif" className="text-base font-medium">Thông báo đẩy (Push)</Label>
-                                    <p className="text-sm text-slate-500">Nhận thông báo ngay trên trình duyệt</p>
+                                    <Label htmlFor="push-notif" className="text-base font-medium">{t('common.pushNotif')}</Label>
+                                    <p className="text-sm text-slate-500">{t('common.pushNotifDesc')}</p>
                                 </div>
                                 <Switch id="push-notif" defaultChecked />
                             </div>
@@ -81,36 +130,36 @@ export default function SettingsPage() {
                         <CardHeader>
                             <CardTitle className="text-lg font-semibold flex items-center gap-2">
                                 <Shield className="w-5 h-5 text-green-500" />
-                                Bảo mật
+                                {t('common.security')}
                             </CardTitle>
-                            <CardDescription>Bảo vệ tài khoản và dữ liệu cá nhân</CardDescription>
+                            <CardDescription>{t('common.securityDesc')}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="flex items-center justify-between">
                                 <div className="space-y-0.5">
-                                    <Label className="text-base font-medium">Đổi mật khẩu</Label>
-                                    <p className="text-sm text-slate-500">Cập nhật mật khẩu định kỳ để bảo mật tài khoản</p>
+                                    <Label className="text-base font-medium">{t('common.changePassword')}</Label>
+                                    <p className="text-sm text-slate-500">{t('common.changePasswordDesc')}</p>
                                 </div>
                                 <ChangePasswordDialog
                                     userId={user?.id || ""}
                                     userEmail={user?.email || ""}
                                     userName={profile?.full_name || ""}
-                                    trigger={<Button variant="outline">Đổi mật khẩu</Button>}
+                                    trigger={<Button variant="outline">{t('common.changePassword')}</Button>}
                                 />
                             </div>
                             <Separator />
                             <div className="flex items-center justify-between">
                                 <div className="space-y-0.5">
-                                    <Label className="text-base font-medium">Xác thực 2 lớp (2FA)</Label>
-                                    <p className="text-sm text-slate-500">Tăng cường bảo mật đăng nhập</p>
+                                    <Label className="text-base font-medium">{t('common.twoFactor')}</Label>
+                                    <p className="text-sm text-slate-500">{t('common.twoFactorDesc')}</p>
                                 </div>
-                                <Button variant="outline" disabled>Sắp ra mắt</Button>
+                                <Button variant="outline" disabled>{t('common.comingSoon')}</Button>
                             </div>
                         </CardContent>
                     </Card>
 
                     <div className="text-center text-sm text-slate-400 pt-6 pb-12">
-                        Phiên bản hệ thống v2.1.0 <br />
+                        {t('common.systemVersion')} <br />
                         &copy; 2026 Email Automator System
                     </div>
                 </div>
