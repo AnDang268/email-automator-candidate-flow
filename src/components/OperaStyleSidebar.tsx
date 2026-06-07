@@ -100,6 +100,7 @@ export function OperaStyleSidebar({
   const { open: isExpanded, setOpen: setIsExpanded } = useSidebar();
   const [menuConfig, setMenuConfig] = useState<MenuGroup[]>([]);
   const [isLoadingMenu, setIsLoadingMenu] = useState(true);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -602,7 +603,7 @@ export function OperaStyleSidebar({
           const isDialogOpen = !!document.querySelector('[role="dialog"]');
           const isFullScreenOpen = !!document.querySelector('[data-layout="full-screen"]');
           
-          if (window.innerWidth >= 1024 && !isExpanded && !isDialogOpen && !isFullScreenOpen) {
+          if (window.innerWidth >= 1024 && !isExpanded && !isDialogOpen && !isFullScreenOpen && !isDropdownOpen) {
             setIsExpanded(true);
             onToggle?.(true);
           }
@@ -613,21 +614,21 @@ export function OperaStyleSidebar({
           const isDialogOpen = !!document.querySelector('[role="dialog"]');
           const isFullScreenOpen = !!document.querySelector('[data-layout="full-screen"]');
           
-          if (window.innerWidth >= 1024 && !isDialogOpen && !isFullScreenOpen) {
+          if (window.innerWidth >= 1024 && !isDialogOpen && !isFullScreenOpen && !isDropdownOpen) {
             setIsExpanded(false);
             onToggle?.(false);
           }
         }}
         onFocus={() => {
           // Auto-expand on focus for keyboard users
-          if (window.innerWidth >= 1024 && !isExpanded) {
+          if (window.innerWidth >= 1024 && !isExpanded && !isDropdownOpen) {
             setIsExpanded(true);
             onToggle?.(true);
           }
         }}
         onBlur={(e) => {
           // Only collapse if focus is moving outside the sidebar
-          if (window.innerWidth >= 1024 && !e.currentTarget.contains(e.relatedTarget)) {
+          if (window.innerWidth >= 1024 && !e.currentTarget.contains(e.relatedTarget) && !isDropdownOpen) {
             setIsExpanded(false);
             onToggle?.(false);
           }
@@ -756,7 +757,7 @@ export function OperaStyleSidebar({
         {/* User section */}
         {/* User section with Dropdown */}
         <div className="border-t border-gray-100 p-3">
-          <DropdownMenu>
+          <DropdownMenu onOpenChange={setIsDropdownOpen}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
