@@ -23,6 +23,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useTranslation } from "react-i18next";
 
@@ -101,6 +111,7 @@ export function OperaStyleSidebar({
   const [menuConfig, setMenuConfig] = useState<MenuGroup[]>([]);
   const [isLoadingMenu, setIsLoadingMenu] = useState(true);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -829,7 +840,7 @@ export function OperaStyleSidebar({
                 {i18n.language === 'en' && <span className="text-xs text-blue-600">✓</span>}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50" onClick={handleSignOut}>
+              <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50" onClick={() => setShowLogoutConfirm(true)}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>{t('common.logout')}</span>
               </DropdownMenuItem>
@@ -837,6 +848,23 @@ export function OperaStyleSidebar({
           </DropdownMenu>
         </div>
       </div>
+
+      <AlertDialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm}>
+        <AlertDialogContent className="z-[250]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('common.confirmLogout')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('common.confirmLogoutDesc')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleSignOut} className="bg-red-600 hover:bg-red-700 text-white">
+              {t('common.logout')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
