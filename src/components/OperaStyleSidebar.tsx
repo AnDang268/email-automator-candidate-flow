@@ -112,6 +112,18 @@ export function OperaStyleSidebar({
   const [isLoadingMenu, setIsLoadingMenu] = useState(true);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [allowPointerEvents, setAllowPointerEvents] = useState(false);
+
+  useEffect(() => {
+    if (isDropdownOpen) {
+      const timer = setTimeout(() => {
+        setAllowPointerEvents(true);
+      }, 150);
+      return () => clearTimeout(timer);
+    } else {
+      setAllowPointerEvents(false);
+    }
+  }, [isDropdownOpen]);
 
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -802,7 +814,7 @@ export function OperaStyleSidebar({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align={isExpanded ? "start" : "center"}
-              className="w-56 mb-2 z-[200]"
+              className={cn("w-56 mb-2 z-[200]", !allowPointerEvents && "pointer-events-none")}
               side={isMobileMenuOpen ? "top" : "right"}
               sideOffset={10}
             >
