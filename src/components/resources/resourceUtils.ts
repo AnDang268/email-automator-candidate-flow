@@ -135,7 +135,7 @@ export const fetchHandoverData = async (
   
   // Dynamically detect recall status and details from database records
   const revokedResources = resources.filter(r => r.status === 'REVOKED');
-  const isRecall = revokedResources.length > 0;
+  const isRecall = revokedResources.length > 0 && revokedResources.length === resources.length;
   const recallReason = revokedResources.map(r => (r as any).recall_reason).filter(Boolean)[0] || '';
   const recallDate = revokedResources.map(r => (r as any).recall_date).filter(Boolean)[0] || '';
 
