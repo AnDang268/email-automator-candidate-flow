@@ -345,29 +345,29 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
         <table style="width: 100%; border: none;" border="0" cellspacing="0" cellpadding="3">
             <tr>
                 <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
-                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người bàn giao: <b>${senderName}</b></td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người ${isRecall ? 'nhận' : 'bàn giao'}: <b>${senderName}</b></td>
                 <td style="border: none; width: 250px; vertical-align: top;">Bộ phận: ${senderDept}</td>
             </tr>
             <tr>
                 <td style="border: none; vertical-align: top;"></td>
-                <td style="border: none; vertical-align: top;">- Người bàn giao: <b>${itName}</b></td>
+                <td style="border: none; vertical-align: top;">- Người ${isRecall ? 'nhận' : 'bàn giao'}: <b>${itName}</b></td>
                 <td style="border: none; vertical-align: top;">Bộ phận: ${itDept}</td>
             </tr>
             <tr>
                 <td style="border: none; font-weight: bold; vertical-align: top;">2/</td>
-                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên B</span> - Người nhận: <b>${data.employee_name} (${data.employee_code || 'N/A'})</b></td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên B</span> - Người ${isRecall ? 'trả' : 'nhận'}: <b>${data.employee_name} (${data.employee_code || 'N/A'})</b></td>
                 <td style="border: none; vertical-align: top;">Bộ phận: ${data.department || ''}</td>
             </tr>
             <tr>
                 <td style="border: none; font-weight: bold; vertical-align: top;">3/</td>
-                <td style="border: none; vertical-align: top;" colspan="2"><span style="text-decoration: underline; font-weight: bold;">Ngày bàn giao</span>: <b>${dateStr}</b> ${data.id && (data.id.startsWith('BBBG') || data.id.length > 5) ? ` &nbsp;&nbsp;&nbsp;&nbsp; BBBG số: <b>${data.id}</b>` : ''}</td>
+                <td style="border: none; vertical-align: top;" colspan="2"><span style="text-decoration: underline; font-weight: bold;">Ngày ${isRecall ? 'thu hồi' : 'bàn giao'}</span>: <b>${dateStr}</b> ${data.id && (data.id.startsWith('BBBG') || data.id.length > 5) ? ` &nbsp;&nbsp;&nbsp;&nbsp; ${isRecall ? 'BBTH' : 'BBBG'} số: <b>${data.id}</b>` : ''}</td>
             </tr>
         </table>
     </div>
 
     <!-- II/ CONTENT -->
     <div style="margin-top: 20px; margin-bottom: 15px;">
-        <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 5px;">II/ NỘI DUNG BÀN GIAO:</div>
+        <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 5px;">II/ NỘI DUNG ${isRecall ? 'THU HỒI' : 'BÀN GIAO'}:</div>
         <div style="font-size: 9.5pt; font-style: italic; margin-bottom: 8px;">
             ${isRecall 
               ? (recallReason ? `Lý do thu hồi: ${recallReason}` : 'Bên B tiến hành bàn giao/hoàn trả tài sản cho Bên A như sau:')
@@ -406,14 +406,14 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     <table style="width: 700px; border-collapse: collapse; border: none; margin-top: 25px;" border="0" cellspacing="0" cellpadding="0" width="700">
         <tr>
             <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
-                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">BÊN GIAO (Bên A)</div>
+                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">${isRecall ? 'BÊN NHẬN (Bên A)' : 'BÊN GIAO (Bên A)'}</div>
                 <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
                     ${delivererSig}
                 </div>
                 <div style="font-weight: bold; font-size: 11pt; margin-top: 10px; text-align: center;">${itName}</div>
             </td>
             <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
-                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">BÊN NHẬN (Bên B)</div>
+                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">${isRecall ? 'BÊN TRẢ (Bên B)' : 'BÊN NHẬN (Bên B)'}</div>
                 <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
                     ${receiverSig}
                 </div>
@@ -581,13 +581,13 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             {/* Bên A - Grouped */}
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 4 }}>
                                 <div>
-                                    1/ Bên A - Người bàn giao: <strong>{senderName}</strong>
+                                    1/ Bên A - Người {isRecall ? 'nhận' : 'bàn giao'}: <strong>{senderName}</strong>
                                 </div>
                                 <div style={{ paddingLeft: 10 }}>Bộ phận: {senderDept}</div>
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 8 }}>
                                 <div style={{ paddingLeft: 18 }}>
-                                    - Người bàn giao: <strong>{itName}</strong>
+                                    - Người {isRecall ? 'nhận' : 'bàn giao'}: <strong>{itName}</strong>
                                 </div>
                                 <div style={{ paddingLeft: 10 }}>Bộ phận: {itDept}</div>
                             </div>
@@ -595,7 +595,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             {/* Bên B */}
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginBottom: 8, paddingTop: 4, borderTop: '1px dashed #f0f0f0' }}>
                                 <div>
-                                    2/ Bên B - Người nhận: <strong>{data.employee_name} ({data.employee_code || 'N/A'})</strong>
+                                    2/ Bên B - Người {isRecall ? 'trả' : 'nhận'}: <strong>{data.employee_name} ({data.employee_code || 'N/A'})</strong>
                                 </div>
                                 <div style={{ paddingLeft: 10 }}>Bộ phận: {data.department}</div>
                             </div>
@@ -603,11 +603,11 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             {/* Meta Info */}
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', marginTop: 4 }}>
                                 <div>
-                                    3/ Ngày bàn giao: <strong>{dateStr}</strong>
+                                    3/ Ngày {isRecall ? 'thu hồi' : 'bàn giao'}: <strong>{dateStr}</strong>
                                 </div>
                                 {data.id && (data.id.startsWith('BBBG') || data.id.length > 5) && (
                                 <div style={{ paddingLeft: 10 }}>
-                                    BBBG số: <strong>{data.id}</strong>
+                                    {isRecall ? 'BBTH' : 'BBBG'} số: <strong>{data.id}</strong>
                                 </div>
                                 )}
                             </div>
@@ -615,7 +615,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 
                         {/* ═══ SECTION II: NỘI DUNG BÀN GIAO ═══ */}
                         <div style={{ fontWeight: 'bold', margin: '12px 0 6px', fontSize: '12pt' }}>
-                            II/ NỘI DUNG BÀN GIAO:
+                            II/ NỘI DUNG {isRecall ? 'THU HỒI' : 'BÀN GIAO'}:
                         </div>
                         <div style={{ marginBottom: 8, fontSize: '12pt' }}>
                             {isRecall 
@@ -773,10 +773,10 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                             <tbody>
                                 <tr>
                                     <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', width: '50%', background: '#f9f9f9' }}>
-                                        BÊN GIAO (Bên A)
+                                        {isRecall ? 'BÊN NHẬN (Bên A)' : 'BÊN GIAO (Bên A)'}
                                     </td>
                                     <td style={{ border: '1px solid #000', padding: 8, textAlign: 'center', fontWeight: 'bold', fontSize: '12pt', background: '#f9f9f9' }}>
-                                        BÊN NHẬN (Bên B)
+                                        {isRecall ? 'BÊN TRẢ (Bên B)' : 'BÊN NHẬN (Bên B)'}
                                     </td>
                                 </tr>
                                 <tr>
@@ -785,7 +785,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                             {delivererSignatureUrl ? (
                                                 <img
                                                     src={delivererSignatureUrl}
-                                                    alt="Chữ ký người bàn giao"
+                                                    alt={isRecall ? "Chữ ký người nhận" : "Chữ ký người bàn giao"}
                                                     height="70"
                                                     style={{ height: '70px', maxWidth: '180px', objectFit: 'contain', display: 'block', margin: '0 auto' }}
                                                 />
