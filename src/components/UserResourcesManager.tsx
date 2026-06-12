@@ -2598,8 +2598,27 @@ export const UserResourcesManager = () => {
       const selectedBatchResources = batchResourcesList.filter(r => selectedIds.has(r.id));
       const baseTargetResources = selectedBatchResources.length > 0 ? selectedBatchResources : batchResourcesList;
 
-      // Filter to only include unsigned resources
-      const unsignedResources = baseTargetResources.filter(r => r.handover_status !== 'COMPLETED');
+      // Fetch all signed handovers for this batch to find out which resources are ACTUALLY signed
+      const { data: signedHandovers } = await supabase
+        .from('asset_handovers')
+        .select('resources')
+        .eq('batch_id', batchId)
+        .eq('status', 'SIGNED');
+
+      const signedResourceIds = new Set<string>();
+      if (signedHandovers) {
+        for (const h of signedHandovers) {
+          const list = h.resources?.resources || (Array.isArray(h.resources) ? h.resources : []);
+          for (const item of list) {
+            if (item && item.id) {
+              signedResourceIds.add(item.id);
+            }
+          }
+        }
+      }
+
+      // Filter to only include resources that have not been signed yet
+      const unsignedResources = baseTargetResources.filter(r => !signedResourceIds.has(r.id));
 
       if (unsignedResources.length === 0) {
         // All targeted resources are already signed. Check for an existing signed batch handover.
