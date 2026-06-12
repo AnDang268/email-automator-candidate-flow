@@ -2596,8 +2596,40 @@ export const UserResourcesManager = () => {
       }
 
       const selectedBatchResources = batchResourcesList.filter(r => selectedIds.has(r.id));
-      const targetResources = selectedBatchResources.length > 0 ? selectedBatchResources : batchResourcesList;
+      const baseTargetResources = selectedBatchResources.length > 0 ? selectedBatchResources : batchResourcesList;
 
+      // Filter to only include unsigned resources
+      const unsignedResources = baseTargetResources.filter(r => r.handover_status !== 'COMPLETED');
+
+      if (unsignedResources.length === 0) {
+        // All targeted resources are already signed. Check for an existing signed batch handover.
+        const { data: existingSignedBatch } = await supabase
+          .from('asset_handovers')
+          .select('token, status')
+          .eq('batch_id', batchId)
+          .eq('status', 'SIGNED')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (existingSignedBatch) {
+          const link = `${window.location.origin}/handover/sign/${existingSignedBatch.token}`;
+          setHandoverLink(link);
+          setShowHandoverDialog(true);
+          toast({
+            title: "Đã ký",
+            description: "Đợt này đã được ký biên bản gộp."
+          });
+        } else {
+          toast({
+            title: "Thông báo",
+            description: "Tất cả tài sản đã hoàn thành bàn giao nhưng không tìm thấy biên bản ký.",
+          });
+        }
+        return;
+      }
+
+      const targetResources = unsignedResources;
       const data = await prepareHandoverData(targetResources);
       if (!data) return;
 
@@ -2607,26 +2639,15 @@ export const UserResourcesManager = () => {
         return;
       }
 
-      // 1. Check for existing batch handover
-      const { data: existingBatch } = await supabase
+      // Check for an existing PENDING batch handover to potentially update it
+      const { data: existingPendingBatch } = await supabase
         .from('asset_handovers')
         .select('token, status')
         .eq('batch_id', batchId)
-        .order('status', { ascending: false }) // 'SIGNED' first
+        .eq('status', 'PENDING')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
-
-      if (existingBatch && existingBatch.status === 'SIGNED') {
-        const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
-        setHandoverLink(link);
-        setShowHandoverDialog(true);
-        toast({
-          title: "Đã ký",
-          description: "Đợt này đã được ký biên bản gộp."
-        });
-        return;
-      }
 
       // Show template selection
       const defaultComp = companies.find(c => c.is_default) || companies[0];
@@ -2635,7 +2656,7 @@ export const UserResourcesManager = () => {
         employeeId: employeeId,
         resources: data,
         batchId: batchId,
-        existingHandoverId: (existingBatch && (existingBatch as any).status === 'PENDING') ? (existingBatch as any).token : undefined // Store token for update if pending
+        existingHandoverId: existingPendingBatch ? existingPendingBatch.token : undefined // Store token for update if pending
       });
       setShowSignTemplateSelect(true);
 
@@ -2693,6 +2714,74 @@ export const UserResourcesManager = () => {
   }, [handlePrintBatchHandover, prepareHandoverData, toast]);
 
   const handleCreateSigningLink = useCallback(async (resource: UserResource) => {
+    // If resource is already completed/signed, find the signed handover record for this resource
+    if (resource.handover_status === 'COMPLETED') {
+      try {
+        // Search in nested resources format
+        let { data: existingHandover } = await supabase
+          .from('asset_handovers')
+          .select('token, status')
+          .contains('resources', { resources: [{ id: resource.id }] })
+          .eq('status', 'SIGNED')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        // Search in direct array format if not found
+        if (!existingHandover) {
+          const { data: arrayFormatHandover } = await supabase
+            .from('asset_handovers')
+            .select('token, status')
+            .contains('resources', [{ id: resource.id }])
+            .eq('status', 'SIGNED')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (arrayFormatHandover) {
+            existingHandover = arrayFormatHandover;
+          }
+        }
+
+        // If found, show the signed link
+        if (existingHandover) {
+          const link = `${window.location.origin}/handover/sign/${existingHandover.token}`;
+          setHandoverLink(link);
+          setShowHandoverDialog(true);
+          toast({
+            title: "Đã ký",
+            description: "Tài nguyên này đã được ký biên bản."
+          });
+          return;
+        }
+
+        // If not found by resource ID, try checking by batch_id if it exists
+        if (resource.batch_id) {
+          const { data: existingBatch } = await supabase
+            .from('asset_handovers')
+            .select('token, status')
+            .eq('batch_id', resource.batch_id)
+            .eq('status', 'SIGNED')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (existingBatch) {
+            const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
+            setHandoverLink(link);
+            setShowHandoverDialog(true);
+            toast({
+              title: "Đã ký",
+              description: "Đợt này đã được ký biên bản."
+            });
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("Error looking up signed handover for completed resource:", err);
+      }
+    }
+
+    // If it has a batch_id, delegate to batch signing
     if (resource.batch_id) {
       return handleCreateBatchSigningLink(resource.batch_id);
     }
@@ -2712,7 +2801,7 @@ export const UserResourcesManager = () => {
       }
 
       // 1. Check for existing PENDING or SIGNED handover for this resource
-      const { data: existingHandover } = await supabase
+      let { data: existingHandover } = await supabase
         .from('asset_handovers')
         .select('token, status')
         .contains('resources', { resources: [{ id: resource.id }] })
@@ -2720,6 +2809,20 @@ export const UserResourcesManager = () => {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
+
+      if (!existingHandover) {
+        const { data: arrayFormatHandover } = await supabase
+          .from('asset_handovers')
+          .select('token, status')
+          .contains('resources', [{ id: resource.id }])
+          .order('status', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (arrayFormatHandover) {
+          existingHandover = arrayFormatHandover;
+        }
+      }
 
       if (existingHandover && existingHandover.status === 'SIGNED') {
         // Reuse existing token only for SIGNED
