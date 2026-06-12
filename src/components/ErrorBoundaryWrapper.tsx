@@ -32,6 +32,28 @@ export class ErrorBoundaryWrapper extends React.Component<ErrorBoundaryProps, Er
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('ErrorBoundary caught an error:', error, errorInfo);
     this.setState({ error, errorInfo });
+
+    // Check if it's a dynamic import failure (Vite build chunk 404 after deployment)
+    if (
+      error.message && 
+      (error.message.includes('Failed to fetch dynamically imported module') ||
+       error.message.includes('dynamically imported module') ||
+       error.message.includes('Loading chunk'))
+    ) {
+      console.warn('Dynamic import failed (likely due to new deployment). Reloading page...');
+      try {
+        const lastReload = sessionStorage.getItem('chunk_error_reload');
+        const now = Date.now();
+        if (!lastReload || now - parseInt(lastReload, 10) > 10000) {
+          sessionStorage.setItem('chunk_error_reload', now.toString());
+          window.location.reload();
+          return;
+        }
+      } catch (e) {
+        window.location.reload();
+        return;
+      }
+    }
   }
 
   handleReset = () => {

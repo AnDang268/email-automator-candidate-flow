@@ -41,6 +41,28 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     console.error('Stack:', error.stack);
     console.error('Component Stack:', errorInfo.componentStack);
 
+    // Check if it's a dynamic import failure (Vite build chunk 404 after deployment)
+    if (
+      error.message && 
+      (error.message.includes('Failed to fetch dynamically imported module') ||
+       error.message.includes('dynamically imported module') ||
+       error.message.includes('Loading chunk'))
+    ) {
+      console.warn('Dynamic import failed (likely due to new deployment). Reloading page...');
+      try {
+        const lastReload = sessionStorage.getItem('chunk_error_reload');
+        const now = Date.now();
+        if (!lastReload || now - parseInt(lastReload, 10) > 10000) {
+          sessionStorage.setItem('chunk_error_reload', now.toString());
+          window.location.reload();
+          return;
+        }
+      } catch (e) {
+        window.location.reload();
+        return;
+      }
+    }
+
     // Also log to window for debugging
     (window as any).__lastError = {
       name: error.name,
