@@ -394,6 +394,7 @@ export const UserResourcesManager = () => {
   const [showPrintDialog, setShowPrintDialog] = useState(false);
   const [printData, setPrintData] = useState<any>(null);
   const [handoverLink, setHandoverLink] = useState('');
+  const [handoverLinks, setHandoverLinks] = useState<{ label: string; url: string }[]>([]);
 
   // Template Selection for Signing
   const [showSignTemplateSelect, setShowSignTemplateSelect] = useState(false);
@@ -2622,18 +2623,31 @@ export const UserResourcesManager = () => {
 
       if (unsignedResources.length === 0) {
         // All targeted resources are already signed. Check for an existing signed batch handover.
-        const { data: existingSignedBatch } = await supabase
+        const { data: existingSignedBatches } = await supabase
           .from('asset_handovers')
-          .select('token, status')
+          .select('token, status, resources, created_at')
           .eq('batch_id', batchId)
           .eq('status', 'SIGNED')
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          .order('created_at', { ascending: false });
 
-        if (existingSignedBatch) {
-          const link = `${window.location.origin}/handover/sign/${existingSignedBatch.token}`;
-          setHandoverLink(link);
+        if (existingSignedBatches && existingSignedBatches.length > 0) {
+          if (existingSignedBatches.length > 1) {
+            const links = existingSignedBatches.map(b => {
+              const list = b.resources?.resources || (Array.isArray(b.resources) ? b.resources : []);
+              const assetNames = list.map((r: any) => r.resource_name).join(', ');
+              const dateStr = b.created_at ? new Date(b.created_at).toLocaleDateString('vi-VN') : '';
+              return {
+                label: `Biên bản ngày ${dateStr} (${assetNames})`,
+                url: `${window.location.origin}/handover/sign/${b.token}`
+              };
+            });
+            setHandoverLinks(links);
+            setHandoverLink(links[0].url);
+          } else {
+            const link = `${window.location.origin}/handover/sign/${existingSignedBatches[0].token}`;
+            setHandoverLink(link);
+            setHandoverLinks([]);
+          }
           setShowHandoverDialog(true);
           toast({
             title: "Đã ký",
@@ -2765,6 +2779,7 @@ export const UserResourcesManager = () => {
         if (existingHandover) {
           const link = `${window.location.origin}/handover/sign/${existingHandover.token}`;
           setHandoverLink(link);
+          setHandoverLinks([]); // Clear links list
           setShowHandoverDialog(true);
           toast({
             title: "Đã ký",
@@ -2787,6 +2802,7 @@ export const UserResourcesManager = () => {
           if (existingBatch) {
             const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
             setHandoverLink(link);
+            setHandoverLinks([]); // Clear links list
             setShowHandoverDialog(true);
             toast({
               title: "Đã ký",
@@ -2847,6 +2863,7 @@ export const UserResourcesManager = () => {
         // Reuse existing token only for SIGNED
         const link = `${window.location.origin}/handover/sign/${existingHandover.token}`;
         setHandoverLink(link);
+        setHandoverLinks([]); // Clear links list
         setShowHandoverDialog(true);
         toast({
           title: "Đã ký",
@@ -2952,6 +2969,7 @@ export const UserResourcesManager = () => {
       const tokenToUse = pendingSignData.existingHandoverId || token;
       const link = `${window.location.origin}/handover/sign/${tokenToUse}`;
       setHandoverLink(link);
+      setHandoverLinks([]); // Clear links list
       setShowSignTemplateSelect(false);
       setPendingSignData(null);
       setShowHandoverDialog(true);
@@ -3523,24 +3541,63 @@ export const UserResourcesManager = () => {
 
           {/* Handover Link Dialog */}
           <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
-            <DialogContent>
+            <DialogContent className="max-w-md">
               <DialogHeader>
-                <DialogTitle>✅ {t('userResources.handoverLinkCreated', 'Link Bàn giao đã tạo')}</DialogTitle>
+                <DialogTitle className="flex items-center gap-2 text-slate-800">
+                  <span>✅</span> {handoverLinks.length > 1 ? t('userResources.signedDocumentsList', 'Danh sách biên bản đã ký') : t('userResources.handoverLinkCreated', 'Link Bàn giao đã tạo')}
+                </DialogTitle>
                 <DialogDescription>
-                  {t('userResources.sendLinkToEmployee', 'Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.')}
+                  {handoverLinks.length > 1 
+                    ? t('userResources.multipleSignedDocsDesc', 'Đợt này có nhiều biên bản đã ký riêng biệt. Vui lòng chọn biên bản tương ứng bên dưới:')
+                    : t('userResources.sendLinkToEmployee', 'Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.')
+                  }
                 </DialogDescription>
               </DialogHeader>
-              <div className="flex items-center space-x-2 mt-4">
-                <Input value={handoverLink} readOnly />
-                <Button onClick={() => {
-                  navigator.clipboard.writeText(handoverLink);
-                  toast({ title: t('userResources.copied', 'Đã sao chép'), description: t('userResources.handoverLinkCopied', 'Link bàn giao đã được copy vào clipboard') });
-                }} size="icon">
-                  <span className="sr-only">Copy</span>
-                  📋
-                </Button>
-              </div>
-              <DialogFooter>
+              
+              {handoverLinks.length > 1 ? (
+                <div className="space-y-3 mt-4 max-h-[300px] overflow-y-auto pr-1">
+                  {handoverLinks.map((linkObj, idx) => (
+                    <div key={idx} className="p-3 border rounded-lg bg-slate-50 flex flex-col gap-2 hover:bg-slate-100/70 transition-colors">
+                      <div className="text-xs font-bold text-slate-700 leading-tight">
+                        {linkObj.label}
+                      </div>
+                      <div className="flex items-center gap-1.5 justify-end">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="h-8 text-xs px-2.5"
+                          onClick={() => {
+                            navigator.clipboard.writeText(linkObj.url);
+                            toast({ title: t('userResources.copied', 'Đã sao chép'), description: t('userResources.handoverLinkCopied', 'Link bàn giao đã được copy vào clipboard') });
+                          }}
+                        >
+                          📋 Sao chép
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          className="h-8 text-xs px-2.5 bg-blue-600 hover:bg-blue-700 text-white"
+                          onClick={() => window.open(linkObj.url, '_blank')}
+                        >
+                          🔗 Mở link
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2 mt-4">
+                  <Input value={handoverLink} readOnly />
+                  <Button onClick={() => {
+                    navigator.clipboard.writeText(handoverLink);
+                    toast({ title: t('userResources.copied', 'Đã sao chép'), description: t('userResources.handoverLinkCopied', 'Link bàn giao đã được copy vào clipboard') });
+                  }} size="icon">
+                    <span className="sr-only">Copy</span>
+                    📋
+                  </Button>
+                </div>
+              )}
+              
+              <DialogFooter className="mt-4">
                 <Button onClick={() => setShowHandoverDialog(false)}>{t('common.close', 'Đóng')}</Button>
               </DialogFooter>
             </DialogContent>
