@@ -102,23 +102,56 @@ export const fetchHandoverData = async (
   try {
     let hData = null;
     if (firstResource.batch_id) {
-      const { data } = await supabase
+      // First look for any SIGNED handover in the batch
+      const { data: signedData } = await supabase
         .from('asset_handovers')
         .select('status, signature_url')
         .eq('batch_id', firstResource.batch_id)
-        .maybeSingle();
-      hData = data;
-    }
-
-    if (!hData) {
-      const { data } = await supabase
-        .from('asset_handovers')
-        .select('status, signature_url')
-        .filter('resources', 'cs', JSON.stringify([{ id: firstResource.id }]))
+        .eq('status', 'SIGNED')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
-      hData = data;
+      
+      hData = signedData;
+
+      // If not found, look for PENDING
+      if (!hData) {
+        const { data: pendingData } = await supabase
+          .from('asset_handovers')
+          .select('status, signature_url')
+          .eq('batch_id', firstResource.batch_id)
+          .eq('status', 'PENDING')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        hData = pendingData;
+      }
+    }
+
+    if (!hData) {
+      // Try to find a SIGNED handover first by resource ID
+      const { data: signedData } = await supabase
+        .from('asset_handovers')
+        .select('status, signature_url')
+        .filter('resources', 'cs', JSON.stringify([{ id: firstResource.id }]))
+        .eq('status', 'SIGNED')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      
+      hData = signedData;
+
+      // Fallback to PENDING
+      if (!hData) {
+        const { data: pendingData } = await supabase
+          .from('asset_handovers')
+          .select('status, signature_url')
+          .filter('resources', 'cs', JSON.stringify([{ id: firstResource.id }]))
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        hData = pendingData;
+      }
     }
 
     if (hData) {

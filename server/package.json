@@ -17,8 +17,11 @@
     "helmet": "^7.2.0",
     "joi": "^17.11.0",
     "multer": "^2.0.2",
-    "nodemailer": "^6.10.1",
+    "nodemailer": "^9.0.1",
     "pdf-parse": "^2.4.5"
+  },
+  "overrides": {
+    "ws": "^8.21.0"
   },
   "keywords": [
     "nodemailer",
