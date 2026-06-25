@@ -2452,10 +2452,10 @@ const ImprovedMasterDataManagement = () => {
                           <TableCell>
                             <div className="flex items-center gap-2">
                               {can.editMasterData() && (
-                                <Button variant="ghost" size="sm" onClick={() => handleGenderEdit(gender)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="sm" onClick={() => handleGenderEdit(gender)} className="min-h-[40px]" aria-label="Sửa giới tính"><Edit className="h-4 w-4" /></Button>
                               )}
                               {can.deleteMasterData() && (
-                                <Button variant="ghost" size="sm" onClick={() => handleGenderDelete(gender)} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="sm" onClick={() => handleGenderDelete(gender)} className="text-red-600 min-h-[40px]" aria-label="Xóa giới tính"><Trash2 className="h-4 w-4" /></Button>
                               )}
                             </div>
                           </TableCell>
@@ -2646,10 +2646,10 @@ const ImprovedMasterDataManagement = () => {
                           <TableCell>
                             <div className="flex items-center gap-2">
                               {can.editMasterData() && (
-                                <Button variant="ghost" size="sm" onClick={() => { setSelectedLocation(loc); setLocationFormData({ code: loc.code, label: loc.label, is_active: loc.is_active, sort_order: loc.sort_order }); setIsLocationDialogOpen(true); }} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="sm" onClick={() => { setSelectedLocation(loc); setLocationFormData({ code: loc.code, label: loc.label, is_active: loc.is_active, sort_order: loc.sort_order }); setIsLocationDialogOpen(true); }} className="min-h-[40px]" aria-label="Sửa địa điểm"><Edit className="h-4 w-4" /></Button>
                               )}
                               {can.deleteMasterData() && (
-                                <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('location_options').delete().eq('id', loc.id); if (error) throw error; await fetchLocationOptions(); }} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('location_options').delete().eq('id', loc.id); if (error) throw error; await fetchLocationOptions(); }} className="text-red-600 min-h-[40px]" aria-label="Xóa địa điểm"><Trash2 className="h-4 w-4" /></Button>
                               )}
                             </div>
                           </TableCell>
@@ -2818,12 +2818,12 @@ const ImprovedMasterDataManagement = () => {
                             <TableCell>
                               <div className="flex gap-1">
                                 {can.editMasterData() && (
-                                  <Button variant="ghost" size="sm" onClick={() => handleSourceEdit(source)}>
+                                  <Button variant="ghost" size="sm" onClick={() => handleSourceEdit(source)} aria-label="Sửa nguồn">
                                     <Edit className="h-4 w-4" />
                                   </Button>
                                 )}
                                 {can.deleteMasterData() && (
-                                  <Button variant="ghost" size="sm" onClick={() => handleSourceDelete(source)}>
+                                  <Button variant="ghost" size="sm" onClick={() => handleSourceDelete(source)} aria-label="Xóa nguồn">
                                     <Trash2 className="h-4 w-4" />
                                   </Button>
                                 )}
@@ -2964,10 +2964,10 @@ const ImprovedMasterDataManagement = () => {
                           <TableCell>
                             <div className="flex items-center gap-2">
                               {can.editMasterData() && (
-                                <Button variant="ghost" size="sm" onClick={() => handleDepartmentEdit(dept)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="sm" onClick={() => handleDepartmentEdit(dept)} className="min-h-[40px]" aria-label="Sửa bộ phận"><Edit className="h-4 w-4" /></Button>
                               )}
                               {can.deleteMasterData() && (
-                                <Button variant="ghost" size="sm" onClick={() => handleDepartmentDelete(dept)} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="sm" onClick={() => handleDepartmentDelete(dept)} className="text-red-600 min-h-[40px]" aria-label="Xóa bộ phận"><Trash2 className="h-4 w-4" /></Button>
                               )}
                             </div>
                           </TableCell>
@@ -3117,10 +3117,10 @@ const ImprovedMasterDataManagement = () => {
                           <TableCell>
                             <div className="flex items-center gap-2">
                               {can.editMasterData() && (
-                                <Button variant="ghost" size="sm" onClick={() => handleContactEdit(iv)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="sm" onClick={() => handleContactEdit(iv)} className="min-h-[40px]" aria-label="Sửa người liên hệ"><Edit className="h-4 w-4" /></Button>
                               )}
                               {can.deleteMasterData() && (
-                                <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('company_contacts').delete().eq('id', iv.id); if (error) throw error; await fetchCompanyContacts(); }} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('company_contacts').delete().eq('id', iv.id); if (error) throw error; await fetchCompanyContacts(); }} className="text-red-600 min-h-[40px]" aria-label="Xóa người liên hệ"><Trash2 className="h-4 w-4" /></Button>
                               )}
                             </div>
                           </TableCell>

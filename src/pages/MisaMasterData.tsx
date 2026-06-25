@@ -655,7 +655,7 @@ export default function MisaMasterData() {
                               <TableCell className="text-right py-4 pr-6">
                                 <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                   {canEdit && (
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600 hover:bg-emerald-50" onClick={() => openEdit(item)}>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600 hover:bg-emerald-50" onClick={() => openEdit(item)} aria-label={t('common.edit', 'Chỉnh sửa')}>
                                       <Edit className="h-4 w-4" />
                                     </Button>
                                   )}
@@ -665,6 +665,7 @@ export default function MisaMasterData() {
                                       size="icon" 
                                       className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50" 
                                       onClick={() => setDeletingId(id)}
+                                      aria-label={t('common.delete', 'Xóa')}
                                     >
                                       <Trash2 className="h-4 w-4" />
                                     </Button>
