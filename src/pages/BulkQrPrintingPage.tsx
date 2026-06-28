@@ -578,14 +578,38 @@ export default function BulkQrPrintingPage() {
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet('QR Labels');
 
-        // Column definitions - Column A (QR Code) width is based on labelWidth in mm translated to character width
-        ws.columns = [
-            { header: 'QR Code', key: 'qr', width: Math.max(15, qrConfig.labelWidth * 0.48) },
-            { header: 'SKU', key: 'sku', width: 20 },
-            { header: 'Product Name', key: 'product_name', width: 35 },
-            { header: 'Lot No', key: 'lot_no', width: 15 },
-            { header: 'Print Qty', key: 'print_qty', width: 12 }
+        const formatExcelDate = (val: any) => {
+            if (!val) return "";
+            if (val instanceof Date) {
+                return `${String(val.getDate()).padStart(2, '0')}/${String(val.getMonth() + 1).padStart(2, '0')}/${val.getFullYear()}`;
+            }
+            const s = String(val).trim();
+            if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
+            const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (isoMatch) return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
+            return s;
+        };
+
+        // Dynamically build columns based on the displayFields of the active template
+        const dynamicColumns = [
+            { header: 'QR Code', key: 'qr', width: Math.max(15, qrConfig.labelWidth * 0.48) }
         ];
+
+        qrConfig.displayFields.forEach(fieldValue => {
+            const field = PRODUCT_FIELDS.find(f => f.value === fieldValue);
+            if (field) {
+                dynamicColumns.push({
+                    header: field.label,
+                    key: fieldValue,
+                    width: fieldValue === 'product_name' ? 35 : (fieldValue === 'sku' ? 20 : 15)
+                });
+            }
+        });
+
+        // Always append Print Qty
+        dynamicColumns.push({ header: 'Print Qty', key: 'print_qty', width: 12 });
+
+        ws.columns = dynamicColumns;
 
         // Format header row
         const headerRow = ws.getRow(1);
@@ -616,19 +640,34 @@ export default function BulkQrPrintingPage() {
         for (let i = 0; i < items.length; i++) {
             const item = items[i];
             const rowIndex = i + 2; // header is row 1
-            const row = ws.addRow({
-                sku: item.sku,
-                product_name: item.product_name,
-                lot_no: item.lot_no,
+            
+            // Build the dynamic row data
+            const rowData: any = {
                 print_qty: item.print_qty || 1
+            };
+            
+            qrConfig.displayFields.forEach(fieldValue => {
+                let val = item[fieldValue];
+                if (fieldValue === 'expiry_date' || fieldValue === 'production_date') {
+                    val = formatExcelDate(val);
+                }
+                rowData[fieldValue] = val;
             });
+
+            const row = ws.addRow(rowData);
             row.height = rowHeight;
             row.alignment = { vertical: 'middle', horizontal: 'left' };
             
-            // Center SKU, Lot, Qty
-            ws.getCell(`B${rowIndex}`).alignment = { vertical: 'middle', horizontal: 'center' };
-            ws.getCell(`D${rowIndex}`).alignment = { vertical: 'middle', horizontal: 'center' };
-            ws.getCell(`E${rowIndex}`).alignment = { vertical: 'middle', horizontal: 'center' };
+            // Apply alignment (center for all except product_name)
+            dynamicColumns.forEach((col, colIdx) => {
+                const cellRef = `${String.fromCharCode(65 + colIdx)}${rowIndex}`;
+                const cell = ws.getCell(cellRef);
+                if (col.key === 'product_name') {
+                    cell.alignment = { vertical: 'middle', horizontal: 'left' };
+                } else {
+                    cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                }
+            });
 
             // Generate QR code value matching the content fields configured
             const qrValue = (qrConfig.contentFields || ['sku', 'lot_no'])
@@ -636,14 +675,7 @@ export default function BulkQrPrintingPage() {
                     const rawVal = item[f as keyof typeof item];
                     if (!rawVal) return '';
                     if (f === 'expiry_date' || f === 'production_date') {
-                        if (rawVal instanceof Date) {
-                            return `${String(rawVal.getDate()).padStart(2, '0')}/${String(rawVal.getMonth() + 1).padStart(2, '0')}/${rawVal.getFullYear()}`;
-                        }
-                        const s = String(rawVal).trim();
-                        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
-                        const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-                        if (isoMatch) return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
-                        return s;
+                        return formatExcelDate(rawVal);
                     }
                     return String(rawVal);
                 })
