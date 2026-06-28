@@ -27,6 +27,9 @@ interface PrintLog {
     product_name: string;
     print_qty: number;
     printed_at: string;
+    template_name?: string;
+    label_width?: number;
+    label_height?: number;
 }
 
 interface PrintHistoryDialogProps {
@@ -80,16 +83,17 @@ export function PrintHistoryDialog({ open, onOpenChange }: PrintHistoryDialogPro
                         <Table>
                             <TableHeader className="bg-slate-50 sticky top-0 z-10">
                                 <TableRow>
-                                    <TableHead className="w-[180px]">Time</TableHead>
+                                    <TableHead className="w-[150px]">Time</TableHead>
                                     <TableHead>SKU</TableHead>
                                     <TableHead>Product</TableHead>
+                                    <TableHead className="w-[180px]">Template</TableHead>
                                     <TableHead className="text-right">Qty</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {loading ? (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="h-40 text-center">
+                                        <TableCell colSpan={5} className="h-40 text-center">
                                             <div className="flex flex-col items-center gap-2">
                                                 <Loader2 className="w-8 h-8 animate-spin text-red-600" />
                                                 <p className="text-slate-500">Loading history...</p>
@@ -98,7 +102,7 @@ export function PrintHistoryDialog({ open, onOpenChange }: PrintHistoryDialogPro
                                     </TableRow>
                                 ) : logs.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="h-40 text-center text-slate-500">
+                                        <TableCell colSpan={5} className="h-40 text-center text-slate-500">
                                             No print history found.
                                         </TableCell>
                                     </TableRow>
@@ -112,8 +116,20 @@ export function PrintHistoryDialog({ open, onOpenChange }: PrintHistoryDialogPro
                                                 </div>
                                             </TableCell>
                                             <TableCell className="font-semibold text-slate-700">{log.sku}</TableCell>
-                                            <TableCell className="max-w-[250px] truncate" title={log.product_name}>
+                                            <TableCell className="max-w-[200px] truncate" title={log.product_name}>
                                                 {log.product_name}
+                                            </TableCell>
+                                            <TableCell className="max-w-[180px] truncate text-slate-500 text-xs" title={log.template_name}>
+                                                {log.template_name ? (
+                                                    <div className="flex flex-col gap-0.5">
+                                                        <span className="font-medium text-slate-700">{log.template_name}</span>
+                                                        {log.label_width && log.label_height && (
+                                                            <span className="text-[10px] text-slate-400 font-mono">Size: {log.label_width}x{log.label_height}mm</span>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <span className="italic text-slate-400">-</span>
+                                                )}
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <Badge variant="outline" className="bg-red-50 text-red-700 border-red-100">

@@ -470,8 +470,18 @@ export default function BulkQrPrintingPage() {
                 setTimeout(async () => {
                     if (confirm("Confirm print success? Items will be moved to 'Printed' tab.")) {
                         const now = new Date().toISOString();
+                        const templateName = templates.find(t => t.id === selectedTemplateId)?.name || 'Custom';
                         await supabase.from('printing_products').update({ status: 'printed', printed_at: now }).in('id', toPrint.map(p => p.id));
-                        await supabase.from('printing_logs').insert(toPrint.map(p => ({ product_id: p.id, sku: p.sku, product_name: p.product_name, print_qty: p.print_qty, printed_at: now })));
+                        await supabase.from('printing_logs').insert(toPrint.map(p => ({ 
+                            product_id: p.id, 
+                            sku: p.sku, 
+                            product_name: p.product_name, 
+                            print_qty: p.print_qty, 
+                            printed_at: now,
+                            template_name: templateName,
+                            label_width: qrConfig.labelWidth,
+                            label_height: qrConfig.labelHeight
+                        })));
                         loadProducts(); 
                         setSelectedProducts([]); 
                         setSelectedItems(new Set());
