@@ -40,6 +40,7 @@ import { ProductFormDialog } from "@/components/printing/ProductFormDialog";
 import { PrintLayoutXPrinter } from "@/components/printing/PrintLayoutXPrinter";
 import { PrintingFilters, PrintingTable } from "./PrintingHelpers";
 import { Product, QRConfig } from "@/types/printing";
+import { LiveLabelPreview } from "@/components/printing/LiveLabelPreview";
 import { FilterValue } from "@/components/ui/column-filter";
 import { PageHeader } from "@/components/ui/responsive-layout";
 import { PrintHistoryDialog } from "@/components/printing/PrintHistoryDialog";
@@ -183,7 +184,13 @@ export default function BulkQrPrintingPage() {
     const [qrConfig, setQrConfig] = useState<QRConfig>(() => {
         const saved = localStorage.getItem('qr_config_v3');
         if (saved) {
-            try { return JSON.parse(saved); } catch (e) { console.error(e); }
+            try { 
+                const parsed = JSON.parse(saved); 
+                return {
+                    ...parsed,
+                    displayTextFontSize: parsed.displayTextFontSize || 9
+                };
+            } catch (e) { console.error(e); }
         }
         return {
             contentFields: ['sku', 'lot_no'],
@@ -200,7 +207,8 @@ export default function BulkQrPrintingPage() {
             verticalAlign: 'center',
             textAlign: 'center',
             fontSizeScale: 1.0,
-            maxLines: 2
+            maxLines: 2,
+            displayTextFontSize: 9
         };
     });
 
@@ -280,7 +288,8 @@ export default function BulkQrPrintingPage() {
                 verticalAlign: template.vertical_align || 'center',
                 textAlign: template.text_align || 'center',
                 fontSizeScale: Number(template.font_size_scale) || 1.0,
-                maxLines: template.max_lines || 2
+                maxLines: template.max_lines || 2,
+                displayTextFontSize: template.display_text_font_size || 9
             });
         }
     };
@@ -308,6 +317,7 @@ export default function BulkQrPrintingPage() {
                 text_align: qrConfig.textAlign,
                 font_size_scale: qrConfig.fontSizeScale,
                 max_lines: qrConfig.maxLines,
+                display_text_font_size: qrConfig.displayTextFontSize || 9,
                 is_system: false
             };
 
@@ -536,16 +546,25 @@ export default function BulkQrPrintingPage() {
             doc.addImage(qrUrl, 'PNG', qrX, qrY, qrSize, qrSize);
             
             // Text Area below QR
-            doc.setFontSize(8);
+            const fs = qrConfig.displayTextFontSize || 9;
+            doc.setFontSize(fs);
             let currentY = qrY + qrSize + 2;
             
+            const align = qrConfig.textAlign || 'center';
+            let textX = labelWidth / 2;
+            if (align === 'left') {
+                textX = 2;
+            } else if (align === 'right') {
+                textX = labelWidth - 2;
+            }
+            
             (qrConfig.displayFields || ['product_name']).forEach(field => {
-                const val = items[i][field];
+                const val = items[i][field as keyof Product];
                 if (val && currentY < labelHeight - mb) {
                     const text = String(val);
                     const splitText = doc.splitTextToSize(text, labelWidth - 4);
-                    doc.text(splitText, labelWidth / 2, currentY, { align: 'center' });
-                    currentY += (splitText.length * 3); // Approx 3mm per line
+                    doc.text(splitText, textX, currentY, { align: align });
+                    currentY += (splitText.length * (fs * 0.35 + 0.3)); // Spacing dynamically scaled
                 }
             });
         }
@@ -703,7 +722,7 @@ export default function BulkQrPrintingPage() {
             </Tabs>
 
             <Dialog open={showQrSettings} onOpenChange={setShowQrSettings}>
-                <DialogContent className="max-w-2xl">
+                <DialogContent className="max-w-5xl">
                     <DialogHeader><DialogTitle>QR Generation Settings</DialogTitle></DialogHeader>
                     <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-4">
                         <div className="flex items-end gap-3">
@@ -740,164 +759,200 @@ export default function BulkQrPrintingPage() {
                             </div>
                         </div>
                     </div>
-                    <ScrollArea className="max-h-[60vh] pr-4">
-                        <div className="space-y-6 py-4">
-                            {/* Layout Settings */}
-                            <div className="grid grid-cols-2 gap-6 pb-6 border-b">
-                                <div className="space-y-4">
-                                    <h4 className="font-semibold text-sm">Layout & Dimensions</h4>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label>Label Width (mm)</Label>
-                                            <Input type="number" value={qrConfig.labelWidth} onChange={e => setQrConfig({...qrConfig, labelWidth: Number(e.target.value)})}/>
+                    
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+                        {/* Settings Form Column */}
+                        <div className="lg:col-span-7">
+                            <ScrollArea className="max-h-[60vh] pr-4">
+                                <div className="space-y-6 py-4">
+                                    {/* Layout Settings */}
+                                    <div className="grid grid-cols-2 gap-6 pb-6 border-b">
+                                        <div className="space-y-4">
+                                            <h4 className="font-semibold text-sm">Layout & Dimensions</h4>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-2">
+                                                    <Label>Label Width (mm)</Label>
+                                                    <Input type="number" value={qrConfig.labelWidth} onChange={e => setQrConfig({...qrConfig, labelWidth: Number(e.target.value)})}/>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label>Label Height (mm)</Label>
+                                                    <Input type="number" value={qrConfig.labelHeight} onChange={e => setQrConfig({...qrConfig, labelHeight: Number(e.target.value)})}/>
+                                                </div>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>Paper Width</Label>
+                                                <Select value={qrConfig.paperWidth} onValueChange={v => setQrConfig({...qrConfig, paperWidth: v})}>
+                                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="105mm">105mm (Thermal)</SelectItem>
+                                                        <SelectItem value="A4">A4 (Laser)</SelectItem>
+                                                        <SelectItem value="auto">Auto</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-2">
+                                                    <Label>Horizontal Gap (mm)</Label>
+                                                    <Input type="number" value={qrConfig.horizontalGap} onChange={e => setQrConfig({...qrConfig, horizontalGap: Number(e.target.value)})}/>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label>Vertical Gap (mm)</Label>
+                                                    <Input type="number" value={qrConfig.verticalGap} onChange={e => setQrConfig({...qrConfig, verticalGap: Number(e.target.value)})}/>
+                                                </div>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>QR Separator</Label>
+                                                <Input value={qrConfig.separator} onChange={e => setQrConfig({...qrConfig, separator: e.target.value})}/>
+                                            </div>
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label>Label Height (mm)</Label>
-                                            <Input type="number" value={qrConfig.labelHeight} onChange={e => setQrConfig({...qrConfig, labelHeight: Number(e.target.value)})}/>
+                                        <div className="space-y-4">
+                                            <h4 className="font-semibold text-sm">Margins & Spacing (mm)</h4>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-2">
+                                                    <Label>Top Margin</Label>
+                                                    <Input type="number" value={qrConfig.marginTop} onChange={e => setQrConfig({...qrConfig, marginTop: Number(e.target.value)})}/>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label>Bottom Margin</Label>
+                                                    <Input type="number" value={qrConfig.marginBottom} onChange={e => setQrConfig({...qrConfig, marginBottom: Number(e.target.value)})}/>
+                                                </div>
+                                            </div>
+                                            <div className="space-y-2 pt-2 border-t">
+                                                <h4 className="font-semibold text-sm">Styling & Balance</h4>
+                                                <div className="space-y-2">
+                                                    <div className="flex justify-between items-center">
+                                                        <Label>QR Code Size (mm)</Label>
+                                                        <span className="text-xs font-mono text-slate-500">{qrConfig.qrSize}mm</span>
+                                                    </div>
+                                                    <Input 
+                                                        type="range" min="15" max="45" step="1" 
+                                                        value={qrConfig.qrSize} 
+                                                        onChange={e => setQrConfig({...qrConfig, qrSize: Number(e.target.value)})}
+                                                        className="h-8"
+                                                    />
+                                                </div>
+                                                <div className="space-y-2 pt-2 border-t">
+                                                    <div className="flex justify-between items-center">
+                                                        <Label className="text-xs">Overall Font Size</Label>
+                                                        <span className="text-xs font-mono text-slate-500">{qrConfig.fontSizeScale}x</span>
+                                                    </div>
+                                                    <Input 
+                                                        type="range" min="0.7" max="1.5" step="0.1" 
+                                                        value={qrConfig.fontSizeScale} 
+                                                        onChange={e => setQrConfig({...qrConfig, fontSizeScale: Number(e.target.value)})}
+                                                        className="h-6"
+                                                    />
+                                                </div>
+
+                                                <div className="grid grid-cols-2 gap-4 pt-2">
+                                                    <div className="space-y-2">
+                                                        <Label className="text-xs">Vertical Alignment</Label>
+                                                        <Select value={qrConfig.verticalAlign} onValueChange={v => setQrConfig({...qrConfig, verticalAlign: v as any})}>
+                                                            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                                                            <SelectContent>
+                                                                <SelectItem value="start">Top</SelectItem>
+                                                                <SelectItem value="center">Center</SelectItem>
+                                                                <SelectItem value="end">Bottom</SelectItem>
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                        <Label className="text-xs">Product Name Lines</Label>
+                                                        <Select value={String(qrConfig.maxLines)} onValueChange={v => setQrConfig({...qrConfig, maxLines: Number(v)})}>
+                                                            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                                                            <SelectContent>
+                                                                <SelectItem value="1">1 line</SelectItem>
+                                                                <SelectItem value="2">2 lines</SelectItem>
+                                                                <SelectItem value="3">3 lines</SelectItem>
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </div>
+                                                </div>
+
+                                                <div className="space-y-2 pt-2">
+                                                    <Label className="text-xs">Text Alignment</Label>
+                                                    <Select value={qrConfig.textAlign} onValueChange={v => setQrConfig({...qrConfig, textAlign: v as any})}>
+                                                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="left">Left</SelectItem>
+                                                            <SelectItem value="center">Center</SelectItem>
+                                                            <SelectItem value="right">Right</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="space-y-2">
-                                        <Label>Paper Width</Label>
-                                        <Select value={qrConfig.paperWidth} onValueChange={v => setQrConfig({...qrConfig, paperWidth: v})}>
-                                            <SelectTrigger><SelectValue /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="105mm">105mm (Thermal)</SelectItem>
-                                                <SelectItem value="A4">A4 (Laser)</SelectItem>
-                                                <SelectItem value="auto">Auto</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label>Horizontal Gap (mm)</Label>
-                                            <Input type="number" value={qrConfig.horizontalGap} onChange={e => setQrConfig({...qrConfig, horizontalGap: Number(e.target.value)})}/>
+
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <div className="space-y-3">
+                                            <h4 className="font-semibold text-sm">QR Code Content</h4>
+                                            <p className="text-xs text-muted-foreground">Select fields to include inside the QR code data.</p>
+                                            <div className="grid grid-cols-1 gap-2 border rounded-md p-3 bg-slate-50/50">
+                                                {PRODUCT_FIELDS.map(f => (
+                                                    <div key={`content-${f.value}`} className="flex items-center space-x-2">
+                                                        <Checkbox 
+                                                            id={`content-${f.value}`} 
+                                                            checked={qrConfig.contentFields.includes(f.value)} 
+                                                            onCheckedChange={() => toggleField('content', f.value)}
+                                                        />
+                                                        <Label htmlFor={`content-${f.value}`} className="text-sm font-normal cursor-pointer">{f.label}</Label>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label>Vertical Gap (mm)</Label>
-                                            <Input type="number" value={qrConfig.verticalGap} onChange={e => setQrConfig({...qrConfig, verticalGap: Number(e.target.value)})}/>
+                                        <div className="space-y-3">
+                                            <h4 className="font-semibold text-sm">Display Text</h4>
+                                            <p className="text-xs text-muted-foreground">Select fields to display as text labels below the QR code.</p>
+                                            <div className="grid grid-cols-1 gap-2 border rounded-md p-3 bg-slate-50/50">
+                                                {PRODUCT_FIELDS.map(f => (
+                                                    <div key={`display-${f.value}`} className="flex items-center space-x-2">
+                                                        <Checkbox 
+                                                            id={`display-${f.value}`} 
+                                                            checked={qrConfig.displayFields.includes(f.value)} 
+                                                            onCheckedChange={() => toggleField('display', f.value)}
+                                                        />
+                                                        <Label htmlFor={`display-${f.value}`} className="text-sm font-normal cursor-pointer">{f.label}</Label>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div className="space-y-2 pt-2">
+                                                <div className="flex justify-between items-center">
+                                                    <Label className="text-xs font-semibold">Display Font Size</Label>
+                                                    <span className="text-xs font-mono text-slate-500">{qrConfig.displayTextFontSize || 9}px</span>
+                                                </div>
+                                                <Input 
+                                                    type="range" min="6" max="16" step="1" 
+                                                    value={qrConfig.displayTextFontSize || 9} 
+                                                    onChange={e => setQrConfig({...qrConfig, displayTextFontSize: Number(e.target.value)})}
+                                                    className="h-6"
+                                                />
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>QR Separator</Label>
-                                        <Input value={qrConfig.separator} onChange={e => setQrConfig({...qrConfig, separator: e.target.value})}/>
                                     </div>
                                 </div>
-                                <div className="space-y-4">
-                                    <h4 className="font-semibold text-sm">Margins & Spacing (mm)</h4>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label>Top Margin</Label>
-                                            <Input type="number" value={qrConfig.marginTop} onChange={e => setQrConfig({...qrConfig, marginTop: Number(e.target.value)})}/>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Bottom Margin</Label>
-                                            <Input type="number" value={qrConfig.marginBottom} onChange={e => setQrConfig({...qrConfig, marginBottom: Number(e.target.value)})}/>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2 pt-2 border-t">
-                                        <h4 className="font-semibold text-sm">Styling & Balance</h4>
-                                        <div className="space-y-2">
-                                            <div className="flex justify-between items-center">
-                                                <Label>QR Code Size (mm)</Label>
-                                                <span className="text-xs font-mono text-slate-500">{qrConfig.qrSize}mm</span>
-                                            </div>
-                                            <Input 
-                                                type="range" min="15" max="45" step="1" 
-                                                value={qrConfig.qrSize} 
-                                                onChange={e => setQrConfig({...qrConfig, qrSize: Number(e.target.value)})}
-                                                className="h-8"
-                                            />
-                                        </div>
-                                        <div className="space-y-2 pt-2 border-t">
-                                            <div className="flex justify-between items-center">
-                                                <Label className="text-xs">Overall Font Size</Label>
-                                                <span className="text-xs font-mono text-slate-500">{qrConfig.fontSizeScale}x</span>
-                                            </div>
-                                            <Input 
-                                                type="range" min="0.7" max="1.5" step="0.1" 
-                                                value={qrConfig.fontSizeScale} 
-                                                onChange={e => setQrConfig({...qrConfig, fontSizeScale: Number(e.target.value)})}
-                                                className="h-6"
-                                            />
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-4 pt-2">
-                                            <div className="space-y-2">
-                                                <Label className="text-xs">Vertical Alignment</Label>
-                                                <Select value={qrConfig.verticalAlign} onValueChange={v => setQrConfig({...qrConfig, verticalAlign: v as any})}>
-                                                    <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="start">Top</SelectItem>
-                                                        <SelectItem value="center">Center</SelectItem>
-                                                        <SelectItem value="end">Bottom</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label className="text-xs">Product Name Lines</Label>
-                                                <Select value={String(qrConfig.maxLines)} onValueChange={v => setQrConfig({...qrConfig, maxLines: Number(v)})}>
-                                                    <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="1">1 line</SelectItem>
-                                                        <SelectItem value="2">2 lines</SelectItem>
-                                                        <SelectItem value="3">3 lines</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-2 pt-2">
-                                            <Label className="text-xs">Text Alignment</Label>
-                                            <Select value={qrConfig.textAlign} onValueChange={v => setQrConfig({...qrConfig, textAlign: v as any})}>
-                                                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="left">Left</SelectItem>
-                                                    <SelectItem value="center">Center</SelectItem>
-                                                    <SelectItem value="right">Right</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </div>
+                            </ScrollArea>
+                        </div>
+                        
+                        {/* Live Preview Column */}
+                        <div className="lg:col-span-5 flex flex-col items-center justify-between p-4 border border-dashed rounded-lg bg-slate-50 relative min-h-[350px]">
+                            <div className="w-full">
+                                <h4 className="font-semibold text-sm mb-4 text-slate-500 uppercase tracking-wider">{i18n.language === 'vi' ? 'Xem trước trực tiếp' : 'Live Preview'}</h4>
+                                <div className="flex justify-center items-center py-6 bg-slate-100/50 rounded border border-slate-200/60 overflow-auto max-h-[45vh] relative min-h-[220px]">
+                                    <LiveLabelPreview config={qrConfig} />
                                 </div>
                             </div>
-
-                            <div className="grid grid-cols-2 gap-6">
-                                <div className="space-y-3">
-                                    <h4 className="font-semibold text-sm">QR Code Content</h4>
-                                    <p className="text-xs text-muted-foreground">Select fields to include inside the QR code data.</p>
-                                    <div className="grid grid-cols-1 gap-2 border rounded-md p-3 bg-slate-50/50">
-                                        {PRODUCT_FIELDS.map(f => (
-                                            <div key={`content-${f.value}`} className="flex items-center space-x-2">
-                                                <Checkbox 
-                                                    id={`content-${f.value}`} 
-                                                    checked={qrConfig.contentFields.includes(f.value)} 
-                                                    onCheckedChange={() => toggleField('content', f.value)}
-                                                />
-                                                <Label htmlFor={`content-${f.value}`} className="text-sm font-normal cursor-pointer">{f.label}</Label>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="space-y-3">
-                                    <h4 className="font-semibold text-sm">Display Text</h4>
-                                    <p className="text-xs text-muted-foreground">Select fields to display as text labels below the QR code.</p>
-                                    <div className="grid grid-cols-1 gap-2 border rounded-md p-3 bg-slate-50/50">
-                                        {PRODUCT_FIELDS.map(f => (
-                                            <div key={`display-${f.value}`} className="flex items-center space-x-2">
-                                                <Checkbox 
-                                                    id={`display-${f.value}`} 
-                                                    checked={qrConfig.displayFields.includes(f.value)} 
-                                                    onCheckedChange={() => toggleField('display', f.value)}
-                                                />
-                                                <Label htmlFor={`display-${f.value}`} className="text-sm font-normal cursor-pointer">{f.label}</Label>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
+                            <div className="w-full text-center mt-4 p-2 bg-white rounded border border-slate-200">
+                                <p className="text-xs text-slate-500">
+                                    {i18n.language === 'vi' 
+                                        ? `Bản xem trước của tem với kích thước thực tế: ${qrConfig.labelWidth}mm x ${qrConfig.labelHeight}mm`
+                                        : `Simulated label preview at actual size: ${qrConfig.labelWidth}mm x ${qrConfig.labelHeight}mm`}
+                                </p>
                             </div>
                         </div>
-                    </ScrollArea>
-                    <DialogFooter border-t pt-4>
+                    </div>
+                    
+                    <DialogFooter className="border-t pt-4 mt-2">
                         <Button onClick={() => setShowQrSettings(false)} className="w-full sm:w-auto">Save & Close</Button>
                     </DialogFooter>
                 </DialogContent>
