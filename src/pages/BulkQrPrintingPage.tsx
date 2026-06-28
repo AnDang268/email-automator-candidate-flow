@@ -722,7 +722,7 @@ export default function BulkQrPrintingPage() {
             </Tabs>
 
             <Dialog open={showQrSettings} onOpenChange={setShowQrSettings}>
-                <DialogContent className="w-[95vw] max-h-[95vh] overflow-y-auto" style={{ maxWidth: '1000px' }}>
+                <DialogContent data-size="xlarge" className="dialog-wide w-[95vw] max-h-[95vh] overflow-y-auto">
                     <DialogHeader><DialogTitle>QR Generation Settings</DialogTitle></DialogHeader>
                     <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-4">
                         <div className="flex items-end gap-3">
