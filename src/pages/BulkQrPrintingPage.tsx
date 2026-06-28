@@ -722,7 +722,7 @@ export default function BulkQrPrintingPage() {
             </Tabs>
 
             <Dialog open={showQrSettings} onOpenChange={setShowQrSettings}>
-                <DialogContent className="max-w-5xl">
+                <DialogContent className="w-[95vw] md:max-w-[1000px] max-h-[95vh] overflow-y-auto">
                     <DialogHeader><DialogTitle>QR Generation Settings</DialogTitle></DialogHeader>
                     <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-4">
                         <div className="flex items-end gap-3">
@@ -760,9 +760,9 @@ export default function BulkQrPrintingPage() {
                         </div>
                     </div>
                     
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mt-2">
                         {/* Settings Form Column */}
-                        <div className="lg:col-span-7">
+                        <div className="md:col-span-7">
                             <ScrollArea className="max-h-[60vh] pr-4">
                                 <div className="space-y-6 py-4">
                                     {/* Layout Settings */}
@@ -935,7 +935,7 @@ export default function BulkQrPrintingPage() {
                         </div>
                         
                         {/* Live Preview Column */}
-                        <div className="lg:col-span-5 flex flex-col items-center justify-between p-4 border border-dashed rounded-lg bg-slate-50 relative min-h-[350px]">
+                        <div className="md:col-span-5 flex flex-col items-center justify-between p-4 border border-dashed rounded-lg bg-slate-50 relative min-h-[350px]">
                             <div className="w-full">
                                 <h4 className="font-semibold text-sm mb-4 text-slate-500 uppercase tracking-wider">{i18n.language === 'vi' ? 'Xem trước trực tiếp' : 'Live Preview'}</h4>
                                 <div className="flex justify-center items-center py-6 bg-slate-100/50 rounded border border-slate-200/60 overflow-auto max-h-[45vh] relative min-h-[220px]">
