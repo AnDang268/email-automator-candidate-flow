@@ -164,24 +164,9 @@ export function PrintHistoryDialog({ open, onOpenChange, onApplyTemplate }: Prin
                                                     const labelHeight = log.label_height || 50;
                                                     
                                                     return (
-                                                        <div className="flex items-center justify-between gap-2 group/btn">
-                                                            <div className="flex flex-col gap-0.5">
-                                                                <span className="font-semibold text-slate-700">{templateName}</span>
-                                                                <span className="text-[10px] text-slate-400 font-mono">Size: {labelWidth}x{labelHeight}mm</span>
-                                                            </div>
-                                                            {onApplyTemplate && (
-                                                                <Button 
-                                                                    variant="outline" 
-                                                                    size="sm" 
-                                                                    className="h-7 px-2 text-[10px] font-black uppercase tracking-wider text-emerald-700 hover:text-white hover:bg-emerald-600 border-emerald-100 hover:border-emerald-600 rounded-lg flex items-center gap-1 shadow-sm opacity-100 lg:opacity-0 lg:group-hover/btn:opacity-100 transition-all shrink-0"
-                                                                    onClick={() => {
-                                                                        onApplyTemplate(templateName, labelWidth, labelHeight);
-                                                                        onOpenChange(false);
-                                                                    }}
-                                                                >
-                                                                    <Check className="w-3.5 h-3.5" /> Apply
-                                                                </Button>
-                                                            )}
+                                                        <div className="flex flex-col gap-0.5">
+                                                            <span className="font-semibold text-slate-700">{templateName}</span>
+                                                            <span className="text-[10px] text-slate-400 font-mono">Size: {labelWidth}x{labelHeight}mm</span>
                                                         </div>
                                                     );
                                                 })()}

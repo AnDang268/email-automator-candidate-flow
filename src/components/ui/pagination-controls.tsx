@@ -41,8 +41,27 @@ export const PaginationControls = ({
           <ChevronLeft className="h-4 w-4" />
           <span className="hidden xs:inline">Trước</span>
         </Button>
-        <div className="flex items-center justify-center h-9 px-3 text-sm font-semibold bg-primary/5 text-primary rounded-md min-w-[5rem]">
-          {currentPage} / {totalPages}
+        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-1 rounded-md">
+          <input
+            type="number"
+            min={1}
+            max={totalPages}
+            defaultValue={currentPage}
+            key={currentPage}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                const val = Number((e.target as HTMLInputElement).value);
+                if (val >= 1 && val <= totalPages) {
+                  onPageChange(val);
+                } else {
+                  (e.target as HTMLInputElement).value = String(currentPage);
+                }
+              }
+            }}
+            className="w-10 h-6 text-center border border-slate-200 rounded bg-white text-slate-800 font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          />
+          <span className="text-slate-400">/</span>
+          <span className="text-slate-500">{totalPages}</span>
         </div>
         <Button
           variant="outline"

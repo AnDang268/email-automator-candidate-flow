@@ -270,15 +270,11 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                             <PackageOpen className="h-7 w-7 text-white" />
                         </div>
                         <div>
-                            <DialogTitle className="text-2xl font-black text-slate-800 tracking-tight leading-none mb-1">Select MISA Products</DialogTitle>
-                            <p className="text-xs text-slate-500 font-bold uppercase tracking-widest opacity-70">Centralized Inventory Database</p>
+                            <DialogTitle className="text-2xl font-black text-slate-800 tracking-tight leading-none mb-1">Chọn sản phẩm từ MISA</DialogTitle>
+                            <p className="text-xs text-slate-500 font-bold uppercase tracking-widest opacity-70">Cơ sở dữ liệu kho tập trung</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
-                        <div className="bg-emerald-50 px-5 py-2 rounded-xl border border-emerald-100 flex items-center gap-3 shadow-inner">
-                            <span className="text-[10px] font-black text-emerald-700 uppercase tracking-tighter">Selected:</span>
-                            <span className="text-lg font-black text-[#1A6B3C] leading-none">{selectedItems.size}</span>
-                        </div>
                         <Button 
                             variant="ghost" 
                             size="icon" 
@@ -292,35 +288,35 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
 
                 <div className="flex-1 overflow-hidden flex flex-row bg-white">
                     {/* Left Side: Batch Settings Panel */}
-                    <div className="w-[380px] bg-white border-r flex flex-col shadow-2xl z-20">
-                        <div className="p-6 border-b bg-gradient-to-r from-slate-50 to-white flex items-center justify-between">
+                    <div className="w-[380px] bg-slate-50/50 border-r border-slate-200 flex flex-col shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-20">
+                        <div className="p-6 border-b border-slate-200 bg-white flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <SettingsIcon className="h-4 w-4 text-[#1A6B3C]" />
-                                <span className="text-xs font-black text-slate-700 uppercase tracking-widest">Label Settings</span>
+                                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Cấu hình in nhãn</span>
                             </div>
-                            <Badge variant="outline" className="text-[10px] font-bold border-slate-200">Global</Badge>
+                            <Badge variant="outline" className="text-[10px] font-bold border-slate-200 bg-slate-50 text-slate-600">Toàn cục</Badge>
                         </div>
                         <ScrollArea className="flex-1">
                             <div className="p-6 space-y-8 pb-32">
                                 {/* Section 1: Core */}
                                 <div className="space-y-6">
                                     <div className="space-y-4">
-                                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-1">Basic Information</Label>
+                                        <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block px-1">Thông tin cơ bản</span>
                                         <div className="grid grid-cols-1 gap-4">
                                             <div className="space-y-2">
-                                                <Label className="text-xs font-bold text-slate-600 ml-1">Print Quantity</Label>
+                                                <Label className="text-xs font-semibold text-slate-700 ml-1">Số lượng bản in</Label>
                                                 <Input 
                                                     type="number" min={1} value={batchSettings.print_qty} 
                                                     onChange={e => setBatchSettings({...batchSettings, print_qty: parseInt(e.target.value) || 1})}
-                                                    className="h-11 border-slate-200 bg-slate-50/30 focus:bg-white focus:ring-2 focus:ring-[#1A6B3C]/10 transition-all font-bold text-slate-700"
+                                                    className="h-11 border-slate-200 bg-white focus:ring-2 focus:ring-[#1A6B3C]/10 transition-all font-semibold text-slate-800"
                                                 />
                                             </div>
                                             <div className="space-y-2">
-                                                <Label className="text-xs font-bold text-slate-600 ml-1">Warehouse</Label>
+                                                <Label className="text-xs font-semibold text-slate-700 ml-1">Kho hàng</Label>
                                                 <Input 
-                                                    list="wh-suggs" placeholder="Select warehouse..." value={batchSettings.warehouse} 
+                                                    list="wh-suggs" placeholder="Chọn kho hàng..." value={batchSettings.warehouse} 
                                                     onChange={e => setBatchSettings({...batchSettings, warehouse: e.target.value})}
-                                                    className="h-11 border-slate-200 bg-slate-50/30 focus:bg-white focus:ring-2 focus:ring-[#1A6B3C]/10"
+                                                    className="h-11 border-slate-200 bg-white focus:ring-2 focus:ring-[#1A6B3C]/10 text-slate-800"
                                                 />
                                                 <datalist id="wh-suggs">
                                                     {warehouses.map(w => <option key={w.name} value={w.name} />)}
@@ -330,31 +326,31 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                     </div>
 
                                     <div className="space-y-4 pt-2">
-                                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-1">Lot & Date Management</Label>
+                                        <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block px-1">Quản lý lô & Hạn dùng</span>
                                         <div className="grid grid-cols-1 gap-4">
                                             <div className="space-y-2">
-                                                <Label className="text-xs font-bold text-slate-600 ml-1">Lot No</Label>
+                                                <Label className="text-xs font-semibold text-slate-700 ml-1">Số lô</Label>
                                                 <Input 
-                                                    placeholder="Enter lot no..." value={batchSettings.lot_no} 
+                                                    placeholder="Nhập số lô..." value={batchSettings.lot_no} 
                                                     onChange={e => setBatchSettings({...batchSettings, lot_no: e.target.value})}
-                                                    className="h-11 border-slate-200"
+                                                    className="h-11 border-slate-200 bg-white focus:ring-2 focus:ring-[#1A6B3C]/10 text-slate-800"
                                                 />
                                             </div>
-                                            <div className="grid grid-cols-2 gap-3">
+                                            <div className="grid grid-cols-2 gap-4">
                                                 <div className="space-y-2">
-                                                    <Label className="text-xs font-bold text-slate-600 ml-1">MFG Date</Label>
+                                                    <Label className="text-xs font-semibold text-slate-700 ml-1">Ngày sản xuất</Label>
                                                     <Input 
                                                         placeholder="dd/mm/yyyy" value={batchSettings.production_date} 
                                                         onChange={e => setBatchSettings({...batchSettings, production_date: e.target.value})}
-                                                        className="h-11 border-slate-200 text-center"
+                                                        className="h-11 border-slate-200 bg-white focus:ring-2 focus:ring-[#1A6B3C]/10 text-slate-800 text-center"
                                                     />
                                                 </div>
                                                 <div className="space-y-2">
-                                                    <Label className="text-xs font-bold text-slate-600 ml-1">Expiry Date</Label>
+                                                    <Label className="text-xs font-semibold text-slate-700 ml-1">Hạn sử dụng</Label>
                                                     <Input 
                                                         placeholder="dd/mm/yyyy" value={batchSettings.expiry_date} 
                                                         onChange={e => setBatchSettings({...batchSettings, expiry_date: e.target.value})}
-                                                        className="h-11 border-slate-200 text-center"
+                                                        className="h-11 border-slate-200 bg-white focus:ring-2 focus:ring-[#1A6B3C]/10 text-slate-800 text-center"
                                                     />
                                                 </div>
                                             </div>
@@ -362,31 +358,31 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                     </div>
 
                                     <div className="space-y-4 pt-2">
-                                        <Label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-1">Origin & PO</Label>
+                                        <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block px-1">Xuất xứ & Số PO</span>
                                         <div className="space-y-4">
                                             <div className="space-y-2">
-                                                <Label className="text-xs font-bold text-slate-600 ml-1">Vendor</Label>
+                                                <Label className="text-xs font-semibold text-slate-700 ml-1">Nhà cung cấp</Label>
                                                 <Input 
-                                                    placeholder="Vendor name..." value={batchSettings.vendor} 
+                                                    placeholder="Tên nhà cung cấp..." value={batchSettings.vendor} 
                                                     onChange={e => setBatchSettings({...batchSettings, vendor: e.target.value})}
-                                                    className="h-11 border-slate-200"
+                                                    className="h-11 border-slate-200 bg-white focus:ring-2 focus:ring-[#1A6B3C]/10 text-slate-800"
                                                 />
                                             </div>
-                                            <div className="grid grid-cols-2 gap-3">
+                                            <div className="grid grid-cols-2 gap-4">
                                                 <div className="space-y-2">
-                                                    <Label className="text-xs font-bold text-slate-600 ml-1">Origin</Label>
+                                                    <Label className="text-xs font-semibold text-slate-700 ml-1">Xuất xứ</Label>
                                                     <Input 
                                                         placeholder="VN, JP..." value={batchSettings.origin} 
                                                         onChange={e => setBatchSettings({...batchSettings, origin: e.target.value})}
-                                                        className="h-11 border-slate-200"
+                                                        className="h-11 border-slate-200 bg-white focus:ring-2 focus:ring-[#1A6B3C]/10 text-slate-800"
                                                     />
                                                 </div>
                                                 <div className="space-y-2">
-                                                    <Label className="text-xs font-bold text-slate-600 ml-1">PO Number</Label>
+                                                    <Label className="text-xs font-semibold text-slate-700 ml-1">Số PO</Label>
                                                     <Input 
                                                         placeholder="PO-2024..." value={batchSettings.po_number} 
                                                         onChange={e => setBatchSettings({...batchSettings, po_number: e.target.value})}
-                                                        className="h-11 border-slate-200"
+                                                        className="h-11 border-slate-200 bg-white focus:ring-2 focus:ring-[#1A6B3C]/10 text-slate-800"
                                                     />
                                                 </div>
                                             </div>
@@ -404,8 +400,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                             <div className="relative flex-1">
                                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                                 <Input 
-                                    placeholder="Search by SKU or Product Name..." 
-                                    className="pl-12 h-12 border-slate-200 focus:ring-[#1A6B3C] bg-white shadow-sm text-base rounded-xl" 
+                                    placeholder="Tìm kiếm theo mã SKU hoặc Tên sản phẩm..." 
+                                    className="pl-12 h-12 border-slate-200 focus:ring-[#1A6B3C] bg-white shadow-sm text-base rounded-xl text-slate-800" 
                                     value={searchTerm}
                                     onChange={e => {setSearchTerm(e.target.value); setPage(1);}}
                                 />
@@ -416,14 +412,14 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                         <Button 
                                             variant="outline" 
                                             role="combobox"
-                                            className="w-full h-12 justify-between border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 rounded-xl px-4 shadow-sm"
+                                            className="w-full h-12 justify-between border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-700 rounded-xl px-4 shadow-sm"
                                         >
                                             <div className="flex items-center gap-3 truncate">
                                                 <FolderTree className="h-5 w-5 text-emerald-600" />
                                                 <span className="truncate">
                                                     {selectedGroupId === 'all' 
-                                                        ? "All Categories" 
-                                                        : productGroups.find(g => g.group_id === selectedGroupId)?.group_name || "Select group..."
+                                                        ? "Tất cả các nhóm" 
+                                                        : productGroups.find(g => g.group_id === selectedGroupId)?.group_name || "Chọn nhóm..."
                                                     }
                                                 </span>
                                             </div>
@@ -432,12 +428,12 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                     </PopoverTrigger>
                                     <PopoverContent className="w-[400px] p-0 shadow-2xl rounded-2xl border-slate-100 font-['Be_Vietnam_Pro']" align="end">
                                         <Command className="bg-white">
-                                            <CommandInput placeholder="Search category..." className="h-12 text-sm" />
+                                            <CommandInput placeholder="Tìm kiếm nhóm sản phẩm..." className="h-12 text-sm" />
                                             <CommandList className="max-h-[450px] p-2">
                                                 <CommandEmpty className="p-10 text-center">
                                                     <div className="flex flex-col items-center gap-2">
                                                         <Search className="h-8 w-8 text-slate-200" />
-                                                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">No categories found</p>
+                                                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Không tìm thấy nhóm sản phẩm nào</p>
                                                     </div>
                                                 </CommandEmpty>
                                                 <CommandGroup>
@@ -447,7 +443,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                                     >
                                                         <div className="flex items-center gap-3">
                                                             <div className="p-1.5 bg-slate-100 rounded-lg"><FolderTree className="h-4 w-4 text-slate-500" /></div>
-                                                            <span className="font-black text-sm text-slate-700">All Categories</span>
+                                                            <span className="font-bold text-sm text-slate-700">Tất cả các nhóm</span>
                                                         </div>
                                                         {selectedGroupId === 'all' && <Check className="h-4 w-4 text-[#1A6B3C]" />}
                                                     </CommandItem>
@@ -524,8 +520,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
 
                         {/* Table Section */}
                         <div className="flex-1 flex flex-col p-8 overflow-hidden">
-                            <div className="flex-1 border rounded-[2rem] overflow-hidden flex flex-col bg-white shadow-[0_20px_50px_rgba(0,0,0,0.05)] border-slate-100">
-                                <div className="bg-slate-50 flex items-center px-10 h-16 border-b text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] z-20">
+                            <div className="flex-1 border rounded-[2rem] overflow-hidden flex flex-col bg-white shadow-[0_20px_50px_rgba(0,0,0,0.05)] border-slate-200">
+                                <div className="bg-slate-50 flex items-center px-6 h-16 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider z-20">
                                     <div className="w-12 flex justify-start">
                                         <Checkbox 
                                             checked={products.length > 0 && products.every(p => selectedItems.has(p.sku_code))} 
@@ -533,10 +529,10 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                             className="h-5 w-5 rounded-md border-slate-300 data-[state=checked]:bg-[#1A6B3C] data-[state=checked]:border-[#1A6B3C]"
                                         />
                                     </div>
-                                    <div className="w-52 px-4">SKU Code</div>
-                                    <div className="flex-1 px-4">Product Name</div>
-                                    <div className="w-52 px-4">Category</div>
-                                    <div className="w-24 px-4 text-center">Unit</div>
+                                    <div className="w-52 px-4">Mã SKU</div>
+                                    <div className="flex-1 px-4">Tên sản phẩm</div>
+                                    <div className="w-52 px-4">Nhóm sản phẩm</div>
+                                    <div className="w-24 px-4 text-center">Đơn vị</div>
                                 </div>
                                 <ScrollArea className="flex-1">
                                     {loading ? (
@@ -545,7 +541,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                                 <div className="h-20 w-20 rounded-full border-4 border-slate-100 border-t-emerald-500 animate-spin" />
                                                 <PackageOpen className="h-8 w-8 text-emerald-500 absolute top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2" />
                                             </div>
-                                            <p className="text-xs font-black text-slate-400 animate-pulse uppercase tracking-[0.3em]">MISA synchronization...</p>
+                                            <p className="text-xs font-black text-slate-400 animate-pulse uppercase tracking-[0.3em]">Đang đồng bộ từ MISA...</p>
                                         </div>
                                     ) : products.length === 0 ? (
                                         <div className="p-40 text-center flex flex-col items-center gap-6">
@@ -553,18 +549,18 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                                 <Search className="h-16 w-16 text-slate-200" />
                                             </div>
                                             <div className="space-y-2">
-                                                <p className="text-xl font-black text-slate-300 uppercase tracking-[0.2em]">Empty List</p>
-                                                <p className="text-sm text-slate-400 font-medium italic">No products found matching filters</p>
+                                                <p className="text-xl font-black text-slate-300 uppercase tracking-[0.2em]">Danh sách trống</p>
+                                                <p className="text-sm text-slate-400 font-medium italic">Không tìm thấy sản phẩm nào khớp bộ lọc</p>
                                             </div>
-                                            <Button variant="outline" onClick={handleClearFilters} className="rounded-full px-8 border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-widest hover:bg-slate-50">Clear Filters</Button>
+                                            <Button variant="outline" onClick={handleClearFilters} className="rounded-full px-8 border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-widest hover:bg-slate-50">Xóa bộ lọc</Button>
                                         </div>
                                     ) : (
-                                        <div className="divide-y divide-slate-50">
+                                        <div className="divide-y divide-slate-100">
                                             {products.map(p => (
                                                 <div 
                                                     key={p.sku_id} 
                                                     className={cn(
-                                                        "flex items-center px-10 h-16 text-sm transition-all hover:bg-emerald-50/20 cursor-pointer group relative", 
+                                                        "flex items-center px-6 h-16 text-sm transition-all hover:bg-emerald-50/20 cursor-pointer group relative", 
                                                         selectedItems.has(p.sku_code) ? 'bg-emerald-50/40' : ''
                                                     )}
                                                     onClick={() => toggleSelectOne(p.sku_code)}
@@ -577,11 +573,11 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                                             className="h-5 w-5 rounded-md border-slate-300 data-[state=checked]:bg-[#1A6B3C] data-[state=checked]:border-[#1A6B3C] shadow-sm"
                                                         />
                                                     </div>
-                                                    <div className="w-52 px-4 font-black text-xs text-emerald-700 tracking-tight">{p.sku_code}</div>
-                                                    <div className="flex-1 px-4 font-black text-slate-700 leading-tight group-hover:text-[#1A6B3C] transition-colors">{p.product_name}</div>
-                                                    <div className="w-52 px-4 text-[11px] font-bold text-slate-400 truncate opacity-80">{(p.dim_product_groups as any)?.group_name || p.category || "-"}</div>
+                                                    <div className="w-52 px-4 font-bold text-xs text-emerald-700 tracking-tight">{p.sku_code}</div>
+                                                    <div className="flex-1 px-4 font-semibold text-slate-700 leading-tight group-hover:text-[#1A6B3C] transition-colors">{p.product_name}</div>
+                                                    <div className="w-52 px-4 text-xs font-medium text-slate-500 truncate">{(p.dim_product_groups as any)?.group_name || p.category || "-"}</div>
                                                     <div className="w-24 px-4 flex justify-center">
-                                                        <span className="px-3 py-1 bg-slate-100 text-[10px] font-black text-slate-500 rounded-lg border border-slate-200/50 uppercase tracking-tighter shadow-sm">{p.unit || p.unit_id || "-"}</span>
+                                                        <span className="text-xs font-semibold text-slate-500">{p.unit || p.unit_id || "-"}</span>
                                                     </div>
                                                 </div>
                                             ))}
@@ -589,11 +585,11 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                     )}
                                 </ScrollArea>
                                 {/* Footer / Pagination area */}
-                                <div className="border-t bg-slate-50 p-6 flex items-center justify-between px-10">
+                                <div className="border-t border-slate-200 bg-slate-50 p-6 flex items-center justify-between px-6">
                                     <div className="flex items-center gap-3">
                                         <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                                        <span className="text-[10px] text-slate-400 font-black uppercase tracking-[0.2em]">
-                                            Database: <span className="text-emerald-700 ml-1">{totalCount.toLocaleString()} items</span>
+                                        <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
+                                            Cơ sở dữ liệu: <span className="text-emerald-700 ml-1">{totalCount.toLocaleString()} sản phẩm</span>
                                         </span>
                                     </div>
                                     {totalCount > pageSize && (
@@ -603,7 +599,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                             totalItems={totalCount}
                                             itemsPerPage={pageSize}
                                             onPageChange={setPage}
-                                            label="MISA products"
+                                            label="sản phẩm MISA"
                                         />
                                     )}
                                 </div>
@@ -612,29 +608,29 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                     </div>
                 </div>
 
-                <div className="bg-white border-t px-10 py-5 flex items-center justify-end gap-5 shadow-[0_-10px_40px_rgba(0,0,0,0.03)] z-40">
+                <div className="bg-white border-t border-slate-200 px-6 py-5 flex items-center justify-end gap-5 shadow-[0_-8px_30px_rgba(0,0,0,0.04)] z-40">
                     <Button 
                         variant="ghost" 
                         onClick={() => onOpenChange(false)} 
                         disabled={submitting}
-                        className="h-12 px-8 text-slate-400 hover:bg-slate-50 hover:text-slate-600 font-black uppercase text-[10px] tracking-[0.3em] transition-all rounded-2xl"
+                        className="h-12 px-8 text-slate-400 hover:bg-slate-50 hover:text-slate-600 font-bold uppercase text-xs tracking-wider transition-all rounded-2xl"
                     >
-                        Cancel
+                        Hủy bỏ
                     </Button>
                     <Button 
-                        className="bg-gradient-to-r from-[#1A6B3C] to-[#248d4f] hover:from-[#155730] hover:to-[#1A6B3C] min-w-[320px] h-14 font-black uppercase text-[11px] tracking-[0.25em] shadow-[0_15px_30px_rgba(26,107,60,0.2)] hover:shadow-[0_20px_40px_rgba(26,107,60,0.3)] text-white rounded-[1.2rem] transition-all active:scale-[0.98] border-none group" 
+                        className="bg-gradient-to-r from-[#1A6B3C] to-[#248d4f] hover:from-[#155730] hover:to-[#1A6B3C] min-w-[320px] h-14 font-bold uppercase text-xs tracking-wider shadow-[0_15px_30px_rgba(26,107,60,0.15)] hover:shadow-[0_20px_40px_rgba(26,107,60,0.25)] text-white rounded-[1.2rem] transition-all active:scale-[0.98] border-none group" 
                         disabled={selectedItems.size === 0 || submitting}
                         onClick={handleAddSelected}
                     >
                         {submitting ? (
                             <div className="flex items-center gap-3">
                                 <Loader2 className="h-5 w-5 animate-spin" />
-                                <span>Processing data...</span>
+                                <span>Đang xử lý dữ liệu...</span>
                             </div>
                         ) : (
-                            <div className="flex items-center gap-4">
-                                <span>Confirm adding <span className="text-lg mx-1">{selectedItems.size}</span> items</span>
-                                <ChevronRight className="h-5 w-5 opacity-50 group-hover:translate-x-1 transition-transform" />
+                            <div className="flex items-center gap-4 justify-center w-full">
+                                <span>Xác nhận thêm <span className="text-base mx-1 font-bold">{selectedItems.size}</span> sản phẩm</span>
+                                <ChevronRight className="h-5 w-5 opacity-70 group-hover:translate-x-1 transition-transform" />
                             </div>
                         )}
                     </Button>
