@@ -525,8 +525,8 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                         {/* Table Section */}
                         <div className="flex-1 flex flex-col p-8 overflow-hidden">
                             <div className="flex-1 border rounded-[2rem] overflow-hidden flex flex-col bg-white shadow-[0_20px_50px_rgba(0,0,0,0.05)] border-slate-200">
-                                <div className="bg-slate-50 flex items-center px-14 h-16 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider z-20">
-                                    <div className="w-12 flex justify-start">
+                                <div className="bg-slate-50 flex items-center h-16 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider z-20" style={{ paddingLeft: '56px', paddingRight: '56px' }}>
+                                    <div className="w-12 flex justify-center">
                                         <Checkbox 
                                             checked={products.length > 0 && products.every(p => selectedItems.has(p.sku_code))} 
                                             onCheckedChange={toggleSelectAll}
@@ -564,13 +564,14 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                                 <div 
                                                     key={p.sku_id} 
                                                     className={cn(
-                                                        "flex items-center px-14 h-16 text-sm transition-all hover:bg-emerald-50/20 cursor-pointer group relative", 
+                                                        "flex items-center h-16 text-sm transition-all hover:bg-emerald-50/20 cursor-pointer group relative", 
                                                         selectedItems.has(p.sku_code) ? 'bg-emerald-50/40' : ''
                                                     )}
+                                                    style={{ paddingLeft: '56px', paddingRight: '56px' }}
                                                     onClick={() => toggleSelectOne(p.sku_code)}
                                                 >
                                                     {selectedItems.has(p.sku_code) && <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-600 rounded-r-lg" />}
-                                                    <div className="w-12 flex justify-start" onClick={e => e.stopPropagation()}>
+                                                    <div className="w-12 flex justify-center" onClick={e => e.stopPropagation()}>
                                                         <Checkbox 
                                                             checked={selectedItems.has(p.sku_code)} 
                                                             onCheckedChange={() => toggleSelectOne(p.sku_code)}
@@ -589,7 +590,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                     )}
                                 </ScrollArea>
                                 {/* Footer / Pagination area */}
-                                <div className="border-t border-slate-200 bg-slate-50 p-6 flex items-center justify-between px-14">
+                                <div className="border-t border-slate-200 bg-slate-50 p-6 flex items-center justify-between" style={{ paddingLeft: '56px', paddingRight: '56px' }}>
                                     <div className="flex items-center gap-3">
                                         <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                                         <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
