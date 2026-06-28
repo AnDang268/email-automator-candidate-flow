@@ -160,8 +160,8 @@ export function PrintHistoryDialog({ open, onOpenChange, onApplyTemplate }: Prin
                                             <TableCell className="text-slate-500 text-xs">
                                                 {(() => {
                                                     const templateName = log.template_name || "Mẫu mặc định";
-                                                    const labelWidth = log.label_width || 35;
-                                                    const labelHeight = log.label_height || 22;
+                                                    const labelWidth = log.label_width || 50;
+                                                    const labelHeight = log.label_height || 50;
                                                     
                                                     return (
                                                         <div className="flex items-center justify-between gap-2 group/btn">

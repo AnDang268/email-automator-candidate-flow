@@ -2,6 +2,6 @@
 UPDATE public.printing_logs
 SET
   template_name = 'Mẫu mặc định',
-  label_width = 35,
-  label_height = 22
+  label_width = 50,
+  label_height = 50
 WHERE template_name IS NULL;
