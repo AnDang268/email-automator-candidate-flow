@@ -264,14 +264,18 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
         <Dialog open={open} onOpenChange={onOpenChange}>
             <FullScreenDialogContent className="flex flex-col h-full bg-slate-50 p-0 border-none">
                 {/* Header Section */}
-                <div className="bg-white border-b px-8 py-5 flex items-center justify-between shadow-sm z-30">
-                    <div className="flex items-center gap-4">
-                        <div className="bg-gradient-to-br from-[#1A6B3C] to-[#2D995B] p-2.5 rounded-xl shadow-lg">
-                            <PackageOpen className="h-7 w-7 text-white" />
+                <div className="bg-white border-b border-slate-200 px-8 py-5 flex items-center justify-between shadow-[0_1px_3px_rgba(0,0,0,0.02)] z-30">
+                    <div className="flex items-center gap-4 min-w-0">
+                        <div className="bg-emerald-50 text-[#1A6B3C] p-3 rounded-xl border border-emerald-100 flex items-center justify-center shrink-0 h-12 w-12 shadow-sm">
+                            <PackageOpen className="h-6 w-6 text-[#1A6B3C]" />
                         </div>
-                        <div>
-                            <DialogTitle className="text-2xl font-black text-slate-800 tracking-tight leading-none mb-1">Chọn sản phẩm từ MISA</DialogTitle>
-                            <p className="text-xs text-slate-500 font-bold uppercase tracking-widest opacity-70">Cơ sở dữ liệu kho tập trung</p>
+                        <div className="min-w-0">
+                            <DialogTitle className="text-xl font-bold text-slate-800 tracking-tight leading-tight mb-0.5">
+                                Chọn sản phẩm từ MISA
+                            </DialogTitle>
+                            <p className="text-xs text-slate-500 font-semibold tracking-wide uppercase opacity-85">
+                                Cơ sở dữ liệu kho tập trung
+                            </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
@@ -521,7 +525,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                         {/* Table Section */}
                         <div className="flex-1 flex flex-col p-8 overflow-hidden">
                             <div className="flex-1 border rounded-[2rem] overflow-hidden flex flex-col bg-white shadow-[0_20px_50px_rgba(0,0,0,0.05)] border-slate-200">
-                                <div className="bg-slate-50 flex items-center px-6 h-16 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider z-20">
+                                <div className="bg-slate-50 flex items-center px-10 h-16 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider z-20">
                                     <div className="w-12 flex justify-start">
                                         <Checkbox 
                                             checked={products.length > 0 && products.every(p => selectedItems.has(p.sku_code))} 
@@ -560,7 +564,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                                 <div 
                                                     key={p.sku_id} 
                                                     className={cn(
-                                                        "flex items-center px-6 h-16 text-sm transition-all hover:bg-emerald-50/20 cursor-pointer group relative", 
+                                                        "flex items-center px-10 h-16 text-sm transition-all hover:bg-emerald-50/20 cursor-pointer group relative", 
                                                         selectedItems.has(p.sku_code) ? 'bg-emerald-50/40' : ''
                                                     )}
                                                     onClick={() => toggleSelectOne(p.sku_code)}
@@ -585,7 +589,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                     )}
                                 </ScrollArea>
                                 {/* Footer / Pagination area */}
-                                <div className="border-t border-slate-200 bg-slate-50 p-6 flex items-center justify-between px-6">
+                                <div className="border-t border-slate-200 bg-slate-50 p-6 flex items-center justify-between px-10">
                                     <div className="flex items-center gap-3">
                                         <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                                         <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
