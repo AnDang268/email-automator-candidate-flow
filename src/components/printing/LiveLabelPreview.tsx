@@ -57,10 +57,6 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
     const mmToPx = displayWidth / labelWidth;
     const fontMultiplier = mmToPx / 3.5; // Scale relative to original reference resolution
     
-    // Auto-cap QR size to fit label height and leave room for text (min 12mm)
-    const rawQrSize = config.qrSize || 28;
-    const qrSize = Math.max(12, Math.min(rawQrSize, labelHeight - marginTop - marginBottom - 7));
-    
     const verticalAlign = config.verticalAlign || 'center';
     const textAlign = config.textAlign || 'center';
     const fontSizeScale = config.fontSizeScale || 1.0;
@@ -69,6 +65,33 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
     const contentFields = config.contentFields || ['sku', 'lot_no'];
     const displayFields = config.displayFields || ['product_name'];
     const separator = config.separator || '|';
+
+    // Calculate how many text lines we are rendering
+    const hasProductName = displayFields.includes('product_name');
+    const hasLotNo = displayFields.includes('lot_no');
+    
+    let textLinesCount = 0;
+    if (hasProductName) textLinesCount += maxLines;
+    if (hasLotNo) textLinesCount += 1;
+    
+    displayFields.forEach(field => {
+        if (field !== 'product_name' && field !== 'lot_no') {
+            textLinesCount += 1;
+        }
+    });
+    
+    // Each line of 9px font takes about 2.6mm of height
+    const estimatedTextHeight = textLinesCount * 2.6 * fontSizeScale;
+    
+    // Total spacing required (padding top: 2mm, padding bottom: 2mm, QR margin bottom: 1.5mm)
+    const paddingHeight = 5.5 + marginTop + marginBottom; 
+    
+    // Minimum room we must leave for text and spacing
+    const requiredNonQrHeight = estimatedTextHeight + paddingHeight;
+    
+    // Auto-cap QR size to fit label height and leave room for text (min 12mm)
+    const rawQrSize = config.qrSize || 28;
+    const qrSize = Math.max(12, Math.min(rawQrSize, labelHeight - requiredNonQrHeight));
 
     // QR Value
     const qrValue = contentFields
@@ -81,9 +104,7 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
         .join(separator) || 'SAMPLE-QR';
 
     // Display Text Formatting
-    const hasProductName = displayFields.includes('product_name');
     const productName = SAMPLE_PRODUCT.product_name;
-    const hasLotNo = displayFields.includes('lot_no');
 
     // Scaling
     const autoShrink = productName.length > 45 ? 0.9 : 1.0;

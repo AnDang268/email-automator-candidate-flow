@@ -81,9 +81,28 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
     const vGap = config.verticalGap;
     const paperWidthStr = config.paperWidth;
     
+    // Calculate how many text lines we are rendering
+    const displayFields = config.displayFields || [];
+    const hasProductName = displayFields.includes('product_name');
+    const hasLotNo = displayFields.includes('lot_no');
+    
+    let textLinesCount = 0;
+    if (hasProductName) textLinesCount += (config.maxLines || 2);
+    if (hasLotNo) textLinesCount += 1;
+    
+    displayFields.forEach(field => {
+        if (field !== 'product_name' && field !== 'lot_no') {
+            textLinesCount += 1;
+        }
+    });
+    
+    const estimatedTextHeight = textLinesCount * 2.6 * (config.fontSizeScale || 1.0);
+    const paddingHeight = 5.5 + (config.marginTop || 0) + (config.marginBottom || 0);
+    const requiredNonQrHeight = estimatedTextHeight + paddingHeight;
+
     // Auto-cap QR size to fit label height and leave room for text (min 12mm)
-    const rawQrSize = config.qrSize;
-    const qrSize = Math.max(12, Math.min(rawQrSize, labelHeight - config.marginTop - config.marginBottom - 7));
+    const rawQrSize = config.qrSize || 28;
+    const qrSize = Math.max(12, Math.min(rawQrSize, labelHeight - requiredNonQrHeight));
     
     let pWidthNum = 105;
     if (paperWidthStr.endsWith('mm')) {
