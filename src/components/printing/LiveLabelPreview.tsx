@@ -38,6 +38,25 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
     const marginTop = config.marginTop || 0;
     const marginBottom = config.marginBottom || 0;
     
+    // Calculate aspect ratio
+    const ratio = labelWidth / labelHeight;
+    
+    // Bounding box size (max width 260px, max height 180px)
+    const maxPreviewWidth = 260;
+    const maxPreviewHeight = 180;
+    
+    let displayWidth = maxPreviewWidth;
+    let displayHeight = maxPreviewWidth / ratio;
+    
+    if (displayHeight > maxPreviewHeight) {
+        displayHeight = maxPreviewHeight;
+        displayWidth = maxPreviewHeight * ratio;
+    }
+    
+    // Dynamic mm to pixel scale factor
+    const mmToPx = displayWidth / labelWidth;
+    const fontMultiplier = mmToPx / 3.5; // Scale relative to original reference resolution
+    
     // Auto-cap QR size to fit label height and leave room for text (min 12mm)
     const rawQrSize = config.qrSize || 28;
     const qrSize = Math.max(12, Math.min(rawQrSize, labelHeight - marginTop - marginBottom - 7));
@@ -64,28 +83,25 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
     // Display Text Formatting
     const hasProductName = displayFields.includes('product_name');
     const productName = SAMPLE_PRODUCT.product_name;
-
     const hasLotNo = displayFields.includes('lot_no');
 
     // Scaling
     const autoShrink = productName.length > 45 ? 0.9 : 1.0;
     const finalScale = fontSizeScale * autoShrink;
 
-    // Convert label dimensions from mm to pixels for screen representation (roughly 1mm = 3.5px on screen preview)
-    const mmToPx = 3.5;
     const widthPx = labelWidth * mmToPx;
     const heightPx = labelHeight * mmToPx;
 
     return (
         <div 
-            className="relative bg-white text-black border border-slate-300 shadow-lg select-none transition-all flex flex-col"
+            className="relative bg-white text-black border border-slate-300 shadow-md select-none transition-all flex flex-col"
             style={{
                 width: `${widthPx}px`,
                 height: `${heightPx}px`,
-                paddingLeft: '6px',
-                paddingRight: '6px',
-                paddingTop: `${2 + marginTop}mm`,
-                paddingBottom: `${2 + marginBottom}mm`,
+                paddingLeft: `${6 * fontMultiplier}px`,
+                paddingRight: `${6 * fontMultiplier}px`,
+                paddingTop: `${(2 + marginTop) * mmToPx}px`,
+                paddingBottom: `${(2 + marginBottom) * mmToPx}px`,
                 boxSizing: 'border-box',
                 alignItems: textAlign === 'left' ? 'flex-start' : (textAlign === 'right' ? 'flex-end' : 'center'),
                 justifyContent: verticalAlign === 'start' ? 'flex-start' : (verticalAlign === 'end' ? 'flex-end' : 'center'),
@@ -93,11 +109,11 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
             }}
         >
             {/* QR Code Container */}
-            <div className="flex-none flex items-center justify-center w-full" style={{ marginBottom: '1.5mm' }}>
+            <div className="flex-none flex items-center justify-center w-full" style={{ marginBottom: `${1.5 * mmToPx}px` }}>
                 <QRCodeSVG
                     value={qrValue}
                     size={qrSize * mmToPx}
-                    style={{ width: `${qrSize}mm`, height: `${qrSize}mm` }}
+                    style={{ width: `${qrSize * mmToPx}px`, height: `${qrSize * mmToPx}px` }}
                     level="M"
                     marginSize={0}
                 />
@@ -115,13 +131,13 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
                     <div 
                         className="font-bold break-words w-full"
                         style={{ 
-                            fontSize: `${(displayTextFontSize + 2) * finalScale}px`,
+                            fontSize: `${(displayTextFontSize + 2) * finalScale * fontMultiplier}px`,
                             lineHeight: '1.1',
                             display: '-webkit-box',
                             WebkitBoxOrient: 'vertical',
                             WebkitLineClamp: maxLines,
                             overflow: 'hidden',
-                            marginBottom: '1px'
+                            marginBottom: `${1 * fontMultiplier}px`
                         }}
                     >
                         {productName}
@@ -132,7 +148,7 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
                     <div 
                         className="font-bold w-full" 
                         style={{ 
-                            fontSize: `${(displayTextFontSize + 1) * finalScale}px`, 
+                            fontSize: `${(displayTextFontSize + 1) * finalScale * fontMultiplier}px`, 
                             lineHeight: '1.1' 
                         }}
                     >
@@ -150,7 +166,7 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
                             key={field} 
                             className="font-bold w-full truncate"
                             style={{ 
-                                fontSize: `${displayTextFontSize * finalScale}px`, 
+                                fontSize: `${displayTextFontSize * finalScale * fontMultiplier}px`, 
                                 lineHeight: '1.1' 
                             }}
                         >
