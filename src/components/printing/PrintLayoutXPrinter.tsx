@@ -136,7 +136,8 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                         position: relative !important;
                         width: ${containerWidth} !important;
                         margin: 0 !important;
-                        padding: 0 !important;
+                        padding: 1px !important;
+                        box-sizing: border-box !important;
                     }
                     #print-area * {
                         visibility: visible !important;
@@ -145,7 +146,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                         display: flex !important;
                         flex-direction: row !important;
                         width: 100% !important;
-                        height: ${labelHeight}mm !important;
+                        height: calc(${labelHeight}mm - 2px) !important;
                         column-gap: ${hGap}mm !important;
                         margin-bottom: ${isA4 ? vGap : 0}mm !important;
                         padding: 0 !important;
@@ -200,8 +201,8 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                 <div
                                     key={`${item.id}-${rowIdx}-${idx}`}
                                     style={{
-                                        width: `${labelWidth}mm`,
-                                        height: `${labelHeight}mm`,
+                                        width: `calc(${labelWidth}mm - 2px)`,
+                                        height: `calc(${labelHeight}mm - 2px)`,
                                         border: '1px solid #ccc',
                                         paddingLeft: '2mm',
                                         paddingRight: '2mm',
