@@ -943,6 +943,7 @@ export default function BulkQrPrintingPage() {
                                     </div>
                                 </div>
                             </div>
+                        </div>
                         
                         {/* Live Preview Column */}
                         <div className="md:col-span-5 flex flex-col items-center justify-between p-4 border border-dashed rounded-lg bg-slate-50 relative min-h-[350px]">
