@@ -26,7 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import {
     Plus, History,
     Key,
-    Upload, Settings as SettingsIcon, Loader2, Box, Trash2
+    Upload, Settings as SettingsIcon, Loader2, Box, Trash2, AlertTriangle
 } from "lucide-react";
 
 // Libs
@@ -294,6 +294,30 @@ export default function BulkQrPrintingPage() {
         }
     };
 
+    const handleApplyTemplateFromHistory = (templateName: string, labelWidth: number, labelHeight: number) => {
+        const found = templates.find(t => t.name === templateName) || 
+                      templates.find(t => t.label_width === labelWidth && t.label_height === labelHeight);
+        
+        if (found) {
+            handleApplyTemplate(found.id);
+            toast({
+                title: "Áp dụng mẫu in thành công",
+                description: `Đã tự động cấu hình sang mẫu: ${found.name} (${labelWidth}x${labelHeight}mm)`,
+            });
+        } else {
+            setSelectedTemplateId("custom");
+            setQrConfig(prev => ({
+                ...prev,
+                labelWidth,
+                labelHeight,
+            }));
+            toast({
+                title: "Thiết lập kích thước in",
+                description: `Mẫu "${templateName}" không còn tồn tại, đã chuyển sang kích thước tự cấu hình: ${labelWidth}x${labelHeight}mm`,
+            });
+        }
+    };
+
     const handleSaveTemplate = async (isUpdate = false) => {
         const name = isUpdate ? templates.find(t => t.id === selectedTemplateId)?.name : templateNameInput;
         if (!name) return;
@@ -525,32 +549,67 @@ export default function BulkQrPrintingPage() {
         if (items.length === 0) return;
         
         // PDF format: [width, height] in mm
-        const labelWidth = 50;
+        const labelWidth = qrConfig.labelWidth || 50;
         const labelHeight = qrConfig.labelHeight || 50;
+        
         const doc = new jsPDF({ 
             orientation: 'p',
             unit: 'mm',
             format: [labelWidth, labelHeight]
         });
 
+        toast({
+            title: "Đang tạo file PDF",
+            description: "Đang tải font chữ Unicode tiếng Việt và tạo nhãn...",
+        });
+
+        try {
+            // Load custom Roboto Regular Unicode font from stable jsDelivr Google Fonts CDN
+            const fontResponse = await fetch("https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/roboto/static/Roboto-Regular.ttf");
+            if (fontResponse.ok) {
+                const blob = await fontResponse.blob();
+                await new Promise<void>((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        try {
+                            const base64data = (reader.result as string).split(',')[1];
+                            doc.addFileToVFS("Roboto-Regular.ttf", base64data);
+                            doc.addFont("Roboto-Regular.ttf", "Roboto", "normal");
+                            doc.setFont("Roboto");
+                            resolve();
+                        } catch (err) {
+                            reject(err);
+                        }
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+            }
+        } catch (fontErr) {
+            console.warn("Không thể tải font Unicode, chuyển sang font mặc định", fontErr);
+        }
+
+        const qrSize = Math.max(12, Math.min(qrConfig.qrSize || 28, labelHeight - (qrConfig.marginTop || 0) - (qrConfig.marginBottom || 0) - 7));
+        const qrX = (labelWidth - qrSize) / 2;
+        const mt = qrConfig.marginTop || 0;
+        const mb = qrConfig.marginBottom || 0;
+
         for (let i = 0; i < items.length; i++) {
             if (i > 0) doc.addPage([labelWidth, labelHeight], 'p');
             
+            // Set font if Roboto is successfully loaded, else fallback to Helvetica
+            if (doc.getFontList().Roboto) {
+                doc.setFont("Roboto", "normal");
+            } else {
+                doc.setFont("helvetica", "normal");
+            }
+
             // Build QR Value as separated string based on selected fields
             const qrData = (qrConfig.contentFields || ['sku', 'lot_no'])
                 .map(f => items[i][f as keyof Product] ? String(items[i][f as keyof Product]) : '')
                 .join(qrConfig.separator || '|');
             
             const qrUrl = await QRCode.toDataURL(qrData, { margin: 1, width: 200 });
-            
-            // Margins
-            const mt = qrConfig.marginTop || 0;
-            const mb = qrConfig.marginBottom || 0;
-            
-            // Position QR: Center it
-            // QR Size approx 28mm
-            const qrSize = 28;
-            const qrX = (labelWidth - qrSize) / 2;
             const qrY = 2 + mt;
             
             doc.addImage(qrUrl, 'PNG', qrX, qrY, qrSize, qrSize);
@@ -558,7 +617,7 @@ export default function BulkQrPrintingPage() {
             // Text Area below QR
             const fs = qrConfig.displayTextFontSize || 9;
             doc.setFontSize(fs);
-            let currentY = qrY + qrSize + 2;
+            let currentY = qrY + qrSize + 2.5;
             
             const align = qrConfig.textAlign || 'center';
             let textX = labelWidth / 2;
@@ -571,14 +630,19 @@ export default function BulkQrPrintingPage() {
             (qrConfig.displayFields || ['product_name']).forEach(field => {
                 const val = items[i][field as keyof Product];
                 if (val && currentY < labelHeight - mb) {
-                    const text = String(val);
+                    // Standardize Vietnamese Unicode to NFC form to display accents perfectly
+                    const text = String(val).normalize('NFC');
                     const splitText = doc.splitTextToSize(text, labelWidth - 4);
                     doc.text(splitText, textX, currentY, { align: align });
                     currentY += (splitText.length * (fs * 0.35 + 0.3)); // Spacing dynamically scaled
                 }
             });
         }
-        doc.save("qr_codes.pdf");
+        
+        // Clean template name to be safe for filenames
+        const activeTemplateName = templates.find(t => t.id === selectedTemplateId)?.name || 'Custom';
+        const safeTemplateName = activeTemplateName.replace(/[/\\?%*:|"<>]/g, '-').replace(/\s+/g, '_');
+        doc.save(`QR_PDF_${safeTemplateName}_${labelWidth}x${labelHeight}mm.pdf`);
     };
 
     const handleExportExcel = async () => {
@@ -739,7 +803,12 @@ export default function BulkQrPrintingPage() {
         const buf = await wb.xlsx.writeBuffer();
         const a = document.createElement('a'); 
         a.href = URL.createObjectURL(new Blob([buf])); 
-        a.download = `QR_Export_${qrConfig.labelWidth}x${qrConfig.labelHeight}.xlsx`; 
+        
+        // Clean template name to be safe for filenames
+        const activeTemplateName = templates.find(t => t.id === selectedTemplateId)?.name || 'Custom';
+        const safeTemplateName = activeTemplateName.replace(/[/\\?%*:|"<>]/g, '-').replace(/\s+/g, '_');
+        a.download = `QR_Export_${safeTemplateName}_${qrConfig.labelWidth}x${qrConfig.labelHeight}mm.xlsx`;
+        
         a.click();
     };
 
@@ -928,6 +997,29 @@ export default function BulkQrPrintingPage() {
                                 {/* Section 1: Dimensions & Layout */}
                                 <div className="space-y-4 pb-4 border-b">
                                     <h4 className="font-semibold text-sm text-slate-800 uppercase tracking-wider">Layout & Dimensions</h4>
+                                    
+                                    {/* Size overflow validation warning */}
+                                    {(() => {
+                                        const labelHeightVal = qrConfig.labelHeight || 50;
+                                        const qrSizeVal = qrConfig.qrSize || 28;
+                                        const mtVal = qrConfig.marginTop || 0;
+                                        const mbVal = qrConfig.marginBottom || 0;
+                                        const textHeightEst = (qrConfig.maxLines || 2) * ((qrConfig.displayTextFontSize || 9) / 3.78) * 1.1;
+                                        const totalHeightUsedVal = qrSizeVal + mtVal + mbVal + textHeightEst + 3;
+                                        
+                                        if (totalHeightUsedVal > labelHeightVal) {
+                                            return (
+                                                <div className="bg-amber-50 text-amber-800 border border-amber-200 text-xs px-3 py-2.5 rounded-lg flex items-start gap-2 shadow-sm animate-pulse">
+                                                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                                    <div>
+                                                        <span className="font-bold">Cảnh báo bố cục:</span> Tổng chiều cao nhãn in ({totalHeightUsedVal.toFixed(1)}mm) vượt quá chiều cao nhãn vật lý ({labelHeightVal}mm). Nội dung nhãn có thể bị tràn hoặc mất chữ! Hãy giảm kích cỡ QR, giảm lề hoặc giảm số dòng hiển thị.
+                                                    </div>
+                                                </div>
+                                            );
+                                        }
+                                        return null;
+                                    })()}
+
                                     <div className="grid grid-cols-3 gap-4">
                                         <div className="space-y-1.5">
                                             <Label className="text-xs">Label Width (mm)</Label>
@@ -1167,7 +1259,11 @@ export default function BulkQrPrintingPage() {
             <MisaProductPickerDialog open={showMisaPicker} onOpenChange={setShowMisaPicker} onSuccess={loadProducts} />
             <ProductFormDialog open={showProductForm} onOpenChange={setShowProductForm} productToEdit={editingProduct} onSuccess={loadProducts} />
 
-            <PrintHistoryDialog open={showHistory} onOpenChange={setShowHistory} />
+            <PrintHistoryDialog 
+                open={showHistory} 
+                onOpenChange={setShowHistory} 
+                onApplyTemplate={handleApplyTemplateFromHistory}
+            />
             {selectedProducts.length > 0 && <PrintLayoutXPrinter products={selectedProducts} qrConfig={qrConfig} />}
         </div>
     );
