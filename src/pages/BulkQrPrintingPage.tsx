@@ -636,15 +636,13 @@ export default function BulkQrPrintingPage() {
         const rowHeight = Math.max(40, qrConfig.labelHeight * 2.835);
         const qrSize = Math.max(12, Math.min(qrConfig.qrSize, qrConfig.labelHeight - qrConfig.marginTop - qrConfig.marginBottom - 7));
 
-        // Horizontal centering ratios (QR Size to Label Width ratio)
-        const qrWidthRatio = qrSize / qrConfig.labelWidth;
-        const colOffsetStart = (1 - qrWidthRatio) / 2;
-        const colOffsetEnd = colOffsetStart + qrWidthRatio;
+        const colWidthChars = Math.max(15, qrConfig.labelWidth * 0.48);
+        const colWidthPx = colWidthChars * 8 + 5; // Excel character width to pixels approximation
+        const rowHeightPx = rowHeight * 1.3333;   // 1 point = 1.3333 pixels
+        const qrSizePx = qrSize * 3.78;           // 1mm = 3.78 pixels
 
-        // Vertical centering ratios (QR Size to Label Height ratio)
-        const qrHeightRatio = qrSize / qrConfig.labelHeight;
-        const rowOffsetStart = (1 - qrHeightRatio) / 2;
-        const rowOffsetEnd = rowOffsetStart + qrHeightRatio;
+        const leftOffsetPx = Math.max(0, (colWidthPx - qrSizePx) / 2);
+        const topOffsetPx = Math.max(0, (rowHeightPx - qrSizePx) / 2);
 
         // Loop and add rows
         for (let i = 0; i < items.length; i++) {
@@ -706,10 +704,18 @@ export default function BulkQrPrintingPage() {
                     extension: 'png'
                 });
 
-                // Embed the image in cell A perfectly centered and square
+                // Embed the image in cell A perfectly centered and square using pixel offsets
                 ws.addImage(imgId, {
-                    tl: { col: colOffsetStart, row: i + 1 + rowOffsetStart },
-                    br: { col: colOffsetEnd, row: i + 1 + rowOffsetEnd },
+                    tl: { 
+                        col: 0, 
+                        row: i + 1, 
+                        colOff: Math.round(leftOffsetPx), 
+                        rowOff: Math.round(topOffsetPx) 
+                    },
+                    ext: { 
+                        width: Math.round(qrSizePx), 
+                        height: Math.round(qrSizePx) 
+                    },
                     editAs: 'oneCell'
                 });
             } catch (err) {
