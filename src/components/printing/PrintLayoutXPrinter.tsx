@@ -111,7 +111,7 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
             <style>{`
                 @media print {
                     @page {
-                        size: ${isA4 ? 'A4' : `${paperWidthStr} ${labelHeight + vGap}mm`};
+                        size: ${isA4 ? 'A4' : `${paperWidthStr} ${labelHeight}mm`};
                         margin: 0;
                     }
                     /* Base clean up */
@@ -147,12 +147,12 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                         width: 100% !important;
                         height: ${labelHeight}mm !important;
                         column-gap: ${hGap}mm !important;
-                        margin-bottom: ${vGap}mm !important;
+                        margin-bottom: ${isA4 ? vGap : 0}mm !important;
                         padding: 0 !important;
                         box-sizing: border-box !important;
-                        page-break-after: always !important;
+                        page-break-after: ${isA4 ? 'avoid' : 'always'} !important;
                         page-break-inside: avoid !important;
-                        break-after: page !important;
+                        break-after: ${isA4 ? 'avoid' : 'page'} !important;
                     }
                 }
             `}</style>

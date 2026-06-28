@@ -574,12 +574,115 @@ export default function BulkQrPrintingPage() {
     const handleExportExcel = async () => {
         const items = await getItemsToProcess();
         if (items.length === 0) return;
+        
         const wb = new ExcelJS.Workbook();
-        const ws = wb.addWorksheet('Export');
-        ws.columns = [{ header: 'SKU', key: 'sku' }, { header: 'Name', key: 'product_name' }, { header: 'Lot', key: 'lot_no' }];
-        items.forEach(p => ws.addRow(p));
+        const ws = wb.addWorksheet('QR Labels');
+
+        // Column definitions - Column A (QR Code) width is based on labelWidth in mm translated to character width
+        ws.columns = [
+            { header: 'QR Code', key: 'qr', width: Math.max(15, qrConfig.labelWidth * 0.48) },
+            { header: 'SKU', key: 'sku', width: 20 },
+            { header: 'Product Name', key: 'product_name', width: 35 },
+            { header: 'Lot No', key: 'lot_no', width: 15 },
+            { header: 'Print Qty', key: 'print_qty', width: 12 }
+        ];
+
+        // Format header row
+        const headerRow = ws.getRow(1);
+        headerRow.height = 25;
+        headerRow.font = { bold: true, size: 11, color: { argb: 'FFFFFF' } };
+        headerRow.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: '1A6B3C' } // Dark Green
+        };
+        headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
+
+        // Convert labelHeight (mm) to points (1mm = 2.835 points)
+        const rowHeight = Math.max(40, qrConfig.labelHeight * 2.835);
+        const qrSize = Math.max(12, Math.min(qrConfig.qrSize, qrConfig.labelHeight - qrConfig.marginTop - qrConfig.marginBottom - 7));
+
+        // Loop and add rows
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const rowIndex = i + 2; // header is row 1
+            const row = ws.addRow({
+                sku: item.sku,
+                product_name: item.product_name,
+                lot_no: item.lot_no,
+                print_qty: item.print_qty || 1
+            });
+            row.height = rowHeight;
+            row.alignment = { vertical: 'middle', horizontal: 'left' };
+            
+            // Center SKU, Lot, Qty
+            ws.getCell(`B${rowIndex}`).alignment = { vertical: 'middle', horizontal: 'center' };
+            ws.getCell(`D${rowIndex}`).alignment = { vertical: 'middle', horizontal: 'center' };
+            ws.getCell(`E${rowIndex}`).alignment = { vertical: 'middle', horizontal: 'center' };
+
+            // Generate QR code value matching the content fields configured
+            const qrValue = (qrConfig.contentFields || ['sku', 'lot_no'])
+                .map(f => {
+                    const rawVal = item[f as keyof typeof item];
+                    if (!rawVal) return '';
+                    if (f === 'expiry_date' || f === 'production_date') {
+                        if (rawVal instanceof Date) {
+                            return `${String(rawVal.getDate()).padStart(2, '0')}/${String(rawVal.getMonth() + 1).padStart(2, '0')}/${rawVal.getFullYear()}`;
+                        }
+                        const s = String(rawVal).trim();
+                        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
+                        const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+                        if (isoMatch) return `${isoMatch[3].padStart(2, '0')}/${isoMatch[2].padStart(2, '0')}/${isoMatch[1]}`;
+                        return s;
+                    }
+                    return String(rawVal);
+                })
+                .join(qrConfig.separator || '|');
+
+            try {
+                // Generate QR Code PNG Base64
+                const qrDataUrl = await QRCode.toDataURL(qrValue, {
+                    margin: 1,
+                    width: 200, // High quality
+                    errorCorrectionLevel: 'M'
+                });
+                
+                const base64Data = qrDataUrl.replace(/^data:image\/png;base64,/, "");
+                
+                const imgId = wb.addImage({
+                    base64: base64Data,
+                    extension: 'png'
+                });
+
+                // Embed the image in cell A with padding
+                ws.addImage(imgId, {
+                    tl: { col: 0.1, row: i + 1.15 },
+                    br: { col: 0.9, row: i + 1.85 },
+                    editAs: 'oneCell'
+                });
+            } catch (err) {
+                console.error("Failed to generate QR for Excel row:", err);
+            }
+        }
+
+        // Apply grid line borders
+        ws.eachRow((row, rowNum) => {
+            if (rowNum === 1) return;
+            row.eachCell(cell => {
+                cell.border = {
+                    top: { style: 'thin', color: { argb: 'E2E8F0' } },
+                    left: { style: 'thin', color: { argb: 'E2E8F0' } },
+                    bottom: { style: 'thin', color: { argb: 'E2E8F0' } },
+                    right: { style: 'thin', color: { argb: 'E2E8F0' } }
+                };
+            });
+        });
+
         const buf = await wb.xlsx.writeBuffer();
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf])); a.download = "export.xlsx"; a.click();
+        const a = document.createElement('a'); 
+        a.href = URL.createObjectURL(new Blob([buf])); 
+        a.download = `QR_Export_${qrConfig.labelWidth}x${qrConfig.labelHeight}.xlsx`; 
+        a.click();
     };
 
     const updateQty = useCallback(async (id: string, qty: number) => {
