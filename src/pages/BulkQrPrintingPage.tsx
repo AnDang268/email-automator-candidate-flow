@@ -602,6 +602,16 @@ export default function BulkQrPrintingPage() {
         const rowHeight = Math.max(40, qrConfig.labelHeight * 2.835);
         const qrSize = Math.max(12, Math.min(qrConfig.qrSize, qrConfig.labelHeight - qrConfig.marginTop - qrConfig.marginBottom - 7));
 
+        // Horizontal centering ratios (QR Size to Label Width ratio)
+        const qrWidthRatio = qrSize / qrConfig.labelWidth;
+        const colOffsetStart = (1 - qrWidthRatio) / 2;
+        const colOffsetEnd = colOffsetStart + qrWidthRatio;
+
+        // Vertical centering ratios (QR Size to Label Height ratio)
+        const qrHeightRatio = qrSize / qrConfig.labelHeight;
+        const rowOffsetStart = (1 - qrHeightRatio) / 2;
+        const rowOffsetEnd = rowOffsetStart + qrHeightRatio;
+
         // Loop and add rows
         for (let i = 0; i < items.length; i++) {
             const item = items[i];
@@ -654,10 +664,10 @@ export default function BulkQrPrintingPage() {
                     extension: 'png'
                 });
 
-                // Embed the image in cell A with padding
+                // Embed the image in cell A perfectly centered and square
                 ws.addImage(imgId, {
-                    tl: { col: 0.1, row: i + 1.15 },
-                    br: { col: 0.9, row: i + 1.85 },
+                    tl: { col: colOffsetStart, row: i + 1 + rowOffsetStart },
+                    br: { col: colOffsetEnd, row: i + 1 + rowOffsetEnd },
                     editAs: 'oneCell'
                 });
             } catch (err) {
