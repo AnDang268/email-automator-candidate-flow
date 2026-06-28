@@ -81,6 +81,10 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
     const vGap = config.verticalGap;
     const paperWidthStr = config.paperWidth;
     
+    // Auto-cap QR size to fit label height and leave room for text (min 12mm)
+    const rawQrSize = config.qrSize;
+    const qrSize = Math.max(12, Math.min(rawQrSize, labelHeight - config.marginTop - config.marginBottom - 7));
+    
     let pWidthNum = 105;
     if (paperWidthStr.endsWith('mm')) {
         pWidthNum = parseFloat(paperWidthStr);
@@ -218,8 +222,8 @@ export const PrintLayoutXPrinter: React.FC<PrintLayoutXPrinterProps> = ({ produc
                                     <div className="flex-none flex items-center justify-center w-full" style={{ marginBottom: '2mm' }}>
                                         <QRCodeSVG
                                             value={qrValue || 'QR'}
-                                            size={config.qrSize * 3.78} 
-                                            style={{ width: `${config.qrSize}mm`, height: `${config.qrSize}mm` }}
+                                            size={qrSize * 3.78} 
+                                            style={{ width: `${qrSize}mm`, height: `${qrSize}mm` }}
                                             level="M"
                                             marginSize={0}
                                         />

@@ -35,9 +35,13 @@ export const LiveLabelPreview: React.FC<LiveLabelPreviewProps> = ({ config }) =>
     // Defaults matching PrintLayoutXPrinter
     const labelWidth = config.labelWidth || 50;
     const labelHeight = config.labelHeight || 50;
-    const qrSize = config.qrSize || 28;
     const marginTop = config.marginTop || 0;
     const marginBottom = config.marginBottom || 0;
+    
+    // Auto-cap QR size to fit label height and leave room for text (min 12mm)
+    const rawQrSize = config.qrSize || 28;
+    const qrSize = Math.max(12, Math.min(rawQrSize, labelHeight - marginTop - marginBottom - 7));
+    
     const verticalAlign = config.verticalAlign || 'center';
     const textAlign = config.textAlign || 'center';
     const fontSizeScale = config.fontSizeScale || 1.0;
