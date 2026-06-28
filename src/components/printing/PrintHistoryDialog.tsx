@@ -80,7 +80,7 @@ export function PrintHistoryDialog({ open, onOpenChange, onApplyTemplate }: Prin
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-6 gap-0 rounded-2xl">
+            <DialogContent data-size="xlarge" className="max-w-4xl w-[90vw] max-h-[90vh] flex flex-col p-6 gap-0 rounded-2xl">
                 <DialogHeader className="flex flex-row items-center justify-between pr-8 border-b pb-4">
                     <DialogTitle className="flex items-center gap-2 text-xl font-bold">
                         <Printer className="w-5 h-5 text-[#1A6B3C]" />
