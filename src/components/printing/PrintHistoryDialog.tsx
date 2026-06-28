@@ -80,15 +80,15 @@ export function PrintHistoryDialog({ open, onOpenChange, onApplyTemplate }: Prin
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent data-size="xlarge" className="max-w-4xl w-[90vw] max-h-[90vh] flex flex-col p-6 gap-0 rounded-2xl">
+            <DialogContent data-size="xlarge" className="max-w-5xl w-[95vw] max-h-[90vh] flex flex-col p-6 gap-0 rounded-2xl">
                 <DialogHeader className="flex flex-row items-center justify-between pr-8 border-b pb-4">
-                    <DialogTitle className="flex items-center gap-2 text-xl font-bold">
+                    <DialogTitle className="flex items-center gap-2 text-xl font-bold text-slate-800">
                         <Printer className="w-5 h-5 text-[#1A6B3C]" />
-                        Print History Logs
+                        Lịch sử in tem
                     </DialogTitle>
                     <div className="flex items-center gap-3">
-                        <Badge variant="outline" className="font-bold text-slate-500 border-slate-200">
-                            Last 100 entries
+                        <Badge variant="outline" className="font-bold text-slate-500 border-slate-200 bg-slate-50">
+                            100 bản ghi gần nhất
                         </Badge>
                         <Button 
                             variant="ghost" 
@@ -96,7 +96,7 @@ export function PrintHistoryDialog({ open, onOpenChange, onApplyTemplate }: Prin
                             onClick={fetchLogs} 
                             disabled={loading}
                             className="h-8 w-8 text-slate-400 hover:text-slate-600 rounded-lg"
-                            title="Refresh logs"
+                            title="Làm mới"
                         >
                             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                         </Button>
@@ -106,12 +106,12 @@ export function PrintHistoryDialog({ open, onOpenChange, onApplyTemplate }: Prin
                 {/* Local Search input */}
                 <div className="px-1 py-3 border-b flex items-center gap-3 bg-slate-50/50 rounded-xl mt-3 mx-1">
                     <div className="relative flex-1">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 z-10" />
                         <Input
-                            placeholder="Quick filter by SKU, product name, or template size..."
+                            placeholder="Tìm kiếm nhanh theo mã SKU, tên sản phẩm hoặc mẫu tem..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
-                            className="pl-10 h-10 border-slate-200 bg-white shadow-inner rounded-lg text-sm"
+                            className="!pl-10 h-10 border-slate-200 bg-white shadow-inner rounded-lg text-sm text-slate-800"
                         />
                     </div>
                 </div>
@@ -121,11 +121,11 @@ export function PrintHistoryDialog({ open, onOpenChange, onApplyTemplate }: Prin
                         <Table>
                             <TableHeader className="bg-slate-50 sticky top-0 z-10 border-b">
                                 <TableRow>
-                                    <TableHead className="w-[160px]">Time</TableHead>
-                                    <TableHead className="w-[150px]">SKU</TableHead>
-                                    <TableHead>Product</TableHead>
-                                    <TableHead className="w-[200px]">Template</TableHead>
-                                    <TableHead className="text-right w-[80px]">Qty</TableHead>
+                                    <TableHead className="w-[160px]">Thời gian</TableHead>
+                                    <TableHead className="w-[150px]">Mã SKU</TableHead>
+                                    <TableHead>Tên sản phẩm</TableHead>
+                                    <TableHead className="w-[200px]">Mẫu tem</TableHead>
+                                    <TableHead className="text-right w-[80px]">SL</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -134,14 +134,14 @@ export function PrintHistoryDialog({ open, onOpenChange, onApplyTemplate }: Prin
                                         <TableCell colSpan={5} className="h-40 text-center">
                                             <div className="flex flex-col items-center gap-2">
                                                 <Loader2 className="w-8 h-8 animate-spin text-[#1A6B3C]" />
-                                                <p className="text-slate-400 text-xs font-bold uppercase tracking-wider animate-pulse">Loading history...</p>
+                                                <p className="text-slate-400 text-xs font-bold uppercase tracking-wider animate-pulse">Đang tải lịch sử...</p>
                                             </div>
                                         </TableCell>
                                     </TableRow>
                                 ) : filteredLogs.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={5} className="h-40 text-center text-slate-400 text-sm italic">
-                                            No matching logs found.
+                                            Không tìm thấy bản ghi nào.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
