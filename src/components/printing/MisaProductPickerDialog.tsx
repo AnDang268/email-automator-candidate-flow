@@ -262,7 +262,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <FullScreenDialogContent className="flex flex-col h-full bg-slate-50/50 p-0 border-none">
+            <FullScreenDialogContent className="flex flex-col h-full bg-slate-50 p-0 border-none">
                 {/* Header Section */}
                 <div className="bg-white border-b px-8 py-5 flex items-center justify-between shadow-sm z-30">
                     <div className="flex items-center gap-4">
@@ -290,7 +290,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-hidden flex flex-row bg-white/40 backdrop-blur-sm">
+                <div className="flex-1 overflow-hidden flex flex-row bg-white">
                     {/* Left Side: Batch Settings Panel */}
                     <div className="w-[380px] bg-white border-r flex flex-col shadow-2xl z-20">
                         <div className="p-6 border-b bg-gradient-to-r from-slate-50 to-white flex items-center justify-between">
@@ -398,9 +398,9 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                     </div>
 
                     {/* Right Side: Product List with Filters */}
-                    <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/30">
+                    <div className="flex-1 flex flex-col overflow-hidden bg-slate-50">
                         {/* Filters Bar */}
-                        <div className="px-8 py-5 flex gap-4 items-center bg-white/80 backdrop-blur-md border-b z-10">
+                        <div className="px-8 py-5 flex gap-4 items-center bg-white border-b z-10">
                             <div className="relative flex-1">
                                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                                 <Input 
@@ -525,7 +525,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                         {/* Table Section */}
                         <div className="flex-1 flex flex-col p-8 overflow-hidden">
                             <div className="flex-1 border rounded-[2rem] overflow-hidden flex flex-col bg-white shadow-[0_20px_50px_rgba(0,0,0,0.05)] border-slate-100">
-                                <div className="bg-slate-50/50 flex items-center px-10 h-16 border-b text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] z-20">
+                                <div className="bg-slate-50 flex items-center px-10 h-16 border-b text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] z-20">
                                     <div className="w-12 flex justify-start">
                                         <Checkbox 
                                             checked={products.length > 0 && products.every(p => selectedItems.has(p.sku_code))} 
@@ -589,7 +589,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                     )}
                                 </ScrollArea>
                                 {/* Footer / Pagination area */}
-                                <div className="border-t bg-slate-50/30 p-6 flex items-center justify-between px-10">
+                                <div className="border-t bg-slate-50 p-6 flex items-center justify-between px-10">
                                     <div className="flex items-center gap-3">
                                         <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                                         <span className="text-[10px] text-slate-400 font-black uppercase tracking-[0.2em]">
