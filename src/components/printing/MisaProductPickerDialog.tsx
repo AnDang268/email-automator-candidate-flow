@@ -402,10 +402,10 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                         {/* Filters Bar */}
                         <div className="px-8 py-5 flex gap-4 items-center bg-white border-b z-10">
                             <div className="relative flex-1">
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 z-10" />
                                 <Input 
                                     placeholder="Tìm kiếm theo mã SKU hoặc Tên sản phẩm..." 
-                                    className="pl-12 h-12 border-slate-200 focus:ring-[#1A6B3C] bg-white shadow-sm text-base rounded-xl text-slate-800" 
+                                    className="!pl-12 h-12 border-slate-200 focus:ring-[#1A6B3C] bg-white shadow-sm text-base rounded-xl text-slate-800" 
                                     value={searchTerm}
                                     onChange={e => {setSearchTerm(e.target.value); setPage(1);}}
                                 />
@@ -525,7 +525,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                         {/* Table Section */}
                         <div className="flex-1 flex flex-col p-8 overflow-hidden">
                             <div className="flex-1 border rounded-[2rem] overflow-hidden flex flex-col bg-white shadow-[0_20px_50px_rgba(0,0,0,0.05)] border-slate-200">
-                                <div className="bg-slate-50 flex items-center px-10 h-16 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider z-20">
+                                <div className="bg-slate-50 flex items-center px-14 h-16 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider z-20">
                                     <div className="w-12 flex justify-start">
                                         <Checkbox 
                                             checked={products.length > 0 && products.every(p => selectedItems.has(p.sku_code))} 
@@ -564,7 +564,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                                 <div 
                                                     key={p.sku_id} 
                                                     className={cn(
-                                                        "flex items-center px-10 h-16 text-sm transition-all hover:bg-emerald-50/20 cursor-pointer group relative", 
+                                                        "flex items-center px-14 h-16 text-sm transition-all hover:bg-emerald-50/20 cursor-pointer group relative", 
                                                         selectedItems.has(p.sku_code) ? 'bg-emerald-50/40' : ''
                                                     )}
                                                     onClick={() => toggleSelectOne(p.sku_code)}
@@ -589,7 +589,7 @@ export function MisaProductPickerDialog({ open, onOpenChange, onSuccess }: MisaP
                                     )}
                                 </ScrollArea>
                                 {/* Footer / Pagination area */}
-                                <div className="border-t border-slate-200 bg-slate-50 p-6 flex items-center justify-between px-10">
+                                <div className="border-t border-slate-200 bg-slate-50 p-6 flex items-center justify-between px-14">
                                     <div className="flex items-center gap-3">
                                         <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                                         <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
