@@ -83,7 +83,7 @@
     "@types/dompurify": "^3.2.0",
     "@types/papaparse": "^5.3.14",
     "@zxing/library": "^0.21.3",
-    "ai": "^6.0.42",
+    "ai": "^6.0.203",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.0.0",
@@ -199,7 +199,8 @@
     "ajv": "^6.14.0",
     "diff": "^5.2.2",
     "flatted": "^3.4.2",
-    "@xmldom/xmldom": "^0.9.10"
+    "@xmldom/xmldom": "^0.9.10",
+    "brace-expansion": "^2.0.1"
   },
   "//": "Security overrides to fix deprecated and vulnerable dependencies"
 }
