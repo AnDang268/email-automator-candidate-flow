@@ -98,7 +98,7 @@ const FALLBACK_STRATEGIC_MAPPINGS = {
   },
   "it-kpi-4": {
     title: "IT-4: Dự báo Mua hàng (Forecast App) (Trọng số IT: 25%)",
-    desc: "Ứng dụng Machine Learning lập kế hoạch nhu kho hàng.",
+    desc: "Ứng dụng Machine Learning lập kế hoạch nhu cầu tồn kho.",
     impacts: ["cty-kpi-11"],
     explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp 1 dự án công nghệ chuyển đổi số chiến lược (dự báo bằng ML) hoàn thành đúng hạn Q4 vào chỉ số dự án lớn của Công ty (<strong>CTY-11</strong>)."
   },
@@ -140,7 +140,7 @@ export const BscInteractiveDashboard = () => {
   const [mapPaths, setMapPaths] = useState<any[]>([]);
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
-  // 1. QUERY: Fetch dynamic KPI definitions and mappings from app_config (Database driven - NO HARDCODING)
+  // 1. QUERY: Fetch dynamic KPI definitions and mappings from app_config (Database driven)
   const { data: configData } = useQuery({
     queryKey: ["bsc-app-config"],
     queryFn: async () => {
@@ -294,15 +294,9 @@ export const BscInteractiveDashboard = () => {
       if (activeReport && activeReport.tasks) {
         // Map tasks into format we can slider edit
         const mapped = activeReport.tasks.map((t: any) => {
-          // extract code index if present in title, e.g. "1.1 Thu thập..."
           const match = t.title.match(/^(\d+\.\d+)/);
           const code = match ? match[1] : "";
           
-          // Map to correct parent KPI id based on code prefixes:
-          // 1.x -> it-kpi-4 (Forecast App)
-          // 2.x -> it-kpi-3 (App Kho)
-          // 3.x -> it-kpi-2 (CRM)
-          // 4.x & 5.x -> it-kpi-6 (Automation & N8N)
           let kpiId = "";
           if (code.startsWith("1.")) kpiId = "it-kpi-4";
           else if (code.startsWith("2.")) kpiId = "it-kpi-3";
@@ -334,7 +328,6 @@ export const BscInteractiveDashboard = () => {
       const activeReport = reports?.find(r => r.quarter === qNum);
       if (!activeReport) throw new Error("Không tìm thấy báo cáo quý tương ứng để đồng bộ.");
 
-      // 1. Update each task progress & status in DB
       for (const t of localTasks) {
         const dbStatus = t.progress === 100 ? "COMPLETED" : (t.progress > 0 ? "IN_PROGRESS" : "TODO");
         const { error } = await supabase
@@ -345,7 +338,6 @@ export const BscInteractiveDashboard = () => {
         if (error) throw error;
       }
 
-      // 2. Compute parent report status: if all tasks are 100% completed, set status to COMPLETED
       const allCompleted = localTasks.length > 0 && localTasks.every(t => t.progress === 100);
       if (allCompleted) {
         const { error: repErr } = await supabase
@@ -385,8 +377,6 @@ export const BscInteractiveDashboard = () => {
       let pct: number | null = null;
 
       if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
-        // Automatically 100% completed if budget overspending is within limit
-        pct = 105; // Force 100%+ or target completion
         pct = 100;
       } else if (kpiTasks.length > 0) {
         const sum = kpiTasks.reduce((acc, t) => acc + t.progress, 0);
@@ -394,7 +384,6 @@ export const BscInteractiveDashboard = () => {
         totalTasks += kpiTasks.length;
         completedTasks += kpiTasks.filter(t => t.progress === 100).length;
       } else {
-        // Manual actual inputs
         const scoreEntry = manualScores[kpi.id];
         if (scoreEntry && scoreEntry.actual !== null) {
           if (kpi.direction === "lower_better") {
@@ -421,23 +410,23 @@ export const BscInteractiveDashboard = () => {
     });
 
     const avgPct = validCount > 0 ? (sumPct / validCount) : 0;
-    let ragLabel = "Chưa có tiến độ";
-    let ragColorClass = "text-slate-450 bg-slate-900 border-slate-800";
-    let ragDotClass = "bg-slate-500 shadow-slate-500/20";
+    let ragLabel = "Chưa bắt đầu";
+    let ragColorClass = "text-slate-500 bg-slate-50 border-slate-200";
+    let ragDotClass = "bg-slate-400";
     
     if (validCount > 0) {
       if (avgPct >= 95) {
         ragLabel = "Đạt yêu cầu";
-        ragColorClass = "text-emerald-400 bg-emerald-950/20 border-emerald-800/40";
-        ragDotClass = "bg-emerald-500 shadow-emerald-500/40 shadow-lg animate-pulse";
+        ragColorClass = "text-emerald-700 bg-emerald-50 border-emerald-200/50";
+        ragDotClass = "bg-emerald-500 shadow-sm animate-pulse";
       } else if (avgPct >= 80) {
         ragLabel = "Cảnh báo";
-        ragColorClass = "text-amber-400 bg-amber-950/20 border-amber-800/40";
-        ragDotClass = "bg-amber-500 shadow-amber-500/40 shadow-lg";
+        ragColorClass = "text-amber-700 bg-amber-50 border-amber-200/50";
+        ragDotClass = "bg-amber-500 shadow-sm";
       } else {
         ragLabel = "Không đạt";
-        ragColorClass = "text-rose-400 bg-rose-950/20 border-rose-800/40";
-        ragDotClass = "bg-rose-500 shadow-rose-500/40 shadow-lg";
+        ragColorClass = "text-rose-700 bg-rose-50 border-rose-200/50";
+        ragDotClass = "bg-rose-500 shadow-sm";
       }
     }
 
@@ -455,14 +444,12 @@ export const BscInteractiveDashboard = () => {
 
   const scorecardResult = calculateScorecard();
 
-  // Handle task slider updates locally
   const handleTaskProgressChange = (taskId: string, progress: number) => {
     setLocalTasks(prev => 
       prev.map(t => t.id === taskId ? { ...t, progress } : t)
     );
   };
 
-  // Sync Q1 & Q2 tasks to 100% completed
   const handleSyncQ1Q2Sample = () => {
     setLocalTasks(prev => 
       prev.map(t => ({ ...t, progress: 100 }))
@@ -474,7 +461,6 @@ export const BscInteractiveDashboard = () => {
     });
   };
 
-  // Draw strategic map connection paths in SVG
   const drawMapLines = () => {
     if (!mapContainerRef.current || activeView !== "map" || !selectedMapNode) {
       setMapPaths([]);
@@ -517,7 +503,6 @@ export const BscInteractiveDashboard = () => {
     setMapPaths(activePaths);
   };
 
-  // Redraw connections when selection or view changes
   useEffect(() => {
     drawMapLines();
     window.addEventListener("resize", drawMapLines);
@@ -527,45 +512,43 @@ export const BscInteractiveDashboard = () => {
   return (
     <div className="space-y-6">
       
-      {/* Filters & Control bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/50 p-4 rounded-2xl border border-slate-800/80">
-        <div className="flex bg-slate-950/80 p-1 rounded-xl border border-slate-800/60 w-fit text-left">
-          <Button 
-            variant="ghost" 
-            size="sm" 
+      {/* Filters & Control bar (Modern Light Clean styling) */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80 shadow-sm text-slate-800">
+        <div className="flex bg-slate-200/60 p-1 rounded-lg border border-slate-200 w-fit text-left">
+          <button 
+            type="button"
             onClick={() => setActiveView("scorecard")}
-            className={`text-xs font-semibold px-4 py-2 rounded-lg transition-all ${
+            className={`text-xs font-semibold px-4 py-2 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none ${
               activeView === "scorecard" 
-                ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/10" 
-                : "text-slate-400 hover:text-white bg-transparent"
+                ? "bg-white text-slate-900 shadow-sm" 
+                : "text-slate-500 hover:text-slate-900 bg-transparent"
             }`}
           >
-            <Activity className="h-4 w-4 mr-1.5" />
+            <Activity className="h-3.5 w-3.5 text-slate-500" />
             Bảng điểm BSC
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          </button>
+          <button 
+            type="button"
             onClick={() => setActiveView("map")}
-            className={`text-xs font-semibold px-4 py-2 rounded-lg transition-all ${
+            className={`text-xs font-semibold px-4 py-2 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none ${
               activeView === "map" 
-                ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/10" 
-                : "text-slate-400 hover:text-white bg-transparent"
+                ? "bg-white text-slate-900 shadow-sm" 
+                : "text-slate-500 hover:text-slate-900 bg-transparent"
             }`}
           >
-            <FolderGit2 className="h-4 w-4 mr-1.5" />
+            <FolderGit2 className="h-3.5 w-3.5 text-slate-500" />
             Bản đồ Chiến lược
-          </Button>
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           {activeView === "scorecard" && (
-            <div>
-              <label className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider mb-1">Cấp báo cáo</label>
+            <div className="text-left">
+              <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Cấp báo cáo</label>
               <select 
                 value={selectedDept} 
                 onChange={(e) => setSelectedDept(e.target.value as any)} 
-                className="bg-slate-950 text-slate-200 border border-slate-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-semibold"
+                className="bg-white text-slate-800 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-semibold cursor-pointer shadow-sm"
               >
                 <option value="IT">Phòng IT (Mục tiêu IT)</option>
                 <option value="CTY">Công ty (Mục tiêu Chung)</option>
@@ -573,12 +556,12 @@ export const BscInteractiveDashboard = () => {
             </div>
           )}
           
-          <div>
-            <label className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider mb-1">Năm báo cáo</label>
+          <div className="text-left">
+            <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Năm báo cáo</label>
             <select 
               value={selectedYear} 
               onChange={(e) => setSelectedYear(e.target.value)} 
-              className="bg-slate-950 text-slate-200 border border-slate-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-semibold"
+              className="bg-white text-slate-800 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-semibold cursor-pointer shadow-sm"
             >
               <option value="2025">Năm 2025</option>
               <option value="2026">Năm 2026</option>
@@ -587,12 +570,12 @@ export const BscInteractiveDashboard = () => {
             </select>
           </div>
 
-          <div>
-            <label className="block text-[9px] text-slate-500 font-bold uppercase tracking-wider mb-1">Kỳ báo cáo</label>
+          <div className="text-left">
+            <label className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Kỳ báo cáo</label>
             <select 
               value={selectedPeriod} 
               onChange={(e) => setSelectedPeriod(e.target.value)} 
-              className="bg-slate-950 text-slate-200 border border-slate-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-semibold"
+              className="bg-white text-slate-800 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-semibold cursor-pointer shadow-sm"
             >
               <option value="Q1">Quý 1 (Q1)</option>
               <option value="Q2">Quý 2 (Q2)</option>
@@ -606,99 +589,98 @@ export const BscInteractiveDashboard = () => {
 
       {activeView === "scorecard" ? (
         // ==========================================
-        // VIEW 1: BẢNG ĐIỂM BSC
+        // VIEW 1: BẢNG ĐIỂM BSC (Modern Light Style)
         // ==========================================
         <div className="space-y-6 animate-in fade-in duration-300">
           
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="bg-slate-900/40 border-slate-800/80 shadow-md">
+            <Card className="bg-white border-slate-200/80 shadow-sm rounded-xl">
               <CardContent className="p-6 flex items-center justify-between">
                 <div className="text-left">
-                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Điểm tổng BSC</p>
-                  <h3 className="text-3xl font-extrabold text-indigo-400 mt-2">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Điểm tổng BSC</p>
+                  <h3 className="text-3xl font-extrabold text-slate-900 mt-1">
                     {scorecardResult.bscTotalScore.toFixed(2)}%
                   </h3>
-                  <p className="text-[10px] text-slate-500 mt-1">Tính theo tổng tỷ trọng KPI ({selectedDept === "IT" ? "100" : "90"}%)</p>
+                  <p className="text-[10px] text-slate-450 mt-1">Tính theo tổng tỷ trọng KPI ({selectedDept === "IT" ? "100" : "90"}%)</p>
                 </div>
-                <div className="h-14 w-14 rounded-full border-2 border-indigo-500/20 flex items-center justify-center font-bold text-indigo-400 bg-indigo-950/20 text-xs shadow-inner">
+                <div className="h-12 w-12 rounded-xl border border-indigo-100 flex items-center justify-center font-bold text-indigo-650 bg-indigo-50/50 text-xs shadow-sm">
                   {selectedDept}
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-slate-900/40 border-slate-800/80 shadow-md">
+            <Card className="bg-white border-slate-200/80 shadow-sm rounded-xl">
               <CardContent className="p-6 flex items-center justify-between">
                 <div className="text-left">
-                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Trạng thái hoàn thành</p>
-                  <h3 className={`text-xl font-bold mt-2 flex items-center gap-2`}>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Trạng thái hoàn thành</p>
+                  <h3 className="text-2xl font-bold mt-1 text-slate-900 flex items-center gap-2">
                     <span className={`h-2.5 w-2.5 rounded-full ${scorecardResult.ragDotClass}`} />
                     {scorecardResult.ragLabel}
                   </h3>
-                  <p className="text-[10px] text-slate-500 mt-1">Đánh giá theo % hoàn thành trung bình</p>
+                  <p className="text-[10px] text-slate-450 mt-1">Đánh giá theo % hoàn thành trung bình</p>
                 </div>
-                <div className={`px-2.5 py-1 rounded-full text-xs font-bold ${scorecardResult.ragColorClass} border`}>
+                <div className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${scorecardResult.ragColorClass} border shadow-sm`}>
                   RAG
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-slate-900/40 border-slate-800/80 shadow-md">
+            <Card className="bg-white border-slate-200/80 shadow-sm rounded-xl">
               <CardContent className="p-6 flex items-center justify-between">
                 <div className="text-left">
-                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Tiến độ công việc</p>
-                  <h3 className="text-3xl font-extrabold text-purple-400 mt-2">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tiến độ công việc</p>
+                  <h3 className="text-3xl font-extrabold text-slate-900 mt-1">
                     {scorecardResult.avgTaskProgress}%
                   </h3>
-                  <p className="text-[10px] text-slate-500 mt-1">
+                  <p className="text-[10px] text-slate-450 mt-1">
                     {scorecardResult.completedTasks} / {scorecardResult.totalTasks} nhiệm vụ hoàn thành
                   </p>
                 </div>
-                <div className="p-3 bg-purple-950/40 text-purple-400 rounded-xl border border-purple-800/30">
+                <div className="p-3 bg-purple-50 text-purple-650 rounded-xl border border-purple-100 shadow-sm">
                   <ClipboardCheck className="h-5 w-5" />
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Table Card */}
-          <Card className="bg-slate-900/20 border-slate-800/85 shadow-lg overflow-hidden">
-            <CardHeader className="bg-slate-900/40 border-b border-slate-800/80 py-4 flex flex-row items-center justify-between">
+          {/* Table Card (Clean Enterprise Layout) */}
+          <Card className="bg-white border-slate-200 shadow-sm overflow-hidden rounded-xl">
+            <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4 flex flex-row items-center justify-between">
               <div className="text-left">
-                <CardTitle className="text-base text-slate-100 flex items-center gap-2 font-bold">
-                  <Activity className="h-5 w-5 text-indigo-400" />
-                  Mục tiêu & Chỉ số BSC (Tiêu chí động)
+                <CardTitle className="text-sm text-slate-800 flex items-center gap-2 font-bold">
+                  <Activity className="h-4.5 w-4.5 text-indigo-550" />
+                  Mục tiêu & Chỉ số BSC
                 </CardTitle>
-                <CardDescription className="text-xs text-slate-400 mt-1">
+                <CardDescription className="text-[11px] text-slate-400 mt-0.5">
                   Kỳ {selectedPeriod} / Năm {selectedYear} • {selectedDept === "IT" ? "Phòng Công nghệ thông tin" : "Ban Giám đốc"}
                 </CardDescription>
               </div>
               {selectedDept === "IT" && (
                 <div className="flex gap-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
+                  <button 
+                    type="button"
                     onClick={handleSyncQ1Q2Sample}
-                    className="text-[10px] h-8 bg-emerald-950/20 text-emerald-400 hover:bg-emerald-900/30 border-emerald-800/40 hover:border-emerald-700/50"
+                    className="text-[10px] font-bold h-8 px-3 rounded-md bg-emerald-50 text-emerald-600 hover:bg-emerald-100/60 border border-emerald-200/50 transition-colors cursor-pointer"
                   >
                     Đồng bộ hoàn thành Q1 & Q2
-                  </Button>
-                  <Button 
-                    size="sm" 
+                  </button>
+                  <button 
+                    type="button"
                     onClick={() => syncMutation.mutate()} 
                     disabled={syncMutation.isPending}
-                    className="text-[10px] h-8 bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20 border-none"
+                    className="text-[10px] font-bold h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-750 text-white shadow-sm transition-colors cursor-pointer flex items-center gap-1 border-none focus:outline-none"
                   >
-                    <RefreshCw className={`h-3 w-3 mr-1 ${syncMutation.isPending ? "animate-spin" : ""}`} />
+                    <RefreshCw className={`h-3 w-3 ${syncMutation.isPending ? "animate-spin" : ""}`} />
                     Đồng bộ Supabase
-                  </Button>
+                  </button>
                 </div>
               )}
             </CardHeader>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-900/80 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-800/80">
+                  <tr className="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-150">
                     <th className="px-4 py-3 w-28">Viễn cảnh</th>
                     <th className="px-4 py-3">Mục tiêu & Chỉ số</th>
                     <th className="px-4 py-3 w-20 text-center">Tỷ trọng</th>
@@ -708,7 +690,7 @@ export const BscInteractiveDashboard = () => {
                     <th className="px-4 py-3 w-24 text-center">Điểm quy đổi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/40 text-sm">
+                <tbody className="divide-y divide-slate-100 text-sm text-slate-800">
                   {scorecardResult.items.map((kpi: any) => {
                     const hasTasks = selectedDept === "IT" && localTasks.some(t => t.kpiId === kpi.id);
                     const kpiTasks = localTasks.filter(t => t.kpiId === kpi.id);
@@ -716,19 +698,19 @@ export const BscInteractiveDashboard = () => {
 
                     return (
                       <>
-                        <tr key={kpi.id} className="hover:bg-slate-800/10">
-                          <td className="px-4 py-4 font-bold text-slate-400 border-r border-slate-800/40 align-top text-left">
+                        <tr key={kpi.id} className="hover:bg-slate-50/50">
+                          <td className="px-4 py-4 font-bold text-slate-450 border-r border-slate-100 align-top text-left">
                             {kpi.perspective}
                           </td>
                           <td className="px-4 py-4 align-top text-left">
-                            <div className="font-bold text-slate-100">{kpi.objective}</div>
-                            <div className="text-xs text-slate-400 mt-0.5">{kpi.name}</div>
-                            <div className="text-[9px] text-slate-500 mt-1 font-mono">Công thức: {kpi.formula}</div>
+                            <div className="font-bold text-slate-800">{kpi.objective}</div>
+                            <div className="text-[11px] text-slate-450 mt-0.5 leading-relaxed">{kpi.name}</div>
+                            <div className="text-[9px] text-slate-400 mt-1 font-mono">Công thức: {kpi.formula}</div>
                           </td>
-                          <td className="px-4 py-4 text-center font-bold text-indigo-400 align-top bg-indigo-950/5">
+                          <td className="px-4 py-4 text-center font-bold text-slate-800 align-top bg-slate-50/20">
                             {(kpi.weight * 100).toFixed(0)}%
                           </td>
-                          <td className="px-4 py-4 text-center font-semibold text-slate-300 align-top">
+                          <td className="px-4 py-4 text-center font-semibold text-slate-700 align-top">
                             {kpi.targetText}
                           </td>
                           <td className="px-4 py-4 text-center align-top">
@@ -736,29 +718,28 @@ export const BscInteractiveDashboard = () => {
                               // Dynamic IT Budget Summary - Click to /budget
                               <div 
                                 onDoubleClick={() => window.open('/budget', '_blank')} 
-                                className="space-y-1 cursor-pointer select-none text-left bg-indigo-950/30 hover:bg-indigo-950/55 p-2.5 rounded-xl border border-indigo-500/20 transition-all shadow-inner" 
+                                className="space-y-1 cursor-pointer select-none text-left bg-slate-50 border border-slate-200 p-2.5 rounded-xl hover:bg-slate-100/50 transition-colors shadow-sm" 
                                 title="Đúp chuột để xem chi tiết Ngân sách IT"
                               >
-                                <div className="flex justify-between text-[10px] text-slate-400 font-medium">
+                                <div className="flex justify-between text-[10px] text-slate-500 font-bold">
                                   <span>Thực chi: {budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "0"}M / {budgetData ? (budgetData.totalPlanned / 1000000).toFixed(1) : "0"}M</span>
-                                  <span className="text-indigo-400 font-bold">{budgetData?.disbursementRate}%</span>
+                                  <span className="text-indigo-600 font-bold">{budgetData?.disbursementRate}%</span>
                                 </div>
-                                <Progress value={budgetData?.disbursementRate || 0} className="h-1 bg-slate-850" />
-                                <div className="text-[9px] text-emerald-400 flex items-center gap-1 mt-1 font-semibold">
-                                  <CheckCircle2 className="h-3 w-3" />
+                                <Progress value={budgetData?.disbursementRate || 0} className="h-1 bg-slate-200" />
+                                <div className="text-[9px] text-emerald-600 flex items-center gap-1 mt-1 font-semibold">
+                                  <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                                   Vượt chi: {budgetData ? ((budgetData.overspent / (budgetData.totalPlanned || 1)) * 100).toFixed(2) : "0"}% / 5% (Đạt)
                                 </div>
                               </div>
                             ) : hasTasks ? (
-                              <Button 
-                                size="sm" 
-                                variant="outline"
+                              <button 
+                                type="button"
                                 onClick={() => setExpandedKpi(isExpanded ? null : kpi.id)}
-                                className="flex items-center justify-between w-full h-9 px-3 bg-indigo-950/20 hover:bg-indigo-950/40 border-indigo-500/20 text-indigo-400 text-xs font-semibold rounded-lg bg-transparent"
+                                className="flex items-center justify-between w-full h-8 px-3 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg bg-white hover:bg-slate-50 transition-colors cursor-pointer focus:outline-none"
                               >
                                 <span>{kpiTasks.filter(t => t.progress === 100).length}/{kpiTasks.length} Tasks ({Math.round(kpi.pct || 0)}%)</span>
-                                {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                              </Button>
+                                {isExpanded ? <ChevronDown className="h-4 w-4 text-slate-400" /> : <ChevronRight className="h-4 w-4 text-slate-400" />}
+                              </button>
                             ) : (
                               // Manual input box
                               <div className="flex items-center space-x-1.5 justify-center">
@@ -772,58 +753,58 @@ export const BscInteractiveDashboard = () => {
                                       [kpi.id]: { ...prev[kpi.id], actual: val }
                                     }));
                                   }}
-                                  className="w-16 h-8 text-center bg-slate-950 text-slate-100 border border-slate-800 rounded-md font-semibold text-xs focus:outline-none focus:border-indigo-500" 
+                                  className="w-16 h-8 text-center bg-white text-slate-800 border border-slate-250 rounded-md font-semibold text-xs focus:outline-none focus:border-indigo-500" 
                                   placeholder="-" 
                                 />
-                                <span className="text-[10px] text-slate-500 font-mono">{kpi.unit}</span>
+                                <span className="text-[10px] text-slate-400 font-mono font-medium">{kpi.unit}</span>
                               </div>
                             )}
                           </td>
                           <td className={`px-4 py-4 text-center font-bold align-top`}>
                             {kpi.pct !== null ? (
-                              <span className={kpi.pct >= 95 ? "text-emerald-400" : kpi.pct >= 80 ? "text-amber-400" : "text-rose-400"}>
+                              <span className={kpi.pct >= 95 ? "text-emerald-600" : kpi.pct >= 80 ? "text-amber-600" : "text-rose-600"}>
                                 {kpi.pct.toFixed(1)}%
                               </span>
                             ) : (
-                              <span className="text-slate-500">-</span>
+                              <span className="text-slate-400 font-medium">-</span>
                             )}
                           </td>
-                          <td className="px-4 py-4 text-center font-bold text-indigo-400 align-top bg-indigo-950/5">
+                          <td className="px-4 py-4 text-center font-bold text-indigo-650 align-top bg-slate-50/20">
                             {kpi.pct !== null ? `${kpi.score.toFixed(2)}%` : "-"}
                           </td>
                         </tr>
 
                         {/* Expanded Tasks Rows */}
                         {hasTasks && isExpanded && (
-                          <tr className="bg-slate-950/40 border-t border-b border-indigo-950/60">
+                          <tr className="bg-slate-50/40 border-t border-b border-slate-100">
                             <td colSpan={7} className="p-4">
-                              <div className="bg-slate-950/85 rounded-2xl border border-slate-800/80 p-4 space-y-4 shadow-inner">
-                                <h4 className="text-xs font-bold text-indigo-300 uppercase tracking-widest flex items-center gap-1.5 text-left">
-                                  <FolderGit2 className="h-4 w-4" />
+                              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 shadow-inner">
+                                <h4 className="text-xs font-bold text-slate-650 uppercase tracking-widest flex items-center gap-1.5 text-left mb-1">
+                                  <FolderGit2 className="h-4 w-4 text-slate-500" />
                                   Kế hoạch hành động chi tiết:
                                 </h4>
-                                <div className="divide-y divide-slate-800/40 space-y-4">
+                                <div className="divide-y divide-slate-200/80 space-y-4">
                                   {kpiTasks.map((task) => (
                                     <div key={task.id} className="pt-3 first:pt-0 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                       <div className="flex-1 space-y-1 text-left">
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs font-bold text-indigo-400 font-mono">[{task.code}]</span>
-                                          <span className="font-semibold text-slate-200 text-sm">{task.title}</span>
+                                          <span className="text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded px-1.5 py-0.5 font-mono">[{task.code}]</span>
+                                          <span className="font-semibold text-slate-700 text-sm">{task.title}</span>
                                           <Badge 
                                             variant="outline" 
                                             className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase tracking-wider ${
                                               task.progress === 100 
-                                                ? "bg-emerald-950/60 text-emerald-400 border-emerald-900/40" 
+                                                ? "bg-emerald-50 text-emerald-600 border-emerald-200/50" 
                                                 : task.progress > 0 
-                                                  ? "bg-amber-950/60 text-amber-400 border-amber-900/40" 
-                                                  : "bg-slate-900 text-slate-405 border-slate-800"
+                                                  ? "bg-amber-50 text-amber-600 border-amber-200/50" 
+                                                  : "bg-slate-200/50 text-slate-500 border-slate-300"
                                             }`}
                                           >
                                             {task.progress === 100 ? "COMPLETED" : task.progress > 0 ? "IN_PROGRESS" : "TODO"}
                                           </Badge>
                                         </div>
-                                        <div className="text-xs text-slate-400">
-                                          <strong className="text-slate-350">Đầu ra:</strong> {task.deliverable}
+                                        <div className="text-xs text-slate-500">
+                                          <strong className="text-slate-600">Đầu ra:</strong> {task.deliverable}
                                         </div>
                                       </div>
                                       
@@ -836,7 +817,7 @@ export const BscInteractiveDashboard = () => {
                                           onValueChange={(vals) => handleTaskProgressChange(task.id, vals[0])}
                                           className="flex-1 accent-indigo-500" 
                                         />
-                                        <span className="text-xs font-mono font-bold text-indigo-400 w-8 text-right">
+                                        <span className="text-xs font-mono font-bold text-indigo-600 w-8 text-right">
                                           {task.progress}%
                                         </span>
                                       </div>
@@ -861,11 +842,11 @@ export const BscInteractiveDashboard = () => {
         // ==========================================
         <div className="space-y-6 animate-in fade-in duration-300">
           
-          <div className="bg-indigo-950/20 border border-indigo-850/60 p-4 rounded-xl flex items-start space-x-3">
-            <HelpCircle className="h-5 w-5 text-indigo-400 mt-0.5" />
-            <div className="text-left">
-              <h4 className="font-bold text-indigo-300 text-sm">Hướng dẫn tương tác:</h4>
-              <p className="text-xs text-slate-400 mt-0.5">
+          <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-xl flex items-start space-x-3 text-left">
+            <HelpCircle className="h-5 w-5 text-indigo-500 mt-0.5" />
+            <div>
+              <h4 className="font-bold text-indigo-950 text-sm">Hướng dẫn tương tác:</h4>
+              <p className="text-xs text-slate-550 mt-0.5">
                 Nhấp chọn bất kỳ **Mục tiêu Công ty (Cột Trái)** hoặc **KPI của IT (Cột Phải)**. 
                 Hệ thống sẽ tự động vẽ đường liên kết chiến lược phát sáng và thuyết minh chi tiết sự tương tác điểm số ở bảng bên dưới.
               </p>
@@ -875,7 +856,7 @@ export const BscInteractiveDashboard = () => {
           {/* Map Grid Container */}
           <div 
             ref={mapContainerRef} 
-            className="relative bg-slate-950/60 rounded-3xl border border-slate-900 p-8 overflow-hidden shadow-2xl"
+            className="relative bg-slate-50/50 rounded-3xl border border-slate-200 p-8 overflow-hidden shadow-sm"
           >
             
             {/* SVG Canvas for lines */}
@@ -894,7 +875,7 @@ export const BscInteractiveDashboard = () => {
                   style={{
                     strokeDasharray: "6,4",
                     animation: "dash 1.5s linear infinite",
-                    filter: "drop-shadow(0 0 4px rgba(99, 102, 241, 0.4))"
+                    filter: "drop-shadow(0 0 3px rgba(99, 102, 241, 0.3))"
                   }}
                 />
               ))}
@@ -912,42 +893,42 @@ export const BscInteractiveDashboard = () => {
               
               {/* Left Column: Company Goals */}
               <div className="space-y-6">
-                <h3 className="text-base font-bold text-white flex items-center gap-2 pb-3 border-b border-slate-800/80 text-left">
-                  <Building2 className="text-indigo-400 h-5 w-5" />
+                <h3 className="text-base font-bold text-slate-800 flex items-center gap-2 pb-3 border-b border-slate-200 text-left">
+                  <Building2 className="text-indigo-500 h-5 w-5" />
                   BSC Cấp Công ty
                 </h3>
 
                 <div className="space-y-6 text-left">
                   {/* Financial */}
                   <div className="space-y-2">
-                    <span className="text-[9px] font-bold text-emerald-400 tracking-wider uppercase">Tài chính</span>
+                    <span className="text-[9px] font-bold text-emerald-600 tracking-wider uppercase">Tài chính</span>
                     <div 
                       id="card-cty-kpi-2"
                       onClick={() => setSelectedMapNode(selectedMapNode === "cty-kpi-2" ? null : "cty-kpi-2")}
                       className={`p-4 rounded-xl cursor-pointer transition-all border ${
                         selectedMapNode === "cty-kpi-2" 
-                          ? "bg-indigo-950/60 border-indigo-500 shadow-md shadow-indigo-600/10 scale-[1.01]" 
-                          : "bg-slate-900/30 border-slate-800/50 hover:bg-slate-900/50"
+                          ? "bg-indigo-50 border-2 border-indigo-400 shadow-md shadow-indigo-550/5 scale-[1.01]" 
+                          : "bg-white border-slate-200 hover:border-slate-350 hover:shadow-sm"
                       }`}
                     >
-                      <h4 className="font-bold text-slate-100 text-xs">CTY-2: Tăng tỷ lệ lợi nhuận</h4>
-                      <p className="text-[10px] text-slate-400 mt-1">Chỉ tiêu: 15%</p>
+                      <h4 className="font-bold text-slate-800 text-xs">CTY-2: Tăng tỷ lệ lợi nhuận</h4>
+                      <p className="text-[10px] text-slate-450 mt-1">Chỉ tiêu: 15%</p>
                     </div>
                   </div>
 
                   {/* Customer */}
                   <div className="space-y-2">
-                    <span className="text-[9px] font-bold text-sky-400 tracking-wider uppercase">Khách hàng</span>
+                    <span className="text-[9px] font-bold text-sky-600 tracking-wider uppercase">Khách hàng</span>
                     <div 
                       id="card-cty-kpi-5"
                       onClick={() => setSelectedMapNode(selectedMapNode === "cty-kpi-5" ? null : "cty-kpi-5")}
                       className={`p-4 rounded-xl cursor-pointer transition-all border mb-2 ${
                         selectedMapNode === "cty-kpi-5" 
-                          ? "bg-indigo-950/60 border-indigo-500 shadow-md shadow-indigo-600/10 scale-[1.01]" 
-                          : "bg-slate-900/30 border-slate-800/50 hover:bg-slate-900/50"
+                          ? "bg-indigo-50 border-2 border-indigo-400 shadow-md shadow-indigo-550/5 scale-[1.01]" 
+                          : "bg-white border-slate-200 hover:border-slate-350 hover:shadow-sm"
                       }`}
                     >
-                      <h4 className="font-bold text-slate-100 text-xs">CTY-5: Tăng doanh thu bình quân KH</h4>
+                      <h4 className="font-bold text-slate-800 text-xs">CTY-5: Tăng doanh thu bình quân KH</h4>
                       <p className="text-[10px] text-slate-400 mt-1">Chỉ tiêu: tăng trưởng +10%</p>
                     </div>
                     <div 
@@ -955,28 +936,28 @@ export const BscInteractiveDashboard = () => {
                       onClick={() => setSelectedMapNode(selectedMapNode === "cty-kpi-7" ? null : "cty-kpi-7")}
                       className={`p-4 rounded-xl cursor-pointer transition-all border ${
                         selectedMapNode === "cty-kpi-7" 
-                          ? "bg-indigo-950/60 border-indigo-500 shadow-md shadow-indigo-600/10 scale-[1.01]" 
-                          : "bg-slate-900/30 border-slate-800/50 hover:bg-slate-900/50"
+                          ? "bg-indigo-50 border-2 border-indigo-400 shadow-md shadow-indigo-550/5 scale-[1.01]" 
+                          : "bg-white border-slate-200 hover:border-slate-350 hover:shadow-sm"
                       }`}
                     >
-                      <h4 className="font-bold text-slate-100 text-xs">CTY-7: Tăng chất lượng hàng giao nhà máy</h4>
+                      <h4 className="font-bold text-slate-800 text-xs">CTY-7: Tăng chất lượng hàng giao nhà máy</h4>
                       <p className="text-[10px] text-slate-400 mt-1">Chỉ tiêu: Đạt 98%</p>
                     </div>
                   </div>
 
                   {/* Process */}
                   <div className="space-y-2">
-                    <span className="text-[9px] font-bold text-indigo-400 tracking-wider uppercase">Quy trình nội bộ</span>
+                    <span className="text-[9px] font-bold text-indigo-500 tracking-wider uppercase">Quy trình nội bộ</span>
                     <div 
                       id="card-cty-kpi-8"
                       onClick={() => setSelectedMapNode(selectedMapNode === "cty-kpi-8" ? null : "cty-kpi-8")}
                       className={`p-4 rounded-xl cursor-pointer transition-all border mb-2 ${
                         selectedMapNode === "cty-kpi-8" 
-                          ? "bg-indigo-950/60 border-indigo-500 shadow-md shadow-indigo-600/10 scale-[1.01]" 
-                          : "bg-slate-900/30 border-slate-800/50 hover:bg-slate-900/50"
+                          ? "bg-indigo-50 border-2 border-indigo-400 shadow-md shadow-indigo-550/5 scale-[1.01]" 
+                          : "bg-white border-slate-200 hover:border-slate-350 hover:shadow-sm"
                       }`}
                     >
-                      <h4 className="font-bold text-slate-100 text-xs">CTY-8: Cải tiến hệ thống CRM</h4>
+                      <h4 className="font-bold text-slate-800 text-xs">CTY-8: Cải tiến hệ thống CRM</h4>
                       <p className="text-[10px] text-slate-400 mt-1">CRM đáp ứng 100% yêu cầu</p>
                     </div>
                     <div 
@@ -984,28 +965,28 @@ export const BscInteractiveDashboard = () => {
                       onClick={() => setSelectedMapNode(selectedMapNode === "cty-kpi-9" ? null : "cty-kpi-9")}
                       className={`p-4 rounded-xl cursor-pointer transition-all border ${
                         selectedMapNode === "cty-kpi-9" 
-                          ? "bg-indigo-950/60 border-indigo-500 shadow-md shadow-indigo-600/10 scale-[1.01]" 
-                          : "bg-slate-900/30 border-slate-800/50 hover:bg-slate-900/50"
+                          ? "bg-indigo-50 border-2 border-indigo-400 shadow-md shadow-indigo-550/5 scale-[1.01]" 
+                          : "bg-white border-slate-200 hover:border-slate-350 hover:shadow-sm"
                       }`}
                     >
-                      <h4 className="font-bold text-slate-100 text-xs">CTY-9: Tăng tự động hóa quy trình</h4>
+                      <h4 className="font-bold text-slate-800 text-xs">CTY-9: Tăng tự động hóa quy trình</h4>
                       <p className="text-[10px] text-slate-400 mt-1">Chỉ tiêu: 30% quy trình nội bộ</p>
                     </div>
                   </div>
 
                   {/* Learning */}
                   <div className="space-y-2">
-                    <span className="text-[9px] font-bold text-amber-400 tracking-wider uppercase">Học hỏi & Phát triển</span>
+                    <span className="text-[9px] font-bold text-amber-600 tracking-wider uppercase">Học hỏi & Phát triển</span>
                     <div 
                       id="card-cty-kpi-11"
                       onClick={() => setSelectedMapNode(selectedMapNode === "cty-kpi-11" ? null : "cty-kpi-11")}
                       className={`p-4 rounded-xl cursor-pointer transition-all border ${
                         selectedMapNode === "cty-kpi-11" 
-                          ? "bg-indigo-950/60 border-indigo-500 shadow-md shadow-indigo-600/10 scale-[1.01]" 
-                          : "bg-slate-900/30 border-slate-800/50 hover:bg-slate-900/50"
+                          ? "bg-indigo-50 border-2 border-indigo-400 shadow-md shadow-indigo-550/5 scale-[1.01]" 
+                          : "bg-white border-slate-200 hover:border-slate-350 hover:shadow-sm"
                       }`}
                     >
-                      <h4 className="font-bold text-slate-100 text-xs">CTY-11: Nâng cao năng lực dự án</h4>
+                      <h4 className="font-bold text-slate-800 text-xs">CTY-11: Nâng cao năng lực dự án</h4>
                       <p className="text-[10px] text-slate-400 mt-1">Chỉ tiêu: thành công 5 dự án lớn</p>
                     </div>
                   </div>
@@ -1014,8 +995,8 @@ export const BscInteractiveDashboard = () => {
 
               {/* Right Column: IT KPIs */}
               <div className="space-y-6">
-                <h3 className="text-base font-bold text-white flex items-center gap-2 pb-3 border-b border-slate-800/80 text-left">
-                  <Cpu className="text-indigo-400 h-5 w-5" />
+                <h3 className="text-base font-bold text-slate-800 flex items-center gap-2 pb-3 border-b border-slate-200 text-left">
+                  <Cpu className="text-indigo-550 h-5 w-5" />
                   KPI & Hành động IT
                 </h3>
 
@@ -1027,12 +1008,12 @@ export const BscInteractiveDashboard = () => {
                       onClick={() => setSelectedMapNode(selectedMapNode === kpi.id ? null : kpi.id)}
                       className={`p-4 rounded-xl cursor-pointer transition-all border ${
                         selectedMapNode === kpi.id 
-                          ? "bg-indigo-950/60 border-indigo-500 shadow-md shadow-indigo-600/10 scale-[1.01]" 
-                          : "bg-slate-900/30 border-slate-800/50 hover:bg-slate-900/50"
+                          ? "bg-indigo-50 border-2 border-indigo-400 shadow-md shadow-indigo-550/5 scale-[1.01]" 
+                          : "bg-white border-slate-200 hover:border-slate-350 hover:shadow-sm"
                       }`}
                     >
-                      <h4 className="font-bold text-slate-100 text-xs">{kpi.id.toUpperCase().replace("-KPI-", "-")}: {kpi.objective}</h4>
-                      <p className="text-[10px] text-slate-400 mt-1">Trọng số: {(kpi.weight * 100).toFixed(0)}% {kpi.id === "it-kpi-1" && "| *Double click để xem chi tiết"}</p>
+                      <h4 className="font-bold text-slate-800 text-xs">{kpi.id.toUpperCase().replace("-KPI-", "-")}: {kpi.objective}</h4>
+                      <p className="text-[10px] text-slate-450 mt-1">Trọng số: {(kpi.weight * 100).toFixed(0)}% {kpi.id === "it-kpi-1" && "| *Double click để xem chi tiết"}</p>
                     </div>
                   ))}
                 </div>
@@ -1042,31 +1023,31 @@ export const BscInteractiveDashboard = () => {
           </div>
 
           {/* Explanation panel */}
-          <Card className="bg-slate-900/20 border border-slate-800/80 shadow-md">
-            <CardHeader className="py-4 border-b border-slate-800/40">
-              <CardTitle className="text-sm font-bold text-slate-100 flex items-center gap-2 text-left">
-                <FileText className="h-4.5 w-4.5 text-indigo-400" />
+          <Card className="bg-white border border-slate-200 rounded-xl shadow-sm">
+            <CardHeader className="py-4 border-b border-slate-100">
+              <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-2 text-left">
+                <FileText className="h-4.5 w-4.5 text-indigo-550" />
                 Thuyết minh liên kết chiến lược
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 text-left">
               {selectedMapNode && activeMappings[selectedMapNode] ? (
                 <div className="space-y-2">
-                  <h5 className="font-bold text-indigo-400 text-sm">
+                  <h5 className="font-bold text-indigo-700 text-sm">
                     {activeMappings[selectedMapNode].title}
                   </h5>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-450">
                     {activeMappings[selectedMapNode].desc}
                   </p>
                   <div 
-                    className="text-xs text-slate-200 pt-2 border-t border-slate-800/60 leading-relaxed"
+                    className="text-xs text-slate-700 pt-2 border-t border-slate-150 leading-relaxed"
                     dangerouslySetInnerHTML={{
                       __html: activeMappings[selectedMapNode].explanation
                     }}
                   />
                 </div>
               ) : (
-                <div className="text-xs text-slate-500 italic py-4 text-center">
+                <div className="text-xs text-slate-400 italic py-4 text-center">
                   Vui lòng bấm chọn một mục tiêu ở bản đồ phía trên để xem chi tiết lý trình và mối quan hệ đóng góp giữa Công ty và Phòng IT.
                 </div>
               )}
