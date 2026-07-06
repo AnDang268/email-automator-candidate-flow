@@ -143,7 +143,9 @@ const MOCK_TASKS = {
       { id: "mock-2", kpiId: "it-kpi-4", code: "1.2", title: "Thiết kế và xây dựng kho dữ liệu", deliverable: "Database warehouse hoàn thành", owner: "IT & Vendor", progress: 100 },
       { id: "mock-3", kpiId: "it-kpi-3", code: "2.1", title: "Giải pháp dán tem LotNo + Mã hàng", deliverable: "Quy trình dán tem nhãn", owner: "IT & Vendor", progress: 100 },
       { id: "mock-4", kpiId: "it-kpi-3", code: "2.2", title: "Xây dựng thủ tục lưu trữ theo dõi lô", deliverable: "API tracking hoàn thành", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-5", kpiId: "it-kpi-2", code: "3.1", title: "Kiểm tra hiện trạng CRM", deliverable: "Bản phân tích GAP CRM", owner: "IT & Vendor", progress: 100 },
+      // Adjusted CRM Q1 tasks based on user's direct layout image: GAP analysis and Distributor Portal design
+      { id: "mock-5", kpiId: "it-kpi-2", code: "3.1", title: "Khảo sát hiện trạng hệ thống CRM và lập Gap Analysis bổ sung trường thông tin", deliverable: "Bản phân tích GAP CRM hoàn thành", owner: "IT & Vendor", progress: 100 },
+      { id: "mock-51", kpiId: "it-kpi-2", code: "3.2", title: "Thiết kế và xây dựng cổng thông tin đặt hàng trên CRM dành cho khách hàng NPP qua trang web", deliverable: "Cổng đặt hàng NPP chạy thử nghiệm thành công", owner: "IT & Vendor", progress: 100 },
       { id: "mock-6", kpiId: "it-kpi-6", code: "4.1", title: "Khảo sát nhu cầu tự động hóa và lập danh mục đề xuất 6 luồng quy trình", deliverable: "Danh sách 6 luồng quy trình được phê duyệt", owner: "IT & Vendor", progress: 100 },
       { id: "mock-50", kpiId: "it-kpi-5", code: "5.0", title: "Nghiên cứu các lộ trình và phương án tự học Machine Learning", deliverable: "Tài liệu phương pháp tự học hoàn thành", owner: "IT & Vendor", progress: 100 }
     ],
@@ -154,8 +156,9 @@ const MOCK_TASKS = {
       { id: "mock-10", kpiId: "it-kpi-4", code: "1.6", title: "Kiểm thử người dùng và đào tạo nhóm lập kế hoạch", deliverable: "Nhóm mua hàng sử dụng thành thạo", owner: "IT & Vendor", progress: 100 },
       { id: "mock-11", kpiId: "it-kpi-3", code: "2.3", title: "Đào tạo nhân viên kho sử dụng APP", deliverable: "100% nhân viên kho sử dụng thành thạo", owner: "IT & Vendor", progress: 100 },
       { id: "mock-12", kpiId: "it-kpi-3", code: "2.4", title: "Chạy và giám sát giai đoạn & nghiệm thu", deliverable: "Hệ thống App Kho golive hoàn thành", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-13", kpiId: "it-kpi-2", code: "3.2", title: "Bổ sung thông tin và mapping theo flow", deliverable: "Flow CRM đồng bộ dữ liệu", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-14", kpiId: "it-kpi-2", code: "3.3", title: "Tùy chỉnh giao diện CRM thu thập mã lý do", deliverable: "CRM đáp ứng yêu cầu quản lý", owner: "IT & Vendor", progress: 100 },
+      // Adjusted CRM Q2 tasks based on user's direct layout image: ZNS notifications, email marketing and efficiency reporting
+      { id: "mock-13", kpiId: "it-kpi-2", code: "3.3", title: "Triển khai ZNS gửi thông báo qua Zalo & cấu hình Email marketing, tự động gửi Email/SMS chăm sóc khách hàng", deliverable: "Luồng ZNS/Email/SMS chăm sóc khách hàng tự động hoạt động", owner: "IT & Vendor", progress: 100 },
+      { id: "mock-14", kpiId: "it-kpi-2", code: "3.4", title: "Xây dựng hệ thống báo cáo đánh giá hiệu quả Chăm sóc Khách hàng", deliverable: "Báo cáo đánh giá hiệu quả CSKH hoạt động chính thức", owner: "IT & Vendor", progress: 100 },
       { id: "mock-15", kpiId: "it-kpi-5", code: "5.1", title: "Tìm phương án học, lộ trình tự học Machine Learning & đề xuất chi phí học tập", deliverable: "Bản đề xuất phương án và chi phí học tập hoàn thành", owner: "IT & Vendor", progress: 100 },
       { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định", deliverable: "6 luồng automation vận hành chính thức", owner: "IT & Vendor", progress: 100 },
       { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "Soạn thảo tài liệu và chuẩn bị chương trình hướng dẫn sử dụng N8N", deliverable: "Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành", owner: "IT & Vendor", progress: 100 }
@@ -724,7 +727,7 @@ export const BscInteractiveDashboard = () => {
                   </h3>
                   <p className="text-[10px] text-slate-455 mt-1">Tính theo tổng tỷ trọng KPI ({selectedDept === "IT" ? "100" : "90"}%)</p>
                 </div>
-                <div className="h-12 w-12 rounded-xl border border-indigo-100 flex items-center justify-center font-bold text-indigo-650 bg-indigo-50/50 text-xs shadow-sm">
+                <div className="h-12 w-12 rounded-xl border border-indigo-100 flex items-center justify-center font-bold text-indigo-655 bg-indigo-50/50 text-xs shadow-sm">
                   {selectedDept}
                 </div>
               </CardContent>
