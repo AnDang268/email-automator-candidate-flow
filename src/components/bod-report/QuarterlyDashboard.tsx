@@ -4,19 +4,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  Legend, Cell, LineChart, Line
+  Legend, Cell
 } from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { 
   TrendingUp, AlertCircle, CheckCircle2, Clock, Users,
-  ChevronRight, ArrowUpRight, DollarSign, Briefcase, Award, Target
+  ChevronRight, ArrowUpRight, DollarSign, Briefcase, Award, Target,
+  Maximize2, Minimize2
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 
-// Fallback KPI Definitions for IT (used for labels and weights mapping)
 const KPI_METADATA = [
   { id: "it-kpi-1", name: "IT-1: Kiểm soát chi phí IT", weight: 0.05 },
   { id: "it-kpi-2", name: "IT-2: Cải tiến CRM & Cổng NPP", weight: 0.20 },
@@ -42,9 +42,24 @@ const QuarterlyDashboardContent = () => {
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
 
+  // Presentation / Fullscreen mode state (for 60-inch TVs)
+  const [presentationMode, setPresentationMode] = useState(false);
+
+  // ESC key to exit presentation mode
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && presentationMode) {
+        setPresentationMode(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [presentationMode]);
+
   // 1. QUERY: Fetch IT quarterly reports & tasks
   const { data: reports, isLoading: isLoadingReports } = useQuery({
     queryKey: ['bod-quarterly-dashboard-reports', selectedYear],
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('bod_quarterly_reports')
@@ -64,6 +79,7 @@ const QuarterlyDashboardContent = () => {
   // 2. QUERY: Fetch budget items & calculate spend dynamically
   const { data: budgetData } = useQuery({
     queryKey: ["bod-dashboard-budget-summary", selectedYear],
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const { data: items, error: errItems } = await supabase
         .from("budget_items")
@@ -105,7 +121,6 @@ const QuarterlyDashboardContent = () => {
       const totalPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
       const totalSpent = mappedItems.reduce((acc, i) => acc + i.spent, 0);
 
-      // Fallback for 2026 standard presentation if database is empty
       if (parseInt(selectedYear) === 2026 && totalSpent === 0) {
         return {
           totalPlanned: 683605598,
@@ -124,12 +139,10 @@ const QuarterlyDashboardContent = () => {
     }
   });
 
-  // Calculate current active quarter data
   const qNum = parseInt(selectedPeriod.replace("Q", ""));
   const activeReport = reports?.find(r => r.quarter === qNum);
   const activeTasks = activeReport?.tasks || [];
 
-  // Group tasks and calculate KPI progress
   const kpiChartData = KPI_METADATA.map(kpi => {
     let kpiId = kpi.id;
     const relatedTasks = activeTasks.filter((t: any) => {
@@ -144,9 +157,9 @@ const QuarterlyDashboardContent = () => {
 
     let progress = 0;
     if (kpi.id === "it-kpi-1") {
-      progress = 100; // Finance KPI target achieved
+      progress = 100;
     } else if (kpi.id === "it-kpi-5") {
-      progress = 0; // Q2 target training scheduled for Q3/Q4
+      progress = 0;
     } else if (relatedTasks.length > 0) {
       progress = Math.round(relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length);
     }
@@ -159,36 +172,37 @@ const QuarterlyDashboardContent = () => {
     };
   });
 
-  // Calculate high-level summary metrics
   const totalTasks = activeTasks.length;
   const completedTasks = activeTasks.filter((t: any) => t.progress === 100).length;
   const taskPct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-  const avgKpiProgress = Math.round(kpiChartData.reduce((acc, k) => acc + k.progress, 0) / kpiChartData.length);
   const totalBscWeighted = parseFloat(kpiChartData.reduce((acc, k) => acc + (k.progress * k.weight), 0).toFixed(1));
 
   const disbursementRate = budgetData && budgetData.totalPlanned > 0 
     ? parseFloat(((budgetData.actualSpent / budgetData.totalPlanned) * 100).toFixed(1)) 
     : 0;
 
-  // RAG status label
   let ragLabel = "Chưa có tiến độ";
   let ragBadgeClass = "bg-slate-100 text-slate-700 border-slate-200";
   if (totalTasks > 0) {
     if (totalBscWeighted >= 90) {
       ragLabel = "Đạt yêu cầu";
-      ragBadgeClass = "bg-emerald-50 text-emerald-700 border-emerald-250";
+      ragBadgeClass = "bg-emerald-50 text-emerald-700 border-emerald-255";
     } else if (totalBscWeighted >= 75) {
       ragLabel = "Cảnh báo";
-      ragBadgeClass = "bg-amber-50 text-amber-700 border-amber-250";
+      ragBadgeClass = "bg-amber-50 text-amber-700 border-amber-255";
     } else {
       ragLabel = "Không đạt";
-      ragBadgeClass = "bg-rose-50 text-rose-700 border-rose-250";
+      ragBadgeClass = "bg-rose-50 text-rose-700 border-rose-255";
     }
   }
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 transition-all duration-300 ${
+      presentationMode 
+        ? "fixed inset-0 z-50 bg-slate-50 overflow-y-auto p-12 text-slate-800" 
+        : ""
+    }`}>
       
       {/* Control bar for quarterly reporting presentation */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm text-slate-800">
@@ -197,7 +211,7 @@ const QuarterlyDashboardContent = () => {
             <Target className="h-5 w-5 text-indigo-650" />
             Trình bày kết quả Quý (Quarterly Presentation)
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">Báo cáo kết quả, hiệu suất KPI & Chi tiết nhiệm vụ phòng IT</p>
+          <p className="text-xs text-slate-550 mt-0.5">Báo cáo kết quả, hiệu suất KPI & Chi tiết nhiệm vụ phòng IT</p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -220,7 +234,7 @@ const QuarterlyDashboardContent = () => {
             <select 
               value={selectedPeriod} 
               onChange={(e) => setSelectedPeriod(e.target.value)} 
-              className="bg-white text-slate-850 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer shadow-sm"
+              className="bg-white text-slate-855 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer shadow-sm"
             >
               <option value="Q1">Quý 1 (Q1)</option>
               <option value="Q2">Quý 2 (Q2)</option>
@@ -228,10 +242,20 @@ const QuarterlyDashboardContent = () => {
               <option value="Q4">Quý 4 (Q4)</option>
             </select>
           </div>
+
+          {/* Presentation Mode Button */}
+          <button 
+            type="button"
+            onClick={() => setPresentationMode(!presentationMode)}
+            className="flex items-center gap-1 px-3 py-2 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg shadow-sm cursor-pointer transition-colors focus:outline-none"
+          >
+            {presentationMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            {presentationMode ? "Thoát trình chiếu" : "Trình chiếu TV"}
+          </button>
         </div>
       </div>
 
-      {/* SECTION 1: TỔNG QUAN KẾT QUẢ (Overview of Results) */}
+      {/* SECTION 1: TỔNG QUAN KẾT QUẢ */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card className="bg-white border-slate-200 shadow-sm rounded-xl">
           <CardContent className="p-6 text-left">
@@ -244,7 +268,7 @@ const QuarterlyDashboardContent = () => {
                 <Award className="h-5 w-5" />
               </div>
             </div>
-            <p className="text-[10px] text-slate-450 mt-2 font-medium">Trọng số quy đổi tổng viễn cảnh</p>
+            <p className="text-[10px] text-slate-455 mt-2 font-medium">Trọng số quy đổi tổng viễn cảnh</p>
           </CardContent>
         </Card>
 
@@ -259,7 +283,7 @@ const QuarterlyDashboardContent = () => {
                 RAG
               </div>
             </div>
-            <p className="text-[10px] text-slate-450 mt-2 font-medium">Đánh giá dựa trên tiến độ lũy kế</p>
+            <p className="text-[10px] text-slate-455 mt-2 font-medium">Đánh giá dựa trên tiến độ lũy kế</p>
           </CardContent>
         </Card>
 
@@ -296,7 +320,7 @@ const QuarterlyDashboardContent = () => {
         </Card>
       </div>
 
-      {/* SECTION 2: BIỂU ĐỒ TRỰC QUAN (Visual Charts) */}
+      {/* SECTION 2: BIỂU ĐỒ TRỰC QUAN */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Chart 1: Progress by KPI */}
         <Card className="bg-white border-slate-200 shadow-sm rounded-xl">
@@ -305,7 +329,7 @@ const QuarterlyDashboardContent = () => {
             <CardDescription className="text-[10px]">Tỷ lệ hoàn thành nhiệm vụ theo từng mục tiêu chiến lược của IT</CardDescription>
           </CardHeader>
           <CardContent className="pt-2">
-            <div className="h-[280px] w-full">
+            <div className={`w-full ${presentationMode ? "h-[450px]" : "h-[280px]"}`}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={kpiChartData} layout="vertical" margin={{ left: 5, right: 20, top: 10, bottom: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f1f5f9" />
@@ -338,7 +362,7 @@ const QuarterlyDashboardContent = () => {
             <CardDescription className="text-[10px]">Biểu đồ so sánh lũy kế thực chi so với dự toán kế hoạch được cấp</CardDescription>
           </CardHeader>
           <CardContent className="pt-2">
-            <div className="h-[280px] w-full">
+            <div className={`w-full ${presentationMode ? "h-[450px]" : "h-[280px]"}`}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={budgetData?.items || []} margin={{ top: 10, right: 10, left: 10, bottom: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -358,7 +382,7 @@ const QuarterlyDashboardContent = () => {
         </Card>
       </div>
 
-      {/* SECTION 3: KẾT QUẢ THEO KPI (KPI Performance Breakdown) */}
+      {/* SECTION 3: KẾT QUẢ THEO KPI */}
       <Card className="bg-white border-slate-200 shadow-sm rounded-xl text-left">
         <CardHeader className="pb-3 border-b border-slate-100/80">
           <CardTitle className="text-sm font-bold text-slate-800">Kết quả đánh giá theo tiêu chí KPI</CardTitle>
@@ -397,7 +421,7 @@ const QuarterlyDashboardContent = () => {
         </CardContent>
       </Card>
 
-      {/* SECTION 4: CHI TIẾT KẾT QUẢ CỦA KPI (Detailed Task Results) */}
+      {/* SECTION 4: CHI TIẾT KẾT QUẢ CỦA KPI */}
       <Card className="bg-white border-slate-200 shadow-sm rounded-xl text-left">
         <CardHeader className="pb-3 border-b border-slate-100/80">
           <CardTitle className="text-sm font-bold text-slate-800">Chi tiết đầu ra và tiến độ công việc WBS</CardTitle>

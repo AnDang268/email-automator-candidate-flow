@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { 
   Building2, Cpu, TrendingUp, CheckCircle2, AlertTriangle, 
   ChevronDown, ChevronRight, FolderGit2, Activity, ClipboardCheck, 
-  Terminal, Copy, Database, HelpCircle, FileText, RefreshCw
+  Terminal, Copy, Database, HelpCircle, FileText, RefreshCw, Maximize2, Minimize2
 } from "lucide-react";
 
 // Backup hardcoded fallback definitions (in case database config is missing)
@@ -128,6 +128,9 @@ export const BscInteractiveDashboard = () => {
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
 
+  // Presentation / Fullscreen mode state (for 60-inch TVs)
+  const [presentationMode, setPresentationMode] = useState(false);
+
   // State local lists & settings
   const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
   const [localTasks, setLocalTasks] = useState<any[]>([]);
@@ -135,14 +138,30 @@ export const BscInteractiveDashboard = () => {
     "it-kpi-5": { actual: null, comment: "" }
   });
 
+  // Reference key to avoid resetting state on background query fetches
+  const lastProcessedKey = useRef<string>("");
+
   // Map visual state
   const [selectedMapNode, setSelectedMapNode] = useState<string | null>(null);
   const [mapPaths, setMapPaths] = useState<any[]>([]);
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
+  // ESC key to exit presentation mode
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && presentationMode) {
+        setPresentationMode(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [presentationMode]);
+
   // 1. QUERY: Fetch dynamic KPI definitions and mappings from app_config (Database driven)
+  // Set refetchOnWindowFocus: false to avoid resetting unsaved form inputs when switching tabs/windows
   const { data: configData } = useQuery({
     queryKey: ["bsc-app-config"],
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("app_config")
@@ -166,8 +185,10 @@ export const BscInteractiveDashboard = () => {
   const activeMappings = configData?.mappings || FALLBACK_STRATEGIC_MAPPINGS;
 
   // 2. QUERY: Fetch all reports for the selected year
-  const { data: reports, isLoading: isLoadingReports } = useQuery({
+  // Set refetchOnWindowFocus: false to prevent background queries from overwriting local form state
+  const { data: reports } = useQuery({
     queryKey: ["bod-reports", selectedYear],
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bod_quarterly_reports")
@@ -187,6 +208,7 @@ export const BscInteractiveDashboard = () => {
   // 3. QUERY: Fetch dynamic IT budget details from DB
   const { data: budgetData } = useQuery({
     queryKey: ["bsc-budget-summary", selectedYear],
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const { data: items, error: errItems } = await supabase
         .from("budget_items")
@@ -286,40 +308,47 @@ export const BscInteractiveDashboard = () => {
     }
   });
 
-  // Sync state with queried report tasks
+  // Sync state with reports data ONLY when report ID or Period actually changes
+  // This prevents losing data when scrolling or refocusing (no reset on background query refetches)
   useEffect(() => {
     if (reports && reports.length > 0) {
       const qNum = parseInt(selectedPeriod.replace("Q", ""));
       const activeReport = reports.find(r => r.quarter === qNum);
       if (activeReport && activeReport.tasks) {
-        // Map tasks into format we can slider edit
-        const mapped = activeReport.tasks.map((t: any) => {
-          const match = t.title.match(/^(\d+\.\d+)/);
-          const code = match ? match[1] : "";
+        const queryKeyId = `${activeReport.id}-${selectedPeriod}-${selectedYear}`;
+        
+        if (lastProcessedKey.current !== queryKeyId) {
+          lastProcessedKey.current = queryKeyId;
           
-          let kpiId = "";
-          if (code.startsWith("1.")) kpiId = "it-kpi-4";
-          else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-          else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-          else if (code.startsWith("4.") || code.startsWith("5.")) kpiId = "it-kpi-6";
+          const mapped = activeReport.tasks.map((t: any) => {
+            const match = t.title.match(/^(\d+\.\d+)/);
+            const code = match ? match[1] : "";
+            
+            let kpiId = "";
+            if (code.startsWith("1.")) kpiId = "it-kpi-4";
+            else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+            else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+            else if (code.startsWith("4.") || code.startsWith("5.")) kpiId = "it-kpi-6";
 
-          return {
-            id: t.id,
-            kpiId,
-            code,
-            title: t.title,
-            deliverable: t.description || "",
-            owner: "IT & Vendor",
-            progress: t.progress || 0,
-            report_id: t.report_id
-          };
-        });
-        setLocalTasks(mapped);
+            return {
+              id: t.id,
+              kpiId,
+              code,
+              title: t.title,
+              deliverable: t.description || "",
+              owner: "IT & Vendor",
+              progress: t.progress || 0,
+              report_id: t.report_id
+            };
+          });
+          setLocalTasks(mapped);
+        }
       } else {
         setLocalTasks([]);
+        lastProcessedKey.current = "";
       }
     }
-  }, [reports, selectedPeriod]);
+  }, [reports, selectedPeriod, selectedYear]);
 
   // MUTATION: Update task progress in Supabase
   const syncMutation = useMutation({
@@ -348,6 +377,7 @@ export const BscInteractiveDashboard = () => {
       }
     },
     onSuccess: () => {
+      // Force invalidate and update key to let query refresh but keep processed key synced
       queryClient.invalidateQueries({ queryKey: ["bod-reports", selectedYear] });
       toast({
         title: "Đồng bộ thành công",
@@ -411,7 +441,7 @@ export const BscInteractiveDashboard = () => {
 
     const avgPct = validCount > 0 ? (sumPct / validCount) : 0;
     let ragLabel = "Chưa bắt đầu";
-    let ragColorClass = "text-slate-500 bg-slate-50 border-slate-200";
+    let ragColorClass = "text-slate-550 bg-slate-50 border-slate-200";
     let ragDotClass = "bg-slate-400";
     
     if (validCount > 0) {
@@ -510,9 +540,13 @@ export const BscInteractiveDashboard = () => {
   }, [selectedMapNode, activeView, activeMappings]);
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 transition-all duration-300 ${
+      presentationMode 
+        ? "fixed inset-0 z-50 bg-slate-50 overflow-y-auto p-12 text-slate-800" 
+        : ""
+    }`}>
       
-      {/* Filters & Control bar (Modern Light Clean styling) */}
+      {/* Filters & Control bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80 shadow-sm text-slate-800">
         <div className="flex bg-slate-200/60 p-1 rounded-lg border border-slate-200 w-fit text-left">
           <button 
@@ -584,14 +618,24 @@ export const BscInteractiveDashboard = () => {
               <option value="YEAR">Cả năm (YEAR)</option>
             </select>
           </div>
+
+          {/* Presentation Mode Button (For 60-inch TVs) */}
+          <button 
+            type="button"
+            onClick={() => setPresentationMode(!presentationMode)}
+            className="flex items-center gap-1 px-3 py-2 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg shadow-sm cursor-pointer transition-colors focus:outline-none"
+          >
+            {presentationMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            {presentationMode ? "Thoát trình chiếu" : "Trình chiếu TV"}
+          </button>
         </div>
       </div>
 
       {activeView === "scorecard" ? (
         // ==========================================
-        // VIEW 1: BẢNG ĐIỂM BSC (Modern Light Style)
+        // VIEW 1: BẢNG ĐIỂM BSC
         // ==========================================
-        <div className="space-y-6 animate-in fade-in duration-300">
+        <div className={`space-y-6 animate-in fade-in duration-300 ${presentationMode ? "scale-[1.03] origin-top" : ""}`}>
           
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -602,7 +646,7 @@ export const BscInteractiveDashboard = () => {
                   <h3 className="text-3xl font-extrabold text-slate-900 mt-1">
                     {scorecardResult.bscTotalScore.toFixed(2)}%
                   </h3>
-                  <p className="text-[10px] text-slate-450 mt-1">Tính theo tổng tỷ trọng KPI ({selectedDept === "IT" ? "100" : "90"}%)</p>
+                  <p className="text-[10px] text-slate-455 mt-1">Tính theo tổng tỷ trọng KPI ({selectedDept === "IT" ? "100" : "90"}%)</p>
                 </div>
                 <div className="h-12 w-12 rounded-xl border border-indigo-100 flex items-center justify-center font-bold text-indigo-650 bg-indigo-50/50 text-xs shadow-sm">
                   {selectedDept}
@@ -618,7 +662,7 @@ export const BscInteractiveDashboard = () => {
                     <span className={`h-2.5 w-2.5 rounded-full ${scorecardResult.ragDotClass}`} />
                     {scorecardResult.ragLabel}
                   </h3>
-                  <p className="text-[10px] text-slate-450 mt-1">Đánh giá theo % hoàn thành trung bình</p>
+                  <p className="text-[10px] text-slate-455 mt-1">Đánh giá theo % hoàn thành trung bình</p>
                 </div>
                 <div className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${scorecardResult.ragColorClass} border shadow-sm`}>
                   RAG
@@ -633,7 +677,7 @@ export const BscInteractiveDashboard = () => {
                   <h3 className="text-3xl font-extrabold text-slate-900 mt-1">
                     {scorecardResult.avgTaskProgress}%
                   </h3>
-                  <p className="text-[10px] text-slate-450 mt-1">
+                  <p className="text-[10px] text-slate-455 mt-1">
                     {scorecardResult.completedTasks} / {scorecardResult.totalTasks} nhiệm vụ hoàn thành
                   </p>
                 </div>
@@ -644,7 +688,7 @@ export const BscInteractiveDashboard = () => {
             </Card>
           </div>
 
-          {/* Table Card (Clean Enterprise Layout) */}
+          {/* Table Card */}
           <Card className="bg-white border-slate-200 shadow-sm overflow-hidden rounded-xl">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4 flex flex-row items-center justify-between">
               <div className="text-left">
@@ -680,7 +724,7 @@ export const BscInteractiveDashboard = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-150">
+                  <tr className="bg-slate-550/10 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-150">
                     <th className="px-4 py-3 w-28">Viễn cảnh</th>
                     <th className="px-4 py-3">Mục tiêu & Chỉ số</th>
                     <th className="px-4 py-3 w-20 text-center">Tỷ trọng</th>
@@ -704,7 +748,7 @@ export const BscInteractiveDashboard = () => {
                           </td>
                           <td className="px-4 py-4 align-top text-left">
                             <div className="font-bold text-slate-800">{kpi.objective}</div>
-                            <div className="text-[11px] text-slate-450 mt-0.5 leading-relaxed">{kpi.name}</div>
+                            <div className="text-[11px] text-slate-455 mt-0.5 leading-relaxed">{kpi.name}</div>
                             <div className="text-[9px] text-slate-400 mt-1 font-mono">Công thức: {kpi.formula}</div>
                           </td>
                           <td className="px-4 py-4 text-center font-bold text-slate-800 align-top bg-slate-50/20">
@@ -715,7 +759,6 @@ export const BscInteractiveDashboard = () => {
                           </td>
                           <td className="px-4 py-4 text-center align-top">
                             {kpi.id === "it-kpi-1" && selectedDept === "IT" ? (
-                              // Dynamic IT Budget Summary - Click to /budget
                               <div 
                                 onDoubleClick={() => window.open('/budget', '_blank')} 
                                 className="space-y-1 cursor-pointer select-none text-left bg-slate-50 border border-slate-200 p-2.5 rounded-xl hover:bg-slate-100/50 transition-colors shadow-sm" 
@@ -741,7 +784,6 @@ export const BscInteractiveDashboard = () => {
                                 {isExpanded ? <ChevronDown className="h-4 w-4 text-slate-400" /> : <ChevronRight className="h-4 w-4 text-slate-400" />}
                               </button>
                             ) : (
-                              // Manual input box
                               <div className="flex items-center space-x-1.5 justify-center">
                                 <input 
                                   type="text" 
@@ -769,7 +811,7 @@ export const BscInteractiveDashboard = () => {
                               <span className="text-slate-400 font-medium">-</span>
                             )}
                           </td>
-                          <td className="px-4 py-4 text-center font-bold text-indigo-650 align-top bg-slate-50/20">
+                          <td className="px-4 py-4 text-center font-bold text-indigo-655 align-top bg-slate-50/20">
                             {kpi.pct !== null ? `${kpi.score.toFixed(2)}%` : "-"}
                           </td>
                         </tr>
@@ -794,10 +836,10 @@ export const BscInteractiveDashboard = () => {
                                             variant="outline" 
                                             className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase tracking-wider ${
                                               task.progress === 100 
-                                                ? "bg-emerald-50 text-emerald-600 border-emerald-200/50" 
+                                                ? "bg-emerald-50 text-emerald-700 border-emerald-200/50" 
                                                 : task.progress > 0 
-                                                  ? "bg-amber-50 text-amber-600 border-amber-200/50" 
-                                                  : "bg-slate-200/50 text-slate-500 border-slate-300"
+                                                  ? "bg-amber-50 text-amber-700 border-amber-200/50" 
+                                                  : "bg-slate-200/50 text-slate-550 border-slate-300"
                                             }`}
                                           >
                                             {task.progress === 100 ? "COMPLETED" : task.progress > 0 ? "IN_PROGRESS" : "TODO"}
@@ -843,23 +885,20 @@ export const BscInteractiveDashboard = () => {
         <div className="space-y-6 animate-in fade-in duration-300">
           
           <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-xl flex items-start space-x-3 text-left">
-            <HelpCircle className="h-5 w-5 text-indigo-500 mt-0.5" />
+            <HelpCircle className="h-5 w-5 text-indigo-505 mt-0.5" />
             <div>
               <h4 className="font-bold text-indigo-950 text-sm">Hướng dẫn tương tác:</h4>
-              <p className="text-xs text-slate-550 mt-0.5">
+              <p className="text-xs text-slate-555 mt-0.5">
                 Nhấp chọn bất kỳ **Mục tiêu Công ty (Cột Trái)** hoặc **KPI của IT (Cột Phải)**. 
                 Hệ thống sẽ tự động vẽ đường liên kết chiến lược phát sáng và thuyết minh chi tiết sự tương tác điểm số ở bảng bên dưới.
               </p>
             </div>
           </div>
 
-          {/* Map Grid Container */}
           <div 
             ref={mapContainerRef} 
             className="relative bg-slate-50/50 rounded-3xl border border-slate-200 p-8 overflow-hidden shadow-sm"
           >
-            
-            {/* SVG Canvas for lines */}
             <svg className="absolute top-0 left-0 w-full h-full pointer-events-none z-10">
               <defs>
                 <linearGradient id="line-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -1036,7 +1075,7 @@ export const BscInteractiveDashboard = () => {
                   <h5 className="font-bold text-indigo-700 text-sm">
                     {activeMappings[selectedMapNode].title}
                   </h5>
-                  <p className="text-xs text-slate-450">
+                  <p className="text-xs text-slate-455">
                     {activeMappings[selectedMapNode].desc}
                   </p>
                   <div 
