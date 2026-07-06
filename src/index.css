@@ -97,47 +97,48 @@ All colors MUST be HSL.
 */
 
 :root {
-  --background: 210 40% 98%;
-  --foreground: 222.2 84% 4.9%;
+  --background: 220 75% 98%;
+  --foreground: 222 59% 9%;
   --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
+  --card-foreground: 222 59% 9%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 209 95% 45%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 94%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
-  --muted: 210 40% 96.1%;
+  --popover-foreground: 222 59% 9%;
+  --primary: 220 79% 15%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 218 57% 97%;
+  --secondary-foreground: 222 59% 9%;
+  --muted: 218 57% 97%;
   --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 183 87% 45%;
-  --accent-foreground: 210 40% 98%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 209 95% 45%;
-  --success: 145 65% 42%;
+  --accent: 210 47% 49%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 359 71% 55%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 216 20% 90%;
+  --input: 216 20% 90%;
+  --ring: 210 47% 49%;
+  --success: 153 100% 32%;
   --success-foreground: 0 0% 100%;
-  --warning: 38 95% 56%;
+  --warning: 35 81% 54%;
   --warning-foreground: 0 0% 100%;
-  --info: 209 95% 45%;
+  --info: 210 47% 49%;
   --info-foreground: 0 0% 100%;
-  --status-accept: 145 65% 42%;
-  --status-interview: 38 95% 56%;
-  --status-reject: 0 84.2% 60.2%;
+  --status-accept: 153 100% 32%;
+  --status-interview: 35 81% 54%;
+  --status-reject: 359 71% 55%;
   --status-pending: 215.4 16.3% 46.9%;
-  --gradient-primary: linear-gradient(135deg, hsl(209 95% 45%), hsl(183 87% 45%));
-  --gradient-success: linear-gradient(135deg, hsl(145 65% 42%), hsl(145 65% 52%));
-  --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(210 40% 98%));
-  --radius: 0.5rem;
-  --sidebar-background: 0 0% 98%;
-  --sidebar-foreground: 240 5.3% 26.1%;
-  --sidebar-primary: 240 5.9% 10%;
-  --sidebar-primary-foreground: 0 0% 98%;
-  --sidebar-accent: 240 4.8% 95.9%;
-  --sidebar-accent-foreground: 240 5.9% 10%;
-  --sidebar-border: 220 13% 91%;
-  --sidebar-ring: 217.2 91.2% 59.8%;
+  --gradient-primary: linear-gradient(135deg, hsl(220 79% 15%), hsl(210 47% 49%));
+  --gradient-success: linear-gradient(135deg, hsl(153 100% 32%), hsl(153 100% 42%));
+  --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(220 75% 98%));
+  --radius: 0.75rem;
+
+  --sidebar-background: 220 79% 15%;
+  --sidebar-foreground: 217 23% 82%;
+  --sidebar-primary: 40 66% 55%;
+  --sidebar-primary-foreground: 220 79% 15%;
+  --sidebar-accent: 220 79% 25%;
+  --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-border: 220 79% 20%;
+  --sidebar-ring: 210 47% 49%;
 }
 .dark {
   --background: 222.2 84% 4.9%;
@@ -271,5 +272,58 @@ All colors MUST be HSL.
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     line-clamp: 3;
+  }
+
+  /* 💎 Executive Dashboard Custom Theme Utilities */
+  .gradient-navy {
+    background: linear-gradient(135deg, hsl(220 79% 15%) 0%, hsl(220 79% 25%) 100%) !important;
+  }
+  .card-executive {
+    background: hsl(var(--card)) !important;
+    border: 1px solid hsl(var(--border)) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03) !important;
+    transition: all 0.2s ease-in-out;
+  }
+  .gradient-gold-line {
+    background: linear-gradient(90deg, transparent, hsl(40 66% 55%), transparent) !important;
+  }
+  .eyebrow {
+    font-family: 'Space Grotesk', sans-serif !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase !important;
+    color: hsl(var(--muted-foreground)) !important;
+    font-size: 0.6875rem !important;
+    font-weight: 600 !important;
+  }
+  .num {
+    font-variant-numeric: tabular-nums !important;
+    font-feature-settings: "tnum" !important;
+  }
+  .font-display {
+    font-family: 'Space Grotesk', sans-serif !important;
+  }
+
+  /* Soft Backgrounds */
+  .bg-primary-soft {
+    background-color: hsl(220 79% 95%) !important;
+  }
+  .bg-warning-soft {
+    background-color: hsl(44 100% 93%) !important;
+  }
+  .bg-success-soft {
+    background-color: hsl(138 67% 93%) !important;
+  }
+  .bg-danger-soft {
+    background-color: hsl(7 100% 96%) !important;
+  }
+  .bg-accent-soft {
+    background-color: hsl(210 47% 94%) !important;
+  }
+  .bg-surface-2 {
+    background-color: hsl(var(--secondary)) !important;
+  }
+  .bg-surface {
+    background-color: hsl(var(--card)) !important;
   }
 }
