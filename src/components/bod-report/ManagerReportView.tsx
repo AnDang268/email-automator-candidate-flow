@@ -70,16 +70,16 @@ export const ManagerReportView = () => {
       const { data: profile } = await supabase.from('profiles').select('department').eq('id', user.id).single();
       const departmentName = profile?.department || 'IT'; // Default to IT if not set
 
-      // Resolve department UUID from departments table
+      // Resolve department code from departments table
       const { data: departmentRecord } = await supabase
         .from('departments')
-        .select('id')
+        .select('code')
         .or(`name.eq."${departmentName}",code.eq."${departmentName}"`)
         .maybeSingle();
 
-      const departmentId = departmentRecord?.id;
+      const departmentCode = departmentRecord?.code;
 
-      if (!departmentId) {
+      if (!departmentCode) {
         throw new Error(t('bodReport.errorDeptNotFound', { name: departmentName }));
       }
 
@@ -89,7 +89,7 @@ export const ManagerReportView = () => {
         .select('id')
         .eq('year', newReport.year)
         .eq('quarter', newReport.quarter)
-        .eq('department_id', departmentId)
+        .eq('department_id', departmentCode)
         .maybeSingle();
 
       if (existingReport) {
@@ -101,7 +101,7 @@ export const ManagerReportView = () => {
         .insert([{
           ...newReport,
           manager_id: user.id,
-          department_id: departmentId,
+          department_id: departmentCode,
           status: 'DRAFT'
         }])
         .select()
