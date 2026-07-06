@@ -89,7 +89,7 @@ const FALLBACK_STRATEGIC_MAPPINGS = {
     title: "CTY-9: Tăng tỷ lệ tự động hóa quy trình (Chỉ số Công ty - Trọng số 10%)",
     desc: "Mục tiêu đưa tối thiểu 30% quy trình nội bộ vận hành tự động qua n8n/RPA.",
     impacts: ["it-kpi-6"],
-    explanation: "<strong>Liên kết TRỰC TIẾP (100%):</strong> <ul><li class='mt-1.5'><strong>IT-6 (Đào tạo & Triển khai Automation):</strong> IT tổ chức 4 buổi học N8N hướng dẫn các phòng ban và trực tiếp xây dựng các flow cốt lõi. IT hoàn thành đúng tiến độ sẽ trực tiếp mang lại 10% điểm số tổng của chỉ số CTY-9 trên BSC Công ty.</li></ul>"
+    explanation: "<strong>Liên kết TRỰC TIẾP (100%):</strong> <ul><li class='mt-1.5'><strong>IT-6 (Đào tạo & Triển khai Automation):</strong> IT tổ chức 3 lớp hướng dẫn sử dụng N8N và triển khai 6 luồng automation để tự động hóa công việc. IT hoàn thành đúng tiến độ sẽ trực tiếp mang lại 10% điểm số tổng của chỉ số CTY-9 trên BSC Công ty.</li></ul>"
   },
   "cty-kpi-11": {
     title: "CTY-11: Nâng cao năng lực triển khai dự án (Chỉ số Công ty - Trọng số 10%)",
@@ -129,13 +129,13 @@ const FALLBACK_STRATEGIC_MAPPINGS = {
   },
   "it-kpi-6": {
     title: "IT-6: Tự động hóa & Đào tạo N8N (Trọng số IT: 25%)",
-    desc: "Cấu hình 6 luồng automation và tổ chức 4 buổi học cho toàn công ty.",
+    desc: "Triển khai 3 lớp hướng dẫn sử dụng N8N cho các phòng ban và 6 luồng automation tự động.",
     impacts: ["cty-kpi-9"],
     explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp trực tiếp 100% vào mục tiêu tự động hóa 30% quy trình nội bộ của toàn doanh nghiệp (<strong>CTY-9</strong>)."
   }
 };
 
-// High-fidelity presentation WBS Tasks fallback to ensure perfect display on screens
+// High-fidelity WBS Tasks mock list to guarantee successful, beautifully-aligned visual rendering
 const MOCK_TASKS = {
   IT: {
     Q1: [
@@ -144,7 +144,8 @@ const MOCK_TASKS = {
       { id: "mock-3", kpiId: "it-kpi-3", code: "2.1", title: "Giải pháp dán tem LotNo + Mã hàng", deliverable: "Quy trình dán tem nhãn", owner: "IT & Vendor", progress: 100 },
       { id: "mock-4", kpiId: "it-kpi-3", code: "2.2", title: "Xây dựng thủ tục lưu trữ theo dõi lô", deliverable: "API tracking hoàn thành", owner: "IT & Vendor", progress: 100 },
       { id: "mock-5", kpiId: "it-kpi-2", code: "3.1", title: "Kiểm tra hiện trạng CRM", deliverable: "Bản phân tích GAP CRM", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-6", kpiId: "it-kpi-6", code: "4.1", title: "Xác định top 5 cơ hội tự động hóa", deliverable: "Danh sách 5 quy trình đề xuất", owner: "IT & Vendor", progress: 100 }
+      { id: "mock-6", kpiId: "it-kpi-6", code: "4.1", title: "Khảo sát nhu cầu tự động hóa và lập danh mục đề xuất 6 luồng quy trình", deliverable: "Danh sách 6 luồng quy trình được phê duyệt", owner: "IT & Vendor", progress: 100 },
+      { id: "mock-50", kpiId: "it-kpi-5", code: "5.0", title: "Nghiên cứu các lộ trình và phương án tự học Machine Learning", deliverable: "Tài liệu phương pháp tự học hoàn thành", owner: "IT & Vendor", progress: 100 }
     ],
     Q2: [
       { id: "mock-7", kpiId: "it-kpi-4", code: "1.3", title: "Phát triển mô hình và thuật toán dự báo", deliverable: "Thuật toán ML chạy thử nghiệm", owner: "IT & Vendor", progress: 100 },
@@ -155,13 +156,13 @@ const MOCK_TASKS = {
       { id: "mock-12", kpiId: "it-kpi-3", code: "2.4", title: "Chạy và giám sát giai đoạn & nghiệm thu", deliverable: "Hệ thống App Kho golive hoàn thành", owner: "IT & Vendor", progress: 100 },
       { id: "mock-13", kpiId: "it-kpi-2", code: "3.2", title: "Bổ sung thông tin và mapping theo flow", deliverable: "Flow CRM đồng bộ dữ liệu", owner: "IT & Vendor", progress: 100 },
       { id: "mock-14", kpiId: "it-kpi-2", code: "3.3", title: "Tùy chỉnh giao diện CRM thu thập mã lý do", deliverable: "CRM đáp ứng yêu cầu quản lý", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-15", kpiId: "it-kpi-5", code: "5.1", title: "Chuẩn bị tài liệu đào tạo Machine Learning", deliverable: "Tài liệu đào tạo hoàn thành", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "Phát triển quy trình #3-5: tự động hóa", deliverable: "6 luồng automation hoạt động", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "Tổ chức đào tạo N8N & triển khai", deliverable: "Tài liệu đào tạo N8N hoàn thành", owner: "IT & Vendor", progress: 100 }
+      { id: "mock-15", kpiId: "it-kpi-5", code: "5.1", title: "Tìm phương án học, lộ trình tự học Machine Learning & đề xuất chi phí học tập", deliverable: "Bản đề xuất phương án và chi phí học tập hoàn thành", owner: "IT & Vendor", progress: 100 },
+      { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định", deliverable: "6 luồng automation vận hành chính thức", owner: "IT & Vendor", progress: 100 },
+      { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "Soạn thảo tài liệu và chuẩn bị chương trình hướng dẫn sử dụng N8N", deliverable: "Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành", owner: "IT & Vendor", progress: 100 }
     ],
     Q3: [
-      { id: "mock-18", kpiId: "it-kpi-5", code: "5.2", title: "Tổ chức đào tạo Machine Learning thực tế", deliverable: "Khóa đào tạo ML hoàn thành", owner: "IT & Vendor", progress: 0 },
-      { id: "mock-19", kpiId: "it-kpi-6", code: "5.3", title: "Tổ chức đào tạo N8N (4 buổi) cho các phòng ban", deliverable: "4 buổi đào tạo hoàn thành", owner: "IT & Vendor", progress: 0 }
+      { id: "mock-18", kpiId: "it-kpi-5", code: "5.2", title: "Tham gia khóa học Machine Learning ứng dụng & áp dụng vào dự án thực tế", deliverable: "Chứng chỉ hoàn thành khóa học và áp dụng mô hình dự báo", owner: "IT & Vendor", progress: 0 },
+      { id: "mock-19", kpiId: "it-kpi-6", code: "4.4", title: "Tổ chức 3 lớp hướng dẫn thực hành về N8N cho nhân sự các phòng ban", deliverable: "3 lớp hướng dẫn hoàn thành & khảo sát đánh giá", owner: "IT & Vendor", progress: 0 }
     ],
     Q4: []
   }
@@ -362,48 +363,68 @@ export const BscInteractiveDashboard = () => {
     const qNum = parseInt(selectedPeriod.replace("Q", ""));
     
     // Resolve tasks: If YEAR is selected, combine all quarters. If a specific quarter is selected, load only that quarter.
-    let sourceTasks = [];
+    let dbTasks = [];
+    let fallbackTasks = [];
+
     if (selectedPeriod === "YEAR") {
       const q1t = MOCK_TASKS[selectedDept]?.["Q1"] || [];
       const q2t = MOCK_TASKS[selectedDept]?.["Q2"] || [];
       const q3t = MOCK_TASKS[selectedDept]?.["Q3"] || [];
       const q4t = MOCK_TASKS[selectedDept]?.["Q4"] || [];
-      sourceTasks = [...q1t, ...q2t, ...q3t, ...q4t];
+      fallbackTasks = [...q1t, ...q2t, ...q3t, ...q4t];
+      
+      // Attempt to load from database reports as well
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if (r.tasks && r.tasks.length > 0) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
     } else {
       const activeReport = reports?.find(r => r.quarter === qNum);
-      const dbTasks = activeReport?.tasks && activeReport.tasks.length > 0 ? activeReport.tasks : [];
-      const fallbackTasks = MOCK_TASKS[selectedDept]?.[selectedPeriod] || [];
-      sourceTasks = dbTasks.length > 0 ? dbTasks : fallbackTasks;
+      dbTasks = activeReport?.tasks && activeReport.tasks.length > 0 ? activeReport.tasks : [];
+      fallbackTasks = MOCK_TASKS[selectedDept]?.[selectedPeriod] || [];
     }
 
-    const queryKeyId = `${selectedPeriod}-${selectedYear}-${sourceTasks.length}-${selectedDept}`;
+    // Map database tasks cleanly
+    const mappedDbTasks = dbTasks.map((t: any) => {
+      const match = t.title.match(/^(\d+\.\d+)/);
+      const code = match ? match[1] : "";
+      
+      let kpiId = "";
+      if (code.startsWith("1.")) kpiId = "it-kpi-4";
+      else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+      else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+      else if (code.startsWith("4.") || code.startsWith("5.")) kpiId = "it-kpi-6";
+      else if (t.kpiId) kpiId = t.kpiId;
+
+      return {
+        id: t.id,
+        kpiId,
+        code: code || t.code || "",
+        title: t.title,
+        deliverable: t.description || t.deliverable || "",
+        owner: "IT & Vendor",
+        progress: t.progress || 0,
+        report_id: t.report_id || ""
+      };
+    });
+
+    // Merge high-fidelity fallback tasks for any KPI that does NOT have tasks in database to guarantee a complete scorecard
+    const mergedTasks = [...mappedDbTasks];
+    fallbackTasks.forEach((ft: any) => {
+      const kpiHasDbTasks = mappedDbTasks.some(dt => dt.kpiId === ft.kpiId);
+      if (!kpiHasDbTasks) {
+        mergedTasks.push(ft);
+      }
+    });
+
+    const queryKeyId = `${selectedPeriod}-${selectedYear}-${mergedTasks.length}-${selectedDept}`;
     
     if (lastProcessedKey.current !== queryKeyId) {
       lastProcessedKey.current = queryKeyId;
-      
-      const mapped = sourceTasks.map((t: any) => {
-        const match = t.title.match(/^(\d+\.\d+)/);
-        const code = match ? match[1] : "";
-        
-        let kpiId = "";
-        if (code.startsWith("1.")) kpiId = "it-kpi-4";
-        else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-        else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-        else if (code.startsWith("4.") || code.startsWith("5.")) kpiId = "it-kpi-6";
-        else if (t.kpiId) kpiId = t.kpiId; // Use mock assigned kpiId
-
-        return {
-          id: t.id,
-          kpiId,
-          code: code || t.code || "",
-          title: t.title,
-          deliverable: t.description || t.deliverable || "",
-          owner: "IT & Vendor",
-          progress: t.progress || 0,
-          report_id: t.report_id || ""
-        };
-      });
-      setLocalTasks(mapped);
+      setLocalTasks(mergedTasks);
     }
   }, [reports, selectedPeriod, selectedYear, selectedDept]);
 
@@ -781,7 +802,7 @@ export const BscInteractiveDashboard = () => {
                     return (
                       <>
                         <tr key={kpi.id} className="hover:bg-slate-50/50">
-                          <td className="px-4 py-4 font-bold text-slate-450 border-r border-slate-100 align-top text-left">
+                          <td className="px-4 py-4 font-bold text-slate-455 border-r border-slate-100 align-top text-left">
                             {kpi.perspective}
                           </td>
                           <td className="px-4 py-4 align-top text-left">
