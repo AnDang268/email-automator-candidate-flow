@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&display=swap');
+
 /* Import Design System - must come before @tailwind */
 @import "./styles/design-system.css";
 
@@ -11,6 +13,50 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Global Typography Overrides */
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+h1, h2, h3, h4, h5, h6, .font-heading {
+  font-family: 'Space Grotesk', sans-serif !important;
+}
+
+/* Executive Navy Glassmorphic Helper Styles */
+.bg-glass-navy {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.bg-glass-navy-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.bg-glass-navy-hover:hover {
+  border-color: rgba(99, 102, 241, 0.35) !important;
+  box-shadow: 0 0 25px rgba(99, 102, 241, 0.15) !important;
+  background-color: rgba(15, 23, 42, 0.6) !important;
+}
+
+.glow-success {
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.25) !important;
+}
+
+.glow-warning {
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.25) !important;
+}
+
+.glow-danger {
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.25) !important;
+}
+
+.glow-indigo {
+  box-shadow: 0 0 15px rgba(99, 102, 241, 0.25) !important;
+}
+
 
 /* Global Tab & Title Fixes - Applied inline to avoid import errors */
 
