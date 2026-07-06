@@ -44,17 +44,30 @@ export const ManagerReportView = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return [];
 
-      const { data, error } = await supabase
+      // Check if user is admin
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      const isAdmin = profile?.role === 'admin';
+
+      let query = supabase
         .from('bod_quarterly_reports')
         .select(`
           *,
           department:departments(name),
           tasks:bod_quarterly_tasks(*)
         `)
-        .eq('manager_id', user.id)
         .order('year', { ascending: false })
         .order('quarter', { ascending: false });
-      
+
+      if (!isAdmin) {
+        query = query.eq('manager_id', user.id);
+      }
+
+      const { data, error } = await query;
       if (error) throw error;
       return data;
     }
