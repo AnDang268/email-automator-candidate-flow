@@ -26,13 +26,13 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { QuarterlyDashboard } from "@/components/bod-report/QuarterlyDashboard";
-
 import { ManagerReportView } from "@/components/bod-report/ManagerReportView";
+import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveDashboard";
 
 export default function BODReport() {
   const { profile } = useAuth();
   const { can } = usePermissions();
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [activeTab, setActiveTab] = useState("bsc");
   const { t } = useTranslation();
 
   // Determine available tabs based on permissions
@@ -49,10 +49,14 @@ export default function BODReport() {
         />
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
+          <TabsList className="grid w-full grid-cols-4 lg:w-[550px]">
             <TabsTrigger value="dashboard" className="flex items-center gap-2">
               <LayoutDashboard className="h-4 w-4" />
               {t('reports.overview')}
+            </TabsTrigger>
+            <TabsTrigger value="bsc" className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4" />
+              Bản đồ BSC & KPI
             </TabsTrigger>
             <TabsTrigger value="manage" className="flex items-center gap-2">
               <ClipboardCheck className="h-4 w-4" />
@@ -74,6 +78,10 @@ export default function BODReport() {
                 <p className="text-muted-foreground mt-2">{t('reports.restrictedBODDesc')}</p>
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="bsc" className="mt-6">
+            <BscInteractiveDashboard />
           </TabsContent>
 
           <TabsContent value="manage" className="mt-6">
