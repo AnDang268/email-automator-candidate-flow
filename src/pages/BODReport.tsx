@@ -80,7 +80,7 @@ export default function BODReport() {
         
         {/* Fixed Header & Tabs Container (Hides in full-screen TV presentation mode) */}
         {!presentationMode && (
-          <header className="sticky top-0 z-40 border-b border-border bg-background transition-all duration-300 w-full text-left">
+          <header className={`fixed top-0 right-0 left-0 ${sidebarExpanded ? 'lg:left-72' : 'lg:left-16'} z-50 border-b border-border bg-white dark:bg-[#0B192C] transition-all duration-300 w-auto text-left shadow-sm`}>
             <div className="mx-auto max-w-[1480px] px-6 lg:px-10">
               <div className="flex h-16 items-center justify-between gap-6">
                 <div className="flex items-center gap-4">
