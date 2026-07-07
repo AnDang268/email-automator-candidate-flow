@@ -189,7 +189,7 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
       />
       <div
         className={`flex-1 transition-all duration-300 ease-in-out ${sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
-          } ml-0 sidebar-content-area overflow-y-auto overflow-x-hidden`}
+          } ml-0 sidebar-content-area overflow-y-auto overflow-x-clip`}
         data-sidebar-expanded={sidebarExpanded}
       >
         <main className="w-full relative flex flex-col min-h-screen">
