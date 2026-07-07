@@ -8,6 +8,12 @@ import {
   ResponsiveContainer
 } from "@/components/ui/responsive-layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useSidebar } from "@/components/ui/sidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -90,25 +96,34 @@ export default function BODReport() {
                     />
                   </div>
                   
-                  {/* Export PDF Button */}
-                  <button
-                    type="button"
-                    onClick={() => setExportPdfTrigger(prev => prev + 1)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-input bg-surface px-3 h-10 text-sm font-medium hover:bg-muted cursor-pointer transition-colors"
-                  >
-                    <FileText className="h-4 w-4 text-rose-500" />
-                    Xuất PDF
-                  </button>
-
-                  {/* Export PPTX Button */}
-                  <button
-                    type="button"
-                    onClick={() => setExportPptxTrigger(prev => prev + 1)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-input bg-surface px-3 h-10 text-sm font-medium hover:bg-muted cursor-pointer transition-colors"
-                  >
-                    <Presentation className="h-4 w-4 text-orange-500" />
-                    Xuất PPTX
-                  </button>
+                  {/* Export Button Dropdown */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-2 rounded-lg border border-input bg-surface px-3 h-10 text-sm font-medium hover:bg-muted cursor-pointer transition-colors"
+                      >
+                        <Download className="h-4 w-4" />
+                        Xuất báo cáo
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48 bg-surface border border-border rounded-lg shadow-md p-1 z-50">
+                      <DropdownMenuItem 
+                        onClick={() => setExportPdfTrigger(prev => prev + 1)}
+                        className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md hover:bg-secondary cursor-pointer"
+                      >
+                        <FileText className="h-4 w-4 text-rose-500" />
+                        Xuất PDF (.pdf)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => setExportPptxTrigger(prev => prev + 1)}
+                        className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md hover:bg-secondary cursor-pointer"
+                      >
+                        <Presentation className="h-4 w-4 text-orange-500" />
+                        Xuất PowerPoint (.pptx)
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   
                   {/* Presentation Mode Button */}
                   <button 
