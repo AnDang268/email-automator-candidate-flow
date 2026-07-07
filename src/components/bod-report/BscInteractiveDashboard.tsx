@@ -2104,7 +2104,10 @@ export const BscInteractiveDashboard = ({
             <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
               <div className="flex items-center justify-between gap-4">
                 <div className="text-left">
-                  <p className="eyebrow">Điểm tổng BSC</p>
+                  <p className="eyebrow flex items-center gap-1">
+                    Điểm tổng BSC
+                    <HelpCircle className="h-3 w-3 text-slate-400 cursor-help" title="Tổng điểm BSC = Tổng (% Đạt * Trọng số) của tất cả các KPI. Phản ánh mức độ hoàn thành chiến lược trọng số." />
+                  </p>
                   <h3 className="text-3xl font-bold text-primary mt-1.5 num">
                     {scorecardResult.bscTotalScore.toFixed(2)}%
                   </h3>
@@ -2120,7 +2123,10 @@ export const BscInteractiveDashboard = ({
             <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
               <div className="flex items-center justify-between gap-4">
                 <div className="text-left font-sans">
-                  <p className="eyebrow">Trạng thái hoàn thành</p>
+                  <p className="eyebrow flex items-center gap-1">
+                    Trạng thái hoàn thành
+                    <HelpCircle className="h-3 w-3 text-slate-400 cursor-help" title="Đánh giá RAG theo tỷ lệ hoàn thành trung bình của tất cả KPI: Đạt yêu cầu (>=95%), Cảnh báo (80%-94%), Chưa đạt (<80%)." />
+                  </p>
                   <h3 className="text-xl font-bold mt-2 text-primary flex items-center gap-2 font-heading">
                     <span className={`h-2.5 w-2.5 rounded-full ${
                       scorecardResult.ragLabel === "Đạt yêu cầu" ? "bg-emerald-500" : 
@@ -2143,7 +2149,10 @@ export const BscInteractiveDashboard = ({
             <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
               <div className="flex items-center justify-between gap-4">
                 <div className="text-left">
-                  <p className="eyebrow">Tiến độ công việc</p>
+                  <p className="eyebrow flex items-center gap-1">
+                    Tiến độ công việc
+                    <HelpCircle className="h-3 w-3 text-slate-400 cursor-help" title="Tỷ lệ số đầu việc con WBS đã hoàn thành (tiến độ đạt 100%) trên tổng số đầu việc." />
+                  </p>
                   <h3 className="text-3xl font-bold text-accent mt-1.5 num">
                     {scorecardResult.avgTaskProgress}%
                   </h3>
@@ -2276,16 +2285,8 @@ export const BscInteractiveDashboard = ({
                                   <div className="text-[10px] font-bold text-slate-700 truncate">
                                     {kpi.id === "it-kpi-1" && selectedDept === "IT" ? (
                                       `Thực chi: ${(budgetData?.actualSpent / 1000000).toFixed(1)}M / ${(budgetData?.totalPlanned / 1000000).toFixed(1)}M`
-                                    ) : kpi.id === "it-kpi-2" && selectedDept === "IT" ? (
-                                      "4/4 hạng mục hoàn thành"
-                                    ) : kpi.id === "it-kpi-3" && selectedDept === "IT" ? (
-                                      "Launching APP kho đúng hạn Q2"
-                                    ) : kpi.id === "it-kpi-4" && selectedDept === "IT" ? (
-                                      "6/6 hạng mục hoàn thành"
-                                    ) : kpi.id === "it-kpi-5" && selectedDept === "IT" ? (
-                                      "2/3 khóa học đã hoàn thành"
-                                    ) : kpi.id === "it-kpi-6" && selectedDept === "IT" ? (
-                                      "7/8 workflow đã go-live"
+                                    ) : kpiTasks.length > 0 ? (
+                                      `${kpiTasks.filter((t: any) => t.progress === 100).length}/${kpiTasks.length} nhiệm vụ hoàn thành`
                                     ) : (
                                       `Đạt ${kpi.pct?.toFixed(0)}%`
                                     )}
@@ -2344,7 +2345,10 @@ export const BscInteractiveDashboard = ({
 
                               {/* Điểm quy đổi */}
                               <div className="text-center min-w-16">
-                                <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider">Điểm</span>
+                                <span className="text-[10px] text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
+                                  Điểm
+                                  <HelpCircle className="h-2.5 w-2.5 text-slate-400 cursor-help" title="Điểm quy đổi = % Đạt * Trọng số KPI. Điểm này cộng dồn trực tiếp vào Điểm tổng BSC." />
+                                </span>
                                 <span className="font-black text-amber-500 mt-1 block">{(kpi.score).toFixed(2)}%</span>
                               </div>
 

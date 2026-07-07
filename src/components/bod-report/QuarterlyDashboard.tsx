@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { exportToPdf, exportToPptx, ExportReportData } from "@/utils/reportExportHelper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -163,6 +163,38 @@ interface QuarterlyDashboardProps {
   exportPptxTrigger?: number;
 }
 
+const getTaskDeliverable = (code: string, title: string, description: string) => {
+  const c = code.trim();
+  if (c === "1.1") return "File dữ liệu lịch sử 3 năm nhập/xuất/tồn (Excel, CSV)";
+  if (c === "1.2") return "Cấu trúc kho dữ liệu database & thủ tục nạp dữ liệu hoàn chỉnh";
+  if (c === "1.3") return "Mô hình học máy dự báo với độ chính xác >= 80%";
+  if (c === "1.4") return "Quy trình/thủ tục lưu trữ tham số đầu vào XML và kết quả dự báo";
+  if (c === "1.5") return "Dashboard hiển thị kết quả dự báo chênh lệch nhu cầu & mua hàng";
+  if (c === "1.6") return "Tài liệu đào tạo & 100% nhân sự phòng PP sử dụng thành thạo";
+  if (c === "2.1") return "Quy cách gen mã hàng/số lô và quy trình dán tem nhãn";
+  if (c === "2.2") return "Quy trình số hóa quản lý số lô (tạo mới, cập nhật, truy vết)";
+  if (c === "2.3") return "100% nhân viên kho sử dụng thành thạo App Kho quét mã";
+  if (c === "2.4") return "App Kho nghiệm thu go-live vận hành chính thức";
+  if (c === "3.1") return "Khảo sát hiện trạng, Gap Analysis bổ sung trường lý do trên CRM";
+  if (c === "3.2") return "Cổng thông tin đặt hàng CRM dành cho NPP trên Web chạy thử";
+  if (c === "3.3") return "Luồng ZNS gửi thông báo Zalo & cấu hình Email marketing tự động";
+  if (c === "3.4") return "Hệ thống báo cáo đánh giá hiệu quả chăm sóc khách hàng";
+  if (c === "4.1") return "Danh mục ưu tiên đề xuất 6 luồng tự động hóa quy trình";
+  if (c === "4.2") return "6 luồng automation n8n vận hành chính thức";
+  if (c === "4.3") return "Bộ tài liệu hướng dẫn sử dụng công cụ tự động hóa N8N";
+  if (c === "4.4") return "3 lớp thực hành N8N cho các phòng ban hoàn thành";
+  if (c === "5.0" || c === "5.1") return "Bản đề xuất lộ trình và chi phí học tập Machine Learning";
+  if (c === "5.2") return "Chứng chỉ hoàn thành khóa học và áp dụng mô hình dự báo";
+  if (c === "5.3" || c === "5.4") return "Báo cáo tổng kết ứng dụng ML thực tế năm 2026";
+  
+  if (description) {
+    const match = description.match(/Đầu ra:\s*(.*)/i);
+    if (match) return match[1];
+    return description;
+  }
+  return "Nghiệm thu phần mềm golive thực tế";
+};
+
 const QuarterlyDashboardContent = ({
   searchQuery = "",
   presentationMode = false,
@@ -180,6 +212,61 @@ const QuarterlyDashboardContent = ({
   const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const [localTasks, setLocalTasks] = useState<any[]>([]);
+  const [wbsGroupBy, setWbsGroupBy] = useState<"none" | "quarter" | "kpi">("quarter");
+  const [editingTask, setEditingTask] = useState<string | null>(null);
+  const [tempDescription, setTempDescription] = useState<string>("");
+
+  const getGroupedTasks = () => {
+    if (wbsGroupBy === "none") {
+      return [{ key: "all", name: "Tất cả nhiệm vụ WBS", tasks: activeTasks }];
+    }
+    
+    if (wbsGroupBy === "quarter") {
+      const groups: Record<string, any[]> = {};
+      activeTasks.forEach((task: any, idx: number) => {
+        const parentReport = reports?.find(r => r.id === task.report_id);
+        const periodText = parentReport ? `Quý ${parentReport.quarter}` : "Chưa xác định";
+        if (!groups[periodText]) groups[periodText] = [];
+        groups[periodText].push(task);
+      });
+      
+      const sortedKeys = Object.keys(groups).sort((a, b) => a.localeCompare(b));
+      return sortedKeys.map(k => ({ key: k, name: k, tasks: groups[k] }));
+    }
+    
+    if (wbsGroupBy === "kpi") {
+      const groups: Record<string, any[]> = {};
+      const kpiNameMap: Record<string, string> = {
+        "it-kpi-1": "IT-1: Kiểm soát hiệu quả chi phí IT",
+        "it-kpi-2": "IT-2: Cải tiến hệ thống CRM",
+        "it-kpi-3": "IT-3: Nâng cao hiệu quả quản lý & vận hành Kho",
+        "it-kpi-4": "IT-4: Nâng cao hiệu quả hoạt động mua hàng",
+        "it-kpi-5": "IT-5: Nâng cao kỹ năng phân tích với Machine Learning",
+        "it-kpi-6": "IT-6: Tự động hóa & Đào tạo N8N"
+      };
+      
+      activeTasks.forEach((task: any) => {
+        const match = task.title.match(/^(\d+\.\d+)/);
+        const code = match ? match[1] : "";
+        let kpiId = task.kpiId || task.kpi_id || "";
+        if (!kpiId && code) {
+          if (code.startsWith("1.")) kpiId = "it-kpi-4";
+          else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+          else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+          else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+          else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+        }
+        const kpiName = kpiNameMap[kpiId] || "Chỉ số khác / Chưa phân loại";
+        if (!groups[kpiName]) groups[kpiName] = [];
+        groups[kpiName].push(task);
+      });
+      
+      const sortedKeys = Object.keys(groups).sort((a, b) => a.localeCompare(b));
+      return sortedKeys.map(k => ({ key: k, name: k, tasks: groups[k] }));
+    }
+    
+    return [];
+  };
 
   // 1. QUERY: Fetch dynamic KPI definitions from app_config (Database driven)
   const { data: configData } = useQuery({
@@ -647,7 +734,7 @@ const QuarterlyDashboardContent = ({
         const dbStatus = t.progress === 100 ? "COMPLETED" : (t.progress > 0 ? "IN_PROGRESS" : "TODO");
         const { error } = await supabase
           .from("bod_quarterly_tasks")
-          .update({ progress: t.progress, status: dbStatus })
+          .update({ progress: t.progress, status: dbStatus, description: t.description })
           .eq("id", t.id);
         
         if (error) throw error;
@@ -1715,10 +1802,25 @@ const QuarterlyDashboardContent = ({
 
       {/* SECTION 4: CHI TIẾT KẾT QUẢ CỦA KPI */}
       <div className="card-executive p-6 bg-surface border border-border rounded-xl text-left overflow-hidden">
-        <div className="pb-3 border-b border-border">
-          <p className="eyebrow">Nhiệm vụ WBS</p>
-          <h3 className={`font-display text-lg font-semibold text-primary mt-1 font-heading`}>Chi tiết đầu ra và tiến độ công việc WBS</h3>
-          <p className="text-xs text-muted-foreground font-sans mt-0.5">Danh sách các nhiệm vụ cụ thể được giao cùng đầu ra cam kết thực hiện trong Quý</p>
+        <div className="pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p className="eyebrow">Nhiệm vụ WBS</p>
+            <h3 className={`font-display text-lg font-semibold text-primary mt-1 font-heading`}>Chi tiết đầu ra và tiến độ công việc WBS</h3>
+            <p className="text-xs text-muted-foreground font-sans mt-0.5">Danh sách các nhiệm vụ cụ thể được giao cùng đầu ra cam kết thực hiện trong Quý</p>
+          </div>
+          
+          <div className="flex items-center gap-2 shrink-0 font-sans text-xs font-semibold">
+            <span className="text-slate-400">Gom nhóm theo:</span>
+            <select
+              value={wbsGroupBy}
+              onChange={(e) => setWbsGroupBy(e.target.value as any)}
+              className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-semibold focus:outline-none focus:ring-1 focus:ring-accent"
+            >
+              <option value="none">Không gom nhóm</option>
+              <option value="quarter">Gom nhóm theo Quý</option>
+              <option value="kpi">Gom nhóm theo KPI</option>
+            </select>
+          </div>
         </div>
         <div className="overflow-x-auto mt-4">
           <table className={`w-full text-left border-collapse ${presentationMode ? "text-sm" : "text-xs"}`}>
@@ -1734,55 +1836,103 @@ const QuarterlyDashboardContent = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-xs text-foreground font-semibold font-sans">
-              {activeTasks.length > 0 ? (
-                activeTasks.map((task: any, idx: number) => {
-                  const match = task.title.match(/^(\d+\.\d+)/);
-                  const code = match ? match[1] : `1.${idx+1}`;
-                  const title = task.title.replace(/^(\d+\.\d+)\s*/, "");
-                  const parentReport = reports?.find(r => r.id === task.report_id);
-                  const periodText = parentReport ? `Quý ${parentReport.quarter}` : "N/A";
-
+              {(() => {
+                const grouped = getGroupedTasks();
+                const totalCount = grouped.reduce((sum, g) => sum + g.tasks.length, 0);
+                if (totalCount === 0) {
                   return (
-                    <tr key={task.id} className="hover:bg-muted/40 transition-colors">
-                      <td className={`px-4 py-3.5 text-center font-bold text-primary bg-primary-soft/30 border-r border-border ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
-                        {code}
-                      </td>
-                      <td className={`px-4 py-3.5 text-center font-semibold text-slate-650 bg-slate-50/50 border-r border-border ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
-                        {periodText}
-                      </td>
-                      <td className={`px-4 py-3.5 font-bold text-primary font-heading ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
-                        {title}
-                      </td>
-                      <td className={`px-4 py-3.5 text-muted-foreground leading-relaxed font-sans ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
-                        {task.description || "Nghiệm thu phần mềm golive thực tế"}
-                      </td>
-                      <td className={`px-4 py-3.5 text-center text-muted-foreground ${presentationMode ? "md:px-6 md:py-5" : ""}`}>
-                        Phòng IT & Vendor
-                      </td>
-                      <td className={`px-4 py-3.5 text-center num font-bold text-primary ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
-                        {task.progress}%
-                      </td>
-                      <td className={`px-4 py-3.5 text-center ${presentationMode ? "md:px-6 md:py-5" : ""}`}>
-                        <span className={`px-2 py-0.5 rounded text-[9px] font-bold border uppercase tracking-wider ${
-                          task.progress === 100 
-                            ? "bg-success-soft text-success border-success-soft/30" 
-                            : task.progress > 0 
-                              ? "bg-warning-soft text-warning border-warning-soft/30" 
-                              : "bg-muted text-muted-foreground border-border"
-                        }`}>
-                          {task.progress === 100 ? "Completed" : task.progress > 0 ? "In Progress" : "Todo"}
-                        </span>
+                    <tr>
+                      <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground italic">
+                        Chưa có đầu việc con WBS nào được định nghĩa cho năm và kỳ báo cáo này.
                       </td>
                     </tr>
                   );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground italic">
-                    Chưa có đầu việc con WBS nào được định nghĩa cho năm và kỳ báo cáo này.
-                  </td>
-                </tr>
-              )}
+                }
+                
+                return grouped.map((group) => (
+                  <Fragment key={group.key}>
+                    {/* Render Group Header Row if not "none" */}
+                    {wbsGroupBy !== "none" && group.tasks.length > 0 && (
+                      <tr className="bg-slate-50/50 dark:bg-slate-800/25 border-b border-border">
+                        <td colSpan={7} className="px-4 py-2.5 font-bold text-accent text-xs font-heading">
+                          📁 {group.name} ({group.tasks.length} nhiệm vụ)
+                        </td>
+                      </tr>
+                    )}
+                    {group.tasks.map((task: any, idx: number) => {
+                      const match = task.title.match(/^(\d+\.\d+)/);
+                      const code = match ? match[1] : `1.${idx+1}`;
+                      const title = task.title.replace(/^(\d+\.\d+)\s*/, "");
+                      const parentReport = reports?.find(r => r.id === task.report_id);
+                      const periodText = parentReport ? `Quý ${parentReport.quarter}` : "N/A";
+                      
+                      return (
+                        <tr key={task.id} className="hover:bg-muted/40 transition-colors">
+                          <td className={`px-4 py-3.5 text-center font-bold text-primary bg-primary-soft/30 border-r border-border ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
+                            {code}
+                          </td>
+                          <td className={`px-4 py-3.5 text-center font-semibold text-slate-650 bg-slate-50/50 border-r border-border ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
+                            {periodText}
+                          </td>
+                          <td className={`px-4 py-3.5 font-bold text-primary font-heading ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
+                            {title}
+                          </td>
+                          <td className={`px-4 py-3.5 text-muted-foreground leading-relaxed font-sans ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
+                            {editingTask === task.id ? (
+                              <input
+                                type="text"
+                                value={tempDescription}
+                                onChange={(e) => setTempDescription(e.target.value)}
+                                onBlur={() => {
+                                  setLocalTasks(prev => prev.map(t => t.id === task.id ? { ...t, description: tempDescription } : t));
+                                  setEditingTask(null);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    setLocalTasks(prev => prev.map(t => t.id === task.id ? { ...t, description: tempDescription } : t));
+                                    setEditingTask(null);
+                                  }
+                                }}
+                                className="w-full bg-slate-50 border border-slate-350 rounded px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-accent"
+                                autoFocus
+                              />
+                            ) : (
+                              <div 
+                                className="cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded transition-all flex justify-between items-center gap-1 group/item"
+                                onClick={() => {
+                                  setEditingTask(task.id);
+                                  setTempDescription(task.description || getTaskDeliverable(code, title, ""));
+                                }}
+                                title="Click để sửa"
+                              >
+                                <span>{task.description || getTaskDeliverable(code, title, "")}</span>
+                                <Pencil className="h-3 w-3 text-slate-350 opacity-0 group-hover/item:opacity-100 transition-opacity" />
+                              </div>
+                            )}
+                          </td>
+                          <td className={`px-4 py-3.5 text-center text-muted-foreground ${presentationMode ? "md:px-6 md:py-5" : ""}`}>
+                            Phòng IT & Vendor
+                          </td>
+                          <td className={`px-4 py-3.5 text-center num font-bold text-primary ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
+                            {task.progress}%
+                          </td>
+                          <td className={`px-4 py-3.5 text-center ${presentationMode ? "md:px-6 md:py-5" : ""}`}>
+                            <span className={`px-2 py-0.5 rounded text-[9px] font-bold border uppercase tracking-wider ${
+                              task.progress === 100 
+                                ? "bg-success-soft text-success border-success-soft/30" 
+                                : task.progress > 0 
+                                  ? "bg-warning-soft text-warning border-warning-soft/30" 
+                                  : "bg-muted text-muted-foreground border-border"
+                            }`}>
+                              {task.progress === 100 ? "Completed" : task.progress > 0 ? "In Progress" : "Todo"}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </Fragment>
+                ));
+              })()}
             </tbody>
           </table>
         </div>
