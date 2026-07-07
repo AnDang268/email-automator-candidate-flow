@@ -1160,38 +1160,115 @@ export const BscInteractiveDashboard = ({
   // MUTATION: Update task progress in Supabase
   const syncMutation = useMutation({
     mutationFn: async () => {
-      for (const t of localTasks) {
-        if (t.id.startsWith("mock-")) continue; // Skip sync for mocked presentation tasks
-        const dbStatus = t.progress === 100 ? "COMPLETED" : (t.progress > 0 ? "IN_PROGRESS" : "TODO");
-        const { error } = await supabase
-          .from("bod_quarterly_tasks")
-          .update({ progress: t.progress, status: dbStatus })
-          .eq("id", t.id);
-        
-        if (error) throw error;
-      }
-
-      // Update statuses of the active reports
-      let activeReports = [];
+      // 1. Determine quarters involved
+      let quarters: number[] = [];
       if (selectedPeriod === "YEAR") {
-        activeReports = reports || [];
+        quarters = [1, 2, 3, 4];
       } else if (selectedPeriod === "H1") {
-        activeReports = reports?.filter(r => r.quarter === 1 || r.quarter === 2) || [];
+        quarters = [1, 2];
       } else if (selectedPeriod === "H2") {
-        activeReports = reports?.filter(r => r.quarter === 3 || r.quarter === 4) || [];
+        quarters = [3, 4];
       } else {
-        const qNum = parseInt(selectedPeriod.replace("Q", ""));
-        activeReports = reports?.filter(r => r.quarter === qNum) || [];
+        quarters = [parseInt(selectedPeriod.replace("Q", ""))];
       }
 
-      for (const rep of activeReports) {
-        const repTasks = localTasks.filter(t => t.report_id === rep.id);
-        if (repTasks.length > 0) {
-          const allCompleted = repTasks.every(t => t.progress === 100);
+      // 2. Resolve or create report ID for each quarter
+      const resolvedReportIds: Record<number, string> = {};
+      for (const q of quarters) {
+        // Look up in reports from cache
+        const cacheRep = reports?.find(r => r.quarter === q && r.department_id === selectedDept);
+        if (cacheRep?.id) {
+          resolvedReportIds[q] = cacheRep.id;
+          continue;
+        }
+
+        // Query database just in case
+        const { data: dbRep } = await supabase
+          .from("bod_quarterly_reports")
+          .select("id")
+          .eq("year", parseInt(selectedYear))
+          .eq("quarter", q)
+          .eq("department_id", selectedDept)
+          .maybeSingle();
+
+        if (dbRep?.id) {
+          resolvedReportIds[q] = dbRep.id;
+        } else {
+          // Create report
+          const { data: newRep, error: repErr } = await supabase
+            .from("bod_quarterly_reports")
+            .insert({
+              department_id: selectedDept,
+              year: parseInt(selectedYear),
+              quarter: q,
+              status: "DRAFT",
+              manager_id: profile?.id || null
+            })
+            .select("id")
+            .single();
+          if (repErr) throw repErr;
+          resolvedReportIds[q] = newRep.id;
+        }
+      }
+
+      // 3. Save tasks
+      for (const t of localTasks) {
+        const dbStatus = t.progress === 100 ? "COMPLETED" : (t.progress > 0 ? "IN_PROGRESS" : "TODO");
+        
+        if (t.id.startsWith("mock-")) {
+          // Identify the quarter of the mock task
+          let q = 1;
+          const kpiSection = t.kpiId ? (t.kpiId.startsWith("cty-") ? "CTY" : "IT") : "IT";
+          const mtRecord = MOCK_TASKS[kpiSection as "IT"|"CTY"];
+          if (mtRecord?.Q1?.some((m: any) => m.id === t.id)) q = 1;
+          else if (mtRecord?.Q2?.some((m: any) => m.id === t.id)) q = 2;
+          else if (mtRecord?.Q3?.some((m: any) => m.id === t.id)) q = 3;
+          else if (mtRecord?.Q4?.some((m: any) => m.id === t.id)) q = 4;
+          else {
+            // fallback using code prefix
+            q = quarters[0];
+          }
+
+          const repId = resolvedReportIds[q];
+          if (!repId) continue;
+
+          const { error: insErr } = await supabase
+            .from("bod_quarterly_tasks")
+            .insert({
+              report_id: repId,
+              title: t.title,
+              description: t.description || t.deliverable || "",
+              progress: t.progress,
+              status: dbStatus
+            });
+          if (insErr) throw insErr;
+        } else {
+          // Update existing database task
+          const { error: updErr } = await supabase
+            .from("bod_quarterly_tasks")
+            .update({ progress: t.progress, status: dbStatus })
+            .eq("id", t.id);
+          if (updErr) throw updErr;
+        }
+      }
+
+      // 4. Update statuses of the active reports
+      for (const q of quarters) {
+        const repId = resolvedReportIds[q];
+        if (!repId) continue;
+
+        // Fetch current tasks for this report
+        const { data: currentTasks } = await supabase
+          .from("bod_quarterly_tasks")
+          .select("progress")
+          .eq("report_id", repId);
+
+        if (currentTasks && currentTasks.length > 0) {
+          const allCompleted = currentTasks.every(task => task.progress === 100);
           const { error: repErr } = await supabase
             .from("bod_quarterly_reports")
             .update({ status: allCompleted ? "COMPLETED" : "DRAFT" })
-            .eq("id", rep.id);
+            .eq("id", repId);
           if (repErr) throw repErr;
         }
       }
