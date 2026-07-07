@@ -1556,6 +1556,8 @@ export const BscInteractiveDashboard = ({
                   <div className="space-y-3">
                     {kpisInPers.map((kpi: any) => {
                       const isExpanded = expandedKpi === kpi.id;
+                      const hasTasks = selectedDept === "IT" && localTasks.some(t => t.kpiId === kpi.id);
+                      const kpiTasks = localTasks.filter(t => t.kpiId === kpi.id);
                       return (
                         <div key={kpi.id} className="bg-surface border border-border rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden text-left font-sans">
                           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -1709,6 +1711,55 @@ export const BscInteractiveDashboard = ({
                                   </p>
                                 )}
                               </div>
+                              
+                              {/* WBS Tasks block */}
+                              {hasTasks && (
+                                <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
+                                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                                    <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
+                                      <ClipboardCheck className="h-4 w-4 text-accent" />
+                                      Bảng phân rã công việc WBS ({kpiTasks.length} nhiệm vụ)
+                                    </span>
+                                    <Badge variant="outline" className="text-[9px] bg-background font-bold border-border text-muted-foreground px-2 py-0.5 font-heading">
+                                      Kỳ {selectedPeriod}
+                                    </Badge>
+                                  </div>
+                                  
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                                    {kpiTasks.map((task: any) => (
+                                      <div key={task.id} className="bg-surface border border-border p-3.5 rounded-xl shadow-xs flex flex-col justify-between space-y-2.5">
+                                        <div className="flex items-start justify-between gap-4">
+                                          <div className="text-left font-sans">
+                                            <div className="flex items-center gap-2">
+                                              <span className="bg-slate-100 text-slate-700 font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading">
+                                                {task.code}
+                                              </span>
+                                              <span className="text-xs font-bold text-primary">{task.title}</span>
+                                            </div>
+                                            <p className="text-[10px] text-muted-foreground mt-1.5 font-semibold">Sản phẩm bàn giao: {task.deliverable}</p>
+                                            <p className="text-[9px] text-muted-foreground/80 mt-0.5">Phụ trách: {task.owner}</p>
+                                          </div>
+                                        </div>
+                                        
+                                        <div className="flex items-center space-x-3 w-60">
+                                          <Slider 
+                                            value={[task.progress]} 
+                                            min={0} 
+                                            max={100} 
+                                            step={5} 
+                                            onValueChange={(vals) => handleTaskProgressChange(task.id, vals[0])}
+                                            onValueCommit={(vals) => handleTaskProgressCommit(task.id, vals[0])}
+                                            className="flex-1 accent-accent" 
+                                          />
+                                          <span className="text-xs font-mono font-bold text-accent w-8 text-right font-heading">
+                                            {task.progress}%
+                                          </span>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
