@@ -1475,7 +1475,7 @@ const QuarterlyDashboardContent = ({
                                     onValueCommit={(vals) => handleTaskProgressCommit(task.id, vals[0])}
                                     className="flex-1 accent-accent cursor-pointer" 
                                   />
-                                  <span className="text-xs font-mono font-bold text-accent w-8 text-right font-heading">
+                                  <span className="text-xs num font-bold text-accent w-8 text-right font-heading">
                                     {task.progress}%
                                   </span>
                                 </div>
@@ -1533,7 +1533,7 @@ const QuarterlyDashboardContent = ({
                       <td className={`px-4 py-3.5 text-center text-muted-foreground ${presentationMode ? "md:px-6 md:py-5" : ""}`}>
                         Phòng IT & Vendor
                       </td>
-                      <td className={`px-4 py-3.5 text-center font-mono font-bold text-primary ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
+                      <td className={`px-4 py-3.5 text-center num font-bold text-primary ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
                         {task.progress}%
                       </td>
                       <td className={`px-4 py-3.5 text-center ${presentationMode ? "md:px-6 md:py-5" : ""}`}>
