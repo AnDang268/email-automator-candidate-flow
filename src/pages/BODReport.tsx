@@ -191,8 +191,8 @@ export default function BODReport() {
 
         {/* Content Container inside Scroll Area */}
         <div className="flex-1 overflow-y-auto page-scroll-container">
-          <ResponsiveContainer 
-            className="max-w-[1480px] px-6 lg:px-10 pb-8"
+          <div 
+            className="mx-auto max-w-[1480px] w-full px-6 lg:px-10 pb-8"
             style={{ paddingTop: presentationMode ? '2rem' : '1.5rem' }}
           >
             <TabsContent value="dashboard" className="mt-0">
@@ -220,7 +220,7 @@ export default function BODReport() {
                 setPresentationMode={setPresentationMode}
                 exportPdfTrigger={exportPdfTrigger}
                 exportPptxTrigger={exportPptxTrigger}
-                initialView="map"
+                initialView="scorecard"
               />
             </TabsContent>
 
@@ -247,10 +247,6 @@ export default function BODReport() {
                     <RechartsContainer width="100%" height="100%">
                       <LineChart 
                         data={[
-                          { name: "Q1/25", score: 67 },
-                          { name: "Q2/25", score: 74 },
-                          { name: "Q3/25", score: 79 },
-                          { name: "Q4/25", score: 82 },
                           { name: "Q1/26", score: 85 },
                           { name: "Q2/26", score: 88 },
                           { name: "Q3/26", score: 91 },
@@ -297,7 +293,7 @@ export default function BODReport() {
                 </CardContent>
               </Card>
             </TabsContent>
-          </ResponsiveContainer>
+          </div>
         </div>
       </Tabs>
     </div>

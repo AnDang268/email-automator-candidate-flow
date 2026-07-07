@@ -47,16 +47,6 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
   const [reportData, setReportData] = useState<any>(null);
   const [localTasks, setLocalTasks] = useState<any[]>([]);
 
-  useEffect(() => {
-    if (report?.tasks) {
-      // Sort tasks by code/title to keep order stable
-      const sorted = [...report.tasks].sort((a, b) => {
-        return (a.code || a.title || "").localeCompare(b.code || b.title || "");
-      });
-      setLocalTasks(sorted);
-    }
-  }, [report]);
-
   // Fetch full report data including tasks
   const { data: report, isLoading } = useQuery({
     queryKey: ['bod-report-detail', reportId],
@@ -76,6 +66,16 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
       return data;
     }
   });
+
+  useEffect(() => {
+    if (report?.tasks) {
+      // Sort tasks by code/title to keep order stable
+      const sorted = [...report.tasks].sort((a, b) => {
+        return (a.code || a.title || "").localeCompare(b.code || b.title || "");
+      });
+      setLocalTasks(sorted);
+    }
+  }, [report]);
 
   useEffect(() => {
     if (report) {
@@ -127,6 +127,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
+      queryClient.invalidateQueries({ queryKey: ['bod-reports'] });
     }
   });
 
@@ -140,6 +141,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
+      queryClient.invalidateQueries({ queryKey: ['bod-reports'] });
       toast({ title: t('common.success'), description: t('bodReport.successTaskDeleted') });
     },
     onError: (error: any) => {
@@ -161,6 +163,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
+      queryClient.invalidateQueries({ queryKey: ['bod-reports'] });
     },
     onError: (error: any) => {
       toast({ 
@@ -326,6 +329,9 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                 onValueCommit={(vals) => {
                                   const progress = vals[0];
                                   const status = progress === 100 ? 'COMPLETED' : (progress > 0 ? 'IN_PROGRESS' : 'TODO');
+                                  setLocalTasks(prev => 
+                                    prev.map(t => t.id === task.id ? { ...t, progress, status } : t)
+                                  );
                                   updateTaskMutation.mutate({ 
                                     taskId: task.id, 
                                     updates: { progress, status } 

@@ -178,7 +178,13 @@ const MOCK_TASKS = {
       { id: "mock-18", kpiId: "it-kpi-5", code: "5.2", title: "Tham gia khóa học Machine Learning ứng dụng & áp dụng vào dự án thực tế", deliverable: "Chứng chỉ hoàn thành khóa học và áp dụng mô hình dự báo", owner: "IT & Vendor", progress: 0 },
       { id: "mock-19", kpiId: "it-kpi-6", code: "4.4", title: "Tổ chức 3 lớp hướng dẫn thực hành về N8N cho nhân sự các phòng ban", deliverable: "3 lớp hướng dẫn hoàn thành & khảo sát đánh giá", owner: "IT & Vendor", progress: 0 }
     ],
-    Q4: []
+    Q4: [
+      { id: "mock-20", kpiId: "it-kpi-4", code: "1.7", title: "Vận hành chính thức & tối ưu hóa Forecast App", deliverable: "Hệ thống vận hành trơn tru", owner: "IT & Vendor", progress: 0 },
+      { id: "mock-21", kpiId: "it-kpi-3", code: "2.5", title: "Nghiệm thu tổng thể & tối ưu hiệu năng App Kho", deliverable: "Tỷ lệ quét tem lỗi < 0.1%", owner: "IT & Vendor", progress: 0 },
+      { id: "mock-22", kpiId: "it-kpi-2", code: "3.5", title: "Đánh giá cổng đặt hàng CRM NPP", deliverable: "Bản báo cáo đánh giá sự hài lòng NPP", owner: "IT & Vendor", progress: 0 },
+      { id: "mock-23", kpiId: "it-kpi-6", code: "4.5", title: "Đánh giá & nâng cấp các luồng Automation nội bộ", deliverable: "Các luồng tự động hóa chạy ổn định", owner: "IT & Vendor", progress: 0 },
+      { id: "mock-24", kpiId: "it-kpi-5", code: "5.3", title: "Tổng kết ứng dụng Machine Learning", deliverable: "Bản báo cáo ứng dụng ML năm 2026", owner: "IT & Vendor", progress: 0 }
+    ]
   }
 };
 
@@ -777,7 +783,7 @@ export const BscInteractiveDashboard = ({
   const activeKpis = configData?.definitions?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept];
   const activeMappings = configData?.mappings || FALLBACK_STRATEGIC_MAPPINGS;
 
-  // 2. QUERY: Fetch all reports for the selected year
+  // 2. QUERY: Fetch all reports for the selected year (IT and CTY)
   const { data: reports } = useQuery({
     queryKey: ["bod-reports", selectedYear],
     refetchOnWindowFocus: false,
@@ -789,7 +795,7 @@ export const BscInteractiveDashboard = ({
           department:departments(name),
           tasks:bod_quarterly_tasks(*)
         `)
-        .eq("department_id", "IT")
+        .in("department_id", ["IT", "CTY"])
         .eq("year", parseInt(selectedYear));
       
       if (error) throw error;
@@ -904,18 +910,17 @@ export const BscInteractiveDashboard = ({
   useEffect(() => {
     const qNum = parseInt(selectedPeriod.replace("Q", ""));
     
-    // Resolve tasks: If YEAR is selected, combine all quarters. If a specific quarter is selected, load only that quarter.
+    // Resolve tasks for BOTH CTY and IT
     let dbTasks = [];
     let fallbackTasks = [];
 
     if (selectedPeriod === "YEAR") {
-      const q1t = MOCK_TASKS[selectedDept]?.["Q1"] || [];
-      const q2t = MOCK_TASKS[selectedDept]?.["Q2"] || [];
-      const q3t = MOCK_TASKS[selectedDept]?.["Q3"] || [];
-      const q4t = MOCK_TASKS[selectedDept]?.["Q4"] || [];
+      const q1t = [...(MOCK_TASKS["IT"]?.["Q1"] || []), ...(MOCK_TASKS["CTY"]?.["Q1"] || [])];
+      const q2t = [...(MOCK_TASKS["IT"]?.["Q2"] || []), ...(MOCK_TASKS["CTY"]?.["Q2"] || [])];
+      const q3t = [...(MOCK_TASKS["IT"]?.["Q3"] || []), ...(MOCK_TASKS["CTY"]?.["Q3"] || [])];
+      const q4t = [...(MOCK_TASKS["IT"]?.["Q4"] || []), ...(MOCK_TASKS["CTY"]?.["Q4"] || [])];
       fallbackTasks = [...q1t, ...q2t, ...q3t, ...q4t];
       
-      // Attempt to load from database reports as well
       if (reports && reports.length > 0) {
         reports.forEach(r => {
           if (r.tasks && r.tasks.length > 0) {
@@ -924,33 +929,50 @@ export const BscInteractiveDashboard = ({
         });
       }
     } else {
-      const activeReport = reports?.find(r => r.quarter === qNum);
-      dbTasks = activeReport?.tasks && activeReport.tasks.length > 0 ? activeReport.tasks : [];
-      fallbackTasks = MOCK_TASKS[selectedDept]?.[selectedPeriod] || [];
+      const activeReports = reports?.filter(r => r.quarter === qNum) || [];
+      activeReports.forEach(r => {
+        if (r.tasks && r.tasks.length > 0) {
+          dbTasks.push(...r.tasks);
+        }
+      });
+      fallbackTasks = [
+        ...(MOCK_TASKS["IT"]?.[selectedPeriod] || []),
+        ...(MOCK_TASKS["CTY"]?.[selectedPeriod] || [])
+      ];
     }
 
     // Map database tasks cleanly
     const mappedDbTasks = dbTasks.map((t: any) => {
-      const match = t.title.match(/^(\d+\.\d+)/);
-      const code = match ? match[1] : "";
-      
       let kpiId = "";
-      if (code.startsWith("1.")) kpiId = "it-kpi-4";
-      else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-      else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-      else if (code.startsWith("4.")) kpiId = "it-kpi-6";
-      else if (code.startsWith("5.")) kpiId = "it-kpi-5";
-      else if (t.kpiId) kpiId = t.kpiId;
+      let code = "";
+      
+      const ctyMatch = t.title.match(/^\[(cty-kpi-\d+)\]/i) || t.title.match(/^\[(CTY-KPI-\d+)\]/i);
+      const isCtyTask = !!ctyMatch || t.title.includes("CTY-KPI") || (t.report_id && reports?.find(r => r.id === t.report_id)?.department_id === "CTY");
+      
+      if (isCtyTask) {
+        kpiId = ctyMatch ? ctyMatch[1].toLowerCase() : (t.kpiId || "");
+        code = kpiId.toUpperCase();
+      } else {
+        const match = t.title.match(/^(\d+\.\d+)/);
+        code = match ? match[1] : "";
+        if (code.startsWith("1.")) kpiId = "it-kpi-4";
+        else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+        else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+        else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+        else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+        else if (t.kpiId) kpiId = t.kpiId;
+      }
 
       return {
         id: t.id,
         kpiId,
         code: code || t.code || "",
-        title: t.title,
+        title: t.title.replace(/^\[.*?\]\s*/, ""),
         deliverable: t.description || t.deliverable || "",
-        owner: "IT & Vendor",
+        owner: isCtyTask ? "Ban Giám Đốc" : "IT & Vendor",
         progress: t.progress || 0,
-        report_id: t.report_id || ""
+        report_id: t.report_id || "",
+        department_id: isCtyTask ? "CTY" : "IT"
       };
     });
 
@@ -975,9 +997,7 @@ export const BscInteractiveDashboard = ({
   const syncMutation = useMutation({
     mutationFn: async () => {
       const qNum = parseInt(selectedPeriod.replace("Q", ""));
-      const activeReport = reports?.find(r => r.quarter === qNum);
-      if (!activeReport) throw new Error("Không tìm thấy báo cáo quý tương ứng để đồng bộ.");
-
+      
       for (const t of localTasks) {
         if (t.id.startsWith("mock-")) continue; // Skip sync for mocked presentation tasks
         const dbStatus = t.progress === 100 ? "COMPLETED" : (t.progress > 0 ? "IN_PROGRESS" : "TODO");
@@ -989,13 +1009,18 @@ export const BscInteractiveDashboard = ({
         if (error) throw error;
       }
 
-      const allCompleted = localTasks.length > 0 && localTasks.every(t => t.progress === 100);
-      if (allCompleted) {
-        const { error: repErr } = await supabase
-          .from("bod_quarterly_reports")
-          .update({ status: "COMPLETED" })
-          .eq("id", activeReport.id);
-        if (repErr) throw repErr;
+      // Update statuses of the active reports
+      const activeReports = reports?.filter(r => r.quarter === qNum) || [];
+      for (const rep of activeReports) {
+        const repTasks = localTasks.filter(t => t.report_id === rep.id);
+        if (repTasks.length > 0) {
+          const allCompleted = repTasks.every(t => t.progress === 100);
+          const { error: repErr } = await supabase
+            .from("bod_quarterly_reports")
+            .update({ status: allCompleted ? "COMPLETED" : "DRAFT" })
+            .eq("id", rep.id);
+          if (repErr) throw repErr;
+        }
       }
     },
     onSuccess: () => {

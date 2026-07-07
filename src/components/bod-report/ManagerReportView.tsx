@@ -133,6 +133,35 @@ export const ManagerReportView = () => {
     }
   });
 
+  // Toggle submit status mutation
+  const toggleSubmitMutation = useMutation({
+    mutationFn: async ({ reportId, currentStatus }: { reportId: string, currentStatus: string }) => {
+      const newStatus = currentStatus === 'SUBMITTED' ? 'DRAFT' : 'SUBMITTED';
+      const { error } = await supabase
+        .from('bod_quarterly_reports')
+        .update({ status: newStatus })
+        .eq('id', reportId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['manager-bod-reports'] });
+      queryClient.invalidateQueries({ queryKey: ['bod-reports'] });
+      toast({
+        title: t('common.success'),
+        description: "Đã cập nhật trạng thái báo cáo thành công.",
+        variant: "default"
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: t('common.error'),
+        description: error.message || "Không thể cập nhật trạng thái báo cáo.",
+        variant: "destructive"
+      });
+    }
+  });
+
   // If we are editing, show the editor instead
   if (editingReportId) {
     return <ReportEditor reportId={editingReportId} onBack={() => setEditingReportId(null)} />;
@@ -192,9 +221,14 @@ export const ManagerReportView = () => {
                       <Edit className="h-4 w-4 mr-2" />
                       {t('bodReport.details')}
                     </Button>
-                    <Button size="sm" className="gradient-navy hover:opacity-95 text-primary-foreground font-heading font-semibold text-xs">
+                    <Button 
+                      size="sm" 
+                      onClick={() => toggleSubmitMutation.mutate({ reportId: report.id, currentStatus: report.status })}
+                      disabled={toggleSubmitMutation.isPending}
+                      className="gradient-navy hover:opacity-95 text-primary-foreground font-heading font-semibold text-xs"
+                    >
                       <Send className="h-4 w-4 mr-2" />
-                      {t('bodReport.submitApproval')}
+                      {report.status === 'SUBMITTED' ? "Hủy gửi duyệt" : t('bodReport.submitApproval')}
                     </Button>
                   </div>
                 </div>
