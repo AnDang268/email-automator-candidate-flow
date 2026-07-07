@@ -63,6 +63,15 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     }
   });
 
+  const resolvedKpis = configData?.IT || [
+    { id: "it-kpi-1", code: "IT-1", objective: "Kiểm soát hiệu quả chi phí IT", weightText: "5%", weight: 0.05 },
+    { id: "it-kpi-2", code: "IT-2", objective: "Cải tiến hệ thống CRM", weightText: "20%", weight: 0.20 },
+    { id: "it-kpi-3", code: "IT-3", objective: "Nâng cao hiệu quả quản lý & vận hành Kho", weightText: "20%", weight: 0.20 },
+    { id: "it-kpi-4", code: "IT-4", objective: "Nâng cao hiệu quả hoạt động mua hàng", weightText: "25%", weight: 0.25 },
+    { id: "it-kpi-5", code: "IT-5", objective: "Nâng cao kỹ năng phân tích với Machine Learning.", weightText: "5%", weight: 0.05 },
+    { id: "it-kpi-6", code: "IT-6", objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ", weightText: "25%", weight: 0.25 }
+  ];
+
   // Fetch full report data including tasks
   const { data: report, isLoading } = useQuery({
     queryKey: ['bod-report-detail', reportId],

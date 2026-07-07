@@ -15,7 +15,7 @@ import {
   Building2, Cpu, TrendingUp, CheckCircle2, AlertTriangle, 
   ChevronDown, ChevronRight, FolderGit2, Activity, ClipboardCheck, 
   Terminal, Copy, Database, HelpCircle, FileText, RefreshCw, Maximize2, Minimize2,
-  ChevronLeft, X, Calendar, User, Image as ImageIcon, Trash2, Plus, Pencil
+  ChevronLeft, X, Calendar, User, Image as ImageIcon, Trash2, Plus, Pencil, DollarSign
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Input } from "@/components/ui/input";
