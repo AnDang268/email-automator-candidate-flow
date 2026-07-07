@@ -1348,10 +1348,31 @@ export const BscInteractiveDashboard = ({
         }
       }
 
+      let achievementRate = pct || 0;
+      if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth() + 1;
+        const selYear = parseInt(selectedYear);
+        let expectedPct = 100;
+        if (selYear === currentYear) {
+          if (selectedPeriod === "Q1") expectedPct = 25;
+          else if (selectedPeriod === "Q2" || selectedPeriod === "H1") expectedPct = 50;
+          else if (selectedPeriod === "Q3") expectedPct = 75;
+          else if (selectedPeriod === "Q4") expectedPct = 100;
+          else if (selectedPeriod === "H2") expectedPct = 50;
+        } else if (selYear < currentYear) {
+          if (selectedPeriod === "Q1") expectedPct = 25;
+          else if (selectedPeriod === "Q2" || selectedPeriod === "H1") expectedPct = 50;
+          else if (selectedPeriod === "Q3") expectedPct = 75;
+        }
+        achievementRate = expectedPct > 0 ? ((pct || 0) / expectedPct) * 100 : 100;
+      }
+
       const score = pct !== null ? (pct * kpi.weight) : 0;
       if (pct !== null) {
         bscTotal += score;
-        sumPct += pct;
+        sumPct += achievementRate;
         validCount++;
       }
 
