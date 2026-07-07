@@ -868,7 +868,8 @@ export const BscInteractiveDashboard = ({
       if (code.startsWith("1.")) kpiId = "it-kpi-4";
       else if (code.startsWith("2.")) kpiId = "it-kpi-3";
       else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-      else if (code.startsWith("4.") || code.startsWith("5.")) kpiId = "it-kpi-6";
+      else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+      else if (code.startsWith("5.")) kpiId = "it-kpi-5";
       else if (t.kpiId) kpiId = t.kpiId;
 
       return {

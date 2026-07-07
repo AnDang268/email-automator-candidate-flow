@@ -211,11 +211,43 @@ const QuarterlyDashboardContent = ({
     const qNum = parseInt(selectedPeriod.replace("Q", ""));
     const activeReport = reports?.find(r => r.quarter === qNum);
     const dbTasks = activeReport?.tasks || [];
-    if (dbTasks.length > 0) {
-      setLocalTasks(dbTasks);
-    } else {
-      setLocalTasks(MOCK_TASKS.IT[selectedPeriod] || []);
-    }
+    const fallbackTasks = MOCK_TASKS.IT[selectedPeriod] || [];
+
+    // Map database tasks cleanly with KPI link matching
+    const mappedDbTasks = dbTasks.map((t: any) => {
+      const match = t.title.match(/^(\d+\.\d+)/);
+      const code = match ? match[1] : "";
+      
+      let kpiId = "";
+      if (code.startsWith("1.")) kpiId = "it-kpi-4";
+      else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+      else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+      else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+      else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+      else if (t.kpiId) kpiId = t.kpiId;
+
+      return {
+        id: t.id,
+        kpiId,
+        code: code || t.code || "",
+        title: t.title,
+        deliverable: t.description || t.deliverable || "",
+        owner: t.owner || "IT & Vendor",
+        progress: t.progress || 0,
+        report_id: t.report_id || ""
+      };
+    });
+
+    // Merge fallback tasks to ensure full dashboard representation for KPIs without DB tasks
+    const mergedTasks = [...mappedDbTasks];
+    fallbackTasks.forEach((ft: any) => {
+      const kpiHasDbTasks = mappedDbTasks.some(dt => dt.kpiId === ft.kpiId);
+      if (!kpiHasDbTasks) {
+        mergedTasks.push(ft);
+      }
+    });
+
+    setLocalTasks(mergedTasks);
   }, [reports, selectedPeriod]);
 
   const handleTaskProgressChange = (taskId: string, progress: number) => {
@@ -403,7 +435,8 @@ const QuarterlyDashboardContent = ({
       if (kpiId === "it-kpi-4" && code.startsWith("1.")) return true;
       if (kpiId === "it-kpi-3" && code.startsWith("2.")) return true;
       if (kpiId === "it-kpi-2" && code.startsWith("3.")) return true;
-      if (kpiId === "it-kpi-6" && (code.startsWith("4.") || code.startsWith("5."))) return true;
+      if (kpiId === "it-kpi-5" && code.startsWith("5.")) return true;
+      if (kpiId === "it-kpi-6" && code.startsWith("4.")) return true;
       return false;
     });
 
@@ -1144,7 +1177,8 @@ const QuarterlyDashboardContent = ({
                         if (kpi.id === "it-kpi-4" && code.startsWith("1.")) return true;
                         if (kpi.id === "it-kpi-3" && code.startsWith("2.")) return true;
                         if (kpi.id === "it-kpi-2" && code.startsWith("3.")) return true;
-                        if (kpi.id === "it-kpi-6" && (code.startsWith("4.") || code.startsWith("5."))) return true;
+                        if (kpi.id === "it-kpi-5" && code.startsWith("5.")) return true;
+                        if (kpi.id === "it-kpi-6" && code.startsWith("4.")) return true;
                         return false;
                       });
 
