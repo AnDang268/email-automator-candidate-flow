@@ -18,6 +18,7 @@ import {
   ChevronLeft, X, Calendar, User, Image as ImageIcon, Trash2, Plus, Pencil
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { Input } from "@/components/ui/input";
 import { 
   EnhancedDialog,
   FormContainer,
