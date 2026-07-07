@@ -1385,6 +1385,97 @@ export const BscInteractiveDashboard = ({
     return 0;
   };
 
+  const KPI_CONTRIBUTIONS: Record<string, { label: string; details: string }> = {
+    "it-kpi-1": {
+      label: "Đóng góp gián tiếp vào CTY-2 (Tăng lợi nhuận)",
+      details: "Tối ưu ngân sách vận hành của phòng IT dưới 5% sai số."
+    },
+    "it-kpi-2": {
+      label: "Đóng góp 100% CTY-8 (CRM) & 20% CTY-11 (Dự án lớn)",
+      details: "Quyết định 100% chỉ số CRM và đóng góp 1 dự án lớn cho Công ty."
+    },
+    "it-kpi-3": {
+      label: "Đóng góp 100% CTY-7 (Logistics) & 20% CTY-11 (Dự án lớn)",
+      details: "Đảm bảo chất lượng giao hàng nhà máy và đóng góp 1 dự án lớn."
+    },
+    "it-kpi-4": {
+      label: "Đóng góp 20% CTY-11 (Dự án lớn)",
+      details: "Hoàn thành 1 dự án Machine Learning dự báo mua hàng."
+    },
+    "it-kpi-5": {
+      label: "Hỗ trợ gián tiếp CTY-11 thông qua IT-4",
+      details: "Đào tạo kỹ năng R&D để phát triển thành công thuật toán ML."
+    },
+    "it-kpi-6": {
+      label: "Đóng góp 100% CTY-9 (Tự động hóa quy trình)",
+      details: "Đào tạo N8N & triển khai 6 luồng tự động hóa cho doanh nghiệp."
+    }
+  };
+
+  const getKpiContributionProgress = (kpiId: string, currentProgress: number) => {
+    if (kpiId === "it-kpi-1") {
+      return `${Math.round(currentProgress)}% đóng góp hiệu quả chi phí`;
+    }
+    if (kpiId === "it-kpi-2") {
+      const cty8Contribution = currentProgress;
+      const cty11Contribution = currentProgress * 0.2;
+      return `Đóng góp thực tế: ${Math.round(cty8Contribution)}% vào CTY-8 & ${cty11Contribution.toFixed(1)}% vào CTY-11`;
+    }
+    if (kpiId === "it-kpi-3") {
+      const cty7Contribution = currentProgress;
+      const cty11Contribution = currentProgress * 0.2;
+      return `Đóng góp thực tế: ${Math.round(cty7Contribution)}% vào CTY-7 & ${cty11Contribution.toFixed(1)}% vào CTY-11`;
+    }
+    if (kpiId === "it-kpi-4") {
+      const cty11Contribution = currentProgress * 0.2;
+      return `Đóng góp thực tế: ${cty11Contribution.toFixed(1)}% vào CTY-11 (Dự án lớn)`;
+    }
+    if (kpiId === "it-kpi-5") {
+      const supportValue = currentProgress;
+      return `Hỗ trợ R&D: ${Math.round(supportValue)}% năng lực thuật toán`;
+    }
+    if (kpiId === "it-kpi-6") {
+      const cty9Contribution = currentProgress;
+      return `Đóng góp thực tế: ${Math.round(cty9Contribution)}% vào CTY-9 (Automation)`;
+    }
+    return "";
+  };
+
+  const getCompanyKpiContributors = (ctyKpiId: string) => {
+    if (ctyKpiId === "cty-kpi-2") return "Nhận đóng góp: IT-1 (Kiểm soát chi phí)";
+    if (ctyKpiId === "cty-kpi-5") return "Nhận đóng góp: IT-2 (CRM ZNS)";
+    if (ctyKpiId === "cty-kpi-7") return "Nhận đóng góp: IT-3 (App Kho & LotNo)";
+    if (ctyKpiId === "cty-kpi-8") return "Nhận đóng góp trực tiếp: IT-2 (CRM - 100%)";
+    if (ctyKpiId === "cty-kpi-9") return "Nhận đóng góp trực tiếp: IT-6 (Automation - 100%)";
+    if (ctyKpiId === "cty-kpi-11") return "Nhận đóng góp: IT-2, IT-3, IT-4 (Chiếm 3/5 dự án - 60%)";
+    return null;
+  };
+
+  const getCompanyKpiReceivedProgress = (ctyKpiId: string) => {
+    const getProgress = (id: string) => getStrategicKpiProgress(id, "IT");
+    
+    if (ctyKpiId === "cty-kpi-2") {
+      return `Từ IT-1: ${Math.round(getProgress("it-kpi-1"))}% đóng góp`;
+    }
+    if (ctyKpiId === "cty-kpi-5") {
+      return `Từ IT-2: ${Math.round(getProgress("it-kpi-2"))}% hỗ trợ`;
+    }
+    if (ctyKpiId === "cty-kpi-7") {
+      return `Từ IT-3: ${Math.round(getProgress("it-kpi-3"))}% đạt`;
+    }
+    if (ctyKpiId === "cty-kpi-8") {
+      return `Từ IT-2: Hoàn thành ${Math.round(getProgress("it-kpi-2"))}%`;
+    }
+    if (ctyKpiId === "cty-kpi-9") {
+      return `Từ IT-6: Hoàn thành ${Math.round(getProgress("it-kpi-6"))}%`;
+    }
+    if (ctyKpiId === "cty-kpi-11") {
+      const sum = (getProgress("it-kpi-2") + getProgress("it-kpi-3") + getProgress("it-kpi-4")) * 0.2;
+      return `Tổng đóng góp từ IT: ${sum.toFixed(1)}% / 60%`;
+    }
+    return null;
+  };
+
   const handleTaskProgressChange = (taskId: string, progress: number) => {
     setLocalTasks(prev => 
       prev.map(t => t.id === taskId ? { ...t, progress } : t)
@@ -2540,6 +2631,18 @@ export const BscInteractiveDashboard = ({
                                     style={{ width: `${pct}%` }}
                                   />
                                 </div>
+
+                                {getCompanyKpiContributors(node.id) && (
+                                  <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800/40 flex flex-col gap-0.5 text-[9.5px]">
+                                    <span className="text-slate-400 font-medium">Đầu mối đóng góp từ IT:</span>
+                                    <span className="text-accent font-bold leading-tight">
+                                      {getCompanyKpiContributors(node.id)}
+                                    </span>
+                                    <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 bg-emerald-500/5 px-1.5 py-0.5 rounded border border-emerald-500/10 w-fit">
+                                      {getCompanyKpiReceivedProgress(node.id)}
+                                    </span>
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
@@ -2607,6 +2710,18 @@ export const BscInteractiveDashboard = ({
                             style={{ width: `${pct}%` }}
                           />
                         </div>
+
+                        {KPI_CONTRIBUTIONS[kpi.id] && (
+                          <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/40 flex flex-col gap-0.5 text-[9.5px]">
+                            <span className="text-slate-400 font-medium">Đóng góp chiến lược:</span>
+                            <span className="text-accent font-bold leading-tight">
+                              {KPI_CONTRIBUTIONS[kpi.id].label}
+                            </span>
+                            <span className="text-[9px] text-primary font-semibold mt-0.5 bg-slate-50 dark:bg-slate-900/50 p-1 py-0.5 rounded border border-slate-100 dark:border-slate-800/30 w-fit">
+                              ⚡ {getKpiContributionProgress(kpi.id, pct)}
+                            </span>
+                          </div>
+                        )}
                         
                         {kpi.id === "it-kpi-1" && (
                           <span className="text-[8px] text-muted-foreground/60 italic font-semibold block mt-1">
