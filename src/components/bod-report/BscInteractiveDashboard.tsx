@@ -13,7 +13,7 @@ import {
   Building2, Cpu, TrendingUp, CheckCircle2, AlertTriangle, 
   ChevronDown, ChevronRight, FolderGit2, Activity, ClipboardCheck, 
   Terminal, Copy, Database, HelpCircle, FileText, RefreshCw, Maximize2, Minimize2,
-  ChevronLeft, X, Calendar, User, Image as ImageIcon, Trash2, Plus
+  ChevronLeft, X, Calendar, User, Image as ImageIcon, Trash2, Plus, Pencil
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -249,13 +249,107 @@ export const BscInteractiveDashboard = () => {
   const [lightboxKpiName, setLightboxKpiName] = useState("");
   const [activeEvIdx, setActiveEvIdx] = useState(0);
   const [lightboxKpiId, setLightboxKpiId] = useState<string | null>(null);
+  
+  // Evidence editing states
+  const [isEditingEvidence, setIsEditingEvidence] = useState(false);
+  const [editCaption, setEditCaption] = useState("");
+  const [editFile, setEditFile] = useState<File | null>(null);
+  const [editPreview, setEditPreview] = useState<string | null>(null);
 
   const openLightbox = (kpiName: string, evidence: any[], evidenceIdx: number, kpiId?: string) => {
     setLightboxKpiName(kpiName);
     setLightboxEvidences(evidence);
     setActiveEvIdx(evidenceIdx);
     setLightboxKpiId(kpiId || null);
+    setIsEditingEvidence(false);
+    setEditFile(null);
+    setEditPreview(null);
     setLightboxOpen(true);
+  };
+
+  const handleEditSave = async () => {
+    if (!lightboxKpiId || lightboxEvidences.length === 0) return;
+
+    try {
+      let finalSrc = lightboxEvidences[activeEvIdx].src;
+
+      if (editFile) {
+        const fileExt = editFile.name.split('.').pop();
+        const fileName = `${lightboxKpiId}-${Date.now()}.${fileExt}`;
+        const filePath = `evidence/${fileName}`;
+
+        const { data, error } = await supabase.storage
+          .from('company-documents')
+          .upload(filePath, editFile, { cacheControl: '3600', upsert: true });
+
+        if (data && !error) {
+          const { data: publicUrlData } = supabase.storage
+            .from('company-documents')
+            .getPublicUrl(filePath);
+          finalSrc = publicUrlData.publicUrl;
+        } else {
+          console.warn("Storage upload failed, falling back to Base64:", error?.message);
+          finalSrc = await convertToBase64(editFile);
+        }
+      }
+
+      const currentDefs = configData?.definitions || FALLBACK_KPI_DEFINITIONS;
+      const updatedDefinitions = { ...currentDefs };
+
+      updatedDefinitions[selectedDept] = updatedDefinitions[selectedDept].map((k: any) => {
+        if (k.id === lightboxKpiId) {
+          const updatedEv = (k.evidence || []).map((ev: any, idx: number) => {
+            if (idx === activeEvIdx) {
+              return {
+                ...ev,
+                src: finalSrc,
+                caption: editCaption.trim() || ev.caption,
+                date: new Date().toLocaleDateString("vi-VN"),
+                author: profile?.full_name || profile?.email || ev.author
+              };
+            }
+            return ev;
+          });
+          return { ...k, evidence: updatedEv };
+        }
+        return k;
+      });
+
+      const { error: dbErr } = await supabase
+        .from("app_config")
+        .update({ value: JSON.stringify(updatedDefinitions) })
+        .eq("key", "bsc.kpis.definitions");
+
+      if (dbErr) throw dbErr;
+
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+
+      const updatedEvList = [...lightboxEvidences];
+      updatedEvList[activeEvIdx] = {
+        ...updatedEvList[activeEvIdx],
+        src: finalSrc,
+        caption: editCaption.trim(),
+        date: new Date().toLocaleDateString("vi-VN"),
+        author: profile?.full_name || profile?.email || updatedEvList[activeEvIdx].author
+      };
+      setLightboxEvidences(updatedEvList);
+      setIsEditingEvidence(false);
+      setEditFile(null);
+      setEditPreview(null);
+
+      toast({
+        title: "Cập nhật thành công",
+        description: "Thông tin minh chứng đã được chỉnh sửa.",
+        variant: "default"
+      });
+    } catch (err: any) {
+      console.error("Save edit evidence error:", err);
+      toast({
+        title: "Lỗi chỉnh sửa",
+        description: err.message || "Không thể lưu chỉnh sửa minh chứng.",
+        variant: "destructive"
+      });
+    }
   };
 
   const convertToBase64 = (file: File): Promise<string> => {
