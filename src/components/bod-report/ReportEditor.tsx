@@ -325,7 +325,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
             <Save className="h-4 w-4 mr-2" />
             {t('bodReport.saveDraft')}
           </Button>
-          <Button className="gradient-navy hover:opacity-95 text-white font-heading" onClick={handleSubmit} disabled={updateMutation.isPending}>
+          <Button className="gradient-navy hover:opacity-95 text-white-force font-heading" onClick={handleSubmit} disabled={updateMutation.isPending}>
             <Send className="h-4 w-4 mr-2" />
             {t('bodReport.submitToBOD')}
           </Button>

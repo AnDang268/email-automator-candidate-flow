@@ -2507,7 +2507,7 @@ export const BscInteractiveDashboard = ({
                                     <Button 
                                       type="submit" 
                                       disabled={updateBudgetMutation.isPending}
-                                      className="h-8 text-xs gradient-navy text-white font-heading font-semibold"
+                                      className="h-8 text-xs gradient-navy text-white-force font-heading font-semibold"
                                     >
                                       Lưu ngân sách
                                     </Button>
