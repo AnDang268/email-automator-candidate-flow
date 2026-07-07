@@ -2,8 +2,17 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import pptxgen from "pptxgenjs";
 
-// 1. PDF Export using html2canvas & jsPDF
+// 1. PDF Export using html2canvas & jsPDF with Print-optimized margins, headers, footers & Logo
 export async function exportToPdf(element: HTMLElement, filename: string) {
+  // Pre-load logo image
+  const logoImg = new Image();
+  logoImg.crossOrigin = "anonymous";
+  logoImg.src = "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png";
+  await new Promise((resolve) => {
+    logoImg.onload = resolve;
+    logoImg.onerror = resolve;
+  });
+
   // Wait a moment for layout stability
   await new Promise((resolve) => setTimeout(resolve, 150));
   
@@ -14,8 +23,11 @@ export async function exportToPdf(element: HTMLElement, filename: string) {
   // Reset scroll to top to ensure complete screenshot capture
   if (scrollContainer) {
     scrollContainer.scrollTop = 0;
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 150));
   }
+
+  const tempId = `pdf-export-${Date.now()}`;
+  element.setAttribute("id", tempId);
 
   try {
     const canvas = await html2canvas(element, {
@@ -23,7 +35,23 @@ export async function exportToPdf(element: HTMLElement, filename: string) {
       backgroundColor: "#ffffff",
       useCORS: true,
       logging: false,
-      windowWidth: element.scrollWidth,
+      onclone: (clonedDoc) => {
+        // Inject print-only styles to clean up buttons, filters, sliders, and expand arrow buttons
+        const printStyle = clonedDoc.createElement("style");
+        printStyle.innerHTML = `
+          /* Hide all action controls, upload buttons, inputs, sliders, delete trash cans, and menus */
+          button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, svg.lucide-presentation, 
+          [class*="Slider"], .accent-accent, .sticky, [class*='FilterBar'] {
+            display: none !important;
+          }
+          /* Remove cards shadow and add clean borders for print */
+          .card-executive {
+            box-shadow: none !important;
+            border: 1px solid #e2e8f0 !important;
+          }
+        `;
+        clonedDoc.head.appendChild(printStyle);
+      }
     });
 
     const imgData = canvas.toDataURL("image/jpeg", 0.95);
@@ -35,27 +63,69 @@ export async function exportToPdf(element: HTMLElement, filename: string) {
 
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    const width = pageWidth;
-    const height = (canvas.height * width) / canvas.width;
+    
+    // Page margins and available content height
+    const margin = 10; // 10mm left/right
+    const headerHeight = 16; // 16mm top header
+    const footerHeight = 12; // 12mm bottom footer
+    const contentHeight = pageHeight - headerHeight - footerHeight; // 182mm available
+    const contentWidth = pageWidth - (margin * 2); // 277mm available
+    
+    const scaleRatio = contentWidth / canvas.width;
+    const totalScaledHeight = canvas.height * scaleRatio;
+    
+    const totalPages = Math.max(1, Math.ceil(totalScaledHeight / contentHeight));
 
-    if (height <= pageHeight) {
-      pdf.addImage(imgData, "JPEG", 0, 0, width, height);
-    } else {
-      let leftHeight = height;
-      let position = 0;
-      pdf.addImage(imgData, "JPEG", 0, position, width, height);
-      leftHeight -= pageHeight;
-      
-      while (leftHeight > 0) {
-        position = leftHeight - height;
+    for (let i = 0; i < totalPages; i++) {
+      if (i > 0) {
         pdf.addPage();
-        pdf.addImage(imgData, "JPEG", 0, position, width, height);
-        leftHeight -= pageHeight;
       }
+
+      // 1. Draw scaled image portion shifted vertically
+      const yOffset = headerHeight - (i * contentHeight);
+      pdf.addImage(imgData, "JPEG", margin, yOffset, contentWidth, totalScaledHeight);
+
+      // 2. Draw Left/Right margin cover masks to hide image horizontal overflow
+      pdf.setFillColor(255, 255, 255);
+      pdf.rect(0, 0, margin, pageHeight, "F");
+      pdf.rect(pageWidth - margin, 0, margin, pageHeight, "F");
+
+      // 3. Draw Header Cover Mask & text
+      pdf.setFillColor(15, 27, 61); // Navy #0F1B3D
+      pdf.rect(0, 0, pageWidth, headerHeight, "F");
+      pdf.setFillColor(201, 168, 76); // Gold #C9A84C line below header
+      pdf.rect(0, headerHeight - 1, pageWidth, 1, "F");
+
+      // Draw Logo inside header
+      if (logoImg.complete && logoImg.naturalWidth > 0) {
+        pdf.addImage(logoImg, "PNG", margin + 2, 2, 12, 12);
+      }
+
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFont("Helvetica", "bold");
+      pdf.setFontSize(10);
+      pdf.text("KIÊN THANH TÍN • HỆ THỐNG QUẢN TRỊ DOANH NGHIỆP", margin + 17, 7);
+      pdf.setFont("Helvetica", "normal");
+      pdf.setFontSize(8);
+      pdf.setTextColor(201, 168, 76); // Gold text
+      pdf.text("BÁO CÁO CẤP LÃNH ĐẠO (BOD QUARTERLY BSC & KPI REPORT)", margin + 17, 11);
+
+      // 4. Draw Footer Cover Mask & text
+      pdf.setFillColor(255, 255, 255);
+      pdf.rect(0, pageHeight - footerHeight, pageWidth, footerHeight, "F");
+      pdf.setDrawColor(226, 230, 238);
+      pdf.line(margin, pageHeight - footerHeight, pageWidth - margin, pageHeight - footerHeight);
+
+      pdf.setTextColor(107, 115, 128);
+      pdf.setFont("Helvetica", "normal");
+      pdf.setFontSize(8);
+      pdf.text("Báo cáo hiệu quả BSC & KPI phòng Công nghệ Thông tin (IT)", margin + 2, pageHeight - 5);
+      pdf.text(`Trang ${i + 1} / ${totalPages}`, pageWidth - margin - 20, pageHeight - 5);
     }
     
     pdf.save(filename);
   } finally {
+    element.removeAttribute("id");
     // Restore scroll position
     if (scrollContainer) {
       scrollContainer.scrollTop = originalScrollTop;
@@ -107,7 +177,7 @@ export interface ExportReportData {
   }>;
 }
 
-// 2. PowerPoint Export using pptxgenjs
+// 2. PowerPoint Export using pptxgenjs with Company Logo integration
 export async function exportToPptx(data: ExportReportData, filename: string) {
   const pptx = new pptxgen();
   pptx.layout = "LAYOUT_WIDE"; // 16:9 widescreen format
@@ -148,8 +218,17 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
     slide.addShape("rect", { x: 0, y: 0.9, w: 13.33, h: 0.05, fill: { color: GOLD }, line: { color: GOLD } });
     
     // Header Title
-    slide.addText(titleText, { x: 0.5, y: 0.15, w: 12, h: 0.6, fontSize: 20, color: WHITE, bold: true });
+    slide.addText(titleText, { x: 0.5, y: 0.15, w: 11.5, h: 0.6, fontSize: 20, color: WHITE, bold: true });
     
+    // Add Logo to Header
+    slide.addImage({
+      path: "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png",
+      x: 12.3,
+      y: 0.1,
+      w: 0.7,
+      h: 0.7
+    });
+
     // Footer metadata
     slide.addText(`${data.department} · ${data.period} Báo cáo Quý`, {
       x: 0.5,
@@ -166,11 +245,20 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   const slide1 = pptx.addSlide();
   slide1.background = { color: NAVY };
   slide1.addShape("rect", { x: 0, y: 0, w: 13.33, h: 0.15, fill: { color: GOLD } });
+
+  // Add Logo to Slide 1
+  slide1.addImage({
+    path: "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png",
+    x: 11.5,
+    y: 0.5,
+    w: 1.2,
+    h: 1.2
+  });
   
   slide1.addText("EXECUTIVE REPORTING", {
     x: 0.7,
     y: 2.3,
-    w: 12,
+    w: 10,
     h: 0.4,
     fontSize: 14,
     color: GOLD,
@@ -181,7 +269,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   slide1.addText(data.title, {
     x: 0.7,
     y: 2.8,
-    w: 12,
+    w: 10,
     h: 1.2,
     fontSize: 40,
     color: WHITE,
@@ -191,7 +279,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   slide1.addText(data.subtitle || "BSC & KPI Quarterly Presentation", {
     x: 0.7,
     y: 4.1,
-    w: 12,
+    w: 10,
     h: 0.5,
     fontSize: 18,
     color: "CFD8E3",
@@ -207,7 +295,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   ], {
     x: 0.7,
     y: 5.2,
-    w: 12,
+    w: 10,
     h: 0.5,
     fontSize: 13,
   });
@@ -492,11 +580,20 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   const slide5 = pptx.addSlide();
   slide5.background = { color: NAVY };
   slide5.addShape("rect", { x: 0, y: 0, w: 13.33, h: 0.15, fill: { color: GOLD } });
+
+  // Add Logo to Slide 5
+  slide5.addImage({
+    path: "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png",
+    x: 11.5,
+    y: 0.5,
+    w: 1.2,
+    h: 1.2
+  });
   
   slide5.addText("KẾT LUẬN & ĐỊNH HƯỚNG TIẾP THEO", {
     x: 0.7,
     y: 1.2,
-    w: 12,
+    w: 10,
     h: 0.5,
     fontSize: 14,
     color: GOLD,
@@ -507,7 +604,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   slide5.addText(`Điểm số BSC đạt ${data.metrics.bscScore.toFixed(2)}% — ${data.metrics.ragLabel}`, {
     x: 0.7,
     y: 1.7,
-    w: 12,
+    w: 10,
     h: 0.8,
     fontSize: 28,
     color: WHITE,
@@ -524,7 +621,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   slide5.addText(conclusionBullets, {
     x: 0.9,
     y: 2.8,
-    w: 11.5,
+    w: 10.5,
     h: 3.5,
     fontSize: 16,
     color: "E4EAF3",
