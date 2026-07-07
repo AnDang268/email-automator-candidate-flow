@@ -12,13 +12,14 @@ import { Badge } from "@/components/ui/badge";
 import { 
   TrendingUp, AlertCircle, CheckCircle2, Clock, Users,
   ChevronRight, ChevronDown, ArrowUpRight, DollarSign, Briefcase, Award, Target, RefreshCw, Trash2,
-  Maximize2, Minimize2, ChevronLeft, X, Calendar, User, Image as ImageIcon
+  Maximize2, Minimize2, ChevronLeft, X, Calendar, User, Image as ImageIcon, Pencil
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/hooks/useAuth";
 import { FALLBACK_KPI_DEFINITIONS } from "./BscInteractiveDashboard";
 
 const KPI_METADATA = [
@@ -88,6 +89,7 @@ const QuarterlyDashboardContent = ({
 }: QuarterlyDashboardProps) => {
   const { toast } = useToast();
   const { t } = useTranslation();
+  const { profile } = useAuth();
   
   // State filters
   const [selectedYear, setSelectedYear] = useState<string>("2026");
@@ -199,13 +201,84 @@ const QuarterlyDashboardContent = ({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxEvidences, setLightboxEvidences] = useState<any[]>([]);
   const [lightboxKpiName, setLightboxKpiName] = useState("");
+  const [lightboxKpiId, setLightboxKpiId] = useState("");
   const [activeEvIdx, setActiveEvIdx] = useState(0);
 
-  const openLightbox = (kpiName: string, evidence: any[], evidenceIdx: number) => {
+  const openLightbox = (kpiName: string, evidence: any[], evidenceIdx: number, kpiId?: string) => {
     setLightboxKpiName(kpiName);
     setLightboxEvidences(evidence);
     setActiveEvIdx(evidenceIdx);
+    setLightboxKpiId(kpiId || "");
     setLightboxOpen(true);
+  };
+
+  const handleEvidenceEditPrompt = async () => {
+    if (!lightboxKpiId || lightboxEvidences.length === 0) return;
+    
+    const ev = lightboxEvidences[activeEvIdx];
+    const newCaption = prompt("Nhập mô tả/chú thích mới cho ảnh minh chứng:", ev.caption);
+    if (newCaption === null) return;
+    
+    const newAuthor = prompt("Nhập tên người thực hiện/cập nhật mới:", ev.author || profile?.full_name || "");
+    if (newAuthor === null) return;
+
+    try {
+      const currentDefs = configData?.IT || FALLBACK_KPI_DEFINITIONS.IT;
+      
+      const updatedDefs = currentDefs.map((k: any) => {
+        if (k.id === lightboxKpiId) {
+          const updatedEv = (k.evidence || []).map((item: any, idx: number) => {
+            if (idx === activeEvIdx) {
+              return {
+                ...item,
+                caption: newCaption.trim() || item.caption,
+                author: newAuthor.trim() || item.author,
+                date: new Date().toLocaleDateString("vi-VN")
+              };
+            }
+            return item;
+          });
+          return { ...k, evidence: updatedEv };
+        }
+        return k;
+      });
+
+      const updatedConfig = { 
+        ...(configData || {}), 
+        IT: updatedDefs 
+      };
+
+      const { error: dbErr } = await supabase
+        .from("app_config")
+        .update({ value: JSON.stringify(updatedConfig) })
+        .eq("key", "bsc.kpis.definitions");
+
+      if (dbErr) throw dbErr;
+
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+
+      const updatedEvList = [...lightboxEvidences];
+      updatedEvList[activeEvIdx] = {
+        ...updatedEvList[activeEvIdx],
+        caption: newCaption.trim() || updatedEvList[activeEvIdx].caption,
+        author: newAuthor.trim() || updatedEvList[activeEvIdx].author,
+        date: new Date().toLocaleDateString("vi-VN")
+      };
+      setLightboxEvidences(updatedEvList);
+
+      toast({
+        title: "Cập nhật thành công",
+        description: "Thông tin minh chứng đã được cập nhật.",
+        variant: "default"
+      });
+    } catch (err: any) {
+      console.error("Edit evidence error:", err);
+      toast({
+        title: "Lỗi cập nhật",
+        description: err.message || "Không thể cập nhật thông tin minh chứng.",
+        variant: "destructive"
+      });
+    }
   };
 
   useEffect(() => {
@@ -1132,7 +1205,7 @@ const QuarterlyDashboardContent = ({
                             Bằng chứng ({kpi.evidence.length})
                           </p>
                           <button 
-                            onClick={() => openLightbox(kpi.name, kpi.evidence, 0)}
+                            onClick={() => openLightbox(kpi.name, kpi.evidence, 0, kpi.id)}
                             className="text-[11px] font-bold text-accent hover:underline cursor-pointer"
                           >
                             Xem tất cả →
@@ -1142,7 +1215,7 @@ const QuarterlyDashboardContent = ({
                           {kpi.evidence.map((ev: any, evIdx: number) => (
                             <button 
                               key={evIdx} 
-                              onClick={() => openLightbox(kpi.name, kpi.evidence, evIdx)}
+                              onClick={() => openLightbox(kpi.name, kpi.evidence, evIdx, kpi.id)}
                               className="group relative shrink-0 overflow-hidden rounded-lg border border-border bg-surface transition-all hover:border-accent hover:shadow-md hover:-translate-y-0.5 text-left cursor-pointer"
                               style={{ width: "132px" }}
                             >
@@ -1310,17 +1383,16 @@ const QuarterlyDashboardContent = ({
         </div>
       </div>
 
-      {/* LIGHTBOX MODAL */}
       {lightboxOpen && lightboxEvidences.length > 0 && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 md:p-8 animate-in fade-in duration-200">
-          <div className="relative max-w-5xl w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-2xl h-[90vh] md:h-[75vh]">
+        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 md:p-8 animate-in fade-in duration-200">
+          <div className="relative max-w-7xl w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-2xl h-[95vh] md:h-[85vh]">
             
             {/* Main view area */}
-            <div className="flex-1 bg-black flex items-center justify-center p-4 relative group">
+            <div className="flex-1 bg-black flex items-center justify-center p-4 relative group h-[50vh] md:h-full">
               <img 
                 src={lightboxEvidences[activeEvIdx].src} 
                 alt={lightboxEvidences[activeEvIdx].caption} 
-                className="max-h-full max-w-full object-contain rounded-md select-none transition-all duration-300"
+                className="w-full h-full max-h-[50vh] md:max-h-[80vh] object-contain rounded-md select-none transition-all duration-300"
               />
               
               {/* Floating controls */}
@@ -1355,12 +1427,24 @@ const QuarterlyDashboardContent = ({
                   <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded uppercase tracking-wider">
                     {`Bằng chứng ${activeEvIdx + 1}/${lightboxEvidences.length}`}
                   </span>
-                  <button 
-                    onClick={() => setLightboxOpen(false)}
-                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {lightboxKpiId && (
+                      <button
+                        onClick={handleEvidenceEditPrompt}
+                        className="p-1 px-2 rounded-lg hover:bg-slate-800 text-amber-500 hover:text-amber-400 transition-colors cursor-pointer border border-amber-500/20 bg-amber-500/5 text-xs font-semibold flex items-center gap-1"
+                        title="Chỉnh sửa minh chứng"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Sửa
+                      </button>
+                    )}
+                    <button 
+                      onClick={() => setLightboxOpen(false)}
+                      className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-4 text-left font-sans">

@@ -563,8 +563,11 @@ export const BscInteractiveDashboard = ({
     const caption = prompt("Nhập mô tả/chú thích cho ảnh minh chứng:");
     if (caption === null) return;
 
+    const author = prompt("Nhập tên người thực hiện/cập nhật minh chứng:", profile?.full_name || "");
+    if (author === null) return;
+
     const cleanCaption = caption.trim() || "Ảnh minh chứng";
-    const authorName = profile?.full_name || profile?.email || "Người dùng";
+    const authorName = author.trim() || profile?.full_name || profile?.email || "Người thực hiện";
     const dateStr = new Date().toLocaleDateString("vi-VN");
 
     try {
@@ -677,6 +680,71 @@ export const BscInteractiveDashboard = ({
       toast({
         title: "Lỗi xóa",
         description: err.message || "Không thể xóa ảnh minh chứng.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleEvidenceEditPrompt = async () => {
+    if (!lightboxKpiId || lightboxEvidences.length === 0) return;
+    
+    const ev = lightboxEvidences[activeEvIdx];
+    const newCaption = prompt("Nhập mô tả/chú thích mới cho ảnh minh chứng:", ev.caption);
+    if (newCaption === null) return;
+    
+    const newAuthor = prompt("Nhập tên người thực hiện/cập nhật mới:", ev.author || profile?.full_name || "");
+    if (newAuthor === null) return;
+
+    try {
+      const currentDefs = configData?.definitions || FALLBACK_KPI_DEFINITIONS;
+      const updatedDefinitions = { ...currentDefs };
+
+      updatedDefinitions[selectedDept] = updatedDefinitions[selectedDept].map((k: any) => {
+        if (k.id === lightboxKpiId) {
+          const updatedEv = (k.evidence || []).map((item: any, idx: number) => {
+            if (idx === activeEvIdx) {
+              return {
+                ...item,
+                caption: newCaption.trim() || item.caption,
+                author: newAuthor.trim() || item.author,
+                date: new Date().toLocaleDateString("vi-VN")
+              };
+            }
+            return item;
+          });
+          return { ...k, evidence: updatedEv };
+        }
+        return k;
+      });
+
+      const { error: dbErr } = await supabase
+        .from("app_config")
+        .update({ value: JSON.stringify(updatedDefinitions) })
+        .eq("key", "bsc.kpis.definitions");
+
+      if (dbErr) throw dbErr;
+
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+
+      const updatedEvList = [...lightboxEvidences];
+      updatedEvList[activeEvIdx] = {
+        ...updatedEvList[activeEvIdx],
+        caption: newCaption.trim() || updatedEvList[activeEvIdx].caption,
+        author: newAuthor.trim() || updatedEvList[activeEvIdx].author,
+        date: new Date().toLocaleDateString("vi-VN")
+      };
+      setLightboxEvidences(updatedEvList);
+
+      toast({
+        title: "Cập nhật thành công",
+        description: "Thông tin minh chứng đã được cập nhật.",
+        variant: "default"
+      });
+    } catch (err: any) {
+      console.error("Edit evidence error:", err);
+      toast({
+        title: "Lỗi cập nhật",
+        description: err.message || "Không thể cập nhật thông tin minh chứng.",
         variant: "destructive"
       });
     }
@@ -2092,7 +2160,7 @@ export const BscInteractiveDashboard = ({
       {/* Lightbox Modal for evidence viewing (Beautiful White Card layout matching Lovable demo design) */}
       {lightboxOpen && lightboxEvidences.length > 0 && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white text-slate-800 max-w-4xl w-full rounded-[24px] p-6 shadow-2xl relative flex flex-col gap-4 font-sans select-none border border-slate-100 max-h-[95vh] overflow-y-auto">
+          <div className="bg-white text-slate-800 max-w-6xl w-full rounded-[24px] p-6 shadow-2xl relative flex flex-col gap-4 font-sans select-none border border-slate-100 max-h-[95vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex justify-between items-start pb-3 border-b border-slate-100">
               <div className="text-left">
@@ -2110,14 +2178,24 @@ export const BscInteractiveDashboard = ({
                 </span>
                 
                 {lightboxKpiId && (
-                  <button
-                    type="button"
-                    onClick={handleEvidenceDelete}
-                    className="flex items-center gap-1 px-3 py-1 text-[11px] font-bold bg-red-50 text-red-650 border border-red-100 hover:bg-red-100 rounded-lg shadow-sm transition-all focus:outline-none cursor-pointer"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    Xóa
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleEvidenceEditPrompt}
+                      className="flex items-center gap-1 px-3 py-1 text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-100 hover:bg-amber-100 rounded-lg shadow-sm transition-all focus:outline-none cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      Sửa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleEvidenceDelete}
+                      className="flex items-center gap-1 px-3 py-1 text-[11px] font-bold bg-red-50 text-red-650 border border-red-100 hover:bg-red-100 rounded-lg shadow-sm transition-all focus:outline-none cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Xóa
+                    </button>
+                  </>
                 )}
                 
                 <button
@@ -2135,7 +2213,7 @@ export const BscInteractiveDashboard = ({
               <img
                 src={lightboxEvidences[activeEvIdx].src}
                 alt={lightboxEvidences[activeEvIdx].caption}
-                className="max-w-full max-h-[50vh] object-contain p-2"
+                className="max-w-full max-h-[65vh] object-contain p-2"
               />
 
               {/* Prev / Next controls */}
