@@ -943,7 +943,7 @@ const QuarterlyDashboardContent = ({
         }
       }
       
-      progress = isOk ? calculatedPct : 0;
+      progress = isOk ? 100 : 0;
     } else if (kpi.id === "it-kpi-5") {
       progress = relatedTasks.length > 0 
         ? Math.round(relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length)
@@ -1576,8 +1576,8 @@ const QuarterlyDashboardContent = ({
                       <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                     )}
                     <span 
-                      className="rounded-md gradient-navy px-2 py-0.5 font-display text-xs font-semibold text-white"
-                      style={{ color: '#ffffff' }}
+                      className="rounded-md gradient-navy px-2 py-0.5 font-display text-xs font-semibold text-white-force"
+                      style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}
                     >
                       {displayId}
                     </span>
