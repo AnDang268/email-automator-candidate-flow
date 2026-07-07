@@ -282,10 +282,30 @@ const QuarterlyDashboardContent = ({
   };
 
   useEffect(() => {
-    const qNum = parseInt(selectedPeriod.replace("Q", ""));
-    const activeReport = reports?.find(r => r.quarter === qNum);
-    const dbTasks = activeReport?.tasks || [];
-    const fallbackTasks = MOCK_TASKS.IT[selectedPeriod] || [];
+    let dbTasks = [];
+    let fallbackTasks = [];
+
+    if (selectedPeriod === "YEAR") {
+      fallbackTasks = [
+        ...(MOCK_TASKS.IT.Q1 || []),
+        ...(MOCK_TASKS.IT.Q2 || []),
+        ...(MOCK_TASKS.IT.Q3 || []),
+        ...(MOCK_TASKS.IT.Q4 || [])
+      ];
+
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if (r.tasks && r.tasks.length > 0) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
+    } else {
+      const qNum = parseInt(selectedPeriod.replace("Q", ""));
+      const activeReport = reports?.find(r => r.quarter === qNum);
+      dbTasks = activeReport?.tasks || [];
+      fallbackTasks = MOCK_TASKS.IT[selectedPeriod] || [];
+    }
 
     // Map database tasks cleanly with KPI link matching
     const mappedDbTasks = dbTasks.map((t: any) => {
@@ -520,8 +540,10 @@ const QuarterlyDashboardContent = ({
       if (selectedPeriod === "Q1") periodRatio = 0.25;
       else if (selectedPeriod === "Q2") periodRatio = 0.50;
       else if (selectedPeriod === "Q3") periodRatio = 0.75;
+      else if (selectedPeriod === "YEAR") periodRatio = 1.0;
       
-      const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
+      const overspent = budgetData ? Math.max(0, budgetData.actualSpent - budgetData.totalPlanned) : 0;
+      const overspentRate = budgetData ? (overspent / (budgetData.totalPlanned || 1)) : 0;
       const isOk = overspentRate <= 0.05;
       progress = isOk ? Math.round(periodRatio * 100) : 0;
     } else if (kpi.id === "it-kpi-5") {
@@ -867,18 +889,21 @@ const QuarterlyDashboardContent = ({
               <option value="Q2">Quý 2 (Q2)</option>
               <option value="Q3">Quý 3 (Q3)</option>
               <option value="Q4">Quý 4 (Q4)</option>
+              <option value="YEAR">Tất cả (Cả năm)</option>
             </select>
           </div>
           
-          <button 
-            type="button"
-            disabled={syncMutation.isPending}
-            onClick={() => syncMutation.mutate()}
-            className="flex items-center gap-1.5 h-8 px-4 text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 hover:bg-emerald-500/20 rounded-lg shadow-sm cursor-pointer transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed shrink-0 ml-2"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
-            {syncMutation.isPending ? "Đang lưu..." : "Lưu tiến độ"}
-          </button>
+          {selectedPeriod !== "YEAR" && (
+            <button 
+              type="button"
+              disabled={syncMutation.isPending}
+              onClick={() => syncMutation.mutate()}
+              className="flex items-center gap-1.5 h-8 px-4 text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 hover:bg-emerald-500/20 rounded-lg shadow-sm cursor-pointer transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed shrink-0 ml-2"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
+              {syncMutation.isPending ? "Đang lưu..." : "Lưu tiến độ"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -1266,7 +1291,7 @@ const QuarterlyDashboardContent = ({
                               Bảng phân rã công việc WBS ({kpiTasks.length} nhiệm vụ)
                             </span>
                             <span className="text-[9px] font-bold text-muted-foreground uppercase">
-                              Kỳ {selectedPeriod}
+                              Kỳ {selectedPeriod === "YEAR" ? "Cả năm" : selectedPeriod}
                             </span>
                           </div>
                           
