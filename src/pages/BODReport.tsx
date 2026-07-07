@@ -52,7 +52,7 @@ export default function BODReport() {
   const { profile } = useAuth();
   const { can } = usePermissions();
   const [activeTab, setActiveTab] = useState("dashboard");
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   
   // Sticky search & control states (shared with child dashboards)
   const [searchQuery, setSearchQuery] = useState("");
@@ -66,21 +66,25 @@ export default function BODReport() {
 
   const { open: sidebarExpanded } = useSidebar();
 
-  // Reset scroll of sidebar-content-area when tab changes or mounts
+  // Reset scroll of page scroll container and sidebar-content-area when tab changes or mounts
   useEffect(() => {
-    const scrollContainer = document.querySelector(".sidebar-content-area");
-    if (scrollContainer) {
-      scrollContainer.scrollTop = 0;
+    const pageScroll = document.querySelector(".page-scroll-container");
+    if (pageScroll) {
+      pageScroll.scrollTop = 0;
+    }
+    const sidebarScroll = document.querySelector(".sidebar-content-area");
+    if (sidebarScroll) {
+      sidebarScroll.scrollTop = 0;
     }
   }, [activeTab]);
 
   return (
-    <div className="w-full min-h-screen bg-slate-50/40 dark:bg-[#060D17]">
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+    <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50/40 dark:bg-[#060D17]">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full overflow-hidden">
         
         {/* Fixed Header & Tabs Container (Hides in full-screen TV presentation mode) */}
         {!presentationMode && (
-          <header className="sticky top-0 z-50 border-b border-border bg-white dark:bg-[#0B192C] w-full text-left shadow-sm">
+          <header className="flex-shrink-0 border-b border-border bg-white dark:bg-[#0B192C] w-full text-left shadow-sm">
             <div className="mx-auto max-w-[1480px] px-6 lg:px-10">
               <div className="flex h-16 items-center justify-between gap-6">
                 <div className="flex items-center gap-4">
@@ -152,142 +156,144 @@ export default function BODReport() {
                   className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
                 >
                   <LayoutDashboard className="h-4 w-4" />
-                  {t('reports.overview')}
+                  {i18n.language === 'vi' ? 'Tổng quát' : 'Overview'}
                 </TabsTrigger>
                 <TabsTrigger 
                   value="bsc" 
                   className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
                 >
                   <TrendingUp className="h-4 w-4" />
-                  Bản đồ BSC & KPI
+                  BSC & KPI
                 </TabsTrigger>
                 <TabsTrigger 
                   value="manage" 
                   className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
                 >
                   <ClipboardCheck className="h-4 w-4" />
-                  {t('reports.manage')}
+                  {i18n.language === 'vi' ? 'Quản lý' : 'Management'}
                 </TabsTrigger>
                 <TabsTrigger 
                   value="history" 
                   className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
                 >
                   <History className="h-4 w-4" />
-                  {t('reports.history')}
+                  {i18n.language === 'vi' ? 'Lịch Sử' : 'History'}
                 </TabsTrigger>
               </TabsList>
             </div>
           </header>
         )}
 
-        {/* Content Container inside ResponsiveContainer */}
-        <ResponsiveContainer 
-          className="max-w-[1480px] px-6 lg:px-10 pb-8"
-          style={{ paddingTop: presentationMode ? '2rem' : '1.5rem' }}
-        >
-          <TabsContent value="dashboard" className="mt-0">
-            {showDashboard ? (
-              <QuarterlyDashboard 
+        {/* Content Container inside Scroll Area */}
+        <div className="flex-1 overflow-y-auto page-scroll-container">
+          <ResponsiveContainer 
+            className="max-w-[1480px] px-6 lg:px-10 pb-8"
+            style={{ paddingTop: presentationMode ? '2rem' : '1.5rem' }}
+          >
+            <TabsContent value="dashboard" className="mt-0">
+              {showDashboard ? (
+                <QuarterlyDashboard 
+                  searchQuery={searchQuery}
+                  presentationMode={presentationMode}
+                  setPresentationMode={setPresentationMode}
+                  exportPdfTrigger={exportPdfTrigger}
+                  exportPptxTrigger={exportPptxTrigger}
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
+                  <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
+                  <h3 className="text-xl font-semibold">{t('reports.restrictedAccess')}</h3>
+                  <p className="text-muted-foreground mt-2">{t('reports.restrictedBODDesc')}</p>
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="bsc" className="mt-0">
+              <BscInteractiveDashboard 
                 searchQuery={searchQuery}
                 presentationMode={presentationMode}
                 setPresentationMode={setPresentationMode}
                 exportPdfTrigger={exportPdfTrigger}
                 exportPptxTrigger={exportPptxTrigger}
+                initialView="map"
               />
-            ) : (
-              <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
-                <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
-                <h3 className="text-xl font-semibold">{t('reports.restrictedAccess')}</h3>
-                <p className="text-muted-foreground mt-2">{t('reports.restrictedBODDesc')}</p>
-              </div>
-            )}
-          </TabsContent>
+            </TabsContent>
 
-          <TabsContent value="bsc" className="mt-0">
-            <BscInteractiveDashboard 
-              searchQuery={searchQuery}
-              presentationMode={presentationMode}
-              setPresentationMode={setPresentationMode}
-              exportPdfTrigger={exportPdfTrigger}
-              exportPptxTrigger={exportPptxTrigger}
-              initialView="map"
-            />
-          </TabsContent>
-
-          <TabsContent value="manage" className="mt-0">
-            {showManagerView ? (
-              <ManagerReportView />
-            ) : (
-              <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
-                <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
-                <h3 className="text-xl font-semibold">{t('reports.restrictedAccess')}</h3>
-                <p className="text-muted-foreground mt-2">{t('reports.restrictedBODDesc')}</p>
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="history" className="mt-0">
-            <Card className="border border-border bg-surface shadow-sm rounded-xl">
-              <CardHeader className="text-left font-heading border-b border-border py-4 px-6">
-                <span className="eyebrow block">DIỄN BIẾN ĐIỂM BSC</span>
-                <CardTitle className="text-sm font-bold mt-1 text-primary">Lịch sử điểm số qua các quý</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-6 pb-4">
-                <div className="h-96 w-full">
-                  <RechartsContainer width="100%" height="100%">
-                    <LineChart 
-                      data={[
-                        { name: "Q1/25", score: 67 },
-                        { name: "Q2/25", score: 74 },
-                        { name: "Q3/25", score: 79 },
-                        { name: "Q4/25", score: 82 },
-                        { name: "Q1/26", score: 85 },
-                        { name: "Q2/26", score: 88 },
-                        { name: "Q3/26", score: 91 },
-                        { name: "Q4/26", score: 95 }
-                      ]} 
-                      margin={{ top: 20, right: 30, left: 0, bottom: 10 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                      <XAxis 
-                        dataKey="name" 
-                        tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))", fontWeight: 600 }}
-                        axisLine={{ stroke: "hsl(var(--border))" }}
-                        tickLine={false}
-                      />
-                      <YAxis 
-                        domain={[50, 100]}
-                        ticks={[50, 65, 80, 95, 100]}
-                        tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))", fontWeight: 600 }}
-                        axisLine={{ stroke: "hsl(var(--border))" }}
-                        tickLine={false}
-                        tickFormatter={(value) => `${value}%`}
-                      />
-                      <ChartTooltip 
-                        formatter={(value) => [`${value}%`, "Điểm BSC"]}
-                        contentStyle={{
-                          backgroundColor: "hsl(var(--card))",
-                          border: "1px solid hsl(var(--border))",
-                          borderRadius: "8px",
-                          fontSize: "12px",
-                          fontWeight: 600
-                        }}
-                      />
-                      <Line 
-                        type="monotone" 
-                        dataKey="score" 
-                        stroke="#0F1B3D" 
-                        strokeWidth={3}
-                        activeDot={{ r: 6, fill: "#C9A84C", stroke: "#0F1B3D", strokeWidth: 2 }}
-                        dot={{ r: 4, fill: "#C9A84C", stroke: "#0F1B3D", strokeWidth: 1.5 }}
-                      />
-                    </LineChart>
-                  </RechartsContainer>
+            <TabsContent value="manage" className="mt-0">
+              {showManagerView ? (
+                <ManagerReportView />
+              ) : (
+                <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
+                  <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
+                  <h3 className="text-xl font-semibold">{t('reports.restrictedAccess')}</h3>
+                  <p className="text-muted-foreground mt-2">{t('reports.restrictedBODDesc')}</p>
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </ResponsiveContainer>
+              )}
+            </TabsContent>
+
+            <TabsContent value="history" className="mt-0">
+              <Card className="border border-border bg-surface shadow-sm rounded-xl">
+                <CardHeader className="text-left font-heading border-b border-border py-4 px-6">
+                  <span className="eyebrow block">DIỄN BIẾN ĐIỂM BSC</span>
+                  <CardTitle className="text-sm font-bold mt-1 text-primary">Lịch sử điểm số qua các quý</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-6 pb-4">
+                  <div className="h-96 w-full">
+                    <RechartsContainer width="100%" height="100%">
+                      <LineChart 
+                        data={[
+                          { name: "Q1/25", score: 67 },
+                          { name: "Q2/25", score: 74 },
+                          { name: "Q3/25", score: 79 },
+                          { name: "Q4/25", score: 82 },
+                          { name: "Q1/26", score: 85 },
+                          { name: "Q2/26", score: 88 },
+                          { name: "Q3/26", score: 91 },
+                          { name: "Q4/26", score: 95 }
+                        ]} 
+                        margin={{ top: 20, right: 30, left: 0, bottom: 10 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                        <XAxis 
+                          dataKey="name" 
+                          tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))", fontWeight: 600 }}
+                          axisLine={{ stroke: "hsl(var(--border))" }}
+                          tickLine={false}
+                        />
+                        <YAxis 
+                          domain={[50, 100]}
+                          ticks={[50, 65, 80, 95, 100]}
+                          tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))", fontWeight: 600 }}
+                          axisLine={{ stroke: "hsl(var(--border))" }}
+                          tickLine={false}
+                          tickFormatter={(value) => `${value}%`}
+                        />
+                        <ChartTooltip 
+                          formatter={(value) => [`${value}%`, "Điểm BSC"]}
+                          contentStyle={{
+                            backgroundColor: "hsl(var(--card))",
+                            border: "1px solid hsl(var(--border))",
+                            borderRadius: "8px",
+                            fontSize: "12px",
+                            fontWeight: 600
+                          }}
+                        />
+                        <Line 
+                          type="monotone" 
+                          dataKey="score" 
+                          stroke="#0F1B3D" 
+                          strokeWidth={3}
+                          activeDot={{ r: 6, fill: "#C9A84C", stroke: "#0F1B3D", strokeWidth: 2 }}
+                          dot={{ r: 4, fill: "#C9A84C", stroke: "#0F1B3D", strokeWidth: 1.5 }}
+                        />
+                      </LineChart>
+                    </RechartsContainer>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </ResponsiveContainer>
+        </div>
       </Tabs>
     </div>
   );
