@@ -1453,7 +1453,7 @@ export const BscInteractiveDashboard = ({
     }`}>
       
 {/* Sticky Filter Bar (departmental and period filters) */}
-      <div className="card-executive p-3.5 flex flex-wrap items-center justify-between gap-4 text-foreground bg-surface border border-border rounded-xl sticky z-30 shadow-sm backdrop-blur-md" style={{ top: presentationMode ? "2rem" : "108px" }}>
+      <div className="card-executive p-3.5 flex flex-wrap items-center justify-between gap-4 text-foreground bg-surface border border-border rounded-xl shadow-sm">
         <div className="flex bg-surface-2 p-1 rounded-lg border border-border w-fit text-left h-9 items-center font-heading">
           <button 
             type="button"
