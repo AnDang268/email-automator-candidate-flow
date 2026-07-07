@@ -24,7 +24,8 @@ import {
   MessageSquare,
   Users,
   Search,
-  Download
+  Download,
+  Presentation
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -41,13 +42,22 @@ export default function BODReport() {
   // Sticky search & control states (shared with child dashboards)
   const [searchQuery, setSearchQuery] = useState("");
   const [presentationMode, setPresentationMode] = useState(false);
-  const [exportTrigger, setExportTrigger] = useState(0);
+  const [exportPdfTrigger, setExportPdfTrigger] = useState(0);
+  const [exportPptxTrigger, setExportPptxTrigger] = useState(0);
 
   // Determine available tabs based on permissions
   const showDashboard = can.viewBODReport() || can.manageBODFeedback();
   const showManagerView = can.addBODReport() || can.editBODReport();
 
   const { open: sidebarExpanded } = useSidebar();
+
+  // Reset scroll of sidebar-content-area when tab changes or mounts
+  useEffect(() => {
+    const scrollContainer = document.querySelector(".sidebar-content-area");
+    if (scrollContainer) {
+      scrollContainer.scrollTop = 0;
+    }
+  }, [activeTab]);
 
   return (
     <div className="w-full min-h-screen bg-background">
@@ -80,14 +90,24 @@ export default function BODReport() {
                     />
                   </div>
                   
-                  {/* Export Button */}
+                  {/* Export PDF Button */}
                   <button
                     type="button"
-                    onClick={() => setExportTrigger(prev => prev + 1)}
+                    onClick={() => setExportPdfTrigger(prev => prev + 1)}
                     className="inline-flex items-center gap-2 rounded-lg border border-input bg-surface px-3 h-10 text-sm font-medium hover:bg-muted cursor-pointer transition-colors"
                   >
-                    <Download className="h-4 w-4" />
-                    Xuất báo cáo
+                    <FileText className="h-4 w-4 text-rose-500" />
+                    Xuất PDF
+                  </button>
+
+                  {/* Export PPTX Button */}
+                  <button
+                    type="button"
+                    onClick={() => setExportPptxTrigger(prev => prev + 1)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-input bg-surface px-3 h-10 text-sm font-medium hover:bg-muted cursor-pointer transition-colors"
+                  >
+                    <Presentation className="h-4 w-4 text-orange-500" />
+                    Xuất PPTX
                   </button>
                   
                   {/* Presentation Mode Button */}
@@ -144,7 +164,8 @@ export default function BODReport() {
                 searchQuery={searchQuery}
                 presentationMode={presentationMode}
                 setPresentationMode={setPresentationMode}
-                exportTrigger={exportTrigger}
+                exportPdfTrigger={exportPdfTrigger}
+                exportPptxTrigger={exportPptxTrigger}
               />
             ) : (
               <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
@@ -160,7 +181,8 @@ export default function BODReport() {
               searchQuery={searchQuery}
               presentationMode={presentationMode}
               setPresentationMode={setPresentationMode}
-              exportTrigger={exportTrigger}
+              exportPdfTrigger={exportPdfTrigger}
+              exportPptxTrigger={exportPptxTrigger}
             />
           </TabsContent>
 

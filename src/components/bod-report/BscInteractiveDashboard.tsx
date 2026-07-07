@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { exportToPdf, exportToPptx, ExportReportData } from "@/utils/reportExportHelper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -226,12 +227,75 @@ export const BscInteractiveDashboard = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [presentationMode]);
 
+  const dashboardRef = useRef<HTMLDivElement>(null);
+
   // Listen to parent PDF export trigger
   useEffect(() => {
-    if (exportTrigger > 0) {
-      handlePdfExport();
+    if (exportPdfTrigger > 0 && dashboardRef.current) {
+      exportToPdf(dashboardRef.current, `ban-do-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`);
     }
-  }, [exportTrigger]);
+  }, [exportPdfTrigger]);
+
+  // Listen to parent PPTX export trigger
+  useEffect(() => {
+    if (exportPptxTrigger > 0) {
+      const runPptxExport = async () => {
+        const bscScore = scorecardResult.bscTotalScore;
+        const kpiTotal = scorecardResult.items.length;
+        const kpiAchieved = scorecardResult.items.filter((k: any) => k.status === "achieved").length;
+        const kpiWarning = scorecardResult.items.filter((k: any) => k.status === "warning").length;
+        const kpiMissed = scorecardResult.items.filter((k: any) => k.status === "missed").length;
+        
+        const budgetPlanValue = budgetData ? (budgetData.totalPlanned / 1000000).toFixed(1) : "0";
+        const budgetActualValue = budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "0";
+        const budgetUsedPercent = budgetData ? (budgetData.actualSpent / (budgetData.totalPlanned || 1)) * 100 : 0;
+        
+        const tasksDone = scorecardResult.completedTasks;
+        const tasksTotal = scorecardResult.totalTasks;
+        const taskCompletionPercent = scorecardResult.avgTaskProgress;
+
+        const exportData: ExportReportData = {
+          title: `Báo cáo Quý — BSC & KPI Phòng IT`,
+          subtitle: `Bản đồ & Bảng điểm BSC mục tiêu phòng IT`,
+          department: "Phòng IT",
+          year: parseInt(selectedYear),
+          period: selectedPeriod,
+          metrics: {
+            totalWeight: 100,
+            ragLabel: scorecardResult.ragLabel,
+            budgetUsed: budgetUsedPercent,
+            budgetPlan: budgetPlanValue,
+            budgetActual: budgetActualValue,
+            taskCompletion: taskCompletionPercent,
+            tasksDone: tasksDone,
+            tasksTotal: tasksTotal,
+            bscScore: bscScore,
+            kpiTotal: kpiTotal,
+            kpiAchieved: kpiAchieved,
+            kpiWarning: kpiWarning,
+            kpiMissed: kpiMissed
+          },
+          kpis: scorecardResult.items.map((k: any) => ({
+            code: k.code || k.id,
+            title: k.objective || k.title,
+            weight: k.weight || 0,
+            target: k.target || "100%",
+            progress: Math.round(k.pct) || 0,
+            score: k.score || 0,
+            status: k.status || "missed"
+          })),
+          budgetItems: budgetData ? budgetData.items.map((item: any) => ({
+            name: item.name,
+            budget: Math.round(item.planned / 1000000),
+            actual: Math.round(item.spent / 1000000)
+          })) : []
+        };
+        
+        await exportToPptx(exportData, `ban-do-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pptx`);
+      };
+      runPptxExport();
+    }
+  }, [exportPptxTrigger]);
   // Lightbox Modal state
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [tvSlideIdx, setTvSlideIdx] = useState(0);
@@ -1270,7 +1334,7 @@ export const BscInteractiveDashboard = ({
   }
 
   return (
-    <div className={`space-y-6 transition-all duration-300 min-h-screen bg-background p-6 rounded-2xl border border-border shadow-sm text-foreground ${
+    <div ref={dashboardRef} className={`space-y-6 transition-all duration-300 min-h-screen bg-background p-6 rounded-2xl border border-border shadow-sm text-foreground ${
       presentationMode 
         ? "fixed inset-0 z-50 overflow-y-auto p-12 bg-background" 
         : ""

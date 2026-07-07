@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { exportToPdf, exportToPptx, ExportReportData } from "@/utils/reportExportHelper";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -119,12 +120,77 @@ const QuarterlyDashboardContent = ({
   }, [presentationMode, tvSlideIdx]);
 
 
+  const dashboardRef = useRef<HTMLDivElement>(null);
+
   // Listen to parent PDF export trigger
   useEffect(() => {
-    if (exportTrigger > 0) {
-      handlePdfExport();
+    if (exportPdfTrigger > 0 && dashboardRef.current) {
+      exportToPdf(dashboardRef.current, `tong-quan-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`);
     }
-  }, [exportTrigger]);
+  }, [exportPdfTrigger]);
+
+  // Listen to parent PPTX export trigger
+  useEffect(() => {
+    if (exportPptxTrigger > 0) {
+      const runPptxExport = async () => {
+        const bscScore = kpiChartData.reduce((acc: number, curr: any) => acc + (curr.score || 0), 0);
+        const kpiTotal = kpiChartData.length;
+        const kpiAchieved = kpiChartData.filter((k: any) => k.status === "achieved").length;
+        const kpiWarning = kpiChartData.filter((k: any) => k.status === "warning").length;
+        const kpiMissed = kpiChartData.filter((k: any) => k.status === "missed").length;
+        
+        const budgetPlanValue = budgetData ? (budgetData.totalPlanned / 1000000).toFixed(1) : "0";
+        const budgetActualValue = budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "0";
+        const budgetUsedPercent = budgetData ? (budgetData.actualSpent / (budgetData.totalPlanned || 1)) * 100 : 0;
+        
+        const tasksDone = activeTasks.filter((t: any) => t.progress === 100).length;
+        const tasksTotal = activeTasks.length;
+        const taskCompletionPercent = tasksTotal > 0 ? (tasksDone / tasksTotal) * 100 : 0;
+        
+        const ragLabelVal = bscScore >= 90 ? "Đạt yêu cầu" : bscScore >= 70 ? "Cảnh báo" : "Chưa đạt";
+
+        const exportData: ExportReportData = {
+          title: `Báo cáo Quý — BSC & KPI Phòng IT`,
+          subtitle: `Chi tiết kết quả thực hiện mục tiêu chiến lược phòng IT`,
+          department: "Phòng IT",
+          year: parseInt(selectedYear),
+          period: selectedPeriod,
+          metrics: {
+            totalWeight: 100,
+            ragLabel: ragLabelVal,
+            budgetUsed: budgetUsedPercent,
+            budgetPlan: budgetPlanValue,
+            budgetActual: budgetActualValue,
+            taskCompletion: taskCompletionPercent,
+            tasksDone: tasksDone,
+            tasksTotal: tasksTotal,
+            bscScore: bscScore,
+            kpiTotal: kpiTotal,
+            kpiAchieved: kpiAchieved,
+            kpiWarning: kpiWarning,
+            kpiMissed: kpiMissed
+          },
+          kpis: kpiChartData.map((k: any) => ({
+            code: k.code || k.id,
+            title: k.name || k.title,
+            weight: k.weight || 0,
+            target: k.target || "100%",
+            progress: k.progress || 0,
+            score: k.score || 0,
+            status: k.status || "missed"
+          })),
+          budgetItems: budgetData ? budgetData.items.map((item: any) => ({
+            name: item.name,
+            budget: Math.round(item.planned / 1000000),
+            actual: Math.round(item.spent / 1000000)
+          })) : []
+        };
+        
+        await exportToPptx(exportData, `tong-quan-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pptx`);
+      };
+      runPptxExport();
+    }
+  }, [exportPptxTrigger]);
   // ESC key to exit presentation mode
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -582,7 +648,7 @@ const QuarterlyDashboardContent = ({
   }
 
   return (
-    <div className={`space-y-6 transition-all duration-300 min-h-screen bg-background p-6 rounded-2xl border border-border shadow-sm text-foreground ${
+    <div ref={dashboardRef} className={`space-y-6 transition-all duration-300 min-h-screen bg-background p-6 rounded-2xl border border-border shadow-sm text-foreground ${
       presentationMode 
         ? "fixed inset-0 z-50 overflow-y-auto p-12 bg-background" 
         : ""
