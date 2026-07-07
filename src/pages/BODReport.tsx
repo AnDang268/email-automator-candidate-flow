@@ -87,7 +87,12 @@ export default function BODReport() {
           <header className="flex-shrink-0 border-b border-border bg-white dark:bg-[#0B192C] w-full text-left shadow-sm">
             <div className="mx-auto max-w-[1480px] px-6 lg:px-10">
               <div className="flex h-16 items-center justify-between gap-6">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <img 
+                    src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
+                    alt="Logo Kiến Thanh Tín" 
+                    className="h-10 w-10 object-contain rounded-lg border border-slate-150 dark:border-slate-850 shadow-sm bg-white p-0.5"
+                  />
                   <div>
                     <p className="eyebrow">Executive Reporting</p>
                     <h1 className="font-display text-lg font-semibold leading-tight text-slate-900 dark:text-slate-100">

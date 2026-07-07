@@ -1,13 +1,13 @@
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import pptxgen from "pptxgenjs";
+import { KTT_LOGO_BASE64 } from "./logoBase64";
 
 // 1. PDF Export using html2canvas & jsPDF with Print-optimized margins, headers, footers & Logo
 export async function exportToPdf(element: HTMLElement, filename: string) {
   // Pre-load logo image
   const logoImg = new Image();
-  logoImg.crossOrigin = "anonymous";
-  logoImg.src = "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png";
+  logoImg.src = KTT_LOGO_BASE64;
   await new Promise((resolve) => {
     logoImg.onload = resolve;
     logoImg.onerror = resolve;
@@ -222,7 +222,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
     
     // Add Logo to Header
     slide.addImage({
-      path: "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png",
+      data: KTT_LOGO_BASE64,
       x: 12.3,
       y: 0.1,
       w: 0.7,
@@ -248,7 +248,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
 
   // Add Logo to Slide 1
   slide1.addImage({
-    path: "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png",
+    data: KTT_LOGO_BASE64,
     x: 11.5,
     y: 0.5,
     w: 1.2,
@@ -583,7 +583,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
 
   // Add Logo to Slide 5
   slide5.addImage({
-    path: "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png",
+    data: KTT_LOGO_BASE64,
     x: 11.5,
     y: 0.5,
     w: 1.2,
