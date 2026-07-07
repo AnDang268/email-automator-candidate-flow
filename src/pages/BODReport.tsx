@@ -47,79 +47,94 @@ export default function BODReport() {
   const showManagerView = can.addBODReport() || can.editBODReport();
 
   return (
-    <ResponsiveContainer className="max-w-7xl">
+    <div className="w-full min-h-screen bg-background">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         
         {/* Sticky Header & Tabs Container (Hides in full-screen TV presentation mode) */}
         {!presentationMode && (
-          <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm pt-6 pb-4 border-b border-border space-y-4 text-left">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              <div className="space-y-1">
-                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest block font-sans">
-                  EXECUTIVE REPORTING
-                </span>
-                <h1 className="text-2xl font-black text-primary tracking-tight font-heading uppercase">
-                  Báo cáo Quý — BSC & KPI Phòng IT
-                </h1>
+          <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md w-full text-left">
+            <div className="mx-auto max-w-[1480px] px-6 lg:px-10">
+              <div className="flex h-16 items-center justify-between gap-6">
+                <div className="flex items-center gap-4">
+                  <div>
+                    <p className="eyebrow">Executive Reporting</p>
+                    <h1 className="font-display text-lg font-semibold leading-tight text-primary">
+                      Báo cáo Quý — BSC & KPI Phòng IT
+                    </h1>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-3">
+                  {/* Search Input */}
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm KPI, chỉ số, phòng ban..."
+                      className="h-10 w-72 rounded-lg border border-input bg-surface pl-9 pr-3 text-sm outline-none transition-all focus:border-accent focus:ring-2 focus:ring-accent/20"
+                    />
+                  </div>
+                  
+                  {/* Export Button */}
+                  <button
+                    type="button"
+                    onClick={() => setExportTrigger(prev => prev + 1)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-input bg-surface px-3 h-10 text-sm font-medium hover:bg-muted cursor-pointer transition-colors"
+                  >
+                    <Download className="h-4 w-4" />
+                    Xuất báo cáo
+                  </button>
+                  
+                  {/* Presentation Mode Button */}
+                  <button 
+                    type="button"
+                    onClick={() => setPresentationMode(true)}
+                    className="inline-flex items-center gap-2 rounded-lg gradient-navy text-primary-foreground px-4 h-10 text-sm font-medium shadow-sm hover:opacity-95 cursor-pointer font-heading transition-opacity"
+                  >
+                    <TrendingUp className="h-4 w-4" />
+                    Trình chiếu TV
+                  </button>
+                </div>
               </div>
               
-              <div className="flex flex-wrap items-center gap-3">
-                {/* Search Input */}
-                <div className="relative w-64">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Tìm KPI, chỉ số, phòng ban..."
-                    className="pl-9 pr-4 h-10 w-full bg-surface border border-border rounded-lg text-sm focus:border-accent focus:outline-none"
-                  />
-                </div>
-
-                {/* Export Button */}
-                <button
-                  type="button"
-                  onClick={() => setExportTrigger(prev => prev + 1)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-surface border border-border text-foreground hover:bg-surface-2 px-4 h-10 text-sm font-semibold shadow-sm cursor-pointer font-heading transition-colors"
+              <TabsList className="flex gap-1 -mb-px border-none bg-transparent h-auto p-0">
+                <TabsTrigger 
+                  value="dashboard" 
+                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
                 >
-                  <Download className="h-4 w-4" />
-                  Xuất báo cáo
-                </button>
-
-                {/* Presentation Mode Button */}
-                <button 
-                  type="button"
-                  onClick={() => setPresentationMode(true)}
-                  className="inline-flex items-center gap-2 rounded-lg gradient-navy text-primary-foreground px-4 h-10 text-sm font-medium shadow-sm hover:opacity-95 cursor-pointer font-heading transition-opacity"
+                  <LayoutDashboard className="h-4 w-4" />
+                  {t('reports.overview')}
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="bsc" 
+                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
                 >
                   <TrendingUp className="h-4 w-4" />
-                  Trình chiếu TV
-                </button>
-              </div>
+                  Bản đồ BSC & KPI
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="manage" 
+                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
+                >
+                  <ClipboardCheck className="h-4 w-4" />
+                  {t('reports.manage')}
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="history" 
+                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
+                >
+                  <History className="h-4 w-4" />
+                  {t('reports.history')}
+                </TabsTrigger>
+              </TabsList>
             </div>
-
-            <TabsList className="grid w-full grid-cols-4 lg:w-[550px]">
-              <TabsTrigger value="dashboard" className="flex items-center gap-2">
-                <LayoutDashboard className="h-4 w-4" />
-                {t('reports.overview')}
-              </TabsTrigger>
-              <TabsTrigger value="bsc" className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4" />
-                Bản đồ BSC & KPI
-              </TabsTrigger>
-              <TabsTrigger value="manage" className="flex items-center gap-2">
-                <ClipboardCheck className="h-4 w-4" />
-                {t('reports.manage')}
-              </TabsTrigger>
-              <TabsTrigger value="history" className="flex items-center gap-2">
-                <History className="h-4 w-4" />
-                {t('reports.history')}
-              </TabsTrigger>
-            </TabsList>
-          </div>
+          </header>
         )}
 
-        <div className="pt-6">
+        {/* Content Container inside ResponsiveContainer */}
+        <ResponsiveContainer className="max-w-[1480px] px-6 lg:px-10 py-8">
           <TabsContent value="dashboard" className="mt-0">
             {showDashboard ? (
               <QuarterlyDashboard 
@@ -146,7 +161,7 @@ export default function BODReport() {
             />
           </TabsContent>
 
-          <TabsContent value="manage" className="mt-6">
+          <TabsContent value="manage" className="mt-0">
             {showManagerView ? (
               <ManagerReportView />
             ) : (
@@ -158,7 +173,7 @@ export default function BODReport() {
             )}
           </TabsContent>
 
-          <TabsContent value="history" className="mt-6">
+          <TabsContent value="history" className="mt-0">
             <Card>
               <CardHeader>
                 <CardTitle>{t('reports.reportHistory')}</CardTitle>
@@ -171,8 +186,8 @@ export default function BODReport() {
               </CardContent>
             </Card>
           </TabsContent>
-        </div>
+        </ResponsiveContainer>
       </Tabs>
-    </ResponsiveContainer>
+    </div>
   );
 }
