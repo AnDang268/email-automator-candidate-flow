@@ -439,6 +439,32 @@ const QuarterlyDashboardContent = ({
           }
         });
       }
+    } else if (selectedPeriod === "H1") {
+      fallbackTasks = [
+        ...(MOCK_TASKS.IT.Q1 || []),
+        ...(MOCK_TASKS.IT.Q2 || [])
+      ];
+
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if ((r.quarter === 1 || r.quarter === 2) && r.tasks && r.tasks.length > 0) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
+    } else if (selectedPeriod === "H2") {
+      fallbackTasks = [
+        ...(MOCK_TASKS.IT.Q3 || []),
+        ...(MOCK_TASKS.IT.Q4 || [])
+      ];
+
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if ((r.quarter === 3 || r.quarter === 4) && r.tasks && r.tasks.length > 0) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
     } else {
       const qNum = parseInt(selectedPeriod.replace("Q", ""));
       const activeReport = reports?.find(r => r.quarter === qNum);
@@ -457,7 +483,7 @@ const QuarterlyDashboardContent = ({
       else if (code.startsWith("3.")) kpiId = "it-kpi-2";
       else if (code.startsWith("4.")) kpiId = "it-kpi-6";
       else if (code.startsWith("5.")) kpiId = "it-kpi-5";
-      else if (t.kpiId) kpiId = t.kpiId;
+      else if (t.kpi_id || t.kpiId) kpiId = t.kpi_id || t.kpiId;
 
       return {
         id: t.id,
@@ -497,9 +523,22 @@ const QuarterlyDashboardContent = ({
 
   const syncMutation = useMutation({
     mutationFn: async () => {
-      const qNum = parseInt(selectedPeriod.replace("Q", ""));
-      const activeReport = reports?.find(r => r.quarter === qNum);
-      if (!activeReport) throw new Error("Không tìm thấy báo cáo quý tương ứng để đồng bộ.");
+      let activeReports = [];
+      if (selectedPeriod === "YEAR") {
+        activeReports = reports || [];
+      } else if (selectedPeriod === "H1") {
+        activeReports = reports?.filter(r => r.quarter === 1 || r.quarter === 2) || [];
+      } else if (selectedPeriod === "H2") {
+        activeReports = reports?.filter(r => r.quarter === 3 || r.quarter === 4) || [];
+      } else {
+        const qNum = parseInt(selectedPeriod.replace("Q", ""));
+        const activeReport = reports?.find(r => r.quarter === qNum);
+        if (activeReport) activeReports.push(activeReport);
+      }
+
+      if (activeReports.length === 0) {
+        throw new Error("Không tìm thấy báo cáo quý tương ứng để đồng bộ.");
+      }
 
       for (const t of localTasks) {
         if (t.id.startsWith("mock-")) continue;
@@ -512,13 +551,16 @@ const QuarterlyDashboardContent = ({
         if (error) throw error;
       }
 
-      const allCompleted = localTasks.length > 0 && localTasks.every(t => t.progress === 100);
-      if (allCompleted) {
-        const { error: repErr } = await supabase
-          .from("bod_quarterly_reports")
-          .update({ status: "COMPLETED" })
-          .eq("id", activeReport.id);
-        if (repErr) throw repErr;
+      for (const rep of activeReports) {
+        const repTasks = localTasks.filter(t => t.report_id === rep.id);
+        if (repTasks.length > 0) {
+          const allCompleted = repTasks.every(t => t.progress === 100);
+          const { error: repErr } = await supabase
+            .from("bod_quarterly_reports")
+            .update({ status: allCompleted ? "COMPLETED" : "DRAFT" })
+            .eq("id", rep.id);
+          if (repErr) throw repErr;
+        }
       }
     },
     onSuccess: () => {
@@ -663,6 +705,9 @@ const QuarterlyDashboardContent = ({
   const kpiChartData = resolvedKpis.map((kpi: any) => {
     let kpiId = kpi.id;
     const relatedTasks = activeTasks.filter((t: any) => {
+      const taskKpiId = t.kpi_id || t.kpiId;
+      if (taskKpiId === kpiId) return true;
+
       const match = t.title.match(/^(\d+\.\d+)/);
       const code = match ? match[1] : "";
       if (kpiId === "it-kpi-4" && code.startsWith("1.")) return true;
@@ -675,16 +720,41 @@ const QuarterlyDashboardContent = ({
 
     let progress = 0;
     if (kpi.id === "it-kpi-1") {
-      let periodRatio = 1.0;
-      if (selectedPeriod === "Q1") periodRatio = 0.25;
-      else if (selectedPeriod === "Q2") periodRatio = 0.50;
-      else if (selectedPeriod === "Q3") periodRatio = 0.75;
-      else if (selectedPeriod === "YEAR") periodRatio = 1.0;
-      
       const overspent = budgetData ? Math.max(0, budgetData.actualSpent - budgetData.totalPlanned) : 0;
       const overspentRate = budgetData ? (overspent / (budgetData.totalPlanned || 1)) : 0;
       const isOk = overspentRate <= 0.05;
-      progress = isOk ? Math.round(periodRatio * 100) : 0;
+      
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth() + 1;
+      const selYear = parseInt(selectedYear);
+      
+      let calculatedPct = 0;
+      if (selYear < currentYear) {
+        if (selectedPeriod === "Q1") calculatedPct = 25;
+        else if (selectedPeriod === "Q2" || selectedPeriod === "H1") calculatedPct = 50;
+        else if (selectedPeriod === "Q3") calculatedPct = 75;
+        else calculatedPct = 100;
+      } else if (selYear === currentYear) {
+        const isQ1Completed = currentMonth > 3;
+        const isQ2Completed = currentMonth > 6;
+        const isQ3Completed = currentMonth > 9;
+        
+        if (selectedPeriod === "Q1") calculatedPct = isQ1Completed ? 25 : 0;
+        else if (selectedPeriod === "Q2") calculatedPct = isQ2Completed ? 50 : 0;
+        else if (selectedPeriod === "Q3") calculatedPct = isQ3Completed ? 75 : 0;
+        else if (selectedPeriod === "Q4") calculatedPct = 0;
+        else if (selectedPeriod === "H1") calculatedPct = isQ2Completed ? 50 : 0;
+        else if (selectedPeriod === "H2") calculatedPct = 0;
+        else if (selectedPeriod === "YEAR") {
+          if (isQ3Completed) calculatedPct = 75;
+          else if (isQ2Completed) calculatedPct = 50;
+          else if (isQ1Completed) calculatedPct = 25;
+          else calculatedPct = 0;
+        }
+      }
+      
+      progress = isOk ? calculatedPct : 0;
     } else if (kpi.id === "it-kpi-5") {
       progress = relatedTasks.length > 0 
         ? Math.round(relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length)
@@ -1026,8 +1096,10 @@ const QuarterlyDashboardContent = ({
             >
               <option value="Q1">Quý 1 (Q1)</option>
               <option value="Q2">Quý 2 (Q2)</option>
+              <option value="H1">6 tháng đầu năm (H1)</option>
               <option value="Q3">Quý 3 (Q3)</option>
               <option value="Q4">Quý 4 (Q4)</option>
+              <option value="H2">6 tháng cuối năm (H2)</option>
               <option value="YEAR">Tất cả (Cả năm)</option>
             </select>
           </div>
@@ -1314,7 +1386,10 @@ const QuarterlyDashboardContent = ({
                     ) : (
                       <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                     )}
-                    <span className="rounded-md gradient-navy px-2 py-0.5 font-display text-xs font-semibold text-primary-foreground">
+                    <span 
+                      className="rounded-md gradient-navy px-2 py-0.5 font-display text-xs font-semibold text-white"
+                      style={{ color: '#ffffff' }}
+                    >
                       {displayId}
                     </span>
                     <h4 className="font-display text-sm font-semibold text-primary">{kpi.objective}</h4>
@@ -1425,6 +1500,9 @@ const QuarterlyDashboardContent = ({
                     {/* WBS Tasks block with sliders inside the card */}
                     {(() => {
                       const kpiTasks = localTasks.filter((t: any) => {
+                        const taskKpiId = t.kpi_id || t.kpiId;
+                        if (taskKpiId === kpi.id) return true;
+
                         const match = t.title.match(/^(\d+\.\d+)/);
                         const code = match ? match[1] : "";
                         if (kpi.id === "it-kpi-4" && code.startsWith("1.")) return true;
@@ -1505,6 +1583,7 @@ const QuarterlyDashboardContent = ({
             <thead>
               <tr className="bg-surface-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest border-b border-border">
                 <th className={`px-4 py-3 w-16 text-center ${presentationMode ? "md:px-6 md:py-4" : ""}`}>Mã</th>
+                <th className={`px-4 py-3 w-20 text-center ${presentationMode ? "md:px-6 md:py-4" : ""}`}>Kỳ/Quý</th>
                 <th className={`px-4 py-3 w-64 ${presentationMode ? "md:px-6 md:py-4" : ""}`}>Nhiệm vụ (Task Title)</th>
                 <th className={`px-4 py-3 ${presentationMode ? "md:px-6 md:py-4" : ""}`}>Đầu ra cam kết (Deliverables)</th>
                 <th className={`px-4 py-3 w-28 text-center ${presentationMode ? "md:px-6 md:py-4" : ""}`}>Người phụ trách</th>
@@ -1518,11 +1597,16 @@ const QuarterlyDashboardContent = ({
                   const match = task.title.match(/^(\d+\.\d+)/);
                   const code = match ? match[1] : `1.${idx+1}`;
                   const title = task.title.replace(/^(\d+\.\d+)\s*/, "");
+                  const parentReport = reports?.find(r => r.id === task.report_id);
+                  const periodText = parentReport ? `Quý ${parentReport.quarter}` : "N/A";
 
                   return (
                     <tr key={task.id} className="hover:bg-muted/40 transition-colors">
                       <td className={`px-4 py-3.5 text-center font-bold text-primary bg-primary-soft/30 border-r border-border ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
                         {code}
+                      </td>
+                      <td className={`px-4 py-3.5 text-center font-semibold text-slate-650 bg-slate-50/50 border-r border-border ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
+                        {periodText}
                       </td>
                       <td className={`px-4 py-3.5 font-bold text-primary font-heading ${presentationMode ? "md:px-6 md:py-5 text-sm" : ""}`}>
                         {title}
@@ -1552,7 +1636,7 @@ const QuarterlyDashboardContent = ({
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground italic">
+                  <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground italic">
                     Chưa có đầu việc con WBS nào được định nghĩa cho năm và kỳ báo cáo này.
                   </td>
                 </tr>
@@ -1562,128 +1646,125 @@ const QuarterlyDashboardContent = ({
         </div>
       </div>
 
+      {/* Lightbox Modal for evidence viewing (Beautiful White Card layout matching Lovable demo design) */}
       {lightboxOpen && lightboxEvidences.length > 0 && (
-        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 md:p-8 animate-in fade-in duration-200">
-          <div className="relative max-w-7xl w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-2xl h-[95vh] md:h-[85vh]">
-            
-            {/* Main view area */}
-            <div className="flex-1 bg-black flex items-center justify-center p-4 relative group h-[50vh] md:h-full">
-              <img 
-                src={lightboxEvidences[activeEvIdx].src} 
-                alt={lightboxEvidences[activeEvIdx].caption} 
-                className="max-w-full max-h-[45vh] md:max-h-[75vh] object-contain rounded-md select-none transition-all duration-300"
-              />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200">
+          <div className="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100 max-w-6xl w-full rounded-[24px] p-6 shadow-2xl relative flex flex-col gap-4 font-sans select-none border border-slate-100 dark:border-slate-800 max-h-[95vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="flex justify-between items-start pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="text-left">
+                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block font-sans">
+                  BẰNG CHỨNG KPI
+                </span>
+                <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1 font-heading">
+                  {lightboxKpiId ? lightboxKpiId.toUpperCase().replace("-KPI-", "-") : ""} · {lightboxKpiName}
+                </h3>
+              </div>
               
-              {/* Floating controls */}
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-100 dark:bg-slate-850 dark:border-slate-800 dark:text-slate-300 px-2.5 py-0.5 rounded font-mono">
+                  {activeEvIdx + 1}/{lightboxEvidences.length}
+                </span>
+                
+                {lightboxKpiId && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleEvidenceEditPrompt}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white rounded-lg shadow-md transition-all focus:outline-none cursor-pointer border-none"
+                      style={{ color: '#ffffff' }}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Sửa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleEvidenceDelete}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-md transition-all focus:outline-none cursor-pointer border-none"
+                      style={{ color: '#ffffff' }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Xóa
+                    </button>
+                  </>
+                )}
+                
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(false)}
+                  className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all cursor-pointer border-none bg-transparent"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Image display container */}
+            <div className="relative w-full aspect-video md:aspect-[16/10] bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex items-center justify-center shadow-inner group">
+              <img
+                src={lightboxEvidences[activeEvIdx].src}
+                alt={lightboxEvidences[activeEvIdx].caption}
+                className="w-auto h-auto max-w-full max-h-[65vh] object-contain p-2 darkreader-keep"
+                style={{ filter: 'none' }}
+              />
+
+              {/* Prev / Next controls */}
               {lightboxEvidences.length > 1 && (
                 <>
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveEvIdx((prev) => (prev === 0 ? lightboxEvidences.length - 1 : prev - 1));
-                    }}
-                    className="absolute left-4 p-2.5 rounded-full bg-slate-900/60 hover:bg-slate-900 text-slate-200 hover:text-white border border-slate-800 backdrop-blur cursor-pointer select-none transition-all"
+                  <button
+                    type="button"
+                    onClick={() => setActiveEvIdx(prev => (prev === 0 ? lightboxEvidences.length - 1 : prev - 1))}
+                    className="absolute left-4 p-2.5 rounded-full bg-white/90 border border-slate-200 dark:bg-slate-900/90 dark:border-slate-800 dark:text-slate-350 dark:hover:text-white dark:hover:bg-slate-900 text-slate-600 hover:text-slate-900 hover:bg-white shadow-lg transition-all cursor-pointer z-20 flex items-center justify-center"
                   >
-                    <ChevronLeft className="h-6 w-6" />
+                    <ChevronLeft className="h-5 w-5" />
                   </button>
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveEvIdx((prev) => (prev === lightboxEvidences.length - 1 ? 0 : prev + 1));
-                    }}
-                    className="absolute right-4 p-2.5 rounded-full bg-slate-900/60 hover:bg-slate-900 text-slate-200 hover:text-white border border-slate-800 backdrop-blur cursor-pointer select-none transition-all"
+                  <button
+                    type="button"
+                    onClick={() => setActiveEvIdx(prev => (prev === lightboxEvidences.length - 1 ? 0 : prev + 1))}
+                    className="absolute right-4 p-2.5 rounded-full bg-white/90 border border-slate-200 dark:bg-slate-900/90 dark:border-slate-800 dark:text-slate-350 dark:hover:text-white dark:hover:bg-slate-900 text-slate-600 hover:text-slate-900 hover:bg-white shadow-lg transition-all cursor-pointer z-20 flex items-center justify-center"
                   >
-                    <ChevronRight className="h-6 w-6" />
+                    <ChevronRight className="h-5 w-5" />
                   </button>
                 </>
               )}
             </div>
 
-            {/* Sidebar Details Panel */}
-            <div className="w-full md:w-80 bg-slate-900 border-t md:border-t-0 md:border-l border-slate-800 p-6 flex flex-col justify-between overflow-y-auto">
-              <div>
-                <div className="flex justify-between items-start mb-6">
-                  <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded uppercase tracking-wider">
-                    {`Bằng chứng ${activeEvIdx + 1}/${lightboxEvidences.length}`}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    {lightboxKpiId && (
-                      <>
-                        <button
-                          onClick={handleEvidenceEditPrompt}
-                          className="p-1 px-2 rounded-lg hover:bg-slate-800 text-amber-500 hover:text-amber-400 transition-colors cursor-pointer border border-amber-500/20 bg-amber-500/5 text-xs font-semibold flex items-center gap-1"
-                          title="Chỉnh sửa minh chứng"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          Sửa
-                        </button>
-                        <button
-                          onClick={handleEvidenceDelete}
-                          className="p-1 px-2 rounded-lg hover:bg-slate-800 text-red-550 hover:text-red-400 transition-colors cursor-pointer border border-red-500/20 bg-red-500/5 text-xs font-semibold flex items-center gap-1"
-                          title="Xóa minh chứng"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Xóa
-                        </button>
-                      </>
-                    )}
-                    <button 
-                      onClick={() => setLightboxOpen(false)}
-                      className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-4 text-left font-sans">
-                  <div>
-                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest block">Chỉ số KPI liên quan</span>
-                    <h4 className="text-sm font-bold text-slate-100 mt-1 leading-snug">{lightboxKpiName}</h4>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-850">
-                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest block">Mô tả bằng chứng</span>
-                    <p className="text-xs text-slate-300 mt-1.5 leading-relaxed font-semibold">
-                      {lightboxEvidences[activeEvIdx].caption}
-                    </p>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-850 space-y-2">
-                    <div className="flex items-center gap-2 text-xs text-slate-400">
-                      <User className="h-3.5 w-3.5 text-slate-500" />
-                      <span>Đăng bởi: <strong>{lightboxEvidences[activeEvIdx].author}</strong></span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-400">
-                      <Calendar className="h-3.5 w-3.5 text-slate-500" />
-                      <span>Ngày cập nhật: {lightboxEvidences[activeEvIdx].date}</span>
-                    </div>
-                  </div>
-                </div>
+            {/* Caption & Metadata */}
+            <div className="text-left space-y-1.5 py-1">
+              <h4 className="text-base font-extrabold text-slate-800 dark:text-slate-150 leading-snug font-sans">
+                {lightboxEvidences[activeEvIdx].caption}
+              </h4>
+              <div className="flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-semibold font-sans">
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                  Ngày cập nhật: {lightboxEvidences[activeEvIdx].date}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <User className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                  Đăng bởi: {lightboxEvidences[activeEvIdx].author}
+                </span>
               </div>
-
-              {/* Bottom Thumbnail Navigator */}
-              {lightboxEvidences.length > 1 && (
-                <div className="mt-8 pt-4 border-t border-slate-850">
-                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest block text-left mb-3">Tất cả hình ảnh ({lightboxEvidences.length})</span>
-                  <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
-                    {lightboxEvidences.map((ev, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setActiveEvIdx(idx)}
-                        className={`relative flex-shrink-0 h-12 w-12 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
-                          idx === activeEvIdx 
-                            ? "border-blue-500 scale-95 shadow-md" 
-                            : "border-slate-800 hover:border-slate-700 opacity-60 hover:opacity-100"
-                        }`}
-                      >
-                        <img src={ev.src} alt="" className="h-full w-full object-cover" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
+
+            {/* Thumbnail Navigator */}
+            {lightboxEvidences.length > 1 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 mt-1 border-t border-slate-100 pt-3 scrollbar-thin">
+                {lightboxEvidences.map((ev, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveEvIdx(idx)}
+                    className={`h-12 w-20 rounded-lg overflow-hidden border transition-all cursor-pointer flex-shrink-0 ${
+                      idx === activeEvIdx
+                        ? "border-amber-500 ring-2 ring-amber-500/20 opacity-100 scale-105"
+                        : "border-slate-200 opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <img src={ev.src} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

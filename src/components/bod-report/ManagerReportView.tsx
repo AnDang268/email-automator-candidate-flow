@@ -14,7 +14,9 @@ import {
   Edit, 
   CheckCircle2, 
   Clock,
-  FileText
+  FileText,
+  Building2,
+  Users
 } from "lucide-react";
 import {
   EnhancedDialog,
@@ -31,6 +33,7 @@ export const ManagerReportView = () => {
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingReportId, setEditingReportId] = useState<string | null>(null);
+  const [deptFilter, setDeptFilter] = useState<string>("ALL");
 
 
   // Fetch Manager's reports
@@ -68,6 +71,11 @@ export const ManagerReportView = () => {
       return data;
     }
   });
+
+  const filteredReports = reports?.filter(report => {
+    if (deptFilter === "ALL") return true;
+    return report.department_id === deptFilter;
+  }) || [];
 
   // Create report mutation
   const createReportMutation = useMutation({
@@ -180,18 +188,37 @@ export const ManagerReportView = () => {
           </div>
           <Button 
             onClick={() => setIsCreateDialogOpen(true)}
-            className="gradient-navy hover:opacity-95 text-primary-foreground font-heading shadow-sm shrink-0"
+            className="gradient-navy hover:opacity-95 text-white font-heading shadow-sm shrink-0"
+            style={{ color: '#ffffff' }}
           >
-            <Plus className="h-4 w-4 mr-2" />
-            {t('bodReport.newReport')}
+            <Plus className="h-4 w-4 mr-2" style={{ color: '#ffffff' }} />
+            <span style={{ color: '#ffffff' }}>
+              {t('bodReport.newReport')}
+            </span>
           </Button>
         </div>
         <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
       </Card>
 
-      {reports && reports.length > 0 ? (
+      {/* Filters Bar */}
+      <div className="card-executive p-3.5 flex flex-wrap items-center justify-between gap-4 bg-surface border border-border rounded-xl shadow-sm">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-muted-foreground uppercase">Bộ phận:</span>
+          <select 
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-border bg-surface text-primary focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
+          >
+            <option value="ALL">Tất cả bộ phận</option>
+            <option value="IT">Phòng IT</option>
+            <option value="CTY">Cấp Công ty</option>
+          </select>
+        </div>
+      </div>
+
+      {filteredReports.length > 0 ? (
         <div className="grid grid-cols-1 gap-4">
-          {reports.map((report) => (
+          {filteredReports.map((report) => (
             <Card key={report.id} className="card-executive hover:border-accent/40 bg-surface border border-border rounded-xl transition-all hover:shadow-sm">
               <CardContent className="p-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -201,14 +228,30 @@ export const ManagerReportView = () => {
                     </div>
                     <div>
                       <h4 className="font-heading font-bold text-primary text-base">{t('bodReport.quarterLabel', { quarter: report.quarter, year: report.year })}</h4>
-                      <p className="text-xs text-muted-foreground mt-0.5 font-semibold">{report.department?.name || t('bodReport.unknownDept')}</p>
+                      <div className="mt-1 flex items-center">
+                        {report.department?.name === 'Công ty' || report.department?.name === 'CTY' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-150 dark:border-blue-900/60 font-sans tracking-wide">
+                            <Building2 className="h-3.5 w-3.5" />
+                            KPI CẤP CÔNG TY
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-150 dark:border-emerald-900/60 font-sans tracking-wide">
+                            <Users className="h-3.5 w-3.5" />
+                            KPI BỘ PHẬN: {report.department?.name || t('bodReport.unknownDept')}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
                   <div className="flex items-center space-x-3">
                     <div className="text-right hidden md:block">
                       <span className="eyebrow block">{t('common.status')}</span>
-                      <Badge variant={report.status === 'COMPLETED' ? 'default' : 'secondary'} className="mt-1 font-heading text-[10px] tracking-wider uppercase">
+                      <Badge 
+                        variant={report.status === 'COMPLETED' ? 'default' : 'secondary'} 
+                        className={`mt-1 font-heading text-[10px] tracking-wider uppercase ${report.status === 'COMPLETED' ? 'text-white' : ''}`}
+                        style={{ color: report.status === 'COMPLETED' ? '#ffffff' : undefined }}
+                      >
                         {report.status}
                       </Badge>
                     </div>
@@ -225,10 +268,13 @@ export const ManagerReportView = () => {
                       size="sm" 
                       onClick={() => toggleSubmitMutation.mutate({ reportId: report.id, currentStatus: report.status })}
                       disabled={toggleSubmitMutation.isPending}
-                      className="gradient-navy hover:opacity-95 text-primary-foreground font-heading font-semibold text-xs"
+                      className="gradient-navy hover:opacity-95 text-white font-heading font-semibold text-xs"
+                      style={{ color: '#ffffff' }}
                     >
-                      <Send className="h-4 w-4 mr-2" />
-                      {report.status === 'SUBMITTED' ? "Hủy gửi duyệt" : t('bodReport.submitApproval')}
+                      <Send className="h-4 w-4 mr-2" style={{ color: '#ffffff' }} />
+                      <span style={{ color: '#ffffff' }}>
+                        {report.status === 'SUBMITTED' ? "Hủy gửi duyệt" : t('bodReport.submitApproval')}
+                      </span>
                     </Button>
                   </div>
                 </div>

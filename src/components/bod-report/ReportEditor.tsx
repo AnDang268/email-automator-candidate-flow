@@ -211,7 +211,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
             <Save className="h-4 w-4 mr-2" />
             {t('bodReport.saveDraft')}
           </Button>
-          <Button className="gradient-navy hover:opacity-95 text-primary-foreground font-heading" onClick={handleSubmit} disabled={updateMutation.isPending}>
+          <Button className="gradient-navy hover:opacity-95 text-white font-heading" onClick={handleSubmit} disabled={updateMutation.isPending}>
             <Send className="h-4 w-4 mr-2" />
             {t('bodReport.submitToBOD')}
           </Button>
@@ -346,6 +346,100 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                             >
                               {task.status}
                             </Badge>
+                          </div>
+
+                          {/* Compact Form for WBS Task Metadata */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                            <div className="space-y-1">
+                              <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Mã công việc</label>
+                              <Input 
+                                defaultValue={task.code || ""} 
+                                placeholder="Ví dụ: 4.2"
+                                className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
+                                onBlur={(e) => {
+                                  if (e.target.value !== (task.code || "")) {
+                                    updateTaskMutation.mutate({ 
+                                      taskId: task.id, 
+                                      updates: { code: e.target.value } 
+                                    });
+                                  }
+                                }}
+                              />
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">KPI Liên kết</label>
+                              <select 
+                                defaultValue={task.kpi_id || "it-kpi-1"}
+                                className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
+                                onChange={(e) => {
+                                  updateTaskMutation.mutate({ 
+                                    taskId: task.id, 
+                                    updates: { kpi_id: e.target.value } 
+                                  });
+                                }}
+                              >
+                                <option value="it-kpi-1">IT-1: Kiểm soát chi phí IT</option>
+                                <option value="it-kpi-2">IT-2: Cải tiến CRM</option>
+                                <option value="it-kpi-3">IT-3: Quản lý Kho</option>
+                                <option value="it-kpi-4">IT-4: Hoạt động mua hàng</option>
+                                <option value="it-kpi-5">IT-5: Phân tích ML</option>
+                                <option value="it-kpi-6">IT-6: Đào tạo N8N & Auto</option>
+                              </select>
+                            </div>
+
+                            <div className="space-y-1 sm:col-span-2">
+                              <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Sản phẩm bàn giao (Mô tả đầu ra cam kết)</label>
+                              <Input 
+                                defaultValue={task.description || ""} 
+                                placeholder="Ví dụ: Nghiệm thu phần mềm golive thực tế"
+                                className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200"
+                                onBlur={(e) => {
+                                  if (e.target.value !== (task.description || "")) {
+                                    updateTaskMutation.mutate({ 
+                                      taskId: task.id, 
+                                      updates: { description: e.target.value } 
+                                    });
+                                  }
+                                }}
+                              />
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Phụ trách</label>
+                              <Input 
+                                defaultValue={task.owner || ""} 
+                                placeholder="Ví dụ: IT & Vendor"
+                                className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
+                                onBlur={(e) => {
+                                  if (e.target.value !== (task.owner || "")) {
+                                    updateTaskMutation.mutate({ 
+                                      taskId: task.id, 
+                                      updates: { owner: e.target.value } 
+                                    });
+                                  }
+                                }}
+                              />
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Quý thực hiện</label>
+                              <select 
+                                defaultValue={task.quarter || "Q1"}
+                                className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
+                                onChange={(e) => {
+                                  updateTaskMutation.mutate({ 
+                                    taskId: task.id, 
+                                    updates: { quarter: e.target.value } 
+                                  });
+                                }}
+                              >
+                                <option value="Q1">Quý 1 (Q1)</option>
+                                <option value="Q2">Quý 2 (Q2)</option>
+                                <option value="Q3">Quý 3 (Q3)</option>
+                                <option value="Q4">Quý 4 (Q4)</option>
+                              </select>
+                            </div>
                           </div>
                         </div>
                         <Button 

@@ -8,6 +8,7 @@ import {
   Tooltip as ChartTooltip,
 } from "recharts";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
@@ -66,6 +67,122 @@ export default function BODReport() {
 
   const { open: sidebarExpanded } = useSidebar();
 
+  // Dynamic Historical Data queries
+  const { data: budgetOverride } = useQuery({
+    queryKey: ['bsc-budget-override'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'bsc.budget.override')
+        .maybeSingle();
+      if (error) throw error;
+      if (data && data.value) {
+        return typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+      }
+      return {};
+    }
+  });
+
+  const { data: historyReports } = useQuery({
+    queryKey: ['bod-history-reports'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('bod_quarterly_reports')
+        .select(`
+          *,
+          tasks:bod_quarterly_tasks(*)
+        `)
+        .eq('year', 2026)
+        .eq('department_id', 'IT');
+      if (error) throw error;
+      return data || [];
+    }
+  });
+
+  // Calculate scores for Q1-Q4 2026 dynamically
+  const chartData = [1, 2, 3, 4].map(q => {
+    const report = historyReports?.find(r => r.quarter === q);
+    let totalScore = 0;
+    
+    // Default fallback scores if no report exists in database yet
+    const fallbackScores: Record<number, number> = { 1: 85, 2: 88, 3: 0, 4: 0 };
+    
+    if (!report) {
+      return { name: `Q${q}/26`, score: fallbackScores[q] };
+    }
+    
+    const tasks = report.tasks || [];
+    const kpiTasksMap: Record<string, any[]> = {
+      "it-kpi-1": [],
+      "it-kpi-2": [],
+      "it-kpi-3": [],
+      "it-kpi-4": [],
+      "it-kpi-5": [],
+      "it-kpi-6": []
+    };
+
+    tasks.forEach((t: any) => {
+      const match = t.title.match(/^(\d+\.\d+)/);
+      const code = match ? match[1] : "";
+      let kpiId = "";
+      if (code.startsWith("1.")) kpiId = "it-kpi-4";
+      else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+      else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+      else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+      else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+      else if (t.kpiId) kpiId = t.kpiId;
+
+      if (kpiId && kpiTasksMap[kpiId]) {
+        kpiTasksMap[kpiId].push(t);
+      }
+    });
+
+    const KPI_WEIGHTS = {
+      "it-kpi-1": 0.05,
+      "it-kpi-2": 0.20,
+      "it-kpi-3": 0.20,
+      "it-kpi-4": 0.20,
+      "it-kpi-5": 0.20,
+      "it-kpi-6": 0.15
+    };
+
+    Object.keys(KPI_WEIGHTS).forEach(kpiId => {
+      const weight = KPI_WEIGHTS[kpiId as keyof typeof KPI_WEIGHTS];
+      let pct = 0;
+
+      if (kpiId === "it-kpi-1") {
+        const bo = budgetOverride ? (budgetOverride as any)["2026"] : null;
+        const planned = bo ? bo.planned : 683600000;
+        const spent = bo ? bo.spent : 210400000;
+        const overspent = Math.max(0, spent - planned);
+        const overspentRate = overspent / (planned || 1);
+        pct = overspentRate <= 0.05 ? 100 : 0;
+        if (q > 2 && !bo) {
+          pct = 0;
+        }
+      } else {
+        const kpiTasks = kpiTasksMap[kpiId];
+        if (kpiTasks && kpiTasks.length > 0) {
+          const sum = kpiTasks.reduce((acc, t) => acc + (t.progress || 0), 0);
+          pct = sum / kpiTasks.length;
+        } else {
+          // If no tasks in DB, use fallback mock progress for Q1/Q2, 0 for Q3/Q4
+          if (q === 1) pct = 85;
+          else if (q === 2) pct = 88;
+          else pct = 0;
+        }
+      }
+
+      totalScore += pct * weight;
+    });
+
+    return {
+      name: `Q${q}/26`,
+      score: Math.round(totalScore)
+    };
+  });
+
   // Reset scroll of page scroll container and sidebar-content-area when tab changes or mounts
   useEffect(() => {
     const pageScroll = document.querySelector(".page-scroll-container");
@@ -85,7 +202,7 @@ export default function BODReport() {
         {/* Fixed Header & Tabs Container (Hides in full-screen TV presentation mode) */}
         {!presentationMode && (
           <header className="flex-shrink-0 border-b border-border bg-white dark:bg-[#0B192C] w-full text-left shadow-sm">
-            <div className="mx-auto max-w-[1480px] px-6 lg:px-10">
+            <div className="mx-auto max-w-[1480px] px-6">
               <div className="flex h-16 items-center justify-between gap-6">
                 <div className="flex items-center gap-3">
                   <img 
@@ -158,7 +275,7 @@ export default function BODReport() {
               <TabsList className="flex gap-1 -mb-px border-none bg-transparent h-auto p-0">
                 <TabsTrigger 
                   value="dashboard" 
-                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none font-heading"
+                  className="relative inline-flex items-center gap-2 pr-4 pl-0 py-3 text-sm font-semibold transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none font-heading"
                 >
                   <LayoutDashboard className="h-4 w-4" />
                   {i18n.language === 'vi' ? 'Tổng quát' : 'Overview'}
@@ -192,7 +309,7 @@ export default function BODReport() {
         {/* Content Container inside Scroll Area */}
         <div className="flex-1 overflow-y-auto page-scroll-container">
           <div 
-            className="mx-auto max-w-[1480px] w-full px-6 lg:px-10 pb-8"
+            className="mx-auto max-w-[1480px] w-full px-6 pb-8"
             style={{ paddingTop: presentationMode ? '2rem' : '1.5rem' }}
           >
             <TabsContent value="dashboard" className="mt-0">
@@ -246,12 +363,7 @@ export default function BODReport() {
                   <div className="h-96 w-full">
                     <RechartsContainer width="100%" height="100%">
                       <LineChart 
-                        data={[
-                          { name: "Q1/26", score: 85 },
-                          { name: "Q2/26", score: 88 },
-                          { name: "Q3/26", score: 91 },
-                          { name: "Q4/26", score: 95 }
-                        ]} 
+                        data={chartData} 
                         margin={{ top: 20, right: 30, left: 0, bottom: 10 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />

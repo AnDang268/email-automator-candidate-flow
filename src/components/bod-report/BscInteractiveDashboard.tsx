@@ -48,12 +48,12 @@ const COMPANY_MAP_NODES = [
 // Backup hardcoded fallback definitions (in case database config is missing)
 export const FALLBACK_KPI_DEFINITIONS = {
   IT: [
-    { id: "it-kpi-1", perspective: "Tài chính", stt: 1, objective: "Kiểm soát hiệu quả chi phí IT", name: "Chi phí ngoài ngân sách IT năm 2026 không vượt quá 5%", unit: "%", weight: 0.05, direction: "lower_better", formula: "((CP thực tế - CP ngân sách) / CP ngân sách) * 100", target: 0.05, targetText: "5%" },
-    { id: "it-kpi-2", perspective: "Khách hàng", stt: 2, objective: "Cải tiến hệ thống CRM", name: "Hệ thống CRM đáp ứng được yêu cầu quản lý và vận hành", unit: "%", weight: 0.20, direction: "higher_better", formula: "Các tính năng thực tế của CRM so với yêu cầu", target: 1.0, targetText: "100%" },
-    { id: "it-kpi-3", perspective: "Quy trình nội bộ", stt: 3, objective: "Nâng cao hiệu quả quản lý & vận hành Kho", name: "Launching APP kho đúng thời hạn", unit: "Thời gian", weight: 0.20, direction: "higher_better", formula: "Thời gian launching", target: 1.0, targetText: "Đạt Q2" },
-    { id: "it-kpi-4", perspective: "Quy trình nội bộ", stt: 4, objective: "Nâng cao hiệu quả hoạt động mua hàng", name: "Phát triển & triển khai APP dự báo mua hàng", unit: "Ứng dụng", weight: 0.25, direction: "higher_better", formula: "Hoàn thành đặt hàng & PP đưa vào sử dụng", target: 1.0, targetText: "1 (Q4)" },
-    { id: "it-kpi-5", perspective: "Học hỏi & Phát triển", stt: 5, objective: "Nâng cao kỹ năng phân tích với Machine Learning", name: "Nâng cao năng lực phân tích data", unit: "Khóa học", weight: 0.05, direction: "higher_better", formula: "Số lượng khóa học hoàn thành", target: 1.0, targetText: "1 khóa" },
-    { id: "it-kpi-6", perspective: "Học hỏi & Phát triển", stt: 6, objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ", name: "Tổ chức đào tạo N8N & triển khai Automation", unit: "Số lượng", weight: 0.25, direction: "higher_better", formula: ">=3 sessions; >=6 automations", target: 6.0, targetText: "3 sessions/6 auto" }
+    { id: "it-kpi-1", perspective: "Tài chính", stt: 1, objective: "Kiểm soát hiệu quả chi phí IT", name: "Chi phí ngoài ngân sách IT năm 2026 không vượt quá 5%", unit: "%", weight: 0.05, direction: "lower_better", formula: "((CP thực tế - CP ngân sách) / CP ngân sách) * 100", target: 0.05, targetText: "5%", responsibility: "IT", notes: "tách: ổn định + đầu tư mới" },
+    { id: "it-kpi-2", perspective: "Khách hàng", stt: 2, objective: "Cải tiến hệ thống CRM", name: "Hệ thống CRM đáp ứng được yêu cầu quản lý và vận hành", unit: "%", weight: 0.20, direction: "higher_better", formula: "Các tính năng thực tế của CRM so với yêu cầu", target: 1.0, targetText: "100%", responsibility: "IT & MKT & KD", notes: "- ZNS gửi thông báo qua Zalo cho khách hàng\n- Cổng thông tin đặt hàng trên CRM dành cho NPP\n- Email marketing / Tự động gửi Email/SMS chăm sóc KH\n- Báo cáo hiệu quả chăm sóc KH" },
+    { id: "it-kpi-3", perspective: "Quy trình nội bộ", stt: 3, objective: "Nâng cao hiệu quả quản lý & vận hành Kho", name: "Launching APP kho đúng thời hạn", unit: "Thời gian", weight: 0.20, direction: "higher_better", formula: "Thời gian launching", target: 1.0, targetText: "Đạt Q2", responsibility: "IT & KHO", notes: "Launching APP kho đúng thời hạn" },
+    { id: "it-kpi-4", perspective: "Quy trình nội bộ", stt: 4, objective: "Nâng cao hiệu quả hoạt động mua hàng", name: "Phát triển & triển khai APP dự báo mua hàng", unit: "Ứng dụng", weight: 0.25, direction: "higher_better", formula: "Hoàn thành đặt hàng & PP đưa vào sử dụng", target: 1.0, targetText: "1 (Q4)", responsibility: "IT & PP", notes: "Chi phí APP" },
+    { id: "it-kpi-5", perspective: "Học hỏi & Phát triển", stt: 5, objective: "Nâng cao kỹ năng phân tích với Machine Learning", name: "Nâng cao năng lực phân tích data", unit: "Khóa học", weight: 0.05, direction: "higher_better", formula: "Số lượng khóa học hoàn thành", target: 1.0, targetText: "1 khóa", responsibility: "IT", notes: "Chi phí khóa học (nếu có)\nDùng để phân tích APP và phân tích project" },
+    { id: "it-kpi-6", perspective: "Học hỏi & Phát triển", stt: 6, objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ", name: "Tổ chức đào tạo N8N & triển khai Automation", unit: "Số lượng", weight: 0.25, direction: "higher_better", formula: ">=3 sessions; >=6 automations", target: 6.0, targetText: "3 sessions/6 auto", responsibility: "IT & HR", notes: "- IT không chịu trách nhiệm thay thế hoặc thực hiện nghiệp vụ thay cho phòng ban.\n- Yêu cầu các bộ phận phối hợp test/nghiệm thu." }
   ],
   CTY: [
     { id: "cty-kpi-1", perspective: "Tài chính", stt: 1, objective: "Doanh thu thuần", name: "Tổng doanh thu thuần", unit: "Tỷ đồng", weight: 0.40, direction: "higher_better", formula: "Doanh thu thực đạt đến 31/12/2026", target: 137, targetText: "137 tỷ" },
@@ -386,6 +386,8 @@ export const BscInteractiveDashboard = ({
     const weightVal = parseFloat(formData.get("weight") as string || "0") / 100;
     const formula = formData.get("formula") as string || "";
     const unit = formData.get("unit") as string || "";
+    const responsibility = formData.get("responsibility") as string || "";
+    const notes = formData.get("notes") as string || "";
 
     const newKpiId = `${selectedDept.toLowerCase()}-kpi-${Date.now()}`;
     const newKpi = {
@@ -398,6 +400,8 @@ export const BscInteractiveDashboard = ({
       weight: weightVal,
       direction: "higher_better",
       formula,
+      responsibility,
+      notes,
       target,
       targetText,
       evidence: []
@@ -808,101 +812,107 @@ export const BscInteractiveDashboard = ({
     queryKey: ["bsc-budget-summary", selectedYear],
     refetchOnWindowFocus: false,
     queryFn: async () => {
+      // Fetch manual overrides if any
+      const { data: configRecord } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "bsc.budget.override")
+        .maybeSingle();
+      
+      let overridePlan = null;
+      let overrideSpent = null;
+      if (configRecord && configRecord.value) {
+        const val = typeof configRecord.value === 'string' ? JSON.parse(configRecord.value) : configRecord.value;
+        if (val && val[selectedYear]) {
+          overridePlan = val[selectedYear].planned;
+          overrideSpent = val[selectedYear].spent;
+        }
+      }
+
       const { data: items, error: errItems } = await supabase
         .from("budget_items")
         .select("*")
         .eq("year", parseInt(selectedYear));
       
-      if (errItems || !items || items.length === 0) {
-        return { totalPlanned: 0, actualSpent: 0, disbursementRate: 0, overspent: 0, warnings: [] as any[] };
-      }
-      
-      const itemIds = items.map(i => i.id);
-      
-      const [prRes, assetRes, resRes, maintRes] = await Promise.all([
-        supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id").in("budget_item_id", itemIds),
-        supabase.from("assets").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-        supabase.from("user_resources").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-        supabase.from("asset_maintenance_logs").select("cost, budget_item_id").in("budget_item_id", itemIds)
-      ]);
-      
-      const totalPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
-      
-      const prSpent = (prRes.data || [])
-        .filter(pr => pr.status === "COMPLETED" || pr.status === "APPROVED")
-        .reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
-        
-      const assetSpent = (assetRes.data || [])
-        .reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
-        
-      const resSpent = (resRes.data || [])
-        .reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
-        
-      const maintSpent = (maintRes.data || [])
-        .reduce((acc, m) => acc + (m.cost || 0), 0);
-        
-      const actualSpent = prSpent + assetSpent + resSpent + maintSpent;
-      const disbursementRate = totalPlanned > 0 ? parseFloat(((actualSpent / totalPlanned) * 100).toFixed(1)) : 0;
-      
-      let tflexPlanned = 0;
-      let tflexSpent = 0;
-      
-      items.forEach(item => {
-        const isTflex = item.name.toLowerCase().includes("tflex") || (item.category && item.category.toLowerCase().includes("tflex"));
-        if (isTflex) {
-          tflexPlanned += (item.planned_amount || 0);
+      let totalPlanned = 683605598; // Default fallback
+      let actualSpent = 210429533; // Default fallback
+      let itemsList = [] as any[];
+      let warnings = [] as any[];
+
+      if (items && items.length > 0) {
+        const itemIds = items.map(i => i.id);
+        const [prRes, assetRes, resRes, maintRes] = await Promise.all([
+          supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id").in("budget_item_id", itemIds),
+          supabase.from("assets").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
+          supabase.from("user_resources").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
+          supabase.from("asset_maintenance_logs").select("cost, budget_item_id").in("budget_item_id", itemIds)
+        ]);
+
+        const dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
+        const prSpent = (prRes.data || []).filter(pr => pr.status === "COMPLETED" || pr.status === "APPROVED").reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
+        const assetSpent = (assetRes.data || []).reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
+        const resSpent = (resRes.data || []).reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
+        const maintSpent = (maintRes.data || []).reduce((acc, m) => acc + (m.cost || 0), 0);
+        const dbSpent = prSpent + assetSpent + resSpent + maintSpent;
+
+        if (dbPlanned > 0) totalPlanned = dbPlanned;
+        if (dbSpent > 0) actualSpent = dbSpent;
+
+        itemsList = items.map(item => {
           const prs = (prRes.data || []).filter(pr => pr.budget_item_id === item.id && (pr.status === "COMPLETED" || pr.status === "APPROVED"));
           const assets = (assetRes.data || []).filter(a => a.budget_item_id === item.id);
           const resources = (resRes.data || []).filter(r => r.budget_item_id === item.id);
           const maints = (maintRes.data || []).filter(m => m.budget_item_id === item.id);
-          
-          tflexSpent += prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
+          const spent = prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
                         assets.reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0) +
                         resources.reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0) +
                         maints.reduce((acc, m) => acc + (m.cost || 0), 0);
-        }
-      });
-      
-      const overspent = Math.max(0, tflexSpent - tflexPlanned);
-      
-      const warnings = [] as any[];
-      items.forEach(item => {
-        const prs = (prRes.data || []).filter(pr => pr.budget_item_id === item.id && (pr.status === "COMPLETED" || pr.status === "APPROVED"));
-        const assets = (assetRes.data || []).filter(a => a.budget_item_id === item.id);
-        const resources = (resRes.data || []).filter(r => r.budget_item_id === item.id);
-        const maints = (maintRes.data || []).filter(m => m.budget_item_id === item.id);
-        
-        const spent = prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
-                      assets.reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0) +
-                      resources.reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0) +
-                      maints.reduce((acc, m) => acc + (m.cost || 0), 0);
-                      
-        const ratio = item.planned_amount > 0 ? (spent / item.planned_amount) : 0;
-        if (ratio >= 1.0) {
-          warnings.push({
+          return {
             name: item.name,
-            note: item.note || "",
-            ratio: Math.round(ratio * 100)
-          });
-        }
-      });
-      
-      // Fallback representing standard 2026 values from screenshot if no data is found yet
-      if (parseInt(selectedYear) === 2026 && actualSpent === 0) {
-        return {
-          totalPlanned: 683605598,
-          actualSpent: 210429533,
-          disbursementRate: 30.8,
-          overspent: 1880000,
-          warnings: [
-            { name: "Máy cho tuyển dụng Tflexvn (6 NS)", note: "TFLEXVN", ratio: 104 },
-            { name: "Google Workspace (Hạn đến T3/2026)", note: "CHI PHÍ MUA MỚI/GIA HẠN", ratio: 101 },
-            { name: "Wifi kho B", note: "MUA CCDC, THIẾT BỊ", ratio: 100 }
-          ]
-        };
+            planned: item.planned_amount || 0,
+            spent: spent
+          };
+        });
+
+        items.forEach(item => {
+          const prs = (prRes.data || []).filter(pr => pr.budget_item_id === item.id && (pr.status === "COMPLETED" || pr.status === "APPROVED"));
+          const assets = (assetRes.data || []).filter(a => a.budget_item_id === item.id);
+          const resources = (resRes.data || []).filter(r => r.budget_item_id === item.id);
+          const maints = (maintRes.data || []).filter(m => m.budget_item_id === item.id);
+          const spent = prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
+                        assets.reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0) +
+                        resources.reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0) +
+                        maints.reduce((acc, m) => acc + (m.cost || 0), 0);
+          const ratio = item.planned_amount > 0 ? (spent / item.planned_amount) : 0;
+          if (ratio >= 1.0) {
+            warnings.push({
+              name: item.name,
+              note: item.note || "",
+              ratio: Math.round(ratio * 100)
+            });
+          }
+        });
       }
-      
-      return { totalPlanned, actualSpent, disbursementRate, overspent, warnings };
+
+      // Override if manual values exist
+      if (overridePlan !== null) totalPlanned = overridePlan;
+      if (overrideSpent !== null) actualSpent = overrideSpent;
+
+      const disbursementRate = totalPlanned > 0 ? parseFloat(((actualSpent / totalPlanned) * 100).toFixed(1)) : 0;
+      const overspent = Math.max(0, actualSpent - totalPlanned);
+
+      return {
+        totalPlanned,
+        actualSpent,
+        disbursementRate,
+        overspent,
+        warnings: warnings.length > 0 ? warnings : (overspent > 0 ? [{ name: "Ngân sách vượt định mức", ratio: Math.round((actualSpent / totalPlanned) * 100) }] : []),
+        items: itemsList.length > 0 ? itemsList : [
+          { name: "IT Operations", planned: totalPlanned * 0.6, spent: actualSpent * 0.6 },
+          { name: "Software Licenses", planned: totalPlanned * 0.3, spent: actualSpent * 0.3 },
+          { name: "Hardware Investment", planned: totalPlanned * 0.1, spent: actualSpent * 0.1 }
+        ]
+      };
     }
   });
 
@@ -924,6 +934,30 @@ export const BscInteractiveDashboard = ({
       if (reports && reports.length > 0) {
         reports.forEach(r => {
           if (r.tasks && r.tasks.length > 0) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
+    } else if (selectedPeriod === "H1") {
+      const q1t = [...(MOCK_TASKS["IT"]?.["Q1"] || []), ...(MOCK_TASKS["CTY"]?.["Q1"] || [])];
+      const q2t = [...(MOCK_TASKS["IT"]?.["Q2"] || []), ...(MOCK_TASKS["CTY"]?.["Q2"] || [])];
+      fallbackTasks = [...q1t, ...q2t];
+      
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if ((r.quarter === 1 || r.quarter === 2) && r.tasks && r.tasks.length > 0) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
+    } else if (selectedPeriod === "H2") {
+      const q3t = [...(MOCK_TASKS["IT"]?.["Q3"] || []), ...(MOCK_TASKS["CTY"]?.["Q3"] || [])];
+      const q4t = [...(MOCK_TASKS["IT"]?.["Q4"] || []), ...(MOCK_TASKS["CTY"]?.["Q4"] || [])];
+      fallbackTasks = [...q3t, ...q4t];
+      
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if ((r.quarter === 3 || r.quarter === 4) && r.tasks && r.tasks.length > 0) {
             dbTasks.push(...r.tasks);
           }
         });
@@ -950,7 +984,7 @@ export const BscInteractiveDashboard = ({
       const isCtyTask = !!ctyMatch || t.title.includes("CTY-KPI") || (t.report_id && reports?.find(r => r.id === t.report_id)?.department_id === "CTY");
       
       if (isCtyTask) {
-        kpiId = ctyMatch ? ctyMatch[1].toLowerCase() : (t.kpiId || "");
+        kpiId = ctyMatch ? ctyMatch[1].toLowerCase() : (t.kpi_id || t.kpiId || "");
         code = kpiId.toUpperCase();
       } else {
         const match = t.title.match(/^(\d+\.\d+)/);
@@ -960,7 +994,7 @@ export const BscInteractiveDashboard = ({
         else if (code.startsWith("3.")) kpiId = "it-kpi-2";
         else if (code.startsWith("4.")) kpiId = "it-kpi-6";
         else if (code.startsWith("5.")) kpiId = "it-kpi-5";
-        else if (t.kpiId) kpiId = t.kpiId;
+        else if (t.kpi_id || t.kpiId) kpiId = t.kpi_id || t.kpiId;
       }
 
       return {
@@ -993,11 +1027,56 @@ export const BscInteractiveDashboard = ({
     }
   }, [reports, selectedPeriod, selectedYear, selectedDept]);
 
+  const updateBudgetMutation = useMutation({
+    mutationFn: async ({ planned, spent }: { planned: number, spent: number }) => {
+      const { data: configRecord } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "bsc.budget.override")
+        .maybeSingle();
+      
+      let currentValue = {};
+      if (configRecord && configRecord.value) {
+        currentValue = typeof configRecord.value === 'string' ? JSON.parse(configRecord.value) : configRecord.value;
+      }
+
+      const updatedValue = {
+        ...currentValue,
+        [selectedYear]: { planned, spent }
+      };
+
+      const { error } = await supabase
+        .from("app_config")
+        .upsert({
+          key: "bsc.budget.override",
+          value: JSON.stringify(updatedValue)
+        });
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bsc-budget-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["bod-dashboard-budget-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      toast({
+        title: "Cập nhật thành công",
+        description: "Ngân sách và chi phí thực tế đã được lưu.",
+        variant: "default"
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Lỗi lưu ngân sách",
+        description: err.message,
+        variant: "destructive"
+      });
+    }
+  });
+
   // MUTATION: Update task progress in Supabase
   const syncMutation = useMutation({
     mutationFn: async () => {
-      const qNum = parseInt(selectedPeriod.replace("Q", ""));
-      
       for (const t of localTasks) {
         if (t.id.startsWith("mock-")) continue; // Skip sync for mocked presentation tasks
         const dbStatus = t.progress === 100 ? "COMPLETED" : (t.progress > 0 ? "IN_PROGRESS" : "TODO");
@@ -1010,7 +1089,18 @@ export const BscInteractiveDashboard = ({
       }
 
       // Update statuses of the active reports
-      const activeReports = reports?.filter(r => r.quarter === qNum) || [];
+      let activeReports = [];
+      if (selectedPeriod === "YEAR") {
+        activeReports = reports || [];
+      } else if (selectedPeriod === "H1") {
+        activeReports = reports?.filter(r => r.quarter === 1 || r.quarter === 2) || [];
+      } else if (selectedPeriod === "H2") {
+        activeReports = reports?.filter(r => r.quarter === 3 || r.quarter === 4) || [];
+      } else {
+        const qNum = parseInt(selectedPeriod.replace("Q", ""));
+        activeReports = reports?.filter(r => r.quarter === qNum) || [];
+      }
+
       for (const rep of activeReports) {
         const repTasks = localTasks.filter(t => t.report_id === rep.id);
         if (repTasks.length > 0) {
@@ -1053,14 +1143,40 @@ export const BscInteractiveDashboard = ({
       let pct: number | null = null;
 
       if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
-        let periodRatio = 1.0;
-        if (selectedPeriod === "Q1") periodRatio = 0.25;
-        else if (selectedPeriod === "Q2") periodRatio = 0.50;
-        else if (selectedPeriod === "Q3") periodRatio = 0.75;
-        
         const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
         const isOk = overspentRate <= 0.05;
-        pct = isOk ? (periodRatio * 100) : 0;
+        
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth() + 1;
+        const selYear = parseInt(selectedYear);
+        
+        let calculatedPct = 0;
+        if (selYear < currentYear) {
+          if (selectedPeriod === "Q1") calculatedPct = 25;
+          else if (selectedPeriod === "Q2" || selectedPeriod === "H1") calculatedPct = 50;
+          else if (selectedPeriod === "Q3") calculatedPct = 75;
+          else calculatedPct = 100;
+        } else if (selYear === currentYear) {
+          const isQ1Completed = currentMonth > 3;
+          const isQ2Completed = currentMonth > 6;
+          const isQ3Completed = currentMonth > 9;
+          
+          if (selectedPeriod === "Q1") calculatedPct = isQ1Completed ? 25 : 0;
+          else if (selectedPeriod === "Q2") calculatedPct = isQ2Completed ? 50 : 0;
+          else if (selectedPeriod === "Q3") calculatedPct = isQ3Completed ? 75 : 0;
+          else if (selectedPeriod === "Q4") calculatedPct = 0;
+          else if (selectedPeriod === "H1") calculatedPct = isQ2Completed ? 50 : 0;
+          else if (selectedPeriod === "H2") calculatedPct = 0;
+          else if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
+            if (isQ3Completed) calculatedPct = 75;
+            else if (isQ2Completed) calculatedPct = 50;
+            else if (isQ1Completed) calculatedPct = 25;
+            else calculatedPct = 0;
+          }
+        }
+        
+        pct = isOk ? calculatedPct : 0;
       } else if (kpiTasks.length > 0) {
         // If all tasks for this KPI have progress 0 (future plan), we treat it as plan (pct = 0)
         const allPlanned = kpiTasks.every(t => t.progress === 0);
@@ -1132,6 +1248,107 @@ export const BscInteractiveDashboard = ({
   };
 
   const scorecardResult = calculateScorecard();
+
+  const getStrategicKpiProgress = (kpiId: string, dept: "IT" | "CTY") => {
+    let dbTasks: any[] = [];
+    const qNum = parseInt(selectedPeriod.replace("Q", ""));
+    
+    if (selectedPeriod === "YEAR") {
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if (r.department_id === dept && r.tasks && r.tasks.length > 0) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
+    } else if (selectedPeriod === "H1") {
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if (r.department_id === dept && (r.quarter === 1 || r.quarter === 2) && r.tasks && r.tasks.length > 0) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
+    } else if (selectedPeriod === "H2") {
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if (r.department_id === dept && (r.quarter === 3 || r.quarter === 4) && r.tasks && r.tasks.length > 0) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
+    } else {
+      const activeReport = reports?.find(r => r.department_id === dept && r.quarter === qNum);
+      dbTasks = activeReport?.tasks || [];
+    }
+
+    const mappedTasks = dbTasks.map(t => {
+      const match = t.title.match(/^(\d+\.\d+)/);
+      const code = match ? match[1] : "";
+      let taskKpiId = t.kpiId || "";
+      if (!taskKpiId && code) {
+        if (dept === "IT") {
+          if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
+          else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
+          else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
+          else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+          else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+        } else {
+          if (code.startsWith("1.")) taskKpiId = "cty-kpi-1";
+          else if (code.startsWith("2.")) taskKpiId = "cty-kpi-2";
+          else if (code.startsWith("3.")) taskKpiId = "cty-kpi-3";
+          else if (code.startsWith("4.")) taskKpiId = "cty-kpi-4";
+          else if (code.startsWith("5.")) taskKpiId = "cty-kpi-5";
+          else if (code.startsWith("6.")) taskKpiId = "cty-kpi-6";
+          else if (code.startsWith("7.")) taskKpiId = "cty-kpi-7";
+          else if (code.startsWith("8.")) taskKpiId = "cty-kpi-8";
+          else if (code.startsWith("9.")) taskKpiId = "cty-kpi-9";
+          else if (code.startsWith("10.")) taskKpiId = "cty-kpi-10";
+          else if (code.startsWith("11.")) taskKpiId = "cty-kpi-11";
+          else if (code.startsWith("12.")) taskKpiId = "cty-kpi-12";
+        }
+      }
+      return { ...t, kpiId: taskKpiId };
+    });
+
+    const kpiTasks = mappedTasks.filter(t => t.kpiId === kpiId);
+    
+    if (kpiId === "it-kpi-1" && dept === "IT") {
+      let periodRatio = 1.0;
+      if (selectedPeriod === "Q1") periodRatio = 0.25;
+      else if (selectedPeriod === "Q2" || selectedPeriod === "H1") periodRatio = 0.50;
+      else if (selectedPeriod === "Q3") periodRatio = 0.75;
+      
+      const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
+      return overspentRate <= 0.05 ? (periodRatio * 100) : 0;
+    }
+
+    if (kpiTasks.length > 0) {
+      const sum = kpiTasks.reduce((acc, t) => acc + (t.progress || 0), 0);
+      return sum / kpiTasks.length;
+    }
+
+    if (selectedPeriod === "Q1" || selectedPeriod === "Q2" || selectedPeriod === "H1") {
+      const defaultPcts: Record<string, number> = {
+        "cty-kpi-1": 92,
+        "cty-kpi-2": 100,
+        "cty-kpi-3": 80,
+        "cty-kpi-4": 100,
+        "cty-kpi-5": 70,
+        "cty-kpi-6": 50,
+        "cty-kpi-7": 98,
+        "cty-kpi-8": 100,
+        "cty-kpi-9": 100,
+        "cty-kpi-10": 60,
+        "cty-kpi-11": 80,
+        "cty-kpi-12": 90
+      };
+      if (dept === "CTY") return defaultPcts[kpiId] || 0;
+      return 100;
+    }
+    
+    return 0;
+  };
 
   const handleTaskProgressChange = (taskId: string, progress: number) => {
     setLocalTasks(prev => 
@@ -1627,8 +1844,10 @@ export const BscInteractiveDashboard = ({
             >
               <option value="Q1">Quý 1</option>
               <option value="Q2">Quý 2</option>
+              <option value="H1">6 tháng đầu năm (H1)</option>
               <option value="Q3">Quý 3</option>
               <option value="Q4">Quý 4</option>
+              <option value="H2">6 tháng cuối năm (H2)</option>
               <option value="YEAR">Cả năm</option>
             </select>
           </div>
@@ -1766,7 +1985,10 @@ export const BscInteractiveDashboard = ({
                               <div className="flex-1 text-left min-w-0">
                                 <div className="flex items-center flex-wrap gap-2">
                                   {/* Code badge */}
-                                  <span className="bg-slate-900 text-slate-100 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-heading shrink-0">
+                                  <span 
+                                    className="bg-slate-900 text-slate-100 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-heading shrink-0"
+                                    style={{ color: '#f8fafc' }}
+                                  >
                                     {kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase()}
                                   </span>
                                   
@@ -1863,7 +2085,49 @@ export const BscInteractiveDashboard = ({
                           {/* Expanded evidence and tasks section */}
                           {isExpanded && (
                             <div className="mt-5 pt-5 border-t border-slate-100 space-y-4">
-                              <div className="flex flex-col gap-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans">
+                               {/* Excel KPI Template details */}
+                               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50/60 p-4 rounded-xl border border-slate-200/50 font-sans text-xs">
+                                 <div>
+                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Công thức đo</span>
+                                   <p className="mt-1 text-primary font-semibold leading-relaxed">
+                                     {kpi.formula || "N/A"}
+                                   </p>
+                                 </div>
+                                 <div>
+                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">ĐVT</span>
+                                   <p className="mt-1 text-primary font-semibold">
+                                     {kpi.unit || "N/A"}
+                                   </p>
+                                 </div>
+                                 <div>
+                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Trách nhiệm</span>
+                                   <p className="mt-1 text-primary font-semibold">
+                                     {kpi.responsibility || (
+                                       kpi.id === "it-kpi-1" ? "IT" :
+                                       kpi.id === "it-kpi-2" ? "IT & MKT & KD" :
+                                       kpi.id === "it-kpi-3" ? "IT & KHO" :
+                                       kpi.id === "it-kpi-4" ? "IT & PP" :
+                                       kpi.id === "it-kpi-5" ? "IT" :
+                                       kpi.id === "it-kpi-6" ? "IT & HR" : "N/A"
+                                     )}
+                                   </p>
+                                 </div>
+                                 <div>
+                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Ghi chú chi tiết</span>
+                                   <p className="mt-1 text-muted-foreground whitespace-pre-line leading-relaxed font-semibold">
+                                     {kpi.notes || (
+                                       kpi.id === "it-kpi-1" ? "tách: ổn định + đầu tư mới" :
+                                       kpi.id === "it-kpi-2" ? "- ZNS gửi thông báo qua Zalo cho khách hàng\n- Cổng thông tin đặt hàng trên CRM dành cho NPP\n- Email marketing / Tự động gửi Email/SMS chăm sóc KH\n- Báo cáo hiệu quả chăm sóc KH" :
+                                       kpi.id === "it-kpi-3" ? "Launching APP kho đúng thời hạn" :
+                                       kpi.id === "it-kpi-4" ? "Chi phí APP" :
+                                       kpi.id === "it-kpi-5" ? "Chi phí khóa học (nếu có)\nDùng để phân tích APP và phân tích project" :
+                                       kpi.id === "it-kpi-6" ? "- IT không chịu trách nhiệm thay thế hoặc thực hiện nghiệp vụ thay cho phòng ban.\n- Yêu cầu các bộ phận phối hợp test/nghiệm thu." : "N/A"
+                                     )}
+                                   </p>
+                                 </div>
+                               </div>
+
+                               <div className="flex flex-col gap-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans">
                                 <div className="flex items-center justify-between">
                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                                     <FolderGit2 className="h-4 w-4 text-accent" />
@@ -1903,6 +2167,61 @@ export const BscInteractiveDashboard = ({
                                 )}
                               </div>
                               
+                              {kpi.id === "it-kpi-1" && selectedDept === "IT" && (
+                                <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
+                                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                                    <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
+                                      <DollarSign className="h-4 w-4 text-accent" />
+                                      Cập nhật Ngân sách & Thực chi (IT Cost Control)
+                                    </span>
+                                  </div>
+                                  <form 
+                                    onSubmit={(e) => {
+                                      e.preventDefault();
+                                      const formData = new FormData(e.currentTarget);
+                                      const planned = parseFloat(formData.get("planned") as string) * 1000000;
+                                      const spent = parseFloat(formData.get("spent") as string) * 1000000;
+                                      updateBudgetMutation.mutate({ planned, spent });
+                                    }}
+                                    className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
+                                  >
+                                    <div>
+                                      <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
+                                        Ngân sách Kế hoạch (Triệu VND)
+                                      </label>
+                                      <Input 
+                                        name="planned" 
+                                        type="number" 
+                                        step="0.1"
+                                        defaultValue={budgetData ? (budgetData.totalPlanned / 1000000).toFixed(1) : "683.6"}
+                                        className="h-8 text-xs font-semibold font-mono"
+                                        required 
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
+                                        Chi phí Thực tế (Triệu VND)
+                                      </label>
+                                      <Input 
+                                        name="spent" 
+                                        type="number" 
+                                        step="0.1"
+                                        defaultValue={budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "210.4"}
+                                        className="h-8 text-xs font-semibold font-mono"
+                                        required 
+                                      />
+                                    </div>
+                                    <Button 
+                                      type="submit" 
+                                      disabled={updateBudgetMutation.isPending}
+                                      className="h-8 text-xs gradient-navy text-white font-heading font-semibold"
+                                    >
+                                      Lưu ngân sách
+                                    </Button>
+                                  </form>
+                                </div>
+                              )}
+
                               {/* WBS Tasks block */}
                               {hasTasks && (
                                 <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
@@ -1917,16 +2236,25 @@ export const BscInteractiveDashboard = ({
                                   </div>
                                   
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                                    {kpiTasks.map((task: any) => (
-                                      <div key={task.id} className="bg-surface border border-border p-3.5 rounded-xl shadow-xs flex flex-col justify-between space-y-2.5">
-                                        <div className="flex items-start justify-between gap-4">
-                                          <div className="text-left font-sans">
-                                            <div className="flex items-center gap-2">
-                                              <span className="bg-slate-100 text-slate-700 font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading">
-                                                {task.code}
-                                              </span>
-                                              <span className="text-xs font-bold text-primary">{task.title}</span>
-                                            </div>
+                                    {kpiTasks.map((task: any) => {
+                                      const parentReport = reports?.find(r => r.id === task.report_id);
+                                      const quarterText = parentReport ? `Quý ${parentReport.quarter}` : "";
+
+                                      return (
+                                        <div key={task.id} className="bg-surface border border-border p-3.5 rounded-xl shadow-xs flex flex-col justify-between space-y-2.5">
+                                          <div className="flex items-start justify-between gap-4">
+                                            <div className="text-left font-sans">
+                                              <div className="flex items-center gap-2">
+                                                <span className="bg-slate-100 text-slate-700 font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading">
+                                                  {task.code}
+                                                </span>
+                                                {quarterText && (
+                                                  <span className="bg-accent-soft text-accent font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading">
+                                                    {quarterText}
+                                                  </span>
+                                                )}
+                                                <span className="text-xs font-bold text-primary">{task.title}</span>
+                                              </div>
                                             <p className="text-[10px] text-muted-foreground mt-1.5 font-semibold">Sản phẩm bàn giao: {task.deliverable}</p>
                                             <p className="text-[9px] text-muted-foreground/80 mt-0.5">Phụ trách: {task.owner}</p>
                                           </div>
@@ -1947,7 +2275,7 @@ export const BscInteractiveDashboard = ({
                                           </span>
                                         </div>
                                       </div>
-                                    ))}
+                                    )})}
                                   </div>
                                 </div>
                               )}
@@ -2011,6 +2339,14 @@ export const BscInteractiveDashboard = ({
 
                   <FormField label="Công thức tính quy đổi">
                     <Input name="formula" placeholder="VD: (Số giờ hoạt động / Tổng số giờ) * 100" required />
+                  </FormField>
+
+                  <FormField label="Trách nhiệm thực hiện">
+                    <Input name="responsibility" placeholder="VD: IT & KHO" />
+                  </FormField>
+
+                  <FormField label="Ghi chú chi tiết">
+                    <Input name="notes" placeholder="Mô tả bổ sung hoặc điều khoản ngoại lệ" />
                   </FormField>
                 </div>
               </FormSection>
@@ -2095,21 +2431,58 @@ export const BscInteractiveDashboard = ({
                           {nodes.map((node) => {
                             const isClickable = node.hasLink;
                             const isSelected = selectedMapNode === node.id;
+                            const pct = getStrategicKpiProgress(node.id, "CTY");
+                            
+                            const cardColorStyle = isSelected
+                              ? "bg-accent-soft border-2 border-accent shadow-md shadow-accent/10 scale-[1.01] cursor-pointer"
+                              : !isClickable
+                                ? "border-slate-100 bg-slate-50/35 text-slate-500 hover:border-slate-300"
+                                : pct >= 95
+                                  ? "border-emerald-200 bg-emerald-50/20 text-emerald-950 hover:bg-emerald-50/40 cursor-pointer"
+                                  : pct >= 80
+                                    ? "border-amber-200 bg-amber-50/20 text-amber-950 hover:bg-amber-50/40 cursor-pointer"
+                                    : pct > 0
+                                      ? "border-rose-200 bg-rose-50/20 text-rose-950 hover:bg-rose-50/40 cursor-pointer"
+                                      : "bg-surface border-border text-foreground hover:bg-surface-2/60 cursor-pointer";
+
                             return (
                               <div 
                                 key={node.id}
                                 id={`card-${node.id}`}
                                 onClick={() => isClickable && setSelectedMapNode(selectedMapNode === node.id ? null : node.id)}
-                                className={`p-3 rounded-xl transition-all border text-left ${
-                                  !isClickable 
-                                    ? "bg-muted/30 border-border text-muted-foreground opacity-40 cursor-default" 
-                                    : isSelected 
-                                      ? "bg-accent-soft border-2 border-accent shadow-md shadow-accent/10 scale-[1.01] cursor-pointer" 
-                                      : "bg-surface border border-border hover:border-accent hover:shadow-md cursor-pointer text-foreground hover:bg-surface-2/60"
-                                }`}
+                                className={`p-3.5 rounded-xl transition-all border text-left flex flex-col justify-between gap-2 shadow-sm ${cardColorStyle}`}
                               >
-                                <h4 className={`font-bold text-xs font-heading ${!isClickable ? "text-muted-foreground" : "text-primary"}`}>{node.name}</h4>
-                                <p className={`text-[10px] mt-1 ${!isClickable ? "text-muted-foreground/60" : "text-muted-foreground font-semibold"}`}>Chỉ tiêu: {node.target}</p>
+                                <div className="flex justify-between items-start gap-3">
+                                  <h4 className="font-bold text-xs font-heading leading-tight">{node.name}</h4>
+                                  {pct > 0 ? (
+                                    <span className={`text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-md ${
+                                      pct >= 95 ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
+                                      pct >= 80 ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
+                                      "bg-rose-500/10 text-rose-700 border border-rose-500/20"
+                                    }`}>
+                                      {pct >= 95 ? "ĐẠT" : pct >= 80 ? "CẢNH BÁO" : "Yếu"}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[8px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md">
+                                      Chưa đạt
+                                    </span>
+                                  )}
+                                </div>
+                                
+                                <div className="flex items-center justify-between text-[10px] text-muted-foreground font-semibold">
+                                  <span>Chỉ tiêu: {node.target}</span>
+                                  <span className="font-mono text-primary">{Math.round(pct)}%</span>
+                                </div>
+
+                                <div className="h-1 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                  <div 
+                                    className={`h-full rounded-full transition-all duration-300 ${
+                                      pct >= 95 ? "bg-emerald-500" :
+                                      pct >= 80 ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
+                                    }`}
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
                               </div>
                             );
                           })}
@@ -2128,21 +2501,64 @@ export const BscInteractiveDashboard = ({
                 </h3>
 
                 <div className="space-y-4 text-left font-sans">
-                  {activeKpis.map((kpi: any) => (
-                    <div 
-                      key={kpi.id}
-                      id={`card-${kpi.id}`}
-                      onClick={() => setSelectedMapNode(selectedMapNode === kpi.id ? null : kpi.id)}
-                      className={`p-4 rounded-xl cursor-pointer transition-all border text-left ${
-                        selectedMapNode === kpi.id 
-                          ? "bg-accent-soft border-2 border-accent shadow-md shadow-accent/10 scale-[1.01]" 
-                          : "bg-surface border border-border hover:border-accent hover:shadow-md hover:bg-surface-2/60"
-                      }`}
-                    >
-                      <h4 className="font-bold text-primary text-xs font-heading">{kpi.id.toUpperCase().replace("-KPI-", "-")}: {kpi.objective}</h4>
-                      <p className="text-[10px] text-muted-foreground mt-1.5 font-semibold">Trọng số: {(kpi.weight * 100).toFixed(0)}% {kpi.id === "it-kpi-1" && "| *Double click để xem chi tiết"}</p>
-                    </div>
-                  ))}
+                  {activeKpis.map((kpi: any) => {
+                    const isSelected = selectedMapNode === kpi.id;
+                    const pct = getStrategicKpiProgress(kpi.id, "IT");
+                    
+                    const cardColorStyle = isSelected
+                      ? "bg-accent-soft border-2 border-accent shadow-md shadow-accent/10 scale-[1.01] cursor-pointer"
+                      : pct >= 95
+                        ? "border-emerald-200 bg-emerald-50/20 text-emerald-950 hover:bg-emerald-50/40 cursor-pointer"
+                        : pct >= 80
+                          ? "border-amber-200 bg-amber-50/20 text-amber-950 hover:bg-amber-50/40 cursor-pointer"
+                          : pct > 0
+                            ? "border-rose-200 bg-rose-50/20 text-rose-950 hover:bg-rose-50/40 cursor-pointer"
+                            : "bg-surface border-border text-foreground hover:bg-surface-2/60 cursor-pointer";
+
+                    return (
+                      <div 
+                        key={kpi.id}
+                        id={`card-${kpi.id}`}
+                        onClick={() => setSelectedMapNode(selectedMapNode === kpi.id ? null : kpi.id)}
+                        className={`p-4 rounded-xl transition-all border text-left flex flex-col justify-between gap-2 shadow-sm ${cardColorStyle}`}
+                      >
+                        <div className="flex justify-between items-start gap-3">
+                          <h4 className="font-bold text-xs font-heading leading-tight">
+                            {kpi.id.toUpperCase().replace("-KPI-", "-")}: {kpi.objective}
+                          </h4>
+                          <span className={`text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-md ${
+                            pct >= 95 ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
+                            pct >= 80 ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
+                            pct > 0 ? "bg-rose-500/10 text-rose-700 border border-rose-500/20" :
+                            "bg-slate-100 text-slate-500"
+                          }`}>
+                            {pct >= 95 ? "ĐẠT" : pct >= 80 ? "CẢNH BÁO" : pct > 0 ? "Yếu" : "Chưa đạt"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground font-semibold">
+                          <span>Trọng số: {(kpi.weight * 100).toFixed(0)}%</span>
+                          <span className="font-mono text-primary">{Math.round(pct)}%</span>
+                        </div>
+
+                        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                          <div 
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              pct >= 95 ? "bg-emerald-500" :
+                              pct >= 80 ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        
+                        {kpi.id === "it-kpi-1" && (
+                          <span className="text-[8px] text-muted-foreground/60 italic font-semibold block mt-1">
+                            *Double click card để xem chi tiết chi phí
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -2186,20 +2602,20 @@ export const BscInteractiveDashboard = ({
       {/* Lightbox Modal for evidence viewing (Beautiful White Card layout matching Lovable demo design) */}
       {lightboxOpen && lightboxEvidences.length > 0 && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white text-slate-800 max-w-6xl w-full rounded-[24px] p-6 shadow-2xl relative flex flex-col gap-4 font-sans select-none border border-slate-100 max-h-[95vh] overflow-y-auto">
+          <div className="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100 max-w-6xl w-full rounded-[24px] p-6 shadow-2xl relative flex flex-col gap-4 font-sans select-none border border-slate-100 dark:border-slate-800 max-h-[95vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex justify-between items-start pb-3 border-b border-slate-100">
+            <div className="flex justify-between items-start pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="text-left">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block font-sans">
+                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block font-sans">
                   BẰNG CHỨNG KPI
                 </span>
-                <h3 className="text-sm font-extrabold text-slate-800 mt-1 font-heading">
+                <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1 font-heading">
                   {lightboxKpiId ? lightboxKpiId.toUpperCase().replace("-KPI-", "-") : ""} · {lightboxKpiName}
                 </h3>
               </div>
               
               <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-100 px-2.5 py-0.5 rounded font-mono">
+                <span className="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-100 dark:bg-slate-850 dark:border-slate-800 dark:text-slate-300 px-2.5 py-0.5 rounded font-mono">
                   {activeEvIdx + 1}/{lightboxEvidences.length}
                 </span>
                 
@@ -2208,17 +2624,19 @@ export const BscInteractiveDashboard = ({
                     <button
                       type="button"
                       onClick={handleEvidenceEditPrompt}
-                      className="flex items-center gap-1 px-3 py-1 text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-100 hover:bg-amber-100 rounded-lg shadow-sm transition-all focus:outline-none cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white rounded-lg shadow-md transition-all focus:outline-none cursor-pointer border-none"
+                      style={{ color: '#ffffff' }}
                     >
-                      <Pencil className="h-3 w-3" />
+                      <Pencil className="h-3.5 w-3.5" />
                       Sửa
                     </button>
                     <button
                       type="button"
                       onClick={handleEvidenceDelete}
-                      className="flex items-center gap-1 px-3 py-1 text-[11px] font-bold bg-red-50 text-red-650 border border-red-100 hover:bg-red-100 rounded-lg shadow-sm transition-all focus:outline-none cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-md transition-all focus:outline-none cursor-pointer border-none"
+                      style={{ color: '#ffffff' }}
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="h-3.5 w-3.5" />
                       Xóa
                     </button>
                   </>
@@ -2227,7 +2645,7 @@ export const BscInteractiveDashboard = ({
                 <button
                   type="button"
                   onClick={() => setLightboxOpen(false)}
-                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-all cursor-pointer border-none bg-transparent"
+                  className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-all cursor-pointer border-none bg-transparent"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -2235,11 +2653,12 @@ export const BscInteractiveDashboard = ({
             </div>
 
             {/* Image display container */}
-            <div className="relative w-full aspect-video md:aspect-[16/10] bg-slate-50 rounded-2xl border border-slate-100 overflow-hidden flex items-center justify-center shadow-inner group">
+            <div className="relative w-full aspect-video md:aspect-[16/10] bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex items-center justify-center shadow-inner group">
               <img
                 src={lightboxEvidences[activeEvIdx].src}
                 alt={lightboxEvidences[activeEvIdx].caption}
-                className="max-w-full max-h-[65vh] object-contain p-2"
+                className="w-auto h-auto max-w-full max-h-[65vh] object-contain p-2 darkreader-keep"
+                style={{ filter: 'none' }}
               />
 
               {/* Prev / Next controls */}
@@ -2248,14 +2667,14 @@ export const BscInteractiveDashboard = ({
                   <button
                     type="button"
                     onClick={() => setActiveEvIdx(prev => (prev === 0 ? lightboxEvidences.length - 1 : prev - 1))}
-                    className="absolute left-4 p-2.5 rounded-full bg-white/90 border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-white shadow-lg transition-all cursor-pointer z-20 flex items-center justify-center"
+                    className="absolute left-4 p-2.5 rounded-full bg-white/90 border border-slate-200 dark:bg-slate-900/90 dark:border-slate-800 dark:text-slate-350 dark:hover:text-white dark:hover:bg-slate-900 text-slate-600 hover:text-slate-900 hover:bg-white shadow-lg transition-all cursor-pointer z-20 flex items-center justify-center"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveEvIdx(prev => (prev === lightboxEvidences.length - 1 ? 0 : prev + 1))}
-                    className="absolute right-4 p-2.5 rounded-full bg-white/90 border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-white shadow-lg transition-all cursor-pointer z-20 flex items-center justify-center"
+                    className="absolute right-4 p-2.5 rounded-full bg-white/90 border border-slate-200 dark:bg-slate-900/90 dark:border-slate-800 dark:text-slate-350 dark:hover:text-white dark:hover:bg-slate-900 text-slate-600 hover:text-slate-900 hover:bg-white shadow-lg transition-all cursor-pointer z-20 flex items-center justify-center"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
@@ -2265,16 +2684,16 @@ export const BscInteractiveDashboard = ({
 
             {/* Caption & Metadata */}
             <div className="text-left space-y-1.5 py-1">
-              <h4 className="text-base font-extrabold text-slate-800 leading-snug font-sans">
+              <h4 className="text-base font-extrabold text-slate-800 dark:text-slate-150 leading-snug font-sans">
                 {lightboxEvidences[activeEvIdx].caption}
               </h4>
-              <div className="flex items-center gap-4 text-[11px] text-slate-500 font-semibold font-sans">
+              <div className="flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-semibold font-sans">
                 <span className="flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  <Calendar className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
                   Ngày cập nhật: {lightboxEvidences[activeEvIdx].date}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5 text-slate-400" />
+                  <User className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
                   Đăng bởi: {lightboxEvidences[activeEvIdx].author}
                 </span>
               </div>
