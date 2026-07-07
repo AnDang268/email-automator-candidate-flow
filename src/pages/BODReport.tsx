@@ -75,7 +75,7 @@ export default function BODReport() {
   }, [activeTab]);
 
   return (
-    <div className="w-full min-h-screen bg-background">
+    <div className="w-full min-h-screen bg-slate-50/40 dark:bg-[#060D17]">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         
         {/* Fixed Header & Tabs Container (Hides in full-screen TV presentation mode) */}
@@ -86,7 +86,7 @@ export default function BODReport() {
                 <div className="flex items-center gap-4">
                   <div>
                     <p className="eyebrow">Executive Reporting</p>
-                    <h1 className="font-display text-lg font-semibold leading-tight text-primary">
+                    <h1 className="font-display text-lg font-semibold leading-tight text-slate-900 dark:text-slate-100">
                       Báo cáo Quý — BSC & KPI Phòng IT
                     </h1>
                   </div>
