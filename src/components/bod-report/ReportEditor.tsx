@@ -215,9 +215,18 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
   // Task mutations
   const addTaskMutation = useMutation({
     mutationFn: async (task: any) => {
+      // Pick only valid columns to avoid DB errors due to non-existent columns
+      const dbTask = {
+        title: task.title,
+        progress: task.progress || 0,
+        status: task.status || 'TODO',
+        report_id: reportId,
+        description: task.description || ''
+      };
+      
       const { data, error } = await supabase
         .from('bod_quarterly_tasks')
-        .insert([{ ...task, report_id: reportId }])
+        .insert([dbTask])
         .select()
         .single();
       if (error) throw error;
@@ -226,6 +235,13 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bod-report-detail', reportId] });
       queryClient.invalidateQueries({ queryKey: ['bod-reports'] });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: t('common.error'), 
+        description: `Lỗi thêm nhiệm vụ: ${error.message}`, 
+        variant: "destructive" 
+      });
     }
   });
 
@@ -393,6 +409,14 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                   return false;
                 });
 
+                // Calculate next task index for title prefix
+                const nextNum = kpiTasks.length + 1;
+                const taskPrefix = kpi.id === "it-kpi-4" ? `1.${nextNum}` :
+                                   kpi.id === "it-kpi-3" ? `2.${nextNum}` :
+                                   kpi.id === "it-kpi-2" ? `3.${nextNum}` :
+                                   kpi.id === "it-kpi-6" ? `4.${nextNum}` :
+                                   kpi.id === "it-kpi-5" ? `5.${nextNum}` : "";
+
                 // Calculate progress of this KPI
                 const kpiProgress = getKpiProgress(kpi.id, kpiTasks);
 
@@ -431,14 +455,10 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                             variant="outline" 
                             className="h-8 text-xs font-semibold"
                             onClick={() => addTaskMutation.mutate({ 
-                              title: t('bodReport.newTask'), 
+                              title: `${taskPrefix} Nhiệm vụ mới`, 
                               progress: 0, 
                               status: 'TODO',
-                              kpi_id: kpi.id,
-                              quarter: report.quarter,
-                              year: report.year,
-                              department_id: report.department_id,
-                              code: `${kpi.code ? kpi.code.replace("IT-", "") : kpi.id.replace("it-kpi-", "")}.1`
+                              description: 'Chưa có kết quả ghi nhận'
                             })}
                           >
                             <Plus className="h-3.5 w-3.5 mr-1" />
