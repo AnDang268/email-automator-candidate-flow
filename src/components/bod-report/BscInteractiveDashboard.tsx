@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { exportToPdf, exportToPptx, ExportReportData } from "@/utils/reportExportHelper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -1130,7 +1131,7 @@ export const BscInteractiveDashboard = ({
       }
     });
 
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-50 bg-slate-950 text-slate-100 flex flex-col p-12 overflow-hidden select-none font-sans tv-mode">
         <style>{`
           @keyframes tvTimerBar {

@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { 
@@ -44,6 +45,17 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [reportData, setReportData] = useState<any>(null);
+  const [localTasks, setLocalTasks] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (report?.tasks) {
+      // Sort tasks by code/title to keep order stable
+      const sorted = [...report.tasks].sort((a, b) => {
+        return (a.code || a.title || "").localeCompare(b.code || b.title || "");
+      });
+      setLocalTasks(sorted);
+    }
+  }, [report]);
 
   // Fetch full report data including tasks
   const { data: report, isLoading } = useQuery({
@@ -255,7 +267,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
             <CardHeader className="bg-slate-50/50 flex flex-row items-center justify-between py-4">
               <CardTitle className="text-lg flex items-center gap-2">
                 <LayoutList className="h-5 w-5 text-purple-600" />
-                {t('bodReport.focusTasks', { count: report.tasks?.length || 0 })}
+                {t('bodReport.focusTasks', { count: localTasks.length })}
               </CardTitle>
               <Button 
                 size="sm" 
@@ -271,9 +283,9 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
               </Button>
             </CardHeader>
             <CardContent className="p-0">
-              {report.tasks && report.tasks.length > 0 ? (
+              {localTasks && localTasks.length > 0 ? (
                 <div className="divide-y divide-slate-100">
-                  {report.tasks.map((task: any) => (
+                  {localTasks.map((task: any) => (
                     <div key={task.id} className="p-4 hover:bg-slate-50/50 transition-colors group">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 space-y-3">
@@ -295,15 +307,39 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                               }}
                             />
                           </div>
-                          <div className="flex items-center gap-4">
-                            <div className="flex-1 max-w-[200px]">
-                              <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+                          <div className="flex items-center gap-4 w-full">
+                            <div className="flex-1 max-w-[250px]">
+                              <div className="flex justify-between text-[10px] text-slate-400 mb-1.5 font-sans font-semibold">
                                 <span>{t('bodReport.taskProgress')}</span>
-                                <span>{task.progress}%</span>
+                                <span className="font-mono font-bold text-purple-600">{task.progress}%</span>
                               </div>
-                              <Progress value={task.progress} className="h-1" />
+                              <Slider 
+                                value={[task.progress]} 
+                                min={0} 
+                                max={100} 
+                                step={5}
+                                onValueChange={(vals) => {
+                                  setLocalTasks(prev => 
+                                    prev.map(t => t.id === task.id ? { ...t, progress: vals[0] } : t)
+                                  );
+                                }}
+                                onValueCommit={(vals) => {
+                                  const progress = vals[0];
+                                  const status = progress === 100 ? 'COMPLETED' : (progress > 0 ? 'IN_PROGRESS' : 'TODO');
+                                  updateTaskMutation.mutate({ 
+                                    taskId: task.id, 
+                                    updates: { progress, status } 
+                                  });
+                                }}
+                                className="accent-purple-600 cursor-pointer py-1"
+                              />
                             </div>
-                            <Badge variant="outline" className="text-[10px] h-5">{task.status}</Badge>
+                            <Badge 
+                              variant={task.status === 'COMPLETED' ? 'default' : 'secondary'} 
+                              className="text-[10px] h-5 font-bold font-sans"
+                            >
+                              {task.status}
+                            </Badge>
                           </div>
                         </div>
                         <Button 
