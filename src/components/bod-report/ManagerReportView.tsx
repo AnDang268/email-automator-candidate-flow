@@ -32,10 +32,6 @@ export const ManagerReportView = () => {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingReportId, setEditingReportId] = useState<string | null>(null);
 
-  // If we are editing, show the editor instead
-  if (editingReportId) {
-    return <ReportEditor reportId={editingReportId} onBack={() => setEditingReportId(null)} />;
-  }
 
   // Fetch Manager's reports
   const { data: reports, isLoading } = useQuery({
@@ -136,6 +132,11 @@ export const ManagerReportView = () => {
       });
     }
   });
+
+  // If we are editing, show the editor instead
+  if (editingReportId) {
+    return <ReportEditor reportId={editingReportId} onBack={() => setEditingReportId(null)} />;
+  }
 
   if (isLoading) return <div className="h-64 flex items-center justify-center animate-pulse bg-slate-50 rounded-xl">{t('common.loading')}</div>;
 
