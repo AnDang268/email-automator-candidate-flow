@@ -8,6 +8,7 @@ import {
   ResponsiveContainer
 } from "@/components/ui/responsive-layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSidebar } from "@/components/ui/sidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -46,13 +47,15 @@ export default function BODReport() {
   const showDashboard = can.viewBODReport() || can.manageBODFeedback();
   const showManagerView = can.addBODReport() || can.editBODReport();
 
+  const { open: sidebarExpanded } = useSidebar();
+
   return (
     <div className="w-full min-h-screen bg-background">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         
-        {/* Sticky Header & Tabs Container (Hides in full-screen TV presentation mode) */}
+        {/* Fixed Header & Tabs Container (Hides in full-screen TV presentation mode) */}
         {!presentationMode && (
-          <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md w-full text-left">
+          <header className={`fixed top-0 right-0 left-0 ${sidebarExpanded ? 'lg:left-72' : 'lg:left-16'} z-40 border-b border-border bg-surface backdrop-blur-md transition-all duration-300 w-auto text-left`}>
             <div className="mx-auto max-w-[1480px] px-6 lg:px-10">
               <div className="flex h-16 items-center justify-between gap-6">
                 <div className="flex items-center gap-4">
@@ -134,7 +137,7 @@ export default function BODReport() {
         )}
 
         {/* Content Container inside ResponsiveContainer */}
-        <ResponsiveContainer className="max-w-[1480px] px-6 lg:px-10 py-8">
+        <ResponsiveContainer className={`max-w-[1480px] px-6 lg:px-10 pb-8 ${presentationMode ? "pt-8" : "pt-[142px]"}`}>
           <TabsContent value="dashboard" className="mt-0">
             {showDashboard ? (
               <QuarterlyDashboard 

@@ -1276,20 +1276,8 @@ export const BscInteractiveDashboard = ({
         : ""
     }`}>
       
-      {/* Filters & Control bar with perfectly aligned inputs & buttons */}
-      <div className="card-executive p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-foreground bg-surface border border-border rounded-xl">
-        <div className="flex items-center gap-3 text-left">
-          <img 
-            src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
-            alt="Kiên Thanh Tín Logo" 
-            className="h-8 w-8 object-contain rounded-lg border border-border p-0.5 bg-surface shadow-sm"
-          />
-          <div className="hidden lg:flex flex-col text-left mr-2 font-heading">
-            <span className="text-[10px] font-bold tracking-wider text-primary uppercase">Kiên Thanh Tín</span>
-            <span className="text-[8px] text-muted-foreground font-medium font-sans">BSC & KPI Dashboard</span>
-          </div>
-        </div>
-
+{/* Sticky Filter Bar (departmental and period filters) */}
+      <div className="card-executive p-3.5 flex flex-wrap items-center justify-between gap-4 text-foreground bg-surface border border-border rounded-xl sticky top-[110px] z-30 shadow-sm backdrop-blur-md">
         <div className="flex bg-surface-2 p-1 rounded-lg border border-border w-fit text-left h-9 items-center font-heading">
           <button 
             type="button"
@@ -1317,28 +1305,39 @@ export const BscInteractiveDashboard = ({
           </button>
         </div>
 
-        {/* Aligned Top-Right Controls */}
-        <div className="flex flex-wrap items-end gap-3 justify-end font-heading">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-heading">
+          {selectedDept === "IT" && (
+            <button 
+              type="button"
+              disabled={syncMutation.isPending}
+              onClick={() => syncMutation.mutate()}
+              className="flex items-center gap-1.5 h-9 px-4 text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 hover:bg-emerald-500/20 rounded-lg shadow-sm cursor-pointer transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
+              {syncMutation.isPending ? "Đang lưu..." : "Lưu tiến độ"}
+            </button>
+          )}
+
           {activeView === "scorecard" && (
-            <div className="flex flex-col text-left">
-              <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-wider mb-1">Cấp báo cáo</span>
+            <div className="flex items-center gap-1.5 text-left">
+              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Cấp báo cáo:</span>
               <select 
                 value={selectedDept} 
                 onChange={(e) => setSelectedDept(e.target.value as any)} 
-                className="bg-surface text-foreground border border-input rounded-lg h-9 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
+                className="bg-surface text-foreground border border-input rounded-lg h-9 px-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
               >
-                <option value="IT">Phòng IT (Mục tiêu IT)</option>
-                <option value="CTY">Công ty (Mục tiêu Chung)</option>
+                <option value="IT">Phòng IT</option>
+                <option value="CTY">Công ty</option>
               </select>
             </div>
           )}
           
-          <div className="flex flex-col text-left">
-            <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-wider mb-1">Năm báo cáo</span>
+          <div className="flex items-center gap-1.5 text-left">
+            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Năm:</span>
             <select 
               value={selectedYear} 
               onChange={(e) => setSelectedYear(e.target.value)} 
-              className="bg-surface text-foreground border border-input rounded-lg h-9 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
+              className="bg-surface text-foreground border border-input rounded-lg h-9 px-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
             >
               <option value="2025">Năm 2025</option>
               <option value="2026">Năm 2026</option>
@@ -1347,42 +1346,20 @@ export const BscInteractiveDashboard = ({
             </select>
           </div>
 
-          <div className="flex flex-col text-left">
-            <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-wider mb-1">Kỳ báo cáo</span>
+          <div className="flex items-center gap-1.5 text-left">
+            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Kỳ:</span>
             <select 
               value={selectedPeriod} 
               onChange={(e) => setSelectedPeriod(e.target.value)} 
-              className="bg-surface text-foreground border border-input rounded-lg h-9 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
+              className="bg-surface text-foreground border border-input rounded-lg h-9 px-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
             >
-              <option value="Q1">Quý 1 (Q1)</option>
-              <option value="Q2">Quý 2 (Q2)</option>
-              <option value="Q3">Quý 3 (Q3)</option>
-              <option value="Q4">Quý 4 (Q4)</option>
-              <option value="YEAR">Cả năm (YEAR)</option>
+              <option value="Q1">Quý 1</option>
+              <option value="Q2">Quý 2</option>
+              <option value="Q3">Quý 3</option>
+              <option value="Q4">Quý 4</option>
+              <option value="YEAR">Cả năm</option>
             </select>
           </div>
-
-          {selectedDept === "IT" && (
-            <button 
-              type="button"
-              disabled={syncMutation.isPending}
-              onClick={() => syncMutation.mutate()}
-              className="flex items-center gap-1.5 h-9 px-4 text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 hover:bg-emerald-500/20 rounded-lg shadow-sm cursor-pointer transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed font-heading"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`} />
-              {syncMutation.isPending ? "Đang lưu..." : "Lưu tiến độ"}
-            </button>
-          )}
-
-          {/* Presentation Mode Button */}
-          <button 
-            type="button"
-            onClick={() => setPresentationMode(!presentationMode)}
-            className="flex items-center gap-1.5 h-9 px-4 text-xs font-bold bg-surface hover:bg-surface-2 text-accent border border-border rounded-lg shadow-sm cursor-pointer transition-colors focus:outline-none"
-          >
-            {presentationMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            {presentationMode ? "Thoát trình chiếu" : "Trình chiếu TV"}
-          </button>
         </div>
       </div>
 

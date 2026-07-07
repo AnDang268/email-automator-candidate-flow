@@ -589,7 +589,7 @@ const QuarterlyDashboardContent = ({
     }`}>
       
 {/* Sticky minimal Filter Bar */}
-      <div className="card-executive p-3.5 flex flex-wrap items-center gap-6 text-foreground bg-surface/90 border border-border rounded-xl sticky top-[136px] z-30 shadow-sm backdrop-blur-md">
+      <div className="card-executive p-3.5 flex flex-wrap items-center gap-6 text-foreground bg-surface border border-border rounded-xl sticky top-[110px] z-30 shadow-sm backdrop-blur-md">
         <div className="flex items-center gap-1.5 font-heading">
           <span className="eyebrow block">BỘ LỌC TỔNG QUAN:</span>
         </div>
