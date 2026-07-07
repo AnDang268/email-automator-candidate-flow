@@ -13,8 +13,9 @@ import {
   Building2, Cpu, TrendingUp, CheckCircle2, AlertTriangle, 
   ChevronDown, ChevronRight, FolderGit2, Activity, ClipboardCheck, 
   Terminal, Copy, Database, HelpCircle, FileText, RefreshCw, Maximize2, Minimize2,
-  ChevronLeft, X, Calendar, User, Image as ImageIcon
+  ChevronLeft, X, Calendar, User, Image as ImageIcon, Trash2, Plus
 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 // Full List of 12 Company KPIs for the Strategic Map (displays complete corporate goals sequentially)
 const COMPANY_MAP_NODES = [
@@ -243,15 +244,153 @@ export const BscInteractiveDashboard = () => {
     }
   }, [presentationMode, tvSlideIdx]);
 
+  const { profile } = useAuth();
   const [lightboxEvidences, setLightboxEvidences] = useState<any[]>([]);
   const [lightboxKpiName, setLightboxKpiName] = useState("");
   const [activeEvIdx, setActiveEvIdx] = useState(0);
+  const [lightboxKpiId, setLightboxKpiId] = useState<string | null>(null);
 
-  const openLightbox = (kpiName: string, evidence: any[], evidenceIdx: number) => {
+  const openLightbox = (kpiName: string, evidence: any[], evidenceIdx: number, kpiId?: string) => {
     setLightboxKpiName(kpiName);
     setLightboxEvidences(evidence);
     setActiveEvIdx(evidenceIdx);
+    setLightboxKpiId(kpiId || null);
     setLightboxOpen(true);
+  };
+
+  const convertToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  const handleEvidenceUpload = async (kpiId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const caption = prompt("Nhập mô tả/chú thích cho ảnh minh chứng:");
+    if (caption === null) return;
+
+    const cleanCaption = caption.trim() || "Ảnh minh chứng";
+    const authorName = profile?.full_name || profile?.email || "Người dùng";
+    const dateStr = new Date().toLocaleDateString("vi-VN");
+
+    try {
+      let fileUrl = "";
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${kpiId}-${Date.now()}.${fileExt}`;
+      const filePath = `evidence/${fileName}`;
+
+      const { data, error } = await supabase.storage
+        .from('company-documents')
+        .upload(filePath, file, { cacheControl: '3600', upsert: true });
+
+      if (data && !error) {
+        const { data: publicUrlData } = supabase.storage
+          .from('company-documents')
+          .getPublicUrl(filePath);
+        fileUrl = publicUrlData.publicUrl;
+      } else {
+        console.warn("Storage upload failed, falling back to Base64:", error?.message);
+        fileUrl = await convertToBase64(file);
+      }
+
+      const newEv = {
+        src: fileUrl,
+        caption: cleanCaption,
+        date: dateStr,
+        author: authorName
+      };
+
+      const currentDefs = configData?.definitions || FALLBACK_KPI_DEFINITIONS;
+      const updatedDefinitions = { ...currentDefs };
+
+      if (!updatedDefinitions[selectedDept]) {
+        updatedDefinitions[selectedDept] = [...FALLBACK_KPI_DEFINITIONS[selectedDept]];
+      }
+
+      updatedDefinitions[selectedDept] = updatedDefinitions[selectedDept].map((k: any) => {
+        if (k.id === kpiId) {
+          return {
+            ...k,
+            evidence: [...(k.evidence || []), newEv]
+          };
+        }
+        return k;
+      });
+
+      const { error: dbErr } = await supabase
+        .from("app_config")
+        .update({ value: JSON.stringify(updatedDefinitions) })
+        .eq("key", "bsc.kpis.definitions");
+
+      if (dbErr) throw dbErr;
+
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+
+      toast({
+        title: "Tải lên thành công",
+        description: "Bằng chứng mới đã được thêm vào KPI.",
+        variant: "default"
+      });
+    } catch (err: any) {
+      console.error("Upload evidence error:", err);
+      toast({
+        title: "Lỗi tải lên",
+        description: err.message || "Không thể lưu bằng chứng mới.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleEvidenceDelete = async () => {
+    if (!lightboxKpiId || lightboxEvidences.length === 0) return;
+    
+    const confirmDelete = window.confirm("Bạn có chắc chắn muốn xóa ảnh minh chứng này?");
+    if (!confirmDelete) return;
+
+    try {
+      const currentDefs = configData?.definitions || FALLBACK_KPI_DEFINITIONS;
+      const updatedDefinitions = { ...currentDefs };
+
+      updatedDefinitions[selectedDept] = updatedDefinitions[selectedDept].map((k: any) => {
+        if (k.id === lightboxKpiId) {
+          const updatedEv = (k.evidence || []).filter((_: any, idx: number) => idx !== activeEvIdx);
+          return {
+            ...k,
+            evidence: updatedEv
+          };
+        }
+        return k;
+      });
+
+      const { error: dbErr } = await supabase
+        .from("app_config")
+        .update({ value: JSON.stringify(updatedDefinitions) })
+        .eq("key", "bsc.kpis.definitions");
+
+      if (dbErr) throw dbErr;
+
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+
+      toast({
+        title: "Xóa thành công",
+        description: "Ảnh minh chứng đã được xóa.",
+        variant: "default"
+      });
+
+      setLightboxOpen(false);
+    } catch (err: any) {
+      console.error("Delete evidence error:", err);
+      toast({
+        title: "Lỗi xóa",
+        description: err.message || "Không thể xóa ảnh minh chứng.",
+        variant: "destructive"
+      });
+    }
   };
 
   // 1. QUERY: Fetch dynamic KPI definitions and mappings from app_config (Database driven)
@@ -1246,16 +1385,48 @@ export const BscInteractiveDashboard = () => {
                             <div className="font-bold text-primary font-heading">{kpi.objective}</div>
                             <div className="text-[11px] text-foreground mt-1 leading-relaxed font-semibold">
                               {kpi.name}
-                              {kpi.evidence && kpi.evidence.length > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() => openLightbox(kpi.name, kpi.evidence, 0)}
-                                  className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-accent-soft text-accent border border-border hover:bg-muted text-[9px] font-bold transition-all shadow-sm cursor-pointer"
-                                >
-                                  <ImageIcon className="h-2.5 w-2.5" />
-                                  {kpi.evidence.length} bằng chứng
-                                </button>
-                              )}
+<div className="flex flex-col gap-1.5 mt-2.5">
+                                <div className="flex items-center justify-between gap-4">
+                                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1 font-sans">
+                                    <ImageIcon className="h-3.5 w-3.5 text-accent" />
+                                    Bằng chứng ({kpi.evidence?.length || 0})
+                                  </span>
+                                  <label className="text-[10px] font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 font-heading border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-2 py-0.5 rounded transition-all shadow-sm">
+                                    <Plus className="h-3 w-3" />
+                                    Thêm minh chứng
+                                    <input 
+                                      type="file" 
+                                      accept="image/*" 
+                                      className="hidden" 
+                                      onChange={(e) => handleEvidenceUpload(kpi.id, e)} 
+                                    />
+                                  </label>
+                                </div>
+                                
+                                {kpi.evidence && kpi.evidence.length > 0 ? (
+                                  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin mt-1">
+                                    {kpi.evidence.map((ev: any, idx: number) => (
+                                      <button 
+                                        key={idx}
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          openLightbox(kpi.objective, kpi.evidence, idx, kpi.id);
+                                        }}
+                                        className="relative group h-12 w-20 rounded-lg overflow-hidden border border-border bg-surface shrink-0 cursor-pointer shadow-sm"
+                                        title={`${ev.caption} (Đăng bởi: ${ev.author})`}
+                                      >
+                                        <img src={ev.src} alt={ev.caption} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-[8px] text-white font-bold">Xem</div>
+                                      </button>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div className="text-[10px] text-muted-foreground italic font-semibold mt-0.5 font-sans">
+                                    Chưa có minh chứng — cần bổ sung
+                                  </div>
+                                )}
+                              </div>
                             </div>
                             <div className="text-[10px] text-muted-foreground mt-1.5 font-mono italic font-bold">Công thức: {kpi.formula}</div>
                           </td>
@@ -1563,88 +1734,113 @@ export const BscInteractiveDashboard = () => {
         </div>
       )}
 
-      {/* Lightbox Modal for evidence viewing */}
+      {/* Lightbox Modal for evidence viewing (Beautiful White Card layout matching Lovable demo design) */}
       {lightboxOpen && lightboxEvidences.length > 0 && (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-slate-955/95 backdrop-blur-md animate-in fade-in duration-200">
-          {/* Top Control Bar */}
-          <div className="absolute top-0 inset-x-0 h-16 flex items-center justify-between px-6 bg-gradient-to-b from-slate-900/80 to-transparent">
-            <div className="text-left font-heading">
-              <span className="text-[10px] text-blue-400 font-bold uppercase tracking-widest font-sans">Thư viện minh chứng KPI</span>
-              <h4 className="text-sm font-bold text-slate-100">{lightboxKpiName}</h4>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200">
+          <div className="bg-white text-slate-800 max-w-4xl w-full rounded-[24px] p-6 shadow-2xl relative flex flex-col gap-4 font-sans select-none border border-slate-100 max-h-[95vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="flex justify-between items-start pb-3 border-b border-slate-100">
+              <div className="text-left">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block font-sans">
+                  BẰNG CHỨNG KPI
+                </span>
+                <h3 className="text-sm font-extrabold text-slate-800 mt-1 font-heading">
+                  {lightboxKpiId ? lightboxKpiId.toUpperCase().replace("-KPI-", "-") : ""} · {lightboxKpiName}
+                </h3>
+              </div>
+              
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-100 px-2.5 py-0.5 rounded font-mono">
+                  {activeEvIdx + 1}/{lightboxEvidences.length}
+                </span>
+                
+                {lightboxKpiId && (
+                  <button
+                    type="button"
+                    onClick={handleEvidenceDelete}
+                    className="flex items-center gap-1 px-3 py-1 text-[11px] font-bold bg-red-50 text-red-650 border border-red-100 hover:bg-red-100 rounded-lg shadow-sm transition-all focus:outline-none cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Xóa
+                  </button>
+                )}
+                
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(false)}
+                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-all cursor-pointer border-none bg-transparent"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
-            <button
-              onClick={() => setLightboxOpen(false)}
-              className="p-2 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-all cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
 
-          {/* Main Content Area */}
-          <div className="w-full max-w-5xl px-4 flex flex-col items-center justify-center gap-4 mt-12">
-            <div className="relative w-full aspect-video md:aspect-[21/9] bg-slate-955/40 rounded-2xl border border-slate-800/80 overflow-hidden flex items-center justify-center shadow-2xl">
+            {/* Image display container */}
+            <div className="relative w-full aspect-video md:aspect-[16/10] bg-slate-50 rounded-2xl border border-slate-100 overflow-hidden flex items-center justify-center shadow-inner group">
               <img
                 src={lightboxEvidences[activeEvIdx].src}
                 alt={lightboxEvidences[activeEvIdx].caption}
-                className="max-w-full max-h-full object-contain"
+                className="max-w-full max-h-[50vh] object-contain p-2"
               />
 
               {/* Prev / Next controls */}
               {lightboxEvidences.length > 1 && (
                 <>
                   <button
+                    type="button"
                     onClick={() => setActiveEvIdx(prev => (prev === 0 ? lightboxEvidences.length - 1 : prev - 1))}
-                    className="absolute left-4 p-3 rounded-full bg-slate-900/80 border border-slate-800/80 text-slate-400 hover:text-slate-100 hover:bg-slate-800/90 transition-all cursor-pointer z-20"
+                    className="absolute left-4 p-2.5 rounded-full bg-white/90 border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-white shadow-lg transition-all cursor-pointer z-20 flex items-center justify-center"
                   >
-                    <ChevronLeft className="h-6 w-6" />
+                    <ChevronLeft className="h-5 w-5" />
                   </button>
                   <button
+                    type="button"
                     onClick={() => setActiveEvIdx(prev => (prev === lightboxEvidences.length - 1 ? 0 : prev + 1))}
-                    className="absolute right-4 p-3 rounded-full bg-slate-900/80 border border-slate-800/80 text-slate-400 hover:text-slate-100 hover:bg-slate-800/90 transition-all cursor-pointer z-20"
+                    className="absolute right-4 p-2.5 rounded-full bg-white/90 border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-white shadow-lg transition-all cursor-pointer z-20 flex items-center justify-center"
                   >
-                    <ChevronRight className="h-6 w-6" />
+                    <ChevronRight className="h-5 w-5" />
                   </button>
                 </>
               )}
             </div>
 
-            {/* Evidence Metadata & Caption */}
-            <div className="w-full max-w-2xl text-center space-y-2">
-              <p className="text-slate-200 text-sm font-semibold leading-relaxed font-sans">
+            {/* Caption & Metadata */}
+            <div className="text-left space-y-1.5 py-1">
+              <h4 className="text-base font-extrabold text-slate-800 leading-snug font-sans">
                 {lightboxEvidences[activeEvIdx].caption}
-              </p>
-              <div className="flex justify-center items-center gap-4 text-xs text-slate-500 font-sans">
+              </h4>
+              <div className="flex items-center gap-4 text-[11px] text-slate-500 font-semibold font-sans">
                 <span className="flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5 text-blue-450" />
-                  {lightboxEvidences[activeEvIdx].author}
+                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  Ngày cập nhật: {lightboxEvidences[activeEvIdx].date}
                 </span>
-                <span className="h-3 w-px bg-slate-850" />
                 <span className="flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-blue-450" />
-                  {lightboxEvidences[activeEvIdx].date}
+                  <User className="h-3.5 w-3.5 text-slate-400" />
+                  Đăng bởi: {lightboxEvidences[activeEvIdx].author}
                 </span>
               </div>
             </div>
-          </div>
 
-          {/* Bottom Thumbnail Strip Indicator */}
-          {lightboxEvidences.length > 1 && (
-            <div className="absolute bottom-6 flex justify-center gap-2 max-w-full overflow-x-auto px-4 py-2 bg-slate-900/30 border border-slate-800/50 backdrop-blur rounded-2xl">
-              {lightboxEvidences.map((ev, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setActiveEvIdx(idx)}
-                  className={`h-12 w-20 rounded-lg overflow-hidden border transition-all cursor-pointer flex-shrink-0 ${
-                    idx === activeEvIdx
-                      ? "border-blue-500 ring-2 ring-blue-500/20 opacity-100 scale-105"
-                      : "border-slate-800 opacity-50 hover:opacity-100"
-                  }`}
-                >
-                  <img src={ev.src} alt="" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+            {/* Thumbnail Navigator */}
+            {lightboxEvidences.length > 1 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 mt-1 border-t border-slate-100 pt-3 scrollbar-thin">
+                {lightboxEvidences.map((ev, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveEvIdx(idx)}
+                    className={`h-12 w-20 rounded-lg overflow-hidden border transition-all cursor-pointer flex-shrink-0 ${
+                      idx === activeEvIdx
+                        ? "border-amber-500 ring-2 ring-amber-500/20 opacity-100 scale-105"
+                        : "border-slate-200 opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <img src={ev.src} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
