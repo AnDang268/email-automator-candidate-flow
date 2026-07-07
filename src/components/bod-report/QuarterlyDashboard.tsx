@@ -61,10 +61,10 @@ const MOCK_TASKS: Record<string, Record<string, any[]>> = {
   }
 };
 
-export const QuarterlyDashboard = () => {
+export const QuarterlyDashboard = (props: QuarterlyDashboardProps) => {
   return (
     <ErrorBoundary>
-      <QuarterlyDashboardContent />
+      <QuarterlyDashboardContent {...props} />
     </ErrorBoundary>
   );
 };
@@ -73,14 +73,16 @@ interface QuarterlyDashboardProps {
   searchQuery?: string;
   presentationMode?: boolean;
   setPresentationMode?: (val: boolean) => void;
-  exportTrigger?: number;
+  exportPdfTrigger?: number;
+  exportPptxTrigger?: number;
 }
 
 const QuarterlyDashboardContent = ({
   searchQuery = "",
   presentationMode = false,
   setPresentationMode = () => {},
-  exportTrigger = 0
+  exportPdfTrigger = 0,
+  exportPptxTrigger = 0
 }: QuarterlyDashboardProps) => {
   const { toast } = useToast();
   const { t } = useTranslation();

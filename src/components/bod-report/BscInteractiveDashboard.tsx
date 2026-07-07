@@ -178,14 +178,16 @@ interface BscDashboardProps {
   searchQuery?: string;
   presentationMode?: boolean;
   setPresentationMode?: (val: boolean) => void;
-  exportTrigger?: number;
+  exportPdfTrigger?: number;
+  exportPptxTrigger?: number;
 }
 
 export const BscInteractiveDashboard = ({
   searchQuery = "",
   presentationMode = false,
   setPresentationMode = () => {},
-  exportTrigger = 0
+  exportPdfTrigger = 0,
+  exportPptxTrigger = 0
 }: BscDashboardProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
