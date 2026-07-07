@@ -1491,7 +1491,7 @@ const QuarterlyDashboardContent = ({
                 </div>
 
                 {/* Kết quả */}
-                {selectedDept === "IT" && (
+                {true && (
                   <div className="mt-3 bg-slate-50/80 dark:bg-slate-900/40 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800/60">
                     <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider font-heading mb-1.5">Kết quả</p>
                     <div className="space-y-1">
