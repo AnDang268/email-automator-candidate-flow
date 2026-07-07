@@ -114,6 +114,22 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     }
   });
 
+  // Fetch reports of this department for other quarters
+  const { data: departmentReports } = useQuery({
+    queryKey: ['bod-department-reports', report?.department_id, report?.year],
+    enabled: !!report?.department_id && !!report?.year,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('bod_quarterly_reports')
+        .select('id, quarter')
+        .eq('department_id', report.department_id)
+        .eq('year', report.year);
+      if (error) throw error;
+      return data;
+    }
+  });
+
   const getKpiProgress = (kpiId: string, kpiTasks: any[]) => {
     if (kpiId === "it-kpi-1") {
       const overspent = budgetData ? Math.max(0, budgetData.actualSpent - budgetData.totalPlanned) : 0;
@@ -495,98 +511,133 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                   </div>
 
                                   {/* Compact Form for WBS Task Metadata */}
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/60 text-xs">
-                                    <div className="space-y-1">
-                                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Mã công việc</label>
-                                      <Input 
-                                        defaultValue={task.code || ""} 
-                                        placeholder="Ví dụ: 4.2"
-                                        className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
-                                        onBlur={(e) => {
-                                          if (e.target.value !== (task.code || "")) {
-                                            updateTaskMutation.mutate({ 
-                                              taskId: task.id, 
-                                              updates: { code: e.target.value } 
-                                            });
-                                          }
-                                        }}
-                                      />
-                                    </div>
+                                  {(() => {
+                                    const match = task.title.match(/^(\d+\.\d+)/);
+                                    const taskCode = match ? match[1] : "";
+                                    
+                                    let taskKpiId = "it-kpi-2"; // default CRM
+                                    if (taskCode.startsWith("1.")) taskKpiId = "it-kpi-4";
+                                    else if (taskCode.startsWith("2.")) taskKpiId = "it-kpi-3";
+                                    else if (taskCode.startsWith("3.")) taskKpiId = "it-kpi-2";
+                                    else if (taskCode.startsWith("4.")) taskKpiId = "it-kpi-6";
+                                    else if (taskCode.startsWith("5.")) taskKpiId = "it-kpi-5";
+                                    else if (task.kpi_id) taskKpiId = task.kpi_id;
 
-                                    <div className="space-y-1">
-                                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">KPI Liên kết</label>
-                                      <select 
-                                        value={task.kpi_id || "it-kpi-1"}
-                                        className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
-                                        onChange={(e) => {
-                                          updateTaskMutation.mutate({ 
-                                            taskId: task.id, 
-                                            updates: { kpi_id: e.target.value } 
-                                          });
-                                        }}
-                                      >
-                                        <option value="it-kpi-1">IT-1: Kiểm soát chi phí IT</option>
-                                        <option value="it-kpi-2">IT-2: Cải tiến CRM</option>
-                                        <option value="it-kpi-3">IT-3: Quản lý Kho</option>
-                                        <option value="it-kpi-4">IT-4: Hoạt động mua hàng</option>
-                                        <option value="it-kpi-5">IT-5: Phân tích ML</option>
-                                        <option value="it-kpi-6">IT-6: Đào tạo N8N & Auto</option>
-                                      </select>
-                                    </div>
+                                    return (
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/60 text-xs">
+                                        <div className="space-y-1">
+                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Mã công việc</label>
+                                          <Input 
+                                            defaultValue={taskCode} 
+                                            placeholder="Ví dụ: 4.2"
+                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
+                                            onBlur={(e) => {
+                                              const newCode = e.target.value.trim();
+                                              if (newCode !== taskCode) {
+                                                const cleanTitle = task.title.replace(/^(\d+\.\d+)\s*/, "").trim();
+                                                const newTitle = newCode ? `${newCode} ${cleanTitle}` : cleanTitle;
+                                                updateTaskMutation.mutate({ 
+                                                  taskId: task.id, 
+                                                  updates: { title: newTitle } 
+                                                });
+                                              }
+                                            }}
+                                          />
+                                        </div>
 
-                                    <div className="space-y-1 sm:col-span-2">
-                                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Sản phẩm bàn giao (Mô tả đầu ra cam kết)</label>
-                                      <Input 
-                                        defaultValue={task.description || ""} 
-                                        placeholder="Ví dụ: Nghiệm thu phần mềm golive thực tế"
-                                        className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200"
-                                        onBlur={(e) => {
-                                          if (e.target.value !== (task.description || "")) {
-                                            updateTaskMutation.mutate({ 
-                                              taskId: task.id, 
-                                              updates: { description: e.target.value } 
-                                            });
-                                          }
-                                        }}
-                                      />
-                                    </div>
+                                        <div className="space-y-1">
+                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">KPI Liên kết</label>
+                                          <select 
+                                            value={taskKpiId}
+                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
+                                            onChange={(e) => {
+                                              const targetKpiId = e.target.value;
+                                              const codeMatch = task.title.match(/^(\d+)\.(\d+)/);
+                                              const cleanTitle = task.title.replace(/^(\d+\.\d+)\s*/, "").trim();
+                                              const subCode = codeMatch ? codeMatch[2] : "1";
+                                              
+                                              let prefix = "3"; // default CRM
+                                              if (targetKpiId === "it-kpi-4") prefix = "1";
+                                              else if (targetKpiId === "it-kpi-3") prefix = "2";
+                                              else if (targetKpiId === "it-kpi-2") prefix = "3";
+                                              else if (targetKpiId === "it-kpi-6") prefix = "4";
+                                              else if (targetKpiId === "it-kpi-5") prefix = "5";
+                                              
+                                              const newTitle = `${prefix}.${subCode} ${cleanTitle}`;
+                                              updateTaskMutation.mutate({ 
+                                                taskId: task.id, 
+                                                updates: { title: newTitle } 
+                                              });
+                                            }}
+                                          >
+                                            <option value="it-kpi-1">IT-1: Kiểm soát chi phí IT</option>
+                                            <option value="it-kpi-2">IT-2: Cải tiến CRM</option>
+                                            <option value="it-kpi-3">IT-3: Quản lý Kho</option>
+                                            <option value="it-kpi-4">IT-4: Hoạt động mua hàng</option>
+                                            <option value="it-kpi-5">IT-5: Phân tích ML</option>
+                                            <option value="it-kpi-6">IT-6: Đào tạo N8N & Auto</option>
+                                          </select>
+                                        </div>
 
-                                    <div className="space-y-1">
-                                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Phụ trách</label>
-                                      <Input 
-                                        defaultValue={task.owner || ""} 
-                                        placeholder="Ví dụ: IT & Vendor"
-                                        className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
-                                        onBlur={(e) => {
-                                          if (e.target.value !== (task.owner || "")) {
-                                            updateTaskMutation.mutate({ 
-                                              taskId: task.id, 
-                                              updates: { owner: e.target.value } 
-                                            });
-                                          }
-                                        }}
-                                      />
-                                    </div>
+                                        <div className="space-y-1 sm:col-span-2">
+                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Sản phẩm bàn giao (Mô tả đầu ra cam kết)</label>
+                                          <Input 
+                                            defaultValue={task.description || ""} 
+                                            placeholder="Ví dụ: Nghiệm thu phần mềm golive thực tế"
+                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200"
+                                            onBlur={(e) => {
+                                              if (e.target.value !== (task.description || "")) {
+                                                updateTaskMutation.mutate({ 
+                                                  taskId: task.id, 
+                                                  updates: { description: e.target.value } 
+                                                });
+                                              }
+                                            }}
+                                          />
+                                        </div>
 
-                                    <div className="space-y-1">
-                                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Quý thực hiện</label>
-                                      <select 
-                                        value={task.quarter || "Q1"}
-                                        className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
-                                        onChange={(e) => {
-                                          updateTaskMutation.mutate({ 
-                                            taskId: task.id, 
-                                            updates: { quarter: e.target.value } 
-                                          });
-                                        }}
-                                      >
-                                        <option value="Q1">Quý 1 (Q1)</option>
-                                        <option value="Q2">Quý 2 (Q2)</option>
-                                        <option value="Q3">Quý 3 (Q3)</option>
-                                        <option value="Q4">Quý 4 (Q4)</option>
-                                      </select>
-                                    </div>
-                                  </div>
+                                        <div className="space-y-1">
+                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Phụ trách</label>
+                                          <Input 
+                                            defaultValue={task.owner_id || task.owner || ""} 
+                                            placeholder="Ví dụ: IT & Vendor"
+                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
+                                            onBlur={(e) => {
+                                              if (e.target.value !== (task.owner_id || "")) {
+                                                updateTaskMutation.mutate({ 
+                                                  taskId: task.id, 
+                                                  updates: { owner_id: e.target.value } 
+                                                });
+                                              }
+                                            }}
+                                          />
+                                        </div>
+
+                                        <div className="space-y-1">
+                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Quý thực hiện</label>
+                                          <select 
+                                            value={report?.quarter ? `Q${report.quarter}` : "Q1"}
+                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
+                                            onChange={(e) => {
+                                              const qVal = parseInt(e.target.value.replace("Q", ""));
+                                              const targetReport = departmentReports?.find(r => r.quarter === qVal);
+                                              if (targetReport) {
+                                                updateTaskMutation.mutate({ 
+                                                  taskId: task.id, 
+                                                  updates: { report_id: targetReport.id } 
+                                                });
+                                              }
+                                            }}
+                                          >
+                                            <option value="Q1">Quý 1 (Q1)</option>
+                                            <option value="Q2">Quý 2 (Q2)</option>
+                                            <option value="Q3">Quý 3 (Q3)</option>
+                                            <option value="Q4">Quý 4 (Q4)</option>
+                                          </select>
+                                        </div>
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                                 <Button 
                                   variant="ghost" 
@@ -705,99 +756,134 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                   </Badge>
                                 </div>
 
-                                {/* Compact Form for WBS Task Metadata */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/60 text-xs">
-                                  <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Mã công việc</label>
-                                    <Input 
-                                      defaultValue={task.code || ""} 
-                                      placeholder="Ví dụ: 4.2"
-                                      className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
-                                      onBlur={(e) => {
-                                        if (e.target.value !== (task.code || "")) {
-                                          updateTaskMutation.mutate({ 
-                                            taskId: task.id, 
-                                            updates: { code: e.target.value } 
-                                          });
-                                        }
-                                      }}
-                                    />
-                                  </div>
+                                 {/* Compact Form for WBS Task Metadata */}
+                                 {(() => {
+                                   const match = task.title.match(/^(\d+\.\d+)/);
+                                   const taskCode = match ? match[1] : "";
+                                   
+                                   let taskKpiId = "it-kpi-2"; // default CRM
+                                   if (taskCode.startsWith("1.")) taskKpiId = "it-kpi-4";
+                                   else if (taskCode.startsWith("2.")) taskKpiId = "it-kpi-3";
+                                   else if (taskCode.startsWith("3.")) taskKpiId = "it-kpi-2";
+                                   else if (taskCode.startsWith("4.")) taskKpiId = "it-kpi-6";
+                                   else if (taskCode.startsWith("5.")) taskKpiId = "it-kpi-5";
+                                   else if (task.kpi_id) taskKpiId = task.kpi_id;
 
-                                  <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">KPI Liên kết</label>
-                                    <select 
-                                      value={task.kpi_id || "it-kpi-1"}
-                                      className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
-                                      onChange={(e) => {
-                                        updateTaskMutation.mutate({ 
-                                          taskId: task.id, 
-                                          updates: { kpi_id: e.target.value } 
-                                        });
-                                      }}
-                                    >
-                                      <option value="it-kpi-1">IT-1: Kiểm soát chi phí IT</option>
-                                      <option value="it-kpi-2">IT-2: Cải tiến CRM</option>
-                                      <option value="it-kpi-3">IT-3: Quản lý Kho</option>
-                                      <option value="it-kpi-4">IT-4: Hoạt động mua hàng</option>
-                                      <option value="it-kpi-5">IT-5: Phân tích ML</option>
-                                      <option value="it-kpi-6">IT-6: Đào tạo N8N & Auto</option>
-                                    </select>
-                                  </div>
+                                   return (
+                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/60 text-xs">
+                                       <div className="space-y-1">
+                                         <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Mã công việc</label>
+                                         <Input 
+                                           defaultValue={taskCode} 
+                                           placeholder="Ví dụ: 4.2"
+                                           className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
+                                           onBlur={(e) => {
+                                             const newCode = e.target.value.trim();
+                                             if (newCode !== taskCode) {
+                                               const cleanTitle = task.title.replace(/^(\d+\.\d+)\s*/, "").trim();
+                                               const newTitle = newCode ? `${newCode} ${cleanTitle}` : cleanTitle;
+                                               updateTaskMutation.mutate({ 
+                                                 taskId: task.id, 
+                                                 updates: { title: newTitle } 
+                                               });
+                                             }
+                                           }}
+                                         />
+                                       </div>
 
-                                  <div className="space-y-1 sm:col-span-2">
-                                    <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Sản phẩm bàn giao (Mô tả đầu ra cam kết)</label>
-                                    <Input 
-                                      defaultValue={task.description || ""} 
-                                      placeholder="Ví dụ: Nghiệm thu phần mềm golive thực tế"
-                                      className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200"
-                                      onBlur={(e) => {
-                                        if (e.target.value !== (task.description || "")) {
-                                          updateTaskMutation.mutate({ 
-                                            taskId: task.id, 
-                                            updates: { description: e.target.value } 
-                                          });
-                                        }
-                                      }}
-                                    />
-                                  </div>
+                                       <div className="space-y-1">
+                                         <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">KPI Liên kết</label>
+                                         <select 
+                                           value={taskKpiId}
+                                           className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
+                                           onChange={(e) => {
+                                             const targetKpiId = e.target.value;
+                                             const codeMatch = task.title.match(/^(\d+)\.(\d+)/);
+                                             const cleanTitle = task.title.replace(/^(\d+\.\d+)\s*/, "").trim();
+                                             const subCode = codeMatch ? codeMatch[2] : "1";
+                                             
+                                             let prefix = "3"; // default CRM
+                                             if (targetKpiId === "it-kpi-4") prefix = "1";
+                                             else if (targetKpiId === "it-kpi-3") prefix = "2";
+                                             else if (targetKpiId === "it-kpi-2") prefix = "3";
+                                             else if (targetKpiId === "it-kpi-6") prefix = "4";
+                                             else if (targetKpiId === "it-kpi-5") prefix = "5";
+                                             
+                                             const newTitle = `${prefix}.${subCode} ${cleanTitle}`;
+                                             updateTaskMutation.mutate({ 
+                                               taskId: task.id, 
+                                               updates: { title: newTitle } 
+                                             });
+                                           }}
+                                         >
+                                           <option value="it-kpi-1">IT-1: Kiểm soát chi phí IT</option>
+                                           <option value="it-kpi-2">IT-2: Cải tiến CRM</option>
+                                           <option value="it-kpi-3">IT-3: Quản lý Kho</option>
+                                           <option value="it-kpi-4">IT-4: Hoạt động mua hàng</option>
+                                           <option value="it-kpi-5">IT-5: Phân tích ML</option>
+                                           <option value="it-kpi-6">IT-6: Đào tạo N8N & Auto</option>
+                                         </select>
+                                       </div>
 
-                                  <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Phụ trách</label>
-                                    <Input 
-                                      defaultValue={task.owner || ""} 
-                                      placeholder="Ví dụ: IT & Vendor"
-                                      className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
-                                      onBlur={(e) => {
-                                        if (e.target.value !== (task.owner || "")) {
-                                          updateTaskMutation.mutate({ 
-                                            taskId: task.id, 
-                                            updates: { owner: e.target.value } 
-                                          });
-                                        }
-                                      }}
-                                    />
-                                  </div>
+                                       <div className="space-y-1 sm:col-span-2">
+                                         <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Sản phẩm bàn giao (Mô tả đầu ra cam kết)</label>
+                                         <Input 
+                                           defaultValue={task.description || ""} 
+                                           placeholder="Ví dụ: Nghiệm thu phần mềm golive thực tế"
+                                           className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200"
+                                           onBlur={(e) => {
+                                             if (e.target.value !== (task.description || "")) {
+                                               updateTaskMutation.mutate({ 
+                                                 taskId: task.id, 
+                                                 updates: { description: e.target.value } 
+                                               });
+                                             }
+                                           }}
+                                         />
+                                       </div>
 
-                                  <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Quý thực hiện</label>
-                                    <select 
-                                      value={task.quarter || "Q1"}
-                                      className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
-                                      onChange={(e) => {
-                                        updateTaskMutation.mutate({ 
-                                          taskId: task.id, 
-                                          updates: { quarter: e.target.value } 
-                                        });
-                                      }}
-                                    >
-                                      <option value="Q1">Quý 1 (Q1)</option>
-                                      <option value="Q2">Quý 2 (Q2)</option>
-                                      <option value="Q3">Quý 3 (Q3)</option>
-                                      <option value="Q4">Quý 4 (Q4)</option>
-                                    </select>
-                                  </div>
-                                </div>
+                                       <div className="space-y-1">
+                                         <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Phụ trách</label>
+                                         <Input 
+                                           defaultValue={task.owner_id || task.owner || ""} 
+                                           placeholder="Ví dụ: IT & Vendor"
+                                           className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
+                                           onBlur={(e) => {
+                                             if (e.target.value !== (task.owner_id || "")) {
+                                               updateTaskMutation.mutate({ 
+                                                 taskId: task.id, 
+                                                 updates: { owner_id: e.target.value } 
+                                               });
+                                             }
+                                           }}
+                                         />
+                                       </div>
+
+                                       <div className="space-y-1">
+                                         <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Quý thực hiện</label>
+                                         <select 
+                                           value={report?.quarter ? `Q${report.quarter}` : "Q1"}
+                                           className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
+                                           onChange={(e) => {
+                                             const qVal = parseInt(e.target.value.replace("Q", ""));
+                                             const targetReport = departmentReports?.find(r => r.quarter === qVal);
+                                             if (targetReport) {
+                                               updateTaskMutation.mutate({ 
+                                                 taskId: task.id, 
+                                                 updates: { report_id: targetReport.id } 
+                                               });
+                                             }
+                                           }}
+                                         >
+                                           <option value="Q1">Quý 1 (Q1)</option>
+                                           <option value="Q2">Quý 2 (Q2)</option>
+                                           <option value="Q3">Quý 3 (Q3)</option>
+                                           <option value="Q4">Quý 4 (Q4)</option>
+                                         </select>
+                                       </div>
+                                     </div>
+                                   );
+                                 })()}
                               </div>
                               <Button 
                                 variant="ghost" 

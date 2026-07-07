@@ -22,6 +22,41 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { FALLBACK_KPI_DEFINITIONS } from "./BscInteractiveDashboard";
 
+const KPI_RESULTS_BY_QUARTER: Record<string, Record<string, string[]>> = {
+  "it-kpi-1": {
+    "Q1": ["Tiến độ: 25% (năm)", "Đang trong ngân sách dự toán Q1", "Thực chi: 95.5M / 150M"],
+    "Q2": ["Tiến độ: 50% (năm)", "Thực chi luỹ kế: 211.3M / 683.6M (đạt trong ngân sách)"]
+  },
+  "it-kpi-2": {
+    "Q1": ["Tiến độ: 100% tiến độ Q1", "Đồng bộ API CRM sang ERP cơ bản", "Cải tiến CRM cơ bản"],
+    "Q2": [
+      "Lũy kế: 60%",
+      "Đã bật tính năng NPP cho Online thực hiện (Cần plan phối hợp)",
+      "ZNS: Gửi thông tin đơn hàng bình thường. Gửi số bao/số thùng chưa triển khai do thiếu trường đồng bộ từ Kho (Chờ Misa hỗ trợ)",
+      "Cải tiến luồng CRM đồng bộ sang công việc và Kho hàng, và ngược lại",
+      "Xử lý AI --> CRM (Sort thứ tự hàng hóa)",
+      "Xử lý tra cứu tồn kho theo đơn vị tính nhỏ nhất",
+      "Bỏ lấy kho ở Kho A để check dữ liệu tồn kho đúng"
+    ]
+  },
+  "it-kpi-3": {
+    "Q1": ["Tiến độ: 100% tiến độ Q1", "Chuẩn bị quy trình quét mã LotNo"],
+    "Q2": ["Lũy kế: 70%", "Đã triển khai APP Kho hàng cho phiên bản WEB", "Triển khai tiếp theo Phần mobile APP vào quý sau"]
+  },
+  "it-kpi-4": {
+    "Q1": ["Tiến độ: 100% tiến độ Q1", "Nghiên cứu công cụ đặt hàng dự báo"],
+    "Q2": ["Lũy kế: 60%", "Đã thực hiện APP độc lập, còn lại người dùng test & update", "BOD chuyển thành dự án AI phân tích, IT tạm dừng phát triển thêm"]
+  },
+  "it-kpi-5": {
+    "Q1": ["Tiến độ: 100% tiến độ Q1", "Tự nghiên cứu ML cơ bản"],
+    "Q2": ["Lũy kế: 30%", "Mục đích dùng cho APP dự báo mua hàng", "Cty đổi hướng tiếp cận -> IT chuyển thành tự tìm hiểu cá nhân"]
+  },
+  "it-kpi-6": {
+    "Q1": ["Tiến độ: 20% tiến độ Q1", "Tổ chức đào tạo N8N session 1"],
+    "Q2": ["Lũy kế: 10%", "Đang review các workflow, task này thực hiện trong quý này"]
+  }
+};
+
 const KPI_METADATA = [
   { id: "it-kpi-1", name: "IT-1: Kiểm soát chi phí IT", weight: 0.05 },
   { id: "it-kpi-2", name: "IT-2: Cải tiến CRM & Cổng NPP", weight: 0.20 },
@@ -1435,6 +1470,23 @@ const QuarterlyDashboardContent = ({
                     </div>
                   </div>
                 </div>
+
+                {/* Kết quả */}
+                {selectedDept === "IT" && (
+                  <div className="mt-3 bg-slate-50/80 dark:bg-slate-900/40 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800/60">
+                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider font-heading mb-1.5">Kết quả</p>
+                    <div className="space-y-1">
+                      {KPI_RESULTS_BY_QUARTER[kpi.id]?.[selectedPeriod]?.map((res, idx) => (
+                        <div key={idx} className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal">
+                          <span className="text-accent shrink-0 select-none">•</span>
+                          <span>{res}</span>
+                        </div>
+                      )) || (
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">Chưa có kết quả ghi nhận</span>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Evidence Thumbnails Strip inside card-executive items */}
                 {expandedKpi === kpi.id && (

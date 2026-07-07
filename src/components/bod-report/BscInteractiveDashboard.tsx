@@ -45,6 +45,41 @@ const COMPANY_MAP_NODES = [
   { id: "cty-kpi-12", stt: 12, perspective: "Học hỏi & Phát triển", name: "CTY-12: Đáp ứng đủ nguồn nhân lực", target: "Tuyển dụng đạt 90%", hasLink: false }
 ];
 
+const KPI_RESULTS_BY_QUARTER: Record<string, Record<string, string[]>> = {
+  "it-kpi-1": {
+    "Q1": ["Tiến độ: 25% (năm)", "Đang trong ngân sách dự toán Q1", "Thực chi: 95.5M / 150M"],
+    "Q2": ["Tiến độ: 50% (năm)", "Thực chi luỹ kế: 211.3M / 683.6M (đạt trong ngân sách)"]
+  },
+  "it-kpi-2": {
+    "Q1": ["Tiến độ: 100% tiến độ Q1", "Đồng bộ API CRM sang ERP cơ bản", "Cải tiến CRM cơ bản"],
+    "Q2": [
+      "Lũy kế: 60%",
+      "Đã bật tính năng NPP cho Online thực hiện (Cần plan phối hợp)",
+      "ZNS: Gửi thông tin đơn hàng bình thường. Gửi số bao/số thùng chưa triển khai do thiếu trường đồng bộ từ Kho (Chờ Misa hỗ trợ)",
+      "Cải tiến luồng CRM đồng bộ sang công việc và Kho hàng, và ngược lại",
+      "Xử lý AI --> CRM (Sort thứ tự hàng hóa)",
+      "Xử lý tra cứu tồn kho theo đơn vị tính nhỏ nhất",
+      "Bỏ lấy kho ở Kho A để check dữ liệu tồn kho đúng"
+    ]
+  },
+  "it-kpi-3": {
+    "Q1": ["Tiến độ: 100% tiến độ Q1", "Chuẩn bị quy trình quét mã LotNo"],
+    "Q2": ["Lũy kế: 70%", "Đã triển khai APP Kho hàng cho phiên bản WEB", "Triển khai tiếp theo Phần mobile APP vào quý sau"]
+  },
+  "it-kpi-4": {
+    "Q1": ["Tiến độ: 100% tiến độ Q1", "Nghiên cứu công cụ đặt hàng dự báo"],
+    "Q2": ["Lũy kế: 60%", "Đã thực hiện APP độc lập, còn lại người dùng test & update", "BOD chuyển thành dự án AI phân tích, IT tạm dừng phát triển thêm"]
+  },
+  "it-kpi-5": {
+    "Q1": ["Tiến độ: 100% tiến độ Q1", "Tự nghiên cứu ML cơ bản"],
+    "Q2": ["Lũy kế: 30%", "Mục đích dùng cho APP dự báo mua hàng", "Cty đổi hướng tiếp cận -> IT chuyển thành tự tìm hiểu cá nhân"]
+  },
+  "it-kpi-6": {
+    "Q1": ["Tiến độ: 20% tiến độ Q1", "Tổ chức đào tạo N8N session 1"],
+    "Q2": ["Lũy kế: 10%", "Đang review các workflow, task này thực hiện trong quý này"]
+  }
+};
+
 // Backup hardcoded fallback definitions (in case database config is missing)
 export const FALLBACK_KPI_DEFINITIONS = {
   IT: [
@@ -2059,6 +2094,23 @@ export const BscInteractiveDashboard = ({
                                   {Math.round(kpi.pct)}%
                                 </span>
                               </div>
+
+                              {/* Kết quả */}
+                              {selectedDept === "IT" && (
+                                <div className="text-left w-72 lg:w-96 font-sans">
+                                  <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider font-heading">Kết quả</span>
+                                  <div className="mt-1.5 space-y-1 max-h-[85px] overflow-y-auto pr-1">
+                                    {KPI_RESULTS_BY_QUARTER[kpi.id]?.[selectedPeriod]?.map((res, idx) => (
+                                      <div key={idx} className="text-[10px] text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal">
+                                        <span className="text-accent shrink-0 select-none">•</span>
+                                        <span>{res}</span>
+                                      </div>
+                                    )) || (
+                                      <span className="text-[10px] text-slate-400 italic">Chưa có kết quả ghi nhận</span>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
 
                               {/* Điểm quy đổi */}
                               <div className="text-center min-w-16">
