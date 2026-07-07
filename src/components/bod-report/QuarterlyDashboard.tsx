@@ -223,7 +223,14 @@ const QuarterlyDashboardContent = () => {
 
     let progress = 0;
     if (kpi.id === "it-kpi-1") {
-      progress = 100;
+      let periodRatio = 1.0;
+      if (selectedPeriod === "Q1") periodRatio = 0.25;
+      else if (selectedPeriod === "Q2") periodRatio = 0.50;
+      else if (selectedPeriod === "Q3") periodRatio = 0.75;
+      
+      const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
+      const isOk = overspentRate <= 0.05;
+      progress = isOk ? Math.round(periodRatio * 100) : 0;
     } else if (kpi.id === "it-kpi-5") {
       progress = relatedTasks.length > 0 
         ? Math.round(relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length)
@@ -239,7 +246,9 @@ const QuarterlyDashboardContent = () => {
       progress: progress,
       weightText: `${(kpi.weight * 100).toFixed(0)}%`,
       weight: kpi.weight,
-      evidence: kpi.evidence || []
+      evidence: kpi.evidence || [],
+      weightedScore: progress * kpi.weight,
+      targetVal: kpi.targetText || kpi.targetVal
     };
   });
 

@@ -502,7 +502,14 @@ export const BscInteractiveDashboard = () => {
       let pct: number | null = null;
 
       if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
-        pct = 100;
+        let periodRatio = 1.0;
+        if (selectedPeriod === "Q1") periodRatio = 0.25;
+        else if (selectedPeriod === "Q2") periodRatio = 0.50;
+        else if (selectedPeriod === "Q3") periodRatio = 0.75;
+        
+        const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
+        const isOk = overspentRate <= 0.05;
+        pct = isOk ? (periodRatio * 100) : 0;
       } else if (kpiTasks.length > 0) {
         // If all tasks for this KPI have progress 0 (future plan), we treat it as plan (pct = 0)
         const allPlanned = kpiTasks.every(t => t.progress === 0);
