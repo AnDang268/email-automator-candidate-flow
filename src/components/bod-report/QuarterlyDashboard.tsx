@@ -1066,7 +1066,10 @@ const QuarterlyDashboardContent = ({
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 text-left">
               <p className="eyebrow">Đánh giá RAG</p>
-              <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-primary num">{ragLabel}</p>
+              <p className={`mt-2 font-display text-3xl font-bold tracking-tight num ${
+                ragLabel === "Đạt yêu cầu" ? "text-success" : 
+                ragLabel === "Cảnh báo" ? "text-warning" : "text-danger"
+              }`}>{ragLabel}</p>
               <p className="mt-2 text-xs text-muted-foreground font-sans">Đánh giá theo % hoàn thành trung bình</p>
             </div>
             <div className={`flex h-10 w-10 items-center justify-center rounded-xl font-bold text-xs shadow-sm ${

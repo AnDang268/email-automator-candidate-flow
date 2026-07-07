@@ -158,28 +158,28 @@ export default function BODReport() {
               <TabsList className="flex gap-1 -mb-px border-none bg-transparent h-auto p-0">
                 <TabsTrigger 
                   value="dashboard" 
-                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
+                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none font-heading"
                 >
                   <LayoutDashboard className="h-4 w-4" />
                   {i18n.language === 'vi' ? 'Tổng quát' : 'Overview'}
                 </TabsTrigger>
                 <TabsTrigger 
                   value="bsc" 
-                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
+                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none font-heading"
                 >
                   <TrendingUp className="h-4 w-4" />
                   BSC & KPI
                 </TabsTrigger>
                 <TabsTrigger 
                   value="manage" 
-                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
+                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none font-heading"
                 >
                   <ClipboardCheck className="h-4 w-4" />
                   {i18n.language === 'vi' ? 'Quản lý' : 'Management'}
                 </TabsTrigger>
                 <TabsTrigger 
                   value="history" 
-                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none"
+                  className="relative inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold transition-colors border-b-2 border-transparent data-[state=active]:border-gold data-[state=active]:bg-transparent data-[state=active]:text-primary text-muted-foreground hover:text-foreground rounded-none shadow-none font-heading"
                 >
                   <History className="h-4 w-4" />
                   {i18n.language === 'vi' ? 'Lịch Sử' : 'History'}

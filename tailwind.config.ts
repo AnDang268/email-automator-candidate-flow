@@ -67,6 +67,10 @@ export default {
         "touch-sm": "32px",   // Desktop minimum
       },
       colors: {
+        gold: {
+          DEFAULT: "#C9A84C",
+          soft: "rgba(201, 168, 76, 0.15)",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
