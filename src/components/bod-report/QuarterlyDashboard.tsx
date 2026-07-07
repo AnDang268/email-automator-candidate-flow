@@ -213,17 +213,23 @@ const QuarterlyDashboardContent = ({
   const queryClient = useQueryClient();
   const [localTasks, setLocalTasks] = useState<any[]>([]);
   const [wbsGroupBy, setWbsGroupBy] = useState<"none" | "quarter" | "kpi">("quarter");
+  const [wbsStatusFilter, setWbsStatusFilter] = useState<"ALL" | "TODO" | "IN_PROGRESS" | "COMPLETED">("ALL");
   const [editingTask, setEditingTask] = useState<string | null>(null);
   const [tempDescription, setTempDescription] = useState<string>("");
 
   const getGroupedTasks = () => {
+    let filteredTasks = activeTasks;
+    if (wbsStatusFilter !== "ALL") {
+      filteredTasks = activeTasks.filter(t => t.status === wbsStatusFilter);
+    }
+
     if (wbsGroupBy === "none") {
-      return [{ key: "all", name: "Tất cả nhiệm vụ WBS", tasks: activeTasks }];
+      return [{ key: "all", name: "Tất cả nhiệm vụ WBS", tasks: filteredTasks }];
     }
     
     if (wbsGroupBy === "quarter") {
       const groups: Record<string, any[]> = {};
-      activeTasks.forEach((task: any, idx: number) => {
+      filteredTasks.forEach((task: any, idx: number) => {
         const parentReport = reports?.find(r => r.id === task.report_id);
         const periodText = parentReport ? `Quý ${parentReport.quarter}` : "Chưa xác định";
         if (!groups[periodText]) groups[periodText] = [];
@@ -245,7 +251,7 @@ const QuarterlyDashboardContent = ({
         "it-kpi-6": "IT-6: Tự động hóa & Đào tạo N8N"
       };
       
-      activeTasks.forEach((task: any) => {
+      filteredTasks.forEach((task: any) => {
         const match = task.title.match(/^(\d+\.\d+)/);
         const code = match ? match[1] : "";
         let kpiId = task.kpiId || task.kpi_id || "";
@@ -1809,17 +1815,33 @@ const QuarterlyDashboardContent = ({
             <p className="text-xs text-muted-foreground font-sans mt-0.5">Danh sách các nhiệm vụ cụ thể được giao cùng đầu ra cam kết thực hiện trong Quý</p>
           </div>
           
-          <div className="flex items-center gap-2 shrink-0 font-sans text-xs font-semibold">
-            <span className="text-slate-400">Gom nhóm theo:</span>
-            <select
-              value={wbsGroupBy}
-              onChange={(e) => setWbsGroupBy(e.target.value as any)}
-              className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-semibold focus:outline-none focus:ring-1 focus:ring-accent"
-            >
-              <option value="none">Không gom nhóm</option>
-              <option value="quarter">Gom nhóm theo Quý</option>
-              <option value="kpi">Gom nhóm theo KPI</option>
-            </select>
+          <div className="flex flex-wrap items-center gap-4 shrink-0 font-sans text-xs font-semibold">
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400">Trạng thái:</span>
+              <select
+                value={wbsStatusFilter}
+                onChange={(e) => setWbsStatusFilter(e.target.value as any)}
+                className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-semibold focus:outline-none focus:ring-1 focus:ring-accent"
+              >
+                <option value="ALL">Tất cả</option>
+                <option value="TODO">Chưa thực hiện (TODO)</option>
+                <option value="IN_PROGRESS">Đang thực hiện (IN PROGRESS)</option>
+                <option value="COMPLETED">Đã hoàn thành (COMPLETED)</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400">Gom nhóm:</span>
+              <select
+                value={wbsGroupBy}
+                onChange={(e) => setWbsGroupBy(e.target.value as any)}
+                className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-semibold focus:outline-none focus:ring-1 focus:ring-accent"
+              >
+                <option value="none">Không gom nhóm</option>
+                <option value="quarter">Theo Quý</option>
+                <option value="kpi">Theo KPI chính</option>
+              </select>
+            </div>
           </div>
         </div>
         <div className="overflow-x-auto mt-4">
