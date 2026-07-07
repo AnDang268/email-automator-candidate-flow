@@ -80,6 +80,54 @@ const KPI_RESULTS_BY_QUARTER: Record<string, Record<string, string[]>> = {
   }
 };
 
+const getKpiQuarterlyResults = (kpiId: string, period: string) => {
+  const qMap = KPI_RESULTS_BY_QUARTER[kpiId] || {};
+  if (period === "Q1" || period === "Q2" || period === "Q3" || period === "Q4") {
+    return qMap[period] || [];
+  }
+  if (period === "H1") {
+    const q1Res = qMap["Q1"] || [];
+    const q2Res = qMap["Q2"] || [];
+    const combined: string[] = [];
+    if (q1Res.length > 0) {
+      combined.push("Quý 1:");
+      combined.push(...q1Res.map(r => `  ${r}`));
+    }
+    if (q2Res.length > 0) {
+      combined.push("Quý 2:");
+      combined.push(...q2Res.map(r => `  ${r}`));
+    }
+    return combined;
+  }
+  if (period === "H2") {
+    const q3Res = qMap["Q3"] || [];
+    const q4Res = qMap["Q4"] || [];
+    const combined: string[] = [];
+    if (q3Res.length > 0) {
+      combined.push("Quý 3:");
+      combined.push(...q3Res.map(r => `  ${r}`));
+    }
+    if (q4Res.length > 0) {
+      combined.push("Quý 4:");
+      combined.push(...q4Res.map(r => `  ${r}`));
+    }
+    return combined;
+  }
+  if (period === "YEAR" || period === "ALL") {
+    const combined: string[] = [];
+    ["Q1", "Q2", "Q3", "Q4"].forEach(q => {
+      const res = qMap[q] || [];
+      if (res.length > 0) {
+        const qName = q === "Q1" ? "Quý 1:" : q === "Q2" ? "Quý 2:" : q === "Q3" ? "Quý 3:" : "Quý 4:";
+        combined.push(qName);
+        combined.push(...res.map(r => `  ${r}`));
+      }
+    });
+    return combined;
+  }
+  return [];
+};
+
 // Backup hardcoded fallback definitions (in case database config is missing)
 export const FALLBACK_KPI_DEFINITIONS = {
   IT: [
@@ -1177,7 +1225,72 @@ export const BscInteractiveDashboard = ({
       const kpiTasks = localTasks.filter(t => t.kpiId === kpi.id);
       let pct: number | null = null;
 
-      if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
+      if (selectedDept === "CTY") {
+        // Resolve company KPIs dynamically from IT KPI progress if they are linked
+        const getItProgress = (id: string) => {
+          const itKpiTasks = localTasks.filter(t => t.kpiId === id);
+          if (id === "it-kpi-1") {
+            const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
+            const isOk = overspentRate <= 0.05;
+            let calculatedPct = 50; // Q2 default
+            if (selectedPeriod === "Q1") calculatedPct = 25;
+            else if (selectedPeriod === "Q3") calculatedPct = 75;
+            else if (selectedPeriod === "Q4") calculatedPct = 100;
+            return isOk ? calculatedPct : 0;
+          }
+          if (itKpiTasks.length > 0) {
+            const allPlanned = itKpiTasks.every(t => t.progress === 0);
+            if (allPlanned) return 0;
+            return itKpiTasks.reduce((acc, t) => acc + t.progress, 0) / itKpiTasks.length;
+          }
+          // Default fallbacks for IT KPIs if no tasks are loaded
+          const defaultPcts: Record<string, number> = {
+            "it-kpi-1": 50,
+            "it-kpi-2": 88,
+            "it-kpi-3": 88,
+            "it-kpi-4": 100,
+            "it-kpi-5": 100,
+            "it-kpi-6": 100
+          };
+          return defaultPcts[id] || 100;
+        };
+
+        if (kpi.id === "cty-kpi-2") {
+          pct = getItProgress("it-kpi-1");
+        } else if (kpi.id === "cty-kpi-5") {
+          pct = getItProgress("it-kpi-2");
+        } else if (kpi.id === "cty-kpi-7") {
+          pct = getItProgress("it-kpi-3");
+        } else if (kpi.id === "cty-kpi-8") {
+          pct = getItProgress("it-kpi-2");
+        } else if (kpi.id === "cty-kpi-9") {
+          pct = getItProgress("it-kpi-6");
+        } else if (kpi.id === "cty-kpi-11") {
+          pct = (getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3;
+        } else {
+          // Other company KPIs default to manual scores or fallbacks
+          const scoreEntry = manualScores[kpi.id];
+          if (scoreEntry && scoreEntry.actual !== null) {
+            if (kpi.direction === "lower_better") {
+              pct = (kpi.target / scoreEntry.actual) * 100;
+            } else {
+              pct = (scoreEntry.actual / kpi.target) * 100;
+            }
+            pct = Math.min(100, Math.max(0, pct));
+          } else {
+            // Fallback default CTY percentages
+            const defaultCtyPcts: Record<string, number> = {
+              "cty-kpi-1": 92,
+              "cty-kpi-3": 80,
+              "cty-kpi-4": 100,
+              "cty-kpi-6": 50,
+              "cty-kpi-10": 60,
+              "cty-kpi-12": 90
+            };
+            pct = defaultCtyPcts[kpi.id] !== undefined ? defaultCtyPcts[kpi.id] : 0;
+          }
+        }
+      } else if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
         const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
         const isOk = overspentRate <= 0.05;
         
@@ -2132,6 +2245,18 @@ export const BscInteractiveDashboard = ({
                                 <p className="text-[11px] text-muted-foreground mt-1.5 leading-relaxed font-semibold font-sans">
                                   {kpi.name}
                                 </p>
+
+                                {/* Metadata Row for easy reference during presentation */}
+                                <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-400 font-sans font-medium">
+                                  <span>Đơn vị tính: <strong className="text-slate-600 dark:text-slate-300">{kpi.unit}</strong></span>
+                                  <span>Công thức: <strong className="text-slate-600 dark:text-slate-300">{kpi.formula}</strong></span>
+                                  <span>Trách nhiệm: <strong className="text-slate-600 dark:text-slate-300">{kpi.responsibility || "IT"}</strong></span>
+                                  {kpi.notes && (
+                                    <span className="truncate max-w-[320px] lg:max-w-[450px]" title={kpi.notes}>
+                                      Ghi chú: <strong className="text-slate-600 dark:text-slate-300">{kpi.notes.replace(/\n/g, " | ")}</strong>
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             </div>
 
@@ -2191,14 +2316,28 @@ export const BscInteractiveDashboard = ({
                                 <div className="text-left w-72 lg:w-96 font-sans">
                                   <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider font-heading">Kết quả</span>
                                   <div className="mt-1.5 space-y-1 max-h-[85px] overflow-y-auto pr-1">
-                                    {KPI_RESULTS_BY_QUARTER[kpi.id]?.[selectedPeriod]?.map((res, idx) => (
-                                      <div key={idx} className="text-[10px] text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal">
-                                        <span className="text-accent shrink-0 select-none">•</span>
-                                        <span>{res}</span>
-                                      </div>
-                                    )) || (
-                                      <span className="text-[10px] text-slate-400 italic">Chưa có kết quả ghi nhận</span>
-                                    )}
+                                    {(() => {
+                                      const results = getKpiQuarterlyResults(kpi.id, selectedPeriod);
+                                      if (results.length === 0) {
+                                        return <span className="text-[10px] text-slate-400 italic">Chưa có kết quả ghi nhận</span>;
+                                      }
+                                      return results.map((res, idx) => {
+                                        const isHeader = res.trim().startsWith("Quý ");
+                                        if (isHeader) {
+                                          return (
+                                            <div key={idx} className="text-[10px] text-accent font-bold mt-1.5 first:mt-0 font-heading">
+                                              {res.trim()}
+                                            </div>
+                                          );
+                                        }
+                                        return (
+                                          <div key={idx} className="text-[10px] text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal pl-2">
+                                            <span className="text-accent shrink-0 select-none">•</span>
+                                            <span>{res.trim()}</span>
+                                          </div>
+                                        );
+                                      });
+                                    })()}
                                   </div>
                                 </div>
                               )}

@@ -57,6 +57,54 @@ const KPI_RESULTS_BY_QUARTER: Record<string, Record<string, string[]>> = {
   }
 };
 
+const getKpiQuarterlyResults = (kpiId: string, period: string) => {
+  const qMap = KPI_RESULTS_BY_QUARTER[kpiId] || {};
+  if (period === "Q1" || period === "Q2" || period === "Q3" || period === "Q4") {
+    return qMap[period] || [];
+  }
+  if (period === "H1") {
+    const q1Res = qMap["Q1"] || [];
+    const q2Res = qMap["Q2"] || [];
+    const combined: string[] = [];
+    if (q1Res.length > 0) {
+      combined.push("Quý 1:");
+      combined.push(...q1Res.map(r => `  ${r}`));
+    }
+    if (q2Res.length > 0) {
+      combined.push("Quý 2:");
+      combined.push(...q2Res.map(r => `  ${r}`));
+    }
+    return combined;
+  }
+  if (period === "H2") {
+    const q3Res = qMap["Q3"] || [];
+    const q4Res = qMap["Q4"] || [];
+    const combined: string[] = [];
+    if (q3Res.length > 0) {
+      combined.push("Quý 3:");
+      combined.push(...q3Res.map(r => `  ${r}`));
+    }
+    if (q4Res.length > 0) {
+      combined.push("Quý 4:");
+      combined.push(...q4Res.map(r => `  ${r}`));
+    }
+    return combined;
+  }
+  if (period === "YEAR" || period === "ALL") {
+    const combined: string[] = [];
+    ["Q1", "Q2", "Q3", "Q4"].forEach(q => {
+      const res = qMap[q] || [];
+      if (res.length > 0) {
+        const qName = q === "Q1" ? "Quý 1:" : q === "Q2" ? "Quý 2:" : q === "Q3" ? "Quý 3:" : "Quý 4:";
+        combined.push(qName);
+        combined.push(...res.map(r => `  ${r}`));
+      }
+    });
+    return combined;
+  }
+  return [];
+};
+
 const KPI_METADATA = [
   { id: "it-kpi-1", name: "IT-1: Kiểm soát chi phí IT", weight: 0.05 },
   { id: "it-kpi-2", name: "IT-2: Cải tiến CRM & Cổng NPP", weight: 0.20 },
@@ -1495,14 +1543,28 @@ const QuarterlyDashboardContent = ({
                   <div className="mt-3 bg-slate-50/80 dark:bg-slate-900/40 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800/60">
                     <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider font-heading mb-1.5">Kết quả</p>
                     <div className="space-y-1">
-                      {KPI_RESULTS_BY_QUARTER[kpi.id]?.[selectedPeriod]?.map((res, idx) => (
-                        <div key={idx} className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal">
-                          <span className="text-accent shrink-0 select-none">•</span>
-                          <span>{res}</span>
-                        </div>
-                      )) || (
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">Chưa có kết quả ghi nhận</span>
-                      )}
+                      {(() => {
+                        const results = getKpiQuarterlyResults(kpi.id, selectedPeriod);
+                        if (results.length === 0) {
+                          return <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">Chưa có kết quả ghi nhận</span>;
+                        }
+                        return results.map((res, idx) => {
+                          const isHeader = res.trim().startsWith("Quý ");
+                          if (isHeader) {
+                            return (
+                              <div key={idx} className="text-[11px] text-accent font-bold mt-1.5 first:mt-0 font-heading">
+                                {res.trim()}
+                              </div>
+                            );
+                          }
+                          return (
+                            <div key={idx} className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal pl-2">
+                              <span className="text-accent shrink-0 select-none">•</span>
+                              <span>{res.trim()}</span>
+                            </div>
+                          );
+                        });
+                      })()}
                     </div>
                   </div>
                 )}
