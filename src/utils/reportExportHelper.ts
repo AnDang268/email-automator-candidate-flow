@@ -40,8 +40,9 @@ export async function exportToPdf(element: HTMLElement, filename: string) {
         const printStyle = clonedDoc.createElement("style");
         printStyle.innerHTML = `
           /* Hide all action controls, upload buttons, inputs, sliders, delete trash cans, and menus */
-          button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, svg.lucide-presentation, 
-          [class*="Slider"], .accent-accent, .sticky, [class*='FilterBar'] {
+          button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
+          svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
+          svg.lucide-help-circle, [class*="Slider"], .accent-accent, .sticky, [class*='FilterBar'] {
             display: none !important;
           }
           /* Remove cards shadow and add clean borders for print */
