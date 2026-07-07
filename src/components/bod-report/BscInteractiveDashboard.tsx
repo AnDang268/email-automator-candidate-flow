@@ -17,6 +17,12 @@ import {
   ChevronLeft, X, Calendar, User, Image as ImageIcon, Trash2, Plus, Pencil
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { 
+  EnhancedDialog,
+  FormContainer,
+  FormSection,
+  FormField,
+} from "@/components/ui/enhanced-dialog";
 
 // Full List of 12 Company KPIs for the Strategic Map (displays complete corporate goals sequentially)
 const COMPANY_MAP_NODES = [
@@ -180,6 +186,7 @@ interface BscDashboardProps {
   setPresentationMode?: (val: boolean) => void;
   exportPdfTrigger?: number;
   exportPptxTrigger?: number;
+  initialView?: "scorecard" | "map";
 }
 
 export const BscInteractiveDashboard = ({
@@ -187,7 +194,8 @@ export const BscInteractiveDashboard = ({
   presentationMode = false,
   setPresentationMode = () => {},
   exportPdfTrigger = 0,
-  exportPptxTrigger = 0
+  exportPptxTrigger = 0,
+  initialView
 }: BscDashboardProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -195,7 +203,14 @@ export const BscInteractiveDashboard = ({
   const queryClient = useQueryClient();
 
   // State filters
-  const [activeView, setActiveView] = useState<"scorecard" | "map">("scorecard");
+  const [activeView, setActiveView] = useState<"scorecard" | "map">(initialView || "scorecard");
+  const [isAddKpiOpen, setIsAddKpiOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialView) {
+      setActiveView(initialView);
+    }
+  }, [initialView]);
   const [selectedDept, setSelectedDept] = useState<"IT" | "CTY">("IT");
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");

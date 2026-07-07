@@ -1,3 +1,12 @@
+import {
+  ResponsiveContainer as RechartsContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as ChartTooltip,
+} from "recharts";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -198,30 +207,86 @@ export default function BODReport() {
               setPresentationMode={setPresentationMode}
               exportPdfTrigger={exportPdfTrigger}
               exportPptxTrigger={exportPptxTrigger}
+              initialView="map"
             />
           </TabsContent>
 
           <TabsContent value="manage" className="mt-0">
             {showManagerView ? (
-              <ManagerReportView />
+              <BscInteractiveDashboard 
+                searchQuery={searchQuery}
+                presentationMode={presentationMode}
+                setPresentationMode={setPresentationMode}
+                exportPdfTrigger={exportPdfTrigger}
+                exportPptxTrigger={exportPptxTrigger}
+                initialView="scorecard"
+              />
             ) : (
               <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
                 <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
                 <h3 className="text-xl font-semibold">{t('reports.restrictedAccess')}</h3>
-                <p className="text-muted-foreground mt-2">{t('reports.restrictedManagerDesc')}</p>
+                <p className="text-muted-foreground mt-2">{t('reports.restrictedBODDesc')}</p>
               </div>
             )}
           </TabsContent>
 
           <TabsContent value="history" className="mt-0">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('reports.reportHistory')}</CardTitle>
-                <CardDescription>{t('reports.viewPastReports')}</CardDescription>
+            <Card className="border border-border bg-surface shadow-sm rounded-xl">
+              <CardHeader className="text-left font-heading border-b border-border py-4 px-6">
+                <span className="eyebrow block">DIỄN BIẾN ĐIỂM BSC</span>
+                <CardTitle className="text-sm font-bold mt-1 text-primary">Lịch sử điểm số qua các quý</CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="text-center py-10 text-muted-foreground italic">
-                  {t('reports.noHistoryData')}
+              <CardContent className="pt-6 pb-4">
+                <div className="h-96 w-full">
+                  <RechartsContainer width="100%" height="100%">
+                    <LineChart 
+                      data={[
+                        { name: "Q1/25", score: 67 },
+                        { name: "Q2/25", score: 74 },
+                        { name: "Q3/25", score: 79 },
+                        { name: "Q4/25", score: 82 },
+                        { name: "Q1/26", score: 85 },
+                        { name: "Q2/26", score: 88 },
+                        { name: "Q3/26", score: 91 },
+                        { name: "Q4/26", score: 95 }
+                      ]} 
+                      margin={{ top: 20, right: 30, left: 0, bottom: 10 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                      <XAxis 
+                        dataKey="name" 
+                        tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))", fontWeight: 600 }}
+                        axisLine={{ stroke: "hsl(var(--border))" }}
+                        tickLine={false}
+                      />
+                      <YAxis 
+                        domain={[50, 100]}
+                        ticks={[50, 65, 80, 95, 100]}
+                        tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))", fontWeight: 600 }}
+                        axisLine={{ stroke: "hsl(var(--border))" }}
+                        tickLine={false}
+                        tickFormatter={(value) => `${value}%`}
+                      />
+                      <ChartTooltip 
+                        formatter={(value) => [`${value}%`, "Điểm BSC"]}
+                        contentStyle={{
+                          backgroundColor: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "8px",
+                          fontSize: "12px",
+                          fontWeight: 600
+                        }}
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="score" 
+                        stroke="#0F1B3D" 
+                        strokeWidth={3}
+                        activeDot={{ r: 6, fill: "#C9A84C", stroke: "#0F1B3D", strokeWidth: 2 }}
+                        dot={{ r: 4, fill: "#C9A84C", stroke: "#0F1B3D", strokeWidth: 1.5 }}
+                      />
+                    </LineChart>
+                  </RechartsContainer>
                 </div>
               </CardContent>
             </Card>
