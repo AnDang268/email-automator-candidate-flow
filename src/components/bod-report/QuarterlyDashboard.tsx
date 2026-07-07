@@ -882,7 +882,7 @@ const QuarterlyDashboardContent = ({
   // Listen to parent PDF export trigger
   useEffect(() => {
     if (exportPdfTrigger > 0 && dashboardRef.current) {
-      exportToPdf(dashboardRef.current, `tong-quan-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`);
+      exportToPdf(dashboardRef.current, `tong-quan-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`, `IT - ${selectedPeriod} ${selectedYear}`);
     }
   }, [exportPdfTrigger]);
 

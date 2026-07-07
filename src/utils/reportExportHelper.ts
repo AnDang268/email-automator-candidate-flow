@@ -4,7 +4,16 @@ import pptxgen from "pptxgenjs";
 import { KTT_LOGO_BASE64 } from "./logoBase64";
 
 // 1. PDF Export using html2canvas & jsPDF with Print-optimized margins, headers, footers & Logo
-export async function exportToPdf(element: HTMLElement, filename: string) {
+function removeAccents(str: string) {
+  return str
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .replace(/•/g, "-");
+}
+
+export async function exportToPdf(element: HTMLElement, filename: string, reportPeriod?: string) {
   // Pre-load logo image
   const logoImg = new Image();
   logoImg.src = KTT_LOGO_BASE64;
@@ -17,7 +26,7 @@ export async function exportToPdf(element: HTMLElement, filename: string) {
   await new Promise((resolve) => setTimeout(resolve, 150));
   
   // Cache scroll position of scroll container
-  const scrollContainer = document.querySelector(".sidebar-content-area");
+  const scrollContainer = document.querySelector(".sidebar-content-area") || document.querySelector(".page-scroll-container");
   const originalScrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
   
   // Reset scroll to top to ensure complete screenshot capture
@@ -39,6 +48,12 @@ export async function exportToPdf(element: HTMLElement, filename: string) {
         // Inject print-only styles to clean up buttons, filters, sliders, and expand arrow buttons
         const printStyle = clonedDoc.createElement("style");
         printStyle.innerHTML = `
+          /* Force full height and remove scrollbars to avoid overlapping elements */
+          #${tempId} {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+          }
           /* Hide all action controls, upload buttons, inputs, sliders, delete trash cans, and menus */
           button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
           svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
@@ -76,6 +91,7 @@ export async function exportToPdf(element: HTMLElement, filename: string) {
     const totalScaledHeight = canvas.height * scaleRatio;
     
     const totalPages = Math.max(1, Math.ceil(totalScaledHeight / contentHeight));
+    const periodText = reportPeriod ? ` - ${reportPeriod}` : "";
 
     for (let i = 0; i < totalPages; i++) {
       if (i > 0) {
@@ -105,11 +121,15 @@ export async function exportToPdf(element: HTMLElement, filename: string) {
       pdf.setTextColor(255, 255, 255);
       pdf.setFont("Helvetica", "bold");
       pdf.setFontSize(10);
-      pdf.text("KIÊN THANH TÍN • HỆ THỐNG QUẢN TRỊ DOANH NGHIỆP", margin + 17, 7);
+      pdf.text("KIEN THANH TIN - HE THONG QUAN TRI DOANH NGHIEP", margin + 17, 7);
       pdf.setFont("Helvetica", "normal");
       pdf.setFontSize(8);
       pdf.setTextColor(201, 168, 76); // Gold text
-      pdf.text("BÁO CÁO CẤP LÃNH ĐẠO (BOD QUARTERLY BSC & KPI REPORT)", margin + 17, 11);
+      pdf.text(
+        removeAccents(`BAO CAO CAP LANH DAO (BOD QUARTERLY BSC & KPI REPORT${periodText.toUpperCase()})`), 
+        margin + 17, 
+        11
+      );
 
       // 4. Draw Footer Cover Mask & text
       pdf.setFillColor(255, 255, 255);
@@ -120,7 +140,13 @@ export async function exportToPdf(element: HTMLElement, filename: string) {
       pdf.setTextColor(107, 115, 128);
       pdf.setFont("Helvetica", "normal");
       pdf.setFontSize(8);
-      pdf.text("Báo cáo hiệu quả BSC & KPI phòng Công nghệ Thông tin (IT)", margin + 2, pageHeight - 5);
+      
+      const deptName = reportPeriod ? reportPeriod.split(" - ")[0] : "IT";
+      pdf.text(
+        removeAccents(`Bao cao hieu qua BSC & KPI phong ${deptName}`), 
+        margin + 2, 
+        pageHeight - 5
+      );
       pdf.text(`Trang ${i + 1} / ${totalPages}`, pageWidth - margin - 20, pageHeight - 5);
     }
     

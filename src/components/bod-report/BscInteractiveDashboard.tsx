@@ -340,7 +340,7 @@ export const BscInteractiveDashboard = ({
   // Listen to parent PDF export trigger
   useEffect(() => {
     if (exportPdfTrigger > 0 && dashboardRef.current) {
-      exportToPdf(dashboardRef.current, `ban-do-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`);
+      exportToPdf(dashboardRef.current, `ban-do-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`, `${selectedDept} - ${selectedPeriod} ${selectedYear}`);
     }
   }, [exportPdfTrigger]);
 
