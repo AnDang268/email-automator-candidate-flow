@@ -141,56 +141,58 @@ export const ManagerReportView = () => {
   if (isLoading) return <div className="h-64 flex items-center justify-center animate-pulse bg-slate-50 rounded-xl">{t('common.loading')}</div>;
 
   return (
-    <div className="space-y-6">
-      <Card className="border-none shadow-sm bg-gradient-to-r from-purple-50 to-blue-50">
-        <CardHeader className="flex flex-row items-center justify-between">
+    <div className="space-y-6 text-left font-sans">
+      <Card className="card-executive relative overflow-hidden p-6 bg-surface border border-border rounded-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <CardTitle className="text-xl text-purple-900">{t('bodReport.manageDeptReports')}</CardTitle>
-            <CardDescription className="text-purple-700/70">{t('bodReport.manageDeptReportsDesc')}</CardDescription>
+            <span className="eyebrow block">Báo cáo cấp quản lý</span>
+            <CardTitle className="text-lg font-bold text-primary mt-1 font-heading">{t('bodReport.manageDeptReports')}</CardTitle>
+            <p className="text-xs text-muted-foreground mt-1">{t('bodReport.manageDeptReportsDesc')}</p>
           </div>
           <Button 
             onClick={() => setIsCreateDialogOpen(true)}
-            className="bg-purple-600 hover:bg-purple-700 shadow-md transition-all hover:scale-105"
+            className="gradient-navy hover:opacity-95 text-primary-foreground font-heading shadow-sm shrink-0"
           >
             <Plus className="h-4 w-4 mr-2" />
             {t('bodReport.newReport')}
           </Button>
-        </CardHeader>
+        </div>
+        <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
       </Card>
 
       {reports && reports.length > 0 ? (
         <div className="grid grid-cols-1 gap-4">
           {reports.map((report) => (
-            <Card key={report.id} className="hover:shadow-md transition-shadow border-slate-200">
+            <Card key={report.id} className="card-executive hover:border-accent/40 bg-surface border border-border rounded-xl transition-all hover:shadow-sm">
               <CardContent className="p-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center space-x-4">
-                    <div className="h-12 w-12 rounded-xl bg-purple-100 flex items-center justify-center text-purple-600">
+                    <div className="h-12 w-12 rounded-xl bg-primary-soft flex items-center justify-center text-primary border border-primary/10">
                       <FileText className="h-6 w-6" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-800 text-lg">{t('bodReport.quarterLabel', { quarter: report.quarter, year: report.year })}</h4>
-                      <p className="text-sm text-slate-500 font-medium">{report.department?.name || t('bodReport.unknownDept')}</p>
+                      <h4 className="font-heading font-bold text-primary text-base">{t('bodReport.quarterLabel', { quarter: report.quarter, year: report.year })}</h4>
+                      <p className="text-xs text-muted-foreground mt-0.5 font-semibold">{report.department?.name || t('bodReport.unknownDept')}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center space-x-3">
                     <div className="text-right hidden md:block">
-                      <p className="text-xs text-slate-400 font-medium">{t('common.status')}</p>
-                      <Badge variant={report.status === 'COMPLETED' ? 'default' : 'secondary'} className="mt-1">
+                      <span className="eyebrow block">{t('common.status')}</span>
+                      <Badge variant={report.status === 'COMPLETED' ? 'default' : 'secondary'} className="mt-1 font-heading text-[10px] tracking-wider uppercase">
                         {report.status}
                       </Badge>
                     </div>
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      className="border-slate-200 hover:bg-slate-50"
+                      className="border-border hover:bg-muted font-heading font-semibold text-xs"
                       onClick={() => setEditingReportId(report.id)}
                     >
                       <Edit className="h-4 w-4 mr-2" />
                       {t('bodReport.details')}
                     </Button>
-                    <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
+                    <Button size="sm" className="gradient-navy hover:opacity-95 text-primary-foreground font-heading font-semibold text-xs">
                       <Send className="h-4 w-4 mr-2" />
                       {t('bodReport.submitApproval')}
                     </Button>
@@ -198,19 +200,19 @@ export const ManagerReportView = () => {
                 </div>
 
                 {/* Quick stats for tasks */}
-                <div className="mt-6 pt-6 border-t border-slate-100 grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="p-3 rounded-lg bg-slate-50 flex items-center space-x-3">
-                    <Clock className="h-4 w-4 text-slate-400" />
+                <div className="mt-6 pt-6 border-t border-border grid grid-cols-2 md:grid-cols-4 gap-4 font-sans">
+                  <div className="p-3 rounded-lg bg-surface-2 flex items-center space-x-3 border border-border/50">
+                    <Clock className="h-4 w-4 text-muted-foreground" />
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">{t('bodReport.tasks')}</p>
-                      <p className="text-sm font-bold text-slate-700">{report.tasks?.length || 0}</p>
+                      <span className="eyebrow block">{t('bodReport.tasks')}</span>
+                      <p className="text-sm font-bold text-primary mt-0.5 num">{report.tasks?.length || 0}</p>
                     </div>
                   </div>
-                  <div className="p-3 rounded-lg bg-slate-50 flex items-center space-x-3">
-                    <CheckCircle2 className="h-4 w-4 text-green-500" />
+                  <div className="p-3 rounded-lg bg-surface-2 flex items-center space-x-3 border border-border/50">
+                    <CheckCircle2 className="h-4 w-4 text-success" />
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">{t('bodReport.statusCompleted')}</p>
-                      <p className="text-sm font-bold text-slate-700">{report.tasks?.filter((t: any) => t.status === 'COMPLETED').length || 0}</p>
+                      <span className="eyebrow block">{t('bodReport.statusCompleted')}</span>
+                      <p className="text-sm font-bold text-success mt-0.5 num">{report.tasks?.filter((t: any) => t.status === 'COMPLETED').length || 0}</p>
                     </div>
                   </div>
                 </div>

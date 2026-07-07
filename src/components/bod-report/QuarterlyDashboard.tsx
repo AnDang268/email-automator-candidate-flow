@@ -795,7 +795,7 @@ const QuarterlyDashboardContent = ({
               onClick={() => setTvAutoplay(!tvAutoplay)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-bold cursor-pointer transition-colors ${
                 tvAutoplay 
-                  ? "bg-blue-600 text-white border-blue-500 hover:bg-blue-700" 
+                  ? "bg-accent text-white border-accent/20 hover:opacity-90" 
                   : "bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800"
               }`}
             >

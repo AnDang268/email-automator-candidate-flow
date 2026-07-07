@@ -208,7 +208,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
             <Save className="h-4 w-4 mr-2" />
             {t('bodReport.saveDraft')}
           </Button>
-          <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleSubmit} disabled={updateMutation.isPending}>
+          <Button className="gradient-navy hover:opacity-95 text-primary-foreground font-heading" onClick={handleSubmit} disabled={updateMutation.isPending}>
             <Send className="h-4 w-4 mr-2" />
             {t('bodReport.submitToBOD')}
           </Button>
@@ -218,10 +218,10 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Form Fields */}
         <div className="lg:col-span-2 space-y-6">
-          <Card className="shadow-sm border-slate-200">
-            <CardHeader className="bg-slate-50/50">
+          <Card className="card-executive bg-surface border border-border rounded-xl">
+            <CardHeader className="border-b border-border bg-surface-2">
               <CardTitle className="text-lg flex items-center gap-2">
-                <FileText className="h-5 w-5 text-blue-600" />
+                <FileText className="h-5 w-5 text-primary" />
                 {t('bodReport.reportContent')}
               </CardTitle>
             </CardHeader>
@@ -263,10 +263,10 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
           </Card>
 
           {/* Task Management Section */}
-          <Card className="shadow-sm border-slate-200 overflow-hidden">
-            <CardHeader className="bg-slate-50/50 flex flex-row items-center justify-between py-4">
+          <Card className="card-executive bg-surface border border-border rounded-xl overflow-hidden">
+            <CardHeader className="border-b border-border bg-surface-2 flex flex-row items-center justify-between py-4 px-6">
               <CardTitle className="text-lg flex items-center gap-2">
-                <LayoutList className="h-5 w-5 text-purple-600" />
+                <LayoutList className="h-5 w-5 text-primary" />
                 {t('bodReport.focusTasks', { count: localTasks.length })}
               </CardTitle>
               <Button 
@@ -311,7 +311,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                             <div className="flex-1 max-w-[250px]">
                               <div className="flex justify-between text-[10px] text-slate-400 mb-1.5 font-sans font-semibold">
                                 <span>{t('bodReport.taskProgress')}</span>
-                                <span className="font-mono font-bold text-purple-600">{task.progress}%</span>
+                                <span className="font-sans num font-bold text-accent">{task.progress}%</span>
                               </div>
                               <Slider 
                                 value={[task.progress]} 
@@ -331,7 +331,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                     updates: { progress, status } 
                                   });
                                 }}
-                                className="accent-purple-600 cursor-pointer py-1"
+                                className="accent-accent cursor-pointer py-1"
                               />
                             </div>
                             <Badge 
