@@ -2178,45 +2178,51 @@ export const BscInteractiveDashboard = ({
                                  </div>
                                </div>
 
-                               <div className="flex flex-col gap-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                                    <FolderGit2 className="h-4 w-4 text-accent" />
-                                    Thư mục minh chứng ({kpi.evidence?.length || 0})
-                                  </span>
-                                  
-                                  <label className="text-[10px] font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-3 py-1 rounded-lg transition-all shadow-sm shrink-0 font-heading">
-                                    <Plus className="h-3.5 w-3.5" />
-                                    Thêm minh chứng
-                                    <input 
-                                      type="file" 
-                                      accept="image/*" 
-                                      className="hidden" 
-                                      onChange={(e) => handleEvidenceUpload(kpi.id, e)} 
-                                    />
-                                  </label>
-                                </div>
+                               <div 
+                                 onPaste={(e) => handleEvidencePaste(kpi.id, e)}
+                                 tabIndex={0}
+                                 className="flex flex-col gap-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans focus-within:border-accent/40 focus:outline-none focus:bg-accent-soft/5 transition-all cursor-pointer group/evidence"
+                                 title="Nhấp vào vùng này rồi nhấn Ctrl+V để dán ảnh minh chứng"
+                               >
+                                 <div className="flex items-center justify-between">
+                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                                     <FolderGit2 className="h-4 w-4 text-accent" />
+                                     Thư mục minh chứng ({kpi.evidence?.length || 0})
+                                     <span className="text-[9px] text-slate-400 font-normal normal-case border border-slate-200/60 bg-slate-100 px-1.5 py-0.5 rounded ml-2 group-focus-within/evidence:border-accent/30 group-focus-within/evidence:text-accent select-none transition-colors">Ctrl + V để dán</span>
+                                   </span>
+                                   
+                                   <label className="text-[10px] font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-3 py-1 rounded-lg transition-all shadow-sm shrink-0 font-heading">
+                                     <Plus className="h-3.5 w-3.5" />
+                                     Thêm minh chứng
+                                     <input 
+                                       type="file" 
+                                       accept="image/*" 
+                                       className="hidden" 
+                                       onChange={(e) => handleEvidenceUpload(kpi.id, e)} 
+                                     />
+                                   </label>
+                                 </div>
 
-                                {kpi.evidence && kpi.evidence.length > 0 ? (
-                                  <div className="flex flex-wrap items-center gap-3 mt-2">
-                                    {kpi.evidence.map((ev: any, idx: number) => (
-                                      <div 
-                                        key={idx}
-                                        className="relative group h-14 w-24 rounded-lg overflow-hidden border border-border bg-surface shrink-0 cursor-pointer shadow-sm"
-                                        onClick={() => openLightbox(kpi.objective, kpi.evidence, idx, kpi.id)}
-                                        title={`${ev.caption} (Đăng bởi: ${ev.author})`}
-                                      >
-                                        <img src={ev.src} alt={ev.caption} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
-                                        <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-[9px] text-white font-bold">Xem</div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <p className="text-[11px] text-muted-foreground italic font-medium mt-1">
-                                    Chưa có hình ảnh minh chứng được tải lên cho chỉ tiêu này.
-                                  </p>
-                                )}
-                              </div>
+                                 {kpi.evidence && kpi.evidence.length > 0 ? (
+                                   <div className="flex flex-wrap items-center gap-3 mt-2">
+                                     {kpi.evidence.map((ev: any, idx: number) => (
+                                       <div 
+                                         key={idx}
+                                         className="relative group h-14 w-24 rounded-lg overflow-hidden border border-border bg-surface shrink-0 cursor-pointer shadow-sm"
+                                         onClick={() => openLightbox(kpi.objective, kpi.evidence, idx, kpi.id)}
+                                         title={`${ev.caption} (Đăng bởi: ${ev.author})`}
+                                       >
+                                         <img src={ev.src} alt={ev.caption} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                                         <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-[9px] text-white font-bold">Xem</div>
+                                       </div>
+                                     ))}
+                                   </div>
+                                 ) : (
+                                   <p className="text-[11px] text-muted-foreground italic font-medium mt-1">
+                                     Chưa có hình ảnh minh chứng được tải lên. Sao chép ảnh và Ctrl+V vào vùng này để dán.
+                                   </p>
+                                 )}
+                               </div>
                               
                               {kpi.id === "it-kpi-1" && selectedDept === "IT" && (
                                 <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">

@@ -373,10 +373,7 @@ const QuarterlyDashboardContent = ({
     });
   };
 
-  const handleEvidenceUpload = async (kpiId: string, event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
+  const uploadEvidenceFile = async (kpiId: string, file: File) => {
     const caption = prompt("Nhập mô tả/chú thích cho ảnh minh chứng:");
     if (caption === null) return;
 
@@ -389,7 +386,7 @@ const QuarterlyDashboardContent = ({
 
     try {
       let fileUrl = "";
-      const fileExt = file.name.split('.').pop();
+      const fileExt = file.name.split('.').pop() || 'png';
       const fileName = `${kpiId}-${Date.now()}.${fileExt}`;
       const filePath = `evidence/${fileName}`;
 
@@ -452,6 +449,28 @@ const QuarterlyDashboardContent = ({
         description: err.message || "Không thể lưu bằng chứng mới.",
         variant: "destructive"
       });
+    }
+  };
+
+  const handleEvidenceUpload = async (kpiId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    await uploadEvidenceFile(kpiId, file);
+  };
+
+  const handleEvidencePaste = async (kpiId: string, event: React.ClipboardEvent<HTMLDivElement>) => {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf("image") !== -1) {
+        const file = items[i].getAsFile();
+        if (file) {
+          event.preventDefault();
+          await uploadEvidenceFile(kpiId, file);
+          break;
+        }
+      }
     }
   };
 
@@ -1491,32 +1510,41 @@ const QuarterlyDashboardContent = ({
                 {/* Evidence Thumbnails Strip inside card-executive items */}
                 {expandedKpi === kpi.id && (
                   <div className="mt-4 pt-4 border-t border-dashed border-border space-y-4">
-                    {kpi.evidence && kpi.evidence.length > 0 ? (
-                      <div>
-                        <div className="flex items-center justify-between mb-2.5">
-                          <p className="eyebrow flex items-center gap-1.5">
-                            <ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                            Bằng chứng ({kpi.evidence.length})
-                          </p>
-                          <div className="flex items-center gap-3">
-                            <label className="text-[10px] font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-2.5 py-0.5 rounded-lg transition-all shadow-sm shrink-0 font-heading">
-                              <Plus className="h-3 w-3" />
-                              Thêm bằng chứng
-                              <input 
-                                type="file" 
-                                accept="image/*" 
-                                className="hidden" 
-                                onChange={(e) => handleEvidenceUpload(kpi.id, e)} 
-                              />
-                            </label>
+                    <div 
+                      onPaste={(e) => handleEvidencePaste(kpi.id, e)}
+                      tabIndex={0}
+                      className="mt-4 pt-4 border-t border-dashed border-border space-y-4 focus-within:bg-accent-soft/5 focus:outline-none p-2 rounded-lg transition-colors group/evidence"
+                      title="Nhấp vào đây và nhấn Ctrl+V để dán ảnh minh chứng"
+                    >
+                      <div className="flex items-center justify-between mb-2.5">
+                        <p className="eyebrow flex items-center gap-1.5 font-bold">
+                          <ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                          Bằng chứng ({kpi.evidence?.length || 0})
+                          <span className="text-[9px] text-slate-400 font-normal normal-case border border-slate-200/60 bg-slate-100 px-1.5 py-0.5 rounded ml-2 group-focus-within/evidence:border-accent/30 group-focus-within/evidence:text-accent select-none transition-colors">Ctrl + V để dán</span>
+                        </p>
+                        <div className="flex items-center gap-3">
+                          <label className="text-[10px] font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-2.5 py-0.5 rounded-lg transition-all shadow-sm shrink-0 font-heading">
+                            <Plus className="h-3 w-3" />
+                            Thêm minh chứng
+                            <input 
+                              type="file" 
+                              accept="image/*" 
+                              className="hidden" 
+                              onChange={(e) => handleEvidenceUpload(kpi.id, e)} 
+                            />
+                          </label>
+                          {kpi.evidence && kpi.evidence.length > 0 && (
                             <button 
                               onClick={() => openLightbox(kpi.name, kpi.evidence, 0, kpi.id)}
                               className="text-[11px] font-bold text-accent hover:underline cursor-pointer"
                             >
                               Xem tất cả →
                             </button>
-                          </div>
+                          )}
                         </div>
+                      </div>
+
+                      {kpi.evidence && kpi.evidence.length > 0 ? (
                         <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin">
                           {kpi.evidence.map((ev: any, evIdx: number) => (
                             <button 
@@ -1544,10 +1572,10 @@ const QuarterlyDashboardContent = ({
                             </button>
                           ))}
                         </div>
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-muted-foreground italic">Chưa có hình ảnh minh chứng được tải lên.</p>
-                    )}
+                      ) : (
+                        <p className="text-[11px] text-muted-foreground italic">Chưa có hình ảnh minh chứng được tải lên. Sao chép ảnh và Ctrl+V vào vùng này để dán.</p>
+                      )}
+                    </div>
 
                     {/* WBS Tasks block with sliders inside the card */}
                     {(() => {
