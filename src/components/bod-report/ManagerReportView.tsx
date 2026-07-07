@@ -188,11 +188,10 @@ export const ManagerReportView = () => {
           </div>
           <Button 
             onClick={() => setIsCreateDialogOpen(true)}
-            className="gradient-navy hover:opacity-95 text-white font-heading shadow-sm shrink-0"
-            style={{ color: '#ffffff' }}
+            className="gradient-navy hover:opacity-95 text-white-force font-heading shadow-sm shrink-0"
           >
-            <Plus className="h-4 w-4 mr-2" style={{ color: '#ffffff' }} />
-            <span style={{ color: '#ffffff' }}>
+            <Plus className="h-4 w-4 mr-2 text-white-force" />
+            <span className="text-white-force">
               {t('bodReport.newReport')}
             </span>
           </Button>
@@ -249,8 +248,7 @@ export const ManagerReportView = () => {
                       <span className="eyebrow block">{t('common.status')}</span>
                       <Badge 
                         variant={report.status === 'COMPLETED' ? 'default' : 'secondary'} 
-                        className={`mt-1 font-heading text-[10px] tracking-wider uppercase ${report.status === 'COMPLETED' ? 'text-white' : ''}`}
-                        style={{ color: report.status === 'COMPLETED' ? '#ffffff' : undefined }}
+                        className={`mt-1 font-heading text-[10px] tracking-wider uppercase ${report.status === 'COMPLETED' ? 'text-white-force' : ''}`}
                       >
                         {report.status}
                       </Badge>
@@ -268,11 +266,10 @@ export const ManagerReportView = () => {
                       size="sm" 
                       onClick={() => toggleSubmitMutation.mutate({ reportId: report.id, currentStatus: report.status })}
                       disabled={toggleSubmitMutation.isPending}
-                      className="gradient-navy hover:opacity-95 text-white font-heading font-semibold text-xs"
-                      style={{ color: '#ffffff' }}
+                      className="gradient-navy hover:opacity-95 text-white-force font-heading font-semibold text-xs"
                     >
-                      <Send className="h-4 w-4 mr-2" style={{ color: '#ffffff' }} />
-                      <span style={{ color: '#ffffff' }}>
+                      <Send className="h-4 w-4 mr-2 text-white-force" />
+                      <span className="text-white-force">
                         {report.status === 'SUBMITTED' ? "Hủy gửi duyệt" : t('bodReport.submitApproval')}
                       </span>
                     </Button>

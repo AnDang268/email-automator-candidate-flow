@@ -288,6 +288,10 @@ All colors MUST be HSL.
   .gradient-gold-line {
     background: linear-gradient(90deg, transparent, hsl(40 66% 55%), transparent) !important;
   }
+  .text-white-force {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
   .eyebrow {
     font-family: 'Space Grotesk', sans-serif !important;
     letter-spacing: 0.12em !important;

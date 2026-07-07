@@ -1986,8 +1986,7 @@ export const BscInteractiveDashboard = ({
                                 <div className="flex items-center flex-wrap gap-2">
                                   {/* Code badge */}
                                   <span 
-                                    className="bg-slate-900 text-slate-100 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-heading shrink-0"
-                                    style={{ color: '#f8fafc' }}
+                                    className="bg-slate-900 text-slate-100 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-heading shrink-0 text-white-force"
                                   >
                                     {kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase()}
                                   </span>
@@ -2624,20 +2623,18 @@ export const BscInteractiveDashboard = ({
                     <button
                       type="button"
                       onClick={handleEvidenceEditPrompt}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white rounded-lg shadow-md transition-all focus:outline-none cursor-pointer border-none"
-                      style={{ color: '#ffffff' }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white-force rounded-lg shadow-md transition-all focus:outline-none cursor-pointer border-none"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Sửa
+                      <Pencil className="h-3.5 w-3.5 text-white-force" />
+                      <span className="text-white-force">Sửa</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleEvidenceDelete}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-md transition-all focus:outline-none cursor-pointer border-none"
-                      style={{ color: '#ffffff' }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white-force rounded-lg shadow-md transition-all focus:outline-none cursor-pointer border-none"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Xóa
+                      <Trash2 className="h-3.5 w-3.5 text-white-force" />
+                      <span className="text-white-force">Xóa</span>
                     </button>
                   </>
                 )}
