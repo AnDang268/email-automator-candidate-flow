@@ -1410,13 +1410,15 @@ const QuarterlyDashboardContent = ({
             <div className="flex items-start justify-between">
               <div className="text-left">
                 <p className="eyebrow">Điểm tổng BSC</p>
-                <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Kỳ cả năm {selectedYear} · Phòng IT</h3>
+                <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">
+                  Kỳ {selectedPeriod === "YEAR" ? "Cả năm" : selectedPeriod === "H1" ? "6 tháng đầu năm (H1)" : selectedPeriod === "H2" ? "6 tháng cuối năm (H2)" : `Quý ${selectedPeriod.replace("Q", "")}`} {selectedYear} · Phòng IT
+                </h3>
               </div>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                totalBscWeighted >= 90 ? "bg-success-soft text-success" : 
-                totalBscWeighted >= 75 ? "bg-warning-soft text-warning" : "bg-danger-soft text-danger"
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
+                achievementRate >= 85 ? "bg-success-soft text-success border-success-soft/30" : 
+                achievementRate >= 70 ? "bg-warning-soft text-warning border-warning-soft/30" : "bg-danger-soft text-danger border-danger-soft/20"
               }`}>
-                {totalBscWeighted >= 90 ? "ĐẠT MỤC TIÊU" : totalBscWeighted >= 75 ? "CẢNH BÁO" : "CHƯA ĐẠT"}
+                {achievementRate >= 85 ? "ĐẠT MỤC TIÊU" : achievementRate >= 70 ? "CẢNH BÁO" : "CHƯA ĐẠT"}
               </span>
             </div>
 
