@@ -21,7 +21,9 @@ import {
   AlertCircle,
   TrendingUp,
   MessageSquare,
-  Users
+  Users,
+  Search,
+  Download
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -34,43 +36,98 @@ export default function BODReport() {
   const { can } = usePermissions();
   const [activeTab, setActiveTab] = useState("bsc");
   const { t } = useTranslation();
+  
+  // Sticky search & control states (shared with child dashboards)
+  const [searchQuery, setSearchQuery] = useState("");
+  const [presentationMode, setPresentationMode] = useState(false);
+  const [exportTrigger, setExportTrigger] = useState(0);
 
   // Determine available tabs based on permissions
   const showDashboard = can.viewBODReport() || can.manageBODFeedback();
   const showManagerView = can.addBODReport() || can.editBODReport();
 
   return (
-    <ResponsiveContainer>
-      <div className="flex flex-col space-y-6">
-        <PageHeader 
-          title={t('reports.bodTitle')} 
-          description={t('reports.bodDesc')}
-          icon={<BarChart3 className="h-8 w-8 text-purple-600" />}
-        />
+    <ResponsiveContainer className="max-w-7xl">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        
+        {/* Sticky Header & Tabs Container (Hides in full-screen TV presentation mode) */}
+        {!presentationMode && (
+          <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm pt-6 pb-4 border-b border-border space-y-4 text-left">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div className="space-y-1">
+                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest block font-sans">
+                  EXECUTIVE REPORTING
+                </span>
+                <h1 className="text-2xl font-black text-primary tracking-tight font-heading uppercase">
+                  Báo cáo Quý — BSC & KPI Phòng IT
+                </h1>
+              </div>
+              
+              <div className="flex flex-wrap items-center gap-3">
+                {/* Search Input */}
+                <div className="relative w-64">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Tìm KPI, chỉ số, phòng ban..."
+                    className="pl-9 pr-4 h-10 w-full bg-surface border border-border rounded-lg text-sm focus:border-accent focus:outline-none"
+                  />
+                </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4 lg:w-[550px]">
-            <TabsTrigger value="dashboard" className="flex items-center gap-2">
-              <LayoutDashboard className="h-4 w-4" />
-              {t('reports.overview')}
-            </TabsTrigger>
-            <TabsTrigger value="bsc" className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
-              Bản đồ BSC & KPI
-            </TabsTrigger>
-            <TabsTrigger value="manage" className="flex items-center gap-2">
-              <ClipboardCheck className="h-4 w-4" />
-              {t('reports.manage')}
-            </TabsTrigger>
-            <TabsTrigger value="history" className="flex items-center gap-2">
-              <History className="h-4 w-4" />
-              {t('reports.history')}
-            </TabsTrigger>
-          </TabsList>
+                {/* Export Button */}
+                <button
+                  type="button"
+                  onClick={() => setExportTrigger(prev => prev + 1)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-surface border border-border text-foreground hover:bg-surface-2 px-4 h-10 text-sm font-semibold shadow-sm cursor-pointer font-heading transition-colors"
+                >
+                  <Download className="h-4 w-4" />
+                  Xuất báo cáo
+                </button>
 
-          <TabsContent value="dashboard" className="mt-6">
+                {/* Presentation Mode Button */}
+                <button 
+                  type="button"
+                  onClick={() => setPresentationMode(true)}
+                  className="inline-flex items-center gap-2 rounded-lg gradient-navy text-primary-foreground px-4 h-10 text-sm font-medium shadow-sm hover:opacity-95 cursor-pointer font-heading transition-opacity"
+                >
+                  <TrendingUp className="h-4 w-4" />
+                  Trình chiếu TV
+                </button>
+              </div>
+            </div>
+
+            <TabsList className="grid w-full grid-cols-4 lg:w-[550px]">
+              <TabsTrigger value="dashboard" className="flex items-center gap-2">
+                <LayoutDashboard className="h-4 w-4" />
+                {t('reports.overview')}
+              </TabsTrigger>
+              <TabsTrigger value="bsc" className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4" />
+                Bản đồ BSC & KPI
+              </TabsTrigger>
+              <TabsTrigger value="manage" className="flex items-center gap-2">
+                <ClipboardCheck className="h-4 w-4" />
+                {t('reports.manage')}
+              </TabsTrigger>
+              <TabsTrigger value="history" className="flex items-center gap-2">
+                <History className="h-4 w-4" />
+                {t('reports.history')}
+              </TabsTrigger>
+            </TabsList>
+          </div>
+        )}
+
+        <div className="pt-6">
+          <TabsContent value="dashboard" className="mt-0">
             {showDashboard ? (
-              <QuarterlyDashboard />
+              <QuarterlyDashboard 
+                searchQuery={searchQuery}
+                presentationMode={presentationMode}
+                setPresentationMode={setPresentationMode}
+                exportTrigger={exportTrigger}
+              />
             ) : (
               <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
                 <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
@@ -80,8 +137,13 @@ export default function BODReport() {
             )}
           </TabsContent>
 
-          <TabsContent value="bsc" className="mt-6">
-            <BscInteractiveDashboard />
+          <TabsContent value="bsc" className="mt-0">
+            <BscInteractiveDashboard 
+              searchQuery={searchQuery}
+              presentationMode={presentationMode}
+              setPresentationMode={setPresentationMode}
+              exportTrigger={exportTrigger}
+            />
           </TabsContent>
 
           <TabsContent value="manage" className="mt-6">
@@ -109,8 +171,8 @@ export default function BODReport() {
               </CardContent>
             </Card>
           </TabsContent>
-        </Tabs>
-      </div>
+        </div>
+      </Tabs>
     </ResponsiveContainer>
   );
 }

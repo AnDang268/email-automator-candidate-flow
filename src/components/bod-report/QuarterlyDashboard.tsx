@@ -68,7 +68,19 @@ export const QuarterlyDashboard = () => {
   );
 };
 
-const QuarterlyDashboardContent = () => {
+interface QuarterlyDashboardProps {
+  searchQuery?: string;
+  presentationMode?: boolean;
+  setPresentationMode?: (val: boolean) => void;
+  exportTrigger?: number;
+}
+
+const QuarterlyDashboardContent = ({
+  searchQuery = "",
+  presentationMode = false,
+  setPresentationMode = () => {},
+  exportTrigger = 0
+}: QuarterlyDashboardProps) => {
   const { toast } = useToast();
   const { t } = useTranslation();
   
@@ -77,7 +89,7 @@ const QuarterlyDashboardContent = () => {
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
 
   // Presentation / Fullscreen mode state (for 60-inch TVs)
-  const [presentationMode, setPresentationMode] = useState(false);
+// presentationMode passed from props
   const [tvSlideIdx, setTvSlideIdx] = useState(0);
   const [tvAutoplay, setTvAutoplay] = useState(true);
   const [progressKey, setProgressKey] = useState(0);
@@ -107,6 +119,12 @@ const QuarterlyDashboardContent = () => {
   }, [presentationMode, tvSlideIdx]);
 
 
+  // Listen to parent PDF export trigger
+  useEffect(() => {
+    if (exportTrigger > 0) {
+      handlePdfExport();
+    }
+  }, [exportTrigger]);
   // ESC key to exit presentation mode
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -570,29 +588,19 @@ const QuarterlyDashboardContent = () => {
         : ""
     }`}>
       
-      {/* Control bar for quarterly reporting presentation */}
-      <div className="card-executive p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-foreground bg-surface border border-border rounded-xl">
-        <div className="flex items-center gap-3 text-left font-heading">
-          <img 
-            src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
-            alt="Kiên Thanh Tín Logo" 
-            className="h-9 w-9 object-contain rounded-lg border border-border p-0.5 bg-surface shadow-sm"
-          />
-          <div>
-            <p className="eyebrow">Executive Reporting</p>
-            <h1 className="font-display text-lg font-semibold leading-tight text-primary">
-              Báo cáo Quý — BSC & KPI Phòng IT
-            </h1>
-          </div>
+{/* Sticky minimal Filter Bar */}
+      <div className="card-executive p-3.5 flex flex-wrap items-center gap-6 text-foreground bg-surface/90 border border-border rounded-xl sticky top-[136px] z-30 shadow-sm backdrop-blur-md">
+        <div className="flex items-center gap-1.5 font-heading">
+          <span className="eyebrow block">BỘ LỌC TỔNG QUAN:</span>
         </div>
-
-        <div className="flex items-center gap-3">
-          <div className="text-left font-heading">
-            <span className="eyebrow block mb-0.5">Năm báo cáo</span>
+        
+        <div className="flex items-center gap-6 font-heading">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Năm báo cáo:</span>
             <select 
               value={selectedYear} 
               onChange={(e) => setSelectedYear(e.target.value)} 
-              className="bg-surface text-foreground border border-input rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer shadow-sm"
+              className="bg-surface text-foreground border border-input rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer shadow-sm"
             >
               <option value="2025">Năm 2025</option>
               <option value="2026">Năm 2026</option>
@@ -601,12 +609,12 @@ const QuarterlyDashboardContent = () => {
             </select>
           </div>
 
-          <div className="text-left font-heading">
-            <span className="eyebrow block mb-0.5">Kỳ báo cáo</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Kỳ báo cáo:</span>
             <select 
               value={selectedPeriod} 
               onChange={(e) => setSelectedPeriod(e.target.value)} 
-              className="bg-surface text-foreground border border-input rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer shadow-sm"
+              className="bg-surface text-foreground border border-input rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer shadow-sm"
             >
               <option value="Q1">Quý 1 (Q1)</option>
               <option value="Q2">Quý 2 (Q2)</option>
@@ -614,16 +622,6 @@ const QuarterlyDashboardContent = () => {
               <option value="Q4">Quý 4 (Q4)</option>
             </select>
           </div>
-
-          {/* Presentation Mode Button */}
-          <button 
-            type="button"
-            onClick={() => setPresentationMode(!presentationMode)}
-            className="inline-flex items-center gap-2 rounded-lg gradient-navy text-primary-foreground px-4 h-10 text-sm font-medium shadow-sm hover:opacity-95 cursor-pointer font-heading"
-          >
-            {presentationMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            {presentationMode ? "Thoát trình chiếu" : "Trình chiếu TV"}
-          </button>
         </div>
       </div>
 

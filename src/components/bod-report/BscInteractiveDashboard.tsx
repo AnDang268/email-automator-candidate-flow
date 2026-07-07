@@ -173,7 +173,19 @@ const MOCK_TASKS = {
   }
 };
 
-export const BscInteractiveDashboard = () => {
+interface BscDashboardProps {
+  searchQuery?: string;
+  presentationMode?: boolean;
+  setPresentationMode?: (val: boolean) => void;
+  exportTrigger?: number;
+}
+
+export const BscInteractiveDashboard = ({
+  searchQuery = "",
+  presentationMode = false,
+  setPresentationMode = () => {},
+  exportTrigger = 0
+}: BscDashboardProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -186,7 +198,7 @@ export const BscInteractiveDashboard = () => {
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
 
   // Presentation / Fullscreen mode state (for 60-inch TVs)
-  const [presentationMode, setPresentationMode] = useState(false);
+// presentationMode passed from props
 
   // State local lists & settings
   const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
@@ -214,6 +226,12 @@ export const BscInteractiveDashboard = () => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [presentationMode]);
 
+  // Listen to parent PDF export trigger
+  useEffect(() => {
+    if (exportTrigger > 0) {
+      handlePdfExport();
+    }
+  }, [exportTrigger]);
   // Lightbox Modal state
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [tvSlideIdx, setTvSlideIdx] = useState(0);
