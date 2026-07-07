@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { 
   TrendingUp, AlertCircle, CheckCircle2, Clock, Users,
   ChevronRight, ChevronDown, ArrowUpRight, DollarSign, Briefcase, Award, Target, RefreshCw, Trash2,
-  Maximize2, Minimize2, ChevronLeft, X, Calendar, User, Image as ImageIcon, Pencil
+  Maximize2, Minimize2, ChevronLeft, X, Calendar, User, Image as ImageIcon, Pencil, Plus
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
@@ -276,6 +276,145 @@ const QuarterlyDashboardContent = ({
       toast({
         title: "Lỗi cập nhật",
         description: err.message || "Không thể cập nhật thông tin minh chứng.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleEvidenceDelete = async () => {
+    if (!lightboxKpiId || lightboxEvidences.length === 0) return;
+    
+    const confirmDelete = window.confirm("Bạn có chắc chắn muốn xóa ảnh minh chứng này?");
+    if (!confirmDelete) return;
+
+    try {
+      const currentDefs = configData?.IT || FALLBACK_KPI_DEFINITIONS.IT;
+      
+      const updatedDefs = currentDefs.map((k: any) => {
+        if (k.id === lightboxKpiId) {
+          const updatedEv = (k.evidence || []).filter((_: any, idx: number) => idx !== activeEvIdx);
+          return { ...k, evidence: updatedEv };
+        }
+        return k;
+      });
+
+      const updatedConfig = { 
+        ...(configData || {}), 
+        IT: updatedDefs 
+      };
+
+      const { error: dbErr } = await supabase
+        .from("app_config")
+        .update({ value: JSON.stringify(updatedConfig) })
+        .eq("key", "bsc.kpis.definitions");
+
+      if (dbErr) throw dbErr;
+
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+
+      toast({
+        title: "Xóa thành công",
+        description: "Ảnh minh chứng đã được xóa.",
+        variant: "default"
+      });
+
+      setLightboxOpen(false);
+    } catch (err: any) {
+      console.error("Delete evidence error:", err);
+      toast({
+        title: "Lỗi xóa",
+        description: err.message || "Không thể xóa ảnh minh chứng.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const convertToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  const handleEvidenceUpload = async (kpiId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const caption = prompt("Nhập mô tả/chú thích cho ảnh minh chứng:");
+    if (caption === null) return;
+
+    const author = prompt("Nhập tên người thực hiện/cập nhật minh chứng:", profile?.full_name || "");
+    if (author === null) return;
+
+    const cleanCaption = caption.trim() || "Ảnh minh chứng";
+    const authorName = author.trim() || profile?.full_name || profile?.email || "Người thực hiện";
+    const dateStr = new Date().toLocaleDateString("vi-VN");
+
+    try {
+      let fileUrl = "";
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${kpiId}-${Date.now()}.${fileExt}`;
+      const filePath = `evidence/${fileName}`;
+
+      const { data, error } = await supabase.storage
+        .from('company-documents')
+        .upload(filePath, file, { cacheControl: '3600', upsert: true });
+
+      if (data && !error) {
+        const { data: publicUrlData } = supabase.storage
+          .from('company-documents')
+          .getPublicUrl(filePath);
+        fileUrl = publicUrlData.publicUrl;
+      } else {
+        console.warn("Storage upload failed, falling back to Base64:", error?.message);
+        fileUrl = await convertToBase64(file);
+      }
+
+      const newEv = {
+        src: fileUrl,
+        caption: cleanCaption,
+        date: dateStr,
+        author: authorName
+      };
+
+      const currentDefs = configData?.IT || FALLBACK_KPI_DEFINITIONS.IT;
+      
+      const updatedDefs = currentDefs.map((k: any) => {
+        if (k.id === kpiId) {
+          return {
+            ...k,
+            evidence: [...(k.evidence || []), newEv]
+          };
+        }
+        return k;
+      });
+
+      const updatedConfig = { 
+        ...(configData || {}), 
+        IT: updatedDefs 
+      };
+
+      const { error: dbErr } = await supabase
+        .from("app_config")
+        .update({ value: JSON.stringify(updatedConfig) })
+        .eq("key", "bsc.kpis.definitions");
+
+      if (dbErr) throw dbErr;
+
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+
+      toast({
+        title: "Tải lên thành công",
+        description: "Bằng chứng mới đã được thêm vào KPI.",
+        variant: "default"
+      });
+    } catch (err: any) {
+      console.error("Upload evidence error:", err);
+      toast({
+        title: "Lỗi tải lên",
+        description: err.message || "Không thể lưu bằng chứng mới.",
         variant: "destructive"
       });
     }
@@ -1229,12 +1368,24 @@ const QuarterlyDashboardContent = ({
                             <ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />
                             Bằng chứng ({kpi.evidence.length})
                           </p>
-                          <button 
-                            onClick={() => openLightbox(kpi.name, kpi.evidence, 0, kpi.id)}
-                            className="text-[11px] font-bold text-accent hover:underline cursor-pointer"
-                          >
-                            Xem tất cả →
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <label className="text-[10px] font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-2.5 py-0.5 rounded-lg transition-all shadow-sm shrink-0 font-heading">
+                              <Plus className="h-3 w-3" />
+                              Thêm bằng chứng
+                              <input 
+                                type="file" 
+                                accept="image/*" 
+                                className="hidden" 
+                                onChange={(e) => handleEvidenceUpload(kpi.id, e)} 
+                              />
+                            </label>
+                            <button 
+                              onClick={() => openLightbox(kpi.name, kpi.evidence, 0, kpi.id)}
+                              className="text-[11px] font-bold text-accent hover:underline cursor-pointer"
+                            >
+                              Xem tất cả →
+                            </button>
+                          </div>
                         </div>
                         <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin">
                           {kpi.evidence.map((ev: any, evIdx: number) => (
@@ -1417,7 +1568,7 @@ const QuarterlyDashboardContent = ({
               <img 
                 src={lightboxEvidences[activeEvIdx].src} 
                 alt={lightboxEvidences[activeEvIdx].caption} 
-                className="w-full h-full max-h-[50vh] md:max-h-[80vh] object-contain rounded-md select-none transition-all duration-300"
+                className="max-w-full max-h-[45vh] md:max-h-[75vh] object-contain rounded-md select-none transition-all duration-300"
               />
               
               {/* Floating controls */}
@@ -1454,14 +1605,24 @@ const QuarterlyDashboardContent = ({
                   </span>
                   <div className="flex items-center gap-2">
                     {lightboxKpiId && (
-                      <button
-                        onClick={handleEvidenceEditPrompt}
-                        className="p-1 px-2 rounded-lg hover:bg-slate-800 text-amber-500 hover:text-amber-400 transition-colors cursor-pointer border border-amber-500/20 bg-amber-500/5 text-xs font-semibold flex items-center gap-1"
-                        title="Chỉnh sửa minh chứng"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        Sửa
-                      </button>
+                      <>
+                        <button
+                          onClick={handleEvidenceEditPrompt}
+                          className="p-1 px-2 rounded-lg hover:bg-slate-800 text-amber-500 hover:text-amber-400 transition-colors cursor-pointer border border-amber-500/20 bg-amber-500/5 text-xs font-semibold flex items-center gap-1"
+                          title="Chỉnh sửa minh chứng"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Sửa
+                        </button>
+                        <button
+                          onClick={handleEvidenceDelete}
+                          className="p-1 px-2 rounded-lg hover:bg-slate-800 text-red-550 hover:text-red-400 transition-colors cursor-pointer border border-red-500/20 bg-red-500/5 text-xs font-semibold flex items-center gap-1"
+                          title="Xóa minh chứng"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Xóa
+                        </button>
+                      </>
                     )}
                     <button 
                       onClick={() => setLightboxOpen(false)}
