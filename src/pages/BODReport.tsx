@@ -51,7 +51,7 @@ import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveD
 export default function BODReport() {
   const { profile } = useAuth();
   const { can } = usePermissions();
-  const [activeTab, setActiveTab] = useState("bsc");
+  const [activeTab, setActiveTab] = useState("dashboard");
   const { t } = useTranslation();
   
   // Sticky search & control states (shared with child dashboards)
