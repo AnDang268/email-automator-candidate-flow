@@ -183,7 +183,7 @@ export default function BODReport() {
         {/* Content Container inside ResponsiveContainer */}
         <ResponsiveContainer 
           className="max-w-[1480px] px-6 lg:px-10 pb-8"
-          style={{ paddingTop: presentationMode ? '2rem' : '24px' }}
+          style={{ paddingTop: presentationMode ? '2rem' : '128px' }}
         >
           <TabsContent value="dashboard" className="mt-0">
             {showDashboard ? (

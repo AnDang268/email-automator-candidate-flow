@@ -10,7 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { 
   TrendingUp, AlertCircle, CheckCircle2, Clock, Users,
-  ChevronRight, ArrowUpRight, DollarSign, Briefcase, Award, Target,
+  ChevronRight, ChevronDown, ArrowUpRight, DollarSign, Briefcase, Award, Target,
   Maximize2, Minimize2, ChevronLeft, X, Calendar, User, Image as ImageIcon
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
@@ -90,6 +90,7 @@ const QuarterlyDashboardContent = ({
   // State filters
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
+  const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
 
   // Presentation / Fullscreen mode state (for 60-inch TVs)
 // presentationMode passed from props
@@ -948,8 +949,16 @@ const QuarterlyDashboardContent = ({
             const displayId = `IT-${idx+1}`;
             return (
               <div key={idx} className="rounded-xl border border-border bg-surface-2 p-4 transition-all hover:border-accent/40 hover:shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div 
+                  className="flex flex-wrap items-center justify-between gap-3 cursor-pointer select-none" 
+                  onClick={() => setExpandedKpi(expandedKpi === kpi.id ? null : kpi.id)}
+                >
                   <div className="flex items-center gap-3">
+                    {expandedKpi === kpi.id ? (
+                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                    )}
                     <span className="rounded-md gradient-navy px-2 py-0.5 font-display text-xs font-semibold text-primary-foreground">
                       {displayId}
                     </span>
@@ -998,7 +1007,7 @@ const QuarterlyDashboardContent = ({
                 </div>
 
                 {/* Evidence Thumbnails Strip inside card-executive items */}
-                {kpi.evidence && kpi.evidence.length > 0 && (
+                {expandedKpi === kpi.id && kpi.evidence && kpi.evidence.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-dashed border-border">
                     <div className="flex items-center justify-between mb-2.5">
                       <p className="eyebrow flex items-center gap-1.5">
