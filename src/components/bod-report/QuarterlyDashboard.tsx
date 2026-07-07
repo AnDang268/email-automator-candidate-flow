@@ -981,13 +981,30 @@ const QuarterlyDashboardContent = ({
     ? parseFloat(((budgetData.actualSpent / budgetData.totalPlanned) * 100).toFixed(1)) 
     : 0;
 
+  let targetPct = 100;
+  if (selectedPeriod === "YEAR") {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+    const selYear = parseInt(selectedYear);
+    if (selYear === currentYear) {
+      if (currentMonth <= 3) targetPct = 25;
+      else if (currentMonth <= 6) targetPct = 50;
+      else if (currentMonth <= 9) targetPct = 75;
+      else targetPct = 100;
+    }
+  }
+
+  // Calculate Achievement Rate against period expected target
+  const achievementRate = targetPct > 0 ? (totalBscWeighted / targetPct) * 100 : 100;
+
   let ragLabel = "Chưa có tiến độ";
   let ragBadgeClass = "bg-slate-800/40 text-slate-400 border-slate-700";
-  if (totalTasks > 0) {
-    if (totalBscWeighted >= 90) {
+  if (kpiChartData.length > 0) {
+    if (achievementRate >= 85) {
       ragLabel = "Đạt yêu cầu";
       ragBadgeClass = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 glow-success";
-    } else if (totalBscWeighted >= 75) {
+    } else if (achievementRate >= 70) {
       ragLabel = "Cảnh báo";
       ragBadgeClass = "bg-amber-500/10 text-amber-400 border-amber-500/20 glow-warning";
     } else {
@@ -1438,19 +1455,19 @@ const QuarterlyDashboardContent = ({
                 <div className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2">
                   <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-success"></span> Đạt chỉ tiêu</span>
                   <span className="font-display text-sm font-bold text-primary num">
-                    {kpiChartData.filter(k => k.progress >= 95).length}
+                    {kpiChartData.filter(k => k.progress >= 85).length}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2">
                   <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-warning"></span> Cảnh báo</span>
                   <span className="font-display text-sm font-bold text-primary num">
-                    {kpiChartData.filter(k => k.progress >= 80 && k.progress < 95).length}
+                    {kpiChartData.filter(k => k.progress >= 70 && k.progress < 85).length}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2">
                   <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-destructive"></span> Chưa đạt</span>
                   <span className="font-display text-sm font-bold text-primary num">
-                    {kpiChartData.filter(k => k.progress < 80).length}
+                    {kpiChartData.filter(k => k.progress < 70).length}
                   </span>
                 </div>
               </div>

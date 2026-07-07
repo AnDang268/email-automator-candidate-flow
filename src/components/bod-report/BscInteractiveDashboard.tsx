@@ -1370,11 +1370,11 @@ export const BscInteractiveDashboard = ({
     let ragDotClass = "bg-slate-400";
     
     if (validCount > 0) {
-      if (avgPct >= 95) {
+      if (avgPct >= 85) {
         ragLabel = "Đạt yêu cầu";
         ragColorClass = "text-emerald-700 bg-emerald-50 border-emerald-200/50";
         ragDotClass = "bg-emerald-500 shadow-sm animate-pulse";
-      } else if (avgPct >= 80) {
+      } else if (avgPct >= 70) {
         ragLabel = "Cảnh báo";
         ragColorClass = "text-amber-700 bg-amber-50 border-amber-200/50";
         ragDotClass = "bg-amber-500 shadow-sm";
