@@ -1482,24 +1482,20 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 text-left">
               <div className="flex items-center gap-1.5">
-                <p className="eyebrow">Đánh giá RAG</p>
-                <HelpTooltip content="Đánh giá trạng thái RAG của Điểm BSC tích lũy: Đạt yêu cầu (>= 75%), Cảnh báo (50% - 74%), Chưa đạt (< 50%)." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
+                <p className="eyebrow">Trạng thái chỉ số KPI</p>
+                <HelpTooltip content="Số lượng KPI đạt mục tiêu (Đạt), ở mức rủi ro (Cảnh báo), hoặc chưa đạt tiến độ tối thiểu (Chưa đạt) trong kỳ này." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
               </div>
-              <p className={`mt-2 font-display text-3xl font-bold tracking-tight num ${
-                ragLabel === "Đạt yêu cầu" ? "text-success" : 
-                ragLabel === "Cảnh báo" ? "text-warning" : "text-danger"
-              }`}>{ragLabel}</p>
+              <p className="mt-2 font-display text-2xl font-bold tracking-tight text-primary font-heading flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-success">{kpiChartData.filter(k => k.status === "achieved").length} Đạt</span>
+                <span className="text-slate-400 font-normal">·</span>
+                <span className="text-warning">{kpiChartData.filter(k => k.status === "warning").length} Cảnh báo</span>
+              </p>
               <p className="mt-2 text-xs text-muted-foreground font-sans">
-                {ragLabel === "Đạt yêu cầu" ? "Điểm tích lũy ≥ 75% (Đạt mục tiêu đề ra)" : 
-                 ragLabel === "Cảnh báo" ? "Điểm tích lũy 50% - 74% (Cần đẩy nhanh tiến độ)" : 
-                 "Điểm tích lũy < 50% (Chưa đạt kỳ vọng tối thiểu)"}
+                Còn <strong className="text-danger">{kpiChartData.filter(k => k.status === "missed").length} KPI</strong> chưa đạt mục tiêu
               </p>
             </div>
-            <div className={`flex h-10 w-10 items-center justify-center rounded-xl font-bold text-xs shadow-sm ${
-              ragLabel === "Đạt yêu cầu" ? "bg-success-soft text-success" : 
-              ragLabel === "Cảnh báo" ? "bg-warning-soft text-warning" : "bg-danger-soft text-danger"
-            }`}>
-              <span className="text-xs tracking-wider">RAG</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary shadow-sm">
+              <Award className="h-5 w-5" />
             </div>
           </div>
           <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
